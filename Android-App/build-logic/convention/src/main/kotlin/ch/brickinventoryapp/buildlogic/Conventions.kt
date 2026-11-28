@@ -160,6 +160,7 @@ class AndroidFeatureConvention : Plugin<Project> {
         target.pluginManager.apply(AndroidComposeConvention::class.java)
         target.pluginManager.apply(AndroidHiltConvention::class.java)
         target.pluginManager.apply(AndroidUnittestConvention::class.java)
+        target.pluginManager.apply(PreviewScreenshotConvention::class.java)
         target.library("implementation", "androidx.core.ktx")
         target.library("implementation", "androidx.navigation.compose")
         target.atAndroid { android ->

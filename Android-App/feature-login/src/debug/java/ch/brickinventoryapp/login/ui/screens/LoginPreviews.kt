@@ -1,0 +1,54 @@
+package ch.brickinventoryapp.login.ui.screens
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
+import ch.brickinventoryapp.login.ui.LoginForm
+import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.ui.preview.PreviewFrame
+import ch.brickinventoryapp.ui.preview.previewActions
+import ch.brickinventoryapp.uistate.Operation
+
+// Sign-in and setup in their main states; Roborazzi photographs every preview
+// (build-logic, PreviewScreenshotConvention).
+
+private const val SERVER = "https://brick.example.org"
+
+@Preview(name = "login", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Composable
+private fun LoginPreview() = PreviewFrame {
+    LoginScreen(LoginScreenState(serverUrl = SERVER, registrationOpen = true), previewActions<LoginActions>())
+}
+
+@Preview(name = "login-running", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Composable
+private fun LoginRunningPreview() = PreviewFrame {
+    LoginScreen(LoginScreenState(serverUrl = SERVER, login = Operation.Running), previewActions<LoginActions>())
+}
+
+@Preview(name = "login-error", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Composable
+private fun LoginErrorPreview() = PreviewFrame(dark = true) {
+    LoginScreen(
+        LoginScreenState(serverUrl = SERVER, login = Operation.Failed(Message.Text("Benutzername oder Passwort falsch"))),
+        previewActions<LoginActions>(),
+    )
+}
+
+@Preview(name = "register", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Composable
+private fun RegisterPreview() = PreviewFrame {
+    LoginScreen(LoginScreenState(serverUrl = SERVER, form = LoginForm.REGISTER, registrationOpen = true),
+        previewActions<LoginActions>())
+}
+
+@Preview(name = "setup", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Composable
+private fun SetupPreview() = PreviewFrame {
+    SetupScreen(currentUrl = "", onSave = {}, development = false)
+}
+
+@Preview(name = "setup-legacy-http", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Composable
+private fun SetupLegacyPreview() = PreviewFrame {
+    SetupScreen(currentUrl = "http://nas:3000", onSave = {}, development = false)
+}

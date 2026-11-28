@@ -435,6 +435,12 @@ Die Tests liegen neben dem Code ihres Moduls; was mehrere Bereiche zusammen
 prüft (Bildschirmfotos, Abläufe, Struktur), liegt in `app/src/test`. Robolectric
 und Roborazzi laufen auf der JVM, ein Gerät braucht kein Test.
 
+Jeder Bereich hat `@Preview`s seiner Bildschirme (Inhalt, leer, lädt, Fehler) in
+`src/debug`; Roborazzi fotografiert jede Vorschau (build-logic,
+`PreviewScreenshotConvention`), die Referenzen liegen in `<bereich>/src/test/screenshots`.
+Neu aufnehmen: `./gradlew :feature-…:recordRoborazziDebug`. `PreviewGoldensTest` hält
+Vorschauen und Bilder im Gleichschritt.
+
 - `SourceRatchetTest` hält fest, wie viele Testfunktionen Quelltext lesen,
   wie oft Tests in Echtzeit warten und wie viele Namen voll qualifiziert stehen;
   jede Zahl steht genau auf dem gemessenen Wert und darf nur sinken.

@@ -25,8 +25,9 @@ complexity:
     # Test helpers with defaults for every variant (design, device, font).
     excludes: ['**/test/**', '**/testFixtures/**']
   TooManyFunctions:
-    # Default thresholds. Test samples list one builder per case; that is their job.
-    excludes: ['**/test/**', '**/testFixtures/**', '**/core-testing/**']
+    # Default thresholds. Test samples list one builder per case, previews (src/debug)
+    # one function per screen state; that is their job.
+    excludes: ['**/test/**', '**/testFixtures/**', '**/core-testing/**', '**/src/debug/**']
     # An implementation must have every function of its interface: the interface is
     # judged, not each implementation once more.
     ignoreOverridden: true
@@ -68,6 +69,9 @@ performance:
     active: false
 
 style:
+  UnusedPrivateMember:
+    # A @Preview is called by the IDE and the screenshot tests, never by code.
+    ignoreAnnotated: ['Preview']
   MagicNumber:
     # Sizes, colors and durations stand in Compose where they take effect.
     active: false

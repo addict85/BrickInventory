@@ -66,6 +66,9 @@ junit                       = "4.13.2"
 orgJson                     = "20260814"
 robolectric                 = "4.17"
 roborazzi                   = "1.79.0"
+# Finds the @Preview functions for the generated screenshot tests; the version Roborazzi
+# builds its preview support against.
+composablePreviewScanner    = "0.9.1"
 androidxTestJunit           = "1.3.0"
 # Device tests (Gradle Managed Devices, android.yml job geraetetests); matches ext-junit 1.3.0.
 androidxTestRunner          = "1.7.0"
@@ -145,6 +148,8 @@ robolectric                         = { group = "org.robolectric",            na
 roborazzi                           = { group = "io.github.takahirom.roborazzi", name = "roborazzi",                    version.ref = "roborazzi" }
 roborazzi-compose                   = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose",            version.ref = "roborazzi" }
 roborazzi-junit-rule                = { group = "io.github.takahirom.roborazzi", name = "roborazzi-junit-rule",         version.ref = "roborazzi" }
+roborazzi-compose-preview-scanner-support = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose-preview-scanner-support", version.ref = "roborazzi" }
+composable-preview-scanner          = { group = "io.github.sergio-sastre.ComposablePreviewScanner", name = "android", version.ref = "composablePreviewScanner" }
 androidx-test-ext-junit             = { group = "androidx.test.ext",          name = "junit",                             version.ref = "androidxTestJunit" }
 androidx-test-runner                = { group = "androidx.test",              name = "runner",                            version.ref = "androidxTestRunner" }
 androidx-ui-test-junit4             = { group = "androidx.compose.ui",        name = "ui-test-junit4" }

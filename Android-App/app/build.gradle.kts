@@ -316,5 +316,7 @@ dependencies {
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
+    // PreviewGoldensTest: the areas' @Previews against their recorded images.
+    testImplementation(libs.composable.preview.scanner)
     debugImplementation(libs.androidx.ui.test.manifest)
 }

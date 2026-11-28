@@ -4,10 +4,11 @@ Test: ch.brickinventoryapp.app.ModuleBoundariesTest
 Rot: conventions add no module edges
 
 diff --git a/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/Conventions.kt b/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/Conventions.kt
+index 938dac6b..628a4671 100644
 --- a/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/Conventions.kt
 +++ b/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/Conventions.kt
-@@ -153,6 +153,7 @@
-         target.pluginManager.apply(AndroidUnittestConvention::class.java)
+@@ -163,6 +163,7 @@ class AndroidFeatureConvention : Plugin<Project> {
+         target.pluginManager.apply(PreviewScreenshotConvention::class.java)
          target.library("implementation", "androidx.core.ktx")
          target.library("implementation", "androidx.navigation.compose")
 +        target.dependencies.add("implementation", target.dependencies.project(mapOf("path" to ":core-ui")))
