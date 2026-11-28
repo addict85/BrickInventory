@@ -28,4 +28,7 @@ dependencies {
     implementation(libs.androidx.test.runner)
     implementation(libs.androidx.test.uiautomator)
     implementation(libs.androidx.benchmark.macro.junit4)
+    // Benchmark 1.5.0 brings wire-runtime 6.4.0 (CVE-2026-63126, fixed in 6.4.5), which
+    // Trivy reports from the lockfile. A constraint raises it without adding a dependency.
+    constraints.implementation(libs.wireRuntimeAtLeast)
 }
