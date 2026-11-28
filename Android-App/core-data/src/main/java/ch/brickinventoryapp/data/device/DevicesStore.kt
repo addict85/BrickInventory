@@ -29,6 +29,7 @@ import javax.inject.Singleton
  * warming and alert. Separate from the TokenStore; what already determines the first
  * frame additionally lies in the synchronously readable mirror.
  */
+@Suppress("TooManyFunctions") // The single owner of its store and mirrors; split together with the data-layer rework.
 @Singleton
 class DevicesStore @Inject constructor(
     @param:ApplicationContext private val context: Context,

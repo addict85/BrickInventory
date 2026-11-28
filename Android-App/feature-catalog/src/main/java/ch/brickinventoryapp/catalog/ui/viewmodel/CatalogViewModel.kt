@@ -67,11 +67,12 @@ internal data class CatalogFilters(val query: String, val themeId: Int?, val yea
 
 /**
  * The catalog as its own ViewModel. Search and filters live in the [SavedStateHandle] and are
- * the inputs; list, year bar and metadata follow them while someone observes. Not via
- * hiltViewModel(): list and detail are two NavHost destinations, and two instances wouldn't see
- * the detail's "I own this" in the list. That's why it, like AppViewModel, is held by the Activity.
+ * the inputs; list, year bar and metadata follow them while someone observes. Scoped to the
+ * catalog's navigation graph (CatalogTarget.Area, see CatalogGraph), not to one destination:
+ * list and detail share the instance, so the list sees the detail's "I own this".
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("LongParameterList") // One ViewModel per screen; splitting its dependencies is still open.
 @HiltViewModel
 internal class CatalogViewModel @Inject constructor(
     private val catalog: CatalogRepository,

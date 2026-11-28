@@ -61,6 +61,7 @@ import javax.inject.Inject
  * [galleryState] builds the screen's state from them.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("LongParameterList", "TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class GalleryViewModel @Inject constructor(
     private val session: Session,

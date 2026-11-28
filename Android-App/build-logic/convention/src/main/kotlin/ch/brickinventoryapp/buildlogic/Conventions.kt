@@ -8,8 +8,6 @@ import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
-import org.gradle.api.services.BuildService
-import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -33,6 +31,7 @@ class AndroidLibraryConvention : Plugin<Project> {
         target.androidxAtLeast()
         target.testLibrariesAtLeast()
         target.lockClasspaths()
+        target.coverage()
     }
 }
 
@@ -51,6 +50,7 @@ class AndroidApplicationConvention : Plugin<Project> {
         target.androidxAtLeast()
         target.testLibrariesAtLeast()
         target.lockClasspaths()
+        target.coverage()
     }
 }
 
@@ -96,6 +96,7 @@ class JvmLibraryConvention : Plugin<Project> {
         }
         target.tasks.withType(Test::class.java).configureEach { testLog(it) }
         target.lockClasspaths()
+        target.coverage()
     }
 }
 
@@ -128,25 +129,9 @@ class AndroidHiltConvention : Plugin<Project> {
             target.pluginFromCatalog("hilt")
             target.library("implementation", "hilt.android")
             target.library("ksp", "hilt.compiler")
-            kspSequential(target)
         }
-    }
-
-    /**
-     * KSP2 sporadically loses classes of a preceding module in parallel runs in several modules
-     * („… could not be resolved“). A shared service with one slot
-     * lets only the KSP tasks run one after another; compiling and tests stay parallel.
-     */
-    private fun kspSequential(target: Project) {
-        val service = target.gradle.sharedServices.registerIfAbsent("kspSequential", KspSequential::class.java) {
-            it.maxParallelUsages.set(1)
-        }
-        target.tasks.matching { it.name.startsWith("ksp") }.configureEach { it.usesService(service) }
     }
 }
-
-/** Placeholder for the service that lets KSP tasks run one at a time. */
-abstract class KspSequential : BuildService<BuildServiceParameters.None>
 
 /**
  * An area: library with tests, Compose and Hilt. Namespace and edges are set by the module.
@@ -160,6 +145,7 @@ class AndroidFeatureConvention : Plugin<Project> {
         target.pluginManager.apply(AndroidComposeConvention::class.java)
         target.pluginManager.apply(AndroidHiltConvention::class.java)
         target.pluginManager.apply(AndroidUnittestConvention::class.java)
+        target.pluginManager.apply(PreviewScreenshotConvention::class.java)
         target.library("implementation", "androidx.core.ktx")
         target.library("implementation", "androidx.navigation.compose")
         target.atAndroid { android ->

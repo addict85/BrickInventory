@@ -255,8 +255,7 @@ private fun WantedItemLinks(
                         border = secondaryButtonRand(),
                     ) {
                         // One step smaller, for the same reason as in the
-                        // catalog detail: two buttons share the
-                        // width that one alone used to have.
+                        // catalog detail: two buttons share the width of one.
                         Text(stringResource(label), maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.labelMedium)

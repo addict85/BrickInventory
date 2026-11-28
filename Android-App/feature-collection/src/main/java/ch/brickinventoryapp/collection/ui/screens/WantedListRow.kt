@@ -49,7 +49,7 @@ internal fun WantedItemRow(
             .clickable(role = Role.Button, onClick = onOpen),
         border = if (chosen) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         // The same card as gallery and finances (AppCard): the gray surface of the
-        // default card was a third card style for the same level.
+        // default card would be a third card style for the same level.
         shape = Shapes.card,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevation),
@@ -74,7 +74,7 @@ internal fun WantedItemRow(
                     // reason that the watchlist keeps no second
                     // copy of the core data (migration 0021).
                     // Always room for two lines as in the gallery: in the tablet grid, a
-                    // card with a short name used to sit lower than its neighbors.
+                    // card with a short name would otherwise sit lower than its neighbors.
                     Text(w.name ?: w.setNumber, fontWeight = FontWeight.SemiBold, minLines = if (multiColumn) 2 else 1, maxLines = 2,
                         overflow = TextOverflow.Ellipsis)
                     Text(

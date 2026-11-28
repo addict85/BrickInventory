@@ -39,6 +39,7 @@ import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running
 
 /** What the vouchers card can trigger; every action does nothing unless overridden (preview, test). */
+@Suppress("TooManyFunctions") // What one screen triggers; the app's UI tests implement it, so a split would add public API to every area.
 interface VoucherCardActions {
     fun setField(number: String?, pin: String?, amount: String?, currency: String?) = Unit
     fun switchPin(id: Int) = Unit

@@ -13,6 +13,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
  * An interface so that ViewModels and tests do not depend on the implementation with
  * Retrofit and store (HouseholdRepositoryImpl).
  */
+@Suppress("TooManyFunctions") // One interface per server area, as its routes are grouped; split together with the data-layer rework.
 interface HouseholdRepository {
     suspend fun getHousehold(): Outcome<HouseholdStatusView>
 

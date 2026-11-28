@@ -27,6 +27,8 @@ kotlin {
 dependencies {
     compileOnly("com.android.tools.build:gradle-api:${libs.versions.agp.get()}")
     compileOnly("org.jetbrains.kotlin:kotlin-gradle-plugin:${libs.versions.kotlin.get()}")
+    compileOnly("io.github.takahirom.roborazzi:roborazzi-gradle-plugin:${libs.versions.roborazzi.get()}")
+    compileOnly("org.jetbrains.kotlinx:kover-gradle-plugin:${libs.versions.kover.get()}")
 }
 
 gradlePlugin {
@@ -54,6 +56,10 @@ gradlePlugin {
         register("androidFeature") {
             id = libs.plugins.brickinventory.android.feature.get().pluginId
             implementationClass = "ch.brickinventoryapp.buildlogic.AndroidFeatureConvention"
+        }
+        register("androidTest") {
+            id = libs.plugins.brickinventory.android.test.get().pluginId
+            implementationClass = "ch.brickinventoryapp.buildlogic.AndroidTestModuleConvention"
         }
         register("jvmLibrary") {
             id = libs.plugins.brickinventory.jvm.library.get().pluginId

@@ -13,6 +13,7 @@ import java.text.DecimalFormatSymbols
  * Keyboard choice and character filter belong together: the keyboard is only a request, text
  * still comes in via clipboard or hardware keyboard regardless.
  */
+@Suppress("TooManyFunctions") // Every filter next to its keyboard: NumberPadTest checks that fields use them as a pair.
 object NumericInput {
 
     /**
@@ -122,11 +123,11 @@ object NumericInput {
             keyboardType = KeyboardType.Ascii, imeAction = imeAction,
         )
 
-    /** Ganze Zahlen (Menge). */
+    /** Whole numbers (quantity). */
     fun integerKeyboard(imeAction: ImeAction = ImeAction.Next) =
         KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction)
 
-    /** Kommazahlen (Preise). */
+    /** Decimal numbers (prices). */
     fun priceKeyboard(imeAction: ImeAction = ImeAction.Done) =
         KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction)
 }

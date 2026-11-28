@@ -3,12 +3,13 @@ Modul: app
 Test: ch.brickinventoryapp.app.CertificateDialogTest
 Rot: too short and wrongly transcribed are different errors
 
-diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
---- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
-+++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
-@@ -194,8 +194,8 @@
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateTexts.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateTexts.kt
+index 6c5a2a64..fe1af02b 100644
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateTexts.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateTexts.kt
+@@ -32,8 +32,8 @@ internal fun closable(input: String) =
  @Composable
- private fun transcriptError(finding: Transcript?, counted: Int): String? = when (finding) {
+ internal fun transcriptError(finding: Transcript?, counted: Int): String? = when (finding) {
      null, Transcript.MATCHES -> null
 -    Transcript.EMPTY, Transcript.TO_SHORT -> stringResource(R.string.cert_input_too_short, counted, Transcript.NEEDED)
 -    Transcript.FITS_NOT -> stringResource(R.string.cert_input_wrong)

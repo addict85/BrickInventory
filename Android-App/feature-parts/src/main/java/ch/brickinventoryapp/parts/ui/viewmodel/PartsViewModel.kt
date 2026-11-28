@@ -69,6 +69,7 @@ import javax.inject.Inject
  * storage location do not, they apply only in memory (the view).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("LongParameterList") // One ViewModel per screen; splitting its dependencies is still open.
 @HiltViewModel
 class PartsViewModel @Inject constructor(
     private val session: Session,

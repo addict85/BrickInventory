@@ -60,6 +60,7 @@ import javax.inject.Inject
  * [SavedStateHandle], the account filter does not.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("LongParameterList") // One ViewModel per screen; splitting its dependencies is still open.
 @HiltViewModel
 class MinifigsViewModel @Inject constructor(
     private val session: Session,

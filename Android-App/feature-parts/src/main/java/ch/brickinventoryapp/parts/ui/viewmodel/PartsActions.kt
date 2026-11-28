@@ -32,11 +32,16 @@ internal interface WithSetItem : SetItemActions, FilterChoice {
     val setItemState: StateFlow<SetItemUiState>
 }
 
-internal interface PartsActions : SetItemActions {
+internal interface PartsActions : SetItemActions, PartsFilterActions, PartEditActions {
     fun loadParts(page: Int = 1, debounce: Boolean = false)
     fun loadPartsColors()
     /** Key figures, filter lists and colors again, after one of them failed. */
     fun retryExtras()
+    fun loadLocationStock(owner: List<Int>)
+}
+
+/** Search, view, order and the filters of the parts list. */
+internal interface PartsFilterActions {
     fun setPartsQuery(q: String)
     fun setPartsSpare(value: SparePartChoice)
     fun setPartsView(value: ListView)
@@ -45,8 +50,10 @@ internal interface PartsActions : SetItemActions {
     fun setPartsCategoryFilter(value: CategoryChoice)
     fun setScope(view: ScopeFilter.View, value: String)
     fun setStorageFilter(view: ScopeFilter.View, value: String)
-    fun loadLocationStock(owner: List<Int>)
+}
 
+/** Adding, changing and deleting one part. */
+internal interface PartEditActions {
     fun addPart(entry: PartEntry)
     fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Double?,
                    condition: Condition? = null, owner: Int? = null)
@@ -74,6 +81,6 @@ internal interface FiguresActions : SetItemActions {
     fun minifigDeleteReserve(figNumber: String, owner: Int?, name: String) = deleteMinifig(figNumber, owner)
     fun setMinifigsOrder(value: FigureOrder) = Unit
 
-    /** Figuren haben keinen eigenen Lagerort: Sie stecken in ihrem Set. */
+    /** Figures have no storage location of their own: they are kept in their set. */
     override fun setPartLocation(number: String, color: Int, location: String) = Unit
 }

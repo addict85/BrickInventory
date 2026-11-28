@@ -3,14 +3,16 @@ Modul: core-state
 Test: ch.brickinventoryapp.state.SessionServiceTest
 Rot: currency and design come from the store, the session writes nothing back
 
-diff --git a/Android-App/core-session/src/main/java/ch/brickinventoryapp/session/SessionService.kt b/Android-App/core-session/src/main/java/ch/brickinventoryapp/session/SessionService.kt
---- a/Android-App/core-session/src/main/java/ch/brickinventoryapp/session/SessionService.kt
-+++ b/Android-App/core-session/src/main/java/ch/brickinventoryapp/session/SessionService.kt
-@@ -86,6 +86,7 @@
-             trackServerStart()
-         }
-         area.launch { sequenceLogin() }
-+        area.launch { session.state.collect { prefs.saveCurrency(it.currency) } }
-         area.launch { prefs.language.collect { session.languageChanged(it) } }
-         // A 401 on a token that went to an identified server; a
-         // failed sign-in attempt doesn't trigger a sign-out. The store instead of the session:
+diff --git a/Android-App/core-session/src/main/java/ch/brickinventoryapp/session/AccountSync.kt b/Android-App/core-session/src/main/java/ch/brickinventoryapp/session/AccountSync.kt
+index d872dd72..c1ce82f9 100644
+--- a/Android-App/core-session/src/main/java/ch/brickinventoryapp/session/AccountSync.kt
++++ b/Android-App/core-session/src/main/java/ch/brickinventoryapp/session/AccountSync.kt
+@@ -28,7 +28,7 @@ class AccountSync @Inject constructor(
+     fun loginChanged(url: String, loggedIn: Boolean) = session.loginChanged(url, loggedIn)
+ 
+     suspend fun followLanguage() {
+-        prefs.language.collect { session.languageChanged(it) }
++        prefs.language.collect { session.languageChanged(it); prefs.saveCurrency(session.state.value.currency) }
+     }
+ 
+     /** Admin right and second-factor requirement from /auth/me; null without a response. */

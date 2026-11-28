@@ -18,9 +18,9 @@ const val MIDDLE_WIDTH_DP = 600f
 const val LARGE_WIDTH_DP = 840f
 
 /**
- * From „expanded" onward, list and detail sit side by side (Material: list-detail): the
- * detail used to replace the list on the tablet, and whoever compared three sets went
- * back three times. The window is measured, not the device.
+ * From „expanded" onward, list and detail sit side by side (Material: list-detail): on
+ * the tablet, whoever compares three sets should not go back three times. The window is
+ * measured, not the device.
  */
 fun listAndDetail(windowWidthDp: Float): Boolean = windowWidthDp >= LARGE_WIDTH_DP
 

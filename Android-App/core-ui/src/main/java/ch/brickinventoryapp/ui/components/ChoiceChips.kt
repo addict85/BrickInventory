@@ -79,7 +79,7 @@ fun <T> SegmentChoice(
         SegmentColumn(options, chosen, onChoice, modifier, enabled)
         return
     }
-    // Equally tall: if a label wraps to two lines, only its segment used to grow.
+    // Equally tall: if a label wraps to two lines, every segment grows, not only its own.
     SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         options.forEachIndexed { i, (value, text) ->
             SegmentedButton(

@@ -37,10 +37,10 @@ data class DarkRoles(
 )
 
 fun darkRoles(design: Design): DarkRoles {
-    fun t(name: String) = argb(darkToken(design, name) ?: error("Token --$name fehlt in der dunklen Fassung"))
+    fun t(name: String) = argb(darkToken(design, name) ?: error("Token --$name is missing in the dark version"))
     // Selected chips and the small button carry secondaryContainer, in the dark theme in the tone
-    // of the primary color: amber next to light blue (brick, formerly also classic) used to be two
-    // accents. Fächer and Noppe are light-neutral and stay that way here.
+    // of the primary color: amber next to light blue (brick, classic) would be two accents.
+    // Fächer and Noppe are light-neutral and stay that way here.
     val (secondSurface, onSecondSurface) = when (design) {
         Design.BRICK, Design.CLASSIC -> t("b50") to t("b700")
         else -> t("s200") to t("txt")
@@ -73,6 +73,6 @@ data class BrickDecorColors(val studs: Long, val slate: Long, val onSlate: Long)
  * the light tones stayed in place even in the dark theme.
  */
 fun darkBrickDecor(): BrickDecorColors {
-    fun t(name: String) = argb(darkToken(Design.BRICK, name) ?: error("Token --$name fehlt in der dunklen Fassung"))
+    fun t(name: String) = argb(darkToken(Design.BRICK, name) ?: error("Token --$name is missing in the dark version"))
     return BrickDecorColors(studs = t("b400"), slate = t("b600"), onSlate = t("auf-primaer"))
 }

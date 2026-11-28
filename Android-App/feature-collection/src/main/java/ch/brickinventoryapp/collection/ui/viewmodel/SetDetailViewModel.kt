@@ -68,6 +68,7 @@ internal val INSTRUCTION_TYPES = arrayOf("application/pdf", "image/jpeg", "image
  * Which set, lives in the [SavedStateHandle] (navigation argument `setNumber`):
  * after a process death the view opens the same set again.
  */
+@Suppress("LongParameterList", "TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class SetDetailViewModel @Inject constructor(
     private val session: Session,

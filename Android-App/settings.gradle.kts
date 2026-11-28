@@ -68,3 +68,5 @@ include(":feature-parts")
 include(":feature-finances")
 include(":feature-account")
 include(":feature-management")
+// Drives the built app on an emulator to generate its Baseline Profile; ships nothing.
+include(":baselineprofile")

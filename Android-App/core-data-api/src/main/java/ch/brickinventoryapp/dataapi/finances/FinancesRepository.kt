@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
  * An interface so that ViewModels and tests do not depend on the implementation with
  * Retrofit and store (FinancesRepositoryImpl).
  */
+@Suppress("TooManyFunctions") // One interface per server area, as its routes are grouped; splitting it is still open.
 interface FinancesRepository {
     suspend fun getSetPrice(setNumber: String): Outcome<SetPriceView>
 

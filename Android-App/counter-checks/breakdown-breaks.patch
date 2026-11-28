@@ -4,18 +4,19 @@ Test: ch.brickinventoryapp.app.ScaffoldAndFormTest
 Rot: parts breakdown does not break between number and word at 200 percent
 
 diff --git a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/GalleryStatChip.kt b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/GalleryStatChip.kt
+index 2fdf0b02..9de2e1f5 100644
 --- a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/GalleryStatChip.kt
 +++ b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/GalleryStatChip.kt
-@@ -28,7 +28,7 @@
+@@ -28,7 +28,7 @@ fun GalleryStatChip(count: Int, plural: Int, detail: String? = null) {
      val text = pluralStringResource(plural, count, number)
      // With large text, the breakdown goes on its own row: in the row it broke
      // right in the middle of the parenthesis („40 /einzeln“).
 -    val separator = if (largeFont()) "\n(" else "\u2002("
 +    val separator = "\u2002("
-     // The breakdown small in the same row: as a second row below, the
-     // key figure was wider than its value and left a gap before the next one.
+     // The breakdown small in the same row: as a second row below, the key
+     // figure would be wider than its value and leave a gap before the next one.
      val small = MaterialTheme.typography.labelSmall.fontSize
-@@ -41,7 +41,7 @@
+@@ -41,7 +41,7 @@ fun GalleryStatChip(count: Int, plural: Int, detail: String? = null) {
                  append(text, place + number.length, text.length)
              }
              if (detail != null) withStyle(SpanStyle(fontSize = small)) {

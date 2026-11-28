@@ -64,6 +64,7 @@ internal const val QR_QUERY_MS = 2_000L
  * forgot password. Bound to the Activity, because the QR path
  * leaves setup while sign-in is still running.
  */
+@Suppress("LongParameterList", "TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 internal class LoginViewModel @Inject constructor(
     private val session: Session,

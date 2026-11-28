@@ -1,9 +1,6 @@
 package ch.brickinventoryapp.contract.mapping
 
 import ch.brickinventoryapp.contract.ComponentHeader
-import ch.brickinventoryapp.contract.FigValuationItem
-import ch.brickinventoryapp.contract.Minifig
-import ch.brickinventoryapp.contract.MinifigStats
 import ch.brickinventoryapp.contract.Part
 import ch.brickinventoryapp.contract.PartValuationItem
 import ch.brickinventoryapp.contract.PartsCategory
@@ -15,12 +12,8 @@ import ch.brickinventoryapp.contract.UsingSetsResponse
 import ch.brickinventoryapp.contract.ValuationAcquisition
 import ch.brickinventoryapp.model.domain.CategoryView
 import ch.brickinventoryapp.model.domain.ComponentHeaderView
-import ch.brickinventoryapp.model.domain.FigureView
 import ch.brickinventoryapp.model.domain.FilterColorView
-import ch.brickinventoryapp.model.domain.ManualMinifigView
 import ch.brickinventoryapp.model.domain.ManualPartView
-import ch.brickinventoryapp.model.domain.MinifigsMetricsView
-import ch.brickinventoryapp.model.domain.Origin
 import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.model.domain.PartsMetricsView
 import ch.brickinventoryapp.model.domain.StockLocationView
@@ -56,27 +49,6 @@ fun PartsStats.asView() = PartsMetricsView(
     partsTotal = totalParts + (manualParts ?: 0),
     partsFromSets = if (manualParts != null) totalParts else null,
     partsSingle = manualParts,
-)
-
-fun Minifig.asView() = FigureView(
-    figNumber = figNumber,
-    condition = condition,
-    conditions = conditions,
-    owners = owners.map { it.asView() },
-    avgPurchasePrice = avgPurchasePrice.asMoney(),
-    figName = figName,
-    quantity = quantity,
-    totalQuantity = totalQuantity,
-    imageUrl = imageUrl,
-    imageLocal = imageLocal,
-    source = Origin.from(source),
-    setAddedAt = parseInstant(setAddedAt),
-)
-
-fun MinifigStats.asView() = MinifigsMetricsView(
-    types = types,
-    totalQuantity = totalQuantity,
-    manual = manual,
 )
 
 fun PartsFilterColor.asView() = FilterColorView(
@@ -125,31 +97,6 @@ fun PartValuationItem.asView() = ManualPartView(
     colorId = colorId,
     colorName = colorName,
     colorHex = colorHex,
-    quantity = quantity,
-    imageUrl = imageUrl,
-    imageLocal = imageLocal,
-    unitPrice = unitPrice.asMoney(),
-    purchasePrice = purchasePrice.asMoney(),
-    avgPurchasePrice = avgPurchasePrice.asMoney(),
-    qtyAvgPrice = qtyAvgPrice.asMoney(),
-    avgPrice = avgPrice.asMoney(),
-    pnlPct = pnlPct,
-    pnlPercent = pnlPercent,
-    displayValue = displayValue,
-    valueTotal = valueTotal.asMoney(),
-    condition = condition,
-    conditions = conditions,
-    userId = userId,
-    owners = owners.map { it.asView() },
-    acquisitions = acquisitions.map { it.asView() },
-    storage = storage,
-)
-
-fun FigValuationItem.asView() = ManualMinifigView(
-    id = id,
-    figNumber = figNumber,
-    blFigNumber = blFigNumber,
-    figName = figName,
     quantity = quantity,
     imageUrl = imageUrl,
     imageLocal = imageLocal,

@@ -52,6 +52,7 @@ import javax.inject.Inject
  * for both apps; here it is only displayed. Bound to the destination: a balance query
  * across all cards ends with the page, the server has saved every card that finished.
  */
+@Suppress("TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class VoucherViewModel @Inject constructor(
     private val repo: VouchersRepository,

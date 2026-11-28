@@ -4,8 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -31,17 +29,12 @@ import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.EntryRequest
-import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.domain.SetSort
-import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.shared.ui.ActiveFilter
-import ch.brickinventoryapp.shared.ui.GalleryStatChip
-import ch.brickinventoryapp.shared.ui.MetricsSeries
 import ch.brickinventoryapp.shared.ui.SearchWithFilter
 import ch.brickinventoryapp.shared.ui.accountFilter
-import ch.brickinventoryapp.shared.ui.partsBreakdown
 import ch.brickinventoryapp.shared.ui.storageFilter
 import ch.brickinventoryapp.state.ui.FilterCount
 import ch.brickinventoryapp.state.ui.ScopeUiState
@@ -80,6 +73,7 @@ internal data class GalleryState(
 )
 
 /** What the gallery triggers; the route wires it to GalleryViewModel and EntryViewModel. */
+@Suppress("LongParameterList") // The parameter object that keeps the screen's signature short; splitting it would bring the loose values back.
 internal class GalleryEvents(
     val search: (String) -> Unit,
     val theme: (String) -> Unit,
@@ -252,13 +246,6 @@ internal fun GalleryScreen(
     if (showAddDialog) GalleryRecord(condition, events, onClose = { showAddDialog = false })
 }
 
-/** The gallery's account scope and chosen storage location. */
-internal fun GalleryState.accountChoice(): String =
-    glance.scopeModes[ScopeFilter.View.GALLERY] ?: ScopeFilter.ALL
-
-internal fun GalleryState.storageChoice(): String =
-    storage.modes[ScopeFilter.View.GALLERY] ?: ""
-
 /** Search, filter button, scan and sort above the grid. */
 @Composable
 private fun GallerySearch(
@@ -396,59 +383,3 @@ private fun GalleryRaster(
     }
     }
 }
-
-/** The collection's figures — the grid's first row, it scrolls with it. */
-@Composable
-private fun GalleryMetrics(stats: MetricsView) {
-    MetricsSeries {
-        GalleryStatChip(stats.totalSets, R.plurals.gallery_stat_sets)
-        GalleryStatChip(stats.totalQuantity, R.plurals.gallery_stat_units)
-        GalleryStatChip(stats.totalParts, R.plurals.gallery_stat_parts,
-            partsBreakdown(stats.partsFromSets, stats.partsSingle))
-        // Always all figures, even at 0: a row whose chips come and go depending on the
-        // inventory doesn't read consistently; 0 figures is information too.
-        GalleryStatChip(stats.totalMinifigs, R.plurals.gallery_stat_minifigs)
-        GalleryStatChip(stats.totalInstructions, R.plurals.gallery_stat_instructions)
-    }
-}
-
-/**
- * Centered, scrollable and with a margin: the content must be fully
- * reachable in landscape too, and PullToRefreshBox needs a scrollable child so
- * pulling to refresh keeps working.
- */
-@Composable
-private fun GalleryHint(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.huge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.CenterVertically),
-        content = content,
-    )
-}
-
-/** Label of a sort order; spelled out so a new value here stands out. */
-@Composable
-internal fun SetSort.label(): String = stringResource(when (this) {
-    SetSort.NEWEST -> R.string.gallery_sort_added_desc
-    SetSort.OLDEST -> R.string.gallery_sort_added_asc
-    SetSort.NAME -> R.string.gallery_sort_name
-    SetSort.NUMBER -> R.string.gallery_sort_number
-    SetSort.YEAR -> R.string.gallery_sort_year_desc
-    SetSort.PRICE_DESCENDING -> R.string.gallery_sort_price_desc
-    SetSort.PRICE_ASCENDING -> R.string.gallery_sort_price_asc
-    SetSort.QUANTITY_DESCENDING -> R.string.gallery_sort_qty_desc
-    SetSort.QUANTITY_ASCENDING -> R.string.gallery_sort_qty_asc
-})
-
-/** The same labels for the watchlist; without a quantity there. */
-@Composable
-internal fun WantedSort.label(): String = stringResource(when (this) {
-    WantedSort.NEWEST -> R.string.gallery_sort_added_desc
-    WantedSort.OLDEST -> R.string.gallery_sort_added_asc
-    WantedSort.NAME -> R.string.gallery_sort_name
-    WantedSort.NUMBER -> R.string.gallery_sort_number
-    WantedSort.YEAR -> R.string.gallery_sort_year_desc
-    WantedSort.PRICE_DESCENDING -> R.string.gallery_sort_price_desc
-    WantedSort.PRICE_ASCENDING -> R.string.gallery_sort_price_asc
-})

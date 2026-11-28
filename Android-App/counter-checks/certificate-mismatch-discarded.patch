@@ -3,10 +3,11 @@ Modul: app
 Test: ch.brickinventoryapp.app.CertificateDialogTest
 Rot: tapping outside never closes the dialog, back only without input
 
-diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
---- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
-+++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
-@@ -188,7 +188,7 @@
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateTexts.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateTexts.kt
+index 6c5a2a64..a48bf007 100644
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateTexts.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateTexts.kt
+@@ -26,7 +26,7 @@ internal fun findingAfter(accepted: Boolean, input: String, fingerprint: String)
   * nothing is typed; tapping outside never — Cancel stays the explicit way.
   */
  internal fun closable(input: String) =

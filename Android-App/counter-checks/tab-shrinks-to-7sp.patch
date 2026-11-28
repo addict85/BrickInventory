@@ -3,10 +3,11 @@ Modul: app
 Test: ch.brickinventoryapp.app.LargeFontAndTabletTest
 Rot: tab bar never shrinks below the normal font size
 
-diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainScaffold.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainScaffold.kt
---- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainScaffold.kt
-+++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainScaffold.kt
-@@ -381,7 +381,7 @@
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainTabBar.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainTabBar.kt
+index 8a6cc22a..113c3fe9 100644
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainTabBar.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainTabBar.kt
+@@ -136,7 +136,7 @@ internal data class TabSet(val all: Boolean, val factor: Float, val chosen: Int,
   */
  internal fun tabSet(widths: List<Float>, chosen: Int, total: Float, edge: Float, minTarget: Float, font: Float): TabSet {
      val share = total / widths.size - edge

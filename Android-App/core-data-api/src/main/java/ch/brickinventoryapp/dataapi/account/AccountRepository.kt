@@ -27,6 +27,7 @@ import kotlinx.serialization.json.JsonObject
  * An interface so that ViewModels and tests do not depend on the implementation with
  * Retrofit and store (AccountRepositoryImpl).
  */
+@Suppress("TooManyFunctions") // One interface per server area, as its routes are grouped; split together with the data-layer rework.
 interface AccountRepository {
     suspend fun login(serverUrl: String, username: String, password: String, code: String? = null,
                       scope: String = TOKEN_SCOPE_APP, passkey: JsonObject? = null): Outcome<LoginReply>

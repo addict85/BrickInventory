@@ -40,6 +40,7 @@ import javax.inject.Inject
  * manual entries. Serves the detail view of manual entries and the
  * management of purchases.
  */
+@Suppress("LongParameterList") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class PurchasesViewModel @Inject constructor(
     private val session: Session,

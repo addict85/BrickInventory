@@ -57,8 +57,8 @@ class ClientRendersOnlyTest {
             testPartsValuationResponse(success = true, totalValue = "0.20").asView(),
             null, testPnlResponse(success = true, totals = testPnlTotals(purchase = "0.00", current = "0.00", grandTotal = "4894.77")).asView())
         assertEquals(0, BigDecimal("4894.77").compareTo(sums.total))
-        val sections = File(Sources.root,
-            "finances/ui/screens/FinanceSections.kt").readText()
+        val sections = listOf("FinanceSections.kt", "FinanceHeader.kt")
+            .joinToString("\n") { File(Sources.root, "finances/ui/screens/$it").readText() }
         assert(Regex("""financeTotals\(valuation, partsValuation, figsValuation, pnl\)""").findAll(sections).count() == 2) {
             "A header card no longer reads the total value via financeTotals() — then it " +
                 "calculates it itself again, and the web app does the same in its own way."

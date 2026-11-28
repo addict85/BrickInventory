@@ -47,6 +47,7 @@ import javax.inject.Inject
  * device list and a half-set-up TOTP secret only live as long as
  * the page is open, and no sign-out needs to clean them up separately.
  */
+@Suppress("TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class AccountViewModel @Inject constructor(
     private val account: AccountRepository,

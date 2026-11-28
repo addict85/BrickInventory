@@ -41,7 +41,7 @@ class AppMessages @Inject constructor(
  * read `viewport` and `storageState` on the ViewModel; this passes the filter choice
  * through by delegation, instead of inheriting it from a base class.
  */
-interface FilterChoice {
+interface FilterChoice : FilterRefresh {
     val viewport: StateFlow<ScopeUiState>
     val storageState: StateFlow<StorageUiState>
 
@@ -67,7 +67,10 @@ interface FilterChoice {
 
     /** One's own locations including the default — for the capture dialogs. */
     fun loadOwnLocations()
+}
 
+/** The filter steps a caller waits for, because it reloads its list after them. */
+interface FilterRefresh {
     /** For scopes that reload their list after setting it. */
     suspend fun setAccount(view: ScopeFilter.View, value: String)
     suspend fun applyStorage(view: ScopeFilter.View, value: String)

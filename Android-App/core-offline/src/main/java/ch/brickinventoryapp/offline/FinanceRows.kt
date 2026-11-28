@@ -130,9 +130,11 @@ internal data class ValueHistoryRow(
 @Serializable
 internal data class PointRow(val label: String, val value: Long, val fraction: Double)
 
+private fun Money?.row() = this?.tenThousandths
+
+private fun Long?.money() = this?.let(::Money)
+
 internal object FinanceRows {
-    private fun Money?.row() = this?.tenThousandths
-    private fun Long?.money() = this?.let(::Money)
 
     fun valuation(v: ValuationView) = ValuationRow(v.currency, v.condition, v.cacheTtlHours, v.purchasePricesForeignCurrency,
         v.sets.map { s ->

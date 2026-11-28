@@ -73,6 +73,7 @@ private suspend fun <A, T> list(query: A?, view: ServerView<A, T>, refresh: susp
  * scope, not the screen's: a rotation should neither abort the round nor start a
  * second one through the same images.
  */
+@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
 @Singleton
 class CollectionWarmUp @Inject constructor(
     private val prewarmer: PreviewPrewarmer,

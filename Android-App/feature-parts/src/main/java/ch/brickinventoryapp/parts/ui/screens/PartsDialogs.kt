@@ -99,7 +99,7 @@ internal fun AddPartDialog(
 
 /**
  * The manual entry's number field. The error appears only after the first
- * attempt and at the field itself: before, the dialog closed silently and the input was gone.
+ * attempt and at the field itself; the dialog stays open, so the input is not lost.
  */
 @Composable
 internal fun NumberField(

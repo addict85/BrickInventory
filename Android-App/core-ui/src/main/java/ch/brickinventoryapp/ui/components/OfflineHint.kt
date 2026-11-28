@@ -48,7 +48,7 @@ val LocalOfflineHints = staticCompositionLocalOf<MutableIntState?> { null }
  * A banner over a list that doesn't come from the server but from
  * disk storage, together with the changes waiting for the next connection.
  * Without a surface it got lost between the switcher and the search field; with `null`, nothing.
- * [onAgain] fetches the list again: without a button, only pulling was left, and that can't be seen.
+ * [onAgain] fetches the list again: pull-to-refresh alone cannot be seen.
  */
 @Composable
 fun OfflineHint(state: Long?, modifier: Modifier = Modifier, onAgain: (() -> Unit)? = null) {
@@ -87,8 +87,8 @@ fun OutboxBar(count: Int, modifier: Modifier = Modifier) {
 
 /**
  * A neutral surface with a border: offline is not an error, the changes are safely stored.
- * tertiaryContainer was red in Classic and Noppe and reported an error where there is
- * none; red stays reserved for a discarded sync (snackbar from the outbox reporter).
+ * tertiaryContainer is red in Classic and Noppe and would report an error where there
+ * is none; red stays reserved for a discarded sync (snackbar from the outbox reporter).
  */
 @Composable
 private fun NoticeBanner(

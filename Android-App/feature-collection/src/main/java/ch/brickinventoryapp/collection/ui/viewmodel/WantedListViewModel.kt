@@ -55,6 +55,7 @@ import javax.inject.Inject
  * server (`utils/merkliste.ts`); here it is only asked for and shown. Search,
  * condition and sorting live in the [SavedStateHandle].
  */
+@Suppress("LongParameterList") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class WantedListViewModel @Inject constructor(
     private val session: Session,

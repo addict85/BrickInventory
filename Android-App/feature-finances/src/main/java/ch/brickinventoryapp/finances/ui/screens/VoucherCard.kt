@@ -160,7 +160,7 @@ private fun CopyRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
         content()
-        // The same size for number and PIN (previously 24 and 18 dp).
+        // The same size for number and PIN: both rows are the same kind of action.
         Icon(Icons.Default.ContentCopy, null, Modifier.size(withFont(18.dp)), tint = MaterialTheme.colorScheme.primary)
     }
 }
