@@ -229,8 +229,8 @@ Checkout und keine Drittaktion; ohne das Secret bleibt es bei einem Hinweis.
 2. Play Console → *Nutzer und Berechtigungen*: die Adresse des Dienstkontos einladen,
    für diese App „Apps für Test-Tracks veröffentlichen“ (später auch Produktion).
 3. Secret `PLAY_SERVICE_ACCOUNT_JSON` = der ganze JSON-Inhalt, in der Environment `release`.
-4. Variablen (optional): `PLAY_TRACK` (Vorgabe `internal`), `PLAY_STATUS` (Vorgabe `draft`;
-   neue Apps nehmen nur Entwürfe an — nach der ersten Freigabe `completed`).
+4. Variablen (optional): `PLAY_TRACK` (Vorgabe `internal`), `PLAY_STATUS` (Vorgabe `completed`:
+   direkt eingereicht; eine neue App nimmt nur Entwürfe an, dort `draft` setzen).
 5. Die **erste** Fassung einer neuen App lädt der Inhaber von Hand in der Play Console hoch
    (Anhang `app-release.aab` des Artefakts `BrickInventory-bundle`); erst danach nimmt die
    API Bundles an. Paketname: `ch.brickinventoryapp`.
