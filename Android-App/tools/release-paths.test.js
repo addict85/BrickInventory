@@ -253,7 +253,7 @@ test('checksums come as a pull request, screenshots only as PNG', () => {
     assert.doesNotMatch(job(name), /pull-requests: write/, `${name}: nur der vorschlagende Job legt Pull-Requests an`);
   const bilder = job('screenshots-commit');
   assert.match(bilder, /89504e470d0a1a0a/, 'eingecheckt wird nur PNG');
-  assert.match(bilder, /git add Android-App\/app\/src\/test\/screenshots\/\*\.png/);
+  assert.match(bilder, /git add Android-App\/\*\/src\/test\/screenshots\/\*\.png/);
 });
 
 /** The run block of a step, without the YAML indentation. */
