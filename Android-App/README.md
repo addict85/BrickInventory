@@ -442,6 +442,14 @@ Jeder Bereich hat `@Preview`s seiner Bildschirme (Inhalt, leer, lädt, Fehler) i
 Neu aufnehmen: `./gradlew :feature-…:recordRoborazziDebug`. `PreviewGoldensTest` hält
 Vorschauen und Bilder im Gleichschritt.
 
+Das Baseline Profile (`app/src/release/generated/baselineProfiles/baseline-prof.txt`)
+erzeugt das Modul `baselineprofile` auf einem Emulator, den Gradle anlegt:
+`./gradlew :app:generateBaselineProfile`. Ohne Server nimmt es nur den Start auf; für die
+Reiter Server und Zugang als Argumente mitgeben
+(`-Pandroid.testInstrumentationRunnerArguments.server=…`, ebenso `user`, `password`).
+Die eingecheckte Fassung ist von Hand gesetzt (Start, Anmeldung, Hauptreiter), bis ein
+Lauf mit Emulator sie ersetzt.
+
 - `SourceRatchetTest` hält fest, wie viele Testfunktionen Quelltext lesen,
   wie oft Tests in Echtzeit warten und wie viele Namen voll qualifiziert stehen;
   jede Zahl steht genau auf dem gemessenen Wert und darf nur sinken.

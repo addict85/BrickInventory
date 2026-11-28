@@ -670,7 +670,7 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon --continue --write-verification-metadata sha256,pgp --export-keys --write-locks \
             testDebugUnitTest :core-model:test :core-contract:test recordRoborazziDebug assembleRelease bundleRelease :app:lintRelease detekt \
-            :app:assembleDebugAndroidTest koverXmlReportApp resolveLockedClasspaths \
+            :app:assembleDebugAndroidTest koverXmlReportApp :baselineprofile:assemble resolveLockedClasspaths \
             || echo "::warning::Gradle meldete einen Fehler (Lint oder Test); die Prüfsummen sind trotzdem geschrieben."
           test -s gradle/verification-metadata.xml
           test -s gradle/verification-keyring.keys

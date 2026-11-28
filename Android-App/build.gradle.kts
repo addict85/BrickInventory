@@ -9,15 +9,17 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.roborazzi) apply false
+    alias(libs.plugins.android.test) apply false
+    alias(libs.plugins.baselineprofile) apply false
     alias(libs.plugins.kover)
 }
 
 val COVERAGE_MIN = 77
 
 // One coverage report over every module the app ships (koverXmlReportApp, koverHtmlReportApp);
-// core-testing holds test helpers, not app code.
+// core-testing and baselineprofile hold test code, not app code.
 dependencies {
-    for (module in subprojects.map { it.path }.filter { it != ":core-testing" }) {
+    for (module in subprojects.map { it.path }.filter { it !in setOf(":core-testing", ":baselineprofile") }) {
         kover(project(module))
     }
 }

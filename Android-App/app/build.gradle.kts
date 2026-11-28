@@ -11,6 +11,7 @@ plugins {
     alias(libs.plugins.brickinventory.android.hilt)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.baselineprofile)
 }
 
 // Screenshots next to the tests so that they can be checked in as reference.
@@ -188,6 +189,13 @@ androidComponents {
     }
 }
 
+// The Baseline Profile plugin adds the build types benchmarkRelease and nonMinifiedRelease for
+// the generator (module baselineprofile); their unit tests would only repeat the release ones.
+androidComponents {
+    beforeVariants(selector().withBuildType("benchmarkRelease")) { it.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = false }
+    beforeVariants(selector().withBuildType("nonMinifiedRelease")) { it.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = false }
+}
+
 // The release APK additionally as BrickInventory.apk next to it; the original stays because
 // output-metadata.json points to it. Only Gradle assigns the name, the workflow checks it.
 androidComponents {
@@ -270,6 +278,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     // Splash screen instead of a white window on cold start (MainActivity.installSplashScreen).
     implementation(libs.androidx.core.splashscreen)
+    // Installs the Baseline Profile on devices without Play's cloud profiles (sideloaded APK).
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
     // junit, org.json, coroutines-test and mockwebserver: brickinventory.android.unittests;
     // Retrofit including converters comes with core-testing.
     // Compose BOM and the compose group (ui, material3, hilt-navigation-compose,

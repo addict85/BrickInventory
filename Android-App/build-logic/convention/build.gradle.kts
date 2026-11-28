@@ -57,6 +57,10 @@ gradlePlugin {
             id = libs.plugins.brickinventory.android.feature.get().pluginId
             implementationClass = "ch.brickinventoryapp.buildlogic.AndroidFeatureConvention"
         }
+        register("androidTest") {
+            id = libs.plugins.brickinventory.android.test.get().pluginId
+            implementationClass = "ch.brickinventoryapp.buildlogic.AndroidTestModuleConvention"
+        }
         register("jvmLibrary") {
             id = libs.plugins.brickinventory.jvm.library.get().pluginId
             implementationClass = "ch.brickinventoryapp.buildlogic.JvmLibraryConvention"
