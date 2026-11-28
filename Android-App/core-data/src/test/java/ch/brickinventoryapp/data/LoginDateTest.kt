@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -145,8 +146,9 @@ class LoginDateTest {
         // A change the save functions did not make: the mirror reads it after the lock.
         runBlocking { store.edit { it[TokenStore.AUTH_TOKEN_ENC] = Plain.encrypt("tok-b") } }
         runBlocking { withTimeout(5_000) { while (disk()[TokenStore.AUTH_TOKEN_ENC] != "ENC(tok-b)") delay(10) } }
-        Thread.sleep(500)
-        assertEquals("tok-b only after unlocking", TokenStore.TOKEN_WIPED, p.authTokenState.value)
+        val leaked = runBlocking { withTimeoutOrNull(1_000) { p.authTokenState.first { it == "tok-b" } } }
+        assertNull("tok-b only after unlocking", leaked)
+        assertEquals(TokenStore.TOKEN_WIPED, p.authTokenState.value)
         wipe.restore()
         runBlocking { withTimeout(5_000) { while (p.authTokenState.value != "tok-b") delay(10) } }
     }
