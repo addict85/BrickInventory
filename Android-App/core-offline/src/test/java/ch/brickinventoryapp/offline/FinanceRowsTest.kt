@@ -19,6 +19,8 @@ import ch.brickinventoryapp.model.domain.ValuationSetView
 import ch.brickinventoryapp.model.domain.ValuationView
 import ch.brickinventoryapp.model.domain.ValueHistoryView
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.offline.testing.OutboxStorage
+import ch.brickinventoryapp.offline.testing.StorageInventory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

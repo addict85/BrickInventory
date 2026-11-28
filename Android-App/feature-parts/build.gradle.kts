@@ -28,4 +28,5 @@ dependencies {
     testImplementation(testFixtures(project(":core-contract")))
     // The tests build the store and edits themselves.
     testImplementation(project(":core-offline"))
+    testImplementation(testFixtures(project(":core-offline")))
 }

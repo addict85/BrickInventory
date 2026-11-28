@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
+import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.security.VaultFinding
 import kotlinx.coroutines.flow.first
@@ -40,6 +41,20 @@ internal class LegacyTokenTakeover(
         var rekeyed = false
         dataStore.edit { rekeyed = rekey(it) }
         if (rekeyed) catchUnlessCancelled { vault.forgetLegacyStock() }
+    }
+
+    /**
+     * A token of older versions without binding belongs to the registered server. Bound once
+     * at start, because the guard sends an unbound token nowhere; [adopted] gets the origin
+     * for the interceptor's mirror.
+     */
+    suspend fun bindOrigin(details: TokenDetails, address: Info, origin: Info, adopted: (String) -> Unit) {
+        dataStore.edit { p ->
+            if (p[TokenStore.AUTH_TOKEN_ENC] == null || details.raw(p, origin).any { it != null }) return@edit
+            NetworkPolicy.origin(lowercaseScheme(details.value(p, address) ?: ""))?.let {
+                p.set(origin, details.encrypt(origin, it)); adopted(it)
+            }
+        }
     }
 
     /**

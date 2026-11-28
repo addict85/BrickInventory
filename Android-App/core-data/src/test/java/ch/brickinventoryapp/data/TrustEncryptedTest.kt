@@ -89,7 +89,7 @@ class TrustEncryptedTest {
         start().apply { rememberPin(host, fp); setUserCa(true) }
         assertNull("Foreign key: no pin", start(testTrustCipher(8)).pin(host))
         assertFalse("Foreign key: switch off", start(testTrustCipher(8)).userCaAllowed())
-        val entry = start().pinEntry(host)!!
+        val entry = start().trust.pinEntry(host)!!
         mirror.edit(commit = true) {
             putString(DevicesStore.USER_CA_SECRET, flip(mirror.getString(DevicesStore.USER_CA_SECRET, null)!!))
             putString(entry, "kein-base64-%%%")
@@ -103,9 +103,9 @@ class TrustEncryptedTest {
     fun `a ciphertext under a foreign name does not count`() {
         val other = "anderer.example.org:443"
         val g0 = start().apply { rememberPin(other, fp) }
-        val secret = mirror.getString(g0.pinEntry(other)!!, null)!!
+        val secret = mirror.getString(g0.trust.pinEntry(other)!!, null)!!
         mirror.edit(commit = true) {
-            putString(g0.pinEntry(host)!!, secret)
+            putString(g0.trust.pinEntry(host)!!, secret)
             putString(DevicesStore.USER_CA_SECRET, secret)
         }
         val g = start()
@@ -173,7 +173,7 @@ class TrustEncryptedTest {
     fun `a pin of an earlier version goes under a name without server and keeps applying`() {
         val g0 = start()
         g0.rememberPin(host, fp)
-        val entry = g0.pinEntry(host)!!
+        val entry = g0.trust.pinEntry(host)!!
         val secret = mirror.getString(entry, null)!!
         // This is how it lay in earlier versions: the same ciphertext, host and port in the name.
         mirror.edit(commit = true) { remove(entry); putString(DevicesStore.PIN_SECRET_PREFIX + host, secret) }
@@ -200,7 +200,7 @@ class TrustEncryptedTest {
         val g = start()
         var newValue = 0
         g.onUserCaSwitch { newValue++ }
-        g.holdBefore(host, fp)
+        g.trust.holdBefore(host, fp)
         assertEquals(1, newValue)
         assertTrue(g.fromCode(host))
         assertEquals(fp, g.pin(host))

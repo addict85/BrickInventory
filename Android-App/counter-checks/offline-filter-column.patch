@@ -6,7 +6,7 @@ Rot: search, theme, storage location and sorting of the gallery work offline on 
 diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
 --- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
 +++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
-@@ -44,7 +44,7 @@
+@@ -41,7 +41,7 @@
          { it.setNumber }, LocalApplication::sets) {
          // Like the server: number, name, theme and year (without year „0“).
          FilterColumns(searchText(it.setNumber, it.name, it.theme.orEmpty(), (it.year ?: 0).toString()),
@@ -14,4 +14,4 @@ diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline
 +            theme = it.storage, storageLocation = it.storage)
      }
      val WANTED_LIST = Domain(StockKind.WANTED_LIST, StoreShape(RememberRow.serializer(), StoreRows::remember, StoreRows::remember),
-         { LocalApplication.rememberKey(it) }, LocalApplication::wantedList) {
+         { NonStockApplication.rememberKey(it) }, NonStockApplication::wantedList) {

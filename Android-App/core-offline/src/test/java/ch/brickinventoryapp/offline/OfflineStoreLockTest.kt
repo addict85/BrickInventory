@@ -3,6 +3,8 @@ package ch.brickinventoryapp.offline
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.model.local.StockKind
+import ch.brickinventoryapp.offline.testing.OutboxStorage
+import ch.brickinventoryapp.offline.testing.StorageInventory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -58,7 +60,7 @@ class OfflineStoreLockTest {
         // outbox (empty) and is waiting during the write.
         val response = launch { store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "10001-1", quantity = 1)).map { it.asView() }) }
         yield()
-        val offline = launch { store.buffer(Editing.SetQuantity("10001-1", 1)) }
+        val offline = launch { store.queue.buffer(Editing.SetQuantity("10001-1", 1)) }
         repeat(3) { yield() }
         gate.complete(Unit)
         joinAll(response, offline)

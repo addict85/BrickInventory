@@ -49,7 +49,7 @@ import javax.inject.Inject
  */
 @Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
 @HiltWorker
-class RedemptionWorker @AssistedInject constructor(
+internal class RedemptionWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val redeemer: Redeemer,

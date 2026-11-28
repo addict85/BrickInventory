@@ -4,15 +4,14 @@ Test: ch.brickinventoryapp.offline.FinanceRowsTest
 Rot: a period replaces only itself
 
 diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
-index de52c349..e4f7e527 100644
 --- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
 +++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
-@@ -319,7 +319,7 @@ class OfflineStore(
+@@ -295,7 +295,7 @@
          stock.cleanOther(area)
-         lock(area, domain.kind).withLock {
-             val others = decode(domain, stock.read(area, domain.kind)).list.filterNot { domain.key(it) == domain.key(item) }
--            stock.replace(area, domain.kind, encode(domain, others + item), clock())
-+            stock.replace(area, domain.kind, encode(domain, listOf(item)), clock())
+         lists.lock(area, domain.kind).withLock {
+             val others = lists.decode(domain, stock.read(area, domain.kind)).list.filterNot { domain.key(it) == domain.key(item) }
+-            stock.replace(area, domain.kind, lists.encode(domain, others + item), clock())
++            stock.replace(area, domain.kind, lists.encode(domain, listOf(item)), clock())
          }
      }
  

@@ -19,7 +19,7 @@ import javax.inject.Singleton
  * because it is none of the server's business. The tap in NetworkModule then stores it
  * as speculative or used.
  */
-object WarmUp
+internal object WarmUp
 
 /**
  * Fetch images in the background before anyone calls them up, from all tabs and up to

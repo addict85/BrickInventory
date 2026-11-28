@@ -21,9 +21,15 @@ import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
 import ch.brickinventoryapp.data.util.AppCompatLanguage
 import ch.brickinventoryapp.data.util.InstructionStore
 import ch.brickinventoryapp.dataapi.account.AccountRepository
+import ch.brickinventoryapp.dataapi.account.AccountSettingsRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
+import ch.brickinventoryapp.dataapi.account.AcquisitionsRepository
+import ch.brickinventoryapp.dataapi.account.BackgroundJobsRepository
+import ch.brickinventoryapp.dataapi.account.DeviceAccessRepository
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
 import ch.brickinventoryapp.dataapi.account.ManagementRepository
+import ch.brickinventoryapp.dataapi.account.ServerCacheRepository
+import ch.brickinventoryapp.dataapi.account.SignInRepository
 import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
 import ch.brickinventoryapp.dataapi.catalog.SetCatalogRepository
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
@@ -31,11 +37,15 @@ import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
+import ch.brickinventoryapp.dataapi.finances.PriceHistoryRepository
+import ch.brickinventoryapp.dataapi.finances.ValuationRepository
 import ch.brickinventoryapp.dataapi.finances.VouchersRepository
 import ch.brickinventoryapp.dataapi.instructions.InstructionFiles
 import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
+import ch.brickinventoryapp.dataapi.parts.PartsLookupRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
+import ch.brickinventoryapp.dataapi.parts.StorageLocationsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.step.StepBinding
 import dagger.Binds
@@ -53,11 +63,21 @@ internal abstract class RepositoryModule {
     @Binds abstract fun setCatalog(r: SetCatalogRepositoryImpl): SetCatalogRepository
     @Binds abstract fun setFiles(r: SetFilesRepositoryImpl): SetFilesRepository
     @Binds abstract fun parts(r: PartsRepositoryImpl): PartsRepository
+    @Binds abstract fun partsLookup(r: PartsRepositoryImpl): PartsLookupRepository
+    @Binds abstract fun storageLocations(r: PartsRepositoryImpl): StorageLocationsRepository
     @Binds abstract fun finances(r: FinancesRepositoryImpl): FinancesRepository
+    @Binds abstract fun valuation(r: FinancesRepositoryImpl): ValuationRepository
+    @Binds abstract fun priceHistory(r: FinancesRepositoryImpl): PriceHistoryRepository
     @Binds abstract fun minifigs(r: MinifigsRepositoryImpl): MinifigsRepository
     @Binds abstract fun household(r: HouseholdRepositoryImpl): HouseholdRepository
+    @Binds abstract fun acquisitions(r: HouseholdRepositoryImpl): AcquisitionsRepository
     @Binds abstract fun account(r: AccountRepositoryImpl): AccountRepository
+    @Binds abstract fun signIn(r: AccountRepositoryImpl): SignInRepository
+    @Binds abstract fun deviceAccess(r: AccountRepositoryImpl): DeviceAccessRepository
+    @Binds abstract fun accountSettings(r: AccountRepositoryImpl): AccountSettingsRepository
     @Binds abstract fun management(r: ManagementRepositoryImpl): ManagementRepository
+    @Binds abstract fun backgroundJobs(r: ManagementRepositoryImpl): BackgroundJobsRepository
+    @Binds abstract fun serverCache(r: ManagementRepositoryImpl): ServerCacheRepository
     @Binds abstract fun catalog(r: CatalogRepositoryImpl): CatalogRepository
     @Binds abstract fun vouchers(r: VouchersRepositoryImpl): VouchersRepository
     @Binds abstract fun accountData(l: AccountDataDeletion): AccountDataDeleter

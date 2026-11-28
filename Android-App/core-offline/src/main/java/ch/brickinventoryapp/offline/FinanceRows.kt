@@ -140,27 +140,27 @@ internal object FinanceRows {
         v.sets.map { s ->
             ValuationSetRow(s.setNumber, s.addedAt?.toString(), s.name, s.year, s.quantity, s.imageLocal, s.imageUrl,
                 s.avgPrice.row(), s.qtyAvgPrice.row(), s.totalQtyAvg, s.totalAvg, s.valueTotal.row(), s.pnlPercent,
-                s.purchasePrice.row(), s.noPrice, s.acquisitions.map(StoreRows::purchase), s.mixed, s.error)
+                s.purchasePrice.row(), s.noPrice, s.acquisitions.map(ManualRows::purchase), s.mixed, s.error)
         }, v.totals.min, v.totals.avg, v.totals.max)
 
     fun valuation(z: ValuationRow) = ValuationView(z.currency, z.condition, z.cacheTtlHours, z.foreignCurrencyPrices,
         z.sets.map { s ->
             ValuationSetView(s.setNumber, parseInstant(s.addedAt), s.name, s.year, s.quantity, s.imageLocal, s.imageUrl,
                 s.avgPrice.money(), s.qtyAvgPrice.money(), s.totalQtyAvg, s.totalAvg, s.valueTotal.money(), s.pnlPercent,
-                s.purchasePrice.money(), s.noPrice, s.acquisitions.map(StoreRows::purchase), s.mixed, s.error)
+                s.purchasePrice.money(), s.noPrice, s.acquisitions.map(ManualRows::purchase), s.mixed, s.error)
         }, SumsView(z.min, z.avg, z.max))
 
     fun partsValuation(v: PartsValuationView) =
-        PartsValuationRow(v.currency, v.parts.map(StoreRows::manualPart), v.totalValue, v.purchasePricesForeignCurrency)
+        PartsValuationRow(v.currency, v.parts.map(ManualRows::manualPart), v.totalValue, v.purchasePricesForeignCurrency)
 
     fun partsValuation(z: PartsValuationRow) =
-        PartsValuationView(z.currency, z.parts.map(StoreRows::manualPart), z.totalValue, z.foreignCurrencyPrices)
+        PartsValuationView(z.currency, z.parts.map(ManualRows::manualPart), z.totalValue, z.foreignCurrencyPrices)
 
     fun figuresValuation(v: FiguresValuationView) =
-        FiguresValuationRow(v.currency, v.figs.map(StoreRows::manualMinifig), v.totalValue, v.purchasePricesForeignCurrency)
+        FiguresValuationRow(v.currency, v.figs.map(ManualRows::manualMinifig), v.totalValue, v.purchasePricesForeignCurrency)
 
     fun figuresValuation(z: FiguresValuationRow) =
-        FiguresValuationView(z.currency, z.figures.map(StoreRows::manualMinifig), z.totalValue, z.foreignCurrencyPrices)
+        FiguresValuationView(z.currency, z.figures.map(ManualRows::manualMinifig), z.totalValue, z.foreignCurrencyPrices)
 
     fun profit(v: ProfitView) = ProfitRow(v.currency, v.totals.let { t ->
         GainSumsRow(t.purchase, t.current, t.pnlPct, t.pnlPercent, t.purchasePricesForeignCurrency, t.grandTotal, t.positions,

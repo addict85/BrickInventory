@@ -10,8 +10,8 @@ import ch.brickinventoryapp.data.local.deleteClassify
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.OfflineStore
-import ch.brickinventoryapp.offline.OutboxStorage
-import ch.brickinventoryapp.offline.StorageInventory
+import ch.brickinventoryapp.offline.testing.OutboxStorage
+import ch.brickinventoryapp.offline.testing.StorageInventory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -73,7 +73,7 @@ class OutboxSyncTest {
     fun `sends in order and empties the outbox`() = runBlocking {
         val w = World()
         val a = w.store
-        for (n in 1..3) a.buffer(quantity(n))
+        for (n in 1..3) a.queue.buffer(quantity(n))
         val s = Sender()
         assertEquals(ReconcileOutcome.DONE, w.sync(s).send())
         assertEquals(listOf(1, 2, 3), numbers(s))
@@ -84,7 +84,7 @@ class OutboxSyncTest {
     fun `what goes later holds up everything behind it`() = runBlocking {
         val w = World()
         val a = w.store
-        for (n in 1..3) a.buffer(quantity(n))
+        for (n in 1..3) a.queue.buffer(quantity(n))
         var network = false
         val s = Sender { if (network) SendOutcome.Accepted else SendOutcome.Later }
         assertEquals(ReconcileOutcome.LATER, w.sync(s).send())
@@ -102,7 +102,7 @@ class OutboxSyncTest {
     fun `a rejection discards and records it, even without an observer, the rest continues`() = runBlocking {
         val w = World()
         val a = w.store
-        for (n in 1..3) a.buffer(quantity(n))
+        for (n in 1..3) a.queue.buffer(quantity(n))
         val s = Sender { b -> if ((b as Editing.SetQuantity).setNumber == "1002-1") SendOutcome.Rejected("gibt es nicht", 404) else SendOutcome.Accepted }
         val sync = w.sync(s)
         val events = mutableListOf<ReconcileEvent>()
@@ -125,7 +125,7 @@ class OutboxSyncTest {
     fun `two runs at once send nothing twice`() = runBlocking {
         val w = World()
         val a = w.store
-        for (n in 1..2) a.buffer(quantity(n))
+        for (n in 1..2) a.queue.buffer(quantity(n))
         val s = Sender().apply { brake = CompletableDeferred() }
         val sync = w.sync(s)
         val first = async { sync.send() }
@@ -161,7 +161,7 @@ class OutboxSyncTest {
     fun `after too many attempts it discards instead of waiting forever`() = runBlocking {
         val w = World()
         val a = w.store
-        a.buffer(quantity(1))
+        a.queue.buffer(quantity(1))
         val s = Sender { SendOutcome.Later }
         repeat(Reconcile.MAX_ATTEMPTS - 1) { assertEquals(ReconcileOutcome.LATER, w.sync(s).send()) }
         assertEquals(ReconcileOutcome.DONE, w.sync(s).send())
@@ -176,7 +176,7 @@ class OutboxSyncTest {
             account.also { if (switchAfterQuery) { account = "konto-b"; switchAfterQuery = false } }
         }
         val a = w.store
-        for (n in 1..2) a.buffer(quantity(n))
+        for (n in 1..2) a.queue.buffer(quantity(n))
         // The run starts under konto-a; before the first send, konto-b already applies.
         switchAfterQuery = true
         val s = Sender()
@@ -191,7 +191,7 @@ class OutboxSyncTest {
         val w = World { null }
         val a = w.store
         val s = Sender()
-        assertEquals(false, a.buffer(quantity(1)))
+        assertEquals(false, a.queue.buffer(quantity(1)))
         assertEquals(ReconcileOutcome.NOT_SIGNED_IN, w.sync(s).send())
         assertEquals(emptyList<Editing>(), s.sent.toList())
     }

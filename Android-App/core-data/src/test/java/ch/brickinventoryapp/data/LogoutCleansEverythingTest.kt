@@ -125,7 +125,7 @@ class LogoutCleansEverythingTest {
         val offline = TestStore()
         offline.adopt(Slots.SETS, listOf(testSetItem(setNumber = "10294-1")).map { it.asView() })
         offline.adopt(Slots.METRICS, listOf(MetricsView(totalSets = 1, totalQuantity = 1, totalInstructions = 0, totalParts = 0, totalMinifigs = 0)))
-        offline.buffer(Editing.DeleteWantedItem("10294-1", Condition.NEW, 1))
+        offline.queue.buffer(Editing.DeleteWantedItem("10294-1", Condition.NEW, 1))
         val preview = PreviewMemory({ File(ctx.filesDir, "vorschau") }, StoreCipher { storeKey.forTarget("vorschau") }) { storeKey.forTarget("namen") }
         preview.write("$address/images/sets/10294-1_thumb.jpg", "vorschaubild".toByteArray())
         val imageClient = OkHttpClient.Builder().cache(Cache(File(ctx.cacheDir, "bild-http"), 1_000_000)).build()
@@ -153,7 +153,7 @@ class LogoutCleansEverythingTest {
         assertFalse("Price alert brand", DevicesStore.ALARM_BRAND in plate.asMap())
         assertNull("Metrics", offline.read(Slots.METRICS)?.list?.takeIf { it.isNotEmpty() })
         assertNull("Stock", offline.read(Slots.SETS)?.list?.takeIf { it.isNotEmpty() })
-        assertFalse("Outbox", offline.waiting())
+        assertFalse("Outbox", offline.queue.waiting())
         // Looked at on disk: the names hang on the store key, and that is a different one afterwards.
         assertTrue("Preview", File(ctx.filesDir, "vorschau").walkTopDown().none { it.isFile })
         assertFalse("HTTP-Bildcache", imageClient.cache!!.urls().hasNext())

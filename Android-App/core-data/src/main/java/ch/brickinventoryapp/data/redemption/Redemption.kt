@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.data.redemption
 
-import ch.brickinventoryapp.dataapi.account.AccountRepository
+import ch.brickinventoryapp.dataapi.account.DeviceAccessRepository
 import ch.brickinventoryapp.dataapi.account.RedemptionOutcome
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.ServerGuard
@@ -36,7 +36,7 @@ enum class LogoutPath { IMMEDIATE, CAUGHT_UP, WITHOUT_JOB }
  * valid as soon as someone signs out without network.
  */
 class LogoutState @Inject constructor(
-    private val account: AccountRepository,
+    private val account: DeviceAccessRepository,
     private val source: RedemptionSource,
     private val planner: RedemptionPlanner,
 ) {
@@ -68,7 +68,7 @@ internal fun classifyRedemption(code: Int): RedemptionOutcome = when {
  * own guard: the app's one knows no token after sign-out and dropped
  * the header; this one keeps the same rules (https, path, redirects) for the job.
  */
-class Redeemer(
+internal class Redeemer(
     private val basis: OkHttpClient,
     private val development: Boolean,
     /**
