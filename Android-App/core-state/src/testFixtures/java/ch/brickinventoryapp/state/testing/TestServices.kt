@@ -40,6 +40,7 @@ import ch.brickinventoryapp.session.testing.testSession
 import ch.brickinventoryapp.state.ui.FilterStore
 import ch.brickinventoryapp.state.ui.ScopeService
 import ch.brickinventoryapp.state.ui.viewmodel.AppMessages
+import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.AreaFilter
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
@@ -118,6 +119,9 @@ class TestServices(val api: BrickApiService, texts: Texts = NumbersTexts, val io
     }
     private val filterArea by filterAreaLazy
     fun filter(): FilterChoice = AreaFilter(viewport, filterArea)
+
+    /** Session, filter and notifications as an area ViewModel takes them. */
+    fun area(): AreaContext = AreaContext(session, filter(), hints)
 
     private val created = mutableListOf<androidx.lifecycle.ViewModel>()
 

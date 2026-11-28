@@ -28,7 +28,9 @@ import ch.brickinventoryapp.services.service.CsvImportRunner
 import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.state.ui.AppViewModel
+import ch.brickinventoryapp.state.ui.MandatorySteps
 import ch.brickinventoryapp.state.ui.OutboxNotifier
+import ch.brickinventoryapp.state.ui.ScaffoldNotices
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
@@ -67,8 +69,7 @@ class TestApp(
     init {
         t.session.loginChanged(SERVER, true)
         activity = ActivityState(
-            app = t.track(AppViewModel(NoSession, t.messages, t.session, t.viewport, t.scrollMemory, NoOutbox,
-                PasswordRequired(), SecondFactorRequired())),
+            app = t.track(AppViewModel(NoSession, t.session, t.viewport, t.scrollMemory, ScaffoldNotices(t.messages, NoOutbox), MandatorySteps(PasswordRequired(), SecondFactorRequired(), NoSession))),
             csvImport = t.track(CsvImportViewModel(CsvImportCoordinator(NoCsvImport, NoCsvImport, t.sync), NoCsvImport, texts,
                 t.messages, t.session)),
             appearance = t.track(AppearanceViewModel(InMemoryAppearance, t.session, TestAppLanguage) {}),

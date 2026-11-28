@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.app
 
 import androidx.lifecycle.SavedStateHandle
+import ch.brickinventoryapp.collection.ui.viewmodel.GalleryFigures
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testFinancesRepository
@@ -150,12 +151,12 @@ class MessageChannelTest {
         paths.codes["/api/v2/parts/3001/5/color"] = 500
         val t = TestServices(paths.onTick(), io = Dispatchers.Main)
         try {
-            val gallery = t.track(GalleryViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, testSetsRepository(t.api),
-                t.accountView, testFinancesRepository(t.api), SavedStateHandle()))
+            val gallery = t.track(GalleryViewModel(t.area(), t.scrollMemory, testSetsRepository(t.api),
+                t.accountView, GalleryFigures(testFinancesRepository(t.api), t.changes), SavedStateHandle()))
             gallery.deleteSet("75192-1")
             assertTrue("message of the gallery", t.messages.text != null)
             t.messages.acknowledge()
-            val parts = t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle()))
+            val parts = t.track(PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle()))
             parts.setPartColor("3001", 5, 11)
             assertTrue("message of the parts", t.messages.text != null)
         } finally {

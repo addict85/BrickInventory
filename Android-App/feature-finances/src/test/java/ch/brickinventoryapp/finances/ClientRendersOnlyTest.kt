@@ -1,15 +1,24 @@
 package ch.brickinventoryapp.finances
 
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testPartsValuationResponse
 import ch.brickinventoryapp.contract.testing.testPnlResponse
 import ch.brickinventoryapp.contract.testing.testPnlTotals
 import ch.brickinventoryapp.contract.testing.testValuationResponse
 import ch.brickinventoryapp.finances.ui.financeTotals
+import ch.brickinventoryapp.finances.ui.screens.financeGrandTotal
+import ch.brickinventoryapp.finances.ui.screens.financeSummaryCards
 import ch.brickinventoryapp.testing.Sources
+import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
-import java.io.File
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.math.BigDecimal
 
 /**
@@ -19,8 +28,16 @@ import java.math.BigDecimal
  * Sums over quantities (`sumOf { it.quantity }`). Those are display: „x7“
  * next to a row. Only where MONEY is summed does a second version of a
  * business rule arise.
+ *
+ * Counter-check (counter-checks/finance-total-summed-in-app.patch): the total card calls
+ * financeTotals without pnl → red “the total value comes from the server”.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
 class ClientRendersOnlyTest {
+
+    @get:Rule
+    val compose = createComposeRule()
 
     @Test
     fun `the UI sums no money amounts itself`() {
@@ -46,32 +63,23 @@ class ClientRendersOnlyTest {
         }
     }
 
-    /**
-     * Run since 30.10.: financeTotals() (finances/ui/FinanceRows.kt) chooses the
-     * total value, both header cards call it. Counter-check (measured): there
-     * grand_total ignored → red (0.20 instead of 4894.77).
-     */
+    /** Both cards show the server's grand_total, not the app's own sum of what it happens to have loaded. */
     @Test
     fun `the total value comes from the server`() {
-        val sums = financeTotals(testValuationResponse(success = true).asView(),
-            testPartsValuationResponse(success = true, totalValue = "0.20").asView(),
-            null, testPnlResponse(success = true, totals = testPnlTotals(purchase = "0.00", current = "0.00", grandTotal = "4894.77")).asView())
-        assertEquals(0, BigDecimal("4894.77").compareTo(sums.total))
-        val sections = listOf("FinanceSections.kt", "FinanceHeader.kt")
-            .joinToString("\n") { File(Sources.root, "finances/ui/screens/$it").readText() }
-        assert(Regex("""financeTotals\(valuation, partsValuation, figsValuation, pnl\)""").findAll(sections).count() == 2) {
-            "A header card no longer reads the total value via financeTotals() — then it " +
-                "calculates it itself again, and the web app does the same in its own way."
+        val valuation = testValuationResponse(success = true).asView()
+        val parts = testPartsValuationResponse(success = true, totalValue = "0.20").asView()
+        val pnl = testPnlResponse(success = true, totals = testPnlTotals(purchase = "0.00", current = "0.00", grandTotal = "4894.77")).asView()
+        assertEquals(0, BigDecimal("4894.77").compareTo(financeTotals(valuation, parts, null, pnl).total))
+        compose.setContent {
+            BrickInventoryManagerTheme {
+                LazyColumn {
+                    financeSummaryCards(valuation, parts, null, pnl) { "CHF $it" }
+                    financeGrandTotal(valuation, parts, null, pnl) { "CHF $it" }
+                }
+            }
         }
-        // The model field must exist, otherwise the expression above reads into nothing.
-        // All model files: previously a file name stood here,
-        // and since then the classes are distributed by subject area.
-        val models = File(Sources.root, "contract")
-            .listFiles { f -> f.extension == "kt" }
-            .orEmpty().sortedBy { it.name }
-            .joinToString("\n") { it.readText() }
-        assert(models.contains("""@SerialName("grand_total")""")) {
-            "PnlTotals does not know grand_total"
-        }
+        compose.waitForIdle()
+        assertEquals("header and total card show the server's total value", 2,
+            compose.onAllNodesWithText("CHF 4894.77", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 }

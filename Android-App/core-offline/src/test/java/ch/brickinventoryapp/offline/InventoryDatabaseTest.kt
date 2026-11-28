@@ -80,7 +80,7 @@ class InventoryDatabaseTest {
         val store = OfflineStore(stock, outbox, { "a" })
         store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "1-1", quantity = 1), testSetItem(setNumber = "2-1", quantity = 1), testSetItem(setNumber = "3-1", quantity = 1)).map { it.asView() })
         val written = writeLog()
-        store.buffer(Editing.SetQuantity("2-1", 1))
+        store.queue.buffer(Editing.SetQuantity("2-1", 1))
         assertEquals(listOf("UPDATE 2-1"), written())
         assertEquals(listOf("1-1", "2-1", "3-1"), store.read(Slots.SETS)!!.list.map { it.setNumber })
         assertEquals(listOf(1, 2, 1), store.read(Slots.SETS)!!.list.map { it.quantity })

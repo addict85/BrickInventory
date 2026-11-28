@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.collection
 
 import androidx.lifecycle.SavedStateHandle
+import ch.brickinventoryapp.collection.ui.viewmodel.GalleryFigures
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testFinancesRepository
@@ -76,8 +77,8 @@ class GalleryViewModelTest {
 
     /** [shown]: observed as by the screen, list and tile prices; the states only run while observed. */
     private fun vm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t, shown: Boolean = true) =
-        t.track(GalleryViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, t.sets(),
-            t.accountView, testFinancesRepository(t.api), wanted)).let { if (shown) it.shown { v -> v.galleryState }.shown { v -> v.prices } else it }
+        t.track(GalleryViewModel(t.area(), t.scrollMemory, t.sets(),
+            t.accountView, GalleryFigures(testFinancesRepository(t.api), t.changes), wanted)).let { if (shown) it.shown { v -> v.galleryState }.shown { v -> v.prices } else it }
 
     private fun fetches(paths: PathServer = this.paths) =
         paths.requestsTo("GET /api/v2/sets?") + paths.requestsTo("GET /api/v2/sets ")

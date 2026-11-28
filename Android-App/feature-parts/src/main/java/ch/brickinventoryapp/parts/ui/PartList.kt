@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.parts.ui
 
 import ch.brickinventoryapp.dataapi.catalog.SetCatalogRepository
-import ch.brickinventoryapp.dataapi.parts.PartsRepository
+import ch.brickinventoryapp.dataapi.parts.PartsLookupRepository
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.FigureView
 import ch.brickinventoryapp.model.domain.PartView
@@ -29,7 +29,7 @@ internal interface PartListsModule {
  */
 internal class PartList @Inject constructor(
     private val catalog: SetCatalogRepository,
-    private val partsRepo: PartsRepository,
+    private val partsRepo: PartsLookupRepository,
 ) : PartListsSource {
     /** Name and rows of a set; identical parts (Rebrickable number + color) merged. */
     override suspend fun resolveSetOn(setNumber: String, serverUrl: String): Outcome<Pair<String, List<PlPart>>> {

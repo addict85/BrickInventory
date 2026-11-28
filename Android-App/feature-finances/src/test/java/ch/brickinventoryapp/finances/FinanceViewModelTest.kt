@@ -44,7 +44,7 @@ class FinanceViewModelTest {
     private lateinit var t: TestServices
 
     private fun vm(wanted: SavedStateHandle = SavedStateHandle()) =
-        t.track(FinanceViewModel(t.session, t.filter(), t.hints, t.changes, t.finances(), wanted))
+        t.track(FinanceViewModel(t.area(), t.changes, t.finances(), wanted))
 
     /** As the screen does: the state only runs while someone observes it. */
     private fun FinanceViewModel.shown() = also { CoroutineScope(Dispatchers.Main).launch { financeState.collect {} } }

@@ -1,6 +1,6 @@
 Gegenprobe: Lagerortfeld im Erfassen-Dialog wieder ohne volle Breite
-Modul: app
-Test: ch.brickinventoryapp.app.ScreenPhotoVariantsTest
+Modul: feature-collection
+Test: ch.brickinventoryapp.collection.CollectionPhotoVariantsTest
 Rot: addDialogSet
 
 diff --git a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/LocationField.kt b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/LocationField.kt

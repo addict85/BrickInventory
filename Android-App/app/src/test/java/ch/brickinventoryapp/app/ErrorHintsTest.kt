@@ -24,6 +24,7 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.screens.CameraPermissionHint
+import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load

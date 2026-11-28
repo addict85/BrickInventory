@@ -113,8 +113,8 @@ class SourceRatchetTest {
 
     @Test
     fun `test functions that read source become fewer, never more`() {
-        val FUNCTIONS = 140
-        val ONLY_SOURCE_TEXT = 32
+        val FUNCTIONS = 136
+        val ONLY_SOURCE_TEXT = 31
         // Every module and build-logic, with device tests and test fixtures: a check that moves does not vanish.
         val all = (Sources.module + File(Sources.project, "build-logic")).flatMap { m ->
             m.walkTopDown().onEnter { it.name != "build" }
@@ -266,7 +266,7 @@ class SourceRatchetTest {
     @Test
     fun `long comments in the workflow and in tests become fewer`() {
         val WORKFLOW = 1
-        val TESTS = 41
+        val TESTS = 39
         val DATE_AND_ID = 0
         val HISTORY = 0
         val wf = File(Sources.project, "../.github/workflows/android.yml").readLines()
@@ -513,7 +513,7 @@ class SourceRatchetTest {
         // What only the own module needs is internal: every public declaration is
         // interface for all areas. Counted at the top level, across core-data and
         // everything split off from it; otherwise the number would sink spuriously when moving.
-        val LIMIT_AREAS = 180
+        val LIMIT_AREAS = 179
         val other = setOf("core-model", "core-ui-state", "core-contract", "core-resources", "core-ui", "core-ui-inventory", "core-state", "core-navigation", "core-session",
             "core-testing")
         val module = Sources.module.filter { it.name.startsWith("core-") && it.name !in other }
@@ -691,7 +691,7 @@ class SourceRatchetTest {
     @Test
     fun `fully qualified names of foreign packages become fewer`() {
         // Written out only for a real name clash, and then better with `import … as`.
-        val MAIN = 154
+        val MAIN = 153
         val TESTS = 0
         val full = Regex("""(?<![\w.@])(?:androidx|android|kotlinx|kotlin|java|javax|okhttp3|okio|retrofit2|com|org|coil3|dagger)(?:\.[a-z]\w*)+\.[A-Z]\w*""")
         fun count(files: Sequence<File>) = files.sumOf { f ->

@@ -14,9 +14,9 @@ import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.offline.OfflineStore
-import ch.brickinventoryapp.offline.OutboxStorage
 import ch.brickinventoryapp.offline.Slots
-import ch.brickinventoryapp.offline.StorageInventory
+import ch.brickinventoryapp.offline.testing.OutboxStorage
+import ch.brickinventoryapp.offline.testing.StorageInventory
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals

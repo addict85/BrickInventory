@@ -3,16 +3,24 @@ Modul: feature-collection
 Test: ch.brickinventoryapp.collection.GalleryViewModelTest
 Rot: an added part loads the key figures, not the set list
 
-diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryViewModel.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryViewModel.kt
-index 363579d6..08a7b79b 100644
---- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryViewModel.kt
-+++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryViewModel.kt
-@@ -117,7 +117,7 @@ class GalleryViewModel @Inject constructor(
-     )
+diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryFigures.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryFigures.kt
+--- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryFigures.kt
++++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryFigures.kt
+@@ -30,7 +30,7 @@
+ ) {
+     /** One's own scope from the store, selected accounts from the server; anew on [due] and on a stock change. */
+     internal fun stats(account: Flow<AccountSelection?>, due: Flow<Any>): Flow<MetricsView?> {
+-        val figuresDue = merge(due, changes.inventoryChanged())
++        val figuresDue = merge(due)
+         return account.flatMapLatest { a ->
+             if (a == null) finances.observeStats().map { it.single }.refreshingOn(figuresDue) { finances.refreshStats() }
+             else figuresDue.onStart { emit(Unit) }.mapLatest {
+@@ -44,7 +44,7 @@
  
-     /** The server computes the key figures from the stock: a change in the store makes them stale. */
--    private val figuresDue = merge(session.servers(), changes.inventoryChanged(), again)
-+    private val figuresDue = merge(session.servers(), again)
- 
-     private val stats: Flow<MetricsView?> = account.flatMapLatest { a ->
-         if (a == null) finances.observeStats().map { it.single }.refreshingOn(figuresDue) { finances.refreshStats() }
+     /** If the fetch fails, the old values remain and the tile falls back to the purchase price. */
+     internal fun tilePrices(account: Flow<AccountSelection?>, due: Flow<Any>): Flow<Map<String, TilePrice>> {
+-        val figuresDue = merge(due, changes.inventoryChanged())
++        val figuresDue = merge(due)
+         return account.flatMapLatest { a ->
+             if (a == null) finances.observeProfit().map { tilePrices(it.single?.sets.orEmpty()) }.refreshingOn(figuresDue) { finances.refreshProfit() }
+             else figuresDue.onStart { emit(Unit) }.mapNotNull {

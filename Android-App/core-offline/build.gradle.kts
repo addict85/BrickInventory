@@ -21,6 +21,19 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
     // Room in memory for the tests of core-data, which may not see the database itself.
     testFixtures.enable = true
+    // SQLCipher and the migrations on a real Android (android.yml, job geraetetests): Robolectric
+    // runs Room on the host's plain SQLite, never on the encrypted file the app writes.
+    defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    testOptions.managedDevices.allDevices.create("pixel6Api34", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {
+        device = "Pixel 6"
+        apiLevel = 34
+        systemImageSource = "aosp-atd"
+    }
+}
+
+// MigrationTestHelper reads the checked-in schemas from the test APK's assets.
+androidComponents.onVariants { variant ->
+    variant.androidTest?.sources?.assets?.addStaticSourceDirectory("$projectDir/schemas")
 }
 
 dependencies {
@@ -42,4 +55,7 @@ dependencies {
     // Room-Tests laufen unter Robolectric (StockMigrationTest).
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.room.testing)
 }

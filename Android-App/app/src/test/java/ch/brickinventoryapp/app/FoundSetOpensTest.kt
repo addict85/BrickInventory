@@ -9,6 +9,7 @@ import ch.brickinventoryapp.app.testing.RegisterHiltTestActivity
 import ch.brickinventoryapp.app.testing.TestApp
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.driveUntil
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

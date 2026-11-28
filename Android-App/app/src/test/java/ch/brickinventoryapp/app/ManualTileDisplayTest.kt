@@ -16,6 +16,8 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.testing.ContextTexts
+import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtMoney
 import org.junit.After
@@ -52,7 +54,7 @@ class ManualTileDisplayTest {
     private val before = Locale.getDefault()
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val images = SampleImages.loader(ctx)
-    private val world = Examples.World(ContextTexts())
+    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
 
     init { Locale.setDefault(Locale.forLanguageTag("de-CH")) }
 

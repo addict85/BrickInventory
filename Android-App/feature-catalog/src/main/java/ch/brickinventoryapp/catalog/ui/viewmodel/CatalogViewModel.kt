@@ -6,10 +6,7 @@ import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.catalog.ui.CatalogTarget
 import ch.brickinventoryapp.catalog.ui.CatalogUiState
 import ch.brickinventoryapp.catalog.ui.WantedRequest
-import ch.brickinventoryapp.dataapi.alarm.AlarmInput
 import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
-import ch.brickinventoryapp.dataapi.collection.AlarmRepository
-import ch.brickinventoryapp.dataapi.collection.WantedRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.CatalogMetaView
@@ -72,16 +69,13 @@ internal data class CatalogFilters(val query: String, val themeId: Int?, val yea
  * list and detail share the instance, so the list sees the detail's "I own this".
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-@Suppress("LongParameterList") // One ViewModel per screen; splitting its dependencies is still open.
 @HiltViewModel
 internal class CatalogViewModel @Inject constructor(
     private val catalog: CatalogRepository,
     private val messages: MessageChannel,
     /** Texts in the app's language and error messages like everywhere else (AppTexts). */
     private val texts: Texts,
-    /** Watchlist and price alert: the detail shows the item and creates it, without knowing the collection. */
-    private val wantedList: WantedRepository,
-    private val alerts: AlarmRepository,
+    private val tracking: WantedTracking,
     private val scrollMemory: ScrollMemory,
     /** Search and filters survive a process death: the list reloads with them, not unfiltered. */
     private val saved: SavedStateHandle,
@@ -200,18 +194,16 @@ internal class CatalogViewModel @Inject constructor(
     // ── Detail ────────────────────────────────────────────────────────────────────
     /** The watchlist item for [setNumber] from the watchlist cache; null as long as the set isn't on it. */
     fun wanted(setNumber: String): Flow<WantedItemView?> =
-        wantedList.observeWanted().map { l -> l.list.firstOrNull { it.setNumber == setNumber } }
+        tracking.item(setNumber)
 
     /** Watchlist, and if a threshold is given, the price alert right along with it. */
     fun track(w: WantedRequest) {
         viewModelScope.launch {
-            when (val r = wantedList.createWantedItem(w.setNumber, w.condition, w.account)) {
+            when (val r = tracking.track(w)) {
                 is Outcome.Failure ->
                     messages.show(texts.messageForSnackbar(r)?.let { Message.Resource(R.string.vm_error, listOf(it)) })
-                is Outcome.Success -> {
-                    AlarmInput.number(w.thresholdRaw)?.let { alerts.setPriceAlarm(w.setNumber, w.direction, it, w.condition) }
+                is Outcome.Success ->
                     messages.show(Message.Resource(if (r.data) R.string.wanted_added else R.string.wanted_already))
-                }
             }
         }
     }
@@ -222,7 +214,7 @@ internal class CatalogViewModel @Inject constructor(
 
     private suspend fun fetchDetail(setNumber: String) {
         // The watchlist into the cache, so [wanted] knows the item; silent, the detail counts.
-        viewModelScope.launch { wantedList.refreshWanted() }
+        viewModelScope.launch { tracking.refresh() }
         detail.value = Load.Loads
         // The error belongs in the state, not in a snackbar: the screen has
         // nothing to show without the detail and needs a reason and "Try again".

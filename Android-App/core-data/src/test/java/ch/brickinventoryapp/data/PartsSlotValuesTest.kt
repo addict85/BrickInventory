@@ -10,8 +10,8 @@ import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.model.domain.Recorded
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.OfflineStore
-import ch.brickinventoryapp.offline.OutboxStorage
-import ch.brickinventoryapp.offline.StorageInventory
+import ch.brickinventoryapp.offline.testing.OutboxStorage
+import ch.brickinventoryapp.offline.testing.StorageInventory
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals

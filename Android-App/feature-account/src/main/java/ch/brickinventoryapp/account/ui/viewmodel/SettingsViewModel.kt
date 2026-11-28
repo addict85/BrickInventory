@@ -4,11 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.account.ui.AlarmOverviewUiState
 import ch.brickinventoryapp.account.ui.CsvUploadUiState
-import ch.brickinventoryapp.dataapi.account.AccountRepository
+import ch.brickinventoryapp.dataapi.account.AccountSettingsRepository
 import ch.brickinventoryapp.dataapi.account.ManagementRepository
 import ch.brickinventoryapp.dataapi.alarm.AlarmInput
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
-import ch.brickinventoryapp.dataapi.parts.PartsRepository
+import ch.brickinventoryapp.dataapi.parts.StorageLocationsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
@@ -27,6 +27,7 @@ import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.loadSettings
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.state.ui.failed
+import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
@@ -62,19 +63,20 @@ internal const val CSV_MAX_BYTES = 15L * 1024 * 1024
  * What's tied to the device (language, design in the dark, notifications, prewarming)
  * lives in AppViewModel; this ViewModel only talks to the server.
  */
-@Suppress("LongParameterList") // One ViewModel per screen; splitting it is still open.
+@Suppress("LongParameterList") // One source per section of the page; app UI tests build it, so a holder would add public API to the area.
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val session: Session,
-    private val filter: FilterChoice,
-    private val messages: Messages,
+    area: AreaContext,
     private val sync: StockReconciliation,
-    private val account: AccountRepository,
+    private val account: AccountSettingsRepository,
     private val admin: ManagementRepository,
     private val alerts: AlarmRepository,
-    private val parts: PartsRepository,
+    private val parts: StorageLocationsRepository,
     private val reader: FileReader,
-) : ViewModel(), FilterChoice by filter, SettingsActions {
+) : ViewModel(), FilterChoice by area.filter, SettingsActions {
+    private val session: Session = area.session
+    private val filter: FilterChoice = area.filter
+    private val messages: Messages = area.messages
 
     /** On opening settings, once per server address, not as a standing subscription: the state barely changes outside it. */
     val state: StateFlow<AppUiState> = session.state.refreshingOn(session.servers()) { session.loadSettings(account) }
@@ -95,7 +97,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     private val _csvUploadState = MutableStateFlow(CsvUploadUiState())
-    val csvUploadState: StateFlow<CsvUploadUiState> = _csvUploadState.asStateFlow()
+    internal val csvUploadState: StateFlow<CsvUploadUiState> = _csvUploadState.asStateFlow()
 
     private val _alarmOverview = MutableStateFlow(AlarmOverviewUiState())
     val alarmOverview: StateFlow<AlarmOverviewUiState> = _alarmOverview.refreshingOn(flowOf(Unit)) { loadAlarmOverview() }

@@ -92,16 +92,16 @@ class Reconcile @Inject constructor(
     private val _events = MutableSharedFlow<ReconcileEvent>(extraBufferCapacity = 16)
     override val events: SharedFlow<ReconcileEvent> = _events.asSharedFlow()
 
-    override fun pending(): Flow<Int> = store.pending()
+    override fun pending(): Flow<Int> = store.queue.pending()
 
-    override fun discarded(): Flow<List<DiscardedChange>> = store.discarded().map { l ->
+    override fun discarded(): Flow<List<DiscardedChange>> = store.queue.discarded().map { l ->
         l.map { DiscardedChange(it.id, it.target, it.message, it.httpCode, it.unreadable) }
     }
 
-    override suspend fun acknowledge(v: DiscardedChange) = store.acknowledgeDiscarded(v.id)
+    override suspend fun acknowledge(v: DiscardedChange) = store.queue.acknowledgeDiscarded(v.id)
 
     override suspend fun planeLeftover() {
-        if (store.waiting()) store.sendPlane()
+        if (store.queue.waiting()) store.queue.sendPlane()
     }
 
     suspend fun send(): ReconcileOutcome = lock.withLock {

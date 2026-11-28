@@ -23,9 +23,12 @@ dependencies {
     // The tests build the repositories themselves (core-data testFixtures).
     testImplementation(project(":core-data"))
     testImplementation(testFixtures(project(":core-state")))
+    // Photo studio, sample images and recorded image requests (core-ui testFixtures).
+    testImplementation(testFixtures(project(":core-ui")))
     // The test servers answer in the wire format.
     testImplementation(project(":core-contract"))
     testImplementation(testFixtures(project(":core-contract")))
     // The tests build the store and edits themselves.
     testImplementation(project(":core-offline"))
+    testImplementation(testFixtures(project(":core-offline")))
 }

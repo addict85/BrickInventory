@@ -29,6 +29,7 @@ import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
+import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
 import ch.brickinventoryapp.data.testing.testCatalogRepository
 import ch.brickinventoryapp.data.testing.testSetsRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
@@ -47,8 +48,11 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
 import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 import ch.brickinventoryapp.ui.components.LocalAddressRules
+import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uistate.loading
 import kotlinx.coroutines.flow.Flow
@@ -84,7 +88,7 @@ class TipTargetAndNameTest {
     val compose = createComposeRule()
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val world = Examples.World(ContextTexts())
+    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
     private val images = SampleImages.loader(ctx)
     private val before = Locale.getDefault()
 
@@ -137,8 +141,8 @@ class TipTargetAndNameTest {
         return "„$text“ #${n.id}"
     }
 
-    private fun entryVm() = world.t.track(EntryViewModel(world.t.session, world.t.filter(), world.t.hints,
-        testSetsRepository(world.t.api), world.t.setCatalog(), world.t.wantedList(), testCatalogRepository(world.t.api),
+    private fun entryVm() = world.t.track(EntryViewModel(world.t.area(),
+        testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
         object : SetCreator {
             override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
                                  ownerUserId: Int?, storage: String?): Flow<SetCreateStep> = emptyFlow()

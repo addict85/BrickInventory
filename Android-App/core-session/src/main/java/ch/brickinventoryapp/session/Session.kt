@@ -2,6 +2,7 @@ package ch.brickinventoryapp.session
 
 import ch.brickinventoryapp.data.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.account.AccountRepository
+import ch.brickinventoryapp.dataapi.account.AccountSettingsRepository
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.domain.AccountOwner
@@ -137,7 +138,7 @@ class SessionState @Inject constructor(
  * /settings names the admin's default in app_theme, the account's own comes
  * from /settings/theme (SessionService).
  */
-suspend fun Session.loadSettings(account: AccountRepository) {
+suspend fun Session.loadSettings(account: AccountSettingsRepository) {
     val r = account.getSettings()
     if (r is Outcome.Success) {
         val e = r.data

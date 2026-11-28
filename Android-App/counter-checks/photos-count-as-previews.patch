@@ -1,0 +1,18 @@
+Gegenprobe: Die Bildschirmfotos der Bereiche zählen wieder als Vorschau-Bilder
+Modul: app
+Test: ch.brickinventoryapp.app.PreviewGoldensTest
+Rot: no golden outlives its preview
+
+diff --git a/Android-App/app/src/test/java/ch/brickinventoryapp/app/PreviewGoldensTest.kt b/Android-App/app/src/test/java/ch/brickinventoryapp/app/PreviewGoldensTest.kt
+index a0e92da9..dfe9c38f 100644
+--- a/Android-App/app/src/test/java/ch/brickinventoryapp/app/PreviewGoldensTest.kt
++++ b/Android-App/app/src/test/java/ch/brickinventoryapp/app/PreviewGoldensTest.kt
+@@ -32,7 +32,7 @@ class PreviewGoldensTest {
+     // The areas' screen photos (`gallery_classic_light_phone.png`) lie next to them; they belong to a
+     // photo test, not to a preview, and carry no package in their name.
+     private val goldens = areas.flatMap { area ->
+-        File(area, "src/test/screenshots").listFiles { f -> f.extension == "png" && f.name.startsWith("ch.brickinventoryapp.") }
++        File(area, "src/test/screenshots").listFiles { f -> f.extension == "png" }
+             .orEmpty().map { area.name to it.name }
+     }
+ 

@@ -4,15 +4,14 @@ Test: ch.brickinventoryapp.collection.GalleryViewModelTest
 Rot: the key figures do not count the pending set and count it again after undo
 
 diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryViewModel.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryViewModel.kt
-index 363579d6..5734d634 100644
 --- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryViewModel.kt
 +++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryViewModel.kt
-@@ -163,7 +163,7 @@ class GalleryViewModel @Inject constructor(
-     // The key figures likewise: next to two tiles there would otherwise still be „3 Sets“.
-     private fun withoutReserved(st: GalleryUiState, v: ReservedDelete?): GalleryUiState =
-         if (v == null) st else st.copy(sets = st.sets.filterNot { it.setNumber == v.setNumber },
--            stats = st.stats?.let { k -> v.set?.let { withoutSet(k, it) } ?: k })
-+            stats = st.stats)
+@@ -226,7 +226,7 @@
+ // The key figures likewise: next to two tiles there would otherwise still be „3 Sets“.
+ private fun withoutReserved(st: GalleryUiState, v: GalleryViewModel.ReservedDelete?): GalleryUiState =
+     if (v == null) st else st.copy(sets = st.sets.filterNot { it.setNumber == v.setNumber },
+-        stats = st.stats?.let { k -> v.set?.let { withoutSet(k, it) } ?: k })
++        stats = st.stats)
  
-     /** Market price and P&L per set; its own flow because it arrives after the list. */
-     val prices: StateFlow<Map<String, TilePrice>> = tilePrices.stateIn(viewModelScope, WHILE_SHOWN, emptyMap())
+ /** The key figures without [set] — for as long as its deletion is pending. */
+ internal fun withoutSet(k: MetricsView, set: SetView): MetricsView {

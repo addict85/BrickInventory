@@ -9,7 +9,7 @@ import java.security.MessageDigest
  * Whom the local store belongs to: server and session. On the device the TokenStore;
  * the interface keeps the store checkable without DataStore.
  */
-fun interface CacheOwner {
+internal fun interface CacheOwner {
     /** Null as long as no server or no token is stored. */
     suspend fun cacheArea(): String?
 

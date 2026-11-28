@@ -61,6 +61,7 @@ import ch.brickinventoryapp.collection.ui.screens.SetCard
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
+import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
 import ch.brickinventoryapp.data.testing.testCatalogRepository
 import ch.brickinventoryapp.data.testing.testSetsRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
@@ -77,10 +78,13 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.IMAGE_FALLBACK
 import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.SegmentChoice
+import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtPercent
@@ -325,7 +329,7 @@ class UisRulesTest {
 
     @Test
     fun `set detail shows market value, purchase price and P&L at the top in the classic design`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.setDetail()
             show {
@@ -351,7 +355,7 @@ class UisRulesTest {
     @Test
     fun `set detail on the tablet in portrait has a width for tiles and price history`() {
         RuntimeEnvironment.setQualifiers("de-rCH-w800dp-h1280dp-port-xhdpi")
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.setDetail()
             show {
@@ -378,8 +382,7 @@ class UisRulesTest {
     /** A gallery with [images]; waits until the sets are there. */
     private fun galleryWith(world: Examples.World, images: coil3.ImageLoader, font: Float = 1f) {
         val vm = world.gallery().also { it.loadSets() }
-        val entryVm = world.t.track(EntryViewModel(world.t.session, world.t.filter(), world.t.hints, testSetsRepository(world.t.api), world.t.setCatalog(), world.t.wantedList(),
-            testCatalogRepository(world.t.api),
+        val entryVm = world.t.track(EntryViewModel(world.t.area(), testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
             object : SetCreator {
                 override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
                                      ownerUserId: Int?, storage: String?) =
@@ -425,7 +428,7 @@ class UisRulesTest {
      */
     @Test
     fun `gallery at 200 percent shows several sets fully and add lies on none`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             galleryWith(world, coil3.ImageLoader.Builder(ctx).build(), font = 2f)
             val names = listOf("Millennium Falcon", "Titanic", "Baumhaus")
@@ -440,7 +443,7 @@ class UisRulesTest {
 
     @Test
     fun `parts at 200 percent show several parts fully and add lies on none`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.parts().also { it.loadParts() }
             show(font = 2f) {
@@ -561,7 +564,7 @@ class UisRulesTest {
 
     @Test
     fun `gallery without image shows the placeholder image on every tile`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             // Every request fails, as offline or with a missing preview.
             val broken = coil3.ImageLoader.Builder(ctx).components {
@@ -584,7 +587,7 @@ class UisRulesTest {
 
     @Test
     fun `gallery with image shows no placeholder image`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             galleryWith(world, SampleImages.loader(ctx))
             wait("images") { fallbackImages() == 0 }
@@ -603,11 +606,10 @@ class UisRulesTest {
      */
     @Test
     fun `gallery's floating button opens a choice between manual entry and scan`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.gallery().also { it.loadSets() }
-            val entryVm = world.t.track(EntryViewModel(world.t.session, world.t.filter(), world.t.hints, testSetsRepository(world.t.api), world.t.setCatalog(), world.t.wantedList(),
-                testCatalogRepository(world.t.api),
+            val entryVm = world.t.track(EntryViewModel(world.t.area(), testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
                 object : SetCreator {
                     override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
                                          ownerUserId: Int?, storage: String?) =
@@ -637,7 +639,7 @@ class UisRulesTest {
 
     @Test
     fun `parts at 200 percent shorten no name`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.parts().also { it.loadParts() }
             show(font = 2f) {
@@ -677,7 +679,7 @@ class UisRulesTest {
      */
     @Test
     fun `parts name colors in German and names as English`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.parts().also { it.loadParts() }
             show { PartsRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }
@@ -698,7 +700,7 @@ class UisRulesTest {
     @Test
     fun `finances stand in two columns on the tablet`() {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.finances().also { it.loadValuation(); it.loadPortfolioHistory("week") }
             show { FinanceRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }
@@ -750,7 +752,7 @@ class UisRulesTest {
      */
     @Test
     fun `wishlist filters the condition with chips and sorts via a menu`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.wantedList().also { it.loadWanted() }
             show { WantedRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScan = {}, onOpenSingle = { _, _ -> }) }
@@ -783,7 +785,7 @@ class UisRulesTest {
     @Test
     fun `tablet shows wishlist and detail side by side`() {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.wantedList().also { it.loadWanted() }
             show {
@@ -809,7 +811,7 @@ class UisRulesTest {
 
     @Test
     fun `empty wishlist offers remembering and scanning`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             world.paths.responses["/api/v2/wanted"] = """{"success":true,"item":[]}"""
             val vm = world.wantedList().also { it.loadWanted() }
@@ -886,7 +888,7 @@ class UisRulesTest {
     /** Titanic ×2: market value and purchase both for two pieces, the profit as an amount too. */
     @Test
     fun `finances name the purchase total and the profit as an amount for two pieces`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.finances().also { it.loadValuation() }
             show { FinanceRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }
@@ -914,7 +916,7 @@ class UisRulesTest {
      */
     @Test
     fun `finance header shows cost plus P and L equals market value and the basis row`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.finances().also { it.loadValuation() }
             show { FinanceRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }

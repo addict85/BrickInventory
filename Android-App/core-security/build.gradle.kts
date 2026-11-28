@@ -10,6 +10,13 @@ plugins {
 
 android {
     namespace = "ch.brickinventoryapp.core.security"
+    // The AndroidKeyStore exists only on a device (android.yml, job geraetetests).
+    defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    testOptions.managedDevices.allDevices.create("pixel6Api34", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {
+        device = "Pixel 6"
+        apiLevel = 34
+        systemImageSource = "aosp-atd"
+    }
 }
 
 dependencies {
@@ -22,4 +29,6 @@ dependencies {
 
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }

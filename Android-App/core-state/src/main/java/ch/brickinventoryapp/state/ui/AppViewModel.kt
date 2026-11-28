@@ -1,9 +1,6 @@
 package ch.brickinventoryapp.state.ui
 
 import androidx.lifecycle.ViewModel
-import ch.brickinventoryapp.data.session.PasswordRequired
-import ch.brickinventoryapp.data.session.SecondFactorRequired
-import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.SessionRepository
@@ -20,32 +17,28 @@ import javax.inject.Inject
  * tapped notification. The session's work is done by [SessionRepository]; it
  * lives in the app's scope and starts with it (BrickInventoryApp), not with this ViewModel.
  */
-@Suppress("LongParameterList") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class AppViewModel @Inject constructor(
     private val sessionService: SessionRepository,
-    private val messages: MessageChannel,
     session: Session,
     scopeService: Scope,
     val scrollMemory: ScrollMemory,
-    outboxNotifier: OutboxNotifier,
-    passwordRequired: PasswordRequired,
-    secondFactorRequired: SecondFactorRequired,
+    private val notices: ScaffoldNotices,
+    private val mandatory: MandatorySteps,
 ) : ViewModel() {
 
     val state: StateFlow<AppUiState> = session.state
 
-    val snackbar = messages.message
+    val snackbar = notices.snackbar
 
-    /** Changes stored offline that still need to reach the server — for the bar in the scaffold. */
-    val pendingChanges: StateFlow<Int> = outboxNotifier.pending
-    fun clearSnackbar() { messages.acknowledge() }
+    val pendingChanges: StateFlow<Int> = notices.pending
+    fun clearSnackbar() = notices.acknowledge()
 
     /** With a starting password, MainActivity shows the replacement screen instead of the app. */
-    val startPasswordNeeded: StateFlow<Boolean> = passwordRequired.needed
+    val startPasswordNeeded: StateFlow<Boolean> = mandatory.startPasswordNeeded
 
     /** Admin rights without a second factor: MainActivity shows its setup. */
-    val secondFactorNeeded: StateFlow<Boolean> = secondFactorRequired.needed
+    val secondFactorNeeded: StateFlow<Boolean> = mandatory.secondFactorNeeded
 
     val viewport = scopeService.accounts
     val storageState = scopeService.storage
@@ -53,7 +46,7 @@ class AppViewModel @Inject constructor(
     private val _messageTarget = MutableStateFlow(MessageTargetUiState())
     val messageTarget: StateFlow<MessageTargetUiState> = _messageTarget.asStateFlow()
 
-    fun secondFactorConfigured() = sessionService.secondFactorConfigured()
+    fun secondFactorConfigured() = mandatory.secondFactorConfigured()
 
     fun logout(): Job = sessionService.logout()
 

@@ -12,4 +12,4 @@ diff --git a/Android-App/core-session/src/main/java/ch/brickinventoryapp/session
 +import android.content.Context
  import ch.brickinventoryapp.data.session.SecondFactorRequired
  import ch.brickinventoryapp.dataapi.account.AccountRepository
- import ch.brickinventoryapp.model.appearance.Design
+ import ch.brickinventoryapp.dataapi.account.AccountSettingsRepository

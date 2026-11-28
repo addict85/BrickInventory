@@ -6,11 +6,11 @@ Rot: a token of older versions is bound to the registered server at start
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 +++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
-@@ -261,7 +261,6 @@ class TokenStore @Inject constructor(
+@@ -262,7 +262,6 @@
          prefsScope.launch {
              try {
                  device.prepareBefore()
--                catchUnlessCancelled { bindLegacyStock() }
+-                catchUnlessCancelled { legacy.bindOrigin(details, ADDRESS, ORIGIN) { _tokenOriginState.value = it } }
                  catchUnlessCancelled { dataStore.edit { details.adoptDetails(it, listOf(ADDRESS, NAME, ORIGIN)) } }
                  // Cleaning up is secondary: if it fails, the app starts anyway.
                  catchUnlessCancelled { dataStore.edit { PlaintextRemainder.remove(it) } }

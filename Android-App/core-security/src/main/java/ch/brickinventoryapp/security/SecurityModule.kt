@@ -24,11 +24,15 @@ internal object SecurityModule {
      */
     @Provides
     @Singleton
-    fun provideTokenEncryption(): TokenEncryption =
+    fun provideTokenEncryption(@ApplicationContext context: Context): TokenEncryption =
         UnlockVault(
-            KeystoreTokenVault(KeystoreTokenVault.ALIAS_UNLOCKED, onlyUnlocked = true),
+            KeystoreTokenVault(KeystoreTokenVault.ALIAS_UNLOCKED, onlyUnlocked = true, deviceSecure = secure(context)),
             KeystoreTokenVault(readOnly = true),
         )
+
+    private fun secure(context: Context): () -> Boolean = {
+        context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
+    }
 
     /** Locked here means: the token's key is currently releasing nothing (UnlockVault). */
     @Provides
@@ -49,7 +53,7 @@ internal object SecurityModule {
         StoreKey(
             File(context.noBackupFilesDir, "ablage.schluessel"),
             UnlockVault(
-                KeystoreTokenVault(ALIAS_STORE_UNLOCKED, onlyUnlocked = true),
+                KeystoreTokenVault(ALIAS_STORE_UNLOCKED, onlyUnlocked = true, deviceSecure = secure(context)),
                 KeystoreTokenVault(ALIAS_STORE, readOnly = true),
             ),
         ).also { lockWipe.register(it::forgetInMemory) }
@@ -68,7 +72,7 @@ internal object SecurityModule {
         )
         val info = StoreKey(
             File(context.noBackupFilesDir, "angaben.schluessel"),
-            KeystoreTokenVault(ALIAS_DETAILS, onlyUnlocked = true),
+            KeystoreTokenVault(ALIAS_DETAILS, onlyUnlocked = true, deviceSecure = secure(context)),
         )
         // The pins' key stays: TLS needs it locked too, and it reveals no account.
         lockWipe.register(info::forgetInMemory)

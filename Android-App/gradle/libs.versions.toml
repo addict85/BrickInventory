@@ -134,6 +134,7 @@ androidx-work                       = { group = "androidx.work",              na
 androidx-room-runtime               = { group = "androidx.room",              name = "room-runtime",                      version.ref = "room" }
 androidx-room-ktx                   = { group = "androidx.room",              name = "room-ktx",                          version.ref = "room" }
 androidx-room-compiler              = { group = "androidx.room",              name = "room-compiler",                     version.ref = "room" }
+androidx-room-testing               = { group = "androidx.room",              name = "room-testing",                      version.ref = "room" }
 sqlcipher-android                   = { group = "net.zetetic",                name = "sqlcipher-android",                 version.ref = "sqlcipher" }
 androidx-graphics-path              = { group = "androidx.graphics",          name = "graphics-path",                     version.ref = "graphicsPath" }
 androidx-appcompat                  = { group = "androidx.appcompat",         name = "appcompat",                         version.ref = "appcompat" }

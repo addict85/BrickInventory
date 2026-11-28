@@ -15,4 +15,4 @@ diff --git a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/
 +        is PdfFailure.Job -> Message.Text(reason.sentence.orEmpty())
      }
  
-     fun pdfOpened() = _uiState.update { it.copy(pdfFile = null) }
+     override fun pdfOpened() = _uiState.update { it.copy(pdfFile = null) }

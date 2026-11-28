@@ -11,8 +11,8 @@ import ch.brickinventoryapp.model.domain.VoucherInfo
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OutboxPlanner
-import ch.brickinventoryapp.offline.OutboxStorage
-import ch.brickinventoryapp.offline.StorageInventory
+import ch.brickinventoryapp.offline.testing.OutboxStorage
+import ch.brickinventoryapp.offline.testing.StorageInventory
 import ch.brickinventoryapp.testing.Sources
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

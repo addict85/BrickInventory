@@ -3,6 +3,7 @@ package ch.brickinventoryapp.security
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.security.KeyStore
+import java.security.ProviderException
 import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -62,10 +63,23 @@ internal class KeystoreTokenVault(
     /** Legacy data: read-only. A missing key means „gone“; a new one could never open something old. */
     private val readOnly: Boolean = false,
     private val bund: Keychain = AndroidKeychain,
+    /** Whether the device has a screen lock (KeyguardManager.isDeviceSecure). */
+    private val deviceSecure: () -> Boolean = { true },
 ) : TokenEncryption {
 
     private fun key(): SecretKey? =
-        bund.fetch(alias) ?: if (readOnly) null else bund.generate(alias, onlyUnlocked)
+        bund.fetch(alias) ?: if (readOnly) null else create()
+
+    // Android 12–14 refuses the unlocked condition without a screen lock ("System error").
+    // Such a device is never locked, so the condition protects nothing there; without the
+    // fallback nobody without a lock could sign in. With a lock a failure stays a failure.
+    private fun create(): SecretKey =
+        try {
+            bund.generate(alias, onlyUnlocked)
+        } catch (e: ProviderException) {
+            if (!onlyUnlocked || deviceSecure()) throw e
+            bund.generate(alias, onlyUnlocked = false)
+        }
 
     override fun encrypt(plaintext: String): String {
         check(!readOnly) { "Altbestand verschlüsselt nicht" }

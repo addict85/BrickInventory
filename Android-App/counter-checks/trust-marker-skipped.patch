@@ -3,10 +3,10 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.TrustEncryptedTest
 Rot: plaintext placed later does not count and is deleted
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DevicesStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DevicesStore.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DevicesStore.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DevicesStore.kt
-@@ -267,7 +267,7 @@
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt
+@@ -84,7 +84,7 @@
      private fun trustAdoptPlaintext() {
          if (trustChecked) return
          val old = designMirror.all.filterKeys { it == USER_CA || it.startsWith(PIN_PREFIX) }

@@ -42,4 +42,5 @@ dependencies {
     testImplementation(testFixtures(project(":core-contract")))
     // OutboxSyncTest builds the store and the outbox in memory.
     testImplementation(project(":core-offline"))
+    testImplementation(testFixtures(project(":core-offline")))
 }

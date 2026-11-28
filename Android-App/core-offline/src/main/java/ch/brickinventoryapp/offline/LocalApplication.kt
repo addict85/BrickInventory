@@ -3,20 +3,16 @@ package ch.brickinventoryapp.offline
 import ch.brickinventoryapp.model.domain.AccountView
 import ch.brickinventoryapp.model.domain.ManualMinifigView
 import ch.brickinventoryapp.model.domain.ManualPartView
-import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.domain.SetView
-import ch.brickinventoryapp.model.domain.StockLocationView
-import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.offline.OfflineStore.Effect
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 
 /**
- * How an edit changes the local list before the server has seen
- * it. Deliberately simple: what the server calculates for it (prices, names) comes with
+ * How an edit changes the local stock lists (sets, parts, figures) before the server has seen
+ * it; the lists beside the stock follow [NonStockApplication]. Deliberately simple: what the server calculates for it (prices, names) comes with
  * the next sync; until then what counts is that quantity and entry are visible.
  */
-@Suppress("TooManyFunctions") // One local rule per kind of edit; split together with the data-layer rework.
 internal object LocalApplication {
 
     fun sets(list: List<SetView>, b: Effect): List<SetView> = when (b) {
@@ -61,33 +57,6 @@ internal object LocalApplication {
         if (s.owners.isEmpty()) return s
         val without = if (b.all) s.owners.filterNot { it.id == b.of } else s.owners
         return s.copy(owners = if (without.any { it.id == b.too }) without else without + AccountView(id = b.too))
-    }
-
-    fun wantedList(list: List<WantedItemView>, b: Effect): List<WantedItemView> = when (b) {
-        is Editing.CreateWantedItem -> {
-            val a = b.wish
-            val newValue = WantedItemView(setNumber = a.setNumber, condition = a.condition, userId = a.owner ?: 0)
-            if (list.any { rememberKey(it) == rememberKey(newValue) }) list else listOf(newValue) + list
-        }
-        is Editing.DeleteWantedItem -> list.filterNot {
-            it.setNumber == b.setNumber && it.condition == b.condition && (b.owner == null || it.userId == b.owner)
-        }
-        is FollowUp.WantedItemAdopted -> wantedList(list, Editing.DeleteWantedItem(b.setNumber, b.condition, b.owner))
-        is FollowUp.WantedItemMoved -> {
-            val target = rememberKey(WantedItemView(setNumber = b.setNumber, condition = b.condition, userId = b.too))
-            // If the target already had the item, the server merges: one remains.
-            val present = list.any { rememberKey(it) == target }
-            list.mapNotNull {
-                if (it.setNumber != b.setNumber || it.condition != b.condition || it.userId != b.of) it
-                else if (present) null else it.copy(userId = b.too)
-            }
-        }
-        is Editing.SetQuantity, is Editing.RecordSet, is Editing.RecordPart, is Editing.EditPart,
-        is Editing.DeletePart, is Editing.RecordFigure, is Editing.EditFigure, is Editing.DeleteFigure,
-        is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved, is FollowUp.SetMoved,
-        is FollowUp.SetSummary, is FollowUp.PartLocation, is FollowUp.PartColor, is FollowUp.MinifigLocation,
-        is FollowUp.LocationRenamed, is FollowUp.LocationCreated, is FollowUp.LocationDeleted, is FollowUp.LocationDefault,
-        is FollowUp.AlarmSet, is FollowUp.AlarmRemoved -> list
     }
 
     fun manualParts(list: List<ManualPartView>, b: Effect): List<ManualPartView> = when (b) {
@@ -158,42 +127,10 @@ internal object LocalApplication {
         is FollowUp.LocationDeleted, is FollowUp.LocationDefault, is FollowUp.AlarmSet, is FollowUp.AlarmRemoved -> list
     }
 
-    /** A set alert replaces that of the set in the same condition; new ones stand in front as at the server. */
-    fun priceAlarms(list: List<PriceAlertView>, b: Effect): List<PriceAlertView> = when (b) {
-        is FollowUp.AlarmSet -> {
-            val old = list.firstOrNull { it.setNumber == b.alarm.setNumber && it.condition == b.alarm.condition }
-            // The single route sends neither name nor image; those of the overview stay.
-            val newValue = if (old == null) b.alarm else b.alarm.copy(name = b.alarm.name ?: old.name,
-                imageLocal = b.alarm.imageLocal ?: old.imageLocal, imageUrl = b.alarm.imageUrl ?: old.imageUrl,
-                setImgUrl = b.alarm.setImgUrl ?: old.setImgUrl)
-            if (old == null) listOf(newValue) + list else list.map { if (it === old) newValue else it }
-        }
-        is FollowUp.AlarmRemoved -> list.filterNot { it.setNumber == b.setNumber && it.condition == b.condition }
-        is Editing, is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved, is FollowUp.SetMoved,
-        is FollowUp.SetSummary, is FollowUp.WantedItemMoved, is FollowUp.WantedItemAdopted,
-        is FollowUp.PartLocation, is FollowUp.PartColor, is FollowUp.MinifigLocation, is FollowUp.LocationRenamed,
-        is FollowUp.LocationCreated, is FollowUp.LocationDeleted, is FollowUp.LocationDefault -> list
-    }
-
-    /** The supply follows creating, renaming, deleting and the star; at most one place carries it. */
-    fun storageLocations(list: List<StockLocationView>, b: Effect): List<StockLocationView> = when (b) {
-        is FollowUp.LocationCreated ->
-            if (list.any { it.location.id == b.location.id }) list else list + StockLocationView(location = b.location, default = false)
-        is FollowUp.LocationRenamed -> list.map { if (it.location.id == b.newValue.id) it.copy(location = b.newValue) else it }
-        is FollowUp.LocationDeleted -> list.filterNot { it.location.id == b.id }
-        is FollowUp.LocationDefault -> list.map { it.copy(default = it.location.id == b.id) }
-        is Editing, is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved, is FollowUp.SetMoved,
-        is FollowUp.SetSummary, is FollowUp.WantedItemMoved, is FollowUp.WantedItemAdopted,
-        is FollowUp.PartLocation, is FollowUp.PartColor, is FollowUp.MinifigLocation, is FollowUp.AlarmSet,
-        is FollowUp.AlarmRemoved -> list
-    }
-
     /**
      * With a step the change counts on top of what the list shows now — even
      * if a newer server response lies underneath. Without a step the quantity applies.
      */
     private fun newQuantity(previous: Int, a: QuantityChange) =
         a.step?.let { previous + it } ?: a.quantity
-
-    fun rememberKey(m: WantedItemView) = "${m.setNumber}|${m.condition.identifier}|${m.userId}"
 }

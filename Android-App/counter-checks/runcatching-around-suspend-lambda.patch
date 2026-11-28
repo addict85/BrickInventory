@@ -6,12 +6,12 @@ Rot: no runCatching swallows the cancellation of a suspending call
 diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
 --- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
 +++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
-@@ -230,7 +230,7 @@
-     private fun lock(b: String, kind: StockKind) = lock.getOrPut(b to kind) { Mutex() }
+@@ -240,7 +240,7 @@
+     val queue = OutboxQueue(outbox, lists, ::area, current, planner, keySource)
  
      /** The valid area, scattered; null = not signed in, then nothing is stored. */
 -    suspend fun area(): String? = valid(catchUnlessCancelled { areaSource() }.getOrNull())
 +    suspend fun area(): String? = valid(runCatching { areaSource() }.getOrNull())
  
-     private fun valid(b: String?) = b?.takeIf { it.isNotBlank() }
- 
+     @OptIn(ExperimentalCoroutinesApi::class)
+     fun <T : Any> observe(domain: Domain<T>): Flow<Local<T>> = current.flatMapLatest { b ->

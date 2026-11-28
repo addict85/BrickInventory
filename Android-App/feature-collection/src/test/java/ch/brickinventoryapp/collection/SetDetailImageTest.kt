@@ -45,6 +45,8 @@ import org.robolectric.annotation.Config
  * Counter-checks (local, Robolectric):
  *   `resolveFullUrl` → `resolveThumbUrl` in SetDetailScreen → red (`_thumb` requested)
  *   the zoom dialog gets `set.imageUrl` instead of imageUrl   → red (CDN address requested)
+ *   SetDetailScreen shows set.imageUrl unresolved (counter-checks/set-detail-straight-to-cdn.patch)
+ *     → red “without a stored image the set detail asks the server's proxy”
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w1000dp-h900dp-land")
@@ -75,13 +77,10 @@ class SetDetailImageTest {
         override fun deleteInstruction(setNumber: String, instrId: Int) = Unit
     }
 
-    @Test
-    fun `SetDetailScreen shows the same full resolution for preview and zoom`() {
+    private fun show(set: SetView): Recorder {
         val recorder = Recorder()
         val images = ImageLoader.Builder(ctx).components { add(recorder) }
             .coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
-        val set = SetView("75192-1", name = "Millennium Falcon", quantity = 1,
-            imageLocal = "/images/sets/75192-1_thumb.jpg", imageUrl = "https://cdn.rebrickable.com/media/sets/75192-1.jpg")
         val condition = SetDetailState(AppUiState(currency = CurrencyCode.CHF), SetDetailUiState(setDetail = set), StorageUiState())
         compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
@@ -90,6 +89,13 @@ class SetDetailImageTest {
             }
          } }
         compose.waitForIdle()
+        return recorder
+    }
+
+    @Test
+    fun `SetDetailScreen shows the same full resolution for preview and zoom`() {
+        val recorder = show(SetView("75192-1", name = "Millennium Falcon", quantity = 1,
+            imageLocal = "/images/sets/75192-1_thumb.jpg", imageUrl = "https://cdn.rebrickable.com/media/sets/75192-1.jpg"))
         val full = "$server/images/sets/75192-1.jpg"
         assertEquals(listOf(full), recorder.requests.distinct())
         val before = recorder.requests.size
@@ -97,5 +103,15 @@ class SetDetailImageTest {
         compose.waitForIdle()
         assertTrue("the zoom requested nothing", recorder.requests.size > before)
         assertEquals(listOf(full), recorder.requests.distinct())
+    }
+
+    /** The CDN only through the server: the device talking to the CDN itself was what Cloudflare blocked. */
+    @Test
+    fun `without a stored image the set detail asks the server's proxy`() {
+        val recorder = show(SetView("75192-1", name = "Millennium Falcon", quantity = 1,
+            imageUrl = "https://cdn.rebrickable.com/media/sets/75192-1.jpg"))
+        assertTrue("no image requested", recorder.requests.isNotEmpty())
+        assertEquals("straight to the CDN", emptyList<String>(),
+            recorder.requests.filterNot { it.startsWith("$server/api/v1/img-proxy?url=") })
     }
 }

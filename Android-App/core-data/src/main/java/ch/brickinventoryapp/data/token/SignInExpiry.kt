@@ -1,17 +1,55 @@
 package ch.brickinventoryapp.data.token
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import ch.brickinventoryapp.data.device.DevicesStore
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.security.VaultFinding
+import kotlinx.coroutines.flow.first
 import java.io.IOException
 import java.security.MessageDigest
 
 /**
  * When the sign-in happened, sealed with a tag of the token under the details' key: a later
  * date or one copied from another sign-in fails the check, and a missing one counts as expired,
- * otherwise deleting it would restart the clock.
+ * otherwise deleting it would restart the clock. Writes go under the store's [tokenLimit], so a
+ * sign-in that replaces the token meanwhile does not get the old date.
  */
-internal class SignInExpiry(private val device: DevicesStore) {
+internal class SignInExpiry(
+    private val device: DevicesStore,
+    private val dataStore: DataStore<Preferences>,
+    private val tokenLimit: TokenLimit,
+) {
+    /**
+     * Is the sign-in of [token] older than [TOKEN_MAX_DURATION_DAYS]? Without a date that matches
+     * (deleted, altered, copied) it counts as expired. Locked it cannot be read; then it is
+     * checked on the next start. [tokenNow]: the token as it applies when adopting a legacy date.
+     */
+    suspend fun expired(token: String, now: Long, tokenNow: suspend () -> String): Boolean =
+        when (val at = read(dataStore.data.first(), token, now)) {
+            is LoginStatus.At -> {
+                if (at.legacy) adoptLegacyDate(at.ms, token, tokenNow)
+                loginOverdue(at.ms, now)
+            }
+            LoginStatus.Locked -> false
+            LoginStatus.Missing -> true
+        }
+
+    /** Less than [LOGIN_WARNING_DAYS] left for [token]. */
+    suspend fun expiresSoon(token: String, now: Long): Boolean {
+        val at = read(dataStore.data.first(), token, now) as? LoginStatus.At ?: return false
+        return loginDueSoon(at.ms, now)
+    }
+
+    /** The plaintext date of older versions goes under the seal; only if the token is still the same. */
+    private suspend fun adoptLegacyDate(ms: Long, token: String, tokenNow: suspend () -> String) =
+        tokenLimit.write<Unit>(newSession = { false }) {
+            if (tokenNow() != token) return@write
+            val sealed = catchUnlessCancelled { seal(ms, token) }.getOrNull() ?: return@write
+            dataStore.edit { it[TokenStore.SIGNED_IN_SECRET] = sealed; it.remove(TokenStore.SIGNED_IN_AT) }
+        }
+
     /** The date with a tag of the token; AES-GCM under the details' key, which only works unlocked. */
     fun seal(ms: Long, token: String): String =
         device.encryptDetail("$ms:${tokenTag(token)}", TokenStore.SIGNED_IN_SECRET.name)

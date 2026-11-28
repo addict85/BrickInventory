@@ -23,6 +23,7 @@ import ch.brickinventoryapp.parts.ui.partsSession
 import ch.brickinventoryapp.parts.ui.twoLists
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.Fetched
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
@@ -60,17 +61,17 @@ import javax.inject.Inject
  * [SavedStateHandle], the account filter does not.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-@Suppress("LongParameterList") // One ViewModel per screen; splitting its dependencies is still open.
 @HiltViewModel
 class MinifigsViewModel @Inject constructor(
-    private val session: Session,
-    private val filter: FilterChoice,
-    private val messages: Messages,
+    area: AreaContext,
     private val changes: StockReconciliation,
     private val figures: MinifigsRepository,
     private val accountView: AccountView,
     private val wanted: SavedStateHandle,
-) : ViewModel(), FilterChoice by filter, FiguresActions, WithSetItem {
+) : ViewModel(), FilterChoice by area.filter, FiguresActions, WithSetItem {
+    private val session: Session = area.session
+    private val filter: FilterChoice = area.filter
+    private val messages: Messages = area.messages
 
     internal val sessionValues: StateFlow<PartsSessionUiState> =
         session.state.map(::partsSession).stateIn(viewModelScope, SharingStarted.Eagerly, partsSession(session.state.value))

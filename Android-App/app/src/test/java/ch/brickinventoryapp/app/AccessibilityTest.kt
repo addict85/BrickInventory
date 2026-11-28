@@ -85,6 +85,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.shared.ui.FilterChoice
 import ch.brickinventoryapp.shared.ui.FilterSection
+import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 import ch.brickinventoryapp.ui.components.ExplainText
 import ch.brickinventoryapp.ui.components.LoadCircle
@@ -95,6 +96,7 @@ import ch.brickinventoryapp.ui.components.ThrottledAnnouncement
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
 import ch.brickinventoryapp.ui.components.catalogName
 import ch.brickinventoryapp.ui.screens.CameraOverlay
+import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.After
@@ -213,9 +215,9 @@ class AccessibilityTest {
             override fun setPreviewHidden(an: Boolean) = Unit
             override fun setWidgetValues(an: Boolean) = Unit
         }
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
-            val vm = world.t.track(SettingsViewModel(world.t.session, world.t.filter(), world.t.hints, world.t.sync, testAccountRepository(world.t.api),
+            val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api),
                 testManagementRepository(world.t.api), world.t.alerts(),
                 testPartsRepository(world.t.api),
                 object : FileReader {

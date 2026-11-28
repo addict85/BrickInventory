@@ -35,8 +35,8 @@ internal class AccountStore @Inject constructor(
     override suspend fun saveAuthToken(token: String) = this.token.saveAuthToken(token)
     override suspend fun saveUsername(name: String) = token.saveUsername(name)
     override fun rememberPin(key: String, fingerprint: String) = device.rememberPin(key, fingerprint)
-    override fun rememberedPin(key: String): String? = device.rememberedPin(key)
-    override fun holdBefore(key: String, fingerprint: String) = device.holdBefore(key, fingerprint)
-    override fun forgetRetained(key: String) = device.forgetRetained(key)
+    override fun rememberedPin(key: String): String? = device.trust.rememberedPin(key)
+    override fun holdBefore(key: String, fingerprint: String) = device.trust.holdBefore(key, fingerprint)
+    override fun forgetRetained(key: String) = device.trust.forgetRetained(key)
     override fun pairingTarget(url: String?) = token.pairingTarget(url)
 }

@@ -19,7 +19,10 @@ import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.parts.ui.screens.ManualItemDetailRoute
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
+import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtMoney
 import org.junit.After
@@ -48,7 +51,7 @@ class ManualItemDetailDisplayTest {
     val compose = createComposeRule()
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val world = Examples.World(ContextTexts())
+    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
 
     @After
     fun tearDown() = world.close()
@@ -56,8 +59,8 @@ class ManualItemDetailDisplayTest {
     private fun count(text: String) = compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true)
         .fetchSemanticsNodes().size
 
-    private fun purchases() = world.t.track(PurchasesViewModel(world.t.session, world.t.filter(), world.t.hints, world.t.changes,
-        testHouseholdRepository(world.t.api), world.t.sets(), testFinancesRepository(world.t.api), testPartsRepository(world.t.api),
+    private fun purchases() = world.t.track(PurchasesViewModel(world.t.area(), world.t.changes,
+        testHouseholdRepository(world.t.api), testFinancesRepository(world.t.api), testPartsRepository(world.t.api),
         testMinifigsRepository(world.t.api)))
 
     @Test

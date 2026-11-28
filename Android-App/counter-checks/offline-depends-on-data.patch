@@ -4,6 +4,7 @@ Test: ch.brickinventoryapp.app.ModuleBoundariesTest
 Rot: layering of the core modules
 
 diff --git a/Android-App/core-data/gradle.lockfile b/Android-App/core-data/gradle.lockfile
+index 9b143465..87e014a2 100644
 --- a/Android-App/core-data/gradle.lockfile
 +++ b/Android-App/core-data/gradle.lockfile
 @@ -2,7 +2,10 @@
@@ -291,6 +292,7 @@ diff --git a/Android-App/core-data/gradle.lockfile b/Android-App/core-data/gradl
  org.ow2.asm:asm-tree:9.10.1=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
  org.ow2.asm:asm:9.10.1=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
 diff --git a/Android-App/core-navigation/gradle.lockfile b/Android-App/core-navigation/gradle.lockfile
+index 57208e8f..ff8a87e1 100644
 --- a/Android-App/core-navigation/gradle.lockfile
 +++ b/Android-App/core-navigation/gradle.lockfile
 @@ -16,6 +16,16 @@ androidx.appcompat:appcompat:1.8.0=debugAndroidTestRuntimeClasspath,debugRuntime
@@ -375,9 +377,10 @@ diff --git a/Android-App/core-navigation/gradle.lockfile b/Android-App/core-navi
 +org.jspecify:jspecify:1.0.1=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath
  empty=
 diff --git a/Android-App/core-offline/build.gradle.kts b/Android-App/core-offline/build.gradle.kts
+index 0e245228..2fcd4f8c 100644
 --- a/Android-App/core-offline/build.gradle.kts
 +++ b/Android-App/core-offline/build.gradle.kts
-@@ -27,6 +27,7 @@ dependencies {
+@@ -40,6 +40,7 @@ dependencies {
      api(project(":core-model"))
      // The database key comes from the store key.
      implementation(project(":core-security"))
@@ -386,9 +389,10 @@ diff --git a/Android-App/core-offline/build.gradle.kts b/Android-App/core-offlin
      implementation(libs.kotlinx.coroutines.android)
      implementation(libs.androidx.room.runtime)
 diff --git a/Android-App/core-offline/gradle.lockfile b/Android-App/core-offline/gradle.lockfile
+index 45b07b21..ca139736 100644
 --- a/Android-App/core-offline/gradle.lockfile
 +++ b/Android-App/core-offline/gradle.lockfile
-@@ -2,48 +2,161 @@
+@@ -2,41 +2,149 @@
  # Manual edits can break the build and are not advised.
  # This file is expected to be part of source control.
  # To regenerate this file, run: ./gradlew :core-offline:dependencies --write-locks
@@ -465,10 +469,10 @@ diff --git a/Android-App/core-offline/gradle.lockfile b/Android-App/core-offline
 +androidx.compose.ui:ui-util:1.13.0=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
 +androidx.compose.ui:ui:1.13.0=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
 +androidx.compose:compose-bom:2026.11.01=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
-+androidx.concurrent:concurrent-futures-ktx:1.1.0=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
- androidx.concurrent:concurrent-futures-ktx:1.2.0=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
- androidx.concurrent:concurrent-futures:1.1.0=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
- androidx.concurrent:concurrent-futures:1.2.0=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
++androidx.concurrent:concurrent-futures-ktx:1.1.0=debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
+ androidx.concurrent:concurrent-futures-ktx:1.2.0=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
+ androidx.concurrent:concurrent-futures:1.1.0=debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
+ androidx.concurrent:concurrent-futures:1.2.0=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
 +androidx.core:core-backported-fixes:1.0.0=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
  androidx.core:core-ktx:1.19.1=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
  androidx.core:core-viewtree:1.0.0=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
@@ -552,8 +556,10 @@ diff --git a/Android-App/core-offline/gradle.lockfile b/Android-App/core-offline
  androidx.room:room-common-jvm:2.8.5=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesCompileClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesCompileClasspath,releaseTestFixturesRuntimeClasspath
  androidx.room:room-common:2.8.5=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesCompileClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesCompileClasspath,releaseTestFixturesRuntimeClasspath
  androidx.room:room-ktx:2.8.5=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
- androidx.room:room-runtime-android:2.8.5=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesCompileClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesCompileClasspath,releaseTestFixturesRuntimeClasspath
+@@ -46,8 +154,13 @@ androidx.room:room-runtime-android:2.8.5=debugAndroidTestCompileClasspath,debugA
  androidx.room:room-runtime:2.8.5=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesCompileClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesCompileClasspath,releaseTestFixturesRuntimeClasspath
+ androidx.room:room-testing-android:2.8.5=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath
+ androidx.room:room-testing:2.8.5=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath
 -androidx.savedstate:savedstate-android:1.4.0=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
 -androidx.savedstate:savedstate:1.4.0=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
 +androidx.savedstate:savedstate-android:1.4.0=debugAndroidTestCompileClasspath,debugCompileClasspath,debugUnitTestCompileClasspath,releaseCompileClasspath
@@ -566,12 +572,12 @@ diff --git a/Android-App/core-offline/gradle.lockfile b/Android-App/core-offline
  androidx.sqlite:sqlite-android:2.6.2=debugAndroidTestCompileClasspath,debugCompileClasspath,debugTestFixturesCompileClasspath,debugUnitTestCompileClasspath,releaseCompileClasspath,releaseTestFixturesCompileClasspath
  androidx.sqlite:sqlite-android:2.7.0=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
  androidx.sqlite:sqlite-framework-android:2.6.2=debugAndroidTestCompileClasspath,debugCompileClasspath,debugTestFixturesCompileClasspath,debugUnitTestCompileClasspath,releaseCompileClasspath,releaseTestFixturesCompileClasspath
-@@ -59,22 +172,30 @@ androidx.test.services:storage:1.6.0=debugUnitTestCompileClasspath,debugUnitTest
- androidx.test:core:1.7.0=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
- androidx.test:monitor:1.8.0=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
- androidx.tracing:tracing-android:2.0.5=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
+@@ -64,22 +177,30 @@ androidx.test:core:1.7.0=debugAndroidTestCompileClasspath,debugAndroidTestRuntim
+ androidx.test:monitor:1.8.0=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
+ androidx.test:runner:1.7.0=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath
+ androidx.tracing:tracing-android:2.0.5=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
 +androidx.tracing:tracing-ktx:2.0.5=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
- androidx.tracing:tracing:2.0.5=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
+ androidx.tracing:tracing:2.0.5=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
 +androidx.vectordrawable:vectordrawable-animated:1.1.0=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
 +androidx.vectordrawable:vectordrawable:1.1.0=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
  androidx.versionedparcelable:versionedparcelable:1.1.1=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
@@ -603,7 +609,7 @@ diff --git a/Android-App/core-offline/gradle.lockfile b/Android-App/core-offline
  com.google.testparameterinjector:test-parameter-injector:1.22=debugUnitTestRuntimeClasspath
  com.ibm.icu:icu4j:78.3=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
  com.squareup.okhttp3:mockwebserver3:5.5.1=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
-@@ -83,6 +204,14 @@ com.squareup.okhttp3:okhttp-android:5.5.1=debugAndroidTestRuntimeClasspath,debug
+@@ -88,6 +209,14 @@ com.squareup.okhttp3:okhttp-android:5.5.1=debugAndroidTestRuntimeClasspath,debug
  com.squareup.okhttp3:okhttp:5.5.1=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
  com.squareup.okio:okio-jvm:3.18.1=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
  com.squareup.okio:okio:3.18.1=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
@@ -618,10 +624,10 @@ diff --git a/Android-App/core-offline/gradle.lockfile b/Android-App/core-offline
  jakarta.inject:jakarta.inject-api:2.0.1=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
  javax.annotation:javax.annotation-api:1.3.2=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
  javax.inject:javax.inject:1=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
-@@ -92,7 +221,40 @@ org.bouncycastle:bc-jdk18on-bom:1.85=debugUnitTestCompileClasspath,debugUnitTest
+@@ -97,7 +226,40 @@ org.bouncycastle:bc-jdk18on-bom:1.85=debugUnitTestCompileClasspath,debugUnitTest
  org.bouncycastle:bcprov-jdk18on:1.85=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
  org.conscrypt:conscrypt-openjdk-uber:2.6.2=debugUnitTestRuntimeClasspath
- org.hamcrest:hamcrest-core:1.3=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
+ org.hamcrest:hamcrest-core:1.3=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
 +org.jetbrains.androidx.lifecycle:lifecycle-common:2.9.6=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
 +org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.9.6=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
 +org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.9.6=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
@@ -659,7 +665,7 @@ diff --git a/Android-App/core-offline/gradle.lockfile b/Android-App/core-offline
  org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesCompileClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesCompileClasspath,releaseTestFixturesRuntimeClasspath
  org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.11.0=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesCompileClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesCompileClasspath,releaseTestFixturesRuntimeClasspath
  org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesCompileClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesCompileClasspath,releaseTestFixturesRuntimeClasspath
-@@ -106,8 +268,8 @@ org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.12.0=debugAndroidTestComp
+@@ -111,8 +273,8 @@ org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.12.0=debugAndroidTestComp
  org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesCompileClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesCompileClasspath,releaseTestFixturesRuntimeClasspath
  org.jetbrains:annotations:23.0.0=debugAndroidTestCompileClasspath,debugAndroidTestRuntimeClasspath,debugCompileClasspath,debugRuntimeClasspath,debugTestFixturesCompileClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath,releaseCompileClasspath,releaseRuntimeClasspath,releaseTestFixturesCompileClasspath,releaseTestFixturesRuntimeClasspath
  org.json:json:20260814=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
@@ -671,6 +677,7 @@ diff --git a/Android-App/core-offline/gradle.lockfile b/Android-App/core-offline
  org.ow2.asm:asm-tree:9.10.1=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
  org.ow2.asm:asm:9.10.1=debugUnitTestCompileClasspath,debugUnitTestRuntimeClasspath
 diff --git a/Android-App/core-services/gradle.lockfile b/Android-App/core-services/gradle.lockfile
+index a182bc0f..7b182b31 100644
 --- a/Android-App/core-services/gradle.lockfile
 +++ b/Android-App/core-services/gradle.lockfile
 @@ -2,8 +2,10 @@
@@ -921,6 +928,7 @@ diff --git a/Android-App/core-services/gradle.lockfile b/Android-App/core-servic
 +org.jspecify:jspecify:1.0.1=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath
  empty=
 diff --git a/Android-App/core-session/gradle.lockfile b/Android-App/core-session/gradle.lockfile
+index d465cc47..1380d54e 100644
 --- a/Android-App/core-session/gradle.lockfile
 +++ b/Android-App/core-session/gradle.lockfile
 @@ -2,8 +2,10 @@
@@ -1190,6 +1198,7 @@ diff --git a/Android-App/core-session/gradle.lockfile b/Android-App/core-session
 +org.jspecify:jspecify:1.0.1=debugAndroidTestRuntimeClasspath,debugRuntimeClasspath,debugTestFixturesRuntimeClasspath,debugUnitTestRuntimeClasspath,releaseRuntimeClasspath,releaseTestFixturesRuntimeClasspath
  empty=
 diff --git a/Android-App/core-state/gradle.lockfile b/Android-App/core-state/gradle.lockfile
+index 3b05cdbc..a8f0da3c 100644
 --- a/Android-App/core-state/gradle.lockfile
 +++ b/Android-App/core-state/gradle.lockfile
 @@ -2,8 +2,10 @@

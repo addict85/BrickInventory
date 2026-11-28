@@ -9,7 +9,6 @@ import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
-import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -20,11 +19,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * A local list with type, key, its [StoreShape], the columns by which
@@ -47,7 +44,7 @@ object Slots {
             theme = it.theme, storageLocation = it.storage)
     }
     val WANTED_LIST = Domain(StockKind.WANTED_LIST, StoreShape(RememberRow.serializer(), StoreRows::remember, StoreRows::remember),
-        { LocalApplication.rememberKey(it) }, LocalApplication::wantedList) {
+        { NonStockApplication.rememberKey(it) }, NonStockApplication::wantedList) {
         FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
     }
     val PARTS = Domain(StockKind.PARTS, StoreShape(PartRow.serializer(), StoreRows::part, StoreRows::part),
@@ -60,27 +57,27 @@ object Slots {
         FilterColumns(searchText(it.figNumber, it.figName))
     })
     val MANUAL_PARTS = Domain(StockKind.MANUAL_PARTS,
-        StoreShape(ManualPartRow.serializer(), StoreRows::manualPart, StoreRows::manualPart),
+        StoreShape(ManualPartRow.serializer(), ManualRows::manualPart, ManualRows::manualPart),
         { "${it.partNumber}|${it.colorId}|${it.userId}" }, LocalApplication::manualParts) {
         FilterColumns(searchText(it.partNumber, it.partName, it.blPartNumber), storageLocation = it.storage)
     }
     val MANUAL_FIGURES = Domain(StockKind.MANUAL_FIGURES,
-        StoreShape(ManualMinifigRow.serializer(), StoreRows::manualMinifig, StoreRows::manualMinifig),
+        StoreShape(ManualMinifigRow.serializer(), ManualRows::manualMinifig, ManualRows::manualMinifig),
         { "${it.figNumber}|${it.userId}" }, LocalApplication::manualMinifigs) {
         FilterColumns(searchText(it.figNumber, it.figName))
     }
-    val VOUCHERS = Domain(StockKind.VOUCHERS, StoreShape(VoucherRow.serializer(), StoreRows::voucher, StoreRows::voucher),
+    val VOUCHERS = Domain(StockKind.VOUCHERS, StoreShape(VoucherRow.serializer(), NonStockRows::voucher, NonStockRows::voucher),
         { it.id.toString() })
 
     /** At most one alert per set and condition, as at the server. */
-    val PRICE_ALARMS = Domain(StockKind.PRICE_ALARMS, StoreShape(AlarmRow.serializer(), StoreRows::alarm, StoreRows::alarm),
-        { "${it.setNumber}|${it.condition.identifier}" }, LocalApplication::priceAlarms) {
+    val PRICE_ALARMS = Domain(StockKind.PRICE_ALARMS, StoreShape(AlarmRow.serializer(), NonStockRows::alarm, NonStockRows::alarm),
+        { "${it.setNumber}|${it.condition.identifier}" }, NonStockApplication::priceAlarms) {
         FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
     }
 
     /** The own supply of storage locations including the default. */
-    val STORAGE_LOCATIONS = Domain(StockKind.STORAGE_LOCATIONS, StoreShape(StockRow.serializer(), StoreRows::stock, StoreRows::stock),
-        { it.location.id.toString() }, LocalApplication::storageLocations) {
+    val STORAGE_LOCATIONS = Domain(StockKind.STORAGE_LOCATIONS, StoreShape(StockRow.serializer(), NonStockRows::stock, NonStockRows::stock),
+        { it.location.id.toString() }, NonStockApplication::storageLocations) {
         FilterColumns(searchText(it.location.name))
     }
 
@@ -89,9 +86,9 @@ object Slots {
      * Room, so that sign-out, area and encryption are the same for everything.
      */
     val METRICS = Domain(StockKind.METRICS,
-        StoreShape(MetricsRow.serializer(), StoreRows::metrics, StoreRows::metrics), { SINGLE })
+        StoreShape(MetricsRow.serializer(), NonStockRows::metrics, NonStockRows::metrics), { SINGLE })
     val CATALOG_META = Domain(StockKind.CATALOG_META,
-        StoreShape(CatalogMetaRow.serializer(), StoreRows::catalogMeta, StoreRows::catalogMeta), { SINGLE })
+        StoreShape(CatalogMetaRow.serializer(), NonStockRows::catalogMeta, NonStockRows::catalogMeta), { SINGLE })
 
     /**
      * The finance tab's read models, one row per area each: the screen shows what was last
@@ -127,7 +124,6 @@ fun interface OutboxPlanner {
  * they do not briefly disappear until the outbox is empty. It is built in
  * core-data, which knows the area of the signed-in account.
  */
-@Suppress("TooManyFunctions") // The single owner of its store and mirrors; split together with the data-layer rework.
 class OfflineStore(
     private val stock: LocalInventory,
     /** A test passes a OutboxStorage in and looks there; the store does not show it. */
@@ -238,39 +234,18 @@ class OfflineStore(
 
     private val current: Flow<String?> = areaFlow.map { valid(it) }.distinctUntilChanged()
 
-    /**
-     * One lock per area and list: reading, changing and writing a list
-     * must not overtake each other, otherwise the later write overwrites the
-     * earlier one (lost change).
-     */
-    private val lock = ConcurrentHashMap<Pair<String, StockKind>, Mutex>()
+    private val lists = AreaLists(stock, json, log, clock)
 
-    private fun lock(b: String, kind: StockKind) = lock.getOrPut(b to kind) { Mutex() }
+    /** What waits for the server; it changes the lists here under their locks. */
+    val queue = OutboxQueue(outbox, lists, ::area, current, planner, keySource)
 
     /** The valid area, scattered; null = not signed in, then nothing is stored. */
     suspend fun area(): String? = valid(catchUnlessCancelled { areaSource() }.getOrNull())
 
-    private fun valid(b: String?) = b?.takeIf { it.isNotBlank() }
-
-    /** What the server rejected and has not been reported yet, for the current area. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun discarded(): Flow<List<DiscardedItem>> =
-        current.flatMapLatest { b -> if (b == null) flowOf(emptyList()) else outbox.discarded(b) }
-
-    /** The hint for [id] has been shown; the item may go. */
-    suspend fun acknowledgeDiscarded(id: String) {
-        val b = area() ?: return
-        outbox.acknowledgeDiscarded(b, id)
-    }
-
-    /** How many edits are still waiting for the server. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun pending(): Flow<Int> = current.flatMapLatest { b -> if (b == null) flowOf(0) else outbox.count(b) }
-
     @OptIn(ExperimentalCoroutinesApi::class)
     fun <T : Any> observe(domain: Domain<T>): Flow<Local<T>> = current.flatMapLatest { b ->
         if (b == null) flowOf(Local(emptyList(), null))
-        else stock.observe(b, domain.kind).map { decode(domain, it) }
+        else stock.observe(b, domain.kind).map { lists.decode(domain, it) }
     }
 
     /**
@@ -292,13 +267,13 @@ class OfflineStore(
 
     suspend fun <T : Any> read(domain: Domain<T>): Local<T>? {
         val b = area() ?: return null
-        return decode(domain, stock.read(b, domain.kind))
+        return lists.decode(domain, stock.read(b, domain.kind))
     }
 
     /** The local list, only with the rows [filter] matches; null if nobody is signed in. */
     suspend fun <T : Any> filter(domain: Domain<T>, filter: FilterColumns): Local<T>? {
         val b = area() ?: return null
-        return decode(domain, stock.filter(b, domain.kind, filter))
+        return lists.decode(domain, stock.filter(b, domain.kind, filter))
     }
 
     /** Take over the server's whole list; whatever is still waiting lies over it again afterwards. */
@@ -307,99 +282,35 @@ class OfflineStore(
         stock.cleanOther(b)
         // Under the lock: a puffere() between reading the outbox and
         // writing would otherwise get lost with the server list.
-        lock(b, domain.kind).withLock {
+        lists.lock(b, domain.kind).withLock {
             val waiting = outbox.all(b).map { it.editing }.filter { it.kind == domain.kind }
             var together = list
             for (w in waiting) together = domain.apply(together, w)
-            stock.replace(b, domain.kind, encode(domain, together), clock())
+            stock.replace(b, domain.kind, lists.encode(domain, together), clock())
         }
     }
 
     /** Take over one row of a keyed compartment (one period of the history); the other rows stay. */
     suspend fun <T : Any> adoptOne(domain: Domain<T>, item: T, area: String) {
         stock.cleanOther(area)
-        lock(area, domain.kind).withLock {
-            val others = decode(domain, stock.read(area, domain.kind)).list.filterNot { domain.key(it) == domain.key(item) }
-            stock.replace(area, domain.kind, encode(domain, others + item), clock())
+        lists.lock(area, domain.kind).withLock {
+            val others = lists.decode(domain, stock.read(area, domain.kind)).list.filterNot { domain.key(it) == domain.key(item) }
+            stock.replace(area, domain.kind, lists.encode(domain, others + item), clock())
         }
-    }
-
-    /**
-     * Is something still waiting for the current area (for [kind] or at all)?
-     * Then new things must go behind it, otherwise the order tips over.
-     */
-    suspend fun waiting(kind: StockKind? = null): Boolean {
-        val b = area() ?: return false
-        return if (kind == null) outbox.first(b) != null else outbox.all(b).any { it.editing.kind == kind }
-    }
-
-    /**
-     * A new Idempotency-Key. It is created before the first attempt, so that a
-     * direct attempt and its retry from the outbox carry the same one.
-     */
-    fun newKey(): String = keySource()
-
-    /**
-     * Put an edit into the outbox and apply it locally. false if nobody
-     * is signed in — then there is no place it belongs to.
-     */
-    suspend fun buffer(editing: Editing, key: String = newKey()): Boolean {
-        val b = area() ?: return false
-        // Enqueue and apply in one go: uebernimm() sees both or neither.
-        lock(b, editing.kind).withLock {
-            outbox.enqueue(b, editing, clock(), key)
-            applyAnLocked(editing.kind, editing, b)
-        }
-        runCatching { planner.plane() }
-        return true
     }
 
     /** Apply what succeeded online locally too, so that the list is right immediately. */
     suspend fun applyChange(effect: Effect, area: String? = null) {
         val b = area ?: area() ?: return
         // One list after another, never two locks at once: this way nothing can deadlock.
-        for (kind in effect.kinds) lock(b, kind).withLock { applyAnLocked(kind, effect, b) }
+        for (kind in effect.kinds) lists.lock(b, kind).withLock { lists.applyLocked(kind, effect, b) }
     }
-
-    private suspend fun applyAnLocked(kind: StockKind, w: Effect, b: String) = when (kind) {
-        StockKind.SETS -> applyChangeTo(Slots.SETS, b, w)
-        StockKind.WANTED_LIST -> applyChangeTo(Slots.WANTED_LIST, b, w)
-        StockKind.MANUAL_PARTS -> applyChangeTo(Slots.MANUAL_PARTS, b, w)
-        StockKind.MANUAL_FIGURES -> applyChangeTo(Slots.MANUAL_FIGURES, b, w)
-        StockKind.PRICE_ALARMS -> applyChangeTo(Slots.PRICE_ALARMS, b, w)
-        StockKind.STORAGE_LOCATIONS -> applyChangeTo(Slots.STORAGE_LOCATIONS, b, w)
-        // Only delivered by the server, never edited locally.
-        StockKind.PARTS, StockKind.FIGURES, StockKind.VOUCHERS, StockKind.METRICS,
-        StockKind.CATALOG_META, StockKind.VALUATION, StockKind.PARTS_VALUATION, StockKind.FIGURES_VALUATION,
-        StockKind.PROFIT, StockKind.VALUE_HISTORY -> Unit
-    }
-
-    /** Trigger sending, e.g. at start, in case something is still waiting from last time. */
-    fun sendPlane() = runCatching { planner.plane() }
 
     /** On sign-out: lists and outbox of all areas. */
     suspend fun empty() {
         stock.empty()
         outbox.empty()
     }
-
-    /** Call only under the lock of ([b], slot kind). */
-    private suspend fun <T : Any> applyChangeTo(domain: Domain<T>, b: String, w: Effect) {
-        val old = decode(domain, stock.read(b, domain.kind))
-        stock.syncRows(b, domain.kind, encode(domain, domain.apply(old.list, w)))
-    }
-
-    private fun <T : Any> encode(domain: Domain<T>, list: List<T>) =
-        list.map { LocalRow(domain.key(it), domain.form.encode(json, it), domain.columns(it)) }
-
-    /**
-     * Rows that can no longer be read are dropped instead of blocking the list —
-     * but not silently: their number stands in [Local.discarded] and goes into the [log].
-     */
-    private fun <T : Any> decode(domain: Domain<T>, l: Local<LocalRow>): Local<T> {
-        val read = l.list.mapNotNull { z -> runCatching { domain.form.decode(json, z.content) }.getOrNull() }
-        val discarded = l.list.size - read.size
-        if (discarded > 0) log("Ablage ${domain.kind}: $discarded von ${l.list.size} Zeilen unlesbar, verworfen")
-        return Local(read, l.state, discarded)
-    }
 }
+
+private fun valid(b: String?) = b?.takeIf { it.isNotBlank() }

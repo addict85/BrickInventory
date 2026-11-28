@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.collection
 
 import androidx.lifecycle.SavedStateHandle
+import ch.brickinventoryapp.collection.ui.viewmodel.GalleryFigures
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testFinancesRepository
@@ -38,8 +39,8 @@ class GalleryLoadsFilteredTest {
         try {
             val wanted = SavedStateHandle(mapOf("galerie_suche" to "Falke",
                 "galerie_thema" to "Star Wars", "galerie_sortierung" to "year_desc"))
-            val vm = t.track(GalleryViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, t.sets(),
-                t.accountView, testFinancesRepository(t.api), wanted)).shown { it.galleryState }
+            val vm = t.track(GalleryViewModel(t.area(), t.scrollMemory, t.sets(),
+                t.accountView, GalleryFigures(testFinancesRepository(t.api), t.changes), wanted)).shown { it.galleryState }
             vm.setScope(ScopeFilter.View.GALLERY, "own")
             assertEquals(listOf("75192-1", "10294-1"), vm.galleryState.value.sets.map { it.setNumber })
             val fetches = paths.requestsTo("GET /api/v2/sets?")

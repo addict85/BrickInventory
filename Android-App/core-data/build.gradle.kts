@@ -59,6 +59,7 @@ dependencies {
 
     testFixturesApi(project(":core-data-api"))
     testFixturesImplementation(project(":core-offline"))
+    testFixturesImplementation(testFixtures(project(":core-offline")))
     testFixturesImplementation(testFixtures(project(":core-contract")))
     testFixturesImplementation(project(":core-security"))
     testFixturesImplementation(libs.kotlinx.coroutines.android)

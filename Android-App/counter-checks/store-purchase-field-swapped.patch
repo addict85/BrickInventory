@@ -3,13 +3,12 @@ Modul: core-offline
 Test: ch.brickinventoryapp.offline.StoreVersionTest
 Rot: every field of every compartment survives the store
 
-diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/StoreRows.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/StoreRows.kt
-index bd71edfc..2220f1b1 100644
---- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/StoreRows.kt
-+++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/StoreRows.kt
-@@ -359,7 +359,7 @@ internal object StoreRows {
-         setAddedAt = parseInstant(z.setAddedAt))
- 
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/ManualRows.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/ManualRows.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/ManualRows.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/ManualRows.kt
+@@ -10,7 +10,7 @@
+  * (FinanceRows) carries the same rows. */
+ internal object ManualRows {
      fun purchase(a: ValuationPurchaseView) = ValuationPurchaseRow(id = a.id, condition = a.condition, quantity = a.quantity,
 -        purchasePrice = a.purchasePrice?.asDouble(), priceCut = a.avgPrice?.asDouble(), totalAvg = a.totalAvg,
 +        purchasePrice = a.avgPrice?.asDouble(), priceCut = a.purchasePrice?.asDouble(), totalAvg = a.totalAvg,

@@ -180,7 +180,7 @@ jobs:
       - name: Bildschirmfotos vergleichen oder aufnehmen?
         id: fotos
         run: |
-          if [ -n "$(git ls-files 'app/src/test/screenshots/*.png')" ]; then
+          if [ -n "$(git ls-files '*/src/test/screenshots/*.png')" ]; then
             echo "aufgabe=verifyRoborazziDebug" >> "$GITHUB_OUTPUT"
             echo "Referenzbilder eingecheckt: verglichen wird."
           else
@@ -504,9 +504,9 @@ jobs:
       - name: Erzeugte Kotlin-Typen aktuell
         run: node --test test/contract-kotlin-dtos.test.js
 
-  # Gerätetests (app/src/androidTest) auf einem Emulator, den Gradle anlegt (Managed
-  # Device pixel6Api34, ATD-Abbild): Hilt, Room mit SQLCipher und Keystore laufen nur
-  # auf Android. Nur die Debug-Fassung, nichts wird signiert oder veröffentlicht.
+  # Gerätetests (src/androidTest in app, core-offline und core-security) auf einem Emulator,
+  # den Gradle anlegt (Managed Device pixel6Api34 je Modul, ATD-Abbild): Hilt, Room mit SQLCipher
+  # und Keystore laufen nur auf Android. Nur die Debug-Fassung, nichts wird signiert.
   geraetetests:
     if: ${{ github.event_name != 'schedule' && !inputs.pruefsummen && !inputs.screenshots }}
     runs-on: ubuntu-24.04
@@ -551,11 +551,24 @@ jobs:
               exit 1
             fi
           fi
+      # Gradle nennt bei Gerätetests nur den Bericht, nicht den Test; die Meldung steht im XML.
+      - name: Rote Gerätetests auflisten
+        if: ${{ failure() }}
+        run: |
+          python3 - <<'EOF'
+          import glob, xml.etree.ElementTree as ET
+          for f in glob.glob('*/build/outputs/androidTest-results/**/*.xml', recursive=True):
+              for case in ET.parse(f).getroot().iter('testcase'):
+                  for bad in list(case.findall('failure')) + list(case.findall('error')):
+                      lines = (bad.text or bad.get('message') or '').strip().splitlines()
+                      text = lines[:4] + [l for l in lines[4:] if 'Caused by' in l][:4]
+                      print(f"::error title={case.get('classname')}.{case.get('name')}::" + '%0A'.join(text))
+          EOF
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ failure() }}
         with:
           name: geraetetests-berichte
-          path: Android-App/app/build/outputs/androidTest-results
+          path: Android-App/*/build/outputs/androidTest-results
 
   # ── Gegenproben passen ─────────────────────────────────────────────────────
   # Without Gradle, in seconds: every patch under counter-checks/ still applies and names
@@ -670,7 +683,8 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon --continue --write-verification-metadata sha256,pgp --export-keys --write-locks \
             testDebugUnitTest :core-model:test :core-contract:test recordRoborazziDebug assembleRelease bundleRelease :app:lintRelease detekt \
-            :app:assembleDebugAndroidTest koverXmlReportApp :baselineprofile:assemble resolveLockedClasspaths \
+            :app:assembleDebugAndroidTest :core-offline:assembleDebugAndroidTest :core-security:assembleDebugAndroidTest \
+            koverXmlReportApp :baselineprofile:assemble resolveLockedClasspaths \
             || echo "::warning::Gradle meldete einen Fehler (Lint oder Test); die Prüfsummen sind trotzdem geschrieben."
           test -s gradle/verification-metadata.xml
           test -s gradle/verification-keyring.keys

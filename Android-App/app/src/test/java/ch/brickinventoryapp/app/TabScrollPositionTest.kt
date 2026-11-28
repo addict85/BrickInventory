@@ -22,6 +22,7 @@ import ch.brickinventoryapp.app.testing.TestApp
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.driveUntil
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -46,7 +47,8 @@ import kotlin.math.abs
  *   the ScrollPositionKeeper of the settings removed from AccountGraph → red “the settings …”;
  *   PartsListScreen's list without `state = listState` → red “the parts list …”;
  *   `gridState.scrollToItem(index, offset)` removed from the grid keeper → red “the gallery …”, “parts …”, “figures …”;
- *   `ready` for parts or figures without `manualParts != null` / `manualFigs != null` → red “… wait for the manually added …”.
+ *   `ready` for parts or figures without `manualParts != null` / `manualFigs != null` → red “… wait for the manually added …”;
+ *   TabScaffold without forgetTab (counter-checks/scaffold-does-not-forget.patch) → red “a tapped tab starts at the top”.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
@@ -154,6 +156,18 @@ class TabScrollPositionTest {
         start()
         tap(text(R.string.nav_finance))
         roundTrip("the finance list", "finance", { scrollTo(30) }) { tapFirst("Set 3"); back() }
+    }
+
+    /** Tapping a tab is not coming back: the bar discards the row before the gallery reads it. */
+    @Test
+    fun `a tapped tab starts at the top`() {
+        start()
+        scrollTo(40)
+        assertTrue("the gallery did not scroll", position() > 0f)
+        tap(text(R.string.nav_finance))
+        tap(text(R.string.nav_collection))
+        assertEquals("the ScrollMemory still holds the gallery's row", 0, remembered("gallery"))
+        assertEquals("the gallery is not at the top after its tab was tapped", 0f, position(), 1f)
     }
 
     /** Another tab and “More” again: the saved page of the tab comes back, out of and into the composition. */

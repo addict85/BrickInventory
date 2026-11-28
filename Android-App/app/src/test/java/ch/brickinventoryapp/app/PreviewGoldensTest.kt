@@ -15,6 +15,7 @@ import java.io.File
  *   preview-without-golden   a new preview in LoginPreviews.kt without a recorded image
  *                            → red “every preview has its golden”
  *   golden-without-preview   SetupLegacyPreview removed, its image stays → red “no golden outlives …”
+ *   photos-count-as-previews the package filter on the goldens removed → red, the same test
  */
 class PreviewGoldensTest {
 
@@ -29,8 +30,11 @@ class PreviewGoldensTest {
     /** Roborazzi names an image `<declaring class>.<function>.<preview name>_<qualifiers>.png`. */
     private val previewIds = previews.map { "${it.declaringClass}.${it.methodName}." }.toSet()
 
+    // The areas' screen photos (`gallery_classic_light_phone.png`) lie next to them; they belong to a
+    // photo test, not to a preview, and carry no package in their name.
     private val goldens = areas.flatMap { area ->
-        File(area, "src/test/screenshots").listFiles { f -> f.extension == "png" }.orEmpty().map { area.name to it.name }
+        File(area, "src/test/screenshots").listFiles { f -> f.extension == "png" && f.name.startsWith("ch.brickinventoryapp.") }
+            .orEmpty().map { area.name to it.name }
     }
 
     @Test
