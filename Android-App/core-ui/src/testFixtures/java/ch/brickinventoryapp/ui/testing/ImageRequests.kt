@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.ui.testing
 
 import android.content.Context
-import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DataSource
@@ -26,6 +26,6 @@ class ImageRequests(context: Context) {
     }.coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
 
     private fun answer(chain: Interceptor.Chain): ImageResult =
-        SuccessResult(image = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImage(), request = chain.request,
+        SuccessResult(image = createBitmap(4, 4).asImage(), request = chain.request,
             dataSource = DataSource.MEMORY_CACHE)
 }

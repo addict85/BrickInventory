@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.ui.testing
 
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
@@ -24,6 +23,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.core.graphics.createBitmap
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.ui.components.LocalAddressRules
@@ -136,7 +136,7 @@ class PhotoStudio(
         collect(root.semanticsOwner.unmergedRootSemanticsNode)
         assertTrue("$name: font does not reach the dialog (scales $scales)", scales.isNotEmpty() && scales.all { it >= font - 0.05f })
         // captureRoboImage(View) looks for the view in the activity and misses the dialog window.
-        val image = Bitmap.createBitmap(window.width, window.height, Bitmap.Config.ARGB_8888)
+        val image = createBitmap(window.width, window.height)
         window.draw(Canvas(image))
         image.captureRoboImage(path(name, design, dark, device))
     }
