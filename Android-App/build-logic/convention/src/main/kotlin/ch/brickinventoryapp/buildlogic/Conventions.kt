@@ -31,6 +31,7 @@ class AndroidLibraryConvention : Plugin<Project> {
         target.androidxAtLeast()
         target.testLibrariesAtLeast()
         target.lockClasspaths()
+        target.coverage()
     }
 }
 
@@ -49,6 +50,7 @@ class AndroidApplicationConvention : Plugin<Project> {
         target.androidxAtLeast()
         target.testLibrariesAtLeast()
         target.lockClasspaths()
+        target.coverage()
     }
 }
 
@@ -94,6 +96,7 @@ class JvmLibraryConvention : Plugin<Project> {
         }
         target.tasks.withType(Test::class.java).configureEach { testLog(it) }
         target.lockClasspaths()
+        target.coverage()
     }
 }
 

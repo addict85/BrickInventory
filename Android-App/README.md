@@ -96,7 +96,8 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
 1. Wrapper und Gradle-Prüfsumme prüfen
 2. `testDebugUnitTest :core-model:test` samt Bildschirmfotos (`verifyRoborazziDebug`,
    ohne eingecheckte Referenzen `recordRoborazziDebug`)
-3. Room-Schema eingecheckt?
+3. Testabdeckung über alle Module (Kover: `koverXmlReportApp koverVerifyApp`, Untergrenze
+   `COVERAGE_MIN` in `build.gradle.kts`; sie darf steigen, nie sinken), dann Room-Schema eingecheckt?
 4. `assembleRelease bundleRelease`, danach `:app:lintRelease`
 5. Warnungen der Test- und Release-Übersetzung zählen (`tools/warnings-limit.txt`)
    und Lint-Befunde zählen (`tools/lint-limit.txt`)

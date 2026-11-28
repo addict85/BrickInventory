@@ -208,6 +208,11 @@ jobs:
             fi
           fi
 
+      # Abdeckung der Unit-Tests über alle Module (Kover, Variante `app`); rot, wenn sie unter
+      # die Untergrenze in build.gradle.kts fällt. Die Tests sind oben schon gelaufen.
+      - name: Testabdeckung
+        run: ./gradlew --no-daemon koverXmlReportApp koverHtmlReportApp koverVerifyApp
+
       # Das Vergleichsbild liegt nur als Artefakt vor, das hier nicht abrufbar ist:
       # Lage und Grösse der Abweichung je rotem Foto stehen deshalb im Log.
       - name: Abweichende Fotos beschreiben
@@ -396,6 +401,7 @@ jobs:
           path: |
             Android-App/*/build/reports/tests/
             Android-App/*/build/reports/detekt/
+            Android-App/build/reports/kover/
             Android-App/app/build/reports/lint-results-release.html
           # Scheitert der Lauf VOR den Tests, gibt es keine Berichte. Das ist
           # dann kein zusätzlicher Fehler, sondern nur eine Folge — ohne diese
@@ -664,7 +670,7 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon --continue --write-verification-metadata sha256,pgp --export-keys --write-locks \
             testDebugUnitTest :core-model:test :core-contract:test recordRoborazziDebug assembleRelease bundleRelease :app:lintRelease detekt \
-            :app:assembleDebugAndroidTest resolveLockedClasspaths \
+            :app:assembleDebugAndroidTest koverXmlReportApp resolveLockedClasspaths \
             || echo "::warning::Gradle meldete einen Fehler (Lint oder Test); die Prüfsummen sind trotzdem geschrieben."
           test -s gradle/verification-metadata.xml
           test -s gradle/verification-keyring.keys

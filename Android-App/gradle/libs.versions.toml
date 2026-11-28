@@ -76,6 +76,8 @@ glance                      = "1.2.0"
 # detekt 1.23 only runs with the Kotlin it is built against (2.0.21 per POM);
 # the convention pins it there. detekt 2 only exists as alpha.
 detekt                      = "1.23.8"
+# Coverage of the unit tests (build-logic, Coverage.kt; root build.gradle.kts merges it).
+kover                       = "0.9.11"
 detektKotlin                = "2.0.21"
 # Only @Qualifier for core-model; Hilt pulls the same version anyway.
 javaxInject                 = "1"
@@ -180,6 +182,7 @@ hilt                    = { id = "com.google.dagger.hilt.android",             v
 kotlin-serialization    = { id = "org.jetbrains.kotlin.plugin.serialization",  version.ref = "kotlin" }
 ksp                     = { id = "com.google.devtools.ksp",                    version.ref = "ksp" }
 roborazzi               = { id = "io.github.takahirom.roborazzi",             version.ref = "roborazzi" }
+kover                   = { id = "org.jetbrains.kotlinx.kover",                version.ref = "kover" }
 
 # Conventions from build-logic, without a version: they come from this tree.
 brickinventory-android-application = { id = "brickinventory.android.application" }
