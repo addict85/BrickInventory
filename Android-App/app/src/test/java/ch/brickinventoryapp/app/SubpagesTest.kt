@@ -142,7 +142,7 @@ class SubpagesTest {
 
     private fun inDialog(text: String) = compose.onNode(hasText(text) and hasClickAction() and hasAnyAncestor(isDialog()))
 
-    private fun settings() = world.t.track(SettingsViewModel(world.t.session, world.t.filter(), world.t.hints, world.t.sync,
+    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
         testAccountRepository(world.t.api, world.t.io), testManagementRepository(world.t.api),
         world.t.alerts(), testPartsRepository(world.t.api),
         object : FileReader {

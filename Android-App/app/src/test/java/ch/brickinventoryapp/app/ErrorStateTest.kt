@@ -1,7 +1,9 @@
 package ch.brickinventoryapp.app
 
 import androidx.lifecycle.SavedStateHandle
+import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailSources
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
+import ch.brickinventoryapp.collection.ui.viewmodel.WantedItemDetail
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedListViewModel
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
@@ -92,8 +94,7 @@ class ErrorStateTest {
 
     @Test
     fun `the wishlist reports the error and forgets it on reload`() {
-        val vm = t.track(WantedListViewModel(t.session, t.filter(), t.hints, t.wantedList(), t.alerts(), t.accountView,
-            testCatalogRepository(t.api), testFinancesRepository(t.api), SavedStateHandle())).shown { it.wantedState }
+        val vm = t.track(WantedListViewModel(t.area(), t.wantedList(), t.alerts(), t.accountView, WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)), SavedStateHandle())).shown { it.wantedState }
         assertTrue("Error", vm.wantedState.value.fetch.errorMessage != null)
         // No finished sentence in the state: the resource for the kind plus HTTP status.
         assertEquals(Message.Resource(R.string.err_server, listOf(404)), vm.wantedState.value.fetch.errorMessage)
@@ -107,7 +108,7 @@ class ErrorStateTest {
 
     @Test
     fun `the valuation reports the error and forgets it on reload`() {
-        val vm = t.track(FinanceViewModel(t.session, t.filter(), t.hints, t.changes, testFinancesRepository(t.api), SavedStateHandle()))
+        val vm = t.track(FinanceViewModel(t.area(), t.changes, testFinancesRepository(t.api), SavedStateHandle()))
             .shown { it.financeState }
         assertTrue("Error", vm.financeState.value.valuationLoad is Load.Failure)
         assertEquals(ErrorClass.SERVER, vm.financeState.value.valuationLoad.errorKind)
@@ -120,11 +121,11 @@ class ErrorStateTest {
 
     @Test
     fun `parts and figures report the error each on their own`() {
-        val vm = t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle()))
+        val vm = t.track(PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle()))
             .shown { it.partsState }
         vm.loadParts()
         assertTrue("Teilefehler", vm.partsState.value.partsFetch is Load.Failure)
-        val fig = t.track(MinifigsViewModel(t.session, t.filter(), t.hints, t.changes, testMinifigsRepository(t.api), t.accountView, SavedStateHandle()))
+        val fig = t.track(MinifigsViewModel(t.area(), t.changes, testMinifigsRepository(t.api), t.accountView, SavedStateHandle()))
             .shown { it.minifigsState }
         fig.loadMinifigs()
         assertTrue("Figurenfehler", fig.minifigsState.value.minifigsFetch is Load.Failure)
@@ -136,8 +137,7 @@ class ErrorStateTest {
     @Test
     fun `the set detail reports the error instead of loading forever`() {
         val reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null }
-        val vm = t.track(SetDetailViewModel(t.session, t.filter(), t.hints, t.sets(), t.setCatalog(), t.alerts(), t.setFiles(),
-            testFinancesRepository(t.api), testHouseholdRepository(t.api), reader,
+        val vm = t.track(SetDetailViewModel(t.area(), t.sets(), SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()), t.setFiles(), reader,
             SavedStateHandle(mapOf("setNumber" to "75192-1")))).shown { it.setDetailState }
         assertTrue("Error", vm.setDetailState.value.detailFetch is Load.Failure)
         assertEquals(false, vm.setDetailState.value.detailFetch.loading)

@@ -53,7 +53,7 @@ data class BarcodeUiState(
  * checking is visible and halts, entering runs in the background — the display stays
  * up until it's settled whether the set is already there.
  */
-enum class CheckPhase {
+internal enum class CheckPhase {
     /** EAN → set number. The long part: up to eight Rebrickable calls. */
     BARCODE,
     /** Is the set already in view? */
@@ -74,7 +74,7 @@ enum class CheckPhase {
  * @param bezeichner What's currently being checked — the EAN or the set number. Without
  *   it, the dialog doesn't say WHICH set is meant during fast scanning.
  */
-data class CheckStep(
+internal data class CheckStep(
     val identifier: String,
     val phase: CheckPhase,
 )
@@ -84,6 +84,6 @@ data class CheckStep(
  * manual path from gallery and catalog — in BarcodeUiState it would be wrongly
  * named, in AppUiState every intermediate state would concern every tab.
  */
-data class EntryUiState(
+internal data class EntryUiState(
     val check: CheckStep? = null,
 )

@@ -61,7 +61,7 @@ class PurchasesViewModelTest {
     private lateinit var paths: PathServer
     private lateinit var t: TestServices
 
-    private fun vm() = t.track(PurchasesViewModel(t.session, t.filter(), t.hints, t.changes, t.household(), t.sets(),
+    private fun vm() = t.track(PurchasesViewModel(t.area(), t.changes, t.household(),
         testFinancesRepository(t.api), testPartsRepository(t.api), testMinifigsRepository(t.api)))
 
     @Before

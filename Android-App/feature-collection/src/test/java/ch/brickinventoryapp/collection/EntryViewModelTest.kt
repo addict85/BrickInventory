@@ -3,6 +3,7 @@ package ch.brickinventoryapp.collection
 import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.collection.ui.CheckPhase
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
+import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testCatalogRepository
 import ch.brickinventoryapp.data.testing.text
@@ -108,7 +109,7 @@ class EntryViewModelTest {
     }
 
     private fun vm(creator: Creator = Creator(emptyList()), saved: SavedStateHandle = SavedStateHandle()) = t.track(
-        EntryViewModel(t.session, t.filter(), t.hints, t.sets(), t.setCatalog(), t.wantedList(), testCatalogRepository(t.api), creator, saved)
+        EntryViewModel(t.area(), t.sets(), ScanLookup(t.setCatalog(), testCatalogRepository(t.api)), t.wantedList(), creator, saved)
     ).also { creator.vm = it }
 
     @Before

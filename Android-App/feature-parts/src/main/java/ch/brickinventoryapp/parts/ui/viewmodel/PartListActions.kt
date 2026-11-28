@@ -1,0 +1,30 @@
+package ch.brickinventoryapp.parts.ui.viewmodel
+
+import ch.brickinventoryapp.parts.ui.PartListUiState.RemovedSet
+
+/** Building the list: sets in and out (with „Undo“), the switches, creating it and comparing the stock. */
+internal interface PartListActions {
+    fun addAdd(nr: String)
+    fun remove(index: Int)
+    fun undoRemove(r: RemovedSet)
+
+    /** The snackbar ended without „Undo“. */
+    fun removalSeen(r: RemovedSet)
+
+    /** „Zurücksetzen“: sets and parts gone, the switches stay. */
+    fun empty()
+    fun setOnlyLose(an: Boolean)
+    fun setWithSubAccounts(an: Boolean)
+    fun createNow(input: String)
+    fun loadInventory()
+}
+
+/**
+ * The PDF of a finished list: export, hand-over to a viewer, a seen error. Apart from the
+ * list, because it runs as a service and outlives the page.
+ */
+internal interface PartListPdfActions {
+    fun export()
+    fun pdfOpened()
+    fun pdfErrorSeen()
+}

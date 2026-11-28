@@ -8,10 +8,8 @@ import ch.brickinventoryapp.collection.ui.WantedItemDetailUiState
 import ch.brickinventoryapp.collection.ui.WantedUiState
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.dataapi.alarm.AlarmInput
-import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
-import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.AlarmDirection
@@ -23,7 +21,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
-import ch.brickinventoryapp.state.ui.loadError
+import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.Requests
@@ -55,19 +53,18 @@ import javax.inject.Inject
  * server (`utils/merkliste.ts`); here it is only asked for and shown. Search,
  * condition and sorting live in the [SavedStateHandle].
  */
-@Suppress("LongParameterList") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class WantedListViewModel @Inject constructor(
-    private val session: Session,
-    private val filter: FilterChoice,
-    private val messages: Messages,
+    area: AreaContext,
     private val wantedList: WantedRepository,
     private val alerts: AlarmRepository,
     private val accountView: AccountView,
-    private val catalogRepo: CatalogRepository,
-    private val finances: FinancesRepository,
+    private val detail: WantedItemDetail,
     private val wanted: SavedStateHandle,
-) : ViewModel(), FilterChoice by filter, WantedListActions {
+) : ViewModel(), FilterChoice by area.filter, WantedListActions {
+    private val session: Session = area.session
+    private val filter: FilterChoice = area.filter
+    private val messages: Messages = area.messages
 
     val state: StateFlow<AppUiState> = session.state
 
@@ -238,17 +235,7 @@ class WantedListViewModel @Inject constructor(
             _wantedItemDetailState.value = WantedItemDetailUiState(setNumber = setNumber, fetch = Load.Loads)
             if (wantedState.value.wantedItem.isEmpty()) loadWanted()
             loadPriceAlarms(setNumber)
-            var failure: Load.Failure? = null
-            fun <T> taken(r: Outcome<T>): T? = when (r) {
-                is Outcome.Success -> r.data
-                is Outcome.Failure -> null.also { if (failure == null) failure = loadError(r) }
-            }
-            val catalog = taken(catalogRepo.getCatalogSetDetail(setNumber))
-            _wantedItemDetailState.update { it.copy(catalog = catalog) }
-            val prices = taken(wantedList.getWantedItemPrices(setNumber))
-            _wantedItemDetailState.update { it.copy(prices = prices) }
-            val history = taken(finances.getSetPriceHistory(setNumber))
-            _wantedItemDetailState.update { it.copy(history = history, fetch = failure ?: Load.Data(Unit)) }
+            detail.load(setNumber, _wantedItemDetailState)
         }
     }
 

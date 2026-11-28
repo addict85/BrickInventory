@@ -3,8 +3,12 @@ package ch.brickinventoryapp.app.testing
 import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
+import ch.brickinventoryapp.collection.ui.viewmodel.GalleryFigures
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
+import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
+import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailSources
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
+import ch.brickinventoryapp.collection.ui.viewmodel.WantedItemDetail
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedListViewModel
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
@@ -131,16 +135,14 @@ object Examples {
         val paths = PathServer(*RESPONSES)
         val t = TestServices(paths.onTick(), texts, io = Dispatchers.Main).also { d -> d.session.currencyAdopted(CurrencyCode.CHF) }
 
-        fun gallery(handle: SavedStateHandle = SavedStateHandle()) = t.track(GalleryViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, testSetsRepository(t.api),
-            t.accountView, testFinancesRepository(t.api), handle)).shown { it.galleryState }.shown { it.prices }
-        fun parts(handle: SavedStateHandle = SavedStateHandle()) = t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, handle)).shown { it.partsState }
-        fun figures(handle: SavedStateHandle = SavedStateHandle()) = t.track(MinifigsViewModel(t.session, t.filter(), t.hints, t.changes, testMinifigsRepository(t.api), t.accountView, handle)).shown { it.minifigsState }
+        fun gallery(handle: SavedStateHandle = SavedStateHandle()) = t.track(GalleryViewModel(t.area(), t.scrollMemory, testSetsRepository(t.api),
+            t.accountView, GalleryFigures(testFinancesRepository(t.api), t.changes), handle)).shown { it.galleryState }.shown { it.prices }
+        fun parts(handle: SavedStateHandle = SavedStateHandle()) = t.track(PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, handle)).shown { it.partsState }
+        fun figures(handle: SavedStateHandle = SavedStateHandle()) = t.track(MinifigsViewModel(t.area(), t.changes, testMinifigsRepository(t.api), t.accountView, handle)).shown { it.minifigsState }
         fun finances(handle: SavedStateHandle = SavedStateHandle()) =
-            t.track(FinanceViewModel(t.session, t.filter(), t.hints, t.changes, testFinancesRepository(t.api), handle)).shown { it.financeState }
-        fun wantedList(handle: SavedStateHandle = SavedStateHandle()) = t.track(WantedListViewModel(t.session, t.filter(), t.hints, t.wantedList(), t.alerts(), t.accountView,
-            testCatalogRepository(t.api), testFinancesRepository(t.api), handle)).shown { it.wantedState }
-        fun setDetail(handle: SavedStateHandle = SavedStateHandle(mapOf("setNumber" to SET))) = t.track(SetDetailViewModel(t.session, t.filter(), t.hints, t.sets(), t.setCatalog(), t.alerts(), t.setFiles(),
-            testFinancesRepository(t.api), testHouseholdRepository(t.api),
+            t.track(FinanceViewModel(t.area(), t.changes, testFinancesRepository(t.api), handle)).shown { it.financeState }
+        fun wantedList(handle: SavedStateHandle = SavedStateHandle()) = t.track(WantedListViewModel(t.area(), t.wantedList(), t.alerts(), t.accountView, WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)), handle)).shown { it.wantedState }
+        fun setDetail(handle: SavedStateHandle = SavedStateHandle(mapOf("setNumber" to SET))) = t.track(SetDetailViewModel(t.area(), t.sets(), SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()), t.setFiles(),
             noFiles, handle)).shown { it.setDetailState }
 
         /** The build list without network: [resolve] delivers name and parts per set number. */
@@ -155,14 +157,13 @@ object Examples {
                     ExportResult.Failure(PdfFailure.Fetch(Outcome.Failure.Network()))
             }, handle))
 
-        fun entry(handle: SavedStateHandle = SavedStateHandle()) = t.track(EntryViewModel(t.session, t.filter(), t.hints, testSetsRepository(t.api), t.setCatalog(), t.wantedList(),
-            testCatalogRepository(t.api), object : SetCreator {
+        fun entry(handle: SavedStateHandle = SavedStateHandle()) = t.track(EntryViewModel(t.area(), testSetsRepository(t.api), ScanLookup(t.setCatalog(), testCatalogRepository(t.api)), t.wantedList(), object : SetCreator {
                 override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
                                     ownerUserId: Int?, storage: String?): Flow<SetCreateStep> = emptyFlow()
             }, handle))
-        fun settings() = t.track(SettingsViewModel(t.session, t.filter(), t.hints, t.sync, testAccountRepository(t.api, t.io),
+        fun settings() = t.track(SettingsViewModel(t.area(), t.sync, testAccountRepository(t.api, t.io),
             testManagementRepository(t.api), t.alerts(), testPartsRepository(t.api), noFiles)).shown { it.storageState }.shown { it.alarmOverview }
-        fun purchases() = t.track(PurchasesViewModel(t.session, t.filter(), t.hints, t.changes, testHouseholdRepository(t.api), t.sets(),
+        fun purchases() = t.track(PurchasesViewModel(t.area(), t.changes, testHouseholdRepository(t.api),
             testFinancesRepository(t.api), testPartsRepository(t.api), testMinifigsRepository(t.api)))
         fun vouchers(handle: SavedStateHandle = SavedStateHandle()) = t.track(VoucherViewModel(testVouchersRepository(t.api), texts,
             noFiles, t.messages, testAccountRepository(t.api, t.io), handle)).shown { it.state }

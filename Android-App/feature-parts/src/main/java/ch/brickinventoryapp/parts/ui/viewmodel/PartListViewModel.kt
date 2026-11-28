@@ -44,7 +44,6 @@ import javax.inject.Inject
  * running fetches live here, so that a rotation does not discard them; the set numbers
  * additionally live in the [SavedStateHandle], so the way to the scanner never costs them.
  */
-@Suppress("TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class PartListViewModel @Inject constructor(
     private val session: Session,
@@ -52,7 +51,7 @@ class PartListViewModel @Inject constructor(
     private val source: PartListsSource,
     private val export: PartListsExport,
     private val wanted: SavedStateHandle,
-) : ViewModel() {
+) : ViewModel(), PartListActions, PartListPdfActions {
 
     val state: StateFlow<AppUiState> = session.state
 
@@ -74,7 +73,7 @@ class PartListViewModel @Inject constructor(
         wanted[SETS] = ArrayList(_uiState.value.sets.map { it.setNumber })
     }
 
-    fun addAdd(nr: String) {
+    override fun addAdd(nr: String) {
         val number = normalized(nr)
         // The number is named by the header above the sets; the status stays for errors and the result.
         setList { z ->
@@ -83,7 +82,7 @@ class PartListViewModel @Inject constructor(
         }
     }
 
-    fun remove(index: Int) = setList { z ->
+    override fun remove(index: Int) = setList { z ->
         val set = z.sets.getOrNull(index) ?: return@setList z
         z.copy(sets = z.sets.filterIndexed { i, _ -> i != index }, generated = false,
             removed = RemovedSet(set, z.sets, z.generated))
@@ -93,7 +92,7 @@ class PartListViewModel @Inject constructor(
      * „Undo“ after removing. Unchanged since then: the old list comes back, generated or not.
      * Changed: the set returns to its place, and the list has to be created anew.
      */
-    fun undoRemove(r: RemovedSet) = setList { z ->
+    override fun undoRemove(r: RemovedSet) = setList { z ->
         when {
             z.sets == r.before.filter { it != r.set } -> z.copy(sets = r.before, generated = r.wasGenerated, removed = null)
             z.sets.any { it.setNumber == r.set.setNumber } -> z.copy(removed = null)
@@ -105,24 +104,24 @@ class PartListViewModel @Inject constructor(
     }
 
     /** The snackbar ended without „Undo“; a newer removal keeps its own. */
-    fun removalSeen(r: RemovedSet) = _uiState.update { if (it.removed == r) it.copy(removed = null) else it }
+    override fun removalSeen(r: RemovedSet) = _uiState.update { if (it.removed == r) it.copy(removed = null) else it }
 
     /** "Zurücksetzen" on the list: sets and parts gone, the switches' choice stays. */
-    fun empty() = setList { it.copy(sets = emptyList(), parts = emptyList(), status = null, generated = false, removed = null) }
+    override fun empty() = setList { it.copy(sets = emptyList(), parts = emptyList(), status = null, generated = false, removed = null) }
 
     private fun reset() {
         _uiState.value = PartListUiState()
         wanted[SETS] = ArrayList<String>()
     }
 
-    fun setOnlyLose(an: Boolean) = _uiState.update { it.copy(onlyLose = an) }
-    fun setWithSubAccounts(an: Boolean) = _uiState.update { it.copy(withSubAccounts = an) }
+    override fun setOnlyLose(an: Boolean) = _uiState.update { it.copy(onlyLose = an) }
+    override fun setWithSubAccounts(an: Boolean) = _uiState.update { it.copy(withSubAccounts = an) }
 
     /**
      * One step instead of two: what stands in the field is added on creating. Identical
      * parts across several sets (BrickLink number and color) are counted together.
      */
-    fun createNow(input: String) {
+    override fun createNow(input: String) {
         if (input.isNotBlank()) addAdd(input)
         val start = _uiState.value
         if (start.sets.isEmpty() || start.generating.loading) return
@@ -158,7 +157,7 @@ class PartListViewModel @Inject constructor(
     }
 
     /** "Kann ich das bauen?" — enters one's own stock into the finished list. */
-    fun loadInventory() {
+    override fun loadInventory() {
         val z = _uiState.value
         if (z.stock.running || z.parts.isEmpty()) return
         _uiState.update { it.copy(stock = Operation.Running) }
@@ -180,7 +179,7 @@ class PartListViewModel @Inject constructor(
     }
 
     /** Starts the export as a service; the screen offers the finished PDF for opening. */
-    fun export() {
+    override fun export() {
         val z = _uiState.value
         if (z.pdf.running || z.parts.isEmpty()) return
         _uiState.update { it.copy(pdf = Operation.Running) }
@@ -211,8 +210,8 @@ class PartListViewModel @Inject constructor(
             ?: Message.Resource(R.string.pdfexp_server_error)
     }
 
-    fun pdfOpened() = _uiState.update { it.copy(pdfFile = null) }
-    fun pdfErrorSeen() = _uiState.update { it.copy(pdf = it.pdf.withoutError()) }
+    override fun pdfOpened() = _uiState.update { it.copy(pdfFile = null) }
+    override fun pdfErrorSeen() = _uiState.update { it.copy(pdf = it.pdf.withoutError()) }
 
     private fun exportJob(sets: List<PlSet>, parts: List<PlPart>): PartListJob {
         val serverUrl = session.state.value.serverUrl.trimEnd('/')

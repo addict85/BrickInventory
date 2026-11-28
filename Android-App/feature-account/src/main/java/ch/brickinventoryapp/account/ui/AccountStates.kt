@@ -89,7 +89,7 @@ data class HouseholdUiState(
  * running on the server and reports back over its own channel. Two operations with
  * different lifetimes don't share a progress state.
  */
-data class CsvUploadUiState(
+internal data class CsvUploadUiState(
     val upload: Operation = Operation.Done,
     /** Which kind is currently uploading — for showing it on the right button. */
     val kind: CsvImportKind? = null,

@@ -94,6 +94,7 @@ import ch.brickinventoryapp.collection.ui.viewmodel.ComparisonActions
 import ch.brickinventoryapp.collection.ui.viewmodel.ComparisonUiState
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
+import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testCatalogRepository
@@ -279,8 +280,7 @@ class ScreenPhotoVariantsTest {
     private fun photo(name: String, design: String = "classic", dark: Boolean = false, device: String = "phone") =
         compose.onRoot().captureRoboImage(path(name, design, dark, device))
 
-    private fun entryVm() = world.t.track(EntryViewModel(world.t.session, world.t.filter(), world.t.hints, testSetsRepository(world.t.api), world.t.setCatalog(), world.t.wantedList(),
-        testCatalogRepository(world.t.api),
+    private fun entryVm() = world.t.track(EntryViewModel(world.t.area(), testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
         object : SetCreator {
             override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
                                  ownerUserId: Int?, storage: String?): Flow<SetCreateStep> = emptyFlow()
@@ -672,7 +672,7 @@ class ScreenPhotoVariantsTest {
 
     // ── Subpages and adding that had no photo before (I2) ──
 
-    private fun settings() = world.t.track(SettingsViewModel(world.t.session, world.t.filter(), world.t.hints, world.t.sync,
+    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
         testAccountRepository(world.t.api, world.t.io), testManagementRepository(world.t.api),
         world.t.alerts(), testPartsRepository(world.t.api),
         object : FileReader {
@@ -1256,8 +1256,8 @@ class ScreenPhotoVariantsTest {
     @Test fun dialogBarcodeResult() = barcodePhoto(false)
     @Test fun dialogBarcodeResultDark() = barcodePhoto(true)
 
-    private fun purchases() = world.t.track(PurchasesViewModel(world.t.session, world.t.filter(), world.t.hints, world.t.changes,
-        testHouseholdRepository(world.t.api), world.t.sets(),
+    private fun purchases() = world.t.track(PurchasesViewModel(world.t.area(), world.t.changes,
+        testHouseholdRepository(world.t.api),
         testFinancesRepository(world.t.api), testPartsRepository(world.t.api),
         testMinifigsRepository(world.t.api)))
 

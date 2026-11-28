@@ -57,7 +57,7 @@ class SettingsViewModelTest {
 
     private val noReader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null }
 
-    private fun vm() = t.track(SettingsViewModel(t.session, t.filter(), t.hints, t.sync, testAccountRepository(t.api),
+    private fun vm() = t.track(SettingsViewModel(t.area(), t.sync, testAccountRepository(t.api),
         testManagementRepository(t.api), t.alerts(), t.parts(),
         noReader)).shown { it.alarmOverview }.shown { it.storageState }
 

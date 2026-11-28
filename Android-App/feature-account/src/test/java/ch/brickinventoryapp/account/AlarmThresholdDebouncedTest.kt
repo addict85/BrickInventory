@@ -58,7 +58,7 @@ class AlarmThresholdDebouncedTest {
 
     @Test
     fun `a typed threshold saves once after the quiet period, the last one`() {
-        val vm = t.track(SettingsViewModel(t.session, t.filter(), t.hints, t.sync, testAccountRepository(t.api),
+        val vm = t.track(SettingsViewModel(t.area(), t.sync, testAccountRepository(t.api),
             testManagementRepository(t.api), t.alerts(),
             testPartsRepository(t.api), noReader))
         vm.setAlarmThreshold("75192-1", Condition.NEW, AlarmDirection.BELOW, "4")

@@ -17,6 +17,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.state.ui.loadError
+import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.Requests
@@ -52,13 +53,14 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class FinanceViewModel @Inject constructor(
-    private val session: Session,
-    private val filter: FilterChoice,
-    private val messages: Messages,
+    area: AreaContext,
     private val changes: StockReconciliation,
     private val finances: FinancesRepository,
     private val wanted: SavedStateHandle,
-) : ViewModel(), FilterChoice by filter, FinanceActions {
+) : ViewModel(), FilterChoice by area.filter, FinanceActions {
+    private val session: Session = area.session
+    private val filter: FilterChoice = area.filter
+    private val messages: Messages = area.messages
 
     val state: StateFlow<AppUiState> = session.state
 

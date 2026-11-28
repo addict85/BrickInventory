@@ -28,6 +28,7 @@ import ch.brickinventoryapp.parts.ui.partsState
 import ch.brickinventoryapp.parts.ui.twoLists
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.Fetched
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
@@ -69,18 +70,18 @@ import javax.inject.Inject
  * storage location do not, they apply only in memory (the view).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-@Suppress("LongParameterList") // One ViewModel per screen; splitting its dependencies is still open.
 @HiltViewModel
 class PartsViewModel @Inject constructor(
-    private val session: Session,
-    private val filter: FilterChoice,
-    private val messages: Messages,
+    area: AreaContext,
     private val changes: StockReconciliation,
     private val scrollMemory: ScrollMemory,
     private val repo: PartsRepository,
     private val accountView: AccountView,
     private val wanted: SavedStateHandle,
-) : ViewModel(), FilterChoice by filter, PartsActions, WithSetItem {
+) : ViewModel(), FilterChoice by area.filter, PartsActions, WithSetItem {
+    private val session: Session = area.session
+    private val filter: FilterChoice = area.filter
+    private val messages: Messages = area.messages
 
     internal val state: StateFlow<PartsSessionUiState> =
         session.state.map(::partsSession).stateIn(viewModelScope, SharingStarted.Eagerly, partsSession(session.state.value))

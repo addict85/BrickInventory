@@ -2,10 +2,9 @@ package ch.brickinventoryapp.state.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ch.brickinventoryapp.dataapi.account.HouseholdRepository
+import ch.brickinventoryapp.dataapi.account.AcquisitionsRepository
 import ch.brickinventoryapp.dataapi.alarm.AlarmInput
-import ch.brickinventoryapp.dataapi.collection.SetsRepository
-import ch.brickinventoryapp.dataapi.finances.FinancesRepository
+import ch.brickinventoryapp.dataapi.finances.PriceHistoryRepository
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
@@ -40,19 +39,18 @@ import javax.inject.Inject
  * manual entries. Serves the detail view of manual entries and the
  * management of purchases.
  */
-@Suppress("LongParameterList") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class PurchasesViewModel @Inject constructor(
-    private val session: Session,
-    private val filter: FilterChoice,
-    private val messages: Messages,
+    area: AreaContext,
     private val changes: StockReconciliation,
-    private val household: HouseholdRepository,
-    private val sets: SetsRepository,
-    private val finances: FinancesRepository,
+    private val household: AcquisitionsRepository,
+    private val finances: PriceHistoryRepository,
     private val parts: PartsRepository,
     private val figures: MinifigsRepository,
-) : ViewModel(), FilterChoice by filter, PurchasesActions {
+) : ViewModel(), FilterChoice by area.filter, PurchasesActions {
+    private val session: Session = area.session
+    private val filter: FilterChoice = area.filter
+    private val messages: Messages = area.messages
 
     val state: StateFlow<AppUiState> = session.state
 
@@ -162,12 +160,12 @@ class PurchasesViewModel @Inject constructor(
 
     /** If the store has already taken over the set's new total, the tile follows; otherwise the state is fetched. */
     private suspend fun setChanged(adopted: Boolean) {
-        if (!adopted) { loadNew(); sets.refreshSets() }
+        if (!adopted) { loadNew(); changes.sets() }
     }
 
     /** For manual entries the server sends no summary; the store fetches the state. */
     private suspend fun manualNew(type: ItemKind) {
-        if (type == ItemKind.FIG) figures.refreshMinifigs() else parts.refreshParts()
+        if (type == ItemKind.FIG) changes.figures() else changes.parts()
     }
 
     override fun updateManualAcquisition(
@@ -221,7 +219,7 @@ class PurchasesViewModel @Inject constructor(
                 is Outcome.Success -> {
                     onDone(null, r.data.parts, r.data.figures)
                     // Parts and figures moved along: only the server knows the state of all three lists.
-                    sets.refreshSets(); parts.refreshParts(); figures.refreshMinifigs()
+                    changes.sets(); changes.parts(); changes.figures()
                 }
                 is Outcome.Failure -> onDone(messages.message(r), 0, 0)
             }

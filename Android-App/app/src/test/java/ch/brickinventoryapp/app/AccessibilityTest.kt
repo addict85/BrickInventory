@@ -215,7 +215,7 @@ class AccessibilityTest {
         }
         val world = Examples.World(ContextTexts())
         try {
-            val vm = world.t.track(SettingsViewModel(world.t.session, world.t.filter(), world.t.hints, world.t.sync, testAccountRepository(world.t.api),
+            val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api),
                 testManagementRepository(world.t.api), world.t.alerts(),
                 testPartsRepository(world.t.api),
                 object : FileReader {

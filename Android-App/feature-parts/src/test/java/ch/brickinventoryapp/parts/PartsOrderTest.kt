@@ -62,7 +62,7 @@ class PartsOrderTest {
     private lateinit var t: TestServices
 
     private fun vm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t) =
-        t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, t.parts(), t.accountView, wanted)).shown { it.partsState }
+        t.track(PartsViewModel(t.area(), t.changes, t.scrollMemory, t.parts(), t.accountView, wanted)).shown { it.partsState }
 
     @Before
     fun setUp() {

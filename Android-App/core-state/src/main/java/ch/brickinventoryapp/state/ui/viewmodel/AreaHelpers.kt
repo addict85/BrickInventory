@@ -69,6 +69,17 @@ interface FilterChoice : FilterRefresh {
     fun loadOwnLocations()
 }
 
+/**
+ * What every area screen works in: the signed-in [session], the account and location
+ * [filter] it shows, and the [messages] it reports to. One holder because every area
+ * ViewModel needs the three together; each stays its own interface, so a test still fakes one.
+ */
+class AreaContext @Inject constructor(
+    val session: Session,
+    val filter: FilterChoice,
+    val messages: Messages,
+)
+
 /** The filter steps a caller waits for, because it reloads its list after them. */
 interface FilterRefresh {
     /** For scopes that reload their list after setting it. */

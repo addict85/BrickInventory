@@ -47,14 +47,13 @@ import javax.inject.Inject
  * device list and a half-set-up TOTP secret only live as long as
  * the page is open, and no sign-out needs to clean them up separately.
  */
-@Suppress("TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class AccountViewModel @Inject constructor(
     private val account: AccountRepository,
     private val messages: MessageChannel,
     private val session: Session,
     private val sessionService: SessionRepository,
-) : ViewModel() {
+) : ViewModel(), DevicesActions, SecondFactorActions {
 
     private val _accountState = MutableStateFlow(AccountUiState())
     val accountState = _accountState.asStateFlow()
@@ -190,7 +189,7 @@ class AccountViewModel @Inject constructor(
 
     // ── Signed-in devices ───────────────────────────────────────────────────
 
-    fun loadDevices() {
+    override fun loadDevices() {
         viewModelScope.launch {
             _devicesState.update { it.copy(fetch = Load.Loads) }
             when (val r = account.getTokens()) {
@@ -205,7 +204,7 @@ class AccountViewModel @Inject constructor(
      * Without a device recognized as "current", nothing is revoked — otherwise it might
      * hit one's own.
      */
-    fun redeemQuestion(tokenId: String?) {
+    override fun redeemQuestion(tokenId: String?) {
         val list = _devicesState.value.devices
         if (tokenId == null) {
             if (list.none { it.current }) {
@@ -217,10 +216,10 @@ class AccountViewModel @Inject constructor(
         _devicesState.update { it.copy(prompt = DevicesPrompt(tokenId), fetch = Load.Data(Unit)) }
     }
 
-    fun cancelRedeem() = _devicesState.update { it.copy(prompt = null) }
+    override fun cancelRedeem() = _devicesState.update { it.copy(prompt = null) }
 
     /** „Sign out“ in the follow-up question; a refusal closes it and goes to the snackbar. */
-    fun redeemConfirm() {
+    override fun redeemConfirm() {
         val question = _devicesState.value.prompt ?: return
         if (question.operation.running) return
         _devicesState.update { it.copy(prompt = question.copy(operation = Operation.Running)) }
@@ -251,30 +250,30 @@ class AccountViewModel @Inject constructor(
 
     // ── Zweiter Faktor ───────────────────────────────────────────────────────
 
-    fun loadSecondFactor() = secondFactor({ account.secondFactorStatus() }) { s, d ->
+    override fun loadSecondFactor() = secondFactor({ account.secondFactorStatus() }) { s, d ->
         s.copy(active = d.active, codesRemaining = d.codesRemaining)
     }
 
     /** [password] only from the mandatory setup mask; settings start without one. */
-    fun setUpSecondFactorOne(password: String? = null) = secondFactor({ account.setUpSecondFactor(password) }) { s, d ->
+    override fun setUpSecondFactorOne(password: String?) = secondFactor({ account.setUpSecondFactor(password) }) { s, d ->
         s.copy(secret = d.secret, otpauth = otpauthAddress(d.otpauth))
     }
 
-    fun confirmSecondFactor(code: String) =
+    override fun confirmSecondFactor(code: String) =
         secondFactor({ account.secondFactorConfirm(code.trim()) }, R.string.zf_enabled) { s, d ->
         s.copy(active = true, codesRemaining = d.size, secret = null, otpauth = null, codes = d)
     }
 
-    fun renewSecondFactorCodes() = secondFactor({ account.secondFactorNewCodes() }) { s, d ->
+    override fun renewSecondFactorCodes() = secondFactor({ account.secondFactorNewCodes() }) { s, d ->
         s.copy(codesRemaining = d.size, codes = d)
     }
 
-    fun disableSecondFactor() =
+    override fun disableSecondFactor() =
         secondFactor({ account.disableSecondFactor() }, R.string.zf_disabled) { _, _ ->
             SecondFactorUiState(active = false)
         }
 
-    fun secondFactorBack() =
+    override fun secondFactorBack() =
         _secondFactorState.update { it.copy(secret = null, otpauth = null, codes = emptyList(), fetch = Load.Data(Unit)) }
 
     /** A step: show loading, ask, record the result, or show an error. */
