@@ -59,6 +59,7 @@ import ch.brickinventoryapp.contract.Endpoints
 import ch.brickinventoryapp.contract.ErrorResponse
 import ch.brickinventoryapp.contract.FigValuationItem
 import ch.brickinventoryapp.contract.FigsValuationResponse
+import ch.brickinventoryapp.contract.FinanceOverviewResponse
 import ch.brickinventoryapp.contract.ForgotPasswordResponse
 import ch.brickinventoryapp.contract.GenericAdminResponse
 import ch.brickinventoryapp.contract.GenericResponse
@@ -114,6 +115,18 @@ import ch.brickinventoryapp.contract.MinifigStatsResponse
 import ch.brickinventoryapp.contract.MinifigsResponse
 import ch.brickinventoryapp.contract.MoveSetResponse
 import ch.brickinventoryapp.contract.OthersEnded
+import ch.brickinventoryapp.contract.OverviewCards
+import ch.brickinventoryapp.contract.OverviewChange
+import ch.brickinventoryapp.contract.OverviewChart
+import ch.brickinventoryapp.contract.OverviewChartPoint
+import ch.brickinventoryapp.contract.OverviewExcluded
+import ch.brickinventoryapp.contract.OverviewPositions
+import ch.brickinventoryapp.contract.OverviewPriceRange
+import ch.brickinventoryapp.contract.OverviewReferenceLine
+import ch.brickinventoryapp.contract.OverviewSection
+import ch.brickinventoryapp.contract.OverviewSections
+import ch.brickinventoryapp.contract.OverviewXTick
+import ch.brickinventoryapp.contract.OverviewYTick
 import ch.brickinventoryapp.contract.ParsedVoucher
 import ch.brickinventoryapp.contract.Part
 import ch.brickinventoryapp.contract.PartColorResponse
@@ -1053,7 +1066,7 @@ fun testFigsValuationResponse(
     currency: CurrencyCode = CurrencyCode.NONE,
     figs: List<FigValuationItem> = emptyList(),
     totalValue: String = "",
-    valueTotal: Double? = null,
+    valueTotal: Double = 0.0,
     pricesPending: Int = 0,
     foreignCurrencyPurchases: Int = 0,
 ): FigsValuationResponse = FigsValuationResponse(
@@ -1068,6 +1081,30 @@ fun testFigsValuationResponse(
     valueTotal = valueTotal,
     pricesPending = pricesPending,
     foreignCurrencyPurchases = foreignCurrencyPurchases,
+)
+
+fun testFinanceOverviewResponse(
+    success: Boolean = false,
+    asOf: String = "",
+    currency: CurrencyCode = CurrencyCode.NONE,
+    pricesOldestAt: String? = null,
+    cards: OverviewCards = testOverviewCards(),
+    positions: OverviewPositions = testOverviewPositions(),
+    excluded: OverviewExcluded = testOverviewExcluded(),
+    sections: OverviewSections = testOverviewSections(),
+    priceRange: OverviewPriceRange? = null,
+    chart: OverviewChart = testOverviewChart(),
+): FinanceOverviewResponse = FinanceOverviewResponse(
+    success = success,
+    asOf = asOf,
+    currency = currency,
+    pricesOldestAt = pricesOldestAt,
+    cards = cards,
+    positions = positions,
+    excluded = excluded,
+    sections = sections,
+    priceRange = priceRange,
+    chart = chart,
 )
 
 fun testForgotPasswordResponse(
@@ -1806,6 +1843,148 @@ fun testOthersEnded(
     accesses = accesses,
 )
 
+fun testOverviewCards(
+    costBasis: Double? = null,
+    marketValue: Double = 0.0,
+    pnlAmount: Double? = null,
+    pnlPercent: Double? = null,
+    totalPaid: Double = 0.0,
+    totalMarketValue: Double = 0.0,
+    costPartial: Boolean = false,
+    valuePartial: Boolean = false,
+): OverviewCards = OverviewCards(
+    costBasis = costBasis,
+    marketValue = marketValue,
+    pnlAmount = pnlAmount,
+    pnlPercent = pnlPercent,
+    totalPaid = totalPaid,
+    totalMarketValue = totalMarketValue,
+    costPartial = costPartial,
+    valuePartial = valuePartial,
+)
+
+fun testOverviewChange(
+    percent: Double = 0.0,
+    since: String = "",
+    from: Double = 0.0,
+    to: Double = 0.0,
+): OverviewChange = OverviewChange(
+    percent = percent,
+    since = since,
+    from = from,
+    to = to,
+)
+
+fun testOverviewChart(
+    period: String = "",
+    resolution: String = "",
+    enoughHistory: Boolean = false,
+    points: List<OverviewChartPoint> = emptyList(),
+    xTicks: List<OverviewXTick> = emptyList(),
+    yTicks: List<OverviewYTick> = emptyList(),
+    referenceLine: OverviewReferenceLine? = null,
+    change: OverviewChange? = null,
+): OverviewChart = OverviewChart(
+    period = period,
+    resolution = resolution,
+    enoughHistory = enoughHistory,
+    points = points,
+    xTicks = xTicks,
+    yTicks = yTicks,
+    referenceLine = referenceLine,
+    change = change,
+)
+
+fun testOverviewChartPoint(
+    date: String = "",
+    value: Double = 0.0,
+    xFrac: Double = 0.0,
+    yFrac: Double = 0.0,
+): OverviewChartPoint = OverviewChartPoint(
+    date = date,
+    value = value,
+    xFrac = xFrac,
+    yFrac = yFrac,
+)
+
+fun testOverviewExcluded(
+    withoutMarketPriceCost: Double = 0.0,
+    withoutPurchasePriceValue: Double = 0.0,
+): OverviewExcluded = OverviewExcluded(
+    withoutMarketPriceCost = withoutMarketPriceCost,
+    withoutPurchasePriceValue = withoutPurchasePriceValue,
+)
+
+fun testOverviewPositions(
+    total: Int = 0,
+    valued: Int = 0,
+    withoutMarketPrice: Int = 0,
+    withoutPurchasePrice: Int = 0,
+    estimatedPurchasePrices: Int = 0,
+    foreignCurrencyPurchases: Int = 0,
+): OverviewPositions = OverviewPositions(
+    total = total,
+    valued = valued,
+    withoutMarketPrice = withoutMarketPrice,
+    withoutPurchasePrice = withoutPurchasePrice,
+    estimatedPurchasePrices = estimatedPurchasePrices,
+    foreignCurrencyPurchases = foreignCurrencyPurchases,
+)
+
+fun testOverviewPriceRange(
+    min: Double = 0.0,
+    avg: Double = 0.0,
+    max: Double = 0.0,
+): OverviewPriceRange = OverviewPriceRange(
+    min = min,
+    avg = avg,
+    max = max,
+)
+
+fun testOverviewReferenceLine(
+    value: Double = 0.0,
+    frac: Double = 0.0,
+): OverviewReferenceLine = OverviewReferenceLine(
+    value = value,
+    frac = frac,
+)
+
+fun testOverviewSection(
+    purchase: Double = 0.0,
+    value: Double = 0.0,
+): OverviewSection = OverviewSection(
+    purchase = purchase,
+    value = value,
+)
+
+fun testOverviewSections(
+    sets: OverviewSection = testOverviewSection(),
+    parts: OverviewSection = testOverviewSection(),
+    figs: OverviewSection = testOverviewSection(),
+): OverviewSections = OverviewSections(
+    sets = sets,
+    parts = parts,
+    figs = figs,
+)
+
+fun testOverviewXTick(
+    date: String = "",
+    xFrac: Double = 0.0,
+    labelKind: String = "",
+): OverviewXTick = OverviewXTick(
+    date = date,
+    xFrac = xFrac,
+    labelKind = labelKind,
+)
+
+fun testOverviewYTick(
+    value: Double = 0.0,
+    frac: Double = 0.0,
+): OverviewYTick = OverviewYTick(
+    value = value,
+    frac = frac,
+)
+
 fun testParsedVoucher(
     number: String? = null,
     pin: String? = null,
@@ -2037,7 +2216,7 @@ fun testPartsValuationResponse(
     currency: CurrencyCode = CurrencyCode.NONE,
     parts: List<PartValuationItem> = emptyList(),
     totalValue: String = "",
-    valueTotal: Double? = null,
+    valueTotal: Double = 0.0,
     pricesPending: Int = 0,
     foreignCurrencyPurchases: Int = 0,
 ): PartsValuationResponse = PartsValuationResponse(
@@ -2238,8 +2417,8 @@ fun testPnlSetRow(
 
 fun testPnlTotals(
     convertedPurchasePrices: Int = 0,
-    pnlCurrent: JsonElement? = null,
-    pnlPurchase: JsonElement? = null,
+    pnlCurrent: String = "",
+    pnlPurchase: String = "",
     purchase: String = "",
     current: String = "",
     pnlPct: String? = null,
@@ -2284,14 +2463,14 @@ fun testPnlTotals(
 
 fun testPortfolioHistoryResponse(
     chart: PriceChartData? = null,
-    dataPoints: Int? = null,
+    dataPoints: Int = 0,
     success: Boolean = false,
     currency: CurrencyCode = CurrencyCode.NONE,
     period: String = "",
     points: List<ChartPoint> = emptyList(),
     yAxis: List<ChartYAxis> = emptyList(),
     periodChangePct: Double? = null,
-    purchaseTotal: String? = null,
+    purchaseTotal: String = "",
 ): PortfolioHistoryResponse = PortfolioHistoryResponse(
     chart = chart,
     dataPoints = dataPoints,
@@ -3317,13 +3496,13 @@ fun testValuationAcquisition(
 fun testValuationResponse(
     convertedPurchasePrices: Int = 0,
     guideType: String = "",
-    ttlHours: JsonElement? = null,
+    ttlHours: String = "",
     success: Boolean = false,
     total: Int = 0,
     page: Int = 0,
     pageSize: Int = 0,
     totalValue: String = "",
-    valueTotal: Double? = null,
+    valueTotal: Double = 0.0,
     pricesPending: Int = 0,
     currency: CurrencyCode = CurrencyCode.NONE,
     condition: Condition = Condition.NEW,
@@ -3371,7 +3550,7 @@ fun testValuationSet(
     totalQtyAvg: String? = null,
     pricePending: Boolean = false,
     totalAvg: String? = null,
-    valueTotal: Double? = null,
+    valueTotal: Double = 0.0,
     pnlPercent: Double? = null,
     purchasePrice: Double? = null,
     fromCache: Boolean = false,

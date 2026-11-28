@@ -196,7 +196,7 @@ export async function priceOrNone(fetch: Promise<PriceData>): Promise<PriceData 
   }
 }
 
-const hours = (ttlHours: Hours) => Math.max(1, parseInt(String(ttlHours), 10));
+const hours = (ttlHours: Hours) => Math.max(1, parseInt(String(ttlHours), 10) || 24);
 
 export async function fetchPrice(
   k: FinancesContext,
@@ -229,19 +229,38 @@ export async function fetchPrice(
   return fetchPriceWithFallback(k, source, condition, ttl);
 }
 
-/** Only the cache: a list should not wait for BrickLink. Fallback to the other
- * condition; if both are freshly empty there is no price, if one is missing it is pending. */
+/** The one TTL of the price cache, global: the refetch job reads it there, and a per-account
+ * value made valuation and profit/loss disagree about which prices were still "fresh". */
+export async function priceTtlHours(k: Pick<FinancesContext, 'settings'>): Promise<number> {
+  return hours((await k.settings.globalValue('price_cache_ttl', '24')) || '24');
+}
+
+/** Called with every cache row a value was read from: `stale` asks for a refetch. */
+export type RowSeen = (row: CacheRow, stale: boolean) => void;
+
+const olderThan = (row: CacheRow, ttlHours: number, now: number) =>
+  !row.fetched_at || now - new Date(row.fetched_at).getTime() >= ttlHours * 3600000;
+
+/** Only the cache: a list should not wait for BrickLink. A price counts until a newer one
+ * replaces it — the TTL only reports it as due for a refetch, otherwise counts and totals
+ * would drift through the day with the same holdings. Fallback to the other condition; if
+ * both are freshly empty there is no price, if one is missing it is pending. */
 export function priceFromStock(
   read: (condition: 'N' | 'U') => CacheRow | null | undefined,
   condition: 'N' | 'U',
   ttlHours: number,
   now: number,
+  seen?: RowSeen,
 ): PriceData {
   const other = condition === 'N' ? 'U' : 'N';
   const z = read(condition) ?? null;
-  if (hasPrice(z)) return fromRow(z!);
+  const used = (row: CacheRow, extra: Partial<PriceData> = {}) => {
+    seen?.(row, olderThan(row, ttlHours, now));
+    return fromRow(row, extra);
+  };
+  if (hasPrice(z)) return used(z!);
   const zf = read(other) ?? null;
-  if (hasPrice(zf)) return fromRow(zf!, { condition_used: other, is_fallback: true });
+  if (hasPrice(zf)) return used(zf!, { condition_used: other, is_fallback: true });
   if (cacheUsable(z, ttlHours, now) && cacheUsable(zf, ttlHours, now))
     return { ...WITHOUT_PRICE, from_cache: true, no_price: true };
   return { ...WITHOUT_PRICE, from_cache: false, pending: true };
@@ -253,6 +272,7 @@ export function setPriceFromStock(
   ttlHours: number,
   now: number,
   pre: { catalog: Map<string, unknown>; cache: Map<string, CacheRow> },
+  seen?: RowSeen,
 ): PriceData {
   if (
     withoutBricklinkPrice(
@@ -260,7 +280,7 @@ export function setPriceFromStock(
     )
   )
     return { ...WITHOUT_PRICE, from_cache: true, no_price: true, bl_unknown: true };
-  return priceFromStock(c => pre.cache.get(`${setNumber}|${c}`), condition, ttlHours, now);
+  return priceFromStock(c => pre.cache.get(`${setNumber}|${c}`), condition, ttlHours, now, seen);
 }
 
 export async function partKey(k: FinancesContext, partNumber: string, rbColorId: number): Promise<string> {
@@ -380,9 +400,7 @@ export async function preloadPartPrices(
   k: FinancesContext,
   parts: { partNumber: string; rbColorId: number }[],
   currency: string,
-  ttlHours: Hours,
 ): Promise<Map<string, CachedPriceRow>> {
-  const ttl = Math.max(1, parseInt(String(ttlHours), 10));
   const numbers: string[] = [],
     colors: number[] = [];
   for (const t of parts) {
@@ -393,22 +411,20 @@ export async function preloadPartPrices(
   }
   const stock = new Map<string, CachedPriceRow>();
   if (!numbers.length) return stock;
-  const rows = await k.priceCache.partsPricesFresh(numbers, colors, currency, ttl);
+  const rows = await k.priceCache.partsPricesLatest(numbers, colors, currency);
   for (const z of rows) stock.set(`${z.part_number}|${z.color_id}|${z.condition}`, z);
   return stock;
 }
 
-/** Like ladeTeilepreiseVor, for figures — only real BrickLink prices. */
+/** Like preloadPartPrices, for figures — only real BrickLink prices. */
 export async function preloadMinifigPrices(
   k: FinancesContext,
   minifigs: string[],
   currency: string,
-  ttlHours: Hours,
 ): Promise<Map<string, CachedPriceRow>> {
-  const ttl = Math.max(1, parseInt(String(ttlHours), 10));
   const stock = new Map<string, CachedPriceRow>();
   if (!minifigs.length) return stock;
-  const rows = await k.priceCache.minifigsPricesFresh([...new Set(minifigs)], currency, ttl);
+  const rows = await k.priceCache.minifigsPricesLatest([...new Set(minifigs)], currency);
   for (const z of rows) stock.set(`${z.fig_number}|${z.condition}`, z);
   return stock;
 }

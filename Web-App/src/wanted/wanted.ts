@@ -20,7 +20,7 @@ export async function pricesForBothConditions(k: WantedContext, uid: number, set
   if (!possibleSetNumber(withVersion(setNumber)) || !(await k.catalog.setKnownInCatalog(setNumber)))
     return { currency, current: {} };
   const guideType = String(await k.settings.userValue(uid, 'price_guide_type', 'sold'));
-  const ttlHours = String(await k.settings.userValue(uid, 'price_cache_ttl', '24'));
+  const ttlHours = await k.finances.priceTtlHours();
   const current: Record<string, { condition: string; avg_price: unknown; min_price: unknown; max_price: unknown }> = {};
   // "none" after a fetch failure is not "BrickLink knows none".
   const ab = new Degradations();

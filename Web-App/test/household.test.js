@@ -120,21 +120,6 @@ test('web app and app get the same endpoints', () => {
 // Household view: lists, finances, moving, write rights
 // ═══════════════════════════════════════════════════════════════════════════
 
-test("the household's portfolio curve is retroactive", () => {
-  // The statement stays, the way there has changed: the
-  // portfolio snapshots ('__portfolio__<id>') no longer exist. They
-  // lay at different times per account — added up they would yield
-  // drops that never happened — and they recorded what WAS …
-  const p = require('./helpers/sources').portfolioSource();
-  assert.doesNotMatch(
-    p,
-    /__portfolio__/,
-    'The snapshot path is back — it can neither compute retroactively ' + 'nor show today’s stock over time',
-  );
-  assert.match(p, /GROUP BY s\.set_number/, 'The same set in two accounts must not count twice in the total');
-  assert.match(p, /FROM price_history ph/, 'The curve must come from the price history per set');
-});
-
 test('moving ONLY goes via the purchase price', async () => {
   // Moving a set as a whole sounds convenient but hides what
   // actually moves: three entries are three purchases that in the household

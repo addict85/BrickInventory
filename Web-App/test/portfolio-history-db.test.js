@@ -1,13 +1,18 @@
 /**
- * Portfolio curve: does the SQL version compute the same as an independent
+ * Portfolio curve: does the overview's curve compute the same as an independent
  * JavaScript version of the same rule?
  *
  * Counter-check: deleteOldPrices() (src/finances/priceHistory.ts) also deletes with 0 days → red “PRICE_HISTORY_KEEP_DAYS=0 switches cleanup off”.
  *
- * Counter-check “the curve ends at the live total, scaled throughout”: with the
- * rescaleToHeader() call removed from portfolioHistory.ts, this test goes red
- * because the last point stays at the raw history value instead of the live
- * market value, and earlier points are no longer scaled by the same factor.
+ * Counter-check “same points as the reference version”: in src/finances/portfolio/curve.ts priceAt()
+ * without the backfill (carry starts at 0) → red for week, month and year: their first points
+ * miss the sets whose next record comes later (max starts in a month where every set has one).
+ *
+ * Counter-check “the first bucket starts at its first price”: in curve.ts priceAt() the first
+ * bucket at its last price → red for max (its first month holds many records per set).
+ *
+ * Counter-check “a used copy follows the used price”: in curve.ts addPosition() the series of the
+ * other condition preferred over its own → red, the curve follows the new price.
  */
 require('./helpers/system-frame');
 const test = require('node:test');
@@ -20,57 +25,52 @@ const _req = require('./helpers/sources').buildAndRequire();
 const { noDb } = require('./helpers/db');
 const db = testData();
 
-/** The same rule straightforwardly: load daily values, group in JS, carry forward. */
-async function comparisonVersion(setNumbers, setQty, currency, condition, dateFilter) {
-  const placeholder = setNumbers.map((_, i) => `$${i + 3}`).join(',');
+const pad = n => String(n).padStart(2, '0');
+const localDay = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const WINDOW = { week: 7, month: 30, year: 365, max: null };
+
+/** The same rule straightforwardly: every record of the condition held, the last per bucket
+ * (the first in the first bucket), carried forward over gaps and back to the start, today
+ * replaced by the market value. */
+async function comparisonVersion(setQty, condition, period, marketValue) {
+  const days = WINDOW[period];
   const rows = await db.all(
-    `SELECT set_number, qty_avg_price, avg_price,
-            to_char(recorded_at,'YYYY-MM-DD') AS day,
-            to_char(recorded_at,'YYYY-MM')    AS month
-     FROM price_history
-     WHERE currency_code=$1 AND condition IN ('U','N') AND set_number IN (${placeholder})
-       AND (qty_avg_price>0 OR avg_price>0)
-     ${dateFilter} ORDER BY recorded_at ASC, (condition = $2) ASC`,
-    [currency, condition, ...setNumbers],
+    `SELECT set_number, avg_price, qty_avg_price,
+            to_char(recorded_at,'YYYY-MM-DD') AS day, to_char(recorded_at,'YYYY-MM') AS month
+       FROM price_history
+      WHERE currency_code='CHF' AND condition=$1 AND (avg_price > 0 OR qty_avg_price > 0)
+        ${days ? `AND recorded_at >= NOW() - INTERVAL '${days} days'` : ''}
+      ORDER BY recorded_at ASC`,
+    [condition],
   );
-
-  const buckets = {};
+  let monthly = period === 'year' || period === 'max';
+  if (monthly && new Set(rows.map(r => r.month)).size < 2) monthly = false;
+  const bucketOf = r => (monthly ? r.month : r.day);
+  const today = localDay(new Date());
+  const todayBucket = monthly ? today.slice(0, 7) : today;
+  const buckets = [...new Set(rows.map(bucketOf))].filter(b => b < todayBucket).sort();
+  const last = {},
+    first = {};
   for (const r of rows) {
-    const k = r.day;
-    if (!buckets[k]) buckets[k] = { day: r.day, month: r.month, sets: {} };
-    const p = parseFloat(r.avg_price || 0) || parseFloat(r.qty_avg_price || 0);
-    if (p > 0) buckets[k].sets[r.set_number] = p;
+    const p = parseFloat(r.avg_price) > 0 ? parseFloat(r.avg_price) : parseFloat(r.qty_avg_price);
+    last[r.set_number] ??= {};
+    first[r.set_number] ??= {};
+    last[r.set_number][bucketOf(r)] = p;
+    first[r.set_number][bucketOf(r)] ??= p;
   }
-  // Backfill: every set stands in the basket with its FIRST known price from
-  // the start. Running backwards over the days and assigning leaves the earliest value
-  // per set standing at the end — that is the whole change
-  // compared to the earlier version, which started here with an empty carry.
-  const carry = {};
-  for (const k of Object.keys(buckets).sort().reverse()) Object.assign(carry, buckets[k].sets);
-
-  let points = Object.keys(buckets)
-    .sort()
-    .map(k => {
-      const b = buckets[k];
-      Object.assign(carry, b.sets);
-      const total = Object.entries(carry).reduce((s, [sn, p]) => s + p * (setQty[sn] || 1), 0);
-      return { day: b.day, fullDay: b.day, month: b.month, total: parseFloat(total.toFixed(2)) };
-    })
-    .filter(p => p.total > 0);
-
-  // Condensation as before: only from 120 points on, last point per month, the
-  // very first point stays exactly preserved.
-  if (points.length > 120) {
-    const byMonth = new Map();
-    for (const p of points) byMonth.set(p.month || p.day.slice(0, 7), p);
-    const monthly = [...byMonth.values()].map(p => ({ ...p, day: p.month || p.day.slice(0, 7) }));
-    const firstOne = points[0];
-    if (monthly.length && monthly[0].fullDay !== firstOne.fullDay) {
-      monthly[0] = { ...firstOne, day: firstOne.month || firstOne.day.slice(0, 7) };
-    }
-    points = monthly;
+  const values = buckets.map(() => 0);
+  for (const [sn, qty] of Object.entries(setQty)) {
+    const s = last[sn] || {},
+      f = first[sn] || {};
+    // Before its first record a set stands at its first price; the series' first bucket
+    // counts with its first price, so a period by month begins where one by day does.
+    let carry = f[buckets.find(b => b in s)] ?? 0;
+    buckets.forEach((b, i) => {
+      if (b in s) carry = i === 0 ? f[b] : s[b];
+      values[i] += carry * qty;
+    });
   }
-  return points;
+  return [...values.map(v => Math.round(v * 100) / 100), marketValue];
 }
 
 test('the portfolio curve computes the same as the reference version', { concurrency: 1 }, async t => {
@@ -93,24 +93,24 @@ test('the portfolio curve computes the same as the reference version', { concurr
     c0.release();
   }
 
-  const { portfolioHistory } = _req('src/finances/portfolioHistory.js');
-  const getSetting = async (_u, k, d) => (k === 'currency' ? 'CHF' : d);
+  const { financeOverview } = _req('src/finances/overview.js');
 
   await db.run("INSERT INTO users (username,password_hash) VALUES ('ph_a','x'),('ph_b','x')");
   const [u1, u2] = (await db.all('SELECT id FROM users ORDER BY id')).map(r => r.id);
+  await db.run(`INSERT INTO user_settings (user_id, key, value) VALUES ($1,'currency','CHF'), ($2,'currency','CHF')`, [
+    u1,
+    u2,
+  ]);
+  // A household: the main account sees the sub-account's holdings (row security).
+  await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1,$2)', [u1, u2]);
 
-  // 30 sets, half on each of two household accounts, different quantities.
-  // Only the stock rows; the quantities stand in the acquisitions further down
-  // (migration 0036). `1 + (g%3)` shows up there just the same — the same formula,
-  // and that is the point: it MUST match, otherwise it weights …
+  // 30 sets, half on each of two household accounts, different quantities, bought new at 40.
   await db.run(
     `INSERT INTO sets (user_id, set_number)
      SELECT (CASE WHEN g%2=0 THEN $1::int ELSE $2::int END), (10000+g)||'-1'
        FROM generate_series(1,30) g`,
     [u1, u2],
   );
-  // Since migration 0033 the name belongs in the catalog, and for every set in
-  // the stock a row stands there.
   await db.run(
     `INSERT INTO rb_sets (set_num, name)
      SELECT (10000+g)||'-1', 'Set '||g FROM generate_series(1,30) g
@@ -121,14 +121,16 @@ test('the portfolio curve computes the same as the reference version', { concurr
      SELECT (10000+g)||'-1' FROM generate_series(1,30) g
      ON CONFLICT (set_number) DO NOTHING`,
   );
-  // Purchase price and quantity per acquisition — since migration 0032 the only place.
-  // The quantity MUST match the sets row, otherwise portfolioHistory.ts weights
-  // differently from the curve that this test compares.
   await db.run(
     `INSERT INTO set_acquisitions (user_id, set_number, quantity, purchase_price, condition)
      SELECT (CASE WHEN g%2=0 THEN $1::int ELSE $2::int END), (10000+g)||'-1', 1 + (g%3), 40, 'N'
        FROM generate_series(1,30) g`,
     [u1, u2],
+  );
+  // Today's market price: every set at 100, so the curve's end is the cards' market value.
+  await db.run(
+    `INSERT INTO price_cache (set_number, condition, currency_code, avg_price, fetched_at)
+     SELECT (10000+g)||'-1', 'N', 'CHF', 100, NOW() FROM generate_series(1,30) g`,
   );
 
   // Price history with GAPS: one set writes only every third day. Exactly
@@ -138,22 +140,19 @@ test('the portfolio curve computes the same as the reference version', { concurr
     `INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at)
      SELECT (10000+g)||'-1', 'N', 'CHF', 30 + g + d*0.1, 31 + g,
             (CURRENT_DATE - (400 - d))::timestamptz + interval '9 hours'
-       FROM generate_series(1,30) g, generate_series(1,400) d
+       FROM generate_series(1,30) g, generate_series(1,399) d
       WHERE (d + g) % 3 = 0`,
   );
-  // Individual days additionally with a second condition and a later time —
-  // checks which value wins per day.
+  // Individual days additionally with the used price at a later time: the copies were bought
+  // new, so these must not move the curve.
   await db.run(
     `INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at)
      SELECT (10000+g)||'-1', 'U', 'CHF', 20 + g, 21 + g,
             (CURRENT_DATE - (400 - d))::timestamptz + interval '18 hours'
-       FROM generate_series(1,10) g, generate_series(1,400) d
+       FROM generate_series(1,10) g, generate_series(1,399) d
       WHERE (d + g) % 3 = 0 AND d % 7 = 0`,
   );
 
-  // The quantities from the acquisitions (migration 0036 deleted
-  // sets.quantity). The JOIN on `sets` is the same restriction as in
-  // db/stockQuantity.ts: an acquisition without a stock row does not count.
   const setsRows = await db.all(
     `SELECT s.set_number, COALESCE(SUM(a.quantity), 0)::int AS quantity
        FROM sets s
@@ -162,77 +161,50 @@ test('the portfolio curve computes the same as the reference version', { concurr
       GROUP BY s.set_number
       ORDER BY s.set_number`,
   );
-  const setNumbers = setsRows.map(r => r.set_number);
   const setQty = Object.fromEntries(setsRows.map(r => [r.set_number, r.quantity]));
-
-  const filter = {
-    week: "AND recorded_at >= NOW() - INTERVAL '7 days'",
-    month: "AND recorded_at >= NOW() - INTERVAL '30 days'",
-    year: "AND recorded_at >= NOW() - INTERVAL '365 days'",
-    max: '',
-  };
+  const marketValue = 100 * Object.values(setQty).reduce((a, b) => a + b, 0);
 
   for (const period of ['week', 'month', 'year', 'max']) {
     await t.test(`period ${period}: same points as the reference version`, async () => {
-      const alt = await comparisonVersion(setNumbers, setQty, 'CHF', 'N', filter[period]);
-      const fresh = await portfolioHistory(u1, [u1, u2], period, db, getSetting);
-
-      assert.equal(
-        fresh.points.length,
-        alt.length,
-        `different number of points: ${fresh.points.length} instead of ${alt.length}`,
-      );
-
-      // The route delivers {x_label, value, y_frac} — compared are the
-      // VALUES in their order.
-      for (let i = 0; i < alt.length; i++) {
-        const a = alt[i],
-          n = fresh.points[i];
-        // Rounding: the old version computed in JS floating point, the new one in
-        // NUMERIC. One cent of difference is allowed, no more.
-        assert.ok(Math.abs(n.value - a.total) <= 0.01, `point ${i} (${a.day}): ${n.value} instead of ${a.total}`);
-      }
+      const alt = await comparisonVersion(setQty, 'N', period, marketValue);
+      const fresh = (await financeOverview(u1, [u1, u2], period)).chart.points.map(p => p.value);
+      assert.equal(fresh.length, alt.length, `different number of points: ${fresh.length} instead of ${alt.length}`);
+      for (let i = 0; i < alt.length; i++)
+        assert.ok(Math.abs(fresh[i] - alt[i]) <= 0.01, `point ${i}: ${fresh[i]} instead of ${alt[i]}`);
     });
   }
 
-  await t.test('the curve ends at the live total, scaled throughout', async () => {
-    // A fresh market price, well above the history, so the live total (what
-    // gainAndLoss would show on the cards) differs clearly from the curve's
-    // own last historical point. gainAndLoss reads the currency from the real
-    // settings table (not the `getSetting` stand-in above), so it needs its own row.
-    await db.run(`INSERT INTO user_settings (user_id, key, value) VALUES ($1,'currency','CHF')`, [u1]);
-    await db.run(
-      `INSERT INTO price_cache (set_number, condition, currency_code, avg_price, fetched_at)
-       SELECT (10000+g)||'-1', 'N', 'CHF', 100, NOW() FROM generate_series(1,30) g`,
+  await t.test('a used copy follows the used price', async () => {
+    await db.run(`UPDATE set_acquisitions SET condition = 'U'`);
+    await db.run(`UPDATE price_cache SET condition = 'U'`);
+    const alt = await comparisonVersion(setQty, 'U', 'max', marketValue);
+    const fresh = (await financeOverview(u1, [u1, u2], 'max')).chart.points.map(p => p.value);
+    // Sets 11–30 have no used history and follow the new one (the valuation's fallback).
+    const fallback = await comparisonVersion(
+      Object.fromEntries(Object.entries(setQty).filter(([sn]) => Number(sn.slice(0, 5)) > 10010)),
+      'N',
+      'max',
+      0,
     );
-    const totalQty = setNumbers.reduce((s, sn) => s + (setQty[sn] || 1), 0);
-    const liveTotal = 100 * totalQty; // every set now valued at 100, cost basis is the acquisitions' 40
-
-    const unscaled = await comparisonVersion(setNumbers, setQty, 'CHF', 'N', filter.max);
-    const fresh = await portfolioHistory(u1, [u1, u2], 'max', db, getSetting);
-    const lastRaw = unscaled.at(-1).total;
-    const scale = liveTotal / lastRaw;
-
-    assert.ok(
-      Math.abs(fresh.points.at(-1).value - liveTotal) <= 0.01,
-      `last point ${fresh.points.at(-1).value} instead of the live total ${liveTotal}`,
-    );
-    for (let i = 0; i < unscaled.length - 1; i++) {
-      const expected = parseFloat((unscaled[i].total * scale).toFixed(2));
-      assert.ok(
-        Math.abs(fresh.points[i].value - expected) <= 0.01,
-        `point ${i}: ${fresh.points[i].value} instead of ${expected} (unscaled ${unscaled[i].total})`,
-      );
-    }
-    await db.run('DELETE FROM price_cache');
-    await db.run(`DELETE FROM user_settings WHERE user_id=$1 AND key='currency'`, [u1]);
+    const expected = alt.map((v, i) => (i === alt.length - 1 ? v : Math.round((v + fallback[i]) * 100) / 100));
+    assert.equal(fresh.length, expected.length);
+    for (let i = 0; i < expected.length; i++)
+      assert.ok(Math.abs(fresh[i] - expected[i]) <= 0.01, `point ${i}: ${fresh[i]} instead of ${expected[i]}`);
+    await db.run(`UPDATE set_acquisitions SET condition = 'N'`);
+    await db.run(`UPDATE price_cache SET condition = 'N'`);
   });
 
-  await t.test('without price history the curve stays empty instead of crashing', async () => {
+  await t.test('without price history the curve is the market value alone', async () => {
     await db.run('DELETE FROM price_history');
+    const r = await financeOverview(u1, [u1, u2], 'max');
+    assert.deepEqual(
+      r.chart.points.map(p => p.value),
+      [marketValue],
+    );
+    assert.equal(r.chart.enough_history, false);
     await db.run('DELETE FROM price_cache');
-    const r = await portfolioHistory(u1, [u1, u2], 'max', db, getSetting);
-    assert.equal(Array.isArray(r.points), true);
+    const empty = await financeOverview(u1, [u1, u2], 'max');
+    assert.deepEqual(empty.chart.points, []);
   });
 
   // The pool stays open — the second test in this file keeps working on

@@ -51,7 +51,7 @@ const holdingAccess = (db: Db, l: FinancesReadContract) => ({
   },
   profitLoss: {
     setsWithEntries: withContract(db, l)(profitLoss.setsWithEntries),
-    freshMarketPrices: bound(db)(profitLoss.freshMarketPrices),
+    latestMarketPrices: bound(db)(profitLoss.latestMarketPrices),
     lastMarketPricesFromHistory: bound(db)(profitLoss.lastMarketPricesFromHistory),
   },
   marketPrices: {
@@ -66,10 +66,7 @@ const holdingAccess = (db: Db, l: FinancesReadContract) => ({
     rememberEstimatedMinifigsHistory: bound(db)(marketPrices.rememberEstimatedMinifigsHistory),
   },
   portfolioCurve: {
-    dailyValuesFromHistory: bound(db)(portfolioCurve.dailyValuesFromHistory),
-    cachePricesTheSets: bound(db)(portfolioCurve.cachePricesTheSets),
-    lastValuesBeforeStart: bound(db)(portfolioCurve.lastValuesBeforeStart),
-    setsWithPurchaseTotal: withContract(db, l)(portfolioCurve.setsWithPurchaseTotal),
+    historyBuckets: bound(db)(portfolioCurve.historyBuckets),
   },
 });
 
@@ -94,14 +91,14 @@ const priceAccess = (db: Db, l: FinancesReadContract) => ({
     setStateCounter: withContract(db, l)(priceCache.setStateCounter),
     deleteAllSetPrices: bound(db)(priceCache.deleteAllSetPrices),
     setPriceFresh: bound(db)(priceCache.setPriceFresh),
-    setPricesFresh: bound(db)(priceCache.setPricesFresh),
+    setPricesLatest: bound(db)(priceCache.setPricesLatest),
     rememberSetPrice: bound(db)(priceCache.rememberSetPrice),
     rememberSetHistory: bound(db)(priceCache.rememberSetHistory),
     blColors: bound(db)(priceCache.blColors),
-    partsPricesFresh: bound(db)(priceCache.partsPricesFresh),
+    partsPricesLatest: bound(db)(priceCache.partsPricesLatest),
     marketPriceFromCache: bound(db)(priceCache.marketPriceFromCache),
     marketPriceFromHistory: bound(db)(priceCache.marketPriceFromHistory),
-    minifigsPricesFresh: bound(db)(priceCache.minifigsPricesFresh),
+    minifigsPricesLatest: bound(db)(priceCache.minifigsPricesLatest),
     partPriceFresh: bound(db)(priceCache.partPriceFresh),
     minifigPriceFresh: bound(db)(priceCache.minifigPriceFresh),
     rememberPartPrice: bound(db)(priceCache.rememberPartPrice),

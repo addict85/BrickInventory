@@ -3,3 +3,4 @@
 export { createFinances } from './area';
 export type { FinancesServices, FinancesContext } from './area';
 export { PRICE_ITEM_AT_MOST } from './priceItems';
+export { periodFrom } from './overview';

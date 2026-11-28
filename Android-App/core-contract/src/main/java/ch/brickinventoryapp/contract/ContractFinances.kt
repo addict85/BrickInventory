@@ -57,9 +57,118 @@ data class FigsValuationResponse(
     @SerialName("currency") val currency: CurrencyCode,
     @SerialName("figs") val figs: List<FigValuationItem>,
     @SerialName("total_value") val totalValue: String,
-    @SerialName("value_total") val valueTotal: Double?,
+    @SerialName("value_total") val valueTotal: Double,
     @SerialName("prices_pending") val pricesPending: Int,
     @SerialName("foreign_currency_purchases") val foreignCurrencyPurchases: Int,
+)
+
+@Serializable
+data class FinanceOverviewResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("as_of") val asOf: String,
+    @SerialName("currency") val currency: CurrencyCode,
+    @SerialName("prices_oldest_at") val pricesOldestAt: String?,
+    @SerialName("cards") val cards: OverviewCards,
+    @SerialName("positions") val positions: OverviewPositions,
+    @SerialName("excluded") val excluded: OverviewExcluded,
+    @SerialName("sections") val sections: OverviewSections,
+    @SerialName("price_range") val priceRange: OverviewPriceRange?,
+    @SerialName("chart") val chart: OverviewChart,
+)
+
+@Serializable
+data class OverviewCards(
+    @SerialName("cost_basis") val costBasis: Double?,
+    @SerialName("market_value") val marketValue: Double,
+    @SerialName("pnl_amount") val pnlAmount: Double?,
+    @SerialName("pnl_percent") val pnlPercent: Double?,
+    @SerialName("total_paid") val totalPaid: Double,
+    @SerialName("total_market_value") val totalMarketValue: Double,
+    @SerialName("cost_partial") val costPartial: Boolean,
+    @SerialName("value_partial") val valuePartial: Boolean,
+)
+
+@Serializable
+data class OverviewChange(
+    @SerialName("percent") val percent: Double,
+    @SerialName("since") val since: String,
+    @SerialName("from") val from: Double,
+    @SerialName("to") val to: Double,
+)
+
+@Serializable
+data class OverviewChart(
+    @SerialName("period") val period: String,
+    @SerialName("resolution") val resolution: String,
+    @SerialName("enough_history") val enoughHistory: Boolean,
+    @SerialName("points") val points: List<OverviewChartPoint>,
+    @SerialName("x_ticks") val xTicks: List<OverviewXTick>,
+    @SerialName("y_ticks") val yTicks: List<OverviewYTick>,
+    @SerialName("reference_line") val referenceLine: OverviewReferenceLine?,
+    @SerialName("change") val change: OverviewChange?,
+)
+
+@Serializable
+data class OverviewChartPoint(
+    @SerialName("date") val date: String,
+    @SerialName("value") val value: Double,
+    @SerialName("x_frac") val xFrac: Double,
+    @SerialName("y_frac") val yFrac: Double,
+)
+
+@Serializable
+data class OverviewExcluded(
+    @SerialName("without_market_price_cost") val withoutMarketPriceCost: Double,
+    @SerialName("without_purchase_price_value") val withoutPurchasePriceValue: Double,
+)
+
+@Serializable
+data class OverviewPositions(
+    @SerialName("total") val total: Int,
+    @SerialName("valued") val valued: Int,
+    @SerialName("without_market_price") val withoutMarketPrice: Int,
+    @SerialName("without_purchase_price") val withoutPurchasePrice: Int,
+    @SerialName("estimated_purchase_prices") val estimatedPurchasePrices: Int,
+    @SerialName("foreign_currency_purchases") val foreignCurrencyPurchases: Int,
+)
+
+@Serializable
+data class OverviewPriceRange(
+    @SerialName("min") val min: Double,
+    @SerialName("avg") val avg: Double,
+    @SerialName("max") val max: Double,
+)
+
+@Serializable
+data class OverviewReferenceLine(
+    @SerialName("value") val value: Double,
+    @SerialName("frac") val frac: Double,
+)
+
+@Serializable
+data class OverviewSection(
+    @SerialName("purchase") val purchase: Double,
+    @SerialName("value") val value: Double,
+)
+
+@Serializable
+data class OverviewSections(
+    @SerialName("sets") val sets: OverviewSection,
+    @SerialName("parts") val parts: OverviewSection,
+    @SerialName("figs") val figs: OverviewSection,
+)
+
+@Serializable
+data class OverviewXTick(
+    @SerialName("date") val date: String,
+    @SerialName("x_frac") val xFrac: Double,
+    @SerialName("label_kind") val labelKind: String,
+)
+
+@Serializable
+data class OverviewYTick(
+    @SerialName("value") val value: Double,
+    @SerialName("frac") val frac: Double,
 )
 
 @Serializable
@@ -72,7 +181,7 @@ data class PartsValuationResponse(
     @SerialName("currency") val currency: CurrencyCode,
     @SerialName("parts") val parts: List<PartValuationItem>,
     @SerialName("total_value") val totalValue: String,
-    @SerialName("value_total") val valueTotal: Double?,
+    @SerialName("value_total") val valueTotal: Double,
     @SerialName("prices_pending") val pricesPending: Int,
     @SerialName("foreign_currency_purchases") val foreignCurrencyPurchases: Int,
 )
@@ -115,8 +224,8 @@ data class PnlSetRow(
 @Serializable
 data class PnlTotals(
     @SerialName("converted_purchase_prices") val convertedPurchasePrices: Int,
-    @SerialName("pnl_current") val pnlCurrent: JsonElement?,
-    @SerialName("pnl_purchase") val pnlPurchase: JsonElement?,
+    @SerialName("pnl_current") val pnlCurrent: String,
+    @SerialName("pnl_purchase") val pnlPurchase: String,
     @SerialName("purchase") val purchase: String,
     @SerialName("current") val current: String,
     @SerialName("pnl_pct") val pnlPct: String? = null,
@@ -140,14 +249,14 @@ data class PnlTotals(
 @Serializable
 data class PortfolioHistoryResponse(
     @SerialName("chart") val chart: PriceChartData? = null,
-    @SerialName("data_points") val dataPoints: Int?,
+    @SerialName("data_points") val dataPoints: Int,
     @SerialName("success") val success: Boolean,
     @SerialName("currency") val currency: CurrencyCode,
     @SerialName("period") val period: String,
     @SerialName("points") val points: List<ChartPoint>,
     @SerialName("y_axis") val yAxis: List<ChartYAxis>,
     @SerialName("period_change_pct") val periodChangePct: Double?,
-    @SerialName("purchase_total") val purchaseTotal: String? = null,
+    @SerialName("purchase_total") val purchaseTotal: String,
 )
 
 @Serializable
@@ -250,13 +359,13 @@ data class ValuationAcquisition(
 data class ValuationResponse(
     @SerialName("converted_purchase_prices") val convertedPurchasePrices: Int,
     @SerialName("guide_type") val guideType: String,
-    @SerialName("ttl_hours") val ttlHours: JsonElement?,
+    @SerialName("ttl_hours") val ttlHours: String,
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
     @SerialName("page_size") val pageSize: Int,
     @SerialName("total_value") val totalValue: String,
-    @SerialName("value_total") val valueTotal: Double?,
+    @SerialName("value_total") val valueTotal: Double,
     @SerialName("prices_pending") val pricesPending: Int,
     @SerialName("currency") val currency: CurrencyCode,
     @SerialName("condition") val condition: Condition,
@@ -288,7 +397,7 @@ data class ValuationSet(
     @SerialName("total_qty_avg") val totalQtyAvg: String?,
     @SerialName("price_pending") val pricePending: Boolean,
     @SerialName("total_avg") val totalAvg: String?,
-    @SerialName("value_total") val valueTotal: Double?,
+    @SerialName("value_total") val valueTotal: Double,
     @SerialName("pnl_percent") val pnlPercent: Double?,
     @SerialName("purchase_price") val purchasePrice: Double?,
     @SerialName("from_cache") val fromCache: Boolean,
