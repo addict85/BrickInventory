@@ -1,3 +1,4 @@
+@file:Suppress("TooManyFunctions") // The fetch steps every repository shares; split together with the data-layer rework.
 package ch.brickinventoryapp.data.repository
 
 import ch.brickinventoryapp.contract.GenericResponse

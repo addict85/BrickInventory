@@ -52,6 +52,7 @@ import javax.inject.Inject
  * The [PartsFilter] lives in the [SavedStateHandle] and survives a process death; account and
  * storage location do not, they apply only in memory (the view).
  */
+@Suppress("LongParameterList") // One ViewModel per screen; it is split together with the rework of its loading code.
 @HiltViewModel
 class PartsViewModel @Inject constructor(
     private val session: Session,

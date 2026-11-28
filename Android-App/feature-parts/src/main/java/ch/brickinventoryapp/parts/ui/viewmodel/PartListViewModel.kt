@@ -44,6 +44,7 @@ import javax.inject.Inject
  * running fetches live here, so that a rotation does not discard them; the set numbers
  * additionally live in the [SavedStateHandle], so the way to the scanner never costs them.
  */
+@Suppress("TooManyFunctions") // One ViewModel per screen; it is split together with the rework of its loading code.
 @HiltViewModel
 class PartListViewModel @Inject constructor(
     private val session: Session,

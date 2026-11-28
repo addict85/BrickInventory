@@ -75,6 +75,7 @@ data class BackgroundUiState(
  * The monitoring screen fetches its data through this ViewModel instead of from the composables,
  * so that the loading logic can be checked without a Compose runtime.
  */
+@Suppress("TooManyFunctions") // One ViewModel per screen; it is split together with the rework of its loading code.
 @HiltViewModel
 class MonitoringViewModel @Inject constructor(
     private val admin: ManagementRepository,

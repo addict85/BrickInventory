@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.Flow
  * An interface so that ViewModels and tests do not depend on the implementation with
  * Retrofit and store (PartsRepositoryImpl).
  */
+@Suppress("TooManyFunctions") // One interface per server area, as its routes are grouped; split together with the data-layer rework.
 interface PartsRepository {
     /**
      * The parts from the store by search, color, category and spare parts; [refreshParts]

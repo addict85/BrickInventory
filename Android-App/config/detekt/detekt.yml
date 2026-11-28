@@ -24,13 +24,17 @@ complexity:
     ignoreAnnotatedParameter: ['Query']
     # Test helpers with defaults for every variant (design, device, font).
     excludes: ['**/test/**', '**/testFixtures/**']
-    # Hilt constructors; the longest (SessionService) has 14 parameters.
-    constructorThreshold: 15
+  TooManyFunctions:
+    # Default thresholds. Test samples list one builder per case; that is their job.
+    excludes: ['**/test/**', '**/testFixtures/**', '**/core-testing/**']
+    # An implementation must have every function of its interface: the interface is
+    # judged, not each implementation once more.
+    ignoreOverridden: true
+    # One function per endpoint, query or binding is the framework's contract, not a
+    # class doing too much; Retrofit, Room and Hilt declare them that way.
+    ignoreAnnotatedFunctions: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HTTP', 'Query', 'Insert', 'Update', 'Upsert', 'Delete', 'Transaction', 'Provides', 'Binds']
   NestedBlockDepth:
     threshold: 6
-  TooManyFunctions:
-    # Files are cut by area, not by number of functions.
-    active: false
   ComplexCondition:
     threshold: 6
   LargeClass:

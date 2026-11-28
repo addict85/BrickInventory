@@ -62,6 +62,7 @@ internal const val CSV_MAX_BYTES = 15L * 1024 * 1024
  * What's tied to the device (language, design in the dark, notifications, prewarming)
  * lives in AppViewModel; this ViewModel only talks to the server.
  */
+@Suppress("LongParameterList") // One ViewModel per screen; it is split together with the rework of its loading code.
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val session: Session,

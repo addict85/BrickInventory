@@ -30,6 +30,7 @@ fun interface SessionCleanup {
  * the next user on the device would see foreign data. Here and not in the UI,
  * because it touches files, network caches and the store.
  */
+@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
 internal class DevicesCleanup @Inject constructor(
     @param:ApplicationContext private val ctx: Context,
     private val prefs: SessionEnd,

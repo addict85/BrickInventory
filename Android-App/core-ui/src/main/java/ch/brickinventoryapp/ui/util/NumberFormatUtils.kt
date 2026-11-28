@@ -1,16 +1,10 @@
 package ch.brickinventoryapp.ui.util
 
-import android.text.format.DateFormat
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
-import ch.brickinventoryapp.model.util.DateYear
-import ch.brickinventoryapp.model.util.fmtDatum
 import ch.brickinventoryapp.model.util.numbersLocale
 import java.text.NumberFormat
-import java.time.Instant
 import java.util.Currency
 import java.util.Locale
 
@@ -81,11 +75,6 @@ fun fmtMoneyWhole(amount: Double, currencyCode: CurrencyCode?): String = try {
 fun withCurrencyGap(text: String): String =
     text.replace(Regex("""(?<=\p{L})(?=[-−]?\d)|(?<=\d)(?=\p{L})"""), "\u00A0")
 
-/** A date from the server response in the form of the app language — see fmtDatum. */
-fun fmtTag(iso: String?, year: DateYear = DateYear.FULL): String? = fmtDatum(iso, appNumberLocale(), year)
-
-fun fmtTag(time: Instant?, year: DateYear = DateYear.FULL): String? = fmtDatum(time, appNumberLocale(), year)
-
 /** Like fmtMoney, but from the API's string — `null`/unreadable gives "—". */
 fun fmtMoneyOrDash(amount: String?, currencyCode: CurrencyCode?): String {
     val v = amount?.toDoubleOrNull() ?: return "—"
@@ -102,46 +91,3 @@ fun fmtAmount(v: Double, minFractionDigits: Int = 2, maxFractionDigits: Int = 2)
 
 fun fmtAmount(amount: Money, minFractionDigits: Int = 2, maxFractionDigits: Int = 2): String =
     fmtAmount(amount.onRappen().toDouble(), minFractionDigits, maxFractionDigits)
-
-/**
- * Amount for an input field: two decimal places in the app language's
- * decimal separator, without thousands grouping — that couldn't be told
- * apart from the decimal separator on save.
- */
-fun fmtInput(v: Double): String {
-    val nf = NumberFormat.getNumberInstance(appNumberLocale())
-    nf.isGroupingUsed = false
-    nf.minimumFractionDigits = 2
-    nf.maximumFractionDigits = 2
-    return nf.format(v)
-}
-
-fun fmtInput(amount: Money): String = fmtInput(amount.onRappen().toDouble())
-
-/** Whole number with thousands grouping (piece counts, part counts). */
-fun fmtInt(v: Int): String {
-    val nf = NumberFormat.getNumberInstance(appNumberLocale())
-    nf.maximumFractionDigits = 0
-    return nf.format(v)
-}
-
-/**
- * Percentage with one decimal place and a sign as soon as it isn't zero —
- * one version for badges, chart and tiles. [percent] is the
- * value in percent (12.5 means 12.5 %). Where the sign sits and whether
- * with a space, the platform decides for the app language.
- */
-fun fmtPercent(percent: Double): String {
-    val nf = NumberFormat.getPercentInstance(appNumberLocale())
-    nf.minimumFractionDigits = 1
-    nf.maximumFractionDigits = 1
-    // Round first: -0.04 would otherwise read "-0.0 %", a minus before a zero.
-    val rounded = Math.round(percent * 10) / 10.0
-    if (rounded == 0.0) return nf.format(0.0)
-    val text = nf.format(rounded / 100.0)
-    return if (rounded > 0) "+$text" else text
-}
-
-/** Does the device set the clock to 24 hours? Like the status bar, not by language. */
-@Composable
-fun twentyFourHours(): Boolean = DateFormat.is24HourFormat(LocalContext.current)

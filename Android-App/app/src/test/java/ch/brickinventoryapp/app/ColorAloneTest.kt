@@ -61,7 +61,7 @@ class ColorAloneTest {
         // P&L on the set card: sign and number as with the PnlBadge.
         "GalleryCard.kt",
         // P&L badge of the finance card: fmtPercent writes the sign along.
-        "FinanceSections.kt",
+        "FinanceHeader.kt",
     )
 
     @Test

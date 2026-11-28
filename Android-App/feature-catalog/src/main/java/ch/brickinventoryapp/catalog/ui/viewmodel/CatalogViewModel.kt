@@ -54,6 +54,7 @@ private const val SORT = "catalog.sort"
  * instances wouldn't see the detail's "I own this" in the list. That's why
  * it, like AppViewModel, is held by the Activity.
  */
+@Suppress("LongParameterList") // One ViewModel per screen; it is split together with the rework of its loading code.
 @HiltViewModel
 internal class CatalogViewModel @Inject constructor(
     private val catalog: CatalogRepository,

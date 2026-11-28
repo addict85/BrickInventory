@@ -110,6 +110,7 @@ fun interface OutboxPlanner {
  * they do not briefly disappear until the outbox is empty. It is built in
  * core-data, which knows the area of the signed-in account.
  */
+@Suppress("TooManyFunctions") // The single owner of its store and mirrors; split together with the data-layer rework.
 class OfflineStore(
     private val stock: LocalInventory,
     /** A test passes a OutboxStorage in and looks there; the store does not show it. */

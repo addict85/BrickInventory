@@ -45,6 +45,7 @@ import javax.inject.Singleton
  * ([TokenDetails]), the sign-in date ([SignInExpiry]) and what older versions left
  * ([LegacyTokenTakeover]) each have a class of their own: they keep no state of the mirrors.
  */
+@Suppress("TooManyFunctions") // The single owner of its store and mirrors; split together with the data-layer rework.
 @Singleton
 class TokenStore @Inject constructor(
     private val dataStore: DataStore<Preferences>,

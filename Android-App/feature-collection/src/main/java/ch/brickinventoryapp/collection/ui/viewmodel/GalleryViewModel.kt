@@ -44,6 +44,7 @@ import javax.inject.Inject
  * ViewModel chooses the source: the store, or, over selected accounts, the account view.
  * Search, theme and sorting live in the [SavedStateHandle].
  */
+@Suppress("LongParameterList", "TooManyFunctions") // One ViewModel per screen; it is split together with the rework of its loading code.
 @HiltViewModel
 class GalleryViewModel @Inject constructor(
     private val session: Session,

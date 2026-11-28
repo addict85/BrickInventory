@@ -47,6 +47,7 @@ import javax.inject.Inject
  * keeps the job across restarts and waits for network; the decisions stand in
  * data/Redemption.kt.
  */
+@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
 @HiltWorker
 class RedemptionWorker @AssistedInject constructor(
     @Assisted context: Context,

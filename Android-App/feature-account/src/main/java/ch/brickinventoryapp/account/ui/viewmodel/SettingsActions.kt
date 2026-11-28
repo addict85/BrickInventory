@@ -7,6 +7,7 @@ import ch.brickinventoryapp.model.domain.LocationEntryView
 import ch.brickinventoryapp.model.domain.Money
 
 /** What settings and its subpages change on the account; the cards only know this interface. */
+@Suppress("TooManyFunctions") // What one screen triggers; the app's UI tests implement it, so a split would add public API to every area.
 interface SettingsActions {
     fun saveSettings(currency: CurrencyCode, condition: Condition)
     fun saveUserDefaultCondition(condition: Condition?)

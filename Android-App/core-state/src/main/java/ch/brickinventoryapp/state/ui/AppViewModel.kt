@@ -20,6 +20,7 @@ import javax.inject.Inject
  * tapped notification. The session's work is done by [SessionRepository]; it
  * lives in the app's scope and starts with it (BrickInventoryApp), not with this ViewModel.
  */
+@Suppress("LongParameterList") // One ViewModel per screen; it is split together with the rework of its loading code.
 @HiltViewModel
 class AppViewModel @Inject constructor(
     private val sessionService: SessionRepository,

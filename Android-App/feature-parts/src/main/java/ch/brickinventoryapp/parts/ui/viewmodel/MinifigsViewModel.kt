@@ -43,6 +43,7 @@ import javax.inject.Inject
  * dialog "which sets is this figure in". Search and view live in the
  * [SavedStateHandle], the account filter does not.
  */
+@Suppress("LongParameterList") // One ViewModel per screen; it is split together with the rework of its loading code.
 @HiltViewModel
 class MinifigsViewModel @Inject constructor(
     private val session: Session,

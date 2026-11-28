@@ -312,6 +312,7 @@ internal data class CatalogYearRow(val year: Int = 0, val n: Int = 0)
  * Row ↔ domain type. Amounts lie as numbers, points in time as ISO text as before; what only the
  * server's response carried (price range, cache marker), stays empty when writing.
  */
+@Suppress("TooManyFunctions") // The single owner of its store and mirrors; split together with the data-layer rework.
 internal object StoreRows {
     private fun time(t: Instant?) = t?.toString()
 

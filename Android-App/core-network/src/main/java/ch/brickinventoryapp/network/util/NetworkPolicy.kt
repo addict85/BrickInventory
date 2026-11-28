@@ -13,6 +13,7 @@ import java.io.IOException
  * build may reach the device itself and the emulator host, as its own
  * network-security-config allows.
  */
+@Suppress("TooManyFunctions") // Every address rule in one object, so no caller checks an address its own way.
 object NetworkPolicy {
 
     /** Same origin: scheme, host and (effective) port must match. */
