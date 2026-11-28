@@ -193,7 +193,7 @@ class FormsAndMarginsTest {
     /**
      * Opens [dialog] like a tap with the clock stopped and returns the root of its
      * window: a dialog with a text field otherwise never comes to rest under Robolectric
-     * (like ScreenPhotoVariantsTest.showDialog).
+     * (like PhotoStudio.showDialog).
      */
     private fun openDialog(dialog: @Composable () -> Unit): SemanticsNode {
         val open = mutableStateOf(false)

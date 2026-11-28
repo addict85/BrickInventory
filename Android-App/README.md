@@ -432,9 +432,14 @@ App bleibt `ch.brickinventoryapp.R`. Was ein Modul dem anderen zeigt, ist
 ./gradlew testDebugUnitTest :core-model:test
 ```
 
-Die Tests liegen neben dem Code ihres Moduls; was mehrere Bereiche zusammen
-prüft (Bildschirmfotos, Abläufe, Struktur), liegt in `app/src/test`. Robolectric
-und Roborazzi laufen auf der JVM, ein Gerät braucht kein Test.
+Die Tests liegen neben dem Code ihres Moduls, auch die Bildschirmfotos eines Bereichs
+(`<bereich>/src/test`, `*PhotoGridTest` und `*PhotoVariantsTest`); nur was mehrere
+Bereiche zusammen prüft (App-Rahmen, Abläufe, Struktur), liegt in `app/src/test`.
+Gemeinsame Testhilfen: die testFixtures von `core-ui` (`PhotoStudio`, `SampleImages`,
+`ImageRequests`, `driveUntil`) und von `core-state` (`SampleWorld`, `ContextTexts`,
+`noActions`). Robolectric und Roborazzi laufen auf der JVM. Gerätetests liegen in
+`src/androidTest` von `app` (Start), `core-offline` (SQLCipher, Migrationen) und
+`core-security` (Keystore) und laufen im CI-Job `geraetetests` auf einem Emulator.
 
 Jeder Bereich hat `@Preview`s seiner Bildschirme (Inhalt, leer, lädt, Fehler) in
 `src/debug`; Roborazzi fotografiert jede Vorschau (build-logic,

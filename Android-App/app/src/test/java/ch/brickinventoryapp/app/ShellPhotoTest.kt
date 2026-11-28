@@ -1,0 +1,292 @@
+package ch.brickinventoryapp.app
+
+import android.content.Context
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.app.nav.AppTarget
+import ch.brickinventoryapp.app.testing.Examples
+import ch.brickinventoryapp.app.ui.components.CertificateDialog
+import ch.brickinventoryapp.app.ui.components.CodeScan
+import ch.brickinventoryapp.app.ui.components.CsvImportBanner
+import ch.brickinventoryapp.app.ui.components.CsvProgress
+import ch.brickinventoryapp.collection.ui.CollectionTarget
+import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
+import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
+import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
+import ch.brickinventoryapp.security.CertificateUnresolved
+import ch.brickinventoryapp.state.testing.ContextTexts
+import ch.brickinventoryapp.ui.components.OfflineHint
+import ch.brickinventoryapp.ui.testing.PhotoStudio
+import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.ENGLISH
+import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level
+import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.driveUntil
+import ch.brickinventoryapp.uistate.loading
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+import java.util.Locale
+
+/**
+ * What only the app shows: the scaffold with its bar and the page “More”, the sign-out
+ * confirmation, the snackbar above the bar, the offline hint with pending changes, the running
+ * CSV import, the certificate question and the keyboard focus frame. The areas photograph their
+ * own screens in their own src/test (PhotoGridTest and PhotoVariantsTest per area).
+ *
+ * Counter-check: a colour changed in Theme.kt → verifyRoborazziDebug red (measured on LoginPhotoGridTest).
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ShellPhotoTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+    private val world = Examples.World(ContextTexts(ctx))
+    private val studio = PhotoStudio(compose) { name, ready, condition ->
+        driveUntil(name, requests = { world.paths.requests.size }, condition = condition, ready = ready)
+    }
+    private val images = SampleImages.loader(ctx)
+    private val before = Locale.getDefault()
+
+    @After
+    fun tearDown() {
+        Locale.setDefault(before)
+        world.close()
+    }
+
+    private fun galleryDone(vm: GalleryViewModel) =
+        { vm.galleryState.value.let { it.sets.isNotEmpty() && it.stats != null && !it.fetch.loading } }
+
+    @Composable
+    private fun Gallery(vm: GalleryViewModel) =
+        GalleryRoute(vm = vm, entryVm = world.entry(), imageLoader = images, onScanBarcode = {}, onSetClick = {})
+
+    // ── Scaffold: app bar with four inventory destinations and “More” ──
+
+    @Composable
+    private fun Scaffold(
+        gallery: GalleryViewModel,
+        snackbar: SnackbarHostState = remember { SnackbarHostState() },
+        pendingChanges: Int = 0,
+        offlineStatus: Long? = null,
+    ) {
+        val nav = rememberNavController()
+        // The same tabs as the app, from the resources: fixed German names stood in the English photo too.
+        val tab = tabTheBar()
+        // The title follows the destination as in the app (ToolsGraph sets nav_more).
+        val target by nav.currentBackStackEntryAsState()
+        val title = stringResource(if (target?.destination?.hasRoute<AppTarget.More>() == true) R.string.nav_more else R.string.nav_collection)
+        MainScaffold(
+            title = title, navController = nav, bottomNavItems = tab,
+            snackbarHostState = snackbar,
+            onTabTapped = {},
+            pendingChanges = pendingChanges,
+        ) {
+            NavHost(nav, startDestination = CollectionTarget.Gallery) {
+                composable<CollectionTarget.Gallery> {
+                    Column {
+                        OfflineHint(offlineStatus)
+                        Gallery(gallery)
+                    }
+                }
+                composable<AppTarget.More> {
+                    MoreScreen(onTarget = nav::openOfMore, isAdmin = true, onLogout = {})
+                }
+            }
+        }
+    }
+
+    private fun scaffoldPhoto(device: String) {
+        val gallery = world.gallery().also { it.loadSets() }
+        studio.show("scaffold", device = device, ready = galleryDone(gallery), condition = { gallery.galleryState.value }) { Scaffold(gallery) }
+        studio.photo("scaffold", device = device)
+    }
+
+    @Test fun scaffoldPhone() = scaffoldPhoto("phone")
+    @Test fun scaffoldTablet() = scaffoldPhoto("tablet")
+
+    /** The switcher Sets | Parts | Minifigures at 200 %: segments, scrollable sideways, no word broken. */
+    @Test
+    fun scaffoldFont200() {
+        val gallery = world.gallery().also { it.loadSets() }
+        studio.show("scaffold-font200", font = 2.0f, ready = galleryDone(gallery),
+            condition = { gallery.galleryState.value }) { Scaffold(gallery) }
+        studio.pause()
+        studio.photo("scaffold-font200")
+    }
+
+    /** The page “More”: all other destinations grouped, with the dot for a new version. */
+    private fun morePhoto(device: String, dark: Boolean, name: String = "more", font: Float = 1f,
+                          language: String? = PhotoStudio.GERMAN) {
+        val gallery = world.gallery().also { it.loadSets() }
+        studio.show(name, dark = dark, device = device, language = language, font = font, ready = galleryDone(gallery),
+            condition = { gallery.galleryState.value }) { Scaffold(gallery) }
+        // At large font only the selected destination is labelled; the others carry their name as description.
+        val more = ctx.getString(R.string.nav_more)
+        compose.onNode((hasText(more) or hasContentDescription(more)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        studio.photo(name, dark = dark, device = device)
+    }
+
+    @Test fun morePhone() = morePhoto("phone", dark = true)
+    @Test fun moreTablet() = morePhoto("tablet", dark = false)
+    @Test fun moreFont200() = morePhoto("phone", dark = false, name = "more-font200", font = 2f)
+    @Test fun moreEnglish() = morePhoto("phone", dark = false, name = "more-en", language = ENGLISH)
+
+    /** The confirmation before sign-out — the same design as when deleting a set. */
+    private fun dialogLogoutPhoto(name: String, dark: Boolean, device: String, font: Float) {
+        studio.show(name, dark = dark, device = device, font = font) {
+            MoreScreen({}, isAdmin = false, onLogout = {})
+        }
+        compose.onNodeWithText("Abmelden").performClick()
+        compose.waitForIdle()
+        studio.dialogPhoto(name, "classic", dark, device, font)
+    }
+
+    @Test fun logoutDialog() = dialogLogoutPhoto("dialog-logout", true, "phone", 1f)
+    @Test fun dialogLogoutFont200() = dialogLogoutPhoto("dialog-logout-font200", false, "phone", 2f)
+    @Test fun dialogLogoutTablet() = dialogLogoutPhoto("dialog-logout", false, "tablet", 1f)
+
+    /** The message after deleting with „Rückgängig“ — above the bottom bar, the set already out of the grid. */
+    private fun snackbarPhoto(device: String, dark: Boolean) {
+        val gallery = world.gallery().also { it.loadSets() }
+        world.settle("snackbar (geladen)", galleryDone(gallery)) { gallery.galleryState.value }
+        gallery.markForDeletion(Examples.SET, "Millennium Falcon")
+        val message = SnackbarHostState()
+        studio.show("snackbar", dark = dark, device = device, ready = galleryDone(gallery),
+            condition = { gallery.galleryState.value }) {
+            Scaffold(gallery, snackbar = message)
+            LaunchedEffect(Unit) {
+                message.showSnackbar("„Millennium Falcon“ gelöscht", actionLabel = "Rückgängig", duration = SnackbarDuration.Indefinite)
+            }
+        }
+        studio.pause()
+        studio.photo("snackbar", dark = dark, device = device)
+    }
+
+    @Test fun snackbarPhone() = snackbarPhoto("phone", false)
+    @Test fun snackbarTabletDark() = snackbarPhoto("tablet", true)
+
+    /** Without network: hint with state above the list, three changes wait in the outbox. */
+    @Test fun offline() = offlinePhoto("offline", 1f)
+    @Test fun offlineFont200() = offlinePhoto("offline-font200", 2f)
+
+    private fun offlinePhoto(name: String, font: Float) {
+        val gallery = world.gallery().also { it.loadSets() }
+        studio.show(name, font = font, ready = galleryDone(gallery), condition = { gallery.galleryState.value }) {
+            Scaffold(gallery, pendingChanges = 3, offlineStatus = 1_793_000_000_000L)
+        }
+        studio.pause()
+        studio.photo(name)
+    }
+
+    private fun csvRunningPhoto(dark: Boolean, device: String) {
+        studio.show("csv-import-running", dark = dark, device = device, wait = false) {
+            Column {
+                CsvImportBanner(CsvProgress(done = 37, total = 120, current = "75192-1 Millennium Falcon",
+                    ok = 35, warn = 1, err = 1), running = true, onCancel = {})
+            }
+        }
+        studio.pause()
+        studio.photo("csv-import-running", dark = dark, device = device)
+    }
+
+    @Test fun csvImportRunningPhone() = csvRunningPhoto(false, "phone")
+    @Test fun csvImportRunningTabletDark() = csvRunningPhoto(true, "tablet")
+
+    /** The question about a new server certificate with a fingerprint to compare. */
+    private fun certificatePhoto(dark: Boolean, font: Float) {
+        val name = level("dialog-certificate", font)
+        val question = CertificateUnresolved("brick.example.org:443",
+            "3F:A1:09:7C:22:5D:E8:41:9B:0C:66:D2:7A:13:F4:88:51:2E:C9:07:B6:4D:30:9A:E1:75:2C:68:0F:D3:4B:91",
+            CertificateUnresolved.Kind.FIRST_CONTACT)
+        studio.showDialog(name, dark = dark, font = font) {
+            CertificateDialog(question, userCaEnabled = false, trustOn = { true }, onUserCa = {}, onCancel = {})
+        }
+        studio.dialogPhoto(name, "classic", dark, "phone", font)
+    }
+
+    @Test fun dialogCertificateLight() = certificatePhoto(false, 1f)
+    @Test fun dialogCertificateDark() = certificatePhoto(true, 1f)
+    @Test fun dialogCertificateFont200() = certificatePhoto(false, 2f)
+
+    /** Without a known CA: scanning the web app's code first, the manual comparison below it. */
+    @Test fun dialogCertificateScanLight() {
+        val name = "dialog-certificate-scan"
+        val question = CertificateUnresolved("brick.example.org:443",
+            "P6EJfCJd6EGbDGbSehP0iFEuyQe2TTCa4XUsaA/TS5E=", CertificateUnresolved.Kind.UNKNOWN_CA)
+        studio.showDialog(name, dark = false, font = 1f) {
+            CertificateDialog(question, userCaEnabled = true, trustOn = { true }, onUserCa = {}, onCancel = {},
+                codeScan = CodeScan(trust = { CodeCheck.FITS_NOT }) { _, _ -> })
+        }
+        studio.dialogPhoto(name, "classic", false, "phone", 1f)
+    }
+
+    /** Added without network: hint with state, one pending change and the message for it. */
+    private fun addOfflinePhoto(dark: Boolean, font: Float) {
+        val name = level("add-offline", font)
+        val gallery = world.gallery().also { it.loadSets() }
+        val message = SnackbarHostState()
+        val text = ctx.resources.getQuantityString(R.plurals.offline_outbox, 1, 1)
+        studio.show(name, dark = dark, font = font, ready = galleryDone(gallery), condition = { gallery.galleryState.value }) {
+            Scaffold(gallery, snackbar = message, pendingChanges = 1, offlineStatus = 1_793_000_000_000L)
+            LaunchedEffect(Unit) { message.showSnackbar(text, duration = SnackbarDuration.Indefinite) }
+        }
+        studio.pause()
+        studio.photo(name, dark = dark)
+    }
+
+    @Test fun addOfflineLight() = addOfflinePhoto(false, 1f)
+    @Test fun addOfflineDark() = addOfflinePhoto(true, 1f)
+    @Test fun addOfflineFont200() = addOfflinePhoto(false, 2f)
+
+    /** The frame around the destination with keyboard focus, here the wishlist on the page “More”. */
+    private fun focusPhoto(dark: Boolean, font: Float) {
+        val name = level("focus-frame", font)
+        studio.show(name, dark = dark, font = font) {
+            val mode = LocalInputModeManager.current
+            LaunchedEffect(Unit) { mode.requestInputMode(InputMode.Keyboard) }
+            MoreScreen({}, isAdmin = false, onLogout = {})
+        }
+        val target = ctx.getString(R.string.comparison_title)
+        compose.onNode(hasText(target) and hasClickAction()).performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.waitForIdle()
+        studio.pause()
+        studio.photo(name, dark = dark)
+    }
+
+    @Test fun focusFrameLight() = focusPhoto(false, 1f)
+    @Test fun focusFrameDark() = focusPhoto(true, 1f)
+    @Test fun focusFrameFont200() = focusPhoto(false, 2f)
+
+    private fun Examples.World.settle(name: String, ready: () -> Boolean, condition: () -> Any?) =
+        driveUntil(name, requests = { paths.requests.size }, condition = condition, ready = ready)
+}

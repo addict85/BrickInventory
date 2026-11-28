@@ -115,7 +115,7 @@ class WrapGuardTest {
         world.close()
     }
 
-    /** Like ScreenPhotoTest: drive the main looper until the data is there and the world rests. */
+    /** Like the photo tests (PhotoStudio): drive the main looper until the data is there and the world rests. */
     private fun drive(name: String, ready: () -> Boolean) =
         driveUntil(name, requests = { world.paths.requests.size }, ready = ready)
 
