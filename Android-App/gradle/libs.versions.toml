@@ -45,6 +45,7 @@ guavaAtLeast                = "33.7.2-android"
 # Minimum versions on the unit-test classpath only (CVE-2024-7254, CVE-2026-75140). Shared.kt.
 protobufJavaliteAtLeast     = "3.25.5"
 jsoupAtLeast                = "1.23.2"
+wireRuntimeAtLeast          = "6.4.5"
 appcompat                   = "1.8.0"
 # Confirmation via the device lock before delicate steps (core-ui, step guard).
 biometric                   = "1.1.0"
@@ -90,6 +91,7 @@ javaxInject                 = "1"
 [libraries]
 protobufJavaliteAtLeast             = { group = "com.google.protobuf",       name = "protobuf-javalite",                 version.ref = "protobufJavaliteAtLeast" }
 jsoupAtLeast                        = { group = "org.jsoup",                 name = "jsoup",                             version.ref = "jsoupAtLeast" }
+wireRuntimeAtLeast                  = { group = "com.squareup.wire",         name = "wire-runtime",                      version.ref = "wireRuntimeAtLeast" }
 javax-inject                        = { group = "javax.inject",               name = "javax.inject",                      version.ref = "javaxInject" }
 junit                               = { group = "junit",                      name = "junit",                             version.ref = "junit" }
 json                                = { group = "org.json",                   name = "json",                              version.ref = "orgJson" }
