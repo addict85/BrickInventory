@@ -88,34 +88,32 @@ class VoucherRemoveEmptyTest {
 
     @Test
     fun `the switch reads and saves the account's setting`() {
-        server.enqueue(response("""{"success":true,"settings":{"currency":"CHF","remove_empty_vouchers":true}}"""))
-        vm.loadRemoveEmpty()
+        // Observing reads the switch (and the list) from the server.
+        vm.shown(server, removeEmpty = true)
         until("read") { vm.state.value.removeEmpty }
-        assertTrue(server.takeRequest().path.endsWith("/api/v2/settings"))
 
         server.enqueue(response("""{"success":true,"updated":1}"""))
         vm.setRemoveEmpty(false)
-        until("saved off") { !vm.state.value.removeEmpty && server.requestCount == 2 }
+        until("saved off") { !vm.state.value.removeEmpty && server.requestCount == 3 }
         val off = server.takeRequest()
         assertEquals("PUT", off.method)
         assertEquals("""{"remove_empty_vouchers":"0"}""", off.body.readUtf8())
 
         server.enqueue(response("""{"success":true,"updated":1}"""))
         vm.setRemoveEmpty(true)
-        until("saved on") { vm.state.value.removeEmpty && server.requestCount == 3 }
+        until("saved on") { vm.state.value.removeEmpty && server.requestCount == 4 }
         assertEquals("""{"remove_empty_vouchers":"1"}""", server.takeRequest().body.readUtf8())
 
         // A rejection leaves the switch where the server has it.
         server.enqueue(response("""{"success":false,"error":"Wert ungültig","code":"value_invalid"}""", 400))
         vm.setRemoveEmpty(false)
-        until("rejected") { server.requestCount == 4 && channel.text != null }
+        until("rejected") { server.requestCount == 5 && channel.text != null }
         assertTrue(vm.state.value.removeEmpty)
     }
 
     @Test
     fun `the run names the removed cards in its one message and reloads the list`() {
-        server.enqueue(response(twoCards))
-        vm.loadVouchers()
+        vm.shown(server, twoCards)
         until("list") { vm.state.value.vouchers.size == 2 }
 
         server.enqueue(response(balance(1, 0.0, removed = true)))
@@ -123,27 +121,26 @@ class VoucherRemoveEmptyTest {
         server.enqueue(response(secondOnly))
         vm.queryAllBalances()
         clock.advanceUntilIdle()
-        until("reloaded") { server.requestCount == 4 && vm.state.value.vouchers.map { it.id } == listOf(2) }
+        until("reloaded") { server.requestCount == 5 && vm.state.value.vouchers.map { it.id } == listOf(2) }
         assertEquals("t${R.string.vouchers_balance_all_done} · m${R.plurals.vouchers_removed_empty}:1", channel.text)
     }
 
     @Test
     fun `a single query names a removed card, a full one says nothing of it`() {
-        server.enqueue(response(twoCards))
-        vm.loadVouchers()
+        vm.shown(server, twoCards)
         until("list") { vm.state.value.vouchers.size == 2 }
 
         server.enqueue(response(balance(2, 5.0, removed = false)))
         server.enqueue(response(twoCards))
         vm.queryBalance(2)
-        until("kept") { server.requestCount == 3 && channel.text != null }
+        until("kept") { server.requestCount == 4 && channel.text != null }
         assertFalse(channel.text.orEmpty().contains("m${R.plurals.vouchers_removed_empty}"))
         channel.acknowledge()
 
         server.enqueue(response(balance(1, 0.0, removed = true)))
         server.enqueue(response(secondOnly))
         vm.queryBalance(1)
-        until("removed") { server.requestCount == 5 && vm.state.value.vouchers.map { it.id } == listOf(2) }
+        until("removed") { server.requestCount == 6 && vm.state.value.vouchers.map { it.id } == listOf(2) }
         assertTrue(channel.text.orEmpty(), channel.text.orEmpty().endsWith(" m${R.plurals.vouchers_removed_empty}:1"))
     }
 }

@@ -16,6 +16,7 @@ import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.state.testing.TestServices
+import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.errorKind
@@ -67,7 +68,7 @@ class SetDetailViewModelTest {
 
     private fun vm(setNumber: String = "75192-1") = t.track(SetDetailViewModel(t.session, t.filter(), t.hints, t.sets(), t.setCatalog(), t.alerts(), t.setFiles(),
         testFinancesRepository(t.api), testHouseholdRepository(t.api), noReader,
-        SavedStateHandle(mapOf("setNumber" to setNumber))))
+        SavedStateHandle(mapOf("setNumber" to setNumber)))).shown { it.setDetailState }
 
     @Before
     fun setUp() {

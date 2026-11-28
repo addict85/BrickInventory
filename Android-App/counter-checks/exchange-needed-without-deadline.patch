@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.TokenSwapTest
 Rot: needed waits at most the deadline, the swap keeps running
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenSwap.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenSwap.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenSwap.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenSwap.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenSwap.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenSwap.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenSwap.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenSwap.kt
 @@ -147,7 +147,7 @@
       */
      suspend fun neededWaiting(oldToken: String, origin: String?, generation: Long): String? {

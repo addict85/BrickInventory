@@ -3,15 +3,16 @@ Modul: feature-catalog
 Test: ch.brickinventoryapp.catalog.CatalogViewModelTest
 Rot: the search waits until typing rests and then loads once
 
-
 diff --git a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
+index e94da930..3899728e 100644
 --- a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
 +++ b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
-@@ -221,7 +221,6 @@
-         saved[QUERY] = q
-         catalogSearchJob?.cancel()
-         catalogSearchJob = viewModelScope.launch {
--            delay(350)
-             loadCatalogSets()
-         }
+@@ -91,7 +91,7 @@ internal class CatalogViewModel @Inject constructor(
+     private val year = saved.getStateFlow<Int?>(YEAR, null)
+     private val sort = saved.getStateFlow<String?>(SORT, null)
+ 
+-    private val filters: Flow<CatalogFilters> = combine(query.afterPause(SEARCH_PAUSE_MS), themeId, year, sort) { q, th, y, s ->
++    private val filters: Flow<CatalogFilters> = combine(query, themeId, year, sort) { q, th, y, s ->
+         CatalogFilters(q, th, y, CatalogSort.from(s))
      }
+ 

@@ -358,11 +358,11 @@ internal object StoreRows {
         totalQuantity = z.totalQuantity, imageUrl = z.imageUrl, imageLocal = z.imageLocal, source = Origin.from(z.source),
         setAddedAt = parseInstant(z.setAddedAt))
 
-    private fun purchase(a: ValuationPurchaseView) = ValuationPurchaseRow(id = a.id, condition = a.condition, quantity = a.quantity,
+    fun purchase(a: ValuationPurchaseView) = ValuationPurchaseRow(id = a.id, condition = a.condition, quantity = a.quantity,
         purchasePrice = a.purchasePrice?.asDouble(), priceCut = a.avgPrice?.asDouble(), totalAvg = a.totalAvg,
         valueTotal = a.valueTotal?.asDouble(), pnlPct = a.pnlPct, pnlPercent = a.pnlPercent, createdAt = time(a.createdAt))
 
-    private fun purchase(z: ValuationPurchaseRow) = ValuationPurchaseView(id = z.id, condition = z.condition, quantity = z.quantity,
+    fun purchase(z: ValuationPurchaseRow) = ValuationPurchaseView(id = z.id, condition = z.condition, quantity = z.quantity,
         purchasePrice = z.purchasePrice.asMoney(), avgPrice = z.priceCut.asMoney(), totalAvg = z.totalAvg, valueTotal = z.valueTotal.asMoney(),
         pnlPct = z.pnlPct, pnlPercent = z.pnlPercent, createdAt = parseInstant(z.createdAt))
 

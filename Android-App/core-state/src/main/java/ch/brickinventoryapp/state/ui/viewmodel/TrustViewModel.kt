@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.state.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
-import ch.brickinventoryapp.data.ConnectionDrop
-import ch.brickinventoryapp.data.TrustStore
+import ch.brickinventoryapp.data.device.ConnectionDrop
+import ch.brickinventoryapp.data.device.TrustStore
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
 import ch.brickinventoryapp.state.ui.UserCaToggle

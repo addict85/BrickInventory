@@ -1,0 +1,17 @@
+Gegenprobe: edit() erreicht die geladenen Seiten nicht: „Habe ich“ erscheint erst nach dem Neuladen
+Modul: feature-catalog
+Test: ch.brickinventoryapp.catalog.SparsePagerTest
+Rot: a mark changes the loaded entries
+
+diff --git a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/SparsePager.kt b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/SparsePager.kt
+index 2f9c2db7..04b30b9d 100644
+--- a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/SparsePager.kt
++++ b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/SparsePager.kt
+@@ -57,7 +57,6 @@ internal class SparsePager<F, T>(
+ 
+     /** Change entries already loaded (a mark), without fetching anything. */
+     fun edit(change: (T) -> T) {
+-        edits.tryEmit(change)
+     }
+ 
+     /**

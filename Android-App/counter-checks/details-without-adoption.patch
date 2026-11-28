@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.TokenVaultTest
 Rot: address and name lie only encrypted, old plaintexts are taken over at start
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenDetails.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenDetails.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenDetails.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenDetails.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenDetails.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenDetails.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenDetails.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenDetails.kt
 @@ -67,7 +67,6 @@ internal class TokenDetails(
                  prefs[a.secret] = device.encryptDetail(before, a.secret.name) ?: continue
              }

@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.TokenVaultTest
 Rot: after unlocking a token under the old key goes under the strict one immediately
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/LegacyTokenTakeover.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/LegacyTokenTakeover.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/LegacyTokenTakeover.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/LegacyTokenTakeover.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/LegacyTokenTakeover.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/LegacyTokenTakeover.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/LegacyTokenTakeover.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/LegacyTokenTakeover.kt
 @@ -37,6 +37,7 @@ internal class LegacyTokenTakeover(
       */
      suspend fun levelTokenHigh() {

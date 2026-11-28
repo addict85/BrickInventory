@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.SetCreateUnreadableTest
 Rot: an unreadable event ends as an error
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/SetCreateSseClient.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/SetCreateSseClient.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/SetCreateSseClient.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/SetCreateSseClient.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/stream/SetCreateSseClient.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/stream/SetCreateSseClient.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/stream/SetCreateSseClient.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/stream/SetCreateSseClient.kt
 @@ -57,7 +57,8 @@
                  is SseEvent.Data -> step(e.value)
                  // An unreadable event could be the „done“; an end without it leaves open

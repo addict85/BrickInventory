@@ -17,7 +17,7 @@ class ErrorMessageLayerTest {
     private val dataLayer: List<String> by lazy {
         listOf("repository", "catalog", "collection", "parts", "finances", "account").flatMap { area ->
             File(Sources.root, "data/$area").listFiles().orEmpty().filter { it.extension == "kt" }.map { "data/$area/${it.name}" }
-        }.sorted() + "data/CsvImportSseClient.kt"
+        }.sorted() + "data/stream/CsvImportSseClient.kt"
     }
 
     @Test

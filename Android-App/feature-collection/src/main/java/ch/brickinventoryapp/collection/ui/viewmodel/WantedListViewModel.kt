@@ -13,6 +13,7 @@ import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.model.data.ScopeFilter
+import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.WantedItemView
@@ -22,29 +23,26 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
-import ch.brickinventoryapp.state.ui.errorClass
-import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.loadError
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
-import ch.brickinventoryapp.state.ui.viewmodel.Observed
+import ch.brickinventoryapp.state.ui.viewmodel.Requests
+import ch.brickinventoryapp.state.ui.viewmodel.Revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
+import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
+import ch.brickinventoryapp.state.ui.viewmodel.afterPause
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
-import ch.brickinventoryapp.state.ui.viewmodel.observeLoadOn
+import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
+import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.uistate.Load
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -76,68 +74,60 @@ class WantedListViewModel @Inject constructor(
         logoutSequence(session) { reset() }
     }
 
-    override fun setScope(view: ScopeFilter.View, value: String) {
-        viewModelScope.launch {
-            filter.setAccount(view, value)
-            afterFilter(view)
-        }
+    private val search = wanted.getStateFlow(SEARCH, "")
+    private val condition = wanted.getStateFlow<String?>(STATE, null)
+    private val sorting = wanted.getStateFlow<String?>(SORTING, null)
+    private val account = filter.accountFlow(ScopeFilter.View.WANTED_LIST)
+
+    /** „Try again“: the list anew from the server. */
+    private val again = Requests()
+
+    private val typed = combine(search, condition, sorting) { q, c, s ->
+        WantedUiState(query = q, stateFilter = Condition.from(c), sorting = WantedSort.from(s))
     }
 
-    override fun setStorageFilter(view: ScopeFilter.View, value: String) {
-        viewModelScope.launch {
-            filter.applyStorage(view, value)
-            afterFilter(view)
-        }
+    /** The list asks with the typed search after the pause; over selected accounts the account view answers. */
+    private val queries = combine(search.afterPause(SEARCH_PAUSE_MS), condition, sorting, account) { q, c, s, a ->
+        WantedQuery(a, q.trim().ifBlank { null }, Condition.from(c), WantedSort.from(s))
     }
 
-    private val _wantedState = MutableStateFlow(WantedUiState(
-        query = wanted[SEARCH] ?: "",
-        stateFilter = Condition.from(wanted[STATE]),
-        sorting = WantedSort.from(wanted[SORTING]),
-    ))
+    private data class WantedQuery(val accounts: AccountSelection?, val search: String?, val condition: Condition?, val sort: WantedSort)
+
+    /** Whoever shows the list gets it fresh; the source after that follows the store itself. */
+    private val listing = queries.revalidated(
+        source = { q -> q.accounts?.let { accountView.wantedList.observe(AccountView.RememberQuery(it, q.search, q.condition, q.sort)) }
+            ?: wantedList.observeWanted(q.search, q.condition, q.sort) },
+        refresh = { q -> q.accounts?.let { accountView.wantedList.refresh(AccountView.RememberQuery(it, q.search, q.condition, q.sort)) }
+            ?: wantedList.refreshWanted() },
+        on = again.onStart { emit(Unit) },
+        report = { messages.show(messages.messageForSnackbar(it)?.let { m -> messages.text(R.string.vm_error, m) }) },
+        refreshOf = { q -> q.takeIf { it.accounts != null } },
+    )
+
     /** A wishlist item that is only deleted once the snackbar ends without „Rückgängig“. */
     data class ReservedWantedItem(val setNumber: String, val condition: Condition, val owner: Int?, val name: String)
 
     private val _reserved = MutableStateFlow<ReservedWantedItem?>(null)
     val marked: StateFlow<ReservedWantedItem?> = _reserved.asStateFlow()
 
-    /** The source of the list for the configured filters; [loadWanted] chooses it. */
-    private val source = MutableStateFlow<Flow<Local<WantedItemView>>>(flowOf(Local(emptyList(), null)))
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val list: StateFlow<Local<WantedItemView>?> =
-        source.flatMapLatest { it }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
     /**
      * The list shows only the source — the store, or, over selected accounts, the account view —,
      * including what was added or deleted offline, right away. The item pending deletion is missing from it.
      */
-    private val wantedObserved = Observed(combine(_wantedState, list, _reserved, ::shown)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, shown(_wantedState.value, list.value, _reserved.value)))
-    val wantedState: StateFlow<WantedUiState> = wantedObserved
+    val wantedState: StateFlow<WantedUiState> =
+        combine(typed, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) }, _reserved, ::shown)
+            .stateIn(viewModelScope, WHILE_SHOWN, WantedUiState(query = search.value, stateFilter = Condition.from(condition.value),
+                sorting = WantedSort.from(sorting.value)))
 
-    private fun shown(st: WantedUiState, l: Local<WantedItemView>?, v: ReservedWantedItem?): WantedUiState {
-        val listed = if (l?.state != null) st.copy(wantedItem = l.list) else st
+    private fun shown(st: WantedUiState, l: Revalidated<WantedItemView>, v: ReservedWantedItem?): WantedUiState {
+        val listed = st.copy(wantedItem = if (l.local.state != null) l.local.list else emptyList(),
+            fetch = l.fetch.let { f -> if (f is Load.Data) Load.Data(Unit, l.offlineState) else f })
         return if (v == null) listed
         else listed.copy(wantedItem = listed.wantedItem.filterNot { it.setNumber == v.setNumber && it.condition == v.condition })
     }
 
-    init {
-        // Whoever shows the list gets it fresh; the source after that follows the store itself.
-        observeLoadOn(wantedObserved) { loadWanted() }
-    }
-
     private val _wantedItemDetailState = MutableStateFlow(WantedItemDetailUiState())
     val wantedItemDetailState: StateFlow<WantedItemDetailUiState> = _wantedItemDetailState.asStateFlow()
-
-    // A job of its own for the search: a new keystroke cancels the
-    // waiting fetch, and loading only happens after the pause.
-    private var suchJob: Job? = null
-
-    private fun accountQuery(f: WantedUiState): AccountView.RememberQuery? =
-        filter.accountFor(ScopeFilter.View.WANTED_LIST)?.let {
-            AccountView.RememberQuery(it, f.query.trim().ifBlank { null }, f.stateFilter, f.sorting)
-        }
 
     private val alarmInput = PriceAlarmInput(
         scope = viewModelScope, alerts = alerts,
@@ -147,44 +137,19 @@ class WantedListViewModel @Inject constructor(
     )
 
     override fun loadWanted() {
-        viewModelScope.launch {
-            val f = _wantedState.value
-            _wantedState.update { it.copy(fetch = Load.Loads) }
-            val account = accountQuery(f)
-            source.value = account?.let { accountView.wantedList.observe(it) }
-                ?: wantedList.observeWanted(f.query.trim().ifBlank { null }, f.stateFilter, f.sorting)
-            // The fetch only fills the source; it is shown by wantedState.
-            val r = account?.let { accountView.wantedList.refresh(it) } ?: wantedList.refreshWanted()
-            when (r) {
-                is Outcome.Success -> _wantedState.update { it.copy(fetch = Load.Data(Unit, r.state)) }
-                is Outcome.Failure -> {
-                    _wantedState.update { it.copy(fetch = Load.Failure(errorClass(r), errorMessage(r))) }
-                    messages.show(messages.messageForSnackbar(r)?.let { messages.text(R.string.vm_error, it) })
-                }
-            }
-        }
+        again.request()
     }
 
     override fun setWantedSearch(q: String) {
         wanted[SEARCH] = q
-        _wantedState.update { it.copy(query = q) }
-        suchJob?.cancel()
-        suchJob = viewModelScope.launch {
-            delay(SEARCH_PAUSE_MS)
-            loadWanted()
-        }
     }
 
     override fun setWantedState(condition: Condition?) {
         wanted[STATE] = condition?.identifier
-        _wantedState.update { it.copy(stateFilter = condition) }
-        loadWanted()
     }
 
     override fun setWantedSorting(sorting: WantedSort) {
         wanted[SORTING] = sorting.identifier
-        _wantedState.update { it.copy(sorting = sorting) }
-        loadWanted()
     }
 
     override fun createWantedItem(setNumber: String, condition: Condition, owner: Int?) {
@@ -264,7 +229,8 @@ class WantedListViewModel @Inject constructor(
 
     /** Catalog data, prices and history of a wishlist item — each on its own; what fails is in `fetch`, the rest shows. */
     override fun wantedItemDetailOf(setNumber: String): StateFlow<WantedItemDetailUiState> =
-        Observed(wantedItemDetailState) { loadWantedItemDetail(setNumber) }
+        wantedItemDetailState.refreshingOn(flowOf(Unit)) { loadWantedItemDetail(setNumber) }
+            .stateIn(viewModelScope, WHILE_SHOWN, wantedItemDetailState.value)
 
     override fun loadWantedItemDetail(setNumber: String) {
         viewModelScope.launch {
@@ -296,14 +262,11 @@ class WantedListViewModel @Inject constructor(
     override fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition) =
         alarmInput.set(setNumber, direction, raw, condition)
 
-    private fun afterFilter(view: ScopeFilter.View) {
-        if (view == ScopeFilter.View.WANTED_LIST) loadWanted()
-    }
-
     private fun reset() {
-        suchJob?.cancel()
-        source.value = flowOf(Local(emptyList(), null))
-        _wantedState.value = WantedUiState()
+        wanted[SEARCH] = ""
+        wanted[STATE] = null
+        wanted[SORTING] = null
+        _reserved.value = null
         _wantedItemDetailState.value = WantedItemDetailUiState()
     }
 

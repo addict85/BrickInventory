@@ -5,7 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
-import ch.brickinventoryapp.data.onlyUnlocked
+import ch.brickinventoryapp.data.device.onlyUnlocked
 import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.dataapi.parts.PdfFailure
 import ch.brickinventoryapp.dataapi.parts.partListsSelection

@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.state
 
-import ch.brickinventoryapp.data.LogoutState
-import ch.brickinventoryapp.data.SessionCleanup
+import ch.brickinventoryapp.data.redemption.LogoutState
+import ch.brickinventoryapp.data.session.SessionCleanup
 import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository

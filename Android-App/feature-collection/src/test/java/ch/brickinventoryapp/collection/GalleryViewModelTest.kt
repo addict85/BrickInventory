@@ -14,6 +14,7 @@ import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.newProcess
+import ch.brickinventoryapp.state.testing.shown
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,14 +42,14 @@ import org.junit.Test
  *      “a deleted set disappears from the store …” (tile remains)
  *   D  in LocalApplication.sets the branch SetSummary removed → red “a
  *      changed purchase changes the tile, without fetching the list anew”
- *   E  in the init of GalleryViewModel the collecting of `changes.inventoryChanged()` removed
+ *   E  in `figuresDue` of GalleryViewModel `changes.inventoryChanged()` removed
  *      → red “an added part loads the key figures …” and “a deleted set …”
  *   F  forgetScroll on "parts" instead of "gallery" → red “a filter change
  *      forgets the scroll position of the gallery and only that one”
  *   G  forgetScroll() removed from setSearch or from setSort in Gallery.kt → red, the same test
  *   G  tilePrices() without kachel_preis/kachel_pnl_pct → red “the
  *      key figures bring price and P&L …” (800.0 instead of 812.5)
- *   G  in loadStats() loadPrices() removed → red “the key figures bring
+ *   G  the tile prices without `refreshProfit()` → red “the key figures bring
  *      price and P&L …”
  *   H  in markForDeletion() deleteSet() called immediately →
  *      red “pending deletion …” and “undo …” (DELETE already sent)
@@ -60,10 +61,10 @@ import org.junit.Test
  *   K  in executeDelete() the check for [only] removed
  *      (counter-checks/gallery-superseded-delete.patch) → red “the snackbar of a
  *      superseded deletion does not carry out the next one” (DELETE for 75192-1)
- *   L  in loadIfEmpty() the check for an empty list removed → red “on
+ *   L  in the list's refresh the check for an empty store removed → red “on
  *      show the gallery only loads if it is empty” (two fetches)
- *   gallery-does-not-load-on-show  (counter-checks/) loadPerServer of the gallery removed → red
- *      “whoever shows the gallery triggers the loading …”
+ *   gallery-does-not-load-on-show  (counter-checks/) the server address no longer triggers the
+ *      list → red “whoever shows the gallery triggers the loading …”
  *   K, L and the last only measurable in the CI (Android classes in the test run).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -73,8 +74,10 @@ class GalleryViewModelTest {
     private lateinit var paths: PathServer
     private lateinit var t: TestServices
 
-    private fun vm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t) = t.track(GalleryViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, t.sets(),
-        t.accountView, testFinancesRepository(t.api), wanted))
+    /** [shown]: observed as by the screen, list and tile prices; the states only run while observed. */
+    private fun vm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t, shown: Boolean = true) =
+        t.track(GalleryViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, t.sets(),
+            t.accountView, testFinancesRepository(t.api), wanted)).let { if (shown) it.shown { v -> v.galleryState }.shown { v -> v.prices } else it }
 
     private fun fetches(paths: PathServer = this.paths) =
         paths.requestsTo("GET /api/v2/sets?") + paths.requestsTo("GET /api/v2/sets ")
@@ -104,7 +107,7 @@ class GalleryViewModelTest {
     @Test
     fun `the key figures bring price and P&L for the tiles along`() {
         val vm = vm()
-        vm.loadStats()
+        vm.loadSets()
         assertTrue("prices there", vm.prices.value.containsKey("75192-1"))
         assertEquals(Money.from(812.5), vm.prices.value["75192-1"]?.amount)
         assertEquals(16.1, vm.prices.value["75192-1"]?.pnlPct ?: -1.0, 1e-9)
@@ -178,7 +181,7 @@ class GalleryViewModelTest {
         paths.responses["/api/v2/stats"] = """{"success":true,"stats":{"total_sets":2,"total_quantity":3,"total_pieces":25721,
             "total_instructions":0,"total_parts":25721,"total_minifigs":7}}"""
         val vm = vm()
-        vm.loadSets(); vm.loadStats()
+        vm.loadSets()
         assertEquals(2, vm.galleryState.value.stats?.totalSets)
         vm.markForDeletion("10294-1", "Titanic")
         val k = vm.galleryState.value.stats
@@ -226,7 +229,7 @@ class GalleryViewModelTest {
 
     @Test
     fun `whoever shows the gallery triggers loading, once per server`() {
-        val vm = vm()
+        val vm = vm(shown = false)
         t.session.loginChanged(paths.server.url("/").toString(), loggedIn = true)
         assertTrue("no fetch without an observer", fetches().isEmpty())
         val page = CoroutineScope(Dispatchers.Main).launch { vm.galleryState.collect {} }
@@ -238,14 +241,16 @@ class GalleryViewModelTest {
 
     @Test
     fun `when shown the gallery loads only if it is empty`() {
-        val vm = vm()
-        vm.loadIfEmpty()
+        val vm = vm(shown = false)
+        val first = CoroutineScope(Dispatchers.Main).launch { vm.galleryState.collect {} }
         assertTrue("no fetch without a server", fetches().isEmpty())
         t.session.loginChanged(paths.server.url("/").toString(), loggedIn = true)
-        vm.loadIfEmpty()
         assertEquals("empty: loaded once", 1, fetches().size)
         assertTrue("figures along", paths.requestsTo("GET /api/v2/stats").isNotEmpty())
-        vm.loadIfEmpty()
+        first.cancel()
+        // Away longer than WHILE_SHOWN: coming back revalidates, but the store already holds the gallery.
+        clock.advanceTimeBy(6_000)
+        CoroutineScope(Dispatchers.Main).launch { vm.galleryState.collect {} }
         assertEquals("already there: not once more", 1, fetches().size)
     }
 
@@ -304,7 +309,7 @@ class GalleryViewModelTest {
         vm.loadSets()
         assertTrue("List loaded", vm.galleryState.value.sets.isNotEmpty())
         vm.setGalleryTheme("Technic")
-        t.session.loggedOut()
+        t.signOut()
         assertTrue(vm.galleryState.value.sets.isEmpty())
         assertEquals("", vm.galleryState.value.galleryTheme)
         assertEquals("", vm(wanted).galleryState.value.galleryTheme)

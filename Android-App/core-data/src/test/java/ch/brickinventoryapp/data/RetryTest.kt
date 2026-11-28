@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.data
 
-import ch.brickinventoryapp.data.NetworkState.RetryPolicy
+import ch.brickinventoryapp.data.device.NetworkState
+import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

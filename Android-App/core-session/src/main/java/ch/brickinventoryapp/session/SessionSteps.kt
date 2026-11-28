@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.session
 
-import ch.brickinventoryapp.data.LogoutPath
+import ch.brickinventoryapp.data.redemption.LogoutPath
 
 /** Sign out, the way SessionService triggers it; this lets its test run without a context and image loader. */
 fun interface LogoutProcess {

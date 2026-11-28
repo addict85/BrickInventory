@@ -63,14 +63,14 @@ class MonitoringStartButtonsTest {
     fun `a start button shows starting, then started, after four seconds its label again`() = runTest {
         val vm = vm()
         vm.launch(Jobstart.PRICE_RUN)
-        assertEquals(Message.Resource(R.string.monitoring_starting), vm.state.value.buttons[Jobstart.PRICE_RUN])
+        assertEquals(Message.Resource(R.string.monitoring_starting), vm.current.value.buttons[Jobstart.PRICE_RUN])
         runCurrent()
-        assertEquals(Message.Resource(R.string.monitoring_started), vm.state.value.buttons[Jobstart.PRICE_RUN])
+        assertEquals(Message.Resource(R.string.monitoring_started), vm.current.value.buttons[Jobstart.PRICE_RUN])
         vm.launch(Jobstart.PRICE_RUN)
         runCurrent()
         assertEquals("a second tap does not start again", 1, paths.requestsTo("trigger-price-job").size)
         advanceTimeBy(4_001)
-        assertEquals(emptyMap<Jobstart, Message>(), vm.state.value.buttons)
+        assertEquals(emptyMap<Jobstart, Message>(), vm.current.value.buttons)
     }
 
     @Test
@@ -78,7 +78,7 @@ class MonitoringStartButtonsTest {
         val vm = vm()
         vm.launch(Jobstart.INSTRUCTIONS)
         runCurrent()
-        assertEquals(Message.Quantity(R.plurals.monitoring_reimport_enqueued, 3), vm.state.value.buttons[Jobstart.INSTRUCTIONS])
+        assertEquals(Message.Quantity(R.plurals.monitoring_reimport_enqueued, 3), vm.current.value.buttons[Jobstart.INSTRUCTIONS])
     }
 
     @Test
@@ -88,7 +88,7 @@ class MonitoringStartButtonsTest {
         vm.launch(Jobstart.CATALOG_IMAGES)
         runCurrent()
         assertCause(R.string.monitoring_start_error, channel.message.value)
-        assertEquals(emptyMap<Jobstart, Message>(), vm.state.value.buttons)
+        assertEquals(emptyMap<Jobstart, Message>(), vm.current.value.buttons)
     }
 
     @Test
@@ -126,7 +126,7 @@ class MonitoringStartButtonsTest {
         val vm = vm()
         vm.showQueue()
         runCurrent()
-        assert(vm.state.value.queue is Load.Failure) { "shows: ${vm.state.value.queue}" }
+        assert(vm.current.value.queue is Load.Failure) { "shows: ${vm.current.value.queue}" }
     }
 
     @Test

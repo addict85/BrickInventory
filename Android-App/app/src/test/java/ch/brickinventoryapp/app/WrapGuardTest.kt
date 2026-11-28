@@ -53,6 +53,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.network.util.NetworkAddressRules
+import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uistate.Load
@@ -237,7 +238,7 @@ class WrapGuardTest {
         world.t.alerts(), testPartsRepository(world.t.api),
         object : FileReader {
             override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null
-        }))
+        })).shown { it.storageState }.shown { it.alarmOverview }
 
     /** One alert armed, one triggered with last price — the row that wrapped character by character. */
     private fun priceAlarms(font: Float) {
@@ -253,7 +254,7 @@ class WrapGuardTest {
     }
 
     private fun gallery(font: Float) {
-        val vm = world.gallery().also { it.loadSets(); it.loadStats() }
+        val vm = world.gallery().also { it.loadSets() }
         check("collection $font", font,
             { vm.galleryState.value.let { it.sets.isNotEmpty() && it.stats != null && !it.fetch.loading } }) {
             GalleryRoute(vm = vm, entryVm = entryVm(), imageLoader = images, onScanBarcode = {}, onSetClick = {})

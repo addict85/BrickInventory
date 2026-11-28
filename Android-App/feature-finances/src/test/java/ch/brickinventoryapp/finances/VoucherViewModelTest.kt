@@ -108,8 +108,7 @@ class VoucherViewModelTest {
 
     @Test
     fun `the list is loaded and a voucher is fetched into the form`() {
-        server.enqueue(response(twoCards))
-        vm.loadVouchers()
+        vm.shown(server, twoCards)
         until("list") { vm.state.value.vouchers.size == 2 && !vm.state.value.fetch.loading }
 
         vm.editVoucher(1)
@@ -125,10 +124,11 @@ class VoucherViewModelTest {
 
     @Test
     fun `what was read from the PDF lands in the form`() {
+        vm.shown(server)
         server.enqueue(response("""{"success":false,"error":"Betrag fehlt",
             "parsed":{"number":"6000999988887777","pin":"4321","currency":"EUR"}}""", 422))
         vm.persist { "application/pdf" to byteArrayOf(37, 80, 68, 70) }
-        until("form") { !vm.state.value.save.running && server.requestCount == 1 && channel.text != null }
+        until("form") { !vm.state.value.save.running && server.requestCount == 3 && channel.text != null }
 
         val s = vm.state.value
         assertEquals("6000999988887777", s.number)
@@ -141,16 +141,15 @@ class VoucherViewModelTest {
 
     @Test
     fun `a non-PDF file does not go to the server`() {
-        vm.persist { "image/png" to byteArrayOf(1, 2, 3) }
+        vm.shown(server).persist { "image/png" to byteArrayOf(1, 2, 3) }
         until("message") { channel.text != null && !vm.state.value.save.running }
         assertEquals("t${R.string.vouchers_only_pdf}", channel.text)
-        assertEquals(0, server.requestCount)
+        assertEquals("only switch and list", 2, server.requestCount)
     }
 
     @Test
     fun `an aborted run cleans up and reloads`() {
-        server.enqueue(response(twoCards))
-        vm.loadVouchers()
+        vm.shown(server, twoCards)
         until("list") { vm.state.value.vouchers.size == 2 }
 
         // The limit reports `abstand`: the ViewModel visibly waits.
@@ -161,7 +160,7 @@ class VoucherViewModelTest {
         assertEquals(2, vm.state.value.balanceRun?.total)
 
         vm.cancelBalanceRun()
-        until("neu geladen") { server.requestCount == 3 }
+        until("neu geladen") { server.requestCount == 4 }
         assertNull(vm.state.value.balanceRun)
         assertNull(vm.state.value.balanceRunning)
         assertEquals("t${R.string.vouchers_balance_all_done}", channel.text)
@@ -171,8 +170,7 @@ class VoucherViewModelTest {
     // → red, the balance of voucher 2 was also queried (2 instead of 1).
     @Test
     fun `the account limit aborts the pass`() {
-        server.enqueue(response(twoCards))
-        vm.loadVouchers()
+        vm.shown(server, twoCards)
         until("list") { vm.state.value.vouchers.size == 2 }
 
         server.enqueue(response("""{"success":false,"code":"too_many_requests","error":"Zu viele Abfragen","reason":"konto","waitSeconds":1800}""", 429))
@@ -180,8 +178,8 @@ class VoucherViewModelTest {
         vm.queryAllBalances()
         // List, one query, then the reload in the finally — no second card.
         clock.advanceUntilIdle()
-        until("neu geladen") { server.requestCount >= 3 }
-        val paths = List(server.requestCount) { server.takeRequest().path.orEmpty() }
+        until("neu geladen") { server.requestCount >= 4 }
+        val paths = List(server.requestCount - 2) { server.takeRequest().path.orEmpty() }
         assertEquals("no second card after the account limit: $paths", 1, paths.count { "/balance" in it })
     }
 }

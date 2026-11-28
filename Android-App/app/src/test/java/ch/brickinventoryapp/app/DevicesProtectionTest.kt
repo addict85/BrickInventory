@@ -14,9 +14,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.data.DevicesStore
-import ch.brickinventoryapp.data.TokenStore
+import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
+import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.components.OverlayGuard

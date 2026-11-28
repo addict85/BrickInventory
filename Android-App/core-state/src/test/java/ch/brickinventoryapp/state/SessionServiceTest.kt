@@ -5,10 +5,10 @@ import ch.brickinventoryapp.contract.User
 import ch.brickinventoryapp.contract.testing.testAppThemeResponse
 import ch.brickinventoryapp.contract.testing.testMeResponse
 import ch.brickinventoryapp.contract.testing.testStartupStatus
-import ch.brickinventoryapp.data.RightsSignal
-import ch.brickinventoryapp.data.SecondFactorRequired
-import ch.brickinventoryapp.data.SessionExpiredSignal
-import ch.brickinventoryapp.data.SessionStore
+import ch.brickinventoryapp.data.session.RightsSignal
+import ch.brickinventoryapp.data.session.SecondFactorRequired
+import ch.brickinventoryapp.data.session.SessionExpiredSignal
+import ch.brickinventoryapp.data.session.SessionStore
 import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.data.testing.StorageSessionStore
 import ch.brickinventoryapp.data.testing.testAccountRepository

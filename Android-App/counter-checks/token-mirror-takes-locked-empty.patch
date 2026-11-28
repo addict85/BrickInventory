@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.RestoreAfterLockTest
 Rot: a disk change read while locked keeps the placeholder
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenStore.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenStore.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenStore.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 @@ -252,7 +252,7 @@ class TokenStore @Inject constructor(
              if (secret == null) return@mirror report("")
              var last: VaultFinding? = null

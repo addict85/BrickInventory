@@ -7,6 +7,7 @@ import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.parts.ui.PartsFilter
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.state.testing.TestServices
+import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.testing.Sources
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -106,7 +107,7 @@ class ListFilterInStateTest {
         val t = TestServices(paths.onTick(), io = Dispatchers.Main)
         try {
             val vm = t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView,
-                SavedStateHandle(mapOf("teile_filter" to PartsFilter(search = "Stein")))))
+                SavedStateHandle(mapOf("teile_filter" to PartsFilter(search = "Stein"))))).shown { it.partsState }
             vm.setScope(ScopeFilter.View.PARTS, "own")
             // Page 1 fetches the manual parts along; only load more after that, otherwise
             // loading more cancels this fetch.

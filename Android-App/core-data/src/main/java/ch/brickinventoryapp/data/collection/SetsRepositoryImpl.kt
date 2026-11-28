@@ -6,10 +6,9 @@ import ch.brickinventoryapp.contract.QuantityChanged
 import ch.brickinventoryapp.contract.StorageRequest
 import ch.brickinventoryapp.contract.UpdateQuantityRequest
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.data.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.account.GALLERY_PAGE_SIZE
 import ch.brickinventoryapp.data.api.SetsApi
-import ch.brickinventoryapp.data.asRecorded
+import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.local.asRequest
 import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.done
@@ -19,6 +18,7 @@ import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.data.repository.setOrder
 import ch.brickinventoryapp.data.repository.sorted
 import ch.brickinventoryapp.data.repository.write
+import ch.brickinventoryapp.data.stream.asRecorded
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest

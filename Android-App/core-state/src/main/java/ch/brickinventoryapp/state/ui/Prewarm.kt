@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.state.ui
 
-import ch.brickinventoryapp.data.Credentials
 import ch.brickinventoryapp.data.cache.PreviewPrewarmer
+import ch.brickinventoryapp.data.device.Credentials
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.dataapi.account.AccountView.ServerView
 import ch.brickinventoryapp.dataapi.collection.SetsRepository

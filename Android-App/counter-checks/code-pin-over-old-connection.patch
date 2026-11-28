@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.TrustEncryptedTest
 Rot: a pin from the code applies only via a new connection
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/DevicesStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/DevicesStore.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/DevicesStore.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/DevicesStore.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DevicesStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DevicesStore.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DevicesStore.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DevicesStore.kt
 @@ -351,7 +351,6 @@
      // resumed connection never checked the pin from the code.
      fun holdBefore(key: String, fingerprint: String) {

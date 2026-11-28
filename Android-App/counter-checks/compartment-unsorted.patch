@@ -4,36 +4,39 @@ Test: ch.brickinventoryapp.data.CacheAreaTest
 Rot: the offline store knows exactly the classified compartments
 
 diff --git a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/local/Local.kt b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/local/Local.kt
+index c8e8691d..752060d8 100644
 --- a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/local/Local.kt
 +++ b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/local/Local.kt
-@@ -13,5 +13,5 @@
+@@ -16,5 +16,5 @@ data class Local<T>(val list: List<T>, val state: Long?, val discarded: Int = 0)
   */
  enum class StockKind {
      SETS, WANTED_LIST, PARTS, FIGURES, MANUAL_PARTS, MANUAL_FIGURES, VOUCHERS, PRICE_ALARMS, STORAGE_LOCATIONS,
--    METRICS, CATALOG_META,
-+    METRICS, CATALOG_META, PROBE,
+-    METRICS, CATALOG_META, VALUATION, PARTS_VALUATION, FIGURES_VALUATION, PROFIT, VALUE_HISTORY,
++    METRICS, CATALOG_META, VALUATION, PARTS_VALUATION, FIGURES_VALUATION, PROFIT, VALUE_HISTORY, PROBE,
  }
 diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+index de52c349..193ccc00 100644
 --- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
 +++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
-@@ -343,7 +343,7 @@
-         StockKind.STORAGE_LOCATIONS -> applyChangeTo(Slots.STORAGE_LOCATIONS, b, w)
+@@ -370,7 +370,7 @@ class OfflineStore(
          // Only delivered by the server, never edited locally.
          StockKind.PARTS, StockKind.FIGURES, StockKind.VOUCHERS, StockKind.METRICS,
--        StockKind.CATALOG_META -> Unit
-+        StockKind.CATALOG_META, StockKind.PROBE -> Unit
+         StockKind.CATALOG_META, StockKind.VALUATION, StockKind.PARTS_VALUATION, StockKind.FIGURES_VALUATION,
+-        StockKind.PROFIT, StockKind.VALUE_HISTORY -> Unit
++        StockKind.PROFIT, StockKind.VALUE_HISTORY, StockKind.PROBE -> Unit
      }
  
      /** Trigger sending, e.g. at start, in case something is still waiting from last time. */
 diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/OutboxNotifier.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/OutboxNotifier.kt
+index 434a335e..cba3ad6a 100644
 --- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/OutboxNotifier.kt
 +++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/OutboxNotifier.kt
-@@ -85,7 +85,7 @@
-         StockKind.FIGURES, StockKind.MANUAL_FIGURES -> ListKind.FIGURES
+@@ -86,7 +86,7 @@ class InitialObserver @Inject constructor(
          // Never change via the outbox, only online.
          StockKind.VOUCHERS, StockKind.PRICE_ALARMS, StockKind.STORAGE_LOCATIONS,
--        StockKind.METRICS, StockKind.CATALOG_META -> null
-+        StockKind.METRICS, StockKind.CATALOG_META, StockKind.PROBE -> null
+         StockKind.METRICS, StockKind.CATALOG_META, StockKind.VALUATION, StockKind.PARTS_VALUATION,
+-        StockKind.FIGURES_VALUATION, StockKind.PROFIT, StockKind.VALUE_HISTORY -> null
++        StockKind.FIGURES_VALUATION, StockKind.PROFIT, StockKind.VALUE_HISTORY, StockKind.PROBE -> null
      }
  
      private suspend fun reconcileList(l: ListKind) {

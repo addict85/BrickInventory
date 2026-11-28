@@ -25,19 +25,24 @@ import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.state.ui.loadError
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
+import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.uistate.Load
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -84,7 +89,26 @@ class SetDetailViewModel @Inject constructor(
     val setNumber: String = wanted[ARG_SET] ?: ""
 
     private val _setDetailState = MutableStateFlow(SetDetailUiState())
-    val setDetailState: StateFlow<SetDetailUiState> = _setDetailState.asStateFlow()
+
+    /** Each section asks on its own; a newer request of a section cancels its running fetch. */
+    private val requests = MutableSharedFlow<Section>(extraBufferCapacity = Section.entries.size * 2)
+
+    /**
+     * Everything on showing, and again when this set changes in the store — here or elsewhere —
+     * because detail and purchases are then no longer valid. Only while the detail is shown.
+     */
+    val setDetailState: StateFlow<SetDetailUiState> = channelFlow {
+        if (setNumber.isNotBlank()) for (s in Section.entries) launch {
+            requests.onStart { emit(s) }.filter { it == s }.collectLatest { fetch(s) }
+        }
+        launch {
+            sets.observeSets().map { l -> l.list.firstOrNull { it.setNumber == setNumber } }
+                .distinctUntilChanged().drop(1).collect {
+                    if (_setDetailState.value.setDetail != null) { requests.emit(Section.DETAIL); requests.emit(Section.PURCHASES) }
+                }
+        }
+        _setDetailState.collect { send(it) }
+    }.stateIn(viewModelScope, WHILE_SHOWN, SetDetailUiState())
 
     /**
      * This set, as the gallery shows it from the store: the tile stands there until the
@@ -94,20 +118,8 @@ class SetDetailViewModel @Inject constructor(
         .map { l -> l.list.firstOrNull { it.setNumber == setNumber } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(PREVIEW_HOLD_MS), null)
 
-    // One fetch per section: a new one cancels the running one, so that no late
-    // answer from an old fetch overwrites the newer one.
-    private val running = HashMap<Section, Job>()
-
-    // After setNumber and the state: an init before that would not yet see either assigned.
     init {
         logoutSequence(session) { reset() }
-        // If this set changes in the store — here or elsewhere — detail and purchases are no longer valid.
-        viewModelScope.launch {
-            sets.observeSets().map { l -> l.list.firstOrNull { it.setNumber == setNumber } }
-                .distinctUntilChanged().drop(1).collect {
-                    if (_setDetailState.value.setDetail != null) { loadDetail(); loadPurchases() }
-                }
-        }
     }
 
     // Quantity, storage location and alert wait out the debounce period; the jobs run in the
@@ -120,25 +132,23 @@ class SetDetailViewModel @Inject constructor(
         saved = { sn -> if (sn == setNumber) loadPriceAlerts() },
     )
 
-    // At the end of the fields: the fetches need the running jobs and alarmInput already assigned.
-    init { refresh() }
-
-    /** Fetch everything the view shows anew; on creation and on „Erneut versuchen“. */
+    /** Fetch everything the view shows anew: „Erneut versuchen“. */
     override fun refresh() {
-        loadDetail()
-        loadPrice()
-        loadHistory()
-        loadPurchases()
-        loadPriceAlerts()
+        Section.entries.forEach { requests.tryEmit(it) }
     }
 
-    private fun launch(section: Section, fetch: suspend () -> Unit) {
-        if (setNumber.isBlank()) return
-        running.remove(section)?.cancel()
-        running[section] = viewModelScope.launch { fetch() }
+    private fun loadDetail() = requests.tryEmit(Section.DETAIL)
+    private fun loadPriceAlerts() = requests.tryEmit(Section.ALERTS)
+
+    private suspend fun fetch(section: Section) = when (section) {
+        Section.DETAIL -> fetchDetail()
+        Section.PRICE -> fetchPrice()
+        Section.HISTORY -> fetchHistory()
+        Section.PURCHASES -> fetchPurchases()
+        Section.ALERTS -> fetchPriceAlerts()
     }
 
-    private fun loadDetail() = launch(Section.DETAIL) {
+    private suspend fun fetchDetail() {
         _setDetailState.update { it.copy(detailFetch = Load.Loads) }
         when (val r = catalog.getSetDetail(setNumber)) {
             is Outcome.Success -> {
@@ -150,7 +160,7 @@ class SetDetailViewModel @Inject constructor(
         }
     }
 
-    private fun loadPrice() = launch(Section.PRICE) {
+    private suspend fun fetchPrice() {
         _setDetailState.update { it.copy(priceFetch = Load.Loads) }
         when (val r = finances.getSetPrice(setNumber)) {
             is Outcome.Success -> _setDetailState.update { it.copy(setPrice = r.data, priceFetch = Load.Data(Unit)) }
@@ -158,7 +168,7 @@ class SetDetailViewModel @Inject constructor(
         }
     }
 
-    private fun loadHistory() = launch(Section.HISTORY) {
+    private suspend fun fetchHistory() {
         _setDetailState.update { it.copy(historyFetch = Load.Loads) }
         when (val r = finances.getSetPriceHistory(setNumber)) {
             is Outcome.Success -> _setDetailState.update { it.copy(priceHistory = r.data, historyFetch = Load.Data(Unit)) }
@@ -166,7 +176,7 @@ class SetDetailViewModel @Inject constructor(
         }
     }
 
-    private fun loadPurchases() = launch(Section.PURCHASES) {
+    private suspend fun fetchPurchases() {
         _setDetailState.update { it.copy(purchasesFetch = Load.Loads) }
         when (val r = household.getAcquisitions(setNumber)) {
             is Outcome.Success -> _setDetailState.update {
@@ -177,7 +187,7 @@ class SetDetailViewModel @Inject constructor(
         }
     }
 
-    private fun loadPriceAlerts() = launch(Section.ALERTS) {
+    private suspend fun fetchPriceAlerts() {
         alerts.refreshAlerts()
         val list = alerts.observeAlerts(setNumber).first().list
         _setDetailState.update { it.copy(priceAlarms = list) }
@@ -264,8 +274,6 @@ class SetDetailViewModel @Inject constructor(
 
     private fun reset() {
         storageJob?.cancel()
-        running.values.forEach { it.cancel() }
-        running.clear()
         _setDetailState.value = SetDetailUiState()
     }
 

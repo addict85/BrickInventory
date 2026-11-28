@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.finances
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testVouchersRepository
@@ -13,6 +14,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -54,7 +56,8 @@ class VoucherUndoTest {
             reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null },
             messages = channel,
             account = testAccountRepository(paths.onTick()), SavedStateHandle())
-        vm.loadVouchers()
+        // As the screen: observing loads the list.
+        vm.viewModelScope.launch { vm.state.collect {} }
     }
 
     @After

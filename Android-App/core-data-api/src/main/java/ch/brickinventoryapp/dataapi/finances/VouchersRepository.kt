@@ -5,7 +5,9 @@ import ch.brickinventoryapp.model.domain.PlaintextView
 import ch.brickinventoryapp.model.domain.VoucherInfo
 import ch.brickinventoryapp.model.domain.VoucherStorage
 import ch.brickinventoryapp.model.domain.VoucherView
+import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Vouchers including PDF and balance query.
@@ -13,7 +15,13 @@ import ch.brickinventoryapp.model.outcome.Outcome
  * Retrofit and store (VouchersRepositoryImpl).
  */
 interface VouchersRepository {
-    suspend fun list(): Outcome<List<VoucherView>>
+    /**
+     * The list from the store — without PIN, the number shortened — shown at once; online the
+     * server's masks lie over it. [refreshVouchers] fills it, and so does every write that succeeds.
+     */
+    fun observeVouchers(): Flow<Local<VoucherView>>
+
+    suspend fun refreshVouchers(): Outcome<Unit>
 
     suspend fun create(info: VoucherInfo): Outcome<VoucherStorage>
 

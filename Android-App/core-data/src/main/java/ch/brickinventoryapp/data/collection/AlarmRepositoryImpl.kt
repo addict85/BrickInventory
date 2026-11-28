@@ -2,8 +2,8 @@ package ch.brickinventoryapp.data.collection
 
 import ch.brickinventoryapp.contract.PriceAlertRequest
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.data.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.api.SetsApi
+import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.refreshPaged

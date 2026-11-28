@@ -4,14 +4,15 @@ Test: ch.brickinventoryapp.offline.StoreVersionTest
 Rot: every field of every compartment survives the store
 
 diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/StoreRows.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/StoreRows.kt
+index bd71edfc..2220f1b1 100644
 --- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/StoreRows.kt
 +++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/StoreRows.kt
-@@ -359,7 +359,7 @@
+@@ -359,7 +359,7 @@ internal object StoreRows {
          setAddedAt = parseInstant(z.setAddedAt))
  
-     private fun purchase(a: ValuationPurchaseView) = ValuationPurchaseRow(id = a.id, condition = a.condition, quantity = a.quantity,
+     fun purchase(a: ValuationPurchaseView) = ValuationPurchaseRow(id = a.id, condition = a.condition, quantity = a.quantity,
 -        purchasePrice = a.purchasePrice?.asDouble(), priceCut = a.avgPrice?.asDouble(), totalAvg = a.totalAvg,
 +        purchasePrice = a.avgPrice?.asDouble(), priceCut = a.purchasePrice?.asDouble(), totalAvg = a.totalAvg,
          valueTotal = a.valueTotal?.asDouble(), pnlPct = a.pnlPct, pnlPercent = a.pnlPercent, createdAt = time(a.createdAt))
  
-     private fun purchase(z: ValuationPurchaseRow) = ValuationPurchaseView(id = z.id, condition = z.condition, quantity = z.quantity,
+     fun purchase(z: ValuationPurchaseRow) = ValuationPurchaseView(id = z.id, condition = z.condition, quantity = z.quantity,

@@ -1,12 +1,17 @@
 package ch.brickinventoryapp.catalog
 
 import ch.brickinventoryapp.catalog.ui.CatalogYearMath
+import ch.brickinventoryapp.catalog.ui.viewmodel.Page
+import ch.brickinventoryapp.catalog.ui.viewmodel.SparsePager
 import ch.brickinventoryapp.catalog.ui.viewmodel.VIEWPORT_REST_MS
-import ch.brickinventoryapp.catalog.ui.viewmodel.ViewportLoader
 import ch.brickinventoryapp.dataapi.catalog.CATALOG_PAGE_SIZE
+import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -44,13 +49,13 @@ import org.junit.Test
  * the web app is fast.
  *
  * ── How it's checked ───────────────────────────────────────────────────────
- * The stillness lives in the ViewModel (Sichtfensterlader) and runs
+ * The stillness lives in the pager (SparsePager.visible) and runs
  * here with StandardTestDispatcher: one drag with a hundred windows, virtual time,
  * counted fetches. That the bar itself only scrolls runs in CatalogGridTest.
  *
  * Counter-checks:
  *   A  `collectLatest` replaced by `collect`
- *      (counter-checks/viewport-without-debounce.patch) → red "der Sichtfenster-Lader wartet …" (every window of the drag gets loaded)
+ *      (counter-checks/viewport-without-debounce.patch) → red "the viewport loader waits …" (every window of the drag gets loaded)
  *   B  `delay(restMs)` removed → red, the same case (loads before the stillness)
  *   C  the lead `(of - 1)..(until + 1)` shortened to `of..until` → red, the same case
  */
@@ -98,21 +103,24 @@ class CatalogJumpDebouncedTest {
     fun `the viewport loader waits until the list stands still`() = runTest {
         val loaded = mutableListOf<Int>()
         val area = CoroutineScope(StandardTestDispatcher(testScheduler))
-        val loader = ViewportLoader(area, VIEWPORT_REST_MS) { loaded += it }
+        val pager = SparsePager<Unit, Int>(VIEWPORT_REST_MS) { _, page -> loaded += page; Outcome.Success(Page(listOf(page), 10_000)) }
+        area.launch { pager.pages(flowOf(Unit), emptyFlow()).collect {} }
+        advanceUntilIdle()
+        assertEquals("the first page comes with the list", listOf(1), loaded)
         // One drag across the bar: a hundred windows, one every 10 ms, page by page.
         for (page in 1..100) {
-            loader.visible(page, page + 1)
+            pager.visible(page, page + 1)
             advanceTimeBy(10)
         }
-        assertEquals("nothing is loaded during the drag", emptyList<Int>(), loaded)
+        assertEquals("nothing is loaded during the drag", listOf(1), loaded)
         advanceUntilIdle()
         assertEquals("only the last window, with one page of lead in both directions",
-            listOf(99, 100, 101, 102), loaded)
+            listOf(1, 99, 100, 101, 102), loaded)
         // Page 1 has no predecessor: no fetch for page 0.
         loaded.clear()
-        loader.visible(1, 1)
+        pager.visible(1, 1)
         advanceUntilIdle()
-        assertEquals(listOf(1, 2), loaded)
+        assertEquals(listOf(2), loaded)
         area.cancel()
     }
 }

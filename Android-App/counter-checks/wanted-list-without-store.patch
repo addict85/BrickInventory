@@ -1,17 +1,18 @@
-Gegenprobe: Die Merkliste sieht ihre Quelle nicht an; der Abruf schreibt nur in die Ablage
+Gegenprobe: Die Merkliste zeigt die Ablage nicht: der Abruf schreibt nur in die Ablage
 Modul: feature-collection
 Test: ch.brickinventoryapp.collection.WantedViewModelTest
 Rot: the search waits for the pause and filters the store with the last text
 
 diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/WantedListViewModel.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/WantedListViewModel.kt
+index 50ccd64e..8560ba25 100644
 --- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/WantedListViewModel.kt
 +++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/WantedListViewModel.kt
-@@ -117,7 +117,7 @@
-     val wantedState: StateFlow<WantedUiState> = wantedObserved
+@@ -122,7 +122,7 @@ class WantedListViewModel @Inject constructor(
+                 sorting = WantedSort.from(sorting.value)))
  
-     private fun shown(st: WantedUiState, l: Local<WantedItemView>?, v: ReservedWantedItem?): WantedUiState {
--        val listed = if (l?.state != null) st.copy(wantedItem = l.list) else st
-+        val listed = if (l?.state != null && false) st.copy(wantedItem = l.list) else st
+     private fun shown(st: WantedUiState, l: Revalidated<WantedItemView>, v: ReservedWantedItem?): WantedUiState {
+-        val listed = st.copy(wantedItem = if (l.local.state != null) l.local.list else emptyList(),
++        val listed = st.copy(wantedItem = emptyList(),
+             fetch = l.fetch.let { f -> if (f is Load.Data) Load.Data(Unit, l.offlineState) else f })
          return if (v == null) listed
          else listed.copy(wantedItem = listed.wantedItem.filterNot { it.setNumber == v.setNumber && it.condition == v.condition })
-     }

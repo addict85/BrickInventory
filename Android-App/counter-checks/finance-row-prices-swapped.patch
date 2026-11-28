@@ -1,0 +1,18 @@
+Gegenprobe: die Gewinnzeile vertauscht aktuellen und Basispreis
+Modul: core-offline
+Test: ch.brickinventoryapp.offline.FinanceRowsTest
+Rot: every field of the finance compartments survives the store
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/FinanceRows.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/FinanceRows.kt
+index 5334f103..7a5a56a0 100644
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/FinanceRows.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/FinanceRows.kt
+@@ -165,7 +165,7 @@ internal object FinanceRows {
+             t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.basisCostBasis,
+             t.basisMarketValue, t.basisPnlAmount, t.withoutMarketPriceCostBasis, t.withoutPurchasePriceMarketValue)
+     }, v.sets.map { g ->
+-        GainRow(g.setNumber, g.quantity, g.currentPrice.row(), g.baselinePrice.row(), g.pnlPct, g.baselinePnlPct,
++        GainRow(g.setNumber, g.quantity, g.baselinePrice.row(), g.currentPrice.row(), g.pnlPct, g.baselinePnlPct,
+             g.pnlAmount.row(), g.pnlPercent, g.baselinePnlPercent, g.tilePrice.row(), g.tilePnlPct, g.tileSource)
+     })
+ 

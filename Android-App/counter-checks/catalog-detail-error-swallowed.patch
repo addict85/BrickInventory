@@ -4,14 +4,15 @@ Test: ch.brickinventoryapp.catalog.CatalogViewModelTest
 Rot: if the detail fails, the reason is in the state and a second attempt loads it
 
 diff --git a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
+index e94da930..5c215210 100644
 --- a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
 +++ b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
-@@ -265,7 +265,7 @@
-                     else Load.Failure(ErrorClass.UNKNOWN, Message.Resource(R.string.err_set_not_found))
-                     _catalogState.update { it.copy(detail = loaded) }
-                 }
--                is Outcome.Failure -> _catalogState.update { it.copy(detail = loadError(r)) }
-+                is Outcome.Failure -> messages.show(texts.messageForSnackbar(r))
-             }
+@@ -227,7 +227,7 @@ internal class CatalogViewModel @Inject constructor(
+         // nothing to show without the detail and needs a reason and "Try again".
+         detail.value = when (val r = catalog.getCatalogSetDetail(setNumber)) {
+             is Outcome.Success -> r.data?.let { Load.Data(it) } ?: Load.Failure(ErrorClass.UNKNOWN, Message.Resource(R.string.err_set_not_found))
+-            is Outcome.Failure -> loadError(r)
++            is Outcome.Failure -> Load.Loads.also { messages.show(texts.messageForSnackbar(r)) }
          }
      }
+ 

@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.state
 
-import ch.brickinventoryapp.data.Credentials
-import ch.brickinventoryapp.data.NetworkState
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.cache.PreviewPrewarmer
+import ch.brickinventoryapp.data.device.Credentials
+import ch.brickinventoryapp.data.device.NetworkState
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.testAccountView

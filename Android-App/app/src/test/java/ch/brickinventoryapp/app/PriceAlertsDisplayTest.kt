@@ -55,7 +55,7 @@ import java.util.Locale
  * state stands as a word, not only as a color — in both languages.
  *
  * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
- *   price-alarm-does-not-load         observeLoadOn of the overview deleted → red “the overview fetches …”
+ *   price-alarm-does-not-load         the overview without its refresh on observing → red “the overview fetches …”
  *   price-alarm-deletes-immediately      the trash can deletes without confirmation → red “the overview fetches …”
  *   price-alarm-row-always-open   every row clickable → red “a row opens …”
  *   price-alarm-state-equal      the badge always says „Aktiv“ → red “a row opens …”

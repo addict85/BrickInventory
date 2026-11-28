@@ -147,7 +147,7 @@ class ScreenPhotoTest(private val design: String, private val dark: Boolean, pri
 
     @Test
     fun gallery() {
-        val vm = world.gallery().also { it.loadSets(); it.loadStats() }
+        val vm = world.gallery().also { it.loadSets() }
         photo("gallery", { vm.galleryState.value.let { it.sets.isNotEmpty() && it.stats != null && !it.fetch.loading } }, { vm.galleryState.value }) {
             GalleryRoute(vm = vm, entryVm = entryVm(), imageLoader = images, onScanBarcode = {}, onSetClick = {})
         }

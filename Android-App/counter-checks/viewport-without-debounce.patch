@@ -3,15 +3,16 @@ Modul: feature-catalog
 Test: ch.brickinventoryapp.catalog.CatalogJumpDebouncedTest
 Rot: the viewport loader waits until the list stands still
 
-diff --git a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/ViewportLoader.kt b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/ViewportLoader.kt
---- a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/ViewportLoader.kt
-+++ b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/ViewportLoader.kt
-@@ -19,7 +19,7 @@
- 
-     init {
-         area.launch {
--            window.collectLatest { (of, until) ->
-+            window.collect { (of, until) ->
-                 delay(restMs)
-                 for (page in (of - 1)..(until + 1)) if (page >= 1) load(page)
+diff --git a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/SparsePager.kt b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/SparsePager.kt
+index 2f9c2db7..daee11f8 100644
+--- a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/SparsePager.kt
++++ b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/SparsePager.kt
+@@ -102,7 +102,7 @@ internal class SparsePager<F, T>(
+                 }
              }
+         }
+-        windows.collectLatest { w ->
++        windows.collect { w ->
+             delay(restMs)
+             for (page in (w.first - 1)..(w.last + 1)) if (page >= 1) fetch(page)
+         }

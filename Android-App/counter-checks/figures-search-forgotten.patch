@@ -4,14 +4,32 @@ Test: ch.brickinventoryapp.parts.PartsViewModelTest
 Rot: search and view of the figures survive a process death, the account filter does not
 
 diff --git a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/viewmodel/MinifigsViewModel.kt b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/viewmodel/MinifigsViewModel.kt
+index 676b48d8..372d9aab 100644
 --- a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/viewmodel/MinifigsViewModel.kt
 +++ b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/viewmodel/MinifigsViewModel.kt
-@@ -120,7 +120,7 @@
+@@ -40,6 +40,7 @@ import ch.brickinventoryapp.uistate.Load
+ import dagger.hilt.android.lifecycle.HiltViewModel
+ import kotlinx.coroutines.ExperimentalCoroutinesApi
+ import kotlinx.coroutines.flow.SharingStarted
++import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.StateFlow
+ import kotlinx.coroutines.flow.combine
+ import kotlinx.coroutines.flow.emptyFlow
+@@ -80,7 +81,7 @@ class MinifigsViewModel @Inject constructor(
  
-     init {
-         viewModelScope.launch { changes.minifigsChanged().collect { list.loadMetrics() } }
--        list.placeAgain(wanted[F_SEARCH] ?: "", wanted[F_VIEW] ?: ListView.CARDS)
-+        list.placeAgain("", wanted[F_VIEW] ?: ListView.CARDS)
-         // Only fetch an empty list: the store keeps it current itself afterward.
-         loadPerServer(session, minifigsObserved) { if (list.uiState.value.minifigs.isEmpty()) loadMinifigs() }
+     private val account = filter.accountFlow(ScopeFilter.View.MINIFIGS)
+     private val accountNow get() = filter.accountFor(ScopeFilter.View.MINIFIGS)
+-    private val search = wanted.getStateFlow(F_SEARCH, "")
++    private val search = MutableStateFlow("")
+     private val view = wanted.getStateFlow(F_VIEW, ListView.CARDS)
+     private val order = wanted.getStateFlow(F_ORDER, FigureOrder.DEFAULT)
+ 
+@@ -152,7 +153,7 @@ class MinifigsViewModel @Inject constructor(
      }
+     override fun retryMetrics() { againMetrics.request() }
+ 
+-    override fun setMinifigsQuery(q: String) { wanted[F_SEARCH] = q }
++    override fun setMinifigsQuery(q: String) { search.value = q }
+     override fun setMinifigsView(value: ListView) { wanted[F_VIEW] = value }
+ 
+     override fun addMinifig(entry: FigureEntry) {

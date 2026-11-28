@@ -146,7 +146,7 @@ class TipTargetAndNameTest {
 
     @Test
     fun gallery() {
-        val vm = world.gallery().also { it.loadSets(); it.loadStats() }
+        val vm = world.gallery().also { it.loadSets() }
         check("gallery", { vm.galleryState.value.sets.isNotEmpty() }) {
             GalleryRoute(vm = vm, entryVm = entryVm(), imageLoader = images, onScanBarcode = {}, onSetClick = {})
         }
