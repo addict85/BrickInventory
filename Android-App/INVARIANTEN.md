@@ -136,8 +136,10 @@ Datei: `navigation/AreaEnvironment.kt` · Tests: `ModuleBoundariesTest`, `LayerR
 
 **Bildschirme sind zustandslos.** Nur ein Composable `…Route` nimmt ein ViewModel und reicht
 Zustand und eine `…Aktionen`-Schnittstelle weiter; so lässt sich jeder Bildschirm ohne Hilt
-zeigen und prüfen. Geladen wird im ViewModel, sobald jemand den Zustand beobachtet
-(`observeLoadOn`, `loadPerServer`, `Observed`), nie per `LaunchedEffect` (`SourceRatchetTest`). Dialoge stehen in `ui/dialogs/`, ihr Aufruf samt Bedingung im
+zeigen und prüfen. Geladen wird im ViewModel, sobald jemand den Zustand beobachtet: die Eingaben
+(SavedStateHandle, Filter) sind StateFlows, der Zustand entsteht mit `combine`/`flatMapLatest` und
+`stateIn(viewModelScope, WHILE_SHOWN, …)`, aufgefrischt wird mit `revalidated()`/`refreshingOn()`
+(`state/ui/viewmodel/WhileShown.kt`, `RevalidatedTest`); nie per `LaunchedEffect` (`SourceRatchetTest`). Dialoge stehen in `ui/dialogs/`, ihr Aufruf samt Bedingung im
 Navigationsaufbau; grosse Bildschirme teilen sich in `*Sections.kt` (detekt `LongMethod`).
 
 **Delegierte Zustands-Properties** (`val state by …collectAsStateWithLifecycle()`) erlauben

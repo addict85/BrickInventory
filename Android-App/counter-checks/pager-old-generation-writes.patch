@@ -1,0 +1,35 @@
+Gegenprobe: Der Pager hört bei einem neuen Filter nicht auf die alte Generation auf (flatMapMerge statt flatMapLatest)
+Modul: feature-catalog
+Test: ch.brickinventoryapp.catalog.SparsePagerTest
+Rot: a late page of an old filter does not reach the new list
+
+diff --git a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/SparsePager.kt b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/SparsePager.kt
+index 2f9c2db7..a775d5c8 100644
+--- a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/SparsePager.kt
++++ b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/SparsePager.kt
+@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.channelFlow
+ import kotlinx.coroutines.flow.collectLatest
+ import kotlinx.coroutines.flow.combine
+ import kotlinx.coroutines.flow.flatMapLatest
++import kotlinx.coroutines.flow.flatMapMerge
+ import kotlinx.coroutines.flow.map
+ import kotlinx.coroutines.flow.onStart
+ import kotlinx.coroutines.flow.update
+@@ -35,7 +36,7 @@ internal data class Paged<T>(
+  * PagingSource per jump). One generation per filter: a late page of an old one cannot reach
+  * the new list. The last generation is kept, so observing again shows it instead of page 1.
+  */
+-@OptIn(ExperimentalCoroutinesApi::class)
++@OptIn(ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
+ internal class SparsePager<F, T>(
+     private val restMs: Long,
+     private val load: suspend (F, Int) -> Outcome<Page<T>>,
+@@ -66,7 +67,7 @@ internal class SparsePager<F, T>(
+      */
+     fun pages(filters: Flow<F>, again: Flow<Unit>, started: (F) -> Unit = {}): Flow<Paged<T>> =
+         combine(filters, again.map { true }.onStart { emit(false) }) { f, forced -> f to forced }
+-            .flatMapLatest { (f, forced) -> generation(f, forced, started) }
++            .flatMapMerge { (f, forced) -> generation(f, forced, started) }
+ 
+     private fun generation(f: F, forced: Boolean, started: (F) -> Unit): Flow<Paged<T>> = channelFlow {
+         val reuse = kept?.takeIf { !forced && it.first == f && it.second.pages.isNotEmpty() }?.second
