@@ -333,7 +333,7 @@ private fun CatalogTable(detail: CatalogDetailView, wanted: WantedItemView?) {
 /**
  * Number, details and actions; the name sits in the bar. The app's own actions
  * first (add, watchlist), the path outward as a text button with an arrow below:
- * it used to sit above them and looked like the main action.
+ * above them it would look like the main action.
  */
 @Composable
 private fun ColumnScope.CatalogDetails(

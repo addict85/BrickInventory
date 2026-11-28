@@ -23,8 +23,8 @@ import ch.brickinventoryapp.ui.theme.Spacing
 
 /**
  * The heading of a card or a section in a card list: small
- * caps like an overline. One implementation instead of four — set detail, settings,
- * household and finances used to show the same level in four styles.
+ * caps like an overline. One implementation for set detail, settings, household and
+ * finances, so the same level looks the same everywhere.
  */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, symbol: ImageVector? = null) {

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app no longer reads description_key.pem since the self-update is gone, but the
-     signing workflow still checks the update description against it before publishing. -->
+<!-- The app does not read description_key.pem; the signing workflow checks the
+     update description against it before publishing, so it must stay in the APK. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
     tools:keep="@raw/description_key" />

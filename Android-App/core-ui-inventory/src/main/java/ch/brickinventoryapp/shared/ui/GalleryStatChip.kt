@@ -29,8 +29,8 @@ fun GalleryStatChip(count: Int, plural: Int, detail: String? = null) {
     // With large text, the breakdown goes on its own row: in the row it broke
     // right in the middle of the parenthesis („40 /einzeln“).
     val separator = if (largeFont()) "\n(" else "\u2002("
-    // The breakdown small in the same row: as a second row below, the
-    // key figure was wider than its value and left a gap before the next one.
+    // The breakdown small in the same row: as a second row below, the key
+    // figure would be wider than its value and leave a gap before the next one.
     val small = MaterialTheme.typography.labelSmall.fontSize
     val place = text.indexOf(number)
     Text(
@@ -58,8 +58,8 @@ private const val DIVIDER = " · "
 /**
  * The key figures above sets, parts, figures and in the detail — a calm surface
  * (surfaceContainerLow, without border or shadow), so none of them looks like a control.
- * They wrap, even at 200%: scrollable, with large text only part of it was
- * visible, and the arrow at the edge couldn't be tapped.
+ * They wrap, even at 200%: a scrolling row shows only part of them with large
+ * text, and an arrow at the edge is hard to tap.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

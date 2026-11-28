@@ -169,9 +169,8 @@ interface AccountApi {
     suspend fun getDefaultCondition(): Response<DefaultConditionResponse>
 
     // User-level default condition (each user can override).
-    // Must run via /api/v2/ (bearer token) — the former
-    // /api/settings/... path was session-only (requireLogin) and silently failed with a
-    // token, so that the default set in the app never arrived.
+    // Via /api/v2/ (bearer token): /api/settings/... accepts only a browser session
+    // and fails silently with a token.
     @POST("api/v2/settings/user/default-condition")
     suspend fun setUserDefaultCondition(
         @Body body: Map<String, String>

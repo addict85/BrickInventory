@@ -125,8 +125,8 @@ internal fun MinifigsScreen(
     // From large font on, "Erfassen" stands in the button row below the search (SearchWithFilter).
     val large = largeFont()
     val addText = stringResource(R.string.minifigs_add)
-    // Previously the "no results" case stood behind the same condition as "empty"
-    // and was unreachable; a load error looked like an empty collection.
+    // "No results" (filtered) and "empty" are separate cases, and a load error is
+    // neither: otherwise it would look like an empty collection.
     val minifigsFiltered = search.isNotBlank() || FilterCount.account(householdMembers, scopeMode) > 0
     val display = loadingIndicator(figs.isNotEmpty() || manualFigs.isNotEmpty(), isLoading, errorText, minifigsFiltered)
     Box(Modifier.fillMaxSize()) {

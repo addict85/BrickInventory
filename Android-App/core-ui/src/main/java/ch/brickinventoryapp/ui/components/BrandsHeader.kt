@@ -33,8 +33,8 @@ import ch.brickinventoryapp.ui.theme.Spacing
 
 /**
  * The header of setup and sign-in: logo in a framed tile, name, below it
- * a sentence on request. Both screens follow right after each other and used to look
- * different (logo without a frame, name on two lines).
+ * a sentence on request. Both screens follow right after each other, so they share
+ * one header.
  * The tile sits on surface: on some primary, the red brick disappeared.
  */
 @Composable

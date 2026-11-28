@@ -40,8 +40,8 @@ val LocalSnackbarSpace = compositionLocalOf { 0.dp }
 /**
  * The one floating button of a screen: capture. In the gallery it opens a choice between
  * manual entry and scanning instead of floating a second button next to the search field —
- * two stacked buttons covered the end of the list, and which one was more important was only
- * said by their size. Screens with no scanner (parts, figures, watchlist) still open the dialog
+ * two stacked buttons would cover the end of the list, and only their size would say which
+ * one matters more. Screens with no scanner (parts, figures, watchlist) still open the dialog
  * directly.
  */
 @Composable

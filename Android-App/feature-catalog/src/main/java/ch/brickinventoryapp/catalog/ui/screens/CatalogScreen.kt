@@ -100,7 +100,7 @@ fun CatalogScreen(
     Column(Modifier.fillMaxSize()) {
         CatalogSearchField(state, onQueryChange, onSortChange)
         if (!emptyCatalog) CatalogFilterRow(state, selectedThemeName, showThemeSheet, showYearSheet)
-        // Hit count — not on error: "0 sets in catalog" used to sit there next to the error.
+        // Hit count — not on error: "0 sets in catalog" next to the error would contradict it.
         if ((error == null || state.total > 0) && !emptyCatalog) Text(
             // pluralStringResource instead of stringResource: "1 set in catalog",
             // not "1 sets".

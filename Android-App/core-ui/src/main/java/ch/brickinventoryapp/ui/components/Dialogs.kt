@@ -88,7 +88,7 @@ fun Prompt(
 /**
  * The frame of every capture dialog: title on the left without an icon, the fields with
  * equal spacing stacked, the full-width button on the right. Set, wishlist,
- * takeover and storage location used to each look different (icon, center, rounding).
+ * takeover and storage location share it, so every capture looks alike.
  * On the phone with large text as full screen ([addFullscreen]).
  */
 @Composable
@@ -165,7 +165,7 @@ fun ButtonRow(
 }
 
 /**
- * Tapping outside doesn't close a filled-in form: a tap next to the window used to
+ * Tapping outside doesn't close a filled-in form: a stray tap next to the window would
  * discard a set, wishlist entry or storage location along with everything typed. Back stays as it is,
  * but asks first (AddDialog).
  */

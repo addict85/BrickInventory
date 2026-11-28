@@ -4,8 +4,8 @@ import ch.brickinventoryapp.model.domain.PricePoint
 
 /**
  * What TalkBack says about the value chart: from when to when, start and
- * end value, change. A canvas otherwise has no semantics — the
- * chart was invisible to screen readers.
+ * end value, change. A canvas has no semantics of its own; without this the
+ * chart would be invisible to screen readers.
  */
 data class ChartSummary(
     val of: String,

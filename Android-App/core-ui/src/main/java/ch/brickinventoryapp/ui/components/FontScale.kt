@@ -20,7 +20,7 @@ fun largeFont(): Boolean = LocalDensity.current.fontScale > LARGE_FONT_SCALE_MIN
 
 /**
  * An icon next to text grows with it, at most to double size: a 14 dp pencil
- * next to 32 sp tall text was barely visible at 200%.
+ * next to 32 sp tall text is barely visible at 200%.
  */
 @Composable
 fun withFont(basis: Dp): Dp = basis * LocalDensity.current.fontScale.coerceIn(1f, 2f)

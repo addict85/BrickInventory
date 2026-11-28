@@ -50,9 +50,9 @@ private const val SORT = "catalog.sort"
 /**
  * The catalog as its own ViewModel: search, list and detail have jobs and a
  * filter generation, which belong as fields of one instance, not process-wide.
- * Not via hiltViewModel(): list and detail are two NavHost destinations, and two
- * instances wouldn't see the detail's "I own this" in the list. That's why
- * it, like AppViewModel, is held by the Activity.
+ * Scoped to the catalog's navigation graph (CatalogTarget.Area, see CatalogGraph),
+ * not to one destination: list and detail share the instance, so the list sees the
+ * detail's "I own this".
  */
 @Suppress("LongParameterList") // One ViewModel per screen; it is split together with the rework of its loading code.
 @HiltViewModel

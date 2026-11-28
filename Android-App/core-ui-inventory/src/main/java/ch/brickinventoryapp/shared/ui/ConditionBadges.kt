@@ -80,7 +80,7 @@ fun SparePartBadge(modifier: Modifier = Modifier) {
 
 /**
  * A piece of information in chip form, not tappable: an AssistChip with an empty
- * onClick looked like a button, was read out as a button, and did nothing.
+ * onClick looks like a button, is read out as one, and does nothing.
  */
 @Composable
 fun InfoBadge(text: String, modifier: Modifier = Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {

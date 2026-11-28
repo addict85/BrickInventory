@@ -114,8 +114,7 @@ internal fun FinanceScreen(
     fun fmtPrice(v: String?): String = fmtMoneyOrDash(v, currencyCode)
     fun fmtValue(v: Money?): String = fmtMoneyOrDash(v, currencyCode)
 
-    // Without a valuation: loading, failed (with a reason and a retry) or
-    // genuinely no prices — before, an error looked like „keine Preisdaten“.
+    // Without a valuation: loading, failed or genuinely no prices (FinanceWithoutValuation).
     if (valuation == null) {
         FinanceWithoutValuation(isLoading, valuationError, onRefresh)
         return
@@ -218,7 +217,7 @@ private fun rememberHistoryAxes(financeState: FinanceUiState, valuationCurrency:
 
 /**
  * Without a valuation: loading, failed (with a reason and a retry) or
- * genuinely no prices — before, an error looked like „keine Preisdaten“.
+ * genuinely no prices; an error must not look like „keine Preisdaten“.
  */
 @Composable
 private fun FinanceWithoutValuation(isLoading: Boolean, valuationError: Load.Failure?, onRefresh: () -> Unit) {

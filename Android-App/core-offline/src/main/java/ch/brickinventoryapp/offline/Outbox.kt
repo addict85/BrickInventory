@@ -25,7 +25,7 @@ data class OutboxItem(
  * area, in the order of enqueuing. On the device a Room table, so that
  * they survive a restart of the app.
  */
-@Suppress("TooManyFunctions") // The single owner of its store and mirrors; split together with the data-layer rework.
+@Suppress("TooManyFunctions") // The outbox contract of every area; split together with the data-layer rework.
 interface Outbox {
     /**
      * An edit the server rejected; [target] names it for the hint („10001-1“).

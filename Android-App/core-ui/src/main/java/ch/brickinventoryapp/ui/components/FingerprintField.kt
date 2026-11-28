@@ -47,8 +47,8 @@ fun FingerprintField(
             cursor = place
             onInput(text)
         },
-        // Short label, the instructions below it: a sentence as a label used to get
-        // cut off and sat above the field while typing.
+        // Short label, the instructions below it: a sentence as a label is cut off
+        // and sits above the field while typing.
         label = { Text(stringResource(R.string.cert_input_label)) },
         isError = errorText != null,
         supportingText = {

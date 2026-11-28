@@ -219,7 +219,7 @@ private val StudColors = lightColorScheme(
     onSurface            = StudInk,
     onSurfaceVariant     = Color(0xFF5A6270),
     outline              = StudInk,
-    // The same value that supplementRoles() previously blended from surface and onSurface.
+    // Fixed here: the light gray that supplementRoles() would blend from surface and onSurface.
     outlineVariant       = Color(0xFFD7D8DA),
     error                = Color(0xFFB91C1C),
 )
@@ -426,8 +426,8 @@ internal const val GRAPHIC_CONTRAST = 3f
 
 /**
  * Chart colors of a design for its color scheme [s]. The axis text
- * ([ChartColors.muted]) is onSurfaceVariant: the former slate gray #94A3B8
- * reached only 2.1:1 on white, and text must hit 4.5:1 like everything else.
+ * ([ChartColors.muted]) is onSurfaceVariant: a slate gray like #94A3B8 reaches
+ * only 2.1:1 on white, and text must hit 4.5:1 like everything else.
  */
 internal fun chartColors(theme: Design, dark: Boolean, s: ColorScheme): ChartColors {
     val muted = s.onSurfaceVariant
