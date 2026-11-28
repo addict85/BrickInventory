@@ -21,6 +21,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { openUi, switchTab, view, waitFor, tick } = require('./helpers/ui');
+const { overview, chart } = require('./helpers/overview');
 
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 // jsdom formats “1.500 €” or “EUR 1’500” depending on the environment; compared without separators.
@@ -207,20 +208,27 @@ test('theme complete', async () => {
 });
 
 const moments = ['2026-08-01', '2026-09-01', '2026-10-01', '2026-10-29'];
-const HISTORY = {
-  success: true,
-  currency: 'EUR',
-  period_change_pct: 5,
-  data_points: 4,
-  points: [1700, 1750, 1720, 1850].map((value, i) => ({ x_label: moments[i], value })),
-  chart: { values: [{ values: moments.map(x => ({ x })) }] },
-};
+const VALUES = [1700, 1750, 1720, 1850];
+const frac = v => (v - 1500) / 400;
+const HISTORY = overview({
+  chart: chart({
+    points: VALUES.map((value, i) => ({
+      date: moments[i],
+      value,
+      x_frac: [0, 0.3443, 0.6721, 1][i],
+      y_frac: frac(value),
+    })),
+    x_ticks: moments.slice(0, 3).map((date, i) => ({ date, x_frac: [0, 0.3443, 0.6721][i], label_kind: 'month' })),
+    y_ticks: [1500, 1600, 1700, 1800, 1900].map(value => ({ value, frac: frac(value) })),
+    reference_line: { value: 1568.98, frac: frac(1568.98) },
+    change: { percent: 8.82, since: moments[0], from: 1700, to: 1850 },
+  }),
+});
 
 test('value chart: currency, cost basis, axis break, crosshair via keyboard', async () => {
   const { w, d } = await openUi({
     ...SETS,
-    '/v2/finance/portfolio-history': HISTORY,
-    '/v2/finance/pnl': { ...SETS['/v2/finance/pnl'], totals: { grand_total: '1850', purchase: '1568.98' } },
+    '/v2/finance/overview': HISTORY,
   });
   try {
     await switchTab(w, 'finance');
@@ -230,7 +238,7 @@ test('value chart: currency, cost basis, axis break, crosshair via keyboard', as
       .filter(t => +t.getAttribute('x') < 90)
       .map(text);
     assert.ok(axisLine.length >= 3 && axisLine.every(t => /€|EUR/.test(t)), `Axis: ${axisLine.join(' | ')}`);
-    assert.match(num(text(svg.querySelector('.cost-basis-line'))), /^Kaufpreisgesamt(EUR)?1568\.98(€)?$/);
+    assert.match(num(text(svg.querySelector('.cost-basis-line'))), /^Kaufpreis(EUR)?1568\.98(€)?$/);
     assert.equal(svg.querySelector('.cost-basis-line line').getAttribute('stroke-dasharray'), '6 4');
     assert.ok(svg.querySelector('.axis-break'), 'the axis does not start at 0 and does not show that');
     assert.match(svg.getAttribute('aria-label'), /beginnt bei \D*1\D?500[.,]00/);
@@ -247,7 +255,9 @@ test('value chart: currency, cost basis, axis break, crosshair via keyboard', as
 test('period without history', async () => {
   const { w, d } = await openUi({
     ...SETS,
-    '/v2/finance/portfolio-history': { success: true, currency: 'EUR', points: [], data_points: 0 },
+    '/v2/finance/overview': overview({
+      chart: chart({ enough_history: false, points: [], x_ticks: [], y_ticks: [], reference_line: null, change: null }),
+    }),
   });
   try {
     await switchTab(w, 'finance');

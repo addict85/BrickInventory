@@ -1,33 +1,12 @@
-// Finances: the cards above the table (purchase price, market value, profit/loss) and the row they're based on.
+// Finances: the cards above the table, the note on what they cover and today's price range — exactly as
+// /v2/finance/overview sends them. The server decides the basis; this file only formats.
 import { pnlBadge } from './components.js';
 import { tRaw } from '../i18n.js';
 import { html } from './escaping.js';
 import { ico, G, setHtml } from './dom.js';
-import { fmtN } from './format.js';
+import { fmtDate, fmtN } from './format.js';
 
-/**
- * The cards' shared basis from the server; without it (pnl failed) there's no P&L.
- * @typedef {{ valued: number, withoutMarket: number, withoutPurchase: number, costBasis: number, value: number, amount: number,
- *   total?: number, withoutMarketCost?: number, withoutPurchaseValue?: number }} Basis
- * @param {Partial<import('../../frontend-types/contract').PnlTotals>} pt @param {number} missingPrice
- * @returns {Basis}
- */
-export function baseFrom(pt, missingPrice) {
-  const z = (/** @type {unknown} */ v) => parseFloat(String(v)) || 0;
-  if (pt.baseline_cost == null)
-    return { valued: 0, withoutMarket: missingPrice, withoutPurchase: 0, costBasis: 0, value: 0, amount: 0 };
-  return {
-    total: pt.positions || 0,
-    valued: pt.positions_valued || 0,
-    withoutMarket: pt.positions_without_market_price || 0,
-    withoutPurchase: pt.positions_without_purchase_price || 0,
-    costBasis: z(pt.baseline_cost),
-    value: z(pt.baseline_market_value),
-    amount: z(pt.baseline_pnl_amount),
-    withoutMarketCost: z(pt.cost_without_market_price),
-    withoutPurchaseValue: z(pt.market_value_without_purchase_price),
-  };
-}
+/** @typedef {import('../../frontend-types/api').ApiSuccess<'GET', '/v2/finance/overview'>} Overview */
 
 /** A short title; what "valued" means is in the tooltip, in full in the row below the cards.
  * @param {HTMLElement} el @param {string} title @param {boolean} withHelp */
@@ -37,82 +16,105 @@ function titleWithHelp(el, title, withHelp) {
   else el.removeAttribute('title');
 }
 
-/** Purchase prices in another currency are not counted by the server (no exchange rates); their number
- * sits underneath. @param {Basis} basis @param {number} costAll @param {string} cur @param {number} foreignCurrency */
-function showCostTile(basis, costAll, cur, foreignCurrency) {
-  const hasBasis = basis.valued > 0;
-  const purchase = hasBasis ? basis.costBasis : costAll;
-  const partial = hasBasis && Math.abs(costAll - basis.costBasis) >= 0.005;
+/** @param {Overview} o */
+function showCostCard(o) {
+  const c = o.cards;
   titleWithHelp(
     G('fin-cost-basis-title'),
-    tRaw(partial ? 'finance.stat.purchase_basis' : 'finance.stat.purchase'),
-    partial,
+    tRaw(c.cost_partial ? 'finance.stat.purchase_basis' : 'finance.stat.purchase'),
+    c.cost_partial,
   );
-  G('fin-cost-basis').textContent = purchase > 0 || hasBasis ? fmtN(purchase, cur) : '—';
-  const hint = partial
-    ? tRaw('finance.stat.purchase_of', { amount: fmtN(costAll, cur) })
-    : tRaw('finance.stat.purchase_hint');
-  G('fin-cost-basis-sub').textContent =
-    foreignCurrency > 0 ? tRaw('finance.foreign_currency_n', { n: foreignCurrency }) : hint;
+  G('fin-cost-basis').textContent = c.cost_basis != null ? fmtN(c.cost_basis, o.currency) : '—';
+  G('fin-cost-basis-sub').textContent = tRaw('finance.stat.purchase_hint');
 }
 
-/** If the tile only sums up valued items, it says so; otherwise two "market values" would show different
- * numbers. Without items, no price is missing — then it's simply "—". @param {Basis} basis
- * @param {number} valueAll @param {string} cur */
-function showValueTile(basis, valueAll, cur) {
-  const hasBasis = basis.valued > 0;
-  const value = hasBasis ? basis.value : valueAll;
-  const missing = basis.withoutMarket > 0 ? tRaw('finance.price_missing_n', { n: basis.withoutMarket }) : '';
-  const valuePartial = hasBasis && Math.abs(valueAll - basis.value) >= 0.005;
+/** Without a value the card says how many positions lack a market price instead of "—". @param {Overview} o */
+function showValueCard(o) {
+  const c = o.cards;
   titleWithHelp(
     G('fin-value-title'),
-    tRaw(valuePartial ? 'finance.stat.value_basis' : 'finance.stat.value'),
-    valuePartial,
+    tRaw(c.value_partial ? 'finance.stat.value_basis' : 'finance.stat.value'),
+    c.value_partial,
   );
-  if (value > 0) {
-    G('fin-value').textContent = fmtN(value, cur);
-    G('fin-value-sub').textContent = valuePartial
-      ? tRaw('finance.stat.value_of', { amount: fmtN(valueAll, cur) })
+  if (c.market_value > 0) {
+    G('fin-value').textContent = fmtN(c.market_value, o.currency);
+    G('fin-value-sub').textContent = c.value_partial
+      ? tRaw('finance.stat.value_of', { amount: fmtN(c.total_market_value, o.currency) })
       : tRaw('finance.stat.value_hint');
     return;
   }
-  if (missing) setHtml(G('fin-value'), html`<span class="fval-hint">${missing}</span>`);
+  const missing = o.positions.without_market_price;
+  if (missing > 0)
+    setHtml(G('fin-value'), html`<span class="fval-hint">${tRaw('finance.price_missing_n', { n: missing })}</span>`);
   else G('fin-value').textContent = '—';
   G('fin-value-sub').textContent = '';
 }
 
-/** The tile stays in place, so the row doesn't jump; without prices, with a hint. Amount and percentage
- * come from the same items (with BOTH a purchase and a market price). "against the purchase total": the
- * chart's percentage is computed against the start of the period. @param {Basis} basis
- * @param {number | null | undefined} guv @param {string} cur */
-function showPnlTile(basis, guv, cur) {
-  if (!(basis.valued > 0) || guv == null) {
+/** @param {Overview} o */
+function showPnlCard(o) {
+  const c = o.cards;
+  if (c.pnl_percent == null || c.pnl_amount == null) {
     G('fin-total-pnl').textContent = '—';
     G('fin-pnl-sub').textContent = tRaw('finance.pnl_needs_prices');
     return;
   }
-  setHtml(G('fin-total-pnl'), pnlBadge(guv));
-  const b = basis.amount;
+  setHtml(G('fin-total-pnl'), pnlBadge(c.pnl_percent));
+  const b = c.pnl_amount;
   G('fin-pnl-sub').textContent = tRaw('finance.pnl_vs_purchase', {
-    amount: `${b >= 0 ? '+' : '−'}${fmtN(Math.abs(b), cur)}`,
+    amount: `${b >= 0 ? '+' : '−'}${fmtN(Math.abs(b), o.currency)}`,
   });
 }
 
-/**
- * The tiles above the table. The purchase total is always known; the grand total and P&L only when there
- * are market prices — otherwise the tile says for how many items the price is missing, instead of showing "—".
- */
-/** @param {{ basis: Basis, costAll: number, valueAll: number, guv: number | null | undefined, cur: string, foreignCurrency?: number, estimated?: number, rows?: number }} p */
-export function showMetrics({ basis, costAll, valueAll, guv, cur, foreignCurrency = 0, estimated = 0, rows = 0 }) {
+/** Everything that was paid, also for positions without a market price. @param {Overview} o */
+function showPaidCard(o) {
+  G('fin-paid').textContent = o.cards.total_paid > 0 ? fmtN(o.cards.total_paid, o.currency) : '—';
+  const foreign = o.positions.foreign_currency_purchases;
+  G('fin-paid-sub').textContent =
+    foreign > 0 ? tRaw('finance.foreign_currency_n', { n: foreign }) : tRaw('finance.stat.paid_hint');
+}
+
+/** The cards, the note and the price range, from one snapshot. @param {Overview} o */
+export function showMetrics(o) {
   G('fin-sum').dataset.loaded = '1';
   G('fin-sum').removeAttribute('aria-busy');
-  showCostTile(basis, costAll, cur, foreignCurrency);
-  showValueTile(basis, valueAll, cur);
-  showPnlTile(basis, guv, cur);
+  showCostCard(o);
+  showValueCard(o);
+  showPnlCard(o);
+  showPaidCard(o);
+  showBasisNote(o);
+  showPriceRange(o);
+}
+
+/** What the basis leaves out, as short phrases. @param {Overview} o */
+function basisParts(o) {
+  const p = o.positions,
+    cur = o.currency;
+  const parts = [];
+  if (p.without_market_price > 0)
+    parts.push(
+      tRaw('finance.basis.without_market', {
+        n: p.without_market_price,
+        amount: fmtN(o.excluded.without_market_price_cost, cur),
+      }),
+    );
+  if (p.without_purchase_price > 0)
+    parts.push(
+      tRaw('finance.basis.without_purchase', {
+        n: p.without_purchase_price,
+        amount: fmtN(o.excluded.without_purchase_price_value, cur),
+      }),
+    );
+  // Estimated purchase prices count towards the total but aren't paid: that number belongs next to the result.
+  if (p.estimated_purchase_prices > 0) parts.push(tRaw('finance.basis.estimated', { n: p.estimated_purchase_prices }));
+  return parts;
+}
+
+/** @param {Overview} o */
+function showBasisNote(o) {
   const row = G('fin-basis');
   if (!row) return;
-  const parts = basisParts(basis, cur, estimated);
-  if (!(basis.valued > 0) || !parts.length) {
+  const parts = basisParts(o);
+  if (!(o.positions.valued > 0) || !parts.length) {
     row.hidden = true;
     row.textContent = '';
     return;
@@ -120,34 +122,25 @@ export function showMetrics({ basis, costAll, valueAll, guv, cur, foreignCurrenc
   row.hidden = false;
   setHtml(
     row,
-    // The server counts per item, the table shows one row per purchase and account; if the numbers
-    // differ, the tooltip says why.
-    html`${ico('info')}<span>${basisSentence(tRaw('finance.basis.computed', { n: basis.valued, of: basis.total }), rows > (basis.total ?? 0))} ${parts.join(' · ')}</span>`,
+    html`${ico('info')}<span><strong>${tRaw('finance.basis.computed', { n: o.positions.valued, of: o.positions.total })}</strong> ${parts.join(' · ')}</span>`,
   );
 }
 
-/** What the basis leaves out, as short phrases. @param {Basis} basis @param {string} cur @param {number} estimated */
-function basisParts(basis, cur, estimated) {
-  const parts = [];
-  if (basis.withoutMarket > 0)
-    parts.push(
-      tRaw('finance.basis.without_market', { n: basis.withoutMarket, amount: fmtN(basis.withoutMarketCost || 0, cur) }),
-    );
-  if (basis.withoutPurchase > 0)
-    parts.push(
-      tRaw('finance.basis.without_purchase', {
-        n: basis.withoutPurchase,
-        amount: fmtN(basis.withoutPurchaseValue || 0, cur),
-      }),
-    );
-  // Estimated purchase prices count towards the total but aren't paid: that number belongs next to the result.
-  if (estimated > 0) parts.push(tRaw('finance.basis.estimated', { n: estimated }));
-  return parts;
-}
-
-/** @param {string} sentence @param {boolean} rowHint */
-function basisSentence(sentence, rowHint) {
-  if (!rowHint) return html`<strong>${sentence}</strong>`;
-  const h = tRaw('finance.basis.rows_help');
-  return html`<strong title="${h}">${sentence}<span class="vh"> ${h}</span></strong>`;
+/** Lowest, average and highest market value of the same positions as the cards. @param {Overview} o */
+function showPriceRange(o) {
+  const el = G('fin-range');
+  if (!el) return;
+  const r = o.price_range;
+  if (!r || !(r.avg > 0)) {
+    el.hidden = true;
+    el.replaceChildren();
+    return;
+  }
+  el.hidden = false;
+  const column = (/** @type {string} */ key, /** @type {number} */ v) =>
+    html`<div class="fin-range-col"><span class="fin-range-lbl">${tRaw(key)}</span><span class="fin-range-val">${fmtN(v, o.currency)}</span></div>`;
+  setHtml(
+    el,
+    html`<h3 id="fin-range-title" class="fin-range-title">${tRaw('finance.price_range.title')}</h3><div class="fin-range-cols">${column('finance.price_range.min', r.min)}${column('finance.price_range.avg', r.avg)}${column('finance.price_range.max', r.max)}</div>${o.prices_oldest_at ? html`<p class="fin-range-age">${tRaw('finance.prices_oldest', { date: fmtDate(o.prices_oldest_at) })}</p>` : ''}`,
+  );
 }

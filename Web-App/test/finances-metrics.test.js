@@ -5,21 +5,21 @@
  * sum rows show the cost even without market value. Checked on the real
  * bundle in jsdom with responses in the server's shape.
  *
- * Counter-checks (measured on 28.10.):
- *   A  showMetrics() not called → red: both cases (“cost missing at the top”)
+ * Counter-checks (measured on 28.10., A, B, D and F again on 28.11.2026 against the overview):
+ *   A  showMetrics() not called → red: both cases (“Paid in total missing at the top”)
  *   B  summenZellen() without a cost cell → red: “without market prices”
  *      (“the sets' sum row does not show the cost”)
- *   C  counter withoutPrice without the parts → red: both cases (3 instead of 4, 2 instead of 3)
  *   E  the empty state removed in renderFinance → red: “nothing entered”
  *      (five times “missing”; 28.10.)
  *   D  G&L amount again as total value − cost → red: “with market prices”
- *      (−397.93 next to +11.3 %; 28.10.)
+ *      (−397.93 next to +11.3 %)
  *   F  the G&L tile hidden again without prices (display none) → red:
- *      “without market prices” (“G&L tile disappears”; 30.10.)
+ *      “without market prices” (“G&L tile disappears”)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor } = require('./helpers/ui');
+const { overview } = require('./helpers/overview');
 
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 // Both notations: de-DE (1.097,93) and de-CH (1’097.93).
@@ -92,31 +92,33 @@ function answers({ withPrice }) {
       total_value: '0',
       figs: [{ fig_number: 'fig-1', fig_name: 'Chewbacca', quantity: 1, avg_price: 0, acquisitions: [] }],
     },
-    '/v2/finance/pnl': {
-      success: true,
-      currency: 'EUR',
-      sets: [],
-      totals: {
-        purchase: '1097.93',
-        sets_purchase: '1028.00',
-        parts_purchase: '69.93',
-        figs_purchase: '0.00',
-        grand_total: String(setPrice),
-        pnl_pct: withPrice ? '11.3' : null,
+    '/v2/finance/overview': overview({
+      cards: {
+        cost_basis: withPrice ? 629 : null,
+        market_value: setPrice,
+        pnl_amount: withPrice ? 71 : null,
         pnl_percent: withPrice ? 11.3 : null,
-        pnl_purchase: withPrice ? '629.00' : '0.00',
-        pnl_current: withPrice ? '700.00' : '0.00',
-        positions: 4,
-        positions_valued: withPrice ? 1 : 0,
-        positions_without_market_price: withPrice ? 3 : 4,
-        positions_without_purchase_price: 0,
-        baseline_cost: withPrice ? '629.00' : '0.00',
-        baseline_market_value: withPrice ? '700.00' : '0.00',
-        baseline_pnl_amount: withPrice ? '71.00' : '0.00',
-        cost_without_market_price: withPrice ? '468.93' : '1097.93',
-        market_value_without_purchase_price: '0.00',
+        total_paid: 1097.93,
+        total_market_value: setPrice,
+        cost_partial: withPrice,
+        value_partial: false,
       },
-    },
+      positions: {
+        total: 4,
+        valued: withPrice ? 1 : 0,
+        without_market_price: withPrice ? 3 : 4,
+        without_purchase_price: 0,
+        estimated_purchase_prices: 0,
+        foreign_currency_purchases: 0,
+      },
+      excluded: { without_market_price_cost: withPrice ? 468.93 : 1097.93, without_purchase_price_value: 0 },
+      sections: {
+        sets: { purchase: 1028, value: setPrice },
+        parts: { purchase: 69.93, value: 0 },
+        figs: { purchase: 0, value: 0 },
+      },
+      price_range: withPrice ? { min: 650, avg: 700, max: 760 } : null,
+    }),
   };
 }
 
@@ -127,10 +129,13 @@ async function finances(opt) {
   return o;
 }
 
-test('without market prices: cost basis at the top and in the sums, a hint instead of "—"', async () => {
+test('without market prices: what was paid at the top and in the sums, a hint instead of "—"', async () => {
   const { w, d } = await finances({ withPrice: false });
   try {
-    assert.match(num(text(d.getElementById('fin-cost-basis'))), /1097\.93/, 'Cost basis missing at the top');
+    // No position has both prices: no cost basis to compare, but what was paid stands in its card.
+    assert.equal(text(d.getElementById('fin-cost-basis')), '—');
+    assert.match(num(text(d.getElementById('fin-paid'))), /1097\.93/, 'Paid in total missing at the top');
+    assert.ok(d.getElementById('fin-range').hidden, 'no price range without market prices');
     assert.equal(text(d.getElementById('fin-value')), 'Marktpreis fehlt für 4 Positionen');
     // The G&L tile stays (the row does not jump) and says what is missing.
     assert.notEqual(d.getElementById('fin-stat-pnl').style.display, 'none', 'G&V-Kachel verschwindet');
@@ -160,6 +165,9 @@ test('with market prices: total value and P&L', async () => {
       `Amount does not match the percentage: ${text(d.getElementById('fin-pnl-sub'))}`,
     );
     assert.match(text(d.getElementById('fin-pnl-sub')), /zum Kaufpreis/);
+    assert.equal(text(d.getElementById('fin-cost-basis-title')), 'Kaufpreis (bewertete Positionen)');
+    assert.match(num(text(d.getElementById('fin-cost-basis'))), /629\.00/);
+    assert.match(num(text(d.getElementById('fin-paid'))), /1097\.93/);
   } finally {
     w.close();
   }

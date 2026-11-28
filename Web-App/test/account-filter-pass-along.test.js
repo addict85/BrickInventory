@@ -29,7 +29,7 @@ const NEW_LOADED = {
     '/v2/finance/valuation',
     '/v2/finance/parts-valuation',
     '/v2/finance/minifigs-valuation',
-    '/v2/finance/pnl',
+    '/v2/finance/overview',
   ],
 };
 

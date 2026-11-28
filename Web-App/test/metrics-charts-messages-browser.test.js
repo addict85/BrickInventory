@@ -46,14 +46,14 @@ test('metrics, charts, messages', { timeout: 280_000 }, async t => {
     await geh('finanzen');
     await until(`!!document.querySelector('#fin-tbl .dt-sum tfoot')`, 'Finanzen geladen', 200);
     const z = await b.evaluate(`({ title: document.getElementById('fin-cost-basis-title').textContent.trim(),
-      sub: document.getElementById('fin-cost-basis-sub').textContent,
+      paid: document.getElementById('fin-paid').textContent,
       total: document.querySelector('#fin-tbl .dt-sum tfoot td.fin-footer-value').textContent.trim(),
       basis: document.getElementById('fin-basis').hidden })`);
     assert.equal(z.basis, false, 'test data: items without a market price');
     // Named briefly since UX check 25 (B2); what „bewertet“ means stands in the tooltip and below the cards.
     assert.equal(z.title, 'Kaufpreis (bewertete Positionen)', 'purchase price card names its scope, not „gesamt“');
-    assert.match(z.sub, /^Insgesamt bezahlt: /, 'the sum of all purchases is labelled (UX review 19 N4)');
-    assert.ok(z.sub.includes(z.total), `the sum of all purchase prices is below: ${z.sub} / ${z.total}`);
+    // The sum of all purchases has its own card, the same number as under the tables (UX review 19 N4).
+    assert.ok(z.paid.includes(z.total), `paid in total: ${z.paid} / ${z.total}`);
   });
 
   await t.test('value line in the accent color', async () => {

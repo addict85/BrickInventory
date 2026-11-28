@@ -108,11 +108,8 @@ async function rechenbasis(_t, a) {
     lines: [...document.querySelectorAll('#fin-tbl [data-fin-kind] tbody tr')].length })`);
   const from = Number(/von (\d+) Positionen/.exec(z.basis)?.[1]);
   assert.ok(from > 0, `no number in „${z.basis}“`);
+  // The table shows a row per purchase and account, the note counts positions: the server's count.
   assert.ok(z.lines > from, `test setup: ${z.lines} rows, ${from} items`);
-  assert.match(
-    z.basis,
-    /Jede Position zählt einmal, auch wenn die Tabelle sie in mehreren Zeilen zeigt \(je Kauf und Konto\)\./,
-  );
 }
 
 async function referenceLineNarrow(_t, a) {

@@ -2,25 +2,30 @@
  * Finances: the cards cost, market value and gain/loss never contradict
  * each other. The server computes them over the same items (with purchase and
  * market price, gifts with 0), the UI shows exactly these numbers and
- * names what is not computed. What is checked is the real server computation
- * (baseTheMetrics) through the real bundle in jsdom.
+ * names what is not computed. Checked: the real server computation (baseTheMetrics), and that the
+ * real bundle in jsdom shows the overview's numbers as they come.
  *
- * Counter-checks (measured on 03.11.2026):
- *   A  in showMetrics() again costAll instead of basis.einstand → red:
- *      “cost + G/L = market value”
+ * Counter-checks (measured on 03.11.2026, the UI ones again on 28.11.2026):
+ *   A  in showPnlCard() the amount again as total_market_value − total_paid → red:
+ *      “the page shows the server's numbers unchanged” (−58.54 instead of 333.92)
  *   B  in comparableSums() again only purchase price > 0 (gift out) → red:
- *      both tests
+ *      “server: a gift counts …”
  *   C  in baseTheMetrics() withoutPurchase not counted → red: “server: gift
  *      counts along …” (counter [11, 5, 6, 0])
- *   D  chart header back to grandTotal → red: “chart header = market value card”
+ *   D  chart header back to cards.total_market_value → red: “chart header = market value card”
+ *   E  renderFinanceTables() gives totalsTable() the sum of the set rows' value_total → red: the
+ *      totals row shows 1.908,90 instead of 1.910,40
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const _req = require('./helpers/sources').buildAndRequire();
 const { baseTheMetrics, totalPnlPercent } = _req('src/finances/calculation/profitLoss.js');
 const { openUi, switchTab, waitFor } = require('./helpers/ui');
+const { overview } = require('./helpers/overview');
 
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+/** Without thousands separators: “1.929,94 €” → “1929,94 €”. */
+const plain = s => s.replace(/[’'.\u202f\u00a0](?=\d{3}(?!\d))/g, '');
 /** Number from formatted text, whatever separators the language sets: “1’863.90”, “1.863,90 €”, “−21,8 %”. */
 const amount = s => {
   const m = String(s).match(/([−+-]?)\s*(\d[\d’'.,\u202f\u00a0]*)/);
@@ -65,9 +70,28 @@ test('server: a gift counts, without market or purchase price not', () => {
   assert.equal(totalPnlPercent(lines), '21.8');
 });
 
-test('UI: cost basis + P/L = market value, percent matches, basis named', async () => {
+test("UI: the page shows the server's numbers unchanged", async () => {
+  // The cards' basis from the server computation above; the rows would sum to other numbers (a set
+  // without a market price, a part bought at 0.12): the page must show what the snapshot says.
   const b = baseTheMetrics(lines);
-  const pct = totalPnlPercent(lines);
+  const o = overview({
+    cards: {
+      cost_basis: Number(b.baseline_cost),
+      market_value: Number(b.baseline_market_value),
+      pnl_amount: Number(b.baseline_pnl_amount),
+      pnl_percent: Number(totalPnlPercent(lines)),
+      total_paid: 1968.94,
+      total_market_value: 1910.4,
+      cost_partial: true,
+      value_partial: true,
+    },
+    // 1.50 more than the rows below: the page must not add them up itself.
+    sections: {
+      sets: { purchase: 1929.94, value: 1910.4 },
+      parts: { purchase: 30, value: 0 },
+      figs: { purchase: 9, value: 0 },
+    },
+  });
   const sets = SETS.map(([nr, k, m]) => ({
     set_number: nr,
     name: nr,
@@ -79,76 +103,33 @@ test('UI: cost basis + P/L = market value, percent matches, basis named', async 
     ...(m ? {} : { error: 'kein Preis' }),
   }));
   const { w, d } = await openUi({
-    '/v2/finance/valuation': { success: true, currency: 'EUR', totals: { min: '0', avg: '1908.90', max: '0' }, sets },
-    '/v2/finance/parts-valuation': {
-      success: true,
-      currency: 'EUR',
-      total_value: '0',
-      parts: [
-        {
-          part_number: '3001',
-          part_name: 'Brick 2 x 4',
-          quantity: 250,
-          purchase_price: 0.12,
-          avg_price: 0,
-          acquisitions: [],
-        },
-      ],
-    },
-    '/v2/finance/minifigs-valuation': {
-      success: true,
-      currency: 'EUR',
-      total_value: '0',
-      figs: [
-        {
-          fig_number: 'fig-2',
-          fig_name: 'Doc Brown',
-          quantity: 2,
-          purchase_price: 4.5,
-          avg_price: 0,
-          acquisitions: [],
-        },
-      ],
-    },
-    '/v2/finance/pnl': {
-      success: true,
-      currency: 'EUR',
-      sets: [],
-      totals: { purchase: '1968.94', grand_total: '1908.90', pnl_percent: Number(pct), pnl_pct: pct, ...b },
-    },
-    '/v2/finance/portfolio-history': {
-      success: true,
-      currency: 'EUR',
-      data_points: 3,
-      period_change_pct: 6.7,
-      points: [
-        { x_label: 'Sep', value: 1700 },
-        { x_label: 'Okt', value: 1800 },
-        { x_label: 'Nov', value: 1908.9 },
-      ],
-    },
+    '/v2/finance/valuation': { success: true, currency: 'EUR', sets },
+    '/v2/finance/overview': o,
   });
   try {
     await switchTab(w, 'finance');
     await waitFor(() => d.querySelector('#fin-tbl tfoot') && d.getElementById('fin-sum').dataset.loaded);
-    const entryPrice = amount(text(d.getElementById('fin-cost-basis')));
-    const value = amount(text(d.getElementById('fin-value')));
-    const pnl = amount(text(d.getElementById('fin-pnl-sub')));
-    const percentValue = amount(text(d.getElementById('fin-total-pnl')));
-    assert.equal(
-      Math.round((entryPrice + pnl) * 100),
-      Math.round(value * 100),
-      `Cost basis + P/L = market value: ${entryPrice} + ${pnl} ≠ ${value}`,
-    );
-    assert.equal(percentValue, Math.round((pnl / entryPrice) * 1000) / 10, 'Percent does not match the amount');
-    assert.equal(value, 1863.9);
+    const shown = id => amount(text(d.getElementById(id)));
+    assert.equal(shown('fin-cost-basis'), 1529.98);
+    assert.equal(shown('fin-value'), 1863.9);
+    assert.equal(shown('fin-pnl-sub'), 333.92);
+    assert.equal(shown('fin-total-pnl'), 21.8);
+    assert.equal(shown('fin-paid'), 1968.94);
+    assert.match(plain(text(d.getElementById('fin-value-sub'))), /1910,40/, 'total market value under the card');
+    assert.equal(text(d.getElementById('fin-cost-basis-title')), 'Kaufpreis (bewertete Positionen)');
     const basis = text(d.getElementById('fin-basis'));
     assert.ok(!d.getElementById('fin-basis').hidden, 'Base row is missing');
     assert.match(basis, /4 von 11 Positionen/);
     assert.match(basis, /6 Positionen ohne Marktpreis nicht gerechnet \(Kaufpreis [^)]*438[.,]96/);
     assert.match(basis, /1 Position ohne Kaufpreis nicht gerechnet/, 'Row names the position without a purchase price');
+    assert.match(basis, /2 geschätzte Kaufpreise/);
+    const range = [...d.querySelectorAll('#fin-range .fin-range-val')].map(e => amount(text(e)));
+    assert.deepEqual(range, [1611.25, 1863.9, 2240.4], 'price range of the snapshot');
+    // The section sums and the grand total under the tables, also from the snapshot.
+    assert.match(plain(text(d.querySelector('[data-fin-kind="sets"] tfoot'))), /1929,94.*1910,40/);
+    assert.match(plain(text(d.querySelector('.dt-sum tfoot'))), /1968,94.*1910,40/);
     await waitFor(() => text(d.getElementById('portfolio-current')) !== '—');
-    assert.equal(amount(text(d.getElementById('portfolio-current'))), value, 'Diagrammkopf = Marktwert-Karte');
+    assert.equal(amount(text(d.getElementById('portfolio-current'))), 1863.9, 'chart header = market value card');
   } finally {
     w.close();
   }

@@ -4,6 +4,7 @@
 
 import { logAndContinue } from '../../infra/error';
 import type * as repo from '../repository/valuation';
+import type { CachedPriceRow } from '../repository/priceCache';
 import { asIds, type Viewer } from '../../household';
 import { hasPrice, marketPriceFrom } from '../../catalog';
 import { resolveImageLocal, proxyImageUrl } from '../../images';
@@ -336,6 +337,40 @@ function rowTracker() {
 
 const isStale = (at: Date | null, ttl: number, now: number) => !at || now - new Date(at).getTime() >= ttl * 3600000;
 
+type FigSources = {
+  stock: Map<string, CachedPriceRow>;
+  estimates: Awaited<ReturnType<FinancesContext['marketPrices']['estimatedMinifigsPrices']>>;
+  ttl: number;
+  now: number;
+  seen: RowSeen;
+  isMissing: Item[];
+};
+
+/** A figure's price in one condition: BrickLink's from the cache, without a BL number the
+ * estimate from its parts (the job computes it); what is missing is reported for the job. */
+function figPrice(fig: repo.ManualMinifig, cond: ConditionState, q: FigSources): MinifigPrice {
+  if (fig.bl_fig_number) {
+    const p = priceFromStock(c => q.stock.get(`${fig.bl_fig_number}|${c}`), cond, q.ttl, q.now, q.seen);
+    if (p.pending) q.isMissing.push({ kind: 'figur', number: fig.bl_fig_number, condition: cond });
+    return p;
+  }
+  const s = q.estimates.get(`${fig.fig_number}|${cond}`);
+  if (s) {
+    q.seen(s, isStale(s.fetched_at, q.ttl, q.now));
+    return {
+      min_price: 0,
+      avg_price: s.price,
+      max_price: 0,
+      qty_avg_price: s.price,
+      from_cache: true,
+      estimated_from_parts: true as const,
+      abdeckung: s.abdeckung,
+    };
+  }
+  q.isMissing.push({ kind: 'schaetzung', number: fig.fig_number, condition: cond });
+  return { min_price: 0, avg_price: 0, max_price: 0, qty_avg_price: 0, from_cache: false, pending: true as const };
+}
+
 /** One implementation for session route and token API. */
 export async function valueMinifigs(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope) {
   return (await traceMinifigs(k, viewerId, idsChoice)).response;
@@ -380,42 +415,9 @@ export async function traceMinifigs(k: FinancesContext, viewerId: number, idsCho
     // even if another one is used.
     const key = fig.fig_number;
     const acqs = acqByFig.get(`${fig.user_id}|${key}`) || [];
-    const { priceMap, priceData } = pricesPerState(key, conditionsOf(acqs), (cond): MinifigPrice => {
-      if (fig.bl_fig_number) {
-        const p = priceFromStock(
-          c => figStock.get(`${fig.bl_fig_number}|${c}`),
-          cond,
-          ttl,
-          k.clock.now(),
-          tracker.seen,
-        );
-        if (p.pending) isMissing.push({ kind: 'figur', number: fig.bl_fig_number, condition: cond });
-        return p;
-      }
-      // Without a BL number estimated from the part prices (the job computes the estimate).
-      const s = estimates.get(`${key}|${cond}`);
-      if (s) {
-        tracker.seen(s, isStale(s.fetched_at, ttl, k.clock.now()));
-        return {
-          min_price: 0,
-          avg_price: s.price,
-          max_price: 0,
-          qty_avg_price: s.price,
-          from_cache: true,
-          estimated_from_parts: true as const,
-          abdeckung: s.abdeckung,
-        };
-      }
-      isMissing.push({ kind: 'schaetzung', number: key, condition: cond });
-      return {
-        min_price: 0,
-        avg_price: 0,
-        max_price: 0,
-        qty_avg_price: 0,
-        from_cache: false,
-        pending: true as const,
-      };
-    });
+    const { priceMap, priceData } = pricesPerState(key, conditionsOf(acqs), cond =>
+      figPrice(fig, cond, { stock: figStock, estimates, ttl, now: k.clock.now(), seen: tracker.seen, isMissing }),
+    );
     const { split, ...value } = valueManual(key, acqs, priceMap, fig.quantity || 1);
     const seen = tracker.take();
     if (seen.due)

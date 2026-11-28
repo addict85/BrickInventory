@@ -4,7 +4,7 @@ import { accountCurrency } from './state.js';
 import { G, setHtml } from './dom.js';
 import { fmtDate, fmtN } from './format.js';
 import { detailRow, pnlBadge } from './components.js';
-import { locale, t, tRaw } from '../i18n.js';
+import { LANG, locale, t, tRaw } from '../i18n.js';
 import { html, rawHtml, joinHtml } from './escaping.js';
 import { crosshairParts } from './crosshair.js';
 import { timeSplit } from './time-axis.js';
@@ -573,20 +573,6 @@ export function priceChartSVG(data, uid = `p${++_nextId}`, width = 700, medium =
   </svg>`;
 }
 
-/** Day labels by index, about 70 px per label, so that they do not overlap on the phone.
- * @param {{ day?: string }[]} data @param {(i: number) => number} px
- * @param {{ iw: number, f: number, fs: number, y: number }} o */
-function dayLabels(data, px, o) {
-  const n = data.length;
-  const step = Math.max(1, Math.ceil(n / Math.max(2, Math.min(7, Math.floor(o.iw / (70 * o.f))))));
-  /** @type {import('./escaping.js').Markup} */
-  let labels = html``;
-  for (let i = 0; i < n; i += step)
-    if (data[i].day)
-      labels = html`${labels}${html`<text x="${px(i).toFixed(1)}" y="${o.y}" text-anchor="middle" font-size="${o.fs}" fill="var(--mut)" font-family="inherit">${data[i].day}</text>`}`;
-  return labels;
-}
-
 /** The text alternative of the value curve. @param {(i: number) => string | undefined} when
  * @param {number[]} vals @param {string} cur @param {string} costLine @param {number} min */
 function portfolioSummary(when, vals, cur, costLine, min) {
@@ -608,8 +594,8 @@ function portfolioSummary(when, vals, cur, costLine, min) {
 }
 
 /** Sizes of the value curve: margins, legend below the image when the reference text does not fit in it.
- * Narrow, only "purchase price": the addition ("only valued items") is in the metric below.
- * @param {ReturnType<typeof niceSplit>} division @param {string} cur @param {number} width @param {string} referenceText */
+ * @param {Split} division the server's y ticks, only measured here @param {string} cur @param {number} width
+ * @param {string} referenceText */
 function portfolioLayout(division, cur, width, referenceText) {
   const f = fontFactor(),
     fs = 12 * f;
@@ -633,114 +619,111 @@ function portfolioLayout(division, cur, width, referenceText) {
   return { f, fs, W, situation, PAD, referenceText, belowTheImage, refLegend, hCurve, H, iw, ih, bottom };
 }
 
+/** A tick's day in the page's language: digits by day in German like every date in the text, month and
+ * year beyond three months. @param {string} date @param {string} kind */
+function tickText(date, kind) {
+  const d = new Date(`${date}T00:00:00`);
+  const o =
+    kind === 'month'
+      ? { month: 'short', year: 'numeric' }
+      : LANG === 'en'
+        ? { day: 'numeric', month: 'short' }
+        : { day: '2-digit', month: '2-digit' };
+  return new Intl.DateTimeFormat(locale(), /** @type {Intl.DateTimeFormatOptions} */ (o)).format(d);
+}
+
 /**
- * @param {{ day: string, total: number, time?: number }[]} data
- *   `time` (ms) puts the points on a real time axis; if missing, by index.
- * @param {number} [costBasis] sum of the purchase prices; > 0 draws the cost basis line.
- * @param {string} [costText] name of the cost basis line
- * @param {string} _period
+ * The value curve exactly as the server placed it: points, ticks on both axes and the cost basis line in
+ * fractions of the area (0 left/bottom, 1 right/top). Nothing is scaled here, so the app draws the same.
+ * @param {import('./finance-metrics.js').Overview['chart']} chart
+ * @param {number} [width] @param {string} [cur]
  */
-export function portfolioChartSVG(
-  data,
-  _period,
-  width = 700,
-  costBasis = 0,
-  cur = accountCurrency,
-  costText = tRaw('finance.stat.purchase'),
-) {
-  const vals = data.map(d => d.total || 0);
-  if (vals.length < 2) return chartEmpty();
-
-  const withCost = costBasis > 0;
-  const division = niceSplit(
-    Math.min(...vals, ...(withCost ? [costBasis] : [])),
-    Math.max(...vals, ...(withCost ? [costBasis] : [])),
-    5,
+export function portfolioChartSVG(chart, width = 700, cur = accountCurrency) {
+  const pts = chart.points;
+  const vals = pts.map(p => p.value);
+  const ticks = chart.y_ticks.map(t => t.value);
+  const division = { of: ticks[0] ?? 0, bis: ticks[ticks.length - 1] ?? 0, values: ticks };
+  const ref = chart.reference_line;
+  const refText = ref ? `${tRaw('finance.chart.purchase_price')} ${fmtN(ref.value, cur)}` : '';
+  const { f, fs, W, situation, PAD, belowTheImage, refLegend, hCurve, H, iw, ih, bottom } = portfolioLayout(
+    division,
+    cur,
+    width,
+    refText,
   );
-  const min = Math.max(0, division.of),
-    max = division.bis,
-    range = max - min || 1;
-  const { f, fs, W, situation, PAD, referenceText, belowTheImage, refLegend, hCurve, H, iw, ih, bottom } =
-    portfolioLayout(
-      division,
-      cur,
-      width,
-      withCost ? `${width < 560 ? tRaw('finance.chart.purchase_price') : costText} ${fmtN(costBasis, cur)}` : '',
-    );
-
   const color = 'var(--chart-value, var(--chart-new))';
-  const n = vals.length;
-  const times = data.map(d => d.time ?? NaN);
-  const withTime = times.every(Number.isFinite) && times[n - 1] > times[0];
-  const t0 = withTime ? times[0] : 0,
-    timeSpan = withTime ? times[n - 1] - t0 : 1;
-
-  /**
-   * @param {number} t
-   */
-  function pxTime(t) {
-    return PAD.l + ((t - t0) / timeSpan) * iw;
-  }
-  /**
-   * @param {number} i
-   */
-  function px(i) {
-    return withTime ? pxTime(times[i]) : PAD.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
-  }
-  /**
-   * @param {number} v
-   */
-  function py(v) {
-    return PAD.t + ih - ((v - min) / range) * ih;
-  }
-
-  const pts = vals.map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(' ');
-  const area = `${px(0).toFixed(1)},${bottom} ${pts} ${px(n - 1).toFixed(1)},${bottom}`;
-
-  const xLabels = withTime
-    ? xLabel(
-        timeSplit(t0, times[n - 1], Math.floor(iw / (70 * f))).map(s => ({ x: pxTime(s.t), text: s.text })),
-        hCurve - 8 * f,
-        W - PAD.r,
-        f,
-        fs,
-      )
-    : dayLabels(data, px, { iw, f, fs, y: hCurve - 8 * f });
-
-  const when = (/** @type {number} */ i) => (withTime ? fmtDate(new Date(times[i])) : data[i].day);
-  const last = html`<circle cx="${px(n - 1).toFixed(1)}" cy="${py(vals[n - 1]).toFixed(1)}" r="${4 * f}" fill="${color}" stroke="var(--sur)" stroke-width="1.5"/>`;
-  const line = withCost
+  const xAt = (/** @type {number} */ frac) => PAD.l + frac * iw;
+  const yAt = (/** @type {number} */ frac) => PAD.t + ih - frac * ih;
+  const n = pts.length;
+  const line = pts.map(p => `${xAt(p.x_frac).toFixed(1)},${yAt(p.y_frac).toFixed(1)}`).join(' ');
+  const area = `${xAt(pts[0].x_frac).toFixed(1)},${bottom} ${line} ${xAt(pts[n - 1].x_frac).toFixed(1)},${bottom}`;
+  const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
+  const grid = chart.y_ticks.map(t => {
+    const y = yAt(t.frac).toFixed(1);
+    return html`${html`<line x1="${PAD.l}" y1="${y}" x2="${W - PAD.r}" y2="${y}" stroke="var(--mut)" stroke-opacity=".22" stroke-width="1"/>`}${situation.inside ? '' : html`<text x="${PAD.l - 8 * f}" y="${(yAt(t.frac) + 4 * f).toFixed(1)}" font-size="${fs}" fill="var(--mut)" text-anchor="end" font-family="inherit">${axesAmount(t.value, step, cur, f >= 1.5)}</text>`}`;
+  });
+  const lo = division.of;
+  const axisBreak =
+    lo > 0
+      ? html`<g class="axis-break"><rect x="${PAD.l - 6}" y="${bottom - 12}" width="12" height="7" fill="var(--sur)"/>
+        <path d="M${PAD.l - 6},${bottom - 9} l12,-4 M${PAD.l - 6},${bottom - 4} l12,-4" stroke="var(--mut)" stroke-width="1.2" fill="none"/></g>`
+      : '';
+  const yAxisLine = html`<line x1="${PAD.l}" y1="${PAD.t}" x2="${PAD.l}" y2="${bottom}" stroke="var(--mut)" stroke-width="1"/>`;
+  const inner = situation.inside
+    ? [chart.y_ticks[0], chart.y_ticks[chart.y_ticks.length - 1]]
+        .filter((t, i, a) => t && a.indexOf(t) === i)
+        .filter(t => !ref || Math.abs(yAt(t.frac) - yAt(ref.frac)) > 30 * f)
+        .map(
+          t =>
+            html`<text x="${PAD.l + 4 * f}" y="${(yAt(t.frac) - 5 * f).toFixed(1)}" font-size="${fs}" fill="var(--mut)" font-family="inherit"
+      paint-order="stroke" stroke="var(--sur)" stroke-width="${4 * f}" stroke-linejoin="round">${axesAmount(t.value, step, cur, f >= 1.5)}</text>`,
+        )
+    : '';
+  const xLabels = xLabel(
+    chart.x_ticks.map(t => ({ x: xAt(t.x_frac), text: tickText(t.date, t.label_kind) })),
+    hCurve - 8 * f,
+    W - PAD.r,
+    f,
+    fs,
+  );
+  const last = pts[n - 1];
+  const dot = html`<circle cx="${xAt(last.x_frac).toFixed(1)}" cy="${yAt(last.y_frac).toFixed(1)}" r="${4 * f}" fill="${color}" stroke="var(--sur)" stroke-width="1.5"/>`;
+  const refLine = ref
     ? referenceLine(
-        costBasis,
-        py,
+        ref.value,
+        () => yAt(ref.frac),
         PAD.l,
         W - PAD.r,
-        belowTheImage ? '' : referenceText,
+        belowTheImage ? '' : refText,
         'var(--txt)',
-        py(vals[n - 1]),
+        yAt(last.y_frac),
         f,
         hCurve,
       )
     : '';
+  const when = (/** @type {number} */ i) => fmtDate(pts[i].date);
   const fk = crosshairParts(
-    vals.map((v, i) => ({ x: +px(i).toFixed(1), y: [+py(v).toFixed(1)], t: [when(i), fmtN(v, cur)] })),
+    pts.map((p, i) => ({
+      x: +xAt(p.x_frac).toFixed(1),
+      y: [+yAt(p.y_frac).toFixed(1)],
+      t: [when(i), fmtN(p.value, cur)],
+    })),
     [color],
     PAD.t,
     bottom,
     f,
   );
-
-  const summary = portfolioSummary(when, vals, cur, withCost ? `${costText} ${fmtN(costBasis, cur)}` : '', min);
+  const summary = portfolioSummary(when, vals, cur, refText, lo);
   return html`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" class="chart chart-value" role="img" aria-label="${summary}" data-surface="${iw.toFixed(0)}"${rawHtml(fk.attr)}>
   <defs><linearGradient id="pcg" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0%" stop-color="${color}" stop-opacity=".15"/>
     <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
   </linearGradient></defs>
-  ${yAxis(division, min, py, PAD.l, W - PAD.r, PAD.t, bottom, cur, f, situation.inside)}${xLabels}
+  ${grid}${yAxisLine}${axisBreak}${xLabels}
   <polygon points="${area}" fill="url(#pcg)"/>
-  <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-  ${line}${last}${refLegend.svg(hCurve)}
-  ${situation.inside ? yAmountsInner(division, min, py, PAD.l, cur, f, withCost ? [py(costBasis)] : []) : ''}
+  <polyline points="${line}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  ${refLine}${dot}${refLegend.svg(hCurve)}
+  ${inner}
   ${fk.svg}
 </svg>`;
 }

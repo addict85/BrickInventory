@@ -22,6 +22,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, view, waitFor, tick } = require('./helpers/ui');
+const { overview } = require('./helpers/overview');
 
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 
@@ -81,16 +82,9 @@ test('login error is read aloud (role=alert) and stays', async () => {
 });
 
 test('period and filter of the finances report their state (aria-pressed)', async () => {
-  // Two measurement points: without history the period buttons are locked.
+  // A history: without one the period buttons are locked.
   const { w, d } = await openUi({
-    '/v2/finance/portfolio-history': {
-      success: true,
-      data_points: 2,
-      points: [
-        { x_label: '1.10.', value: 100 },
-        { x_label: '1.11.', value: 110 },
-      ],
-    },
+    '/v2/finance/overview': overview(),
   });
   try {
     await switchTab(w, 'finance');
@@ -178,7 +172,7 @@ test('offline: the chart says “not available” with reason and button instead
   };
   const { w, d } = await openUi({
     '/v2/finance/valuation': networkPath,
-    '/v2/finance/portfolio-history': networkPath,
+    '/v2/finance/overview': networkPath,
   });
   try {
     await switchTab(w, 'finance');
@@ -206,7 +200,7 @@ test('offline: the key figure cards of the finances drop, the period buttons are
   {
     const { w, d } = await openUi({
       '/v2/finance/valuation': networkPath,
-      '/v2/finance/portfolio-history': networkPath,
+      '/v2/finance/overview': networkPath,
     });
     try {
       await switchTab(w, 'finance');
