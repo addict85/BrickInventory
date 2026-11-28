@@ -85,7 +85,8 @@ class InitialObserver @Inject constructor(
         StockKind.FIGURES, StockKind.MANUAL_FIGURES -> ListKind.FIGURES
         // Never change via the outbox, only online.
         StockKind.VOUCHERS, StockKind.PRICE_ALARMS, StockKind.STORAGE_LOCATIONS,
-        StockKind.METRICS, StockKind.CATALOG_META -> null
+        StockKind.METRICS, StockKind.CATALOG_META, StockKind.VALUATION, StockKind.PARTS_VALUATION,
+        StockKind.FIGURES_VALUATION, StockKind.PROFIT, StockKind.VALUE_HISTORY -> null
     }
 
     private suspend fun reconcileList(l: ListKind) {

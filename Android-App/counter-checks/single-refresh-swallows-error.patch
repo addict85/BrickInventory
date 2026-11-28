@@ -1,0 +1,18 @@
+Gegenprobe: refreshSingle() meldet Erfolg, was immer der Server sagte
+Modul: core-state
+Test: ch.brickinventoryapp.state.RepoCacheFallbackTest
+Rot: a server error is reported
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
+index b693c741..5d4e9d28 100644
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
+@@ -124,7 +124,7 @@ internal suspend fun <T : Any> OfflineStore.refreshSingle(
+     if (fresh is Outcome.Success && area() == before) {
+         fresh.data?.let { if (keepOthers) adoptOne(domain, it, before) else adopt(domain, listOf(it), before) }
+     }
+-    return fresh.withoutContent()
++    return Outcome.Success(Unit)
+ }
+ 
+ /**

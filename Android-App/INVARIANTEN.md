@@ -47,8 +47,8 @@ Datei: `contract/Supplements.kt` · Test: `PurchasesViewModelTest`
 
 ## Sitzung und Netz
 
-**HTTP 401.** `sicherAufrufen()` meldet ihn als `Ergebnis.Fehler.Abgewiesen`; `abgeglichen()` und
-`reconciledSingle()` fallen dann **nicht** auf die Ablage zurück; der Interceptor meldet nur, wenn ein Token mitging
+**HTTP 401.** `sicherAufrufen()` meldet ihn als `Ergebnis.Fehler.Abgewiesen`; ein `refresh…()` gibt ihn
+weiter und schreibt nichts in die Ablage, geleert wird sie beim Abmelden; der Interceptor meldet nur, wenn ein Token mitging
 und es der eigene Server war.
 Dateien: `data/repository/Fetch.kt`, `app/di/AppModule.kt`, `data/session/SessionExpiredSignal.kt`,
 `session/SessionService.kt` · Test: `SessionAndLifecycleTest`
@@ -100,12 +100,15 @@ Dateien: `offline/InitialForm.kt`, `offline/room/RoomStores.kt`, `data/local/Rec
 Tests: `InitialFormTest`, `InventoryDatabaseTest`, `OutboxNotifierTest`
 
 **Eine Ablage.** Was offline gelten soll, liegt als Fach (`StockKind`) in der Room-Ablage,
-auch eine einzelne Antwort ohne Liste (`reconciledSingle()`); kein zweiter Plattenspeicher
+auch eine einzelne Antwort ohne Liste (`refreshSingle()`); kein zweiter Plattenspeicher
 daneben. Den früheren (`noBackupFilesDir/api-*`) räumt `cleanOldResponseStore()`.
+Die Ablage ist die Quelle der Anzeige: ein Repository gibt sie als `observe…()` heraus und
+füllt sie mit `refresh…()`; ein Fehler beim Auffrischen lässt den gespeicherten Stand stehen.
 Jedes Fach liegt in eigener `…Zeile`-Form (`StoreRows.kt`), nie als Servermodell; eine
 unverträgliche Änderung bekommt eine neue Fassung (`Ablageform.fassung`), ältere bleiben lesbar.
 Dateien: `offline/OfflineStore.kt`, `offline/StoreShape.kt`, `data/repository/Fetch.kt`,
-`data/cache/CacheOwner.kt` · Tests: `CacheAreaTest`, `RepoCacheFallbackTest`, `StoreVersionTest`
+`data/cache/CacheOwner.kt` · Tests: `CacheAreaTest`, `RepoCacheFallbackTest`, `StoreVersionTest`,
+`FinanceStoreTest`
 
 **Schema.** Wer das Room-Schema ändert, erhöht die Fassung, schreibt eine Migration und
 checkt das Schema unter `core-offline/schemas` ein. Test: `StockMigrationTest`
@@ -260,7 +263,7 @@ Test: `ResourceAndCacheTest`
 |---|---|---|
 | geheim | Token | nur AES-GCM mit Keystore-Schlüssel und AAD (`TokenTresor`); der Schlüssel früherer Fassungen wird nach dem Umschlüsseln gelöscht und nie neu angelegt (`KeystoreLegacyStockTest`) |
 | geheim | Gutschein-PIN, Passwörter, TOTP-Schlüssel, Wiederherstellungscodes | **nie** auf der Platte; die PIN wird vor dem Ablegen entfernt (`VouchersRepository.withoutSecret`), ein Gutschein-PDF nur im Speicher (memfd) |
-| vertraulich | Sets, Teile, Figuren, Merkliste, Preisalarme, Lagerorte, Bewertungen, Gutschein-Nummer und -Betrag, Kennzahlen, Katalog-Metadaten (Room `bestand.db`), Ausgang | SQLCipher |
+| vertraulich | Sets, Teile, Figuren, Merkliste, Preisalarme, Lagerorte, Bewertungen, Gewinn und Wertverlauf, Gutschein-Nummer und -Betrag, Kennzahlen, Katalog-Metadaten (Room `bestand.db`), Ausgang | SQLCipher |
 | vertraulich | Vorschaubilder, Bild-Zwischenspeicher, Bauanleitungen | `StoreCipher` (AES-GCM, Schlüssel aus dem Keystore umhüllt) |
 | vertraulich | Server-Adresse, Benutzername, Herkunft des Tokens, Widget-Zahlen, Abmeldeaufträge (WorkManager), gescheiterte Entwertungen | `Vertrauenschiffre.verschluessleDetail`: eigener Schlüssel, nur entsperrt (`setUnlockedDeviceRequired`), überlebt das Abmelden; gesperrt heisst „später“, nie „weg“ (`TrustCipherTest`, `TokenVaultTest`, `JobStoreTest`) |
 | vertraulich | Konto- und Lagerortfilter | nur im Speicher (`ScopeFilterStorage`); Reste früherer Fassungen räumt `PlaintextRemainder` (`PlaintextRemainderTest`) |

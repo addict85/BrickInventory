@@ -5,7 +5,9 @@ import ch.brickinventoryapp.model.domain.CatalogMetaView
 import ch.brickinventoryapp.model.domain.CatalogPageView
 import ch.brickinventoryapp.model.domain.CatalogSort
 import ch.brickinventoryapp.model.domain.YearCountView
+import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
+import kotlinx.coroutines.flow.Flow
 
 /**
  * The server's set catalog.
@@ -13,7 +15,10 @@ import ch.brickinventoryapp.model.outcome.Outcome
  * Retrofit and store (CatalogRepositoryImpl).
  */
 interface CatalogRepository {
-    suspend fun getCatalogMeta(): Outcome<CatalogMetaView>
+    /** Themes and year range for the filters, from the store; [refreshCatalogMeta] replaces them. */
+    fun observeCatalogMeta(): Flow<Local<CatalogMetaView>>
+
+    suspend fun refreshCatalogMeta(): Outcome<Unit>
 
     suspend fun getCatalogSets(
         q: String? = null, themeId: Int? = null, yearFrom: Int? = null, yearTo: Int? = null,

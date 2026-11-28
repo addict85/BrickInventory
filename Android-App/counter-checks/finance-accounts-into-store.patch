@@ -1,0 +1,18 @@
+Gegenprobe: refreshValuation() fragt mit Kontoauswahl und legt sie ab
+Modul: core-data
+Test: ch.brickinventoryapp.data.FinanceStoreTest
+Rot: selected accounts never reach the store
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/FinancesRepositoryImpl.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/FinancesRepositoryImpl.kt
+index b7dd211d..4fba4754 100644
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/FinancesRepositoryImpl.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/FinancesRepositoryImpl.kt
+@@ -77,7 +77,7 @@ internal class FinancesRepositoryImpl @Inject constructor(
+         store.observe(Slots.VALUE_HISTORY).map { l -> Local(l.list.filter { it.period == period }.map { it.history }, l.state, l.discarded) }
+ 
+     override suspend fun refreshStats(): Outcome<Unit> = store.refreshSingle(Slots.METRICS) { getStats(null) }
+-    override suspend fun refreshValuation(): Outcome<Unit> = store.refreshSingle(Slots.VALUATION) { getValuation(null) }
++    override suspend fun refreshValuation(): Outcome<Unit> = store.refreshSingle(Slots.VALUATION) { getValuation(ch.brickinventoryapp.model.domain.AccountSelection.Own) }
+     override suspend fun refreshPartsValuation(): Outcome<Unit> = store.refreshSingle(Slots.PARTS_VALUATION) { getPartsValuation(null) }
+     override suspend fun refreshFiguresValuation(): Outcome<Unit> =
+         store.refreshSingle(Slots.FIGURES_VALUATION) { getMinifigsValuation(null) }

@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.data
 
+import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.TestApi
@@ -13,6 +14,7 @@ import ch.brickinventoryapp.offline.OutboxPlanner
 import ch.brickinventoryapp.offline.OutboxStorage
 import ch.brickinventoryapp.offline.StorageInventory
 import ch.brickinventoryapp.testing.Sources
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -45,6 +47,8 @@ import java.io.File
  *    body without password or code” (counter-checks/vouchers-plaintext-with-password.patch).
  *  - pdfRelease() calls the route of the single PDF (with id 0) for id=null → red
  *    “the app calls the same addresses as the web app”.
+ *  - create() without `.refreshed()` (counter-checks/vouchers-write-without-refresh.patch) → red
+ *    “a saved voucher reaches the observed list …” and “the app calls the same addresses …”.
  */
 class VouchersContractTest {
 
@@ -73,7 +77,7 @@ class VouchersContractTest {
         val inventory = StorageInventory()
         val store = OfflineStore(inventory, OutboxStorage(), { "test" }, OutboxPlanner {})
         try {
-            return block(paths, VouchersRepositoryImpl(TestApi.forTarget(paths.server), store), inventory)
+            return block(paths, VouchersRepositoryImpl(TestApi.forTarget(paths.server), store, RetryPolicy.ONCE), inventory)
         } finally {
             paths.server.shutdown()
         }
@@ -92,7 +96,7 @@ class VouchersContractTest {
     fun `the app calls the same addresses as the web app`() = withServer { paths, repo, _ ->
         val g = VoucherInfo(number = "1234-5678", pin = "9876", amount = Money.from(50.0)!!, currency = CurrencyCode.CHF)
         runBlocking {
-            repo.list()
+            repo.refreshVouchers()
             repo.create(g)
             repo.edit(5, g)
             repo.deleteVoucher(5)
@@ -101,7 +105,9 @@ class VouchersContractTest {
             repo.pdfRelease(5)
             repo.pdfRelease(null)
         }
-        assertEquals(listOf("GET /api/v2/vouchers", "POST /api/v2/vouchers", "PUT /api/v2/vouchers/5",
+        // A saved change fetches the list again (GET): the store is what the screen shows. Only the
+        // create succeeds here; the test server knows no other address of a card.
+        assertEquals(listOf("GET /api/v2/vouchers", "POST /api/v2/vouchers", "GET /api/v2/vouchers", "PUT /api/v2/vouchers/5",
             "DELETE /api/v2/vouchers/5", "POST /api/v2/vouchers/pdf", "POST /api/v2/vouchers/5/plaintext",
             "POST /api/v2/vouchers/5/pdf-grant", "POST /api/v2/vouchers/export/pdf-grant"), paths.requests.toList())
     }
@@ -232,9 +238,26 @@ class VouchersContractTest {
      */
     @Test
     fun `the stored list holds neither the full number nor the PIN`() = withServer { _, repo, inventory ->
-        runBlocking { repo.list() }
+        runBlocking { repo.refreshVouchers() }
         val text = stored(inventory)
         assertTrue("the list is not stored at all: $text", "5678" in text)
         assertTrue("number or PIN in the store: $text", "1234-5678" !in text && "9876" !in text)
+    }
+
+    /**
+     * A saved voucher reaches the stored list by itself, so every observer sees it; online the
+     * server's mask lies over the stored number, which keeps only the last four digits.
+     */
+    @Test
+    fun `a saved voucher reaches the observed list without a reload`() = withServer { paths, repo, _ ->
+        val g = VoucherInfo(number = "1234-5678", pin = "9876", amount = Money.from(50.0)!!, currency = CurrencyCode.CHF)
+        runBlocking {
+            assertEquals(emptyList<Int>(), repo.observeVouchers().first().list.map { it.id })
+            repo.create(g)
+            val shown = repo.observeVouchers().first().list.single()
+            assertEquals(5, shown.id)
+            assertEquals("the server's mask while online", "1234-5678", shown.number)
+        }
+        assertEquals(listOf("POST /api/v2/vouchers", "GET /api/v2/vouchers"), paths.requests.toList())
     }
 }

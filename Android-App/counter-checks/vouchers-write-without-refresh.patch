@@ -1,0 +1,18 @@
+Gegenprobe: ein angelegter Gutschein erreicht die Ablage erst beim nächsten Abruf
+Modul: core-data
+Test: ch.brickinventoryapp.data.VouchersContractTest
+Rot: a saved voucher reaches the observed list without a reload
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/VouchersRepositoryImpl.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/VouchersRepositoryImpl.kt
+index a36a3dbd..a0f9d86c 100644
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/VouchersRepositoryImpl.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/VouchersRepositoryImpl.kt
+@@ -77,7 +77,7 @@ internal class VouchersRepositoryImpl @Inject constructor(
+     private suspend fun <T> Outcome<T>.refreshed(): Outcome<T> = also { if (it is Outcome.Success) refreshVouchers() }
+ 
+     override suspend fun create(info: VoucherInfo): Outcome<VoucherStorage> =
+-        safeCall { api.createVoucher(info.asRequest()) }.saved().refreshed()
++        safeCall { api.createVoucher(info.asRequest()) }.saved()
+ 
+     override suspend fun edit(id: Int, info: VoucherInfo): Outcome<VoucherStorage> =
+         safeCall { api.changeVoucher(id, info.asRequest()) }.saved().refreshed()

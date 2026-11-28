@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -93,7 +94,10 @@ class GalleryViewModel @Inject constructor(
                 ?: sets.observeSets(g.galleryQuery, g.galleryTheme, filter.storageFor(ScopeFilter.View.GALLERY), g.gallerySort)
         },
         refresh = { g -> accountQuery(g)?.let { accountView.gallery.refresh(it) } ?: sets.refreshSets() },
-        fetchMetrics = { finances.getStats(filter.accountFor(ScopeFilter.View.GALLERY)) },
+        fetchMetrics = {
+            filter.accountFor(ScopeFilter.View.GALLERY)?.let { finances.getStats(it) }
+                ?: finances.refreshStats().let { r -> if (r is Outcome.Success) Outcome.Success(finances.observeStats().first().single) else r as Outcome.Failure }
+        },
         reportError = { messages.show(messages.messageForSnackbar(it)) },
         forgetScroll = { scrollMemory.forgetNow("gallery") },
     )

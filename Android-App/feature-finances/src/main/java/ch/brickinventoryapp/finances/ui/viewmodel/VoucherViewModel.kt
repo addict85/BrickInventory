@@ -35,6 +35,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -82,18 +83,26 @@ class VoucherViewModel @Inject constructor(
 
     private suspend fun load() {
         _state.update { it.copy(fetch = Load.Loads) }
-        when (val r = repo.list()) {
-            is Outcome.Success -> _state.update { st ->
+        val r = repo.refreshVouchers()
+        val stored = repo.observeVouchers().first()
+        when {
+            r is Outcome.Success || (r is Outcome.Failure && r.transient && stored.state != null) -> _state.update { st ->
                 // After a process death the edited card has no number; its mask means "unchanged".
-                val g = r.data.find { it.id == st.edited }.takeIf { st.number.isEmpty() }
-                st.copy(vouchers = r.data, fetch = Load.Data(Unit),
+                val g = stored.list.find { it.id == st.edited }.takeIf { st.number.isEmpty() }
+                st.copy(vouchers = stored.list, fetch = Load.Data(Unit),
                     number = g?.number ?: st.number, pin = g?.pin ?: st.pin)
             }
-            is Outcome.Failure -> {
+            r is Outcome.Failure -> {
                 _state.update { it.copy(fetch = loadError(r)) }
                 messages.show(texts.messageForSnackbar(r))
             }
         }
+    }
+
+    /** After a write the repository has already fetched the list into the store. */
+    private suspend fun showStored() {
+        val stored = repo.observeVouchers().first()
+        _state.update { it.copy(vouchers = stored.list) }
     }
 
     /**
@@ -181,7 +190,7 @@ class VoucherViewModel @Inject constructor(
                 is Outcome.Success -> {
                     _state.update { it.copy(confirmation = null, plaintext = it.plaintext - b.id,
                         pinVisible = it.pinVisible - b.id, deleted = b.id) }
-                    load()
+                    showStored()
                     null
                 }
                 is Outcome.Failure -> r
@@ -335,7 +344,7 @@ class VoucherViewModel @Inject constructor(
                     texts.quantity(R.plurals.csv_upload_new, stack.newValue ?: 0, stack.newValue ?: 0),
                     texts.quantity(R.plurals.csv_upload_updated, stack.changed ?: 0, stack.changed ?: 0)))
                 emptyVoucherForm()
-                load()
+                showStored()
             }
             is Outcome.Failure -> messages.show(texts.messageForSnackbar(r))
         }
@@ -475,7 +484,7 @@ class VoucherViewModel @Inject constructor(
             when (val r = repo.restore(id)) {
                 is Outcome.Success -> {
                     report(R.string.vouchers_restored)
-                    load()
+                    showStored()
                 }
                 is Outcome.Failure -> messages.show(texts.messageForSnackbar(r))
             }

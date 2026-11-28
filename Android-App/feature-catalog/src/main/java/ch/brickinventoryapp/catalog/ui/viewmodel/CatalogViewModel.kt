@@ -30,6 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -99,11 +100,10 @@ internal class CatalogViewModel @Inject constructor(
 
     override fun loadCatalogMeta() {
         viewModelScope.launch {
-            when (val r = catalog.getCatalogMeta()) {
-                is Outcome.Success -> _catalogState.update {
-                    it.copy(themes = r.data.themes, yearMin = r.data.yearMin, yearMax = r.data.yearMax)
-                }
-                is Outcome.Failure -> { /* Meta is optional — filters stay empty, the list still works */ }
+            // Meta is optional: without it the filters stay empty, the list still works.
+            catalog.refreshCatalogMeta()
+            catalog.observeCatalogMeta().first().single?.let { m ->
+                _catalogState.update { it.copy(themes = m.themes, yearMin = m.yearMin, yearMax = m.yearMax) }
             }
         }
     }

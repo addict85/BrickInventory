@@ -1,0 +1,18 @@
+Gegenprobe: observeHistory() zeigt jeden gespeicherten Zeitraum statt nur den gewählten
+Modul: core-data
+Test: ch.brickinventoryapp.data.FinanceStoreTest
+Rot: each period of the history is stored for itself
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/FinancesRepositoryImpl.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/FinancesRepositoryImpl.kt
+index b7dd211d..a69fc8fb 100644
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/FinancesRepositoryImpl.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/FinancesRepositoryImpl.kt
+@@ -74,7 +74,7 @@ internal class FinancesRepositoryImpl @Inject constructor(
+     override fun observeProfit(): Flow<Local<ProfitView>> = store.observe(Slots.PROFIT)
+ 
+     override fun observeHistory(period: String): Flow<Local<ValueHistoryView>> =
+-        store.observe(Slots.VALUE_HISTORY).map { l -> Local(l.list.filter { it.period == period }.map { it.history }, l.state, l.discarded) }
++        store.observe(Slots.VALUE_HISTORY).map { l -> Local(l.list.map { it.history }, l.state, l.discarded) }
+ 
+     override suspend fun refreshStats(): Outcome<Unit> = store.refreshSingle(Slots.METRICS) { getStats(null) }
+     override suspend fun refreshValuation(): Outcome<Unit> = store.refreshSingle(Slots.VALUATION) { getValuation(null) }

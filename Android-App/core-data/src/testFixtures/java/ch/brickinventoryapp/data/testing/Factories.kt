@@ -83,8 +83,8 @@ fun testPartsRepository(api: PartsApi, store: OfflineStore = TestStore()): Parts
 fun testMinifigsRepository(api: MinifigsApi, store: OfflineStore = TestStore()): MinifigsRepository =
     MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE)
 
-fun testVouchersRepository(api: VouchersApi): VouchersRepository =
-    VouchersRepositoryImpl(api, TestStore())
+fun testVouchersRepository(api: VouchersApi, store: OfflineStore = TestStore()): VouchersRepository =
+    VouchersRepositoryImpl(api, store, RetryPolicy.ONCE)
 
 fun testAccountRepository(
     api: AccountApi,
