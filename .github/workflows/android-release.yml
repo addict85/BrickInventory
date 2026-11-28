@@ -471,9 +471,10 @@ jobs:
         if: steps.play_schluessel.outputs.vorhanden == 'true'
         env:
           PAKET: ch.brickinventoryapp
-          # Neue Apps nehmen nur Entwürfe an; nach der ersten Freigabe PLAY_STATUS=completed.
+          # The app is published, so a release is submitted directly (completed); PLAY_STATUS=draft
+          # brings back the manual step in the Play Console, e.g. for a brand-new app.
           TRACK: ${{ vars.PLAY_TRACK || 'internal' }}
-          STATUS: ${{ vars.PLAY_STATUS || 'draft' }}
+          STATUS: ${{ vars.PLAY_STATUS || 'completed' }}
         run: |
           set -euo pipefail
           S="$RUNNER_TEMP/play"

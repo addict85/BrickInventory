@@ -20,7 +20,7 @@
 | Was hochgeht | Android App Bundle (`.aab`), nicht APK |
 | Paketname | `ch.brickinventoryapp` — **nach der ersten Veröffentlichung unveränderlich** |
 | Auslöser | automatisch nach einem grünen Baulauf zu einem Etikett `android-v…`, oder von Hand (Actions → *Android-Release* → Run workflow, Eingabe das Etikett) |
-| Spur/Status | über die Repository-Variablen `PLAY_TRACK` (Vorgabe `internal`) und `PLAY_STATUS` (Vorgabe `draft`) — nichts wird ohne weiteres Zutun an Nutzer ausgeliefert |
+| Spur/Status | über die Repository-Variablen `PLAY_TRACK` (Vorgabe `internal`) und `PLAY_STATUS` (Vorgabe `completed`: die Fassung wird direkt eingereicht; `draft` legt sie nur als Entwurf ab) |
 | App-Signatur | von Google verwaltet; du lieferst nur mit deinem eigenen **Upload-Schlüssel** (`docs/ANDROID-RELEASE.md`, Abschnitt 8) |
 
 ---
@@ -100,7 +100,7 @@ angestossen, siehe oben):
    (Prüfsumme des Signierjobs, `docs/ANDROID-RELEASE.md` Abschnitt 7–8),
    über die Android Publisher API — ohne Checkout, ohne Drittaktion;
 3. legt es in der Spur `PLAY_TRACK` (Vorgabe `internal`) mit Status
-   `PLAY_STATUS` (Vorgabe `draft`) ab.
+   `PLAY_STATUS` (Vorgabe `completed`, also direkt eingereicht) ab.
 
 ### Versionsnummern
 
@@ -131,6 +131,7 @@ Veröffentlichung, der Versionscode sei „deutlich höher als der vorherige"
 
 - **Kein automatisches Anlegen der App** in der Play Console (siehe oben).
 - **Kein automatisches Hochstufen** von `internal` nach `production`.
-- **Vorgabe `draft`, nicht `completed`.** Ein Lauf soll nichts an Nutzer
-  ausliefern, sondern etwas zum Ansehen in der Console hinterlegen, bis du es
-  selbst freigibst.
+- **Kein Einreichen ohne Freigabe.** Die Vorgabe `completed` reicht die Fassung
+  direkt ein; die Schranke davor bleibt die Freigabe der Environment `release`
+  im Release-Lauf. Wer wieder erst in der Console ansehen will, setzt
+  `PLAY_STATUS=draft`.
