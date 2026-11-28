@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.security
 
+import android.app.KeyguardManager
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,7 +28,9 @@ import javax.crypto.SecretKeyFactory
  * Counter-checks (not measurable locally, no emulator; CI job geraetetests):
  *   vaultSpec with setKeySize(128) → red “the key is AES-256 for GCM only”;
  *   KeystoreTokenVault.encrypt without updateAAD → red “the round trip keeps the text …” (open fails on the AAD);
- *   forgetNow() as a no-op → red “a forgotten key opens nothing any more”.
+ *   forgetNow() as a no-op → red “a forgotten key opens nothing any more”;
+ *   on a device without a screen lock (the emulator), KeystoreTokenVault without the
+ *     fallback → red „Keystore key generation failed“ (CI run 46178987821).
  */
 @RunWith(AndroidJUnit4::class)
 class KeystoreOnTheDeviceTest {
@@ -56,7 +59,9 @@ class KeystoreOnTheDeviceTest {
 
     @Test
     fun theKeyIsAes256ForGcmOnlyAndCannotBeExported() {
-        KeystoreTokenVault(alias, onlyUnlocked = true).encrypt("x")
+        // As the app wires it: the emulator has no screen lock, so this also covers the fallback.
+        val keyguard = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(KeyguardManager::class.java)
+        KeystoreTokenVault(alias, onlyUnlocked = true, deviceSecure = { keyguard.isDeviceSecure }).encrypt("x")
         val key = key()
         assertNull("the key material left the Keystore", key.encoded)
         val info = SecretKeyFactory.getInstance(key.algorithm, "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java) as KeyInfo
