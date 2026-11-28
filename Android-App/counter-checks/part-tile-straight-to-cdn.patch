@@ -1,0 +1,18 @@
+Gegenprobe: Die Teile-Kachel lädt part.imageUrl wieder ungelöst, direkt vom CDN
+Modul: feature-parts
+Test: ch.brickinventoryapp.parts.ImagesViaServerTest
+Rot: a part tile without a stored image asks the server's proxy
+
+diff --git a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/PartsCard.kt b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/PartsCard.kt
+index 77462a48..c1b0120e 100644
+--- a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/PartsCard.kt
++++ b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/PartsCard.kt
+@@ -92,7 +92,7 @@ fun PartCard(part: PartView, serverUrl: String, imageLoader: ImageLoader,
+     }
+     // On the user's request, even the full resolution (fallback) runs through
+     // the server proxy, not directly to the CDN — unlike for sets/catalog.
+-    val (imageUrl, onImageError) = rememberTileImageWithFallback(serverUrl, part.imageLocal, part.imageUrl, fullViaProxy = true)
++    val (imageUrl, onImageError) = part.imageUrl to {}
+     // From large font on, a list row like the sets: the image at full width
+     // left room for one part per screen. The quantity then moves from the image into the text.
+     val row = largeFont()

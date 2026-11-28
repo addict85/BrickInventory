@@ -2,6 +2,7 @@ package ch.brickinventoryapp.catalog
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -9,6 +10,7 @@ import ch.brickinventoryapp.catalog.ui.CatalogUiState
 import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailActions
 import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailScreen
 import ch.brickinventoryapp.catalog.ui.screens.CatalogScreen
+import ch.brickinventoryapp.catalog.ui.screens.CatalogSetCard
 import ch.brickinventoryapp.catalog.ui.viewmodel.CatalogActions
 import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.CatalogSetView
@@ -40,6 +42,8 @@ import org.robolectric.annotation.Config
  *   CatalogCard passes `null` instead of set.imageLocal            → red “the catalog grid …” (proxy address)
  *   CatalogDetailScreen passes `null` instead of detail.imageLocal → red “the catalog detail …”
  *   CatalogScreen passes "" instead of serverUrl to the card       → red “the catalog grid …”
+ *   CatalogDetailScreen shows detail.imageUrl unresolved (counter-checks/catalog-detail-straight-to-cdn.patch)
+ *     → red “without a stored image the catalog asks the server's proxy”
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
@@ -101,5 +105,25 @@ class CatalogLocalImagesTest {
         compose.waitForIdle()
         assertTrue("requested: ${recorder.requests}", recorder.requests.isNotEmpty())
         assertEquals(listOf("$server/images/sets/75192-1.jpg"), recorder.requests.distinct())
+    }
+
+    /** The CDN only through the server: the device talking to the CDN itself was what Cloudflare blocked. */
+    @Test
+    fun `without a stored image the catalog asks the server's proxy`() {
+        val set = CatalogSetView(setNumber = "75192-1", name = "Millennium Falcon", imageUrl = cdn)
+        val detail = CatalogDetailView(setNumber = "75192-1", name = "Millennium Falcon", imageUrl = cdn)
+        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+            BrickInventoryManagerTheme {
+                Column {
+                    CatalogSetCard(set, imageLoader = images, serverUrl = server, onClick = {})
+                    CatalogDetailScreen(setNumber = "75192-1", loaded = Load.Data(detail), imageLoader = images,
+                        serverUrl = server, actions = object : CatalogDetailActions {})
+                }
+            }
+        } }
+        compose.waitForIdle()
+        assertTrue("requested: ${recorder.requests}", recorder.requests.size >= 2)
+        assertEquals("straight to the CDN", emptyList<String>(),
+            recorder.requests.filterNot { it.startsWith("$server/api/v1/img-proxy?url=") })
     }
 }

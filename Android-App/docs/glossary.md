@@ -34,7 +34,7 @@ names the former code term; user-facing texts stay German in `values-de/strings.
 | view | Ansicht | UI model mapped from a contract type (`…View`). |
 | mapping | Abbildung | Function from a contract type to a view (`asView`). |
 | counter-check | Gegenprobe | Patch that breaks code on purpose; directory `counter-checks/`. |
-| screenshot | Bildschirmfoto | Reference image of a screen; directory `app/src/test/screenshots/`. |
+| screenshot | Bildschirmfoto | Reference image of a screen; directory `<module>/src/test/screenshots/`. |
 
 ## Generated contract
 

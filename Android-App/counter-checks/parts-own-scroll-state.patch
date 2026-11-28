@@ -1,0 +1,18 @@
+Gegenprobe: Das Teile-Raster hält wieder einen eigenen Rollzustand statt des übergebenen
+Modul: feature-parts
+Test: ch.brickinventoryapp.parts.GridScrollStateTest
+Rot: parts scroll the state they are given
+
+diff --git a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/PartsScreen.kt b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/PartsScreen.kt
+index c17cafc9..6c8a6a3f 100644
+--- a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/PartsScreen.kt
++++ b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/PartsScreen.kt
+@@ -256,7 +256,7 @@ private fun PartsGrid(partsState: PartsUiState, gridState: LazyGridState, tiles:
+     val serverUrl = tiles.state.serverUrl
+     val imageLoader = tiles.imageLoader
+     LazyVerticalGrid(
+-        state = gridState,
++        state = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
+         columns = ReadableColumns(120.dp),
+         // Space at the bottom for the entry button, otherwise it covers the last row.
+         contentPadding = PaddingValues(start = Spacing.medium, top = Spacing.medium,

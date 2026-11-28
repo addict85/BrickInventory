@@ -73,7 +73,10 @@ import ch.brickinventoryapp.parts.ui.screens.ManualItemDetailRoute
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
+import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -128,7 +131,7 @@ class UiUniformTest {
 
     private val before = Locale.getDefault()
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val world = Examples.World(ContextTexts())
+    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
     private val images = SampleImages.loader(ctx)
 
     init { Locale.setDefault(Locale.forLanguageTag("de-CH")) }

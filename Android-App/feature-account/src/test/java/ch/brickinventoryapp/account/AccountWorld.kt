@@ -1,0 +1,28 @@
+package ch.brickinventoryapp.account
+
+import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
+import ch.brickinventoryapp.data.testing.testAccountRepository
+import ch.brickinventoryapp.data.testing.testHouseholdRepository
+import ch.brickinventoryapp.data.testing.testManagementRepository
+import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.session.testing.SessionFake
+import ch.brickinventoryapp.state.testing.SampleWorld
+import ch.brickinventoryapp.state.testing.shown
+import ch.brickinventoryapp.state.ui.viewmodel.Texts
+import ch.brickinventoryapp.ui.testing.driveUntil
+
+/** The sample world with the ViewModels of settings, account and household, as the app's photos had them. */
+internal class AccountWorld(texts: Texts) : SampleWorld(texts) {
+    fun settings() = t.track(SettingsViewModel(t.area(), t.sync, testAccountRepository(t.api, t.io),
+        testManagementRepository(t.api), t.alerts(), testPartsRepository(t.api), noFiles)).shown { it.storageState }.shown { it.alarmOverview }
+
+    fun household() = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api)))
+
+    fun account() = t.track(AccountViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake()))
+
+    /** Drives the main looper until the world rests: it answers in ticks, the images load there too. */
+    fun settle(name: String, ready: () -> Boolean, condition: () -> Any?) =
+        driveUntil(name, requests = { paths.requests.size }, condition = condition, ready = ready)
+}

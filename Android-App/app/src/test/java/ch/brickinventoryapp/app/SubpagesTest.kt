@@ -56,6 +56,8 @@ import ch.brickinventoryapp.parts.ui.screens.PartsListScreen
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.testing.SessionFake
+import ch.brickinventoryapp.state.testing.ContextTexts
+import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.json.JSONObject
 import org.junit.After
@@ -107,7 +109,7 @@ class SubpagesTest {
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val before = Locale.getDefault()
-    private val world = Examples.World(ContextTexts())
+    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
 
     init { Locale.setDefault(Locale.forLanguageTag("de-CH")) }
 

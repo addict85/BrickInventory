@@ -40,7 +40,7 @@ import org.robolectric.annotation.GraphicsMode
  * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
  *   tab-reports-after-navigation      onTabTapped only after toTab → red “the bottom bar reports …”
  *   toggle-reports-after-navigation  likewise in the collection switcher → red “the collection switcher reports …”
- *   scaffold-does-not-forget             TabScaffold does not discard the scroll position → red “no tab destination …”
+ * That TabScaffold then discards the row runs in TabScrollPositionTest (“a tapped tab starts at the top”).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -108,8 +108,5 @@ class TabOpensAtTopTest {
         val direct = targets.filter { Sources.withoutComments(it.readText()).contains("MainScaffold(") }
         assertTrue("These destinations build MainScaffold themselves instead of TabScaffold: ${direct.joinToString { it.name }}",
             direct.isEmpty())
-        val scaffold = Sources.withoutComments(Sources.read("app/MainScaffold.kt"))
-        assertTrue("the scaffold no longer discards the scroll position of the tapped tab",
-            scaffold.contains("onTabTapped = { target -> vm.scrollMemory.forgetTab(rollKey(target)) }"))
     }
 }

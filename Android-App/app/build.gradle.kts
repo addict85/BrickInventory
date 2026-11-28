@@ -250,6 +250,8 @@ dependencies {
     implementation(project(":feature-management"))
     testImplementation(project(":core-testing"))
     testImplementation(testFixtures(project(":core-state")))
+    // Photo studio, sample images and recorded image requests (core-ui testFixtures).
+    testImplementation(testFixtures(project(":core-ui")))
     // The fixtures compile against what the unit tests bring anyway; compileOnly, so the device
     // tests (which see test fixtures too) get no Robolectric or test server on their classpath.
     testFixturesCompileOnly(testFixtures(project(":core-state")))

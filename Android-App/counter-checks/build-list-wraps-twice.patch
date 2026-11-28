@@ -1,0 +1,20 @@
+Gegenprobe: Die Bauliste schickt die schon aufgelöste Adresse nochmals durch resolveThumbUrl
+Modul: feature-parts
+Test: ch.brickinventoryapp.parts.ImagesViaServerTest
+Rot: the build list loads the address it was given
+
+diff --git a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/BuildListRows.kt b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/BuildListRows.kt
+index 20428405..d7cb8921 100644
+--- a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/BuildListRows.kt
++++ b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/BuildListRows.kt
+@@ -111,9 +111,7 @@ internal fun PartListRow(
+     // resolveThumbUrl() would wrap the proxy address a second time. Only a relative path
+     // gets the server prepended.
+     val imgUrl = remember(part.imageUrl, serverUrl) {
+-        part.imageUrl?.let { url ->
+-            if (url.startsWith("/")) "$serverUrl$url" else url
+-        }
++        ch.brickinventoryapp.model.util.resolveThumbUrl(serverUrl, null, part.imageUrl)
+     }
+     Row(
+         Modifier.fillMaxWidth().padding(vertical = Spacing.tiny),

@@ -180,7 +180,7 @@ jobs:
       - name: Bildschirmfotos vergleichen oder aufnehmen?
         id: fotos
         run: |
-          if [ -n "$(git ls-files 'app/src/test/screenshots/*.png')" ]; then
+          if [ -n "$(git ls-files '*/src/test/screenshots/*.png')" ]; then
             echo "aufgabe=verifyRoborazziDebug" >> "$GITHUB_OUTPUT"
             echo "Referenzbilder eingecheckt: verglichen wird."
           else
@@ -504,9 +504,9 @@ jobs:
       - name: Erzeugte Kotlin-Typen aktuell
         run: node --test test/contract-kotlin-dtos.test.js
 
-  # Gerätetests (app/src/androidTest) auf einem Emulator, den Gradle anlegt (Managed
-  # Device pixel6Api34, ATD-Abbild): Hilt, Room mit SQLCipher und Keystore laufen nur
-  # auf Android. Nur die Debug-Fassung, nichts wird signiert oder veröffentlicht.
+  # Gerätetests (src/androidTest in app, core-offline und core-security) auf einem Emulator,
+  # den Gradle anlegt (Managed Device pixel6Api34 je Modul, ATD-Abbild): Hilt, Room mit SQLCipher
+  # und Keystore laufen nur auf Android. Nur die Debug-Fassung, nichts wird signiert.
   geraetetests:
     if: ${{ github.event_name != 'schedule' && !inputs.pruefsummen && !inputs.screenshots }}
     runs-on: ubuntu-24.04
@@ -555,7 +555,7 @@ jobs:
         if: ${{ failure() }}
         with:
           name: geraetetests-berichte
-          path: Android-App/app/build/outputs/androidTest-results
+          path: Android-App/*/build/outputs/androidTest-results
 
   # ── Gegenproben passen ─────────────────────────────────────────────────────
   # Without Gradle, in seconds: every patch under counter-checks/ still applies and names
@@ -670,7 +670,8 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon --continue --write-verification-metadata sha256,pgp --export-keys --write-locks \
             testDebugUnitTest :core-model:test :core-contract:test recordRoborazziDebug assembleRelease bundleRelease :app:lintRelease detekt \
-            :app:assembleDebugAndroidTest koverXmlReportApp :baselineprofile:assemble resolveLockedClasspaths \
+            :app:assembleDebugAndroidTest :core-offline:assembleDebugAndroidTest :core-security:assembleDebugAndroidTest \
+            koverXmlReportApp :baselineprofile:assemble resolveLockedClasspaths \
             || echo "::warning::Gradle meldete einen Fehler (Lint oder Test); die Prüfsummen sind trotzdem geschrieben."
           test -s gradle/verification-metadata.xml
           test -s gradle/verification-keyring.keys

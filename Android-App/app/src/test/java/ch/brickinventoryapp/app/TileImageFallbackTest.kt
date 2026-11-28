@@ -14,6 +14,7 @@ import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.parts.ui.screens.MinifigCard
 import ch.brickinventoryapp.parts.ui.screens.PartCard
+import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import coil3.ImageLoader
 import coil3.asImage

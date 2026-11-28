@@ -54,8 +54,11 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.network.util.NetworkAddressRules
+import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.ui.components.LocalAddressRules
+import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
@@ -103,7 +106,7 @@ class WrapGuardTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val world = Examples.World(ContextTexts())
+    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
     private val images = SampleImages.loader(ApplicationProvider.getApplicationContext())
     private val before = Locale.getDefault()
 
@@ -113,7 +116,7 @@ class WrapGuardTest {
         world.close()
     }
 
-    /** Like ScreenPhotoTest: drive the main looper until the data is there and the world rests. */
+    /** Like the photo tests (PhotoStudio): drive the main looper until the data is there and the world rests. */
     private fun drive(name: String, ready: () -> Boolean) =
         driveUntil(name, requests = { world.paths.requests.size }, ready = ready)
 

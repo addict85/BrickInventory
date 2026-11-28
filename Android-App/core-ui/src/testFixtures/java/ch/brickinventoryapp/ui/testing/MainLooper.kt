@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.ui.testing
 
 import android.os.Looper
 import org.robolectric.Shadows.shadowOf

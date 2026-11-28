@@ -95,12 +95,15 @@ import ch.brickinventoryapp.parts.ui.screens.PartsListScreen
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.shared.ui.EntryFields
+import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.Prompt
+import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uistate.loading
 import kotlinx.coroutines.flow.Flow
@@ -158,7 +161,7 @@ class FormsAndMarginsTest {
 
     private val before = Locale.getDefault()
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val world = Examples.World(ContextTexts())
+    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
 
     init { Locale.setDefault(Locale.forLanguageTag("de-CH")) }
 
@@ -191,7 +194,7 @@ class FormsAndMarginsTest {
     /**
      * Opens [dialog] like a tap with the clock stopped and returns the root of its
      * window: a dialog with a text field otherwise never comes to rest under Robolectric
-     * (like ScreenPhotoVariantsTest.showDialog).
+     * (like PhotoStudio.showDialog).
      */
     private fun openDialog(dialog: @Composable () -> Unit): SemanticsNode {
         val open = mutableStateOf(false)

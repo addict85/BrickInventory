@@ -52,6 +52,8 @@ import ch.brickinventoryapp.parts.ui.screens.PartsRoute
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.shared.ui.ConditionRow
 import ch.brickinventoryapp.shared.ui.PriceChart
+import ch.brickinventoryapp.state.testing.ContextTexts
+import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.uistate.loading
@@ -276,7 +278,7 @@ class LargeFontAndTabletTest {
     fun `search placeholder of the gallery is shown in full at 200 percent too`() = suchPlaceholderWhole(2f)
 
     private fun suchPlaceholderWhole(font: Float) {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.gallery().also { it.loadSets() }
             val entryVm = world.t.track(EntryViewModel(world.t.area(), testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
@@ -334,7 +336,7 @@ class LargeFontAndTabletTest {
     @Test
     fun `tablet shows part and list side by side`() {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             world.paths.responses["/api/v2/parts/3001/5/sets"] = """{"success":true,
                 "item":{"number":"3001","name":"Brick 2 x 4","color_id":5,"color_name":"Red","total_quantity":12},

@@ -88,12 +88,14 @@ import ch.brickinventoryapp.shared.ui.GalleryStatChip
 import ch.brickinventoryapp.shared.ui.MetricsSeries
 import ch.brickinventoryapp.shared.ui.StatChipV2
 import ch.brickinventoryapp.shared.ui.partsBreakdown
+import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.components.AddFab
 import ch.brickinventoryapp.ui.components.BrandsHeader
 import ch.brickinventoryapp.ui.components.IMAGE_FALLBACK
 import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.components.movementReduced
+import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -250,7 +252,7 @@ class ScaffoldAndFormTest {
 
     @Test
     fun `price alerts show the threshold as an amount and the direction in the choice`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[
                 {"set_number":"75192-1","condition":"N","direction":"above","threshold":750.0,"currency_code":"CHF"}]}"""
@@ -334,7 +336,7 @@ class ScaffoldAndFormTest {
     @Test
     fun `account and price alerts stand in form width on the tablet`() {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[
                 {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF","name":"Millennium Falcon"}]}"""
@@ -600,7 +602,7 @@ class ScaffoldAndFormTest {
 
     @Test
     fun `finances name the market value before the history`() {
-        val world = Examples.World(ContextTexts())
+        val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.finances().also { it.loadValuation(); it.loadPortfolioHistory("week") }
             show { FinanceRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }
