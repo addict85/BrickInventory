@@ -59,10 +59,10 @@ import java.time.Instant
  *    evaluated): "eine neue E-Mail ohne gesendete Mail …" red. Patch
  *    counter-checks/profile-reload-clears-error.patch (fetchProfile() clears the
  *    error with withoutError()): same check red on "übersteht das Neuladen".
- *  - Patch counter-checks/account-does-not-load-on-observe.patch (observeLoadOn for
- *    devices and second factor removed): "Geräte und zweiter Faktor laden, sobald …" red.
- *  - Patch counter-checks/account-page-does-not-load.patch (observeLoadOn of the account page
- *    removed): "Profil und Design laden mit der Kontoseite …" red.
+ *  - Patch counter-checks/account-does-not-load-on-observe.patch (the refresh on observing for
+ *    devices and second factor removed): "devices and second factor load as soon as …" red.
+ *  - Patch counter-checks/account-page-does-not-load.patch (the refresh on observing the account page
+ *    removed): "profile and design load with the account page …" red.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountViewModelTest {
@@ -109,10 +109,10 @@ class AccountViewModelTest {
         assertEquals("no fetch without an observer", 0, server.requestCount)
         server.enqueue(response(devices(currentAlong = true)))
         val devicesPage = CoroutineScope(tick).launch { vm.devicesState.collect {} }
-        until("devices") { vm.devicesState.value.devices.size == 3 && !vm.devicesState.value.fetch.loading }
+        until("devices") { vm.devices.value.devices.size == 3 && !vm.devices.value.fetch.loading }
         server.enqueue(response("""{"success":true,"active":true,"codes_left":8}"""))
         val factorPage = CoroutineScope(tick).launch { vm.secondFactorState.collect {} }
-        until("second factor") { vm.secondFactorState.value.active == true && vm.secondFactorState.value.codesRemaining == 8 }
+        until("second factor") { vm.secondFactor.value.active == true && vm.secondFactor.value.codesRemaining == 8 }
         devicesPage.cancel()
         factorPage.cancel()
         assertEquals(2, server.requestCount)
@@ -140,22 +140,22 @@ class AccountViewModelTest {
     fun `other devices go in one request after the question, the own one stays`() {
         server.enqueue(response(devices(currentAlong = true)))
         vm.loadDevices()
-        until("list") { vm.devicesState.value.devices.size == 3 && !vm.devicesState.value.fetch.loading }
+        until("list") { vm.devices.value.devices.size == 3 && !vm.devices.value.fetch.loading }
         server.takeRequest()
 
         vm.redeemQuestion(null)
-        until("confirmation") { vm.devicesState.value.prompt?.tokenId == null && vm.devicesState.value.prompt != null }
+        until("confirmation") { vm.devices.value.prompt?.tokenId == null && vm.devices.value.prompt != null }
         assertEquals("no request before the question is answered", 1, server.requestCount)
         server.enqueue(response("""{"success":true,"deleted":0,"accesses":2}"""))
         server.enqueue(response(devices(currentAlong = true)))
         vm.redeemConfirm()
-        until("reloaded") { server.requestCount == 3 && !vm.devicesState.value.fetch.loading }
+        until("reloaded") { server.requestCount == 3 && !vm.devices.value.fetch.loading }
 
         val r = server.takeRequest()
         assertTrue(r.path.orEmpty(), r.path.orEmpty().endsWith("/settings/sessions/end-others"))
         val body = JSONObject(r.body.readUtf8())
         assertTrue("$body", body.getBoolean("accesses") && body.isNull("password") && body.isNull("code"))
-        assertNull(vm.devicesState.value.prompt)
+        assertNull(vm.devices.value.prompt)
         assertEquals("m${R.plurals.tokens_revoked_n}:2", channel.text)
     }
 
@@ -163,15 +163,15 @@ class AccountViewModelTest {
     fun `a foreign device is signed out after the question, without password or code`() {
         server.enqueue(response(devices(currentAlong = true)))
         vm.loadDevices()
-        until("list") { vm.devicesState.value.devices.size == 3 && !vm.devicesState.value.fetch.loading }
+        until("list") { vm.devices.value.devices.size == 3 && !vm.devices.value.fetch.loading }
         server.takeRequest()
 
         vm.redeemQuestion("b2")
-        assertEquals("b2", vm.devicesState.value.prompt?.tokenId)
+        assertEquals("b2", vm.devices.value.prompt?.tokenId)
         server.enqueue(response("""{"success":true,"deleted":1}"""))
         server.enqueue(response(devices(currentAlong = true)))
         vm.redeemConfirm()
-        until("done") { server.requestCount == 3 && vm.devicesState.value.prompt == null }
+        until("done") { server.requestCount == 3 && vm.devices.value.prompt == null }
         val r = server.takeRequest()
         assertEquals("DELETE", r.method)
         assertTrue(r.path.orEmpty(), r.path.orEmpty().endsWith("/settings/tokens/b2"))
@@ -184,14 +184,14 @@ class AccountViewModelTest {
     fun `a refused sign-out closes the question and reports the reason`() {
         server.enqueue(response(devices(currentAlong = true)))
         vm.loadDevices()
-        until("list") { vm.devicesState.value.devices.size == 3 && !vm.devicesState.value.fetch.loading }
+        until("list") { vm.devices.value.devices.size == 3 && !vm.devices.value.fetch.loading }
         vm.redeemQuestion("b2")
         server.enqueue(response("""{"success":false,"error":"Gerät gesperrt"}""", 400))
         vm.redeemConfirm()
         until("refusal") { channel.text != null }
-        assertNull("no question left that cannot be answered", vm.devicesState.value.prompt)
+        assertNull("no question left that cannot be answered", vm.devices.value.prompt)
         assertEquals("Gerät gesperrt", channel.text)
-        assertEquals("the list stays", 3, vm.devicesState.value.devices.size)
+        assertEquals("the list stays", 3, vm.devices.value.devices.size)
     }
 
     @Test
@@ -204,8 +204,8 @@ class AccountViewModelTest {
              "last_used":null,"expires_at":null,"hard_expires_at":null,"never_expires":true,"scope":"app",
              "ip_range":null,"rotated_at":"2026-10-01T00:00:00Z","current":true}]}"""))
         vm.loadDevices()
-        until("list") { vm.devicesState.value.devices.size == 2 }
-        val (full, own) = vm.devicesState.value.devices
+        until("list") { vm.devices.value.devices.size == 2 }
+        val (full, own) = vm.devices.value.devices
         assertTrue(full.fullAccess)
         assertEquals(Instant.parse("2026-12-01T00:00:00Z"), full.expiresAt)
         assertEquals("192.168.1.0/24", full.ipArea)
@@ -218,12 +218,12 @@ class AccountViewModelTest {
     fun `an already invalidated device does not count`() {
         server.enqueue(response(devices(currentAlong = true)))
         vm.loadDevices()
-        until("list") { vm.devicesState.value.devices.size == 3 && !vm.devicesState.value.fetch.loading }
+        until("list") { vm.devices.value.devices.size == 3 && !vm.devices.value.fetch.loading }
         vm.redeemQuestion(null)
         server.enqueue(response("""{"success":true,"deleted":1,"accesses":0}"""))
         server.enqueue(response(devices(currentAlong = true)))
         vm.redeemConfirm()
-        until("reloaded") { server.requestCount == 3 && !vm.devicesState.value.fetch.loading }
+        until("reloaded") { server.requestCount == 3 && !vm.devices.value.fetch.loading }
         assertEquals("m${R.plurals.tokens_revoked_n}:0", channel.text)
     }
 
@@ -231,12 +231,12 @@ class AccountViewModelTest {
     fun `without a recognized own device nothing is invalidated`() {
         server.enqueue(response(devices(currentAlong = false)))
         vm.loadDevices()
-        until("list") { vm.devicesState.value.devices.size == 3 && !vm.devicesState.value.fetch.loading }
+        until("list") { vm.devices.value.devices.size == 3 && !vm.devices.value.fetch.loading }
 
         vm.redeemQuestion(null)
-        until("error") { vm.devicesState.value.fetch.errorMessage != null }
-        assertEquals("t${R.string.tokens_self_unknown}", vm.devicesState.value.fetch.errorMessage.text)
-        assertNull(vm.devicesState.value.prompt)
+        until("error") { vm.devices.value.fetch.errorMessage != null }
+        assertEquals("t${R.string.tokens_self_unknown}", vm.devices.value.fetch.errorMessage.text)
+        assertNull(vm.devices.value.prompt)
         assertEquals(1, server.requestCount)
     }
 
@@ -267,9 +267,9 @@ class AccountViewModelTest {
     fun `the confirmed second factor shows the codes`() {
         server.enqueue(response("""{"success":true,"codes":["aaaa-1111","bbbb-2222"]}"""))
         vm.confirmSecondFactor(" 123456 ")
-        until("codes") { vm.secondFactorState.value.codes.isNotEmpty() }
+        until("codes") { vm.secondFactor.value.codes.isNotEmpty() }
 
-        val z = vm.secondFactorState.value
+        val z = vm.secondFactor.value
         assertEquals(true, z.active)
         assertEquals(2, z.codesRemaining)
         assertNull(z.secret)
@@ -284,15 +284,15 @@ class AccountViewModelTest {
         server.enqueue(response("""{"success":true,"secret":"JBSWY3DPEHPK3PXP",
             "otpauth":"intent://totp/#Intent;scheme=otpauth;end"}"""))
         vm.setUpSecondFactorOne()
-        until("setup") { vm.secondFactorState.value.secret != null }
-        assertNull("only otpauth:// goes to ACTION_VIEW", vm.secondFactorState.value.otpauth)
-        assertEquals("the key stays for typing it in", "JBSWY3DPEHPK3PXP", vm.secondFactorState.value.secret)
+        until("setup") { vm.secondFactor.value.secret != null }
+        assertNull("only otpauth:// goes to ACTION_VIEW", vm.secondFactor.value.otpauth)
+        assertEquals("the key stays for typing it in", "JBSWY3DPEHPK3PXP", vm.secondFactor.value.secret)
 
         val real = "otpauth://totp/BrickInventory%3Amarco?secret=JBSWY3DPEHPK3PXP"
         server.enqueue(response("""{"success":true,"secret":"JBSWY3DPEHPK3PXQ","otpauth":"$real"}"""))
         vm.setUpSecondFactorOne()
-        until("second setup") { vm.secondFactorState.value.secret == "JBSWY3DPEHPK3PXQ" }
-        assertEquals(real, vm.secondFactorState.value.otpauth)
+        until("second setup") { vm.secondFactor.value.secret == "JBSWY3DPEHPK3PXQ" }
+        assertEquals(real, vm.secondFactor.value.otpauth)
     }
 
     @Test
@@ -326,14 +326,14 @@ class AccountViewModelTest {
     fun `new codes and turning off need neither password nor code`() {
         server.enqueue(response("""{"success":true,"codes":["aaaa-1111","bbbb-2222"]}"""))
         vm.renewSecondFactorCodes()
-        until("codes") { vm.secondFactorState.value.codes.size == 2 }
+        until("codes") { vm.secondFactor.value.codes.size == 2 }
         val renew = server.takeRequest()
         assertTrue(renew.path.orEmpty(), renew.path.orEmpty().endsWith("/second-factor/codes"))
         assertTrue(JSONObject(renew.body.readUtf8()).let { it.isNull("password") && it.isNull("code") })
 
         server.enqueue(response("""{"success":true}"""))
         vm.disableSecondFactor()
-        until("off") { vm.secondFactorState.value.active == false }
+        until("off") { vm.secondFactor.value.active == false }
         val off = server.takeRequest()
         assertTrue(off.path.orEmpty(), off.path.orEmpty().endsWith("/second-factor/disable"))
         assertTrue(JSONObject(off.body.readUtf8()).let { it.isNull("password") && it.isNull("code") })

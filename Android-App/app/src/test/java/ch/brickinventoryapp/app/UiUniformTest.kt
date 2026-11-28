@@ -233,7 +233,7 @@ class UiUniformTest {
 
     @Test
     fun `gallery shows list rows at 130 percent`() {
-        val vm = world.gallery().also { it.loadSets(); it.loadStats() }
+        val vm = world.gallery().also { it.loadSets() }
         drive("gallery") { vm.galleryState.value.sets.isNotEmpty() }
         show(font = 1.3f) {
             GalleryRoute(vm = vm, entryVm = entryVm(), imageLoader = images, onScanBarcode = {}, onSetClick = {})
@@ -334,7 +334,7 @@ class UiUniformTest {
 
     @Test
     fun `active filter stands as a chip below the search and can be removed`() {
-        val vm = world.gallery().also { it.setGalleryTheme("Star Wars"); it.loadSets(); it.loadStats() }
+        val vm = world.gallery().also { it.setGalleryTheme("Star Wars"); it.loadSets() }
         drive("gallery") { vm.galleryState.value.sets.isNotEmpty() }
         show { GalleryRoute(vm = vm, entryVm = entryVm(), imageLoader = images, onScanBarcode = {}, onSetClick = {}) }
         compose.onNodeWithContentDescription(ctx.getString(R.string.filter_remove, "Star Wars")).performClick()

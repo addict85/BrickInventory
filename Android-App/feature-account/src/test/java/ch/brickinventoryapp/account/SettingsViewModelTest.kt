@@ -15,6 +15,7 @@ import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.TestServices
+import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.errorMessage
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +59,7 @@ class SettingsViewModelTest {
 
     private fun vm() = t.track(SettingsViewModel(t.session, t.filter(), t.hints, t.sync, testAccountRepository(t.api),
         testManagementRepository(t.api), t.alerts(), t.parts(),
-        noReader))
+        noReader)).shown { it.alarmOverview }.shown { it.storageState }
 
     @Before
     fun setUp() {
@@ -88,13 +89,13 @@ class SettingsViewModelTest {
         val vm = vm()
         vm.changeAlarmThreshold("75192-1", Condition.NEW, AlarmDirection.BELOW, Money.NULL)
         assertEquals("t${R.string.alerts_bad_value}", t.messages.text)
-        assertTrue(paths.requestsTo("/alert").isEmpty())
+        assertTrue(paths.requestsTo("/sets/75192-1/alert").isEmpty())
     }
 
     @Test
     fun `a changed alert reloads the overview`() {
+        // Observing the overview loads it.
         val vm = vm()
-        vm.loadAlarmOverview()
         assertTrue("overview", vm.alarmOverview.value.loaded)
         vm.changeAlarmThreshold("75192-1", Condition.NEW, AlarmDirection.BELOW, Money.from(450.0)!!)
         assertEquals("reloaded", 2, paths.requestsTo("GET /api/v2/alerts").size)
@@ -107,7 +108,6 @@ class SettingsViewModelTest {
         paths.responses["/api/v2/storage/locations"] = """{"success":true,"locations":[{"id":3,"name":"Kiste"}]}"""
         runBlocking { t.sets().refreshSets() }
         val vm = vm()
-        vm.loadOwnLocations()
         assertEquals("Kiste", vm.storageState.value.own.single().name)
         paths.responses["/api/v2/storage/locations"] = """{"success":true,"locations":[{"id":3,"name":"Keller"}]}"""
         vm.renameLocation(3, "Keller")
@@ -150,7 +150,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `a redeemed invitation loads status and household accounts`() {
-        val vm = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api)))
+        val vm = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api))).shown { it.householdState }
         vm.redeemHouseholdInvite(" ABC123 ")
         assertTrue("accounts there", t.viewport.accounts.value.householdMembers.size == 2)
         assertTrue("status there", vm.householdState.value.status?.isSub == true)
@@ -165,7 +165,7 @@ class SettingsViewModelTest {
         paths.responses["/api/v2/settings/household/redeem"] =
             """{"success":false,"code":"too_many_failed_attempts","error":"Bitte in 5 Min. erneut"}"""
         paths.codes["/api/v2/settings/household/redeem"] = 429
-        val vm = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api)))
+        val vm = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api))).shown { it.householdState }
         vm.redeemHouseholdInvite("ABC123")
         assertTrue("Response", vm.householdState.value.fetch is Load.Failure)
         assertEquals("Bitte in 5 Min. erneut", vm.householdState.value.fetch.errorMessage.text)

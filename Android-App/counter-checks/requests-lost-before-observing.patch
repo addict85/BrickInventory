@@ -1,0 +1,18 @@
+Gegenprobe: Ein „nochmals“ vor dem ersten Beobachten geht verloren (nur neue Werte zählen)
+Modul: core-state
+Test: ch.brickinventoryapp.state.RevalidatedTest
+Rot: a request made before observing is not lost
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/WhileShown.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/WhileShown.kt
+index 2fb14f83..be938ba5 100644
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/WhileShown.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/WhileShown.kt
+@@ -54,7 +54,7 @@ fun <T> Flow<T>.afterPause(pauseMs: Long): Flow<T> = merge(take(1), drop(1).debo
+  * A screen's „again“ (retry, pull-to-refresh) as a trigger. A count instead of an event: a
+  * request made before the state is observed is not lost, and a new observer handles the newest one.
+  */
+-class Requests private constructor(private val count: MutableStateFlow<Int>) : Flow<Unit> by count.filter({ it > 0 }).map({ }) {
++class Requests private constructor(private val count: MutableStateFlow<Int>) : Flow<Unit> by count.drop(1).map({ }) {
+     constructor() : this(MutableStateFlow(0))
+ 
+     fun request() = count.update { it + 1 }

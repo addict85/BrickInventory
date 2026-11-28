@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.finances
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testVouchersRepository
@@ -19,6 +20,7 @@ import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -85,10 +87,12 @@ class VoucherPlaintextTest {
             reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null },
             messages = channel,
             account = testAccountRepository(TestApi.forTarget(server)), SavedStateHandle())
+        // Observing reads the switch, then the list.
+        server.enqueue(response("""{"success":true,"settings":{"currency":"CHF","remove_empty_vouchers":false}}"""))
         server.enqueue(response(masked))
-        vm.loadVouchers()
+        vm.viewModelScope.launch { vm.state.collect {} }
         pollUntil("Liste") { vm.state.value.vouchers.size == 1 && !vm.state.value.fetch.loading }
-        server.takeRequest()
+        repeat(2) { server.takeRequest() }
     }
 
     @After
@@ -120,7 +124,7 @@ class VoucherPlaintextTest {
         vm.copyVoucher(1, isNumber = true)
         assertEquals(CopyJob("6000111122223333", true), vm.state.value.copyTo)
         assertNull(vm.state.value.confirmation)
-        assertEquals(2, server.requestCount)
+        assertEquals(3, server.requestCount)
 
         vm.leaveVouchers()
         assertTrue(vm.state.value.plaintext.isEmpty())
@@ -131,7 +135,7 @@ class VoucherPlaintextTest {
         vm.copyVoucher(1, isNumber = false)
         pollUntil("copied") { vm.state.value.copyTo != null }
         assertEquals(CopyJob("1234", false), vm.state.value.copyTo)
-        assertEquals(3, server.requestCount)
+        assertEquals(4, server.requestCount)
     }
 
     @Test
@@ -189,7 +193,7 @@ class VoucherPlaintextTest {
         server.enqueue(response("""{"success":true,"voucher":{"id":1,"number":"…3333","pin":"•••","amount":60,"currency":"CHF","has_pdf":true}}"""))
         server.enqueue(response(masked))
         vm.persist(null)
-        pollUntil("gespeichert") { server.requestCount >= 3 && !vm.state.value.save.running }
+        pollUntil("gespeichert") { server.requestCount >= 4 && !vm.state.value.save.running }
         val r = server.takeRequest()
         assertEquals("PUT /api/v2/vouchers/1", "${r.method} ${r.path}")
         val body = JSONObject(r.body.readUtf8())

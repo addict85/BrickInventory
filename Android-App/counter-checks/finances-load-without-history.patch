@@ -1,16 +1,18 @@
-Gegenprobe: beim Beobachten lädt die Finanzseite nur die Bewertung
+Gegenprobe: beim Beobachten lädt die Finanzseite nur die Bewertung, der Verlauf wartet auf „nochmals“
 Modul: feature-finances
 Test: ch.brickinventoryapp.finances.FinanceViewModelTest
 Rot: whoever sees the finances loads valuation and history, the valuation once
 
 diff --git a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
+index 94fbd41b..7c8fc300 100644
 --- a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
 +++ b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
-@@ -73,7 +73,6 @@
-         observeLoadOn(_financeState) {
-             val s = _financeState.value
-             if (s.valuation == null && !s.valuationLoad.loading) loadValuation()
--            if (s.historyPoints.isEmpty() && !s.history.loading) loadPortfolioHistory()
-         }
-     }
- 
+@@ -129,7 +129,7 @@ class FinanceViewModel @Inject constructor(
+         val load = MutableStateFlow<Load<Unit>>(Load.Loads)
+         val fetched = MutableStateFlow<ValueHistoryView?>(null)
+         launch {
+-            merge(flowOf(Unit), againHistory).collectLatest {
++            againHistory.collectLatest {
+                 load.value = Load.Loads
+                 val r = if (accounts == null) finances.refreshHistory(period)
+                 else finances.getPortfolioHistory(period, accounts).also { if (it is Outcome.Success) fetched.value = it.data }

@@ -1,0 +1,18 @@
+Gegenprobe: WHILE_SHOWN hört sofort auf: eine Drehung lädt alles neu
+Modul: core-state
+Test: ch.brickinventoryapp.state.RevalidatedTest
+Rot: returning within five seconds refreshes nothing
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/WhileShown.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/WhileShown.kt
+index 0de8a946..e3d49729 100644
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/WhileShown.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/WhileShown.kt
+@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
+  * How long a screen's flows keep running after its last observer: a rotation or a quick look at
+  * another app keeps state and fetches, a longer absence stops them and refreshes on return.
+  */
+-val WHILE_SHOWN: SharingStarted = SharingStarted.WhileSubscribed(5_000)
++val WHILE_SHOWN: SharingStarted = SharingStarted.WhileSubscribed()
+ 
+ /** The server address as a refresh trigger: once per address, nothing without one. */
+ fun Session.servers(): Flow<String> = state.map { it.serverUrl }.distinctUntilChanged().filter { it.isNotBlank() }

@@ -708,7 +708,7 @@ class SourceRatchetTest {
 
     @Test
     fun `screens do not trigger loading via LaunchedEffect, states carry loading and message`() {
-        // Target 0: the ViewModel loads itself (init, observeLoadOn); the screen calls
+        // Target 0: the ViewModel loads itself while observed (WHILE_SHOWN); the screen calls
         // at most refresh() in response to a gesture. Counted: LaunchedEffect with a load… call.
         val LOADING = 0
         val effect = Regex("""\bLaunchedEffect\([^)]*\)\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}""")

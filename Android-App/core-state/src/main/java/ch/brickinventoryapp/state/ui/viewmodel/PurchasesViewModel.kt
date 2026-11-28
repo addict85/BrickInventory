@@ -27,6 +27,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -64,9 +66,9 @@ class PurchasesViewModel @Inject constructor(
 
     /** An entry's purchases, as its page reads them: whoever shows them loads them. */
     fun purchasesOf(type: ItemKind, id: String, colorId: Int): StateFlow<ManualItemDetailUiState> =
-        Observed(manDetailState) {
+        manDetailState.refreshingOn(flowOf(Unit)) {
             if (type == ItemKind.SET) loadAcquisitions(id) else loadManualAcquisitions(type, id, colorId)
-        }
+        }.stateIn(viewModelScope, WHILE_SHOWN, manDetailState.value)
 
     private var storageJob: Job? = null
 

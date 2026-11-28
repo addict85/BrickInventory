@@ -6,6 +6,7 @@ import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testFinancesRepository
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.state.testing.TestServices
+import ch.brickinventoryapp.state.testing.shown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -21,7 +22,7 @@ import org.junit.Test
  * and does so for every page — otherwise a filtered first page would have
  * an unfiltered second page hanging off it.
  *
- * Counter-check: in GalleryViewModel.accountQuery the search set to null → red
+ * Counter-check: in GalleryViewModel's queries the search set to null → red
  * “every page of the account view carries the view and the filters”.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -38,7 +39,7 @@ class GalleryLoadsFilteredTest {
             val wanted = SavedStateHandle(mapOf("galerie_suche" to "Falke",
                 "galerie_thema" to "Star Wars", "galerie_sortierung" to "year_desc"))
             val vm = t.track(GalleryViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, t.sets(),
-                t.accountView, testFinancesRepository(t.api), wanted))
+                t.accountView, testFinancesRepository(t.api), wanted)).shown { it.galleryState }
             vm.setScope(ScopeFilter.View.GALLERY, "own")
             assertEquals(listOf("75192-1", "10294-1"), vm.galleryState.value.sets.map { it.setNumber })
             val fetches = paths.requestsTo("GET /api/v2/sets?")

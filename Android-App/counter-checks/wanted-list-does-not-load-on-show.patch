@@ -1,16 +1,18 @@
-Gegenprobe: Die Merkliste lädt nicht mehr, wenn jemand sie zeigt
+Gegenprobe: Die Merkliste lädt beim Zeigen nicht mehr
 Modul: feature-collection
 Test: ch.brickinventoryapp.collection.WantedViewModelTest
 Rot: list and detail load as soon as someone shows them
 
 diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/WantedListViewModel.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/WantedListViewModel.kt
+index 50ccd64e..8aceb751 100644
 --- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/WantedListViewModel.kt
 +++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/WantedListViewModel.kt
-@@ -124,7 +124,6 @@
- 
-     init {
-         // Whoever shows the list gets it fresh; the source after that follows the store itself.
--        observeLoadOn(wantedObserved) { loadWanted() }
-     }
- 
-     private val _wantedItemDetailState = MutableStateFlow(WantedItemDetailUiState())
+@@ -101,7 +101,7 @@ class WantedListViewModel @Inject constructor(
+             ?: wantedList.observeWanted(q.search, q.condition, q.sort) },
+         refresh = { q -> q.accounts?.let { accountView.wantedList.refresh(AccountView.RememberQuery(it, q.search, q.condition, q.sort)) }
+             ?: wantedList.refreshWanted() },
+-        on = again.onStart { emit(Unit) },
++        on = again,
+         report = { messages.show(messages.messageForSnackbar(it)?.let { m -> messages.text(R.string.vm_error, m) }) },
+         refreshOf = { q -> q.takeIf { it.accounts != null } },
+     )

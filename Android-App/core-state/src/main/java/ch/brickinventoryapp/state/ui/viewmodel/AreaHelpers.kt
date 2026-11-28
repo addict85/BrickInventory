@@ -12,6 +12,7 @@ import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +58,14 @@ interface FilterChoice {
 
     /** The value for `storage=`, or null for „all locations“. */
     fun storageFor(view: ScopeFilter.View): String?
+
+    /** [accountFor] as an input: a screen's flows follow a filter change without being told. */
+    fun accountFlow(view: ScopeFilter.View): Flow<AccountSelection?> =
+        viewport.map { accountFor(view) }.distinctUntilChanged()
+
+    /** [storageFor] as an input, empty counted as none. */
+    fun storageFlow(view: ScopeFilter.View): Flow<String?> =
+        storageState.map { storageFor(view)?.ifBlank { null } }.distinctUntilChanged()
 
     fun setScope(view: ScopeFilter.View, value: String)
     fun setStorageFilter(view: ScopeFilter.View, value: String)

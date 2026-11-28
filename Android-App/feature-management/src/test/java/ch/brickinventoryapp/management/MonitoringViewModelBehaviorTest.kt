@@ -74,13 +74,13 @@ class MonitoringViewModelBehaviorTest {
     fun `a 403 only_admins ends the polling, another error does not`() = runTest {
         server.enqueue(response("""{"success":false,"error":"Serverfehler"}""", 500))
         vm.loadJobs()
-        assert(!vm.state.value.accessRevoked) { "a 500 is no withdrawal of rights" }
+        assert(!vm.current.value.accessRevoked) { "a 500 is no withdrawal of rights" }
         server.enqueue(response("""{"success":false,"code":"admins_only","error":"Nur für Admins"}""", 403))
         vm.loadJobs()
-        assert(vm.state.value.accessRevoked) { "after nur_admins the loop should end" }
+        assert(vm.current.value.accessRevoked) { "after nur_admins the loop should end" }
         server.enqueue(response("""{"success":true,"jobs":{}}"""))
         vm.loadJobs()
-        assert(vm.state.value.accessRevoked) { "the withdrawal stays until the page is left" }
+        assert(vm.current.value.accessRevoked) { "the withdrawal stays until the page is left" }
     }
 
     @Test
@@ -90,7 +90,7 @@ class MonitoringViewModelBehaviorTest {
         server.enqueue(response("""{"success":false,"code":"admins_only","error":"Nur für Admins"}""", 403))
         server.enqueue(response("""{"success":false,"code":"admins_only","error":"Nur für Admins"}""", 403))
         vm.holdCurrent()
-        assert(vm.state.value.accessRevoked) { "the loop only ends with the withdrawal" }
+        assert(vm.current.value.accessRevoked) { "the loop only ends with the withdrawal" }
         assert(server.requestCount == 4) { "two ticks of two fetches each expected, were ${server.requestCount}" }
     }
 
@@ -101,7 +101,7 @@ class MonitoringViewModelBehaviorTest {
         server.enqueue(response("""{"success":true,"count":2,"entries":[
             {"set_number":"75192","attempts":1},{"set_number":"10294","attempts":3}]}"""))
         vm.loadQueue()
-        assert(vm.state.value.queue.dataOrNull()?.size == 2) { "precondition: two entries expected" }
+        assert(vm.current.value.queue.dataOrNull()?.size == 2) { "precondition: two entries expected" }
 
         // Only ONE answer: on success it is deliberately NOT reloaded — the
         // anticipated state is then already the correct one, and a second
@@ -114,8 +114,8 @@ class MonitoringViewModelBehaviorTest {
             "Expected: load + delete. There were ${server.requestCount} fetches — " +
                 "is it reloaded needlessly on success?"
         }
-        assert(vm.state.value.queue.dataOrNull()?.map { it.setNumber } == listOf("10294")) {
-            "after deleting it shows: ${vm.state.value.queue.dataOrNull()?.map { it.setNumber }}"
+        assert(vm.current.value.queue.dataOrNull()?.map { it.setNumber } == listOf("10294")) {
+            "after deleting it shows: ${vm.current.value.queue.dataOrNull()?.map { it.setNumber }}"
         }
     }
 
@@ -134,9 +134,9 @@ class MonitoringViewModelBehaviorTest {
 
         assert(!ok) { "a 500 must not come back as success" }
         // THIS is the proof: the anticipated state was rolled back.
-        assert(vm.state.value.queue.dataOrNull()?.map { it.setNumber } == listOf("75192", "10294")) {
+        assert(vm.current.value.queue.dataOrNull()?.map { it.setNumber } == listOf("75192", "10294")) {
             "The entry stays gone although the server refused: " +
-                "${vm.state.value.queue.dataOrNull()?.map { it.setNumber }}"
+                "${vm.current.value.queue.dataOrNull()?.map { it.setNumber }}"
         }
     }
 
@@ -152,10 +152,10 @@ class MonitoringViewModelBehaviorTest {
             {"set_number":"75192","attempts":1},{"set_number":"42100","attempts":1}]}"""))
         vm.removeEntry("75192")
 
-        assert(vm.state.value.queue.dataOrNull()?.map { it.setNumber } == listOf("75192", "42100")) {
+        assert(vm.current.value.queue.dataOrNull()?.map { it.setNumber } == listOf("75192", "42100")) {
             "The entry added in the meantime is missing — an " +
                 "old copy was written back instead of reloaded: " +
-                "${vm.state.value.queue.dataOrNull()?.map { it.setNumber }}"
+                "${vm.current.value.queue.dataOrNull()?.map { it.setNumber }}"
         }
     }
 
@@ -171,7 +171,7 @@ class MonitoringViewModelBehaviorTest {
     fun `the selection shows the default, not the own design`() = runTest {
         server.enqueue(response("""{"success":true,"theme":"werkbank","preset":"noppe","own":"werkbank"}"""))
         vm.loadDesignDefault()
-        assert(vm.state.value.defaultDesign == Design.STUD) { "shows: ${vm.state.value.defaultDesign}" }
+        assert(vm.current.value.defaultDesign == Design.STUD) { "shows: ${vm.current.value.defaultDesign}" }
         assert(server.takeRequest().path == "/api/v2/settings/theme")
     }
 
@@ -181,10 +181,10 @@ class MonitoringViewModelBehaviorTest {
         vm.loadDesignDefault()
         server.enqueue(response("""{"success":true}"""))
         assert(vm.setDesign(Design.BRICK) is Outcome.Success)
-        assert(vm.state.value.defaultDesign == Design.BRICK) { "shows: ${vm.state.value.defaultDesign}" }
+        assert(vm.current.value.defaultDesign == Design.BRICK) { "shows: ${vm.current.value.defaultDesign}" }
         server.enqueue(response("""{"error":"kaputt"}""", 500))
         assert(vm.setDesign(Design.GLOSSY) is Outcome.Failure)
-        assert(vm.state.value.defaultDesign == Design.BRICK) { "shows: ${vm.state.value.defaultDesign}" }
+        assert(vm.current.value.defaultDesign == Design.BRICK) { "shows: ${vm.current.value.defaultDesign}" }
     }
 
     // ── Der Vorgabe-Zustand ──────────────────────────────────────────────────
@@ -194,18 +194,18 @@ class MonitoringViewModelBehaviorTest {
         server.enqueue(response("""{"success":true}"""))
         val ok = vm.setDefaultState(Condition.USED) is Outcome.Success
         assert(ok)
-        assert(vm.state.value.defaultState == Condition.USED) { "shows: ${vm.state.value.defaultState}" }
+        assert(vm.current.value.defaultState == Condition.USED) { "shows: ${vm.current.value.defaultState}" }
     }
 
     @Test
     fun `if setting fails, the default state falls BACK`() = runTest {
-        val before = vm.state.value.defaultState
+        val before = vm.current.value.defaultState
         server.enqueue(response("""{"error":"kaputt"}""", 500))
         val ok = vm.setDefaultState(Condition.USED) is Outcome.Success
 
         assert(!ok) { "a 500 must not come back as success" }
-        assert(vm.state.value.defaultState == before) {
-            "The UI permanently claims '${vm.state.value.defaultState}', " +
+        assert(vm.current.value.defaultState == before) {
+            "The UI permanently claims '${vm.current.value.defaultState}', " +
                 "although nothing was ever saved"
         }
     }
@@ -216,16 +216,16 @@ class MonitoringViewModelBehaviorTest {
     fun `an error when fetching jobs does NOT delete the jobs already shown`() = runTest {
         server.enqueue(response("""{"success":true,"jobs":{"priceJob":{"status":"idle","label":"Preise"}}}"""))
         vm.loadJobs()
-        assert(vm.state.value.jobs.keys == setOf("priceJob")) { "precondition: one job expected" }
+        assert(vm.current.value.jobs.keys == setOf("priceJob")) { "precondition: one job expected" }
 
         server.enqueue(response("""{"error":"kaputt"}""", 500))
         vm.loadJobs()
 
-        assert(vm.state.value.jobs.keys == setOf("priceJob")) {
+        assert(vm.current.value.jobs.keys == setOf("priceJob")) {
             "A single failed fetch emptied the display — the " +
                 "page asks every five seconds, that flickered on every dropout"
         }
-        assert(!vm.state.value.updated) {
+        assert(!vm.current.value.updated) {
             "the spinner stays after an error"
         }
     }
@@ -239,7 +239,7 @@ class MonitoringViewModelBehaviorTest {
 
         vm.loadCacheAndLimits()
 
-        val s = vm.state.value
+        val s = vm.current.value
         assert(s.cacheStats?.prices == 7) { "cache figures missing: ${s.cacheStats}" }
         assert(s.apiLimits?.brickset == 300) { "limits missing: ${s.apiLimits}" }
         assert(s.cacheTtl == "48") { "cache duration shows ${s.cacheTtl}" }

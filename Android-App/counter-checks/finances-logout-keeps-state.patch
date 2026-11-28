@@ -1,16 +1,17 @@
-Gegenprobe: Nach dem Abmelden bleibt der Finanzzustand stehen
+Gegenprobe: Nach dem Abmelden bleiben die gewählten Zeilenarten der Finanzseite stehen
 Modul: feature-finances
 Test: ch.brickinventoryapp.finances.FinanceViewModelTest
 Rot: after sign-out nothing is left
 
 diff --git a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
+index 94fbd41b..ce322995 100644
 --- a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
 +++ b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
-@@ -149,7 +149,6 @@
+@@ -181,7 +181,6 @@ class FinanceViewModel @Inject constructor(
      }
  
      private fun reset() {
--        _financeState.value = FinanceUiState()
-         wanted[CATEGORIES] = ArrayList<String>()
+-        wanted[CATEGORIES] = ArrayList<String>()
          wanted[PERIOD] = "week"
      }
+ 

@@ -1,16 +1,18 @@
-Gegenprobe: Ein neuer Abruf eines Abschnitts lässt den laufenden weiterlaufen
+Gegenprobe: Ein neuer Abruf eines Abschnitts lässt den laufenden weiterlaufen (jeder Abruf in eigenem launch)
 Modul: feature-collection
 Test: ch.brickinventoryapp.collection.SetDetailViewModelTest
 Rot: a new fetch cancels the running one of the same section
 
 diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/SetDetailViewModel.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/SetDetailViewModel.kt
+index 2e9ee08c..75154124 100644
 --- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/SetDetailViewModel.kt
 +++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/SetDetailViewModel.kt
-@@ -134,7 +134,6 @@
- 
-     private fun launch(section: Section, fetch: suspend () -> Unit) {
-         if (setNumber.isBlank()) return
--        running.remove(section)?.cancel()
-         running[section] = viewModelScope.launch { fetch() }
-     }
- 
+@@ -99,7 +99,7 @@ class SetDetailViewModel @Inject constructor(
+      */
+     val setDetailState: StateFlow<SetDetailUiState> = channelFlow {
+         if (setNumber.isNotBlank()) for (s in Section.entries) launch {
+-            requests.onStart { emit(s) }.filter { it == s }.collectLatest { fetch(s) }
++            requests.onStart { emit(s) }.filter { it == s }.collect { launch { fetch(s) } }
+         }
+         launch {
+             sets.observeSets().map { l -> l.list.firstOrNull { it.setNumber == setNumber } }
