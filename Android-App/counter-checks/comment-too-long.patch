@@ -17,6 +17,6 @@ index 9dbaa1de..92dea42e 100644
 +// Vier.
 +// Five.
 +// Six.
- @Suppress("LongParameterList") // One ViewModel per screen; it is split together with the rework of its loading code.
+ @Suppress("LongParameterList") // One ViewModel per screen; splitting it is still open.
  @HiltViewModel
  class AppViewModel @Inject constructor(
