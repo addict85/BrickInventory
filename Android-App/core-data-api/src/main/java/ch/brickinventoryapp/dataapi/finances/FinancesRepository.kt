@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.dataapi.finances
 
 import ch.brickinventoryapp.model.domain.AccountSelection
+import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.domain.ProfitView
-import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.flow.Flow

@@ -23,17 +23,18 @@ import ch.brickinventoryapp.finances.ui.viewmodel.FinanceActions
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceViewModel
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.model.domain.Money
-import ch.brickinventoryapp.model.domain.FinanceOverviewView
+import ch.brickinventoryapp.model.util.fmtDatum
 import ch.brickinventoryapp.model.util.numbersLocale
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.shared.ui.ScopeFilterChip
 import ch.brickinventoryapp.shared.ui.axisAmount
+import ch.brickinventoryapp.shared.ui.chartSummary
 import ch.brickinventoryapp.shared.ui.tickDate
-import ch.brickinventoryapp.model.util.fmtDatum
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.ui.components.CrossLink
 import ch.brickinventoryapp.ui.components.EmptySymbol
@@ -46,9 +47,15 @@ import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.twoColumn
 import ch.brickinventoryapp.ui.util.fmtMoneyOrDash
+import ch.brickinventoryapp.ui.util.fmtPercent
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 /** What the finances tab shows; the route collects it from the flows. */
 internal data class FinanceState(
@@ -89,7 +96,6 @@ internal fun FinanceScreen(
     onOpenVouchers: (() -> Unit)? = null,
 ) {
     val state = condition.state
-    val glance = condition.glance
     val financeState = condition.financeState
 
     val valuation = financeState.valuation
@@ -99,13 +105,7 @@ internal fun FinanceScreen(
     val partsValuation = financeState.partsValuation
     val figsValuation = financeState.figsValuation
     val overview = financeState.overview
-    val householdMembers = glance.householdMembers
-    val scopeMode = glance.scopeModes[ScopeFilter.View.FINANCE]
-        ?: ScopeFilter.ALL
-
-    val onScopeChange: (String) -> Unit = { actions.setScope(ScopeFilter.View.FINANCE, it) }
-    val onPeriodChange: (String) -> Unit = { actions.loadOverview(it) }
-    val onRefresh: () -> Unit = { actions.loadValuation(); actions.loadOverview(financeState.period) }
+    val onRefresh: () -> Unit = { refresh(actions, financeState) }
 
     val currencyCode = overview?.currency ?: valuation?.currency ?: CurrencyCode.EUR
     // Shared version (util/NumberFormatUtils.kt): the position of symbol and
@@ -132,30 +132,8 @@ internal fun FinanceScreen(
       BoxWithConstraints(Modifier.fillMaxSize()) {
         val edge = PaddingValues(horizontal = Spacing.large, vertical = Spacing.medium)
         val spacing = Arrangement.spacedBy(10.dp)
-        // In the web page's order: the chart, the four cards, the note, the price range. Every
-        // number from the server's overview; the rows below come from the valuations.
         val overviewItems: LazyListScope.() -> Unit = {
-            // Account filter — appears only for a main account with sub-accounts. It applies to
-            // ALL numbers of this tab: curve, cards, sets, parts and minifigures.
-            if (householdMembers.size > 1) item { FinanceScopeRow(householdMembers, scopeMode, onScopeChange) }
-            // A refresh that failed is said, next to whatever is still shown.
-            for (load in listOf(financeState.valuationLoad, financeState.extrasLoad, financeState.overviewLoad).distinct())
-                if (load is Load.Failure) item { PartialLoadFailed(load, onRefresh) }
-            val asOf = overview?.asOf
-            if (financeState.overviewStored && asOf != null) item { StoredOverviewNote(fmtDateTime(asOf, locale)) }
-            item {
-                PortfolioChart(
-                    chart = overview?.chart,
-                    texts = overview?.let { chartTexts(it, locale, largeFont(), ::fmtValue) },
-                    isLoading = financeState.overviewLoad.loading,
-                    selectedPeriod = financeState.period,
-                    onPeriodChange = onPeriodChange,
-                )
-            }
-            if (overview != null) financeSummaryCards(overview, ::fmtValue) { fmtDateTime(it, locale) }
-            if (onOpenVouchers != null) item {
-                CrossLink(stringResource(R.string.vouchers_title), onOpenVouchers)
-            }
+            financeOverviewItems(condition, actions, locale, ::fmtValue, onOpenVouchers)
         }
         // The rows: filter, sets, parts, minifigures.
         val rows: LazyListScope.() -> Unit = {
@@ -187,33 +165,82 @@ private fun FinanceScopeRow(members: List<MemberView>, scopeMode: String, onSele
     }
 }
 
+private fun refresh(actions: FinanceActions, financeState: FinanceUiState) {
+    actions.loadValuation()
+    actions.loadOverview(financeState.period)
+}
+
+/**
+ * In the web page's order: the chart, the four cards, the note, the price range. Every number
+ * from the server's overview; the rows below come from the valuations.
+ */
+private fun LazyListScope.financeOverviewItems(
+    condition: FinanceState,
+    actions: FinanceActions,
+    locale: Locale,
+    fmtValue: (Money?) -> String,
+    onOpenVouchers: (() -> Unit)?,
+) {
+    val financeState = condition.financeState
+    val overview = financeState.overview
+    val members = condition.glance.householdMembers
+    val onRefresh = { refresh(actions, financeState) }
+    // Account filter — appears only for a main account with sub-accounts. It applies to
+    // ALL numbers of this tab: curve, cards, sets, parts and minifigures.
+    if (members.size > 1) item {
+        FinanceScopeRow(members, condition.glance.scopeModes[ScopeFilter.View.FINANCE] ?: ScopeFilter.ALL) {
+            actions.setScope(ScopeFilter.View.FINANCE, it)
+        }
+    }
+    // A refresh that failed is said, next to whatever is still shown.
+    for (load in listOf(financeState.valuationLoad, financeState.extrasLoad, financeState.overviewLoad).distinct())
+        if (load is Load.Failure) item { PartialLoadFailed(load, onRefresh) }
+    val asOf = overview?.asOf
+    if (financeState.overviewStored && asOf != null) item { StoredOverviewNote(fmtDateTime(asOf, locale)) }
+    item {
+        PortfolioChart(
+            chart = overview?.chart,
+            texts = overview?.let { chartTexts(it, locale, largeFont(), fmtValue) },
+            isLoading = financeState.overviewLoad.loading,
+            selectedPeriod = financeState.period,
+            onPeriodChange = { actions.loadOverview(it) },
+        )
+    }
+    if (overview != null) financeSummaryCards(overview, fmtValue) { fmtDateTime(it, locale) }
+    if (onOpenVouchers != null) item { CrossLink(stringResource(R.string.vouchers_title), onOpenVouchers) }
+}
+
 /** The locale of numbers and dates; the configuration is the key, so a language change reformats. */
 @Composable
-private fun rememberNumbersLocale(): java.util.Locale {
+private fun rememberNumbersLocale(): Locale {
     val config = LocalConfiguration.current
-    return remember(config) { numbersLocale(config.locales[0], java.util.Locale.getDefault()) }
+    return remember(config) { numbersLocale(config.locales[0], Locale.getDefault()) }
 }
 
 /** The chart's labels in the display language: amounts short at large font („1.7k“). */
 @Composable
-private fun chartTexts(o: FinanceOverviewView, locale: java.util.Locale, compact: Boolean, fmtValue: (Money?) -> String): ChartTexts {
+private fun chartTexts(o: FinanceOverviewView, locale: Locale, compact: Boolean, fmtValue: (Money?) -> String): ChartTexts {
     val c = o.chart
-    val day = { iso: String -> fmtDatum(iso, locale) ?: iso }
+    val day = { at: Instant -> fmtDatum(at, locale).orEmpty() }
+    val amount = { v: Double -> fmtValue(Money.from(v)) }
+    val summary = chartSummary(c)?.let { z ->
+        val percent = z.changePercent
+        if (percent == null) stringResource(R.string.chart_summary_no_change, day(z.of), day(z.until), amount(z.begin), amount(z.end))
+        else stringResource(R.string.chart_summary, day(z.of), day(z.until), amount(z.begin), amount(z.end), fmtPercent(percent))
+    }
     return ChartTexts(
         marketValue = fmtValue(o.cards.marketValue),
-        xTicks = c.xTicks.map { tickDate(it.date, it.monthly, locale) ?: it.date },
+        xTicks = c.xTicks.map { tickDate(it.date, it.monthly, locale) },
         yTicks = c.yTicks.map { axisAmount(it.value, o.currency, locale, compact) },
         reference = c.referenceLine?.let { stringResource(R.string.chart_reference, fmtValue(it.value)) },
         since = c.change?.let { stringResource(R.string.chart_change_since, day(it.since)) },
-        days = day,
-        amount = { fmtValue(Money.from(it)) },
+        summary = summary.orEmpty(),
     )
 }
 
 /** A moment as date and time of day, as the „Stand von“ line and the price age say it. */
-private fun fmtDateTime(at: java.time.Instant, locale: java.util.Locale): String =
-    java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT)
-        .withLocale(locale).withZone(java.time.ZoneId.systemDefault()).format(at)
+private fun fmtDateTime(at: Instant, locale: Locale): String =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale).withZone(ZoneId.systemDefault()).format(at)
 
 /**
  * Without a valuation: loading, failed (with a reason and a retry) or

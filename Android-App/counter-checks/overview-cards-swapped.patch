@@ -3,10 +3,10 @@ Modul: feature-finances
 Test: ch.brickinventoryapp.finances.FinanceNumbersTest
 Rot: the overview's numbers arrive unchanged
 
-diff --git a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/FinanceMappings.kt b/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/FinanceMappings.kt
---- a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/FinanceMappings.kt
-+++ b/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/FinanceMappings.kt
-@@ -142,8 +142,8 @@
+diff --git a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/OverviewMappings.kt b/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/OverviewMappings.kt
+--- a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/OverviewMappings.kt
++++ b/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/OverviewMappings.kt
+@@ -27,8 +27,8 @@
      currency = currency,
      pricesOldestAt = parseInstant(pricesOldestAt),
      cards = cards.let {

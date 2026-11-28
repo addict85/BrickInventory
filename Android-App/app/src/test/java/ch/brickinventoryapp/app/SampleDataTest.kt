@@ -3,9 +3,9 @@ package ch.brickinventoryapp.app
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.finances.ui.setRows
 import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.model.util.calendarDay
 import ch.brickinventoryapp.shared.ui.axisAmount
 import ch.brickinventoryapp.shared.ui.tickDate
-import ch.brickinventoryapp.ui.testing.SampleImages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -125,7 +125,7 @@ class SampleDataTest {
         val finances = world.finances().also { it.loadValuation(); it.loadOverview("week") }
         whenReady("overview") { finances.financeState.value.overview != null }
         val c = finances.financeState.value.overview!!.chart
-        assertEquals(listOf("2026-10-27", "2026-10-28", "2026-10-29"), c.xTicks.map { it.date })
+        assertEquals(listOf("2026-10-27", "2026-10-28", "2026-10-29"), c.xTicks.map { it.date.calendarDay().toString() })
         assertEquals(listOf("27.10.", "28.10.", "29.10."), c.xTicks.map { tickDate(it.date, it.monthly, Locale.forLanguageTag("de-CH")) })
         assertEquals(listOf("27 Oct", "28 Oct", "29 Oct"), c.xTicks.map { tickDate(it.date, it.monthly, Locale.forLanguageTag("en-GB")) })
         val label = axisAmount(c.yTicks.last().value, CurrencyCode.CHF, Locale.forLanguageTag("de-CH")).replace('\u00A0', ' ')

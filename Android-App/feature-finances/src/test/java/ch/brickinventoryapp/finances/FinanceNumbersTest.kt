@@ -20,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.math.BigDecimal
+import java.time.Instant
 
 /**
  * The finances page shows the server's number fields (value_total, pnl_percent, the overview's
@@ -113,7 +114,7 @@ class FinanceNumbersTest {
         assertEquals(true, o.chart.monthly)
         assertEquals(true, o.chart.xTicks.single().monthly)
         assertEquals(0.73, o.chart.change!!.percent, 0.0)
-        assertEquals(java.time.Instant.parse("2026-11-26T06:00:00Z"), o.pricesOldestAt)
+        assertEquals(Instant.parse("2026-11-26T06:00:00Z"), o.pricesOldestAt)
     }
 
     @Test

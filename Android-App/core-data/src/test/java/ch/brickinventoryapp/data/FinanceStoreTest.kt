@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 
 /**
  * The finance tab reads its own scope from the store: what a refresh brought stays visible
@@ -80,7 +81,7 @@ class FinanceStoreTest {
         assertTrue(repo.refreshOverview("max") is Outcome.Failure)
         val stored = repo.observeOverview("max").first().single
         assertEquals(Money.from(812.5), stored?.cards?.marketValue)
-        assertEquals(java.time.Instant.parse("2026-11-28T10:00:00Z"), stored?.asOf)
+        assertEquals(Instant.parse("2026-11-28T10:00:00Z"), stored?.asOf)
     }
 
     @Test

@@ -1042,7 +1042,7 @@ window.I18N_DE = {
     'Der Wert wird bei jedem Laden der Preise festgehalten. Ab zwei Messpunkten erscheint hier die Kurve.',
   'finance.stat.purchase': 'Kaufpreis gesamt',
   'finance.col.purchase': 'Kaufpreis',
-  'finance.stat.purchase_hint': 'Summe der Kaufpreise',
+  'finance.stat.purchase_hint': 'Kaufsumme',
   'finance.stat.purchase_basis': 'Kaufpreis (bewertete Positionen)',
   'finance.stat.purchase_of': 'Insgesamt bezahlt: {amount}',
   'finance.stat.valued_help':

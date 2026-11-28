@@ -43,13 +43,11 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * The finance tab: the rows of sets, parts and figures from the valuations, every number above
- * and below them from the server's overview of the chosen period.
- *
- * One's own scope comes from the store and shows at once; selected accounts only the server
- * splits. A failed refresh is shown next to the stored numbers, never swallowed: the screen
- * then names when the stored overview was computed. Row kinds and period live in the
- * [SavedStateHandle] and are the inputs of the state.
+ * The finance tab: rows from the valuations, every number around them from the server's
+ * overview. One's own scope shows from the store at once; selected accounts only the server
+ * splits. A failed refresh stays visible next to the stored numbers, which then name their
+ * time, because a silent stale number looks current. Row kinds and period live in the
+ * [SavedStateHandle].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel

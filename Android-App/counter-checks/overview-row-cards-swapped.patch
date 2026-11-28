@@ -1,12 +1,12 @@
-Gegenprobe: FinanceRows.overview() legt Einstand und G und V vertauscht ab
+Gegenprobe: OverviewRows.overview() legt Einstand und G und V vertauscht ab
 Modul: core-offline
 Test: ch.brickinventoryapp.offline.FinanceRowsTest
 Rot: every field of the finance compartments survives the store
 
-diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/FinanceRows.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/FinanceRows.kt
---- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/FinanceRows.kt
-+++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/FinanceRows.kt
-@@ -232,7 +232,7 @@
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OverviewRows.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OverviewRows.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OverviewRows.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OverviewRows.kt
+@@ -82,7 +82,7 @@
          val q = o.positions
          val sec = o.sections
          OverviewRow(p.period, o.asOf?.toString(), o.currency, o.pricesOldestAt?.toString(),

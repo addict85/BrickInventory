@@ -73,7 +73,7 @@ test('N1 purchase price tile: neutral while loading, the addition only with data
     release?.(null);
     await settle();
     assert.equal(title(), 'Kaufpreis (bewertete Positionen)');
-    assert.equal(extra(), 'Summe der Kaufpreise');
+    assert.equal(extra(), 'Kaufsumme');
     assert.match(text(d.getElementById('fin-paid')), /^829/);
   } finally {
     w.close();

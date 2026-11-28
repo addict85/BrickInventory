@@ -23,6 +23,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 
 /**
  * The finance ViewModel, run against a PathServer without network.
@@ -46,7 +47,7 @@ import org.junit.Test
 class FinanceViewModelTest {
 
     private companion object {
-        val OVERVIEW = """{"success":true,"as_of":"2026-10-29T08:00:00.000Z","currency":"CHF","prices_oldest_at":null,
+        const val OVERVIEW = """{"success":true,"as_of":"2026-10-29T08:00:00.000Z","currency":"CHF","prices_oldest_at":null,
             "cards":{"cost_basis":1500.0,"market_value":1712.4,"pnl_amount":212.4,"pnl_percent":14.2,"total_paid":1680.0,
                 "total_market_value":1712.4,"cost_partial":true,"value_partial":false},
             "positions":{"total":3,"valued":2,"without_market_price":1,"without_purchase_price":0,"estimated_purchase_prices":0,
@@ -158,7 +159,7 @@ class FinanceViewModelTest {
         val o = vm().shown().financeState.value
         assertEquals("the stored numbers stay", Money.from(1712.4), o.overview?.cards?.marketValue)
         assertTrue("from when they are", o.overviewStored)
-        assertEquals(java.time.Instant.parse("2026-10-29T08:00:00Z"), o.overview?.asOf)
+        assertEquals(Instant.parse("2026-10-29T08:00:00Z"), o.overview?.asOf)
         assertTrue("the error is shown, not swallowed", o.overviewLoad is Load.Failure)
         assertTrue("also for the valuation", o.valuationLoad is Load.Failure)
         assertEquals("75192-1", o.valuation?.sets?.single()?.setNumber)

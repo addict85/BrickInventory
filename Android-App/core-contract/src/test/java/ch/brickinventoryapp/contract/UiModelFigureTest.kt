@@ -7,7 +7,9 @@ import ch.brickinventoryapp.contract.testing.testComponentHeader
 import ch.brickinventoryapp.contract.testing.testCsvImportStatus
 import ch.brickinventoryapp.contract.testing.testHouseholdStatusResponse
 import ch.brickinventoryapp.contract.testing.testMinifig
+import ch.brickinventoryapp.contract.testing.testOverviewChange
 import ch.brickinventoryapp.contract.testing.testOverviewChart
+import ch.brickinventoryapp.contract.testing.testOverviewChartPoint
 import ch.brickinventoryapp.contract.testing.testOverviewXTick
 import ch.brickinventoryapp.contract.testing.testPriceAlert
 import ch.brickinventoryapp.contract.testing.testProfile
@@ -55,6 +57,8 @@ import java.time.Instant
  *      and “every mapping carries every field of the same name unchanged“ not (filler values are no points in time)
  *   I  SampleFiller.instanceGetters without the static filter → red “the counterpart of a getter is never the
  *      static annotation holder” (WantedItem.getCurrency-…$annotations is listed)
+ *   J  counter-checks/chart-day-unreadable-kept.patch: an unreadable point day becomes Instant.EPOCH
+ *      → red “the chart's days are points in time, an unreadable day drops its point”
  */
 class UiModelFigureTest {
 
@@ -75,6 +79,17 @@ class UiModelFigureTest {
         assertTrue(c.monthly)
         assertEquals(listOf(true, false), c.xTicks.map { it.monthly })
         assertFalse(testOverviewChart(resolution = "day").asView().monthly)
+    }
+
+    @Test
+    fun `the chart's days are points in time, an unreadable day drops its point`() {
+        val c = testOverviewChart(enoughHistory = true,
+            points = listOf(testOverviewChartPoint(date = "2026-10-01", value = 10.0, xFrac = 0.0),
+                testOverviewChartPoint(date = "Oktober", value = 11.0, xFrac = 0.5),
+                testOverviewChartPoint(date = "2026-10-08", value = 12.0, xFrac = 1.0)),
+            change = testOverviewChange(percent = 20.0, since = "2026-10-01", from = 10.0, to = 12.0)).asView()
+        assertEquals(listOf(Instant.parse("2026-10-01T00:00:00Z"), Instant.parse("2026-10-08T00:00:00Z")), c.points.map { it.date })
+        assertEquals(Instant.parse("2026-10-01T00:00:00Z"), c.change!!.since)
     }
 
     @Test

@@ -44,7 +44,7 @@ import java.time.Instant
  *   finance-row-prices-swapped   in FinanceRows.profit() current and baseline price swapped →
  *                                red „every field of the finance compartments …“
  *   history-replaces-all-periods adoptOne() writes only the new row → red „a period replaces only itself“
- *   overview-row-cards-swapped   in FinanceRows.overview() cost basis and P&L swapped → red „every field …“
+ *   overview-row-cards-swapped   in OverviewRows.overview() cost basis and P&L swapped → red „every field …“
  */
 class FinanceRowsTest {
 
@@ -87,11 +87,11 @@ class FinanceRowsTest {
         sections = OverviewSectionsView(SectionSumView(m(1), m(2)), SectionSumView(m(3), m(4)), SectionSumView(m(5), m(6))),
         priceRange = PriceRangeView(m(8), m(9), m(10)),
         chart = OverviewChartView("max", monthly = true, enoughHistory = true,
-            points = listOf(ChartPointView("2026-09-04", m(11), 0.0, 0.4), ChartPointView("2026-11-28", m(12), 1.0, 0.7)),
-            xTicks = listOf(TimeTickView("2026-10-01", 0.32, monthly = true)),
+            points = listOf(ChartPointView(Instant.parse("2026-09-04T00:00:00Z"), m(11), 0.0, 0.4), ChartPointView(Instant.parse("2026-11-28T00:00:00Z"), m(12), 1.0, 0.7)),
+            xTicks = listOf(TimeTickView(Instant.parse("2026-10-01T00:00:00Z"), 0.32, monthly = true)),
             yTicks = listOf(ValueTickView(m(13), 0.0), ValueTickView(m(14), 1.0)),
             referenceLine = ValueTickView(m(15), 0.06),
-            change = ChartChangeView(9.64, "2026-09-04", m(16), m(17)))))
+            change = ChartChangeView(9.64, Instant.parse("2026-09-04T00:00:00Z"), m(16), m(17)))))
 
     @Test
     fun `every field of the finance compartments survives the store`() {

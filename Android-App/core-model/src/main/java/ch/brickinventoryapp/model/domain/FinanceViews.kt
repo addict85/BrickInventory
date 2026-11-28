@@ -162,14 +162,14 @@ data class OverviewChartView(
     val change: ChartChangeView?,
 )
 
-data class ChartPointView(val date: String, val value: Money, val xFrac: Double, val yFrac: Double)
+data class ChartPointView(val date: Instant, val value: Money, val xFrac: Double, val yFrac: Double)
 
 /** [monthly]: labelled with month and year, otherwise with the day. */
-data class TimeTickView(val date: String, val xFrac: Double, val monthly: Boolean)
+data class TimeTickView(val date: Instant, val xFrac: Double, val monthly: Boolean)
 
 data class ValueTickView(val value: Money, val frac: Double)
 
-data class ChartChangeView(val percent: Double, val since: String, val from: Money, val to: Money)
+data class ChartChangeView(val percent: Double, val since: Instant, val from: Money, val to: Money)
 
 /** An overview together with the period it was asked for, as the store keeps it: one row per period. */
 data class PeriodOverview(val period: String, val overview: FinanceOverviewView)

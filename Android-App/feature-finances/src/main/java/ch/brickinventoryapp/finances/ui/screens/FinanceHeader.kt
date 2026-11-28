@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -20,6 +21,7 @@ import ch.brickinventoryapp.shared.ui.PnlBadge
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
+import java.time.Instant
 
 /*
  * The finance page's key figures as the server computed them (/finance/overview): four cards,
@@ -28,7 +30,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  */
 
 /** Cards, note and price range above the rows. */
-internal fun LazyListScope.financeSummaryCards(overview: FinanceOverviewView, fmtValue: (Money?) -> String, fmtDate: (java.time.Instant) -> String) {
+internal fun LazyListScope.financeSummaryCards(overview: FinanceOverviewView, fmtValue: (Money?) -> String, fmtDate: (Instant) -> String) {
     item { FinanceCards(overview, fmtValue) }
     item { FinanceBasisNote(overview, fmtValue) }
     overview.priceRange?.takeIf { it.avg.tenThousandths > 0 }?.let { range ->
@@ -151,7 +153,7 @@ internal fun StoredOverviewNote(asOf: String) {
 }
 
 @Composable
-private fun InfoLine(icon: androidx.compose.ui.graphics.vector.ImageVector, content: @Composable ColumnScope.() -> Unit) {
+private fun InfoLine(icon: ImageVector, content: @Composable ColumnScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.tiny), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Icon(icon, null, Modifier.size(withFont(16.dp)), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.hairline), content = content)

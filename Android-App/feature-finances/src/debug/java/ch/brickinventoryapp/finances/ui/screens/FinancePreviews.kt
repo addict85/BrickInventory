@@ -55,12 +55,12 @@ private val overview = FinanceOverviewView(
     sections = OverviewSectionsView(SectionSumView(m(1929.94), m(1908.9)), SectionSumView(m(30.0), m(0.0)), SectionSumView(m(9.0), m(0.0))),
     priceRange = PriceRangeView(m(1611.25), m(1863.9), m(2240.4)),
     chart = OverviewChartView("max", monthly = true, enoughHistory = true,
-        points = listOf(ChartPointView("2026-09-04", m(1700.0), 0.0, 0.4), ChartPointView("2026-10-31", m(1800.0), 0.67, 0.6),
-            ChartPointView("2026-11-28", m(1863.9), 1.0, 0.7278)),
-        xTicks = listOf(TimeTickView("2026-10-01", 0.3214, true), TimeTickView("2026-11-01", 0.6905, true)),
+        points = listOf(ChartPointView(Instant.parse("2026-09-04T00:00:00Z"), m(1700.0), 0.0, 0.4), ChartPointView(Instant.parse("2026-10-31T00:00:00Z"), m(1800.0), 0.67, 0.6),
+            ChartPointView(Instant.parse("2026-11-28T00:00:00Z"), m(1863.9), 1.0, 0.7278)),
+        xTicks = listOf(TimeTickView(Instant.parse("2026-10-01T00:00:00Z"), 0.3214, true), TimeTickView(Instant.parse("2026-11-01T00:00:00Z"), 0.6905, true)),
         yTicks = listOf(ValueTickView(m(1500.0), 0.0), ValueTickView(m(1750.0), 0.5), ValueTickView(m(2000.0), 1.0)),
         referenceLine = ValueTickView(m(1529.98), 0.06),
-        change = ChartChangeView(9.64, "2026-09-04", m(1700.0), m(1863.9))),
+        change = ChartChangeView(9.64, Instant.parse("2026-09-04T00:00:00Z"), m(1700.0), m(1863.9))),
 )
 
 @Preview(name = "finances", widthDp = 411, heightDp = 891, locale = "de-rCH")

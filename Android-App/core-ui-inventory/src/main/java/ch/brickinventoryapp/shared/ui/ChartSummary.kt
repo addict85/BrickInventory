@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.shared.ui
 
 import ch.brickinventoryapp.model.domain.OverviewChartView
+import java.time.Instant
 
 /**
  * What TalkBack says about the value chart: from when to when, start and
@@ -8,8 +9,8 @@ import ch.brickinventoryapp.model.domain.OverviewChartView
  * chart would be invisible to screen readers.
  */
 data class ChartSummary(
-    val of: String,
-    val until: String,
+    val of: Instant,
+    val until: Instant,
     val begin: Double,
     val end: Double,
     val changePercent: Double?,

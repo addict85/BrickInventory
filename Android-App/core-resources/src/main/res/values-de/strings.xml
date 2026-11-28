@@ -1035,7 +1035,7 @@
     <string name="detail_pnl_tile">Gewinn/Verlust</string>
     <string name="finance_stat_purchase">Kaufpreis gesamt</string>
     <string name="finance_stat_purchase_basis">Kaufpreis (bewertete Positionen)</string>
-    <string name="finance_stat_purchase_hint">Summe der Kaufpreise</string>
+    <string name="finance_stat_purchase_hint">Kaufsumme</string>
     <string name="finance_stat_value">Marktwert</string>
     <string name="finance_stat_value_basis">Marktwert (bewertete Positionen)</string>
     <string name="finance_stat_value_hint">Zum mittleren BrickLink-Preis</string>

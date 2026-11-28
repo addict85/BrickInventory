@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.*
 import ch.brickinventoryapp.model.domain.OverviewChartView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.shared.ui.PnlBadge
-import ch.brickinventoryapp.shared.ui.chartSummary
 import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.theme.LocalChartColors
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -31,8 +30,8 @@ internal class ChartTexts(
     val yTicks: List<String>,
     val reference: String?,
     val since: String?,
-    val days: (String) -> String,
-    val amount: (Double) -> String,
+    /** What TalkBack reads instead of the canvas. */
+    val summary: String,
 )
 
 /**
@@ -63,15 +62,7 @@ internal fun PortfolioChart(
                 }
                 chart == null || texts == null || !chart.enoughHistory -> TooFewPoints()
                 else -> {
-                    val description = chartSummary(chart)?.let { z ->
-                        val of = texts.days(z.of)
-                        val until = texts.days(z.until)
-                        val percent = z.changePercent
-                        if (percent == null) stringResource(R.string.chart_summary_no_change, of, until, texts.amount(z.begin), texts.amount(z.end))
-                        else stringResource(R.string.chart_summary, of, until, texts.amount(z.begin), texts.amount(z.end),
-                            ch.brickinventoryapp.ui.util.fmtPercent(percent))
-                    }.orEmpty()
-                    Canvas(Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = description }) {
+                    Canvas(Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = texts.summary }) {
                         drawOverview(chart, texts, measurer, axesStyle, referenceStyle, colors.line, colors.raster)
                     }
                 }

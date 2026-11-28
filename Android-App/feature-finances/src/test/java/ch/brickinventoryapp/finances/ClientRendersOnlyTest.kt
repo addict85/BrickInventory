@@ -3,8 +3,8 @@ package ch.brickinventoryapp.finances
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.FinanceOverviewResponse
+import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.decodeCompleted
 import ch.brickinventoryapp.finances.ui.screens.financeGrandTotal
 import ch.brickinventoryapp.finances.ui.screens.financeSummaryCards
