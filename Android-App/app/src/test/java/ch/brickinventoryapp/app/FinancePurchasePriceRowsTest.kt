@@ -12,6 +12,8 @@ import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.testing.ContextTexts
+import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -44,7 +46,7 @@ class FinancePurchasePriceRowsTest {
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val before = Locale.getDefault()
-    private val world = Examples.World(ContextTexts())
+    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
 
     init { Locale.setDefault(Locale.forLanguageTag("de-CH")) }
 

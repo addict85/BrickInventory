@@ -47,8 +47,11 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
 import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 import ch.brickinventoryapp.ui.components.LocalAddressRules
+import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uistate.loading
 import kotlinx.coroutines.flow.Flow
@@ -84,7 +87,7 @@ class TipTargetAndNameTest {
     val compose = createComposeRule()
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val world = Examples.World(ContextTexts())
+    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
     private val images = SampleImages.loader(ctx)
     private val before = Locale.getDefault()
 

@@ -25,6 +25,8 @@ dependencies {
     // The real address rules (NetworkAddressRules) instead of a double.
     testImplementation(project(":core-network"))
     testImplementation(testFixtures(project(":core-state")))
+    // Photo studio, sample images and recorded image requests (core-ui testFixtures).
+    testImplementation(testFixtures(project(":core-ui")))
     // The test servers answer in wire format.
     testImplementation(project(":core-contract"))
     testImplementation(testFixtures(project(":core-contract")))

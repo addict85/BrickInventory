@@ -6,6 +6,7 @@ import ch.brickinventoryapp.finances.ui.setRows
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.shared.ui.localAxis
 import ch.brickinventoryapp.shared.ui.localValues
+import ch.brickinventoryapp.ui.testing.SampleImages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher

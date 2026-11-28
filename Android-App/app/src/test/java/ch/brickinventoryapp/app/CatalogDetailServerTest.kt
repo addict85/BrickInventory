@@ -15,6 +15,7 @@ import ch.brickinventoryapp.app.testing.TestApp
 import ch.brickinventoryapp.data.testing.testCatalogRepository
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.NumbersTexts
+import ch.brickinventoryapp.ui.testing.driveUntil
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DataSource

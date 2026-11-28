@@ -2,67 +2,19 @@ package ch.brickinventoryapp.parts
 
 import ch.brickinventoryapp.model.util.resolveFullUrl
 import ch.brickinventoryapp.model.util.resolveThumbUrl
-import ch.brickinventoryapp.testing.Sources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
- * All images run via the server — never directly from the device to the CDN.
+ * All images run via the server — never directly from the device to the CDN, which detected
+ * and blocked the device. Which address each tile and row asks for runs in the areas'
+ * ImagesViaServerTest, SetDetailImageTest and CatalogLocalImagesTest; here the rule itself.
  *
- * User request: "As I see it, the Android app should source all content, including all images, via the web app." Previously several screens bypassed the
- * server proxy and loaded raw CDN addresses directly from the device — that was
- * the actual cause of the Cloudflare detection, the concurrency
- * problems and the AVIF crash of the last three rounds: each of these
- * "fixes" treated a symptom of direct device-to-CDN access
- * instead of fixing the cause.
- *
- * This test requires, for every screen with an image, that the address
- * run through resolveThumbUrl()/resolveFullUrl() (or an equivalent, already
- * server-resolved source such as parts/ui/PartList.kt) — never directly from
- * an `.imageUrl` field without resolution.
- *
- * Counter-check: in resolveImageUrl the full resolution
- * without the proxy (`imageUrl` directly) → red “resolveImageUrl helper exists …”.
+ * Counter-check: in resolveImageUrl the full resolution without the proxy (`imageUrl`
+ * directly) → red “resolveImageUrl helper exists …”.
  */
 class NoDirectCdnAccessTest {
-
-    private fun read(rel: String): String {
-        val f = File(Sources.root, "$rel")
-        assert(f.exists()) { "File not found: $rel" }
-        return f.readText()
-    }
-
-    /** Hide comments — the explanatory texts name the checked patterns themselves. */
-    private fun code(src: String) = src.lines().joinToString("\n") { line ->
-        if (line.trim().startsWith("//")) "" else line
-    }
-
-    @Test
-    fun `screens with images use resolveThumbUrl or resolveFullUrl`() {
-        val screensWithOwnResolution = listOf(
-            "collection/ui/screens/GalleryCard.kt",
-            "collection/ui/screens/SetDetailScreen.kt",
-            "parts/ui/screens/PartsCard.kt",
-            // FinanceScreen.kt was split up — the tiles with the images
-            // live in FinanceSections.kt.
-            "finances/ui/screens/FinanceSections.kt",
-            "parts/ui/screens/FiguresCard.kt",
-            "catalog/ui/screens/CatalogCard.kt",
-            "catalog/ui/screens/CatalogDetailScreen.kt",
-        )
-        for (rel in screensWithOwnResolution) {
-            val fn = code(read(rel))
-            // rememberTileImageWithFallback() counts too:
-            // the helper in ui/util/ImageFallback.kt internally calls resolveThumbUrl()
-            assert(fn.contains("resolveThumbUrl(") || fn.contains("resolveFullUrl(") ||
-                   fn.contains("rememberTileImageWithFallback(")) {
-                "$rel loads an image without using resolveThumbUrl()/resolveFullUrl() or the " +
-                "fallback helper — that goes past the server proxy directly to the CDN"
-            }
-        }
-    }
 
     @Test
     fun `resolveImageUrl helper exists and covers both cases`() {
@@ -74,17 +26,5 @@ class NoDirectCdnAccessTest {
         }
         assertEquals("http://nas/images/sets/75192-1.jpg", resolveThumbUrl("http://nas", "/images/sets/75192-1.jpg", cdn))
         assertEquals("http://nas/images/sets/75192-1.jpg", resolveFullUrl("http://nas", "/images/sets/75192-1.jpg", cdn))
-    }
-
-    @Test
-    fun `PartsListScreen does not wrap an already resolved address twice`() {
-        // parts/ui/PartList.kt already resolves part.imageUrl (checked by
-        // PartListTest on the result); a second resolveThumbUrl() here
-        // would wrap the proxy address a second time.
-        val screen = code(Sources.screen("parts/ui/screens/PartsListScreen.kt"))
-        assert(!screen.contains("resolveThumbUrl(") && !screen.contains("resolveFullUrl(")) {
-            "The parts list must NOT send part.imageUrl through resolveThumbUrl() — " +
-            "it is already resolved, otherwise a doubly wrapped proxy call results"
-        }
     }
 }

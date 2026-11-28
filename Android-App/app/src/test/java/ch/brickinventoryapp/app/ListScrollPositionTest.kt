@@ -5,9 +5,10 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Structure of the scroll positions over every tab: no list creates its scroll state itself, every
- * tab with a scroll area is in the list, and only the ScrollMemory holds the position. That each tab
- * is back at its row and reports it runs in TabScrollPositionTest and CatalogGridTest.
+ * Structure of the scroll positions over every tab: every tab with a scroll area is in the list, and
+ * only the ScrollMemory holds the position. That each grid scrolls the state it is given runs in
+ * GalleryScrollStateTest and GridScrollStateTest, that each tab is back at its row in
+ * TabScrollPositionTest and CatalogGridTest.
  *
  * Counter-check: counter-checks/role-second-source.patch (the gallery again with
  * rememberLazyGridState()) → red “only the ScrollMemory holds the scroll position“.
@@ -40,21 +41,6 @@ class ListScrollPositionTest {
         "finances/ui/screens/FinanceScreen.kt",
         "parts/ui/screens/PartsListScreen.kt",
     )
-
-    @Test
-    fun `no list creates its scroll state itself`() {
-        for (file in raster) {
-            val src = code(read(file))
-            assert(!src.contains("val gridState = rememberLazyGridState()")) {
-                "$file creates the scroll state in the destination itself. When the " +
-                    "detail view opens, the destination is discarded — on return the " +
-                    "list then jumps to the top. The state belongs above the NavHost."
-            }
-            assert(src.contains("gridState: LazyGridState = rememberLazyGridState()")) {
-                "$file takes no scroll state from outside"
-            }
-        }
-    }
 
     @Test
     fun `every tab with a scroll area is covered`() {
@@ -99,15 +85,6 @@ class ListScrollPositionTest {
         val graph = graphs.joinToString("\n") { code(read(it)) }
         for (second in listOf("rememberLazyGridState(", "rememberLazyListState(", "rememberScrollState(", "navigation.rollen")) {
             assert(!graph.contains(second)) { "a graph holds the position itself again ($second)" }
-        }
-        for (pair in listOf(
-            "val galleryGridState = remember { LazyGridState() }" to "gridState = galleryGridState",
-            "val partsGridState = remember { LazyGridState() }" to "gridState = partsGridState",
-            "val minifigsGridState = remember { LazyGridState() }" to "gridState = minifigsGridState",
-            "val financeListState = remember { LazyListState() }" to "listState = financeListState",
-            "val partListsState = remember { LazyListState() }" to "listState = partListsState",
-        )) {
-            assert(graph.contains(pair.first) && graph.contains(pair.second)) { "the graph does not create `${pair.first}` or does not pass it on" }
         }
         val catalog = code(read("catalog/ui/screens/CatalogScreen.kt")) + code(read("catalog/ui/CatalogStates.kt"))
         for (old in listOf("scrollIndex", "onScrollPos", "rememberLazyGridState()")) {

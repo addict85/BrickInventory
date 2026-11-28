@@ -1,0 +1,18 @@
+Gegenprobe: Die Gesamtkarte zählt Sets, Teile und Figuren wieder selbst zusammen (financeTotals ohne pnl)
+Modul: feature-finances
+Test: ch.brickinventoryapp.finances.ClientRendersOnlyTest
+Rot: the total value comes from the server
+
+diff --git a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/FinanceSections.kt b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/FinanceSections.kt
+index a3537331..4f02630b 100644
+--- a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/FinanceSections.kt
++++ b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/FinanceSections.kt
+@@ -55,7 +55,7 @@ internal fun LazyListScope.financeGrandTotal(valuation: ValuationView, partsValu
+         // ── Grand total: sets + manually entered parts + minifigures───────────
+         item {
+             // All summands from the server; the app's own addition only for older servers (financeTotals).
+-            val sums = financeTotals(valuation, partsValuation, figsValuation, pnl)
++            val sums = financeTotals(valuation, partsValuation, figsValuation, null)
+             Spacer(Modifier.height(Spacing.tiny))
+             Card(
+                 modifier = Modifier.fillMaxWidth(),

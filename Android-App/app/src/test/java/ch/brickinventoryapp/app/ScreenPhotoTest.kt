@@ -48,6 +48,8 @@ import ch.brickinventoryapp.state.ui.errorTextArgument
 import ch.brickinventoryapp.state.ui.errorTextId
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.ui.components.LocalAddressRules
+import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uistate.loading
 import com.github.takahirom.roborazzi.captureRoboImage

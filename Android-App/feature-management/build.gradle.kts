@@ -23,4 +23,6 @@ dependencies {
     // The tests build the repositories themselves (core-data testFixtures).
     testImplementation(project(":core-data"))
     testImplementation(testFixtures(project(":core-state")))
+    // Photo studio, sample images and recorded image requests (core-ui testFixtures).
+    testImplementation(testFixtures(project(":core-ui")))
 }

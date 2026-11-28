@@ -10,6 +10,8 @@ android {
     namespace = "ch.brickinventoryapp.core.ui"
     // The dialog tests read texts from the resources.
     testOptions.unitTests.isIncludeAndroidResources = true
+    // What the areas' screen tests share: recorded image requests and the photo studio.
+    testFixtures.enable = true
 }
 
 dependencies {
@@ -29,4 +31,21 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.test.manifest)
+
+    testFixturesImplementation(platform(libs.androidx.compose.bom))
+    testFixturesImplementation(libs.bundles.compose)
+    testFixturesImplementation(libs.androidx.ui.test.junit4)
+    testFixturesImplementation(libs.robolectric)
+    testFixturesImplementation(libs.androidx.test.ext.junit)
+    testFixturesImplementation(libs.roborazzi)
+    testFixturesImplementation(libs.roborazzi.compose)
+    testFixturesImplementation(libs.kotlinx.coroutines.android)
+    // The photos run with the real address rules, as in the app.
+    testFixturesImplementation(project(":core-network"))
+    // The same lower bounds as the module's other classpaths (build-logic, androidxAtLeast).
+    for (lib in listOf(libs.androidx.arch.core.common, libs.androidx.arch.core.runtime, libs.androidx.tracing,
+        libs.androidx.emoji2, libs.androidx.emoji2.views.helper, libs.androidx.activity.ktx)) {
+        constraints.add("testFixturesImplementation", lib)
+    }
+    constraints.add("testFixturesImplementation", "com.google.guava:guava:${libs.versions.guavaAtLeast.get()}")
 }
