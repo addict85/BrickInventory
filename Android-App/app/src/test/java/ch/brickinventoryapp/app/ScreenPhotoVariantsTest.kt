@@ -148,6 +148,7 @@ import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
 import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.testing.SessionFake
+import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
@@ -304,7 +305,7 @@ class ScreenPhotoVariantsTest {
 
     private fun galleryPhoto(name: String, design: String = "classic", dark: Boolean = false,
                             language: String? = GERMAN, font: Float = 1f) {
-        val vm = world.gallery().also { it.loadSets(); it.loadStats() }
+        val vm = world.gallery().also { it.loadSets() }
         show(name, design, dark, language = language, font = font, ready = galleryDone(vm),
             condition = { vm.galleryState.value }) { Gallery(vm) }
         photo(name, design, dark)
@@ -473,7 +474,7 @@ class ScreenPhotoVariantsTest {
     }
 
     private fun scaffoldPhoto(device: String) {
-        val gallery = world.gallery().also { it.loadSets(); it.loadStats() }
+        val gallery = world.gallery().also { it.loadSets() }
         show("scaffold", device = device, ready = galleryDone(gallery), condition = { gallery.galleryState.value }) { Scaffold(gallery) }
         photo("scaffold", device = device)
     }
@@ -484,7 +485,7 @@ class ScreenPhotoVariantsTest {
     /** The switcher Sets | Parts | Minifigures at 200 %: segments, scrollable sideways, no word broken. */
     @Test
     fun scaffoldFont200() {
-        val gallery = world.gallery().also { it.loadSets(); it.loadStats() }
+        val gallery = world.gallery().also { it.loadSets() }
         show("scaffold-font200", font = 2.0f, ready = galleryDone(gallery),
             condition = { gallery.galleryState.value }) { Scaffold(gallery) }
         pause()
@@ -494,7 +495,7 @@ class ScreenPhotoVariantsTest {
     /** The page “More”: all other destinations grouped, with the dot for a new version. */
     private fun morePhoto(device: String, dark: Boolean, name: String = "more", font: Float = 1f,
                          language: String? = GERMAN) {
-        val gallery = world.gallery().also { it.loadSets(); it.loadStats() }
+        val gallery = world.gallery().also { it.loadSets() }
         show(name, dark = dark, device = device, language = language, font = font, ready = galleryDone(gallery),
             condition = { gallery.galleryState.value }) { Scaffold(gallery) }
         // At large font only the selected destination is labelled; the others carry their name as description.
@@ -657,7 +658,7 @@ class ScreenPhotoVariantsTest {
     /** Gallery and set detail side by side, as the tablet shows them after a tap. */
     @Test
     fun galleryWithDetailTablet() {
-        val gallery = world.gallery().also { it.loadSets(); it.loadStats() }
+        val gallery = world.gallery().also { it.loadSets() }
         val detail = world.setDetail()
         show("gallery-with-detail", device = "tablet", ready = { galleryDone(gallery)() && detailDone(detail)() },
             condition = { gallery.galleryState.value }) {
@@ -676,7 +677,7 @@ class ScreenPhotoVariantsTest {
         world.t.alerts(), testPartsRepository(world.t.api),
         object : FileReader {
             override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null
-        }))
+        })).shown { it.storageState }.shown { it.alarmOverview }
 
     @Test fun storageLocations() = locationsPhoto("storage-locations", 1f)
     @Test fun locationsFont200() = locationsPhoto("storage-locations-font200", 2f)
@@ -709,7 +710,7 @@ class ScreenPhotoVariantsTest {
         world.paths.responses["/api/v2/settings/household"] = """{"success":true,"is_main":true,"currency":"CHF",
             "sub_accounts":[{"id":2,"username":"lena"},{"id":3,"username":"tim"}],"open_invites":1}"""
         val vm = world.t.track(HouseholdViewModel(world.t.session, world.t.filter(), world.t.sync,
-            testHouseholdRepository(world.t.api))).also { it.loadHousehold() }
+            testHouseholdRepository(world.t.api))).shown { it.householdState }
         show("household", ready = { vm.householdState.value.status != null }, condition = { vm.householdState.value }) {
             HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }
@@ -1031,7 +1032,7 @@ class ScreenPhotoVariantsTest {
      * marked for deletion and thus already out of the grid, as in the app.
      */
     private fun snackbarPhoto(device: String, dark: Boolean) {
-        val gallery = world.gallery().also { it.loadSets(); it.loadStats() }
+        val gallery = world.gallery().also { it.loadSets() }
         provide("snackbar (geladen)", galleryDone(gallery)) { gallery.galleryState.value }
         gallery.markForDeletion(Examples.SET, "Millennium Falcon")
         val message = SnackbarHostState()
@@ -1137,7 +1138,7 @@ class ScreenPhotoVariantsTest {
 
     @Test
     fun galleryTabletFont200() {
-        val vm = world.gallery().also { it.loadSets(); it.loadStats() }
+        val vm = world.gallery().also { it.loadSets() }
         show("gallery-font200", device = "tablet", font = 2f, ready = galleryDone(vm),
             condition = { vm.galleryState.value }) { Gallery(vm) }
         photo("gallery-font200", device = "tablet")
@@ -1145,7 +1146,7 @@ class ScreenPhotoVariantsTest {
 
     @Test
     fun galleryAcross() {
-        val vm = world.gallery().also { it.loadSets(); it.loadStats() }
+        val vm = world.gallery().also { it.loadSets() }
         show("gallery", device = "landscape", ready = galleryDone(vm), condition = { vm.galleryState.value }) { Gallery(vm) }
         photo("gallery", device = "landscape")
     }
@@ -1176,7 +1177,7 @@ class ScreenPhotoVariantsTest {
     @Test fun offlineFont200() = offlinePhoto("offline-font200", 2f)
 
     private fun offlinePhoto(name: String, font: Float) {
-        val gallery = world.gallery().also { it.loadSets(); it.loadStats() }
+        val gallery = world.gallery().also { it.loadSets() }
         show(name, font = font, ready = galleryDone(gallery), condition = { gallery.galleryState.value }) {
             Scaffold(gallery, pendingChanges = 3, offlineStatus = 1_793_000_000_000L)
         }
@@ -1350,7 +1351,7 @@ class ScreenPhotoVariantsTest {
             "sub_accounts":[{"id":2,"username":"lena"}],"open_invites":0}"""
         world.paths.responses["/api/v2/settings/household/invite"] = """{"success":true,"code":"K7QF-2M9X","expires_in":86400}"""
         val vm = world.t.track(HouseholdViewModel(world.t.session, world.t.filter(), world.t.sync,
-            testHouseholdRepository(world.t.api))).also { it.now = { FIXED_TIME }; it.loadHousehold() }
+            testHouseholdRepository(world.t.api))).also { it.now = { FIXED_TIME } }.shown { it.householdState }
         show("household-code", ready = { vm.householdState.value.status != null }, condition = { vm.householdState.value }) {
             HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }
@@ -1553,7 +1554,7 @@ class ScreenPhotoVariantsTest {
         world.paths.responses["/api/v2/settings/household"] = """{"success":true,"is_main":true,"currency":"CHF",
             "sub_accounts":[],"open_invites":0}"""
         val vm = world.t.track(HouseholdViewModel(world.t.session, world.t.filter(), world.t.sync,
-            testHouseholdRepository(world.t.api))).also { it.loadHousehold() }
+            testHouseholdRepository(world.t.api))).shown { it.householdState }
         show(name, dark = dark, font = font, ready = { vm.householdState.value.status != null },
             condition = { vm.householdState.value }) {
             HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {})
@@ -1605,7 +1606,7 @@ class ScreenPhotoVariantsTest {
     /** Added without network: hint with state, one pending change and the message for it. */
     private fun addOfflinePhoto(dark: Boolean, font: Float) {
         val name = level("add-offline", font)
-        val gallery = world.gallery().also { it.loadSets(); it.loadStats() }
+        val gallery = world.gallery().also { it.loadSets() }
         val message = SnackbarHostState()
         val text = ApplicationProvider.getApplicationContext<Context>().resources
             .getQuantityString(R.plurals.offline_outbox, 1, 1)

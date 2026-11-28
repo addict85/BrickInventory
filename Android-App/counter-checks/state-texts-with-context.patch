@@ -10,6 +10,6 @@ diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/
  package ch.brickinventoryapp.state.ui.viewmodel
  
 +import android.content.Context
- import ch.brickinventoryapp.data.LoginState
+ import ch.brickinventoryapp.data.device.LoginState
  import ch.brickinventoryapp.data.repository.errorTextToCode
  import ch.brickinventoryapp.model.outcome.Outcome

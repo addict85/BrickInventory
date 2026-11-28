@@ -208,15 +208,20 @@ jobs:
             fi
           fi
 
+      # Abdeckung der Unit-Tests über alle Module (Kover, Variante `app`); rot, wenn sie unter
+      # die Untergrenze in build.gradle.kts fällt. Die Tests sind oben schon gelaufen.
+      - name: Testabdeckung
+        run: ./gradlew --no-daemon koverXmlReportApp koverHtmlReportApp koverVerifyApp
+
       # Das Vergleichsbild liegt nur als Artefakt vor, das hier nicht abrufbar ist:
       # Lage und Grösse der Abweichung je rotem Foto stehen deshalb im Log.
       - name: Abweichende Fotos beschreiben
         if: failure()
         run: |
-          for neu in app/build/outputs/roborazzi/*_actual.png; do
+          for neu in */build/outputs/roborazzi/*_actual.png; do
             [ -f "$neu" ] || continue
             name=$(basename "$neu" _actual.png)
-            ref="app/src/test/screenshots/$name.png"
+            ref="${neu%%/*}/src/test/screenshots/$name.png"
             [ -f "$ref" ] || continue
             pixel=$(compare -metric AE "$ref" "$neu" null: 2>&1 || true)
             feld=$(compare "$ref" "$neu" -compose src -highlight-color white -lowlight-color black miff:- 2>/dev/null \
@@ -383,8 +388,8 @@ jobs:
         with:
           name: screenshots
           path: |
-            Android-App/app/src/test/screenshots/
-            Android-App/app/build/outputs/roborazzi/
+            Android-App/*/src/test/screenshots/
+            Android-App/*/build/outputs/roborazzi/
           if-no-files-found: warn
           retention-days: 30
 
@@ -396,6 +401,7 @@ jobs:
           path: |
             Android-App/*/build/reports/tests/
             Android-App/*/build/reports/detekt/
+            Android-App/build/reports/kover/
             Android-App/app/build/reports/lint-results-release.html
           # Scheitert der Lauf VOR den Tests, gibt es keine Berichte. Das ist
           # dann kein zusätzlicher Fehler, sondern nur eine Folge — ohne diese
@@ -664,7 +670,7 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon --continue --write-verification-metadata sha256,pgp --export-keys --write-locks \
             testDebugUnitTest :core-model:test :core-contract:test recordRoborazziDebug assembleRelease bundleRelease :app:lintRelease detekt \
-            :app:assembleDebugAndroidTest resolveLockedClasspaths \
+            :app:assembleDebugAndroidTest koverXmlReportApp :baselineprofile:assemble resolveLockedClasspaths \
             || echo "::warning::Gradle meldete einen Fehler (Lint oder Test); die Prüfsummen sind trotzdem geschrieben."
           test -s gradle/verification-metadata.xml
           test -s gradle/verification-keyring.keys
@@ -814,19 +820,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
           cache-read-only: true
-      # Alte Referenzen weg, damit ein umbenannter Fall keine Leiche hinterlässt.
+      # Alte Referenzen weg, damit ein umbenannter Fall keine Leiche hinterlässt. Die App
+      # und jeder Bereich (Vorschauen, build-logic PreviewScreenshotConvention).
       - name: Bildschirmfotos aufnehmen
         run: |
           chmod +x gradlew
-          rm -f app/src/test/screenshots/*.png
-          ./gradlew --no-daemon :app:recordRoborazziDebug
-          anzahl=$(ls app/src/test/screenshots/*.png 2>/dev/null | wc -l)
+          rm -f */src/test/screenshots/*.png
+          ./gradlew --no-daemon recordRoborazziDebug
+          anzahl=$(ls */src/test/screenshots/*.png 2>/dev/null | wc -l)
           echo "$anzahl Bilder aufgenommen."
           test "$anzahl" -gt 0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: screenshots-reference
-          path: Android-App/app/src/test/screenshots/*.png
+          path: Android-App/*/src/test/screenshots/*.png
           if-no-files-found: error
 
   screenshots-commit:
@@ -838,20 +845,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Alte Referenzen entfernen
-        run: git rm -q --ignore-unmatch 'Android-App/app/src/test/screenshots/*.png'
+        run: git rm -q --ignore-unmatch 'Android-App/*/src/test/screenshots/*.png'
+      # Das Artefakt trägt die Pfade ab Android-App/ (<modul>/src/test/screenshots/…).
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: screenshots-reference
-          path: Android-App/app/src/test/screenshots
+          path: Android-App
       - name: Einchecken
         run: |
           set -euo pipefail
-          for f in Android-App/app/src/test/screenshots/*; do
+          for f in Android-App/*/src/test/screenshots/*; do
             [ "$(head -c 8 "$f" | od -An -tx1 | tr -d ' \n')" = "89504e470d0a1a0a" ] || { echo "::error::$f ist kein PNG"; exit 1; }
           done
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add Android-App/app/src/test/screenshots/*.png
+          git add Android-App/*/src/test/screenshots/*.png
           if git diff --cached --quiet; then echo "Bildschirmfotos unverändert."; exit 0; fi
           echo "## Bildschirmfotos" >> "$GITHUB_STEP_SUMMARY"
           git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"

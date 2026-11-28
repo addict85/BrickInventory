@@ -58,15 +58,15 @@ import org.junit.Test
  *
  * Counter-checks:
  *   catalog-search-without-debounce  setCatalogQuery() loads right away → red "die Suche wartet …"
- *   catalog-page-twice          ensureCatalogPage() without the "already loading" check → red "eine Seite …"
- *   catalog-filter-keeps-role   loadCatalogSets() without `scrollMemory.forgetNow` → red "ein Filterwechsel …"
+ *   catalog-page-twice          SparsePager.fetch() without the "already loading" check → red "a page is fetched only once …"
+ *   catalog-filter-keeps-role   the pager's `started` without `scrollMemory.forgetNow` → red "a filter change …"
  *   catalog-wants-without-alarm       track() without setPriceAlarm → red "merken legt den Posten an …"
  *   catalog-alarm-wrong-direction track() always sends "below" → red "merken legt den Posten an …"
  *   catalog-wanted-item-unknown   wanted() doesn't compare the set number → red "das Detail kennt …"
- *   catalog-distribution-without-filter loadYearDistribution() without `themeId` → red "die Jahresverteilung …"
- *   catalog-detail-error-swallowed loadCatalogDetail() doesn't put the error into the
+ *   catalog-distribution-without-filter the year distribution without `themeId` → red "the year distribution …"
+ *   catalog-detail-error-swallowed fetchDetail() doesn't put the error into the
  *                                  state → red "scheitert das Detail, steht der Grund …"
- *   catalog-does-not-load-on-observe  only the metadata loaded on observing → red "wer den Katalog sieht …"
+ *   catalog-does-not-load-on-observe  the state without the pages → red "whoever sees the catalog …"
  *   catalog-filter-not-saved    setCatalogTheme() without `saved[THEME]` → red "search and filters come back …"
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -90,6 +90,9 @@ class CatalogViewModelTest {
 
     private fun catalogVm(saved: SavedStateHandle = SavedStateHandle()) =
         CatalogViewModel(testCatalogRepository(fake.api), t.messages, NumbersTexts, t.wantedList(), t.alerts(), t.scrollMemory, saved)
+
+    /** As the screen: the list only runs while someone observes the state. */
+    private fun TestScope.shown(vm: CatalogViewModel) = backgroundScope.launch { vm.state.collect {} }
 
     private fun withVm(block: suspend TestScope.(CatalogViewModel) -> Unit) = runTest(tick) {
         val vm = catalogVm()
@@ -126,15 +129,18 @@ class CatalogViewModelTest {
     @Test
     fun `the search waits until typing rests and then loads once`() = withVm { vm ->
         fake.responses["getCatalogSets"] = page("10294-1")
+        shown(vm)
+        advanceUntilIdle()
+        assertEquals("the unfiltered list on entering", listOf<Any?>(null), searched())
         vm.setCatalogQuery("t")
         advanceTimeBy(200)
         vm.setCatalogQuery("ti")
         advanceTimeBy(200)
         vm.setCatalogQuery("tit")
         advanceTimeBy(349)
-        assertEquals("no fetch while typing", emptyList<Any?>(), searched())
+        assertEquals("no fetch while typing", listOf<Any?>(null), searched())
         advanceUntilIdle()
-        assertEquals(listOf<Any?>("tit"), searched())
+        assertEquals(listOf<Any?>(null, "tit"), searched())
         assertEquals(listOf("10294-1"), vm.state.value.loadedPages[1]?.map { it.setNumber })
         assertEquals(120, vm.state.value.total)
     }
@@ -142,12 +148,14 @@ class CatalogViewModelTest {
     @Test
     fun `a page is fetched only once, even if it becomes visible several times`() = withVm { vm ->
         fake.responses["getCatalogSets"] = page("1-1")
+        shown(vm)
+        advanceUntilIdle()
         vm.ensureCatalogPage(2)
         vm.ensureCatalogPage(2)
         advanceUntilIdle()
         vm.ensureCatalogPage(2)
         advanceUntilIdle()
-        assertEquals(1, fake.callsOf("getCatalogSets"))
+        assertEquals("page 1 on entering, page 2 once", 2, fake.callsOf("getCatalogSets"))
         assertTrue(vm.state.value.loadedPages.containsKey(2))
         assertTrue(vm.state.value.loadingPages.isEmpty())
     }
@@ -155,7 +163,7 @@ class CatalogViewModelTest {
     @Test
     fun `a filter change starts at the top and forgets the loaded pages`() = withVm { vm ->
         fake.responses["getCatalogSets"] = page("1-1")
-        vm.loadCatalogSets()
+        shown(vm)
         advanceUntilIdle()
         vm.ensureCatalogPage(2)
         advanceUntilIdle()
@@ -174,7 +182,7 @@ class CatalogViewModelTest {
     @Test
     fun `an error is in the state, a missing detail too`() = withVm { vm ->
         fake.codes["getCatalogSets"] = 500
-        vm.loadCatalogSets()
+        shown(vm)
         advanceUntilIdle()
         assertEquals(Message.Resource(R.string.err_server, listOf(500)), vm.state.value.fetch.errorMessage)
         assertNull("without a loaded list no second message", t.messages.text)
@@ -189,6 +197,7 @@ class CatalogViewModelTest {
     @Test
     fun `if the detail fails, the reason is in the state and a second attempt loads it`() = withVm { vm ->
         fake.codes["getCatalogSetDetail"] = 503
+        shown(vm)
         vm.loadCatalogDetail("10305-1")
         advanceUntilIdle()
         assertEquals("without a reason the spinner would stay",
@@ -205,7 +214,7 @@ class CatalogViewModelTest {
     @Test
     fun `whoever sees the catalog loads it, returning does not load again`() = withVm { vm ->
         fake.responses["getCatalogSets"] = page("10294-1")
-        val first = backgroundScope.launch { vm.state.collect {} }
+        val first = shown(vm)
         advanceUntilIdle()
         assertEquals(setOf(1), vm.state.value.loadedPages.keys)
         first.cancel()
@@ -221,6 +230,7 @@ class CatalogViewModelTest {
         fake.responses["getCatalogSets"] = page("10294-1")
         fake.responses["getCatalogYearDistribution"] = CatalogYearDistributionResponse(
             success = true, years = listOf(YearCount(year = 1999, n = 4), YearCount(year = null, n = 2), YearCount(year = 2024, n = 7)))
+        shown(vm)
         vm.setCatalogSort(CatalogSort.YEAR_DESCENDING)
         vm.setCatalogTheme(158)
         advanceUntilIdle()

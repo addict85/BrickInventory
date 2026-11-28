@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.PlaintextRemainderTest
 Rot: the filters of earlier versions go, a similar name stays
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/PlaintextRemainder.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/PlaintextRemainder.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/PlaintextRemainder.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/PlaintextRemainder.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/PlaintextRemainder.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/PlaintextRemainder.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/PlaintextRemainder.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/PlaintextRemainder.kt
 @@ -24,7 +24,7 @@
      val MIRROR = listOf("klartext_experte", "klartext_experte_uebernommen")
  

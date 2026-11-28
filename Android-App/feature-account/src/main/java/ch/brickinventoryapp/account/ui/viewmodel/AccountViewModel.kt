@@ -22,8 +22,8 @@ import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.failed
 import ch.brickinventoryapp.state.ui.loadError
-import ch.brickinventoryapp.state.ui.viewmodel.Observed
-import ch.brickinventoryapp.state.ui.viewmodel.observeLoadOn
+import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
+import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation
@@ -34,6 +34,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -45,6 +47,7 @@ import javax.inject.Inject
  * device list and a half-set-up TOTP secret only live as long as
  * the page is open, and no sign-out needs to clean them up separately.
  */
+@Suppress("TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class AccountViewModel @Inject constructor(
     private val account: AccountRepository,
@@ -56,22 +59,21 @@ class AccountViewModel @Inject constructor(
     private val _accountState = MutableStateFlow(AccountUiState())
     val accountState = _accountState.asStateFlow()
     private val _devicesState = MutableStateFlow(DevicesUiState())
-    internal val devicesState = _devicesState.asStateFlow()
+    internal val devicesState: StateFlow<DevicesUiState> = _devicesState.refreshingOn(flowOf(Unit)) { loadDevices() }
+        .stateIn(viewModelScope, WHILE_SHOWN, _devicesState.value)
+    /** Device list and second factor as they are, without loading on showing: for the tests. */
+    internal val devices: StateFlow<DevicesUiState> = _devicesState.asStateFlow()
     private val _secondFactorState = MutableStateFlow(SecondFactorUiState())
-    val secondFactorState = _secondFactorState.asStateFlow()
+    internal val secondFactor: StateFlow<SecondFactorUiState> = _secondFactorState.asStateFlow()
+    val secondFactorState: StateFlow<SecondFactorUiState> = _secondFactorState.refreshingOn(flowOf(Unit)) { loadSecondFactor() }
+        .stateIn(viewModelScope, WHILE_SHOWN, _secondFactorState.value)
 
     /**
      * The account state, as the account page reads it: only whoever opens it loads profile and
      * design. The start-password mask reads [accountState] and loads nothing.
      */
-    private val pageObserved = Observed(accountState)
-    val accountPage: StateFlow<AccountUiState> = pageObserved
-
-    init {
-        observeLoadOn(pageObserved) { loadProfile(); loadDesign() }
-        observeLoadOn(_devicesState) { loadDevices() }
-        observeLoadOn(_secondFactorState) { loadSecondFactor() }
-    }
+    val accountPage: StateFlow<AccountUiState> = accountState.refreshingOn(flowOf(Unit)) { loadProfile(); loadDesign() }
+        .stateIn(viewModelScope, WHILE_SHOWN, accountState.value)
 
     // ── Profile and password ──────────────────────────────────────────────────
 

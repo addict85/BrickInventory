@@ -13,13 +13,15 @@ import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.state.ui.loadError
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
+import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
-import ch.brickinventoryapp.state.ui.viewmodel.observeLoadOn
+import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.Load
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -49,11 +51,10 @@ class HouseholdViewModel @Inject constructor(
     }
 
     private val _householdState = MutableStateFlow(HouseholdUiState())
-    val householdState: StateFlow<HouseholdUiState> = _householdState.asStateFlow()
 
-    init {
-        observeLoadOn(_householdState) { loadHousehold() }
-    }
+    /** Whoever opens the card gets the household fresh; a short absence keeps it. */
+    val householdState: StateFlow<HouseholdUiState> = _householdState.refreshingOn(flowOf(Unit)) { loadHousehold() }
+        .stateIn(viewModelScope, WHILE_SHOWN, _householdState.value)
 
     fun loadHousehold() {
         viewModelScope.launch {

@@ -31,8 +31,8 @@ import kotlinx.serialization.Serializable
 import java.time.Instant
 
 /*
- * The store form of every compartment, version 1. The field names are frozen to what
- * was formerly stored as server model: older rows stay readable, and a
+ * The store form of every compartment, version 1. The field names are frozen to the
+ * server model's names of version 1: older rows stay readable, and a
  * change to the domain type changes only the mapping here, not the disk.
  */
 
@@ -312,6 +312,7 @@ internal data class CatalogYearRow(val year: Int = 0, val n: Int = 0)
  * Row ↔ domain type. Amounts lie as numbers, points in time as ISO text as before; what only the
  * server's response carried (price range, cache marker), stays empty when writing.
  */
+@Suppress("TooManyFunctions") // One row mapping per compartment; split together with the data-layer rework.
 internal object StoreRows {
     private fun time(t: Instant?) = t?.toString()
 
@@ -358,11 +359,11 @@ internal object StoreRows {
         totalQuantity = z.totalQuantity, imageUrl = z.imageUrl, imageLocal = z.imageLocal, source = Origin.from(z.source),
         setAddedAt = parseInstant(z.setAddedAt))
 
-    private fun purchase(a: ValuationPurchaseView) = ValuationPurchaseRow(id = a.id, condition = a.condition, quantity = a.quantity,
+    fun purchase(a: ValuationPurchaseView) = ValuationPurchaseRow(id = a.id, condition = a.condition, quantity = a.quantity,
         purchasePrice = a.purchasePrice?.asDouble(), priceCut = a.avgPrice?.asDouble(), totalAvg = a.totalAvg,
         valueTotal = a.valueTotal?.asDouble(), pnlPct = a.pnlPct, pnlPercent = a.pnlPercent, createdAt = time(a.createdAt))
 
-    private fun purchase(z: ValuationPurchaseRow) = ValuationPurchaseView(id = z.id, condition = z.condition, quantity = z.quantity,
+    fun purchase(z: ValuationPurchaseRow) = ValuationPurchaseView(id = z.id, condition = z.condition, quantity = z.quantity,
         purchasePrice = z.purchasePrice.asMoney(), avgPrice = z.priceCut.asMoney(), totalAvg = z.totalAvg, valueTotal = z.valueTotal.asMoney(),
         pnlPct = z.pnlPct, pnlPercent = z.pnlPercent, createdAt = parseInstant(z.createdAt))
 

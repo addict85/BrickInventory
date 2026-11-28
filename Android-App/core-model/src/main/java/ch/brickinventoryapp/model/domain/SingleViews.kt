@@ -36,6 +36,9 @@ data class ValueHistoryView(
     val days: List<String>,
 )
 
+/** A history together with the period it was asked for, as the store keeps it: one row per period. */
+data class PeriodHistory(val period: String, val history: ValueHistoryView)
+
 data class ColorView(val id: Int, val name: String, val hex: String?)
 
 /** A voucher; [pin] null means „none“ or „not stored offline“. */

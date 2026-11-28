@@ -93,6 +93,23 @@ object Slots {
     val CATALOG_META = Domain(StockKind.CATALOG_META,
         StoreShape(CatalogMetaRow.serializer(), StoreRows::catalogMeta, StoreRows::catalogMeta), { SINGLE })
 
+    /**
+     * The finance tab's read models, one row per area each: the screen shows what was last
+     * fetched at once and the refresh replaces it. Only for one's own scope; selected
+     * accounts are asked of the server alone.
+     */
+    val VALUATION = Domain(StockKind.VALUATION,
+        StoreShape(ValuationRow.serializer(), FinanceRows::valuation, FinanceRows::valuation), { SINGLE })
+    val PARTS_VALUATION = Domain(StockKind.PARTS_VALUATION,
+        StoreShape(PartsValuationRow.serializer(), FinanceRows::partsValuation, FinanceRows::partsValuation), { SINGLE })
+    val FIGURES_VALUATION = Domain(StockKind.FIGURES_VALUATION,
+        StoreShape(FiguresValuationRow.serializer(), FinanceRows::figuresValuation, FinanceRows::figuresValuation), { SINGLE })
+    val PROFIT = Domain(StockKind.PROFIT, StoreShape(ProfitRow.serializer(), FinanceRows::profit, FinanceRows::profit), { SINGLE })
+
+    /** One row per period: switching back to „week“ shows the stored week at once. */
+    val VALUE_HISTORY = Domain(StockKind.VALUE_HISTORY,
+        StoreShape(ValueHistoryRow.serializer(), FinanceRows::history, FinanceRows::history), { it.period })
+
     private const val SINGLE = "einzeln"
 
     private fun searchText(vararg fields: String?) = fields.filterNotNull().joinToString("\n").lowercase()
@@ -110,6 +127,7 @@ fun interface OutboxPlanner {
  * they do not briefly disappear until the outbox is empty. It is built in
  * core-data, which knows the area of the signed-in account.
  */
+@Suppress("TooManyFunctions") // The single owner of its store and mirrors; split together with the data-layer rework.
 class OfflineStore(
     private val stock: LocalInventory,
     /** A test passes a OutboxStorage in and looks there; the store does not show it. */
@@ -297,6 +315,15 @@ class OfflineStore(
         }
     }
 
+    /** Take over one row of a keyed compartment (one period of the history); the other rows stay. */
+    suspend fun <T : Any> adoptOne(domain: Domain<T>, item: T, area: String) {
+        stock.cleanOther(area)
+        lock(area, domain.kind).withLock {
+            val others = decode(domain, stock.read(area, domain.kind)).list.filterNot { domain.key(it) == domain.key(item) }
+            stock.replace(area, domain.kind, encode(domain, others + item), clock())
+        }
+    }
+
     /**
      * Is something still waiting for the current area (for [kind] or at all)?
      * Then new things must go behind it, otherwise the order tips over.
@@ -343,7 +370,8 @@ class OfflineStore(
         StockKind.STORAGE_LOCATIONS -> applyChangeTo(Slots.STORAGE_LOCATIONS, b, w)
         // Only delivered by the server, never edited locally.
         StockKind.PARTS, StockKind.FIGURES, StockKind.VOUCHERS, StockKind.METRICS,
-        StockKind.CATALOG_META -> Unit
+        StockKind.CATALOG_META, StockKind.VALUATION, StockKind.PARTS_VALUATION, StockKind.FIGURES_VALUATION,
+        StockKind.PROFIT, StockKind.VALUE_HISTORY -> Unit
     }
 
     /** Trigger sending, e.g. at start, in case something is still waiting from last time. */

@@ -3,6 +3,7 @@ package ch.brickinventoryapp.data
 import android.app.Application
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.model.appearance.Design
 import kotlinx.coroutines.flow.first

@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Status-Icon für die Benachrichtigungen von CSV-Import und PDF-Export.
+  Status icon for the notifications of CSV import and PDF export.
 
-  setSmallIcon() braucht ein MONOCHROMES Drawable: Android rendert Status-
-  Icons nur über ihren Alpha-Kanal. Das vorher benutzte adaptive Launcher-
-  Icon (R.mipmap.ic_launcher) erscheint dadurch auf vielen Geräten als
-  graues/weisses Quadrat. Silhouette eines 2x4-Steins, Farbe kommt vom
-  System (weiss in der Statusleiste, Akzentfarbe im aufgeklappten Zustand).
+  setSmallIcon() needs a MONOCHROME drawable: Android renders status icons only
+  through their alpha channel, so the adaptive launcher icon would show as a grey
+  or white square. Silhouette of a 2x4 brick; the system sets the colour.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"

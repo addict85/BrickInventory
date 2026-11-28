@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.data.cache
 
-import ch.brickinventoryapp.data.NetworkState
+import ch.brickinventoryapp.data.device.NetworkState
 import ch.brickinventoryapp.data.di.ImageClient
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork

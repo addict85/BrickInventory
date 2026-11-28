@@ -11,18 +11,11 @@ import ch.brickinventoryapp.state.ui.Scope
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
-import kotlinx.coroutines.flow.FlowCollector
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -48,7 +41,7 @@ class AppMessages @Inject constructor(
  * read `viewport` and `storageState` on the ViewModel; this passes the filter choice
  * through by delegation, instead of inheriting it from a base class.
  */
-interface FilterChoice {
+interface FilterChoice : FilterRefresh {
     val viewport: StateFlow<ScopeUiState>
     val storageState: StateFlow<StorageUiState>
 
@@ -58,6 +51,14 @@ interface FilterChoice {
     /** The value for `storage=`, or null for „all locations“. */
     fun storageFor(view: ScopeFilter.View): String?
 
+    /** [accountFor] as an input: a screen's flows follow a filter change without being told. */
+    fun accountFlow(view: ScopeFilter.View): Flow<AccountSelection?> =
+        viewport.map { accountFor(view) }.distinctUntilChanged()
+
+    /** [storageFor] as an input, empty counted as none. */
+    fun storageFlow(view: ScopeFilter.View): Flow<String?> =
+        storageState.map { storageFor(view)?.ifBlank { null } }.distinctUntilChanged()
+
     fun setScope(view: ScopeFilter.View, value: String)
     fun setStorageFilter(view: ScopeFilter.View, value: String)
 
@@ -66,7 +67,10 @@ interface FilterChoice {
 
     /** One's own locations including the default — for the capture dialogs. */
     fun loadOwnLocations()
+}
 
+/** The filter steps a caller waits for, because it reloads its list after them. */
+interface FilterRefresh {
     /** For scopes that reload their list after setting it. */
     suspend fun setAccount(view: ScopeFilter.View, value: String)
     suspend fun applyStorage(view: ScopeFilter.View, value: String)
@@ -108,62 +112,4 @@ class AreaFilter @Inject constructor(
  */
 fun ViewModel.logoutSequence(session: Session, reset: () -> Unit) {
     viewModelScope.launch { session.logouts.drop(1).collect { reset() } }
-}
-
-/**
- * Loads as soon as [condition] gets its first observer, and again after every pause without one:
- * entering the page triggers the load, not a LaunchedEffect of the screen.
- * No stateIn, so `.value` is correct even without an observer.
- */
-fun ViewModel.observeLoadOn(condition: MutableStateFlow<*>, load: () -> Unit) {
-    viewModelScope.launch {
-        condition.subscriptionCount.map { it > 0 }.distinctUntilChanged().collect { if (it) load() }
-    }
-}
-
-/**
- * Loads as long as [condition] is observed, once per server address: on entering the
- * page, and again if the address changes while it's open. Nothing without an address.
- */
-fun ViewModel.loadPerServer(session: Session, condition: MutableStateFlow<*>, load: () -> Unit) =
-    loadPerServer(session, condition.subscriptionCount, load)
-
-/** The same for a passed-through flow. */
-fun ViewModel.loadPerServer(session: Session, condition: Observed<*>, load: () -> Unit) =
-    loadPerServer(session, condition.observer, load)
-
-/** Like [observeLoadOn] for a passed-through flow. */
-fun ViewModel.observeLoadOn(condition: Observed<*>, load: () -> Unit) {
-    viewModelScope.launch {
-        condition.observer.map { it > 0 }.distinctUntilChanged().collect { if (it) load() }
-    }
-}
-
-private fun ViewModel.loadPerServer(session: Session, observer: StateFlow<Int>, load: () -> Unit) {
-    viewModelScope.launch {
-        observer.map { it > 0 }.distinctUntilChanged().collectLatest { observed ->
-            if (observed) session.state.map { it.serverUrl }.distinctUntilChanged().filter { it.isNotBlank() }.collect { load() }
-        }
-    }
-}
-
-/**
- * A foreign state with counted observers: this way a ViewModel can load on entering the page,
- * even if it only passes the flow through (e.g. the session), or per entry that the
- * page displays ([observeOn] runs as soon as the first observer arrives).
- */
-@OptIn(ExperimentalForInheritanceCoroutinesApi::class)
-class Observed<T>(private val source: StateFlow<T>, private val observeOn: () -> Unit = {}) : StateFlow<T> {
-    private val counter = MutableStateFlow(0)
-    val observer: StateFlow<Int> = counter.asStateFlow()
-    override val value: T get() = source.value
-    override val replayCache: List<T> get() = source.replayCache
-    override suspend fun collect(collector: FlowCollector<T>): Nothing {
-        if (counter.getAndUpdate { it + 1 } == 0) observeOn()
-        try {
-            source.collect(collector)
-        } finally {
-            counter.update { it - 1 }
-        }
-    }
 }

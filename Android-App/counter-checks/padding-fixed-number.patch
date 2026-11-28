@@ -4,9 +4,10 @@ Test: ch.brickinventoryapp.app.SourceRatchetTest
 Rot: fixed numbers in padding do not increase
 
 diff --git a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/SetDetailComponents.kt b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/SetDetailComponents.kt
+index 79133f4a..2b252821 100644
 --- a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/SetDetailComponents.kt
 +++ b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/SetDetailComponents.kt
-@@ -103,7 +103,7 @@
+@@ -86,7 +86,7 @@ val LocalColumnMap = staticCompositionLocalOf { false }
  
  @Composable
  fun DetailRow2(label: String, value: String) {
@@ -14,4 +15,4 @@ diff --git a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/sh
 +    LabelAndValue(label, value, Modifier.padding(vertical = 5.dp))
  }
  
- /**
+ /** Width of the price lines: 3 px were barely a stroke on a high-density phone. */

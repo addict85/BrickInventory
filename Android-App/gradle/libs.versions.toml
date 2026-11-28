@@ -45,6 +45,7 @@ guavaAtLeast                = "33.7.2-android"
 # Minimum versions on the unit-test classpath only (CVE-2024-7254, CVE-2026-75140). Shared.kt.
 protobufJavaliteAtLeast     = "3.25.5"
 jsoupAtLeast                = "1.23.2"
+wireRuntimeAtLeast          = "6.4.5"
 appcompat                   = "1.8.0"
 # Confirmation via the device lock before delicate steps (core-ui, step guard).
 biometric                   = "1.1.0"
@@ -66,13 +67,23 @@ junit                       = "4.13.2"
 orgJson                     = "20260814"
 robolectric                 = "4.17"
 roborazzi                   = "1.79.0"
+# Finds the @Preview functions for the generated screenshot tests; the version Roborazzi
+# builds its preview support against.
+composablePreviewScanner    = "0.9.1"
 androidxTestJunit           = "1.3.0"
 # Device tests (Gradle Managed Devices, android.yml job geraetetests); matches ext-junit 1.3.0.
 androidxTestRunner          = "1.7.0"
+# Baseline Profile: plugin and generator (module baselineprofile); profileinstaller at
+# the version benchmark-macro 1.5.0 is built against.
+benchmark                   = "1.5.0"
+uiautomator                 = "2.4.1"
+profileinstaller            = "1.4.1"
 glance                      = "1.2.0"
 # detekt 1.23 only runs with the Kotlin it is built against (2.0.21 per POM);
 # the convention pins it there. detekt 2 only exists as alpha.
 detekt                      = "1.23.8"
+# Coverage of the unit tests (build-logic, Coverage.kt; root build.gradle.kts merges it).
+kover                       = "0.9.11"
 detektKotlin                = "2.0.21"
 # Only @Qualifier for core-model; Hilt pulls the same version anyway.
 javaxInject                 = "1"
@@ -80,6 +91,7 @@ javaxInject                 = "1"
 [libraries]
 protobufJavaliteAtLeast             = { group = "com.google.protobuf",       name = "protobuf-javalite",                 version.ref = "protobufJavaliteAtLeast" }
 jsoupAtLeast                        = { group = "org.jsoup",                 name = "jsoup",                             version.ref = "jsoupAtLeast" }
+wireRuntimeAtLeast                  = { group = "com.squareup.wire",         name = "wire-runtime",                      version.ref = "wireRuntimeAtLeast" }
 javax-inject                        = { group = "javax.inject",               name = "javax.inject",                      version.ref = "javaxInject" }
 junit                               = { group = "junit",                      name = "junit",                             version.ref = "junit" }
 json                                = { group = "org.json",                   name = "json",                              version.ref = "orgJson" }
@@ -145,8 +157,13 @@ robolectric                         = { group = "org.robolectric",            na
 roborazzi                           = { group = "io.github.takahirom.roborazzi", name = "roborazzi",                    version.ref = "roborazzi" }
 roborazzi-compose                   = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose",            version.ref = "roborazzi" }
 roborazzi-junit-rule                = { group = "io.github.takahirom.roborazzi", name = "roborazzi-junit-rule",         version.ref = "roborazzi" }
+roborazzi-compose-preview-scanner-support = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose-preview-scanner-support", version.ref = "roborazzi" }
+composable-preview-scanner          = { group = "io.github.sergio-sastre.ComposablePreviewScanner", name = "android", version.ref = "composablePreviewScanner" }
 androidx-test-ext-junit             = { group = "androidx.test.ext",          name = "junit",                             version.ref = "androidxTestJunit" }
 androidx-test-runner                = { group = "androidx.test",              name = "runner",                            version.ref = "androidxTestRunner" }
+androidx-test-uiautomator           = { group = "androidx.test.uiautomator",  name = "uiautomator",                       version.ref = "uiautomator" }
+androidx-benchmark-macro-junit4     = { group = "androidx.benchmark",         name = "benchmark-macro-junit4",            version.ref = "benchmark" }
+androidx-profileinstaller           = { group = "androidx.profileinstaller",  name = "profileinstaller",                  version.ref = "profileinstaller" }
 androidx-ui-test-junit4             = { group = "androidx.compose.ui",        name = "ui-test-junit4" }
 androidx-ui-test-junit4-accessibility = { group = "androidx.compose.ui",      name = "ui-test-junit4-accessibility" }
 androidx-ui-test-manifest           = { group = "androidx.compose.ui",        name = "ui-test-manifest" }
@@ -167,6 +184,8 @@ camera = ["camerax-core", "camerax-camera2", "camerax-lifecycle", "camerax-view"
 [plugins]
 android-application     = { id = "com.android.application",                    version.ref = "agp" }
 android-library         = { id = "com.android.library",                        version.ref = "agp" }
+android-test            = { id = "com.android.test",                           version.ref = "agp" }
+baselineprofile         = { id = "androidx.baselineprofile",                   version.ref = "benchmark" }
 # Lint for the pure Kotlin module core-model, so that the app's checkDependencies checks it too.
 android-lint            = { id = "com.android.lint",                           version.ref = "agp" }
 kotlin-jvm              = { id = "org.jetbrains.kotlin.jvm",                   version.ref = "kotlin" }
@@ -175,6 +194,7 @@ hilt                    = { id = "com.google.dagger.hilt.android",             v
 kotlin-serialization    = { id = "org.jetbrains.kotlin.plugin.serialization",  version.ref = "kotlin" }
 ksp                     = { id = "com.google.devtools.ksp",                    version.ref = "ksp" }
 roborazzi               = { id = "io.github.takahirom.roborazzi",             version.ref = "roborazzi" }
+kover                   = { id = "org.jetbrains.kotlinx.kover",                version.ref = "kover" }
 
 # Conventions from build-logic, without a version: they come from this tree.
 brickinventory-android-application = { id = "brickinventory.android.application" }
@@ -185,3 +205,4 @@ brickinventory-android-hilt        = { id = "brickinventory.android.hilt" }
 brickinventory-android-feature     = { id = "brickinventory.android.feature" }
 brickinventory-detekt              = { id = "brickinventory.detekt" }
 brickinventory-jvm-library         = { id = "brickinventory.jvm.library" }
+brickinventory-android-test        = { id = "brickinventory.android.test" }

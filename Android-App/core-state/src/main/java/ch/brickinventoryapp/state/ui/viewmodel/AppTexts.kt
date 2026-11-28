@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.state.ui.viewmodel
 
-import ch.brickinventoryapp.data.LoginState
+import ch.brickinventoryapp.data.device.LoginState
 import ch.brickinventoryapp.data.repository.errorTextToCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.TextSource

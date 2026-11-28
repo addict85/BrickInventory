@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.data.testing
 
-import ch.brickinventoryapp.data.SessionStore
+import ch.brickinventoryapp.data.session.SessionStore
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import kotlinx.coroutines.flow.Flow

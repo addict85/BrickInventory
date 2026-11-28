@@ -3,11 +3,11 @@ Modul: core-ui
 Test: ch.brickinventoryapp.ui.TextContrastTest
 Rot: the indicator of the selected tab stands out from bar and side bar
 
-diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/theme/Theme.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/theme/Theme.kt
-index c0d88b40..6fc0eba2 100644
---- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/theme/Theme.kt
-+++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/theme/Theme.kt
-@@ -428,7 +428,7 @@ fun tabColors(s: ColorScheme): TabColors {
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/theme/ColorTones.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/theme/ColorTones.kt
+index b2d20a35..cc86dd13 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/theme/ColorTones.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/theme/ColorTones.kt
+@@ -30,7 +30,7 @@ fun tabColors(s: ColorScheme): TabColors {
  private fun standingOut(color: Color, toward: Color, bar: Color, side: Color): Color {
      var share = 0f
      var c = color

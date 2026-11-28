@@ -70,9 +70,8 @@ private fun resolveImageUrl(serverUrl: String, imageLocal: String?, imageUrl: St
     }
 }
 
-// toThumbPath() (client-side "_thumb.jpg" construction for local paths)
-// was removed — exactly it was the cause of the error described above.
-// For local images only the server decides which file
+// No client-side "_thumb.jpg" for local paths: a guessed name points to a file that
+// may not exist. For local images only the server decides which file
 // is delivered (`src/images/images.ts`, resolveImageLocal()).
 
 /**

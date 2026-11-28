@@ -3,10 +3,11 @@ Modul: app
 Test: ch.brickinventoryapp.app.LargeFontAndTabletTest
 Rot: at normal size every destination of the bar is labelled
 
-diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainScaffold.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainScaffold.kt
---- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainScaffold.kt
-+++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainScaffold.kt
-@@ -418,7 +418,7 @@
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainTabBar.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainTabBar.kt
+index 8a6cc22a..e1b46e13 100644
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainTabBar.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainTabBar.kt
+@@ -156,7 +156,7 @@ private val ITEM_GAP = 8.dp
   * The label may use its whole item; 2 dp absorb rounding. More, and „Sammlung“ no longer
   * fitted a fifth of a phone at normal size: only the selected destination was labelled.
   */

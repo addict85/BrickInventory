@@ -2,8 +2,8 @@ package ch.brickinventoryapp.state
 
 import android.content.Context
 import androidx.lifecycle.viewModelScope
-import ch.brickinventoryapp.data.AppearanceStore
-import ch.brickinventoryapp.data.TrustStore
+import ch.brickinventoryapp.data.device.AppearanceStore
+import ch.brickinventoryapp.data.device.TrustStore
 import ch.brickinventoryapp.data.testing.StorageSessionStore
 import ch.brickinventoryapp.data.testing.TestAppLanguage
 import ch.brickinventoryapp.dataapi.language.AppLanguage

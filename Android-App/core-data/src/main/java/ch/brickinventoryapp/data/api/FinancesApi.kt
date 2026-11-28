@@ -27,9 +27,8 @@ interface FinancesApi {
         @Path("setNumber") setNumber: String
     ): Response<SetPriceResponse>
 
-    // Without currency here too: this route never evaluated the parameter
-    // server-side — the default "CHF" here (against "EUR" for the price!)
-    // was dead weight and only increased the confusion.
+    // Without a currency parameter: the server ignores it on this route and answers
+    // in the account's currency.
     @GET("api/v2/sets/{setNumber}/price-history")
     suspend fun getSetPriceHistory(
         @Path("setNumber") setNumber: String

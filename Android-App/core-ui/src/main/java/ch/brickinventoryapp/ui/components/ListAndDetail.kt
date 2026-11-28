@@ -93,7 +93,7 @@ fun BackButton(onClick: () -> Unit, close: Boolean = LocalInDetailArea.current) 
 /**
  * The header of every detail view: back resp. close on the left, the name as the heading,
  * actions on the right. A long name wraps to a second line, and the bar grows with it —
- * with a single line, at 200% only the beginning was there.
+ * with a single line, at 200% only the beginning would be there.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

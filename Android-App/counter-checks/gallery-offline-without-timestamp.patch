@@ -1,17 +1,18 @@
-Gegenprobe: Ohne Netz meldet die Galerie einen Fehler, obwohl die Quelle eine Liste mit Stand hat
+Gegenprobe: Ohne Netz zeigt die Galerie nicht, von wann ihr Stand ist
 Modul: feature-collection
 Test: ch.brickinventoryapp.collection.GalleryTest
-Rot: without network the source stays, with its state
+Rot: without network the stored list shows, with its time
 
 diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/Gallery.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/Gallery.kt
+index cefa90b3..d64a6525 100644
 --- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/Gallery.kt
 +++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/Gallery.kt
-@@ -76,8 +76,6 @@
-             val state = if (r is Outcome.Failure && r.transient) list.first().state else null
-             when {
-                 r is Outcome.Success -> _state.update { it.copy(fetch = Load.Data(Unit), offlineStatus = null) }
--                r is Outcome.Failure && r.transient && state != null ->
--                    _state.update { it.copy(fetch = Load.Data(Unit), offlineStatus = state) }
-                 r is Outcome.Failure -> {
-                     _state.update { it.copy(fetch = loadError(r)) }
-                     reportError(r)
+@@ -30,7 +30,7 @@ internal fun galleryState(
+     GalleryUiState(sets = sets, galleryQuery = f.search, galleryTheme = f.theme, gallerySort = f.sort,
+         galleryThemes = if (f.search.isBlank() && f.theme.isBlank() && l.local.state != null) themesFrom(sets) else emptyList(),
+         galleryTotal = sets.size, fetch = if (l.fetch is Load.Data) Load.Data(Unit) else l.fetch,
+-        offlineStatus = l.offlineState, stats = s)
++        offlineStatus = null, stats = s)
+ }.scan(GalleryUiState()) { before, now ->
+     // The server sends the themes only with the unfiltered list; a filter keeps the last ones.
+     if (now.galleryThemes.isEmpty() && (now.galleryQuery.isNotBlank() || now.galleryTheme.isNotBlank()))

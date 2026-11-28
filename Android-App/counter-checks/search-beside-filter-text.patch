@@ -4,9 +4,18 @@ Test: ch.brickinventoryapp.app.LargeFontAndTabletTest
 Rot: search placeholder of the gallery is shown in full
 
 diff --git a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/FilterSheet.kt b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/FilterSheet.kt
+index 64cf7bb5..bdfc8a83 100644
 --- a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/FilterSheet.kt
 +++ b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/FilterSheet.kt
-@@ -193,12 +193,13 @@ private fun FilterButton(active: Int, onClick: () -> Unit, modifier: Modifier =
+@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.filled.Add
+ import androidx.compose.material.icons.filled.Close
+@@ -180,12 +181,13 @@ private fun FilterButton(active: Int, onClick: () -> Unit, modifier: Modifier =
          modifier = modifier,
      ) {
          WithTooltip(stringResource(R.string.filter_button)) {

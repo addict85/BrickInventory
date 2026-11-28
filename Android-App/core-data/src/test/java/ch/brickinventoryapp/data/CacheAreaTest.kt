@@ -10,6 +10,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OutboxStorage
 import ch.brickinventoryapp.offline.StorageInventory
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -23,12 +24,12 @@ import java.io.File
 /**
  * The store belongs to server and session: after an account switch or on another
  * server the data of another account never appears offline. The vehicle is
- * CatalogRepository.getCatalogMeta() (compartment CATALOG_META) with a real test server; the
+ * CatalogRepository's metadata (compartment CATALOG_META) with a real test server; the
  * area comes from a variable instead of from the prefs.
  *
  * Counter-checks (counter-checks/):
  *   store-single-scope           uebernimm() without cleanOther() → red “whoever writes clears …”
- *   single-without-scope-comparison  in reconciledSingle() the before/after comparison
+ *   single-without-scope-comparison  in refreshSingle() the before/after comparison
  *                                removed → red “if the account changes during the fetch …”
  *   legacy-store-stays             cleanOldResponseStore() clears nothing → red “the old storage location …”
  *   compartment-unsorted           a further compartment `PROBE` in Bestandsart → red
@@ -44,7 +45,8 @@ class CacheAreaTest {
     @Test
     fun `the offline store knows exactly the classified compartments`() {
         assertEquals(setOf("SETS", "WANTED_LIST", "PARTS", "FIGURES", "MANUAL_PARTS", "MANUAL_FIGURES", "VOUCHERS",
-            "PRICE_ALARMS", "STORAGE_LOCATIONS", "METRICS", "CATALOG_META"),
+            "PRICE_ALARMS", "STORAGE_LOCATIONS", "METRICS", "CATALOG_META", "VALUATION", "PARTS_VALUATION",
+            "FIGURES_VALUATION", "PROFIT", "VALUE_HISTORY"),
             StockKind.entries.map { it.name }.toSet())
     }
 
@@ -77,15 +79,12 @@ class CacheAreaTest {
 
     private suspend fun fill(r: CatalogRepository, year: Int) {
         server.enqueue(TestApi.response(response(year)))
-        assertTrue(r.getCatalogMeta() is Outcome.Success)
+        assertTrue(r.refreshCatalogMeta() is Outcome.Success)
     }
 
     private suspend fun offlineYear(r: CatalogRepository): Int? {
         runCatching { server.shutdown() }
-        return when (val x = r.getCatalogMeta()) {
-            is Outcome.Success -> x.data.yearMin
-            is Outcome.Failure -> null
-        }
+        return r.observeCatalogMeta().first().single?.yearMin
     }
 
     /** Die Bereiche, in denen etwas liegt. */

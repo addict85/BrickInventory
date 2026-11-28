@@ -5,6 +5,7 @@ package ch.brickinventoryapp.management.ui.viewmodel
  * writes the state and reports through the app's channel, so that an action does not
  * abort when the screen goes away.
  */
+@Suppress("TooManyFunctions") // What one screen triggers; the app's UI tests implement it, so a split would add public API to every area.
 interface MonitoringActions {
     fun refresh()
     fun showQueue()

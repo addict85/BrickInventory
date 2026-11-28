@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.JobStoreTest
 Rot: the job lies in the queue only encrypted and comes back whole
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/RedemptionJob.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/RedemptionJob.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/RedemptionJob.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/RedemptionJob.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/redemption/RedemptionJob.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/redemption/RedemptionJob.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/redemption/RedemptionJob.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/redemption/RedemptionJob.kt
 @@ -36,7 +36,7 @@
      private val open: (secret: String, binding: String) -> VaultFinding,
  ) {

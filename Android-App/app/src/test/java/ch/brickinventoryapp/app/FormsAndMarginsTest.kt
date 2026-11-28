@@ -347,7 +347,7 @@ class FormsAndMarginsTest {
     /** Gallery and set detail on the tablet (1280 dp); without [open] the hint stands on the right. */
     private fun galleryAndDetail(open: String?) {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
-        val gallery = world.gallery().also { it.loadSets(); it.loadStats() }
+        val gallery = world.gallery().also { it.loadSets() }
         val detail = world.setDetail()
         show {
             GalleryAndDetail(gallery, entryVm(), SampleImages.loader(ctx), open = open, onSetClick = {}, onScanBarcode = {}) {

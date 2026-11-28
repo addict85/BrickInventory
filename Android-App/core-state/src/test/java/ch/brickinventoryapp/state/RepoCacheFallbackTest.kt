@@ -3,40 +3,35 @@ package ch.brickinventoryapp.state
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.testCatalogRepository
 import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
-import ch.brickinventoryapp.model.domain.CatalogMetaView
 import ch.brickinventoryapp.model.outcome.Outcome
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.File
 
 /**
- * The store ONLY steps in when the server is not reachable — and then says
- * that it is.
+ * Stale while revalidate: the store answers at once with what the server last said, the
+ * refresh only reports — an error never replaces stored data, and nothing pretends to be fresh.
+ * `OfflineStore.refreshSingle()` (Fetch.kt) with a real server (MockWebServer);
+ * CatalogRepository's metadata is only the vehicle.
  *
- * `OfflineStore.reconciledSingle()` (Fetch.kt) with a real server (MockWebServer) and
- * the store in memory; CatalogRepository.getCatalogMeta() is only the vehicle.
- *
- * Counter-checks (measured 28.10.2026, kotlinc against the data layer; the rule
- * used to live in the response cache, today in reconciledSingle()):
- *   A  the old rule restored („bei jedem Fehler ausser 401 die Platte“) →
- *      red: „a server error is not hidden by old data“ and
- *      „a 404 is not hidden by old data“
- *   B  in the fallback `state = state` left out → red: „ohne Verbindung kommen die gespeicherten Daten, als veraltet gekennzeichnet“
- *   C  the transient condition left out (fallback on every error) →
- *      red: „an expired session is not hidden by the cache“, plus
- *      the two from A
+ * Counter-checks (counter-checks/, :core-state:testDebugUnitTest):
+ *   single-refresh-swallows-error  refreshSingle() reports success whatever the server said →
+ *                                  red „a server error is reported …“, „a 404 …“, „an expired session …“
+ *   single-refresh-stores-nothing  refreshSingle() without adopt() → red „the stored data is shown …“,
+ *                                  „fresh data replaces …“
  */
 class RepoCacheFallbackTest {
 
     private lateinit var server: MockWebServer
     private lateinit var repo: CatalogRepository
-    private lateinit var cacheDir: File
 
-    /** A valid catalog response with a recognizable year. */
     private fun response(year: Int) =
         """{"success":true,"themes":[],"year_min":$year,"year_max":$year,"year_counts":[]}"""
 
@@ -44,90 +39,68 @@ class RepoCacheFallbackTest {
     fun setUp() {
         server = MockWebServer()
         server.start()
-        cacheDir = File(System.getProperty("java.io.tmpdir"), "bim-cache-${System.nanoTime()}")
-        cacheDir.mkdirs()
         repo = testCatalogRepository(TestApi.forTarget(server))
     }
 
     @After
     fun tearDown() {
         runCatching { server.shutdown() }
-        cacheDir.deleteRecursively()
     }
 
-    private fun success(r: Outcome<*>): Outcome.Success<*> {
-        assert(r is Outcome.Success) { "expected a success, but got: $r" }
-        return r as Outcome.Success<*>
-    }
-
-    private suspend fun fillCache(year: Int = 1999) {
+    private suspend fun fill(year: Int = 1999) {
         server.enqueue(TestApi.response(response(year)))
-        val fresh = success(repo.getCatalogMeta())
-        assert(!fresh.stale) { "a fresh answer must not count as stale: $fresh" }
+        assertEquals(Outcome.Success(Unit), repo.refreshCatalogMeta())
     }
 
-    @Test
-    fun `without a connection the saved data comes, marked as outdated`() = runTest {
-        val before = System.currentTimeMillis() - 2000
-        fillCache(1999)
-        server.shutdown()   // Connection refused: a real network error
-
-        val r = success(repo.getCatalogMeta())
-        assert((r.data as CatalogMetaView).yearMin == 1999) { "not the stored data: $r" }
-        val state = r.state
-        assert(state != null && r.stale) {
-            "the fallback carries no timestamp — the list would look fresh: $r"
-        }
-        assert(state!! in before..System.currentTimeMillis()) {
-            "the timestamp is not the time of storing: $state"
-        }
-    }
+    private suspend fun storedYear() = repo.observeCatalogMeta().first().single?.yearMin
 
     @Test
-    fun `a server error is not hidden by old data`() = runTest {
-        fillCache()
-        server.enqueue(MockResponse().setResponseCode(500))
-        val r = repo.getCatalogMeta()
-        assert(r == Outcome.Failure.Server(500)) {
-            "A 500 is information from the server, not a network outage — it must " +
-                "durchkommen. Bekommen: $r"
-        }
-    }
-
-    @Test
-    fun `a 404 is not hidden by old data`() = runTest {
-        fillCache()
-        server.enqueue(TestApi.response("""{"success":false,"error":"Nicht gefunden"}""", 404))
-        val r = repo.getCatalogMeta()
-        assert(r is Outcome.Failure && r.message == "Nicht gefunden") { "Bekommen: $r" }
-    }
-
-    @Test
-    fun `an expired session is not hidden by the cache`() = runTest {
-        fillCache()
-        server.enqueue(MockResponse().setResponseCode(401))
-        val r = repo.getCatalogMeta()
-        assert(r is Outcome.Failure.Rejected) {
-            "On 401 the cache must NOT step in, otherwise the sign-out comes to nothing: $r"
-        }
-    }
-
-    @Test
-    fun `fresh data replaces the saved data`() = runTest {
-        fillCache(1999)
-        server.enqueue(TestApi.response(response(2024)))
-        val newValue = success(repo.getCatalogMeta())
-        assert((newValue.data as CatalogMetaView).yearMin == 2024 && newValue.state == null) {
-            "network first, then disk — got: $newValue"
-        }
-    }
-
-    @Test
-    fun `without saved data a network error stays an error`() = runTest {
+    fun `the stored data is shown without asking the server, with the time it was stored`() = runTest {
+        val before = System.currentTimeMillis()
+        fill(1999)
         server.shutdown()
-        val r = repo.getCatalogMeta()
-        assert(r is Outcome.Failure && r.transient) {
-            "without a cache entry there is nothing to fall back to. Got: $r"
-        }
+        val local = repo.observeCatalogMeta().first()
+        assertEquals(1999, local.single?.yearMin)
+        val state = local.state
+        assertTrue("the time of storing, not null: $state", state != null && state in before..System.currentTimeMillis())
+    }
+
+    @Test
+    fun `a server error is reported and leaves the stored data`() = runTest {
+        fill()
+        server.enqueue(MockResponse().setResponseCode(500))
+        assertEquals(Outcome.Failure.Server(500), repo.refreshCatalogMeta())
+        assertEquals(1999, storedYear())
+    }
+
+    @Test
+    fun `a 404 is reported with the server's sentence`() = runTest {
+        fill()
+        server.enqueue(TestApi.response("""{"success":false,"error":"Nicht gefunden"}""", 404))
+        val r = repo.refreshCatalogMeta()
+        assertTrue("got: $r", r is Outcome.Failure && r.message == "Nicht gefunden")
+        assertEquals(1999, storedYear())
+    }
+
+    @Test
+    fun `an expired session is reported as rejected, so that the sign-out happens`() = runTest {
+        fill()
+        server.enqueue(MockResponse().setResponseCode(401))
+        assertTrue(repo.refreshCatalogMeta() is Outcome.Failure.Rejected)
+    }
+
+    @Test
+    fun `fresh data replaces the stored data`() = runTest {
+        fill(1999)
+        fill(2024)
+        assertEquals(2024, storedYear())
+    }
+
+    @Test
+    fun `without stored data a network error stays transient and the store empty`() = runTest {
+        server.shutdown()
+        val r = repo.refreshCatalogMeta()
+        assertTrue("got: $r", r is Outcome.Failure && r.transient)
+        assertNull(repo.observeCatalogMeta().first().state)
     }
 }

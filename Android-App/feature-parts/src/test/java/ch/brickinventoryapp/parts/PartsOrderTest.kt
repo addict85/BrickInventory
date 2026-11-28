@@ -8,6 +8,7 @@ import ch.brickinventoryapp.parts.ui.sorted
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.newProcess
+import ch.brickinventoryapp.state.testing.shown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -61,7 +62,7 @@ class PartsOrderTest {
     private lateinit var t: TestServices
 
     private fun vm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t) =
-        t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, t.parts(), t.accountView, wanted))
+        t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, t.parts(), t.accountView, wanted)).shown { it.partsState }
 
     @Before
     fun setUp() {

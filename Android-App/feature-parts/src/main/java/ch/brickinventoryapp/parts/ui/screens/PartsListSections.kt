@@ -1,0 +1,115 @@
+package ch.brickinventoryapp.parts.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.dp
+import ch.brickinventoryapp.parts.ui.PartListUiState
+import ch.brickinventoryapp.parts.ui.PlPart
+import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.BoxRow
+import ch.brickinventoryapp.ui.components.ThrottledAnnouncement
+import ch.brickinventoryapp.ui.components.announce
+import ch.brickinventoryapp.ui.components.secondaryButtonColors
+import ch.brickinventoryapp.ui.components.secondaryButtonRand
+import ch.brickinventoryapp.ui.components.withFont
+import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uistate.running
+import coil3.ImageLoader
+
+/**
+ * Own stock in a row of its own: the row above puts the list together, the stock enters numbers
+ * into the finished list. "nur lose Teile" stands next to the button, because the choice changes
+ * from question to question.
+ */
+@Composable
+internal fun StockSection(
+    condition: PartListUiState,
+    hasSubAccounts: Boolean,
+    onLoadStock: () -> Unit,
+    onOnlyLose: (Boolean) -> Unit,
+    onWithSubAccounts: (Boolean) -> Unit,
+) {
+    val onlyLose = condition.onlyLose
+    val withSubAccounts = condition.withSubAccounts
+    // Runs in the ViewModel: a rotation does not abort the comparison.
+    val stockRunning = condition.stock.running
+    // Stacked: the choice's label is long and does not fit next to the button
+    // on a 360-dp phone.
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+        // Outlined: a second filled button fought with "Bauliste erstellen"
+        // over being the main action.
+        OutlinedButton(
+            onClick = onLoadStock,
+            enabled = !stockRunning,
+            colors = secondaryButtonColors(),
+            border = secondaryButtonRand(!stockRunning),
+        ) {
+            // Only the icon turns into a spinner, the label stays: otherwise
+            // the button would shrink and the row would jump. Spinner and icon are
+            // both 16 dp wide.
+            if (stockRunning) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            else Icon(Icons.Default.Inventory2, null, Modifier.size(withFont(16.dp)))
+            Spacer(Modifier.width(Spacing.tiny))
+            Text(stringResource(R.string.partslist_fill_owned))
+        }
+        BoxRow(stringResource(R.string.partslist_only_loose), onlyLose, onOnlyLose)
+        // Second choice, a different question: the first says WHICH KIND of
+        // parts counts, this one says WHOSE. Both act
+        // together — "nur manuell erfasste" plus "mit
+        // Unterkonten" counts the manually entered parts of the
+        // whole household.
+        if (hasSubAccounts) {
+            BoxRow(stringResource(R.string.partslist_include_subs), withSubAccounts, onWithSubAccounts)
+        }
+    }
+}
+
+/** The last status sentence and, while the PDF is being created, its live countdown. */
+@Composable
+internal fun PartsListStatus(status: String, pdfStatus: String?) {
+    if (status.isNotBlank()) {
+        Text(status, Modifier.announce(), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+
+    // Live countdown while the PDF is being created (only while an export is running).
+    pdfStatus?.let { txt ->
+        // Visible every second, announced every ten.
+        ThrottledAnnouncement(txt)
+        Text(txt, Modifier.clearAndSetSemantics { contentDescription = txt }, style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** The finished list, grouped by color; with stock, the legend on top. */
+@Composable
+internal fun BuildList(parts: List<PlPart>, listState: LazyListState, serverUrl: String, imageLoader: ImageLoader) {
+    // Grouping and sorting memoized: `parts` rarely changes on a recomposition.
+    val colorGroups = remember(parts) { buildListsGroups(parts) }
+    val withInventory = parts.any { it.present != null }
+    LazyColumn(state = listState, contentPadding = PaddingValues(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.large)) {
+        if (withInventory) item(key = "legende") { BuildListsLegend() }
+        colorGroups.forEachIndexed { groupIdx, (colorName, colorParts) ->
+            item(key = "header_${groupIdx}_$colorName") {
+                ColorGroupsHeader(colorName, colorParts)
+            }
+            items(
+                colorParts,
+                key = { "${groupIdx}_${it.blPartNumber ?: it.partNumber}_${it.colorName}" }
+            ) { part ->
+                PartListRow(part, serverUrl, imageLoader)
+            }
+        }
+    }
+}

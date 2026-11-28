@@ -21,12 +21,15 @@ import ch.brickinventoryapp.model.domain.VoucherView
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.model.file.Read
+import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.state.ui.loadError
+import ch.brickinventoryapp.state.ui.viewmodel.Requests
+import ch.brickinventoryapp.state.ui.viewmodel.Revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
-import ch.brickinventoryapp.state.ui.viewmodel.observeLoadOn
+import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
+import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation
@@ -34,7 +37,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -44,6 +52,7 @@ import javax.inject.Inject
  * for both apps; here it is only displayed. Bound to the destination: a balance query
  * across all cards ends with the page, the server has saved every card that finished.
  */
+@Suppress("TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class VoucherViewModel @Inject constructor(
     private val repo: VouchersRepository,
@@ -54,14 +63,31 @@ class VoucherViewModel @Inject constructor(
     private val saved: SavedStateHandle,
 ) : ViewModel() {
 
+    /** Form, dialogs and runs; the list itself is the store's ([listing]). */
     private val _state = MutableStateFlow(VoucherUiState(
         edited = saved[EDITED], amount = saved[AMOUNT] ?: "", currency = saved[CURRENCY] ?: "CHF"))
-    val state = _state.asStateFlow()
+
+    /** „Try again“, and the end of a balance query: the server changed the amounts. */
+    private val again = Requests()
+
+    // The switch is read on entering the page, before the list: it does not change with every reload.
+    private val listing = flowOf(Unit).revalidated({ repo.observeVouchers() }, { repo.refreshVouchers() },
+        again.onStart { loadRemoveEmpty(); emit(Unit) }, report = { messages.show(texts.messageForSnackbar(it)) })
+        .onEach { l -> prefillEdited(l.local.list) }
+
+    /** The stored list shows at once; without network it stays as it is, without an offline mark (as before). */
+    val state: StateFlow<VoucherUiState> = combine(_state, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) }) { st, l ->
+        st.copy(vouchers = l.local.list, fetch = if (l.fetch is Load.Data) Load.Data(Unit) else l.fetch)
+    }.stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
     private var balanceJob: Job? = null
 
-    init {
-        observeLoadOn(_state) { loadVouchers(); loadRemoveEmpty() }
+    /** After a process death the edited card has no number; its mask means "unchanged". */
+    private fun prefillEdited(list: List<VoucherView>) {
+        _state.update { st ->
+            val g = list.find { it.id == st.edited }.takeIf { st.number.isEmpty() } ?: return@update st
+            st.copy(number = g.number, pin = g.pin ?: st.pin)
+        }
     }
 
     /**
@@ -77,34 +103,16 @@ class VoucherViewModel @Inject constructor(
     }
 
     fun loadVouchers() {
-        viewModelScope.launch { load() }
-    }
-
-    private suspend fun load() {
-        _state.update { it.copy(fetch = Load.Loads) }
-        when (val r = repo.list()) {
-            is Outcome.Success -> _state.update { st ->
-                // After a process death the edited card has no number; its mask means "unchanged".
-                val g = r.data.find { it.id == st.edited }.takeIf { st.number.isEmpty() }
-                st.copy(vouchers = r.data, fetch = Load.Data(Unit),
-                    number = g?.number ?: st.number, pin = g?.pin ?: st.pin)
-            }
-            is Outcome.Failure -> {
-                _state.update { it.copy(fetch = loadError(r)) }
-                messages.show(texts.messageForSnackbar(r))
-            }
-        }
+        again.request()
     }
 
     /**
-     * The switch as the server stored it, on entering the page. Not part of [load]: the list
+     * The switch as the server stored it, on entering the page. Not part of the list's refresh: the list
      * reloads after every change, the switch does not change with it.
      */
-    internal fun loadRemoveEmpty() {
-        viewModelScope.launch {
-            val r = account.getSettings()
-            if (r is Outcome.Success) _state.update { it.copy(removeEmpty = r.data.removeEmptyVouchers) }
-        }
+    private suspend fun loadRemoveEmpty() {
+        val r = account.getSettings()
+        if (r is Outcome.Success) _state.update { it.copy(removeEmpty = r.data.removeEmptyVouchers) }
     }
 
     /** The switch follows the server: until it answers, the old state stays. */
@@ -181,7 +189,6 @@ class VoucherViewModel @Inject constructor(
                 is Outcome.Success -> {
                     _state.update { it.copy(confirmation = null, plaintext = it.plaintext - b.id,
                         pinVisible = it.pinVisible - b.id, deleted = b.id) }
-                    load()
                     null
                 }
                 is Outcome.Failure -> r
@@ -229,7 +236,7 @@ class VoucherViewModel @Inject constructor(
      * the server takes the mask as "unchanged".
      */
     fun editVoucher(id: Int) {
-        val g = _state.value.vouchers.find { it.id == id } ?: return
+        val g = state.value.vouchers.find { it.id == id } ?: return
         val clear = _state.value.plaintext[id]
         _state.update {
             it.copy(
@@ -335,7 +342,6 @@ class VoucherViewModel @Inject constructor(
                     texts.quantity(R.plurals.csv_upload_new, stack.newValue ?: 0, stack.newValue ?: 0),
                     texts.quantity(R.plurals.csv_upload_updated, stack.changed ?: 0, stack.changed ?: 0)))
                 emptyVoucherForm()
-                load()
             }
             is Outcome.Failure -> messages.show(texts.messageForSnackbar(r))
         }
@@ -365,7 +371,7 @@ class VoucherViewModel @Inject constructor(
                         if (d.currencyChanged) sentence += " " + texts.text(R.string.vouchers_balance_currency, v.currency)
                         if (d.removed) sentence += " " + removedSentence(1)
                         messages.show(sentence)
-                        load()
+                        loadVouchers()
                     }
                     is Outcome.Failure -> messages.show(texts.messageForSnackbar(r))
                 }
@@ -385,7 +391,7 @@ class VoucherViewModel @Inject constructor(
     fun queryAllBalances() {
         if (_state.value.balanceRun != null) return
         balanceJob = viewModelScope.launch {
-            val onIt = _state.value.vouchers.filter { !it.pin.isNullOrBlank() }
+            val onIt = state.value.vouchers.filter { !it.pin.isNullOrBlank() }
             if (onIt.isEmpty()) return@launch report(R.string.vouchers_balance_none)
             var done = 0
             var error = 0
@@ -475,7 +481,6 @@ class VoucherViewModel @Inject constructor(
             when (val r = repo.restore(id)) {
                 is Outcome.Success -> {
                     report(R.string.vouchers_restored)
-                    load()
                 }
                 is Outcome.Failure -> messages.show(texts.messageForSnackbar(r))
             }

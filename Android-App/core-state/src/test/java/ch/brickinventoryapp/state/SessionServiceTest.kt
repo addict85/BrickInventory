@@ -5,10 +5,10 @@ import ch.brickinventoryapp.contract.User
 import ch.brickinventoryapp.contract.testing.testAppThemeResponse
 import ch.brickinventoryapp.contract.testing.testMeResponse
 import ch.brickinventoryapp.contract.testing.testStartupStatus
-import ch.brickinventoryapp.data.RightsSignal
-import ch.brickinventoryapp.data.SecondFactorRequired
-import ch.brickinventoryapp.data.SessionExpiredSignal
-import ch.brickinventoryapp.data.SessionStore
+import ch.brickinventoryapp.data.session.RightsSignal
+import ch.brickinventoryapp.data.session.SecondFactorRequired
+import ch.brickinventoryapp.data.session.SessionExpiredSignal
+import ch.brickinventoryapp.data.session.SessionStore
 import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.data.testing.StorageSessionStore
 import ch.brickinventoryapp.data.testing.testAccountRepository
@@ -22,9 +22,12 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.session.AccountSync
 import ch.brickinventoryapp.session.AccountValues
+import ch.brickinventoryapp.session.LoginFollowUp
 import ch.brickinventoryapp.session.LogoutProcess
 import ch.brickinventoryapp.session.SessionService
+import ch.brickinventoryapp.session.SessionSignals
 import ch.brickinventoryapp.session.WarmUp
 import ch.brickinventoryapp.session.testing.testSession
 import ch.brickinventoryapp.session.tokenEndsSoon
@@ -124,16 +127,18 @@ class SessionServiceTest {
             }
         }
         val service = SessionService(
-            account = account, admin = testManagementRepository(fake.api), prefs = prefs, sessionExpired = expiredSignal, rights = rights,
-            messages = t.messages, session = session, viewport = t.viewport,
-            sync = t.sync, secondFactorRequired = SecondFactorRequired(),
+            prefs = prefs,
+            signals = SessionSignals(prefs = prefs, sessionExpired = expiredSignal, rights = rights,
+                messages = t.messages, session = session, account = account),
+            accountSync = AccountSync(account = account, admin = testManagementRepository(fake.api), prefs = prefs,
+                session = session, secondFactorRequired = SecondFactorRequired()),
+            followUp = LoginFollowUp(viewport = t.viewport, sync = t.sync, prewarm = WarmUp { prewarmed++ }),
             logoutProcess = LogoutProcess {
                 logouts++
                 store.token.value = ""
                 session.loggedOut()
                 null
             },
-            prewarm = WarmUp { prewarmed++ },
             area = area,
         )
         try {

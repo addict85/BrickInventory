@@ -6,7 +6,7 @@ import ch.brickinventoryapp.BuildConfig
 import ch.brickinventoryapp.app.MessageEntryPoint
 import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.app.widget.WidgetStore
-import ch.brickinventoryapp.data.StartDestination
+import ch.brickinventoryapp.data.device.StartDestination
 import ch.brickinventoryapp.model.util.AppVersion
 import ch.brickinventoryapp.state.ui.LogoutHook
 import ch.brickinventoryapp.state.ui.WidgetKick

@@ -2,7 +2,6 @@ package ch.brickinventoryapp.finances
 
 import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.testFinancesRepository
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceViewModel
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.CurrencyCode
@@ -45,7 +44,10 @@ class FinanceViewModelTest {
     private lateinit var t: TestServices
 
     private fun vm(wanted: SavedStateHandle = SavedStateHandle()) =
-        t.track(FinanceViewModel(t.session, t.filter(), t.hints, t.changes, testFinancesRepository(t.api), wanted))
+        t.track(FinanceViewModel(t.session, t.filter(), t.hints, t.changes, t.finances(), wanted))
+
+    /** As the screen does: the state only runs while someone observes it. */
+    private fun FinanceViewModel.shown() = also { CoroutineScope(Dispatchers.Main).launch { financeState.collect {} } }
 
     @Before
     fun setUp() {
@@ -72,7 +74,7 @@ class FinanceViewModelTest {
     @Test
     fun `row kinds and period survive a process death`() {
         val wanted = SavedStateHandle()
-        val first = vm(wanted)
+        val first = vm(wanted).shown()
         first.toggleFinanceCategory("parts")
         first.loadPortfolioHistory("month")
         assertTrue("history loaded", !first.financeState.value.history.loading)
@@ -96,17 +98,19 @@ class FinanceViewModelTest {
     @Test
     fun `a change of the stock in the store reloads the valuation`() {
         paths.responses["/api/v2/sets"] = """{"success":true,"total":1,"sets":[{"set_number":"75192-1","name":"Falke"}]}"""
-        val vm = vm()
+        val vm = vm().shown()
+        val before = paths.requestsTo("/finance/valuation").size
         // A different area fetches the sets into the store; the valuation follows it.
         runBlocking { t.sets().refreshSets() }
-        assertTrue("valuation loaded", vm.financeState.value.valuation != null)
+        assertEquals("fetched again", before + 1, paths.requestsTo("/finance/valuation").size)
         assertEquals("75192-1", vm.financeState.value.valuation?.sets?.single()?.setNumber)
         assertEquals("the account's currency applies to the whole app", CurrencyCode.CHF, t.session.state.value.currency)
     }
 
     @Test
     fun `the tab's account filter travels along and reloads valuation and history`() {
-        val vm = vm()
+        val vm = vm().shown()
+        paths.requests.clear()
         vm.setScope(ScopeFilter.View.FINANCE, "own")
         assertTrue("both fetches", paths.requestsTo("/finance/valuation").isNotEmpty() && paths.requestsTo("/portfolio-history").isNotEmpty())
         assertTrue(paths.requestsTo("/finance/valuation").single().contains("accounts=own"))
@@ -121,11 +125,10 @@ class FinanceViewModelTest {
 
     @Test
     fun `after sign-out nothing is left`() {
-        val vm = vm()
-        vm.loadValuation()
+        val vm = vm().shown()
         vm.toggleFinanceCategory("sets")
         assertTrue("valuation loaded", vm.financeState.value.valuation != null)
-        t.session.loggedOut()
+        t.signOut()
         assertNull(vm.financeState.value.valuation)
         assertTrue(vm.financeState.value.categories.isEmpty())
     }

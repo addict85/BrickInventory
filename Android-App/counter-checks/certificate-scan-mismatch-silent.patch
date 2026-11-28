@@ -3,10 +3,11 @@ Modul: app
 Test: ch.brickinventoryapp.app.CertificateDialogTest
 Rot: a scanned code that does not fit says so
 
-diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
---- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
-+++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
-@@ -188,8 +188,7 @@
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateTexts.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateTexts.kt
+index 6c5a2a64..2c6db055 100644
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateTexts.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateTexts.kt
+@@ -10,8 +10,7 @@ import ch.brickinventoryapp.security.Transcript
  
  /** A match closes the dialog and needs no text; every other result trusts nothing and says why. */
  internal fun scanError(finding: CodeCheck?): Int? = when (finding) {

@@ -33,6 +33,7 @@ class AndroidLibraryConvention : Plugin<Project> {
         target.androidxAtLeast()
         target.testLibrariesAtLeast()
         target.lockClasspaths()
+        target.coverage()
     }
 }
 
@@ -51,6 +52,7 @@ class AndroidApplicationConvention : Plugin<Project> {
         target.androidxAtLeast()
         target.testLibrariesAtLeast()
         target.lockClasspaths()
+        target.coverage()
     }
 }
 
@@ -96,6 +98,7 @@ class JvmLibraryConvention : Plugin<Project> {
         }
         target.tasks.withType(Test::class.java).configureEach { testLog(it) }
         target.lockClasspaths()
+        target.coverage()
     }
 }
 
@@ -133,9 +136,10 @@ class AndroidHiltConvention : Plugin<Project> {
     }
 
     /**
-     * KSP2 sporadically loses classes of a preceding module in parallel runs in several modules
-     * („… could not be resolved“). A shared service with one slot
-     * lets only the KSP tasks run one after another; compiling and tests stay parallel.
+     * KSP2 tasks running in parallel share state in one classloader: they sporadically fail
+     * („… could not be resolved“) or silently emit no Hilt code, and R8 then drops a whole
+     * area. A shared service with one slot runs only the KSP tasks one after another;
+     * compiling and tests stay parallel.
      */
     private fun kspSequential(target: Project) {
         val service = target.gradle.sharedServices.registerIfAbsent("kspSequential", KspSequential::class.java) {
@@ -160,6 +164,7 @@ class AndroidFeatureConvention : Plugin<Project> {
         target.pluginManager.apply(AndroidComposeConvention::class.java)
         target.pluginManager.apply(AndroidHiltConvention::class.java)
         target.pluginManager.apply(AndroidUnittestConvention::class.java)
+        target.pluginManager.apply(PreviewScreenshotConvention::class.java)
         target.library("implementation", "androidx.core.ktx")
         target.library("implementation", "androidx.navigation.compose")
         target.atAndroid { android ->

@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
+import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.TokenEncryption
 import kotlinx.coroutines.CoroutineScope
@@ -15,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,6 +40,7 @@ import java.io.File
  *   C  writeToken() without previousToken (date not carried over) → red „a swap keeps the date …“
  *   D  in loggedInFrom() `minOf(old, now)` → `old` → red „a plaintext date of older versions …“
  *   E  wipeTokenMirror() empty → red „locked the token leaves the mirror …“
+ *   F  in the token mirror's set the TOKEN_WIPED branch removed → red „locked, a token read late from disk …“
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -132,5 +136,20 @@ class LoginDateTest {
         assertEquals("Whoever asks suspended reads from disk", "tok-a", runBlocking { p.tokenNow() })
         wipe.restore()
         runBlocking { withTimeout(5_000) { while (p.authTokenState.value != "tok-a") delay(10) } }
+    }
+
+    @Test
+    fun `locked, a token read late from disk stays out of memory until unlocking`() {
+        val p = signedIn()
+        wipe.wipe()
+        runBlocking { withTimeout(5_000) { while (p.authTokenState.value != TokenStore.TOKEN_WIPED) delay(10) } }
+        // A change the save functions did not make: the mirror reads it after the lock.
+        runBlocking { store.edit { it[TokenStore.AUTH_TOKEN_ENC] = Plain.encrypt("tok-b") } }
+        runBlocking { withTimeout(5_000) { while (disk()[TokenStore.AUTH_TOKEN_ENC] != "ENC(tok-b)") delay(10) } }
+        val leaked = runBlocking { withTimeoutOrNull(1_000) { p.authTokenState.first { it == "tok-b" } } }
+        assertNull("tok-b only after unlocking", leaked)
+        assertEquals(TokenStore.TOKEN_WIPED, p.authTokenState.value)
+        wipe.restore()
+        runBlocking { withTimeout(5_000) { while (p.authTokenState.value != "tok-b") delay(10) } }
     }
 }

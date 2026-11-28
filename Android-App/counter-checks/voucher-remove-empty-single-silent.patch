@@ -4,13 +4,14 @@ Test: ch.brickinventoryapp.finances.VoucherRemoveEmptyTest
 Rot: a single query names a removed card
 
 diff --git a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/VoucherViewModel.kt b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/VoucherViewModel.kt
+index 7a2caacf..e39c2110 100644
 --- a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/VoucherViewModel.kt
 +++ b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/VoucherViewModel.kt
-@@ -350,7 +350,6 @@ class VoucherViewModel @Inject constructor(
+@@ -368,7 +368,6 @@ class VoucherViewModel @Inject constructor(
                          var sentence = texts.text(R.string.vouchers_balance_done, v.number, amount)
                          // Appended instead of as a second message, which would overwrite the first.
                          if (d.currencyChanged) sentence += " " + texts.text(R.string.vouchers_balance_currency, v.currency)
 -                        if (d.removed) sentence += " " + removedSentence(1)
                          messages.show(sentence)
-                         load()
+                         loadVouchers()
                      }

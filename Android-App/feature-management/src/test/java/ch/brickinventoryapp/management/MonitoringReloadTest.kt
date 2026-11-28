@@ -52,7 +52,7 @@ class MonitoringReloadTest {
     fun `after setting a schedule what the server makes of it applies`() = runTest {
         assertTrue(vm.setJobSchedule("prices", "7:5", null) is Outcome.Success)
         assertEquals(listOf("POST /api/v2/admin/job-schedule", "GET /api/v2/admin/jobs"), paths.requests.toList())
-        assertEquals("07:05", vm.state.value.jobSchedules["prices"]?.time)
+        assertEquals("07:05", vm.current.value.jobSchedules["prices"]?.time)
     }
 
     @Test

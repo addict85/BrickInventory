@@ -51,9 +51,8 @@ import retrofit2.http.Query
  */
 interface SetsApi : PartsQueryApi, MinifigsQueryApi {
 
-    // Moved to /api/v2: since the merge there is only ONE
-    // address space. The router behind it is the same as before — only the address
-    // has changed (see `server.ts`).
+    // Under /api/v2 like every route the app calls: the server has one address space
+    // for bearer tokens (see `server.ts`).
     @GET("api/v2/sets/import/csv/status")
     suspend fun getCsvImportStatus(): Response<CsvImportStatus>
 

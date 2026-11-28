@@ -17,7 +17,7 @@ import ch.brickinventoryapp.contract.mapping.admin
 import ch.brickinventoryapp.contract.mapping.asDevice
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.data.api.AccountApi
-import ch.brickinventoryapp.data.classifyRedemption
+import ch.brickinventoryapp.data.redemption.classifyRedemption
 import ch.brickinventoryapp.data.repository.done
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised

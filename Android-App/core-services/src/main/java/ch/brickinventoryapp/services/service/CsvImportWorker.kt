@@ -11,8 +11,8 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import ch.brickinventoryapp.data.CsvImportSseClient
 import ch.brickinventoryapp.data.di.Scopes
+import ch.brickinventoryapp.data.stream.CsvImportSseClient
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.model.domain.CsvImportStatusView

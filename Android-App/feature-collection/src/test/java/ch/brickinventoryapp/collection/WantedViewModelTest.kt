@@ -13,6 +13,7 @@ import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.newProcess
+import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.uistate.loading
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,17 +44,14 @@ import org.junit.Test
  *      “a takeover removes the wishlist item from the store and creates the set there”
  *   D  in the price alert the reload of the open item's alerts removed →
  *      red “a price alert on a wishlist item is saved debounced …”
- *   E  in loadWanted the source chosen without the search text → red “the list follows
+ *   E  in the list's source the query without the search text → red “the list follows
  *      the store, filtered too” (99999-1 appears under „10294“)
  *   F  wantedState does not look at the source (counter-checks/wanted-list-without-store.patch)
  *      → red “list loaded”: the fetch only writes into the store.
  *   G  deleteWantedItem() deletes immediately on the server again
  *      (counter-checks/wanted-item-delete-immediately.patch) → red “a deleted wishlist item …”
  *      (“no DELETE yet”)
- *   H  deleteWantedItem() reads the name from the raw list instead of the shown one
- *      (counter-checks/wanted-item-name-without-store.patch) → red “a deleted wishlist item …”
- *      (Titanic expected, 10294-1 received; measurable only in the CI)
- *   wanted-list-does-not-load-on-show  (counter-checks/) observeLoadOn of the list removed
+ *   wanted-list-does-not-load-on-show  (counter-checks/) the list's refresh without the start on observing
  *      → red “list and detail load as soon as someone shows them”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -63,8 +61,10 @@ class WantedViewModelTest {
     private lateinit var paths: PathServer
     private lateinit var t: TestServices
 
-    private fun vm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t) = t.track(WantedListViewModel(t.session, t.filter(), t.hints, t.wantedList(), t.alerts(), t.accountView,
-        testCatalogRepository(t.api), testFinancesRepository(t.api), wanted))
+    /** [shown]: the list observed as by the screen; it only runs while observed. */
+    private fun vm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t, shown: Boolean = true) =
+        t.track(WantedListViewModel(t.session, t.filter(), t.hints, t.wantedList(), t.alerts(), t.accountView,
+            testCatalogRepository(t.api), testFinancesRepository(t.api), wanted)).let { if (shown) it.shown { v -> v.wantedState } else it }
 
     @Before
     fun setUp() {
@@ -122,8 +122,7 @@ class WantedViewModelTest {
             val newValue = vm(wanted, t)
             val f = newValue.wantedState.value
             assertEquals(Triple("Titanic", Condition.USED, WantedSort.PRICE_DESCENDING), Triple(f.query, f.stateFilter, f.sorting))
-            newValue.loadWanted()
-            // The filters apply to the store; the fetch fills it completely.
+            // Observing fetches; the filters apply to the store, the fetch fills it completely.
             assertEquals(listOf(Condition.USED), newValue.wantedState.value.wantedItem.map { it.condition })
             val request = paths.requestsTo("GET /api/v2/wanted").single()
             assertTrue(request, "search=" !in request && "condition=" !in request)
@@ -139,10 +138,10 @@ class WantedViewModelTest {
         vm.setWantedSearch("Ti")
         vm.setWantedSearch("Tita")
         clock.advanceTimeBy(300)
-        assertEquals("nothing may go out before the pause", 0, paths.requestsTo("GET /api/v2/wanted").size)
+        assertEquals("the list waits for the pause", 2, vm.wantedState.value.wantedItem.size)
         clock.advanceTimeBy(100)
         assertEquals(listOf("10294-1"), vm.wantedState.value.wantedItem.map { it.setNumber })
-        assertEquals(1, paths.requestsTo("GET /api/v2/wanted").size)
+        assertEquals("the search filters the store, it fetches nothing", 1, paths.requestsTo("GET /api/v2/wanted").size)
     }
 
     @Test
@@ -160,7 +159,7 @@ class WantedViewModelTest {
 
     @Test
     fun `list and detail load as soon as someone shows them`() {
-        val vm = vm()
+        val vm = vm(shown = false)
         assertTrue("no fetch without an observer", paths.requestsTo("GET /api/v2/wanted").isEmpty())
         val list = CoroutineScope(Dispatchers.Main).launch { vm.wantedState.collect {} }
         assertEquals(listOf("10294-1"), vm.wantedState.value.wantedItem.map { it.setNumber })
@@ -207,6 +206,7 @@ class WantedViewModelTest {
 
         vm.setWantedSearch("10294")
         clock.advanceTimeBy(400)
+        vm.loadWanted()
         assertTrue("search loaded", vm.wantedState.value.wantedItem.isNotEmpty())
         runBlocking { store.applyChange(Editing.CreateWantedItem(WantedRequest("99999-1", Condition.NEW, 1))) }
         runBlocking { store.applyChange(Editing.CreateWantedItem(WantedRequest("10294-1", Condition.USED, 1))) }

@@ -16,6 +16,7 @@ import ch.brickinventoryapp.offline.OfflineStore.FollowUp
  * it. Deliberately simple: what the server calculates for it (prices, names) comes with
  * the next sync; until then what counts is that quantity and entry are visible.
  */
+@Suppress("TooManyFunctions") // One local rule per kind of edit; split together with the data-layer rework.
 internal object LocalApplication {
 
     fun sets(list: List<SetView>, b: Effect): List<SetView> = when (b) {

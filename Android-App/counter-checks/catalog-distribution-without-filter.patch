@@ -4,14 +4,15 @@ Test: ch.brickinventoryapp.catalog.CatalogViewModelTest
 Rot: the year distribution comes from the server, with the list's filters
 
 diff --git a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
+index e94da930..cf8d328b 100644
 --- a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
 +++ b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
-@@ -182,7 +182,7 @@
-         viewModelScope.launch {
-             val s = _catalogState.value
-             val r = catalog.getCatalogYearDistribution(
--                q = s.query.ifBlank { null }, themeId = s.themeId, sort = s.sort)
-+                q = s.query.ifBlank { null }, themeId = null, sort = s.sort)
-             if (gen != catalogGeneration) return@launch
-             if (r is Outcome.Success) {
-                 // Drop years WITHOUT a year — exactly as the web app does.
+@@ -114,7 +114,7 @@ internal class CatalogViewModel @Inject constructor(
+     private val distribution: Flow<List<YearCountView>> = filters.flatMapLatest { f ->
+         flow {
+             emit(emptyList())
+-            val r = catalog.getCatalogYearDistribution(q = f.query.ifBlank { null }, themeId = f.themeId, sort = f.sort)
++            val r = catalog.getCatalogYearDistribution(q = f.query.ifBlank { null }, themeId = null, sort = f.sort)
+             if (r is Outcome.Success) emit(r.data.filter { it.year != null })
+         }
+     }

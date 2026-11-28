@@ -1,25 +1,23 @@
 package ch.brickinventoryapp.collection
 
-import ch.brickinventoryapp.collection.ui.Gallery
 import ch.brickinventoryapp.collection.ui.GalleryDisplay
+import ch.brickinventoryapp.collection.ui.GalleryFilters
 import ch.brickinventoryapp.collection.ui.GalleryUiState
 import ch.brickinventoryapp.collection.ui.galleryDisplay
+import ch.brickinventoryapp.collection.ui.galleryState
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.local.Local
-import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.state.ui.viewmodel.Revalidated
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.errorMessage
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -27,144 +25,63 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * The gallery tested as a flow — without a ViewModel or network. Its source is a
- * flow (on the device the store, or the account view); the fetch only fills the source
- * and here records what it was called for.
+ * The gallery's state from its inputs — without a ViewModel or network. How the source is
+ * followed and refreshed is RevalidatedTest's; here: what the screen makes of it.
  *
- * Counter-checks (kotlinc against Gallery.kt, December version with one load mode):
- *   A  in load() `sequenceJob?.cancel()` removed → red “after a filter change
- *      the gallery shows only the new source” (the old source keeps writing into it)
- *   B  in load() the branch "without network, with a cached state" removed → red “without network
- *      the source stays as is, with its cached state”
- *   C  in load() `galleryFehler = errorMessage(r)` removed → red “a
- *      load error becomes an error display with a reason”
- *   D  `galleryFehler = null` removed on a new attempt → red “a
- *      successful retry clears the error”
- *   E  in galleryDisplay() the branches FEHLER and LEER swapped → red
- *      “a load error …” and “an empty collection …”
- *   F  in load() `if (l.state == null) return@collect` removed → red “a source
- *      never loaded does not empty the gallery”
+ * Counter-checks (counter-checks/, :feature-collection:testDebugUnitTest):
+ *   gallery-themes-from-filtered   the themes come from the filtered list too → red
+ *                                  „a filter keeps the themes of the unfiltered list“
+ *   gallery-never-loaded-shows     the rows of a never loaded source are shown → red
+ *                                  „a never loaded source shows no tiles“
+ *   gallery-offline-without-timestamp  the offline mark not taken over → red
+ *                                  „without network the stored list shows, with its time“
+ *   E  in galleryDisplay() the branches ERROR and EMPTY swapped → red
+ *      “a loading error …” and “an empty collection …”
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class GalleryTest {
 
-    private fun set(nr: Int, quantity: Int = 1, theme: String? = null) = SetView(setNumber = "$nr-1", quantity = quantity, theme = theme)
+    private fun set(nr: Int, theme: String? = null) = SetView(setNumber = "$nr-1", theme = theme)
 
-    private fun short(l: List<SetView>) = l.map { "${it.setNumber}x${it.quantity}" }
-
-    /** The source per theme; [updated] records which theme it was filled for. */
-    private class Source(
-        start: Local<SetView> = Local(
-            listOf(SetView(setNumber = "1-1"), SetView(setNumber = "2-1", theme = "Star Wars")),
-            1L,
-        ),
-    ) {
-        val store = MutableStateFlow(start)
-        val updated = mutableListOf<String>()
-    }
-
-    /**
-     * In the foreground of the clock, so that advanceUntilIdle also waits out the fetches
-     * (backgroundScope does not count there); as a child of the background it ends with the test.
-     */
-    private fun TestScope.foreground() = CoroutineScope(coroutineContext + Job(backgroundScope.coroutineContext[Job]))
-
-    private fun TestScope.gallery(q: Source, outcome: () -> Outcome<Unit> = { Outcome.Success(Unit) }) = Gallery(
-        scope = foreground(),
-        source = { st -> q.store.map { l -> l.copy(list = l.list.filter { st.galleryTheme.isBlank() || it.theme == st.galleryTheme }) } },
-        refresh = { st -> q.updated += st.galleryTheme; delay(10); outcome() },
-        fetchMetrics = { Outcome.Success(null) },
-        reportError = {},
-        forgetScroll = {},
-    )
+    private val stored = Local(listOf(set(1, "Castle"), set(2, "Star Wars")), 1L)
 
     @Test
-    fun `the gallery follows the source, even if it changes without a fetch`() = runTest {
-        val q = Source()
-        val g = gallery(q)
-        g.load(); advanceUntilIdle()
-        assertEquals(listOf("1-1x1", "2-1x1"), short(g.state.value.sets))
-        // Offline +2 on set 1 and a new set: the store changes, the gallery follows.
-        q.store.value = Local(listOf(set(3), set(1, 3), set(2, theme = "Star Wars")), 2L)
+    fun `a filter keeps the themes of the unfiltered list`() = runTest {
+        val filters = MutableStateFlow(GalleryFilters())
+        val listing = MutableStateFlow(Revalidated(stored, Load.Data(Unit)))
+        val seen = mutableListOf<GalleryUiState>()
+        backgroundScope.launch { galleryState(filters, listing, flowOf(null)).collect { seen += it } }
         runCurrent()
-        assertEquals(listOf("3-1x1", "1-1x3", "2-1x1"), short(g.state.value.sets))
-        assertEquals("one fetch per load, none per change", 1, q.updated.size)
-    }
-
-    @Test
-    fun `after a filter change the gallery shows only the new source`() = runTest {
-        val old = MutableStateFlow(Local(listOf(set(1)), 1L))
-        val newValue = MutableStateFlow(Local(listOf(set(2, theme = "Star Wars")), 1L))
-        val g = Gallery(scope = foreground(), source = { st -> if (st.galleryTheme.isBlank()) old else newValue },
-            refresh = { Outcome.Success(Unit) }, fetchMetrics = { Outcome.Success(null) },
-            reportError = {}, forgetScroll = {})
-        g.load(); advanceUntilIdle()
-        g.setTheme("Star Wars"); advanceUntilIdle()
-        assertEquals(listOf("2-1x1"), short(g.state.value.sets))
-        old.value = Local(listOf(set(9)), 2L)
+        assertEquals(listOf("Castle", "Star Wars"), seen.last().galleryThemes)
+        filters.value = GalleryFilters(theme = "Castle")
+        listing.value = Revalidated(Local(listOf(set(1, "Castle")), 1L), Load.Data(Unit))
         runCurrent()
-        assertEquals("the source of the old filter no longer writes into it", listOf("2-1x1"), short(g.state.value.sets))
+        assertEquals(listOf("1-1"), seen.last().sets.map { it.setNumber })
+        assertEquals(listOf("Castle", "Star Wars"), seen.last().galleryThemes)
     }
 
     @Test
-    fun `the search waits for the pause and asks once with the last text`() = runTest {
-        val q = Source()
-        val g = gallery(q)
-        g.setSearch("ti"); g.setSearch("tit")
-        advanceTimeBy(300)
-        assertEquals(0, q.updated.size)
-        advanceUntilIdle()
-        assertEquals(1, q.updated.size)
-        assertEquals("tit", g.state.value.galleryQuery)
+    fun `a never loaded source shows no tiles`() = runTest {
+        val st = galleryState(flowOf(GalleryFilters()), flowOf(Revalidated(Local(listOf(set(7)), null), Load.Loads)), flowOf(null)).first()
+        assertEquals(emptyList<SetView>(), st.sets)
+        assertEquals(GalleryDisplay.LOADS, galleryDisplay(st, filtered = false))
     }
 
     @Test
-    fun `sign-out cleans up, and a late response does not come back`() = runTest {
-        val g = gallery(Source())
-        g.load(); runCurrent()
-        g.reset()
-        advanceUntilIdle()
-        assertEquals(GalleryUiState(), g.state.value)
+    fun `without network the stored list shows, with its time`() = runTest {
+        val st = galleryState(flowOf(GalleryFilters()), flowOf(Revalidated(Local(listOf(set(7)), 5L), Load.Data(Unit, 5L))),
+            flowOf(null)).first()
+        assertEquals(listOf("7-1"), st.sets.map { it.setNumber })
+        assertNull("no error without a network", st.fetch.errorMessage)
+        assertEquals(5L, st.offlineStatus)
     }
 
     @Test
     fun `a loading error becomes the error display with a reason`() = runTest {
-        val g = gallery(Source(Local(emptyList(), null))) { Outcome.Failure.Server(504, "Zeitüberschreitung") }
-        g.load(); advanceUntilIdle()
-        val st = g.state.value
+        val error = Load.Failure(ErrorClass.SERVER, Message.Text("Zeitüberschreitung"))
+        val st = galleryState(flowOf(GalleryFilters()), flowOf(Revalidated(Local(emptyList(), null), error)), flowOf(null))
+            .take(1).toList().single()
         assertEquals(Message.Text("Zeitüberschreitung"), st.fetch.errorMessage)
         assertEquals(GalleryDisplay.ERROR, galleryDisplay(st, filtered = false))
-    }
-
-    @Test
-    fun `a successful new attempt clears the error`() = runTest {
-        var broken = true
-        val g = gallery(Source()) { if (broken) Outcome.Failure.Server(503, "Netz") else Outcome.Success(Unit) }
-        g.load(); advanceUntilIdle()
-        broken = false
-        g.load(); advanceUntilIdle()
-        assertNull(g.state.value.fetch.errorMessage)
-        assertEquals(GalleryDisplay.LIST, galleryDisplay(g.state.value, filtered = false))
-    }
-
-    @Test
-    fun `without network the source stays, with its state`() = runTest {
-        val g = gallery(Source(Local(listOf(set(7)), 5L))) { Outcome.Failure.Network() }
-        g.load(); advanceUntilIdle()
-        assertEquals(listOf("7-1x1"), short(g.state.value.sets))
-        assertNull("without a network the store stays", g.state.value.fetch.errorMessage)
-        assertEquals(5L, g.state.value.offlineStatus)
-    }
-
-    @Test
-    fun `a never loaded source does not empty the gallery`() = runTest {
-        val q = Source(Local(listOf(set(7)), null))
-        val g = gallery(q)
-        g.load(); advanceUntilIdle()
-        assertEquals(emptyList<String>(), short(g.state.value.sets))
-        q.store.value = Local(listOf(set(1)), 9L)
-        runCurrent()
-        assertEquals(listOf("1-1x1"), short(g.state.value.sets))
     }
 
     @Test

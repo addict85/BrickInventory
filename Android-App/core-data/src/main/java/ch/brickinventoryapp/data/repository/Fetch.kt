@@ -1,7 +1,8 @@
+@file:Suppress("TooManyFunctions") // The fetch steps every repository shares; split together with the data-layer rework.
 package ch.brickinventoryapp.data.repository
 
 import ch.brickinventoryapp.contract.GenericResponse
-import ch.brickinventoryapp.data.NetworkState.RetryPolicy
+import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -22,32 +23,6 @@ import retrofit2.Response
  * default in the constructor would silently give the others a store whose outbox is never
  * sent.
  */
-
-/**
- * Fetch a list from the server and take it over into the local store; if the
- * server is unreachable, it comes from the store, including its state. Replaces the
- * JSON disk cache for everything that can be edited offline.
- */
-internal suspend fun <R, T : Any> OfflineStore.reconciled(
-    domain: Domain<T>,
-    list: (R) -> List<T>,
-    fromLocal: (List<T>) -> R,
-    call: suspend () -> Outcome<R>,
-): Outcome<R> {
-    val before = area()
-    val fresh = call()
-    val area = area()?.takeIf { it == before } ?: return fresh
-    if (fresh is Outcome.Success) {
-        adopt(domain, list(fresh.data), area)
-        // If something is still waiting in the outbox, it already lies above the server response locally.
-        if (!waiting(domain.kind)) return fresh
-        return Outcome.Success(fromLocal(read(domain)?.list.orEmpty()))
-    }
-    if (fresh !is Outcome.Failure || !fresh.transient) return fresh
-    val local = read(domain) ?: return fresh
-    val state = local.state ?: return fresh
-    return Outcome.Success(fromLocal(local.list), state = state)
-}
 
 /**
  * Fetch a paging list completely into the store, page by page; the store
@@ -135,24 +110,22 @@ private suspend fun OfflineStore.applyInSameArea(w: Effect, before: String?) {
 }
 
 /**
- * Like [reconciled], for a single response without a list (key figures, catalog metadata):
- * one row per area. The store only steps in if the server was unreachable;
- * a response from it (401, 404, 500) is its answer and is not covered up.
+ * Fetch a single response (key figures, catalog metadata, valuation) into the store; the screens
+ * read the store, not this result. Only a success replaces the row, so an error leaves the last
+ * state visible and the caller only reports it. [keepOthers]: one row of a keyed compartment.
  */
-@Suppress("UNCHECKED_CAST") // E is T or T?: what lies in the store is always an E.
-internal suspend fun <T : Any, E : T?> OfflineStore.reconciledSingle(domain: Domain<T>, call: suspend () -> Outcome<E>): Outcome<E> {
-    val before = area()
+internal suspend fun <T : Any> OfflineStore.refreshSingle(
+    domain: Domain<T>,
+    keepOthers: Boolean = false,
+    call: suspend () -> Outcome<T?>,
+): Outcome<Unit> {
+    val before = area() ?: return Outcome.Success(Unit)
     val fresh = call()
-    val area = area()?.takeIf { it == before } ?: return fresh
-    if (fresh is Outcome.Success) {
-        // Without a value (a response without stats) the store stays as it is.
-        fresh.data?.let { adopt(domain, listOf(it as T), area) }
-        return fresh
+    // A response of the previous account does not belong in the new one's store.
+    if (fresh is Outcome.Success && area() == before) {
+        fresh.data?.let { if (keepOthers) adoptOne(domain, it, before) else adopt(domain, listOf(it), before) }
     }
-    if (fresh !is Outcome.Failure || !fresh.transient) return fresh
-    val local = read(domain) ?: return fresh
-    val value = local.list.firstOrNull() ?: return fresh
-    return Outcome.Success(value as E, state = local.state ?: return fresh)
+    return fresh.withoutContent()
 }
 
 /**

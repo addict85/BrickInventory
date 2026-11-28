@@ -2,6 +2,7 @@ package ch.brickinventoryapp.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.data.file.InstructionDownload
 import ch.brickinventoryapp.data.util.InstructionStore
 import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_EXTENSION
 import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_PREFIX

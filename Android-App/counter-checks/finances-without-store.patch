@@ -1,16 +1,18 @@
-Gegenprobe: Die Bewertung folgt der Ablage nicht
+Gegenprobe: Die Bewertung folgt der Ablage nicht: eine Änderung am Bestand holt sie nicht neu
 Modul: feature-finances
 Test: ch.brickinventoryapp.finances.FinanceViewModelTest
 Rot: a change of the stock in the store reloads the valuation
 
 diff --git a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
+index f7af1f5d..629f7362 100644
 --- a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
 +++ b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
-@@ -48,7 +48,6 @@
-     init {
-         logoutSequence(session) { reset() }
-         // The valuation is computed by the server from the store's stock; if that changes, it is no longer valid.
--        viewModelScope.launch { changes.inventoryChanged().collect { loadValuation() } }
-     }
+@@ -74,7 +74,7 @@ class FinanceViewModel @Inject constructor(
+     private val againHistory = Requests()
  
-     override fun setScope(view: ScopeFilter.View, value: String) {
+     /** The server computes the valuation from the stock: a change in the store makes it stale. */
+-    private val valuationDue: Flow<Any> = merge(flowOf(Unit), changes.inventoryChanged(), againValuation)
++    private val valuationDue: Flow<Any> = merge(flowOf(Unit), againValuation)
+ 
+     private data class Valuations(
+         val valuation: ValuationView? = null,

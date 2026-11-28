@@ -16,7 +16,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!--
       Nur um zu ERKENNEN, ob das Geraet im WLAN, im Mobilfunknetz oder im
-      Roaming haengt (data/NetworkState.kt). Das Vorwaermen der Vorschaubilder
+      Roaming haengt (data/device/NetworkState.kt). Das Vorwaermen der Vorschaubilder
       richtet sich danach; ohne diese Erlaubnis wuesste es nicht, wann es
       Datenvolumen kostet. Eine normale Erlaubnis — sie fragt niemanden.
     -->
@@ -188,16 +188,12 @@
                 android:name="androidx.work.WorkManagerInitializer"
                 android:value="androidx.startup"
                 tools:node="remove" />
-            <!-- Kein Baseline-Profil (app/build.gradle.kts): Der Profileinstaller hätte nichts zu tun. -->
-            <meta-data
-                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" />
         </provider>
 
         <!--
           Exportierte Komponenten aus Bibliotheken, die die App nicht braucht: Der
-          Profileinstaller (kommt über Compose, ohne Baseline-Profil nutzlos) und der
+          Empfaenger des Profileinstallers (nur fuer Messlaeufe; das Baseline-Profil
+          installiert sein Initializer beim Start) und der
           Widerrufsdienst von Google-Sign-in (die App meldet nur mit Passkeys an).
           Jede exportierte Komponente ist Angriffsfläche (tools/manifest-check.py).
         -->

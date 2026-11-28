@@ -219,7 +219,7 @@ private val StudColors = lightColorScheme(
     onSurface            = StudInk,
     onSurfaceVariant     = Color(0xFF5A6270),
     outline              = StudInk,
-    // The same value that supplementRoles() previously blended from surface and onSurface.
+    // Fixed here: the light gray that supplementRoles() would blend from surface and onSurface.
     outlineVariant       = Color(0xFFD7D8DA),
     error                = Color(0xFFB91C1C),
 )
@@ -276,26 +276,6 @@ private fun withFamily(f: FontFamily): Typography = Typography().let { t ->
 /** The typography of the `noppe` theme: the same scale, a different font. */
 private val StudTypography: Typography = withFamily(NunitoFamily)
 private val BrandsTypography: Typography = withFamily(JakartaFamily)
-
-/**
- * The cap color of a tile in the `noppe` design.
- *
- * Position modulo six, exactly like `.sc:nth-child(6n+…)` in `themes/noppe.css`.
- * It means NOTHING and only gives rhythm — the explicit difference to
- * [slotsTone] below, where the color IS the theme.
- */
-fun brickTone(position: Int): Color =
-    BrickColors[((position % BrickColors.size) + BrickColors.size) % BrickColors.size]
-
-/**
- * The tone of a LEGO theme in the `farbfaecher` design.
- *
- * Theme number modulo twelve, exactly like `--slots-tone` in the web app. Without
- * a number there is no tone — then the stripe stays off instead of showing a
- * wrong one (the same rule as applyTheme(): no information changes nothing).
- */
-fun slotsTone(themeNumber: Int?): Color? =
-    themeNumber?.let { FanColors[((it % FanColors.size) + FanColors.size) % FanColors.size] }
 
 val LocalChartColors = staticCompositionLocalOf {
     ChartColors(new = ChartNewClassic, used = ChartUsedClassic)
@@ -403,44 +383,6 @@ internal fun statusColorsFor(theme: Design, dark: Boolean = false): StatusColors
     else -> StatusColors(success = Color(0xFF166534), warning = Color(0xFF9A6B00), error = Color(0xFFB91C1C))
 }
 
-/** Colors of the navigation bar and side bar (MainScaffold). */
-data class TabColors(
-    val bar: Color, val display: Color, val onDisplay: Color,
-    val chosen: Color, val unselected: Color,
-)
-
-/**
- * Material's quiet secondaryContainer for the selected destination, mixed toward the main
- * color just far enough to stand out from bar and side bar (3:1, WCAG 1.4.11): as is it reached only
- * 1.03:1, and the full main color shouted louder than the content.
- */
-fun tabColors(s: ColorScheme): TabColors {
-    val display = standingOut(s.secondaryContainer, s.primary, s.surfaceContainer, s.surface)
-    val onDisplay = listOf(s.onSecondaryContainer, s.onPrimary, Color.Black, Color.White)
-        .firstOrNull { contrast(it, display) >= TEXT_CONTRAST } ?: Color.White
-    return TabColors(
-        bar = s.surfaceContainer, display = display, onDisplay = onDisplay,
-        chosen = s.primary, unselected = s.onSurfaceVariant,
-    )
-}
-
-/** [color], mixed toward [toward] until it reaches 3:1 on both surfaces; the hue stays the design's. */
-private fun standingOut(color: Color, toward: Color, bar: Color, side: Color): Color {
-    var share = 0f
-    var c = color
-    while ((contrast(c, bar) < GRAPHIC_CONTRAST || contrast(c, side) < GRAPHIC_CONTRAST) && share < 1f) {
-        share += 0.05f; c = lerp(color, toward, share)
-    }
-    return c
-}
-
-/**
- * Base tone of the loading tiles (Skeleton.kt), measured against the background
- * instead of surface: surfaceVariant and even surfaceContainerHighest sat only
- * 1.03–1.18:1 above background in the light designs, the tiles were barely visible.
- */
-fun skeletonTone(s: ColorScheme, share: Float = 0.12f): Color = lerp(s.background, s.onSurface, share)
-
 /**
  * Fills the roles the palettes above don't name, from their own colors.
  *
@@ -479,28 +421,13 @@ internal fun supplementRoles(s: ColorScheme, dark: Boolean): ColorScheme {
 }
 
 private const val LEVEL_HIGHEST = 0.10f
-private const val TEXT_CONTRAST = 4.5f
-private const val GRAPHIC_CONTRAST = 3f
-
-/** Contrast ratio per WCAG 2 (1 to 21). */
-fun contrast(a: Color, b: Color): Float {
-    val la = a.luminance(); val lb = b.luminance()
-    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
-}
-
-/** [color], mixed away from [against] step by step until it reaches [target]:1. */
-fun withContrast(color: Color, against: Color, target: Float = TEXT_CONTRAST): Color {
-    val gone = if (against.luminance() > 0.5f) Color.Black else Color.White
-    var share = 0f
-    var c = color
-    while (contrast(c, against) < target && share < 1f) { share += 0.05f; c = lerp(color, gone, share) }
-    return c
-}
+internal const val TEXT_CONTRAST = 4.5f
+internal const val GRAPHIC_CONTRAST = 3f
 
 /**
  * Chart colors of a design for its color scheme [s]. The axis text
- * ([ChartColors.muted]) is onSurfaceVariant: the former slate gray #94A3B8
- * reached only 2.1:1 on white, and text must hit 4.5:1 like everything else.
+ * ([ChartColors.muted]) is onSurfaceVariant: a slate gray like #94A3B8 reaches
+ * only 2.1:1 on white, and text must hit 4.5:1 like everything else.
  */
 internal fun chartColors(theme: Design, dark: Boolean, s: ColorScheme): ChartColors {
     val muted = s.onSurfaceVariant

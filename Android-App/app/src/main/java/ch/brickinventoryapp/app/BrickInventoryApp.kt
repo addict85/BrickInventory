@@ -15,9 +15,9 @@ import androidx.glance.appwidget.updateAll
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import ch.brickinventoryapp.app.widget.CollectionWidget
-import ch.brickinventoryapp.data.AlarmStore
-import ch.brickinventoryapp.data.LanguageStore
-import ch.brickinventoryapp.data.TokenAdoption
+import ch.brickinventoryapp.data.device.AlarmStore
+import ch.brickinventoryapp.data.device.LanguageStore
+import ch.brickinventoryapp.data.device.TokenAdoption
 import ch.brickinventoryapp.data.di.Scopes
 import ch.brickinventoryapp.data.util.cleanOldPartListOn
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs

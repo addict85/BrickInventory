@@ -37,8 +37,11 @@ internal fun Project.moduleEdgesCheck() {
         t.description = "Checks that the module only depends on allowed modules (buildlogic/edges/ModuleEdges.kt)."
         t.module.set(name)
         t.edges.set(provider {
+            // Kover adds each module to its own kover configuration to merge the report; a
+            // module on itself is no edge between modules.
             configurations.flatMap { c ->
-                c.dependencies.withType(ProjectDependency::class.java).map { "${c.name} ${it.path.removePrefix(":")}" }
+                c.dependencies.withType(ProjectDependency::class.java).filter { it.path != path }
+                    .map { "${c.name} ${it.path.removePrefix(":")}" }
             }.distinct()
         })
     }

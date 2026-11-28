@@ -6,8 +6,8 @@ import ch.brickinventoryapp.contract.WantedItemOwnerRequest
 import ch.brickinventoryapp.contract.WantedItemReply
 import ch.brickinventoryapp.contract.WantedItemTakeoverRequest
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.data.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.api.SetsApi
+import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.local.asRequest
 import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.mapData

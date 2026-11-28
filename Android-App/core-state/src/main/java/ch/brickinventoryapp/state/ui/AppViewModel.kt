@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.state.ui
 
 import androidx.lifecycle.ViewModel
-import ch.brickinventoryapp.data.PasswordRequired
-import ch.brickinventoryapp.data.SecondFactorRequired
+import ch.brickinventoryapp.data.session.PasswordRequired
+import ch.brickinventoryapp.data.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
@@ -20,6 +20,7 @@ import javax.inject.Inject
  * tapped notification. The session's work is done by [SessionRepository]; it
  * lives in the app's scope and starts with it (BrickInventoryApp), not with this ViewModel.
  */
+@Suppress("LongParameterList") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class AppViewModel @Inject constructor(
     private val sessionService: SessionRepository,

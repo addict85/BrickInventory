@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.state.testing
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.data.testing.BrickApiService
 import ch.brickinventoryapp.data.testing.FakeApi
@@ -8,6 +9,8 @@ import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.data.testing.testAccountView
 import ch.brickinventoryapp.data.testing.testAlarmRepository
+import ch.brickinventoryapp.data.testing.testCatalogRepository
+import ch.brickinventoryapp.data.testing.testFinancesRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testMinifigsRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
@@ -15,14 +18,18 @@ import ch.brickinventoryapp.data.testing.testSetCatalogRepository
 import ch.brickinventoryapp.data.testing.testSetFilesRepository
 import ch.brickinventoryapp.data.testing.testSetsRepository
 import ch.brickinventoryapp.data.testing.testStockReconciliation
+import ch.brickinventoryapp.data.testing.testVouchersRepository
 import ch.brickinventoryapp.data.testing.testWantedRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
+import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
 import ch.brickinventoryapp.dataapi.catalog.SetCatalogRepository
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
+import ch.brickinventoryapp.dataapi.finances.FinancesRepository
+import ch.brickinventoryapp.dataapi.finances.VouchersRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
@@ -40,6 +47,8 @@ import ch.brickinventoryapp.uistate.ScrollMemory
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import okhttp3.mockwebserver.MockWebServer
 
 /** Returns the resource number — the test checks WHICH text arrived. */
@@ -88,6 +97,15 @@ class TestServices(val api: BrickApiService, texts: Texts = NumbersTexts, val io
     fun setFiles(): SetFilesRepository = testSetFilesRepository(api)
     fun parts(): PartsRepository = testPartsRepository(api, store)
     fun figures(): MinifigsRepository = testMinifigsRepository(api, store)
+    fun finances(): FinancesRepository = testFinancesRepository(api, store)
+    fun vouchers(): VouchersRepository = testVouchersRepository(api, store)
+    fun catalog(): CatalogRepository = testCatalogRepository(api, store)
+
+    /** As on the device: signing out empties the store (SessionCleanup), the screens read only that. */
+    fun signOut() {
+        kotlinx.coroutines.runBlocking { store.empty() }
+        session.loggedOut()
+    }
     val scrollMemory = ScrollMemory()
     val hints = AppMessages(messages, texts)
 
@@ -134,3 +152,10 @@ fun <T> PathServer.newProcess(io: CoroutineDispatcher? = null, block: (PathServe
     val t = if (io == null) TestServices(paths.server) else TestServices(paths.onTick(), io = io)
     try { return block(paths, t) } finally { t.cleanUp(); paths.server.shutdown() }
 }
+
+/**
+ * Observe [state] as the screen does, for as long as the ViewModel lives: the screens' states are
+ * shared WhileSubscribed and only load and follow the store while someone collects them.
+ */
+fun <T : ViewModel> T.shown(state: (T) -> Flow<*>): T =
+    also { vm -> vm.viewModelScope.launch { state(vm).collect {} } }

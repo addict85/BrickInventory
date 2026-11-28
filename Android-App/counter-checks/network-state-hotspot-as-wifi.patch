@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.PreviewDeviceTest
 Rot: a metered Wi-Fi counts as mobile
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/NetworkState.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/NetworkState.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/NetworkState.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/NetworkState.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/NetworkState.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/NetworkState.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/NetworkState.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/NetworkState.kt
 @@ -87,7 +87,7 @@
                  // tablet in the docking station exactly what „at home" means.
                  capable.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||

@@ -3,8 +3,6 @@
 package ch.brickinventoryapp.data.testing
 
 import android.content.Context
-import ch.brickinventoryapp.data.NetworkState
-import ch.brickinventoryapp.data.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.account.AccountRepositoryImpl
 import ch.brickinventoryapp.data.account.HouseholdRepositoryImpl
 import ch.brickinventoryapp.data.account.ManagementRepositoryImpl
@@ -24,6 +22,8 @@ import ch.brickinventoryapp.data.collection.AlarmRepositoryImpl
 import ch.brickinventoryapp.data.collection.SetFilesRepositoryImpl
 import ch.brickinventoryapp.data.collection.SetsRepositoryImpl
 import ch.brickinventoryapp.data.collection.WantedRepositoryImpl
+import ch.brickinventoryapp.data.device.NetworkState
+import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.finances.FinancesRepositoryImpl
 import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
 import ch.brickinventoryapp.data.local.StoreStockReconciliation
@@ -83,8 +83,8 @@ fun testPartsRepository(api: PartsApi, store: OfflineStore = TestStore()): Parts
 fun testMinifigsRepository(api: MinifigsApi, store: OfflineStore = TestStore()): MinifigsRepository =
     MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE)
 
-fun testVouchersRepository(api: VouchersApi): VouchersRepository =
-    VouchersRepositoryImpl(api, TestStore())
+fun testVouchersRepository(api: VouchersApi, store: OfflineStore = TestStore()): VouchersRepository =
+    VouchersRepositoryImpl(api, store, RetryPolicy.ONCE)
 
 fun testAccountRepository(
     api: AccountApi,

@@ -18,6 +18,7 @@ import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.state.testing.TestServices
+import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.state.ui.ManualItemDetailUiState
 import ch.brickinventoryapp.uistate.colorName
 import ch.brickinventoryapp.uistate.withoutNoColor
@@ -72,7 +73,7 @@ class NoColorTest {
         paths.server.shutdown()
     }
 
-    private fun vm() = t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle()))
+    private fun vm() = t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle())).shown { it.partsState }
 
     private fun bodyTo(methodAndPath: String): String {
         val i = paths.requests.indexOfFirst { it == methodAndPath }

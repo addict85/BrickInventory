@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.ScopeFilterStorageTest
 Rot: the sign-in also resets the storage location filter
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/ScopeFilterStorage.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/ScopeFilterStorage.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/ScopeFilterStorage.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/ScopeFilterStorage.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/ScopeFilterStorage.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/ScopeFilterStorage.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/ScopeFilterStorage.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/ScopeFilterStorage.kt
 @@ -34,7 +34,7 @@
       * collection had disappeared. The storage location filter along with it, for the same reason.
       */

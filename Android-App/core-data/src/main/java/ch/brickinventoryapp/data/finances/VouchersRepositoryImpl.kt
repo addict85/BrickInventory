@@ -7,10 +7,11 @@ import ch.brickinventoryapp.contract.VoucherRequest
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.data.api.VouchersApi
 import ch.brickinventoryapp.data.collection.asRequest
+import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.repository.done
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
-import ch.brickinventoryapp.data.repository.reconciled
+import ch.brickinventoryapp.data.repository.refreshPaged
 import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.finances.VouchersRepository
 import ch.brickinventoryapp.model.domain.BalanceInfo
@@ -21,10 +22,14 @@ import ch.brickinventoryapp.model.domain.VoucherStorage
 import ch.brickinventoryapp.model.domain.VoucherView
 import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.data.api.ErrorBody
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Slots
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -42,28 +47,49 @@ import javax.inject.Singleton
 internal class VouchersRepositoryImpl @Inject constructor(
     private val api: VouchersApi,
     private val store: OfflineStore,
+    private val retry: RetryPolicy,
     private val json: Json = BrickJson,
 ) : VouchersRepository {
 
-    override suspend fun list(): Outcome<List<VoucherView>> =
-        store.reconciled(Slots.VOUCHERS, { l -> l.map { withoutSecret(it) } }, { it }) {
-            safeCall { api.getVouchers() }.mapData { l -> l.vouchers.map { it.asView() } }
+    /**
+     * The server's masks of number and PIN from the last fetch, by area and id. The store keeps
+     * neither (withoutSecret); in memory they let the list look as online while it is the store's.
+     */
+    private val masks = MutableStateFlow<Pair<String, Map<Int, VoucherView>>?>(null)
+
+    override fun observeVouchers(): Flow<Local<VoucherView>> =
+        combine(store.observe(Slots.VOUCHERS), masks) { local, m ->
+            val own = m?.takeIf { it.first == store.area() }?.second.orEmpty()
+            local.copy(list = local.list.map { g -> own[g.id]?.let { g.copy(number = it.number, pin = it.pin) } ?: g })
         }
 
+    override suspend fun refreshVouchers(): Outcome<Unit> {
+        val area = store.area()
+        return store.refreshPaged(Slots.VOUCHERS, { l: List<VoucherView> -> l.also { keepMasks(area, it) }.map(::withoutSecret) },
+            { it.size }, retry) { _ -> safeCall { api.getVouchers() }.mapData { l -> l.vouchers.map { it.asView() } } }
+    }
+
+    private fun keepMasks(area: String?, list: List<VoucherView>) {
+        if (area != null) masks.value = area to list.associateBy { it.id }
+    }
+
+    // A write changes what the server computes (mask, amount, order): the list is fetched again afterwards.
+    private suspend fun <T> Outcome<T>.refreshed(): Outcome<T> = also { if (it is Outcome.Success) refreshVouchers() }
+
     override suspend fun create(info: VoucherInfo): Outcome<VoucherStorage> =
-        safeCall { api.createVoucher(info.asRequest()) }.saved()
+        safeCall { api.createVoucher(info.asRequest()) }.saved().refreshed()
 
     override suspend fun edit(id: Int, info: VoucherInfo): Outcome<VoucherStorage> =
-        safeCall { api.changeVoucher(id, info.asRequest()) }.saved()
+        safeCall { api.changeVoucher(id, info.asRequest()) }.saved().refreshed()
 
     /**
      * Without outbox: the dialog asked „are you sure“ for a card that is still there; a
      * buffered delete would run later against whatever the list holds then.
      */
     override suspend fun deleteVoucher(id: Int): Outcome<Unit> =
-        safeCall { api.deleteVoucher(id, SecondFactorRequest()) }.done()
+        safeCall { api.deleteVoucher(id, SecondFactorRequest()) }.done().refreshed()
 
-    override suspend fun restore(id: Int): Outcome<VoucherStorage> = safeCall { api.restoreVoucher(id) }.saved()
+    override suspend fun restore(id: Int): Outcome<VoucherStorage> = safeCall { api.restoreVoucher(id) }.saved().refreshed()
 
     /** Number and PIN in plaintext; never in cache or store. */
     override suspend fun plaintext(id: Int): Outcome<PlaintextView> =
@@ -81,7 +107,8 @@ internal class VouchersRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Query the balance at LEGO. A blocked query becomes success=false
+     * Query the balance at LEGO. Without a refresh of its own: a run asks card after card, and its
+     * caller fetches the list once at the end (refreshVouchers). A blocked query becomes success=false
      * because the pass over all cards needs `reason` and `waitSec` from the body;
      * other errors stay errors.
      */
@@ -148,7 +175,7 @@ internal class VouchersRepositoryImpl @Inject constructor(
         }.mapData { a ->
             if (a.success) VoucherStorage.Saved(a.multiple?.added, a.multiple?.updated)
             else a.parsed.let { g -> VoucherStorage.Incomplete(g?.number, g?.pin, g?.amount.asMoney(), g?.currency) }
-        }
+        }.also { r -> if (r is Outcome.Success && r.data is VoucherStorage.Saved) refreshVouchers() }
     }
 
     // No own PDF download: the PDF viewer gets an address and loads it with

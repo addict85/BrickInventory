@@ -3,10 +3,11 @@ Modul: app
 Test: ch.brickinventoryapp.app.LargeFontAndTabletTest
 Rot: tab bar breaks no word at 200 percent
 
-diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainScaffold.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainScaffold.kt
---- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainScaffold.kt
-+++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainScaffold.kt
-@@ -323,7 +323,7 @@
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainTabBar.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainTabBar.kt
+index 8a6cc22a..3da77548 100644
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainTabBar.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainTabBar.kt
+@@ -63,7 +63,7 @@ internal fun TabBar(
          }
          NavigationBar(containerColor = colors.bar, windowInsets = insets) {
              targets.forEachIndexed { i, (screen, icon, name) ->
@@ -15,7 +16,7 @@ diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MainScaffold
                  // NavigationBarItem weighs itself 1f; the wider selected destination needs its own Row.
                  Row(Modifier.weight(if (i == sentence.chosen) sentence.weight else 1f)) {
                      val item: @Composable RowScope.() -> Unit = {
-@@ -355,8 +355,7 @@
+@@ -95,8 +95,7 @@ private fun RowScope.TabItem(
                  // Only as wide as the text: the slot is wider, and an unwrapped line laid out
                  // at slot width counts as overflowing.
                  Text(name, Modifier.width(IntrinsicSize.Max), fontSize = s,

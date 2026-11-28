@@ -1,27 +1,14 @@
 package ch.brickinventoryapp.session
 
-import ch.brickinventoryapp.data.LogoutPath
-import ch.brickinventoryapp.data.RightsSignal
-import ch.brickinventoryapp.data.SecondFactorRequired
-import ch.brickinventoryapp.data.SessionExpiredSignal
-import ch.brickinventoryapp.data.SessionStore
-import ch.brickinventoryapp.dataapi.account.AccountRepository
-import ch.brickinventoryapp.dataapi.account.ManagementRepository
-import ch.brickinventoryapp.dataapi.message.MessageChannel
-import ch.brickinventoryapp.dataapi.stock.StockReconciliation
+import ch.brickinventoryapp.data.session.SessionStore
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
-import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import ch.brickinventoryapp.resources.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -39,7 +26,7 @@ interface SessionRepository {
     /** The job lets a server change wait until everything is gone. */
     fun logout(): Job
 
-    /** The second factor is confirmed: load now whatever was rejected with 403 until then. */
+    /** The second factor is confirmed: load now what the server refused with 403 without it. */
     fun secondFactorConfigured()
 
     /** Account settings and theme; the theme comes from /settings/theme. */
@@ -55,22 +42,16 @@ interface SessionRepository {
 /**
  * A singleton in the app's scope instead of an activity ViewModel: the session
  * lives as long as the process, and a 401 during a rotation or without a
- * visible activity must not go unheard.
+ * visible activity must not go unheard. It only decides when the steps of
+ * [AccountSync], [LoginFollowUp] and [SessionSignals] run.
  */
 @Singleton
 class SessionService @Inject constructor(
-    private val account: AccountRepository,
-    private val admin: ManagementRepository,
     private val prefs: SessionStore,
-    private val sessionExpired: SessionExpiredSignal,
-    private val rights: RightsSignal,
-    private val messages: MessageChannel,
-    private val session: Session,
-    private val viewport: FilterSource,
-    private val sync: StockReconciliation,
-    private val secondFactorRequired: SecondFactorRequired,
+    private val signals: SessionSignals,
+    private val accountSync: AccountSync,
+    private val followUp: LoginFollowUp,
     private val logoutProcess: LogoutProcess,
-    private val prewarm: WarmUp,
     @param:ApplicationScope private val area: CoroutineScope,
 ) : SessionRepository {
 
@@ -78,44 +59,17 @@ class SessionService @Inject constructor(
 
     override fun launch() {
         if (!started.compareAndSet(false, true)) return
-        reportFailedRedemption()
+        signals.reportFailedRedemption()
         // The session reads currency and theme from the store (AccountValues); here
         // only the server is asked whether the theme has changed.
         area.launch {
-            launch { loadDesign() }
-            trackServerStart()
+            launch { accountSync.design() }
+            accountSync.trackServerStart()
         }
         area.launch { sequenceLogin() }
-        area.launch { prefs.language.collect { session.languageChanged(it) } }
-        // A 401 on a token that went to an identified server; a
-        // failed sign-in attempt doesn't trigger a sign-out. The store instead of the session:
-        // on a cold start the 401 can arrive before the session's first sync.
-        area.launch {
-            sessionExpired.expired.filter { it }.collect {
-                sessionExpired.acknowledge()
-                if (prefs.tokenNow().isNotBlank()) {
-                    messages.show(Message.Resource(R.string.vm_session_expired))
-                    logout()
-                }
-            }
-        }
-        // A 403 `only_admins`: catch up on the right; the notification only on the transition.
-        area.launch {
-            rights.revoked.filter { it }.collect {
-                rights.acknowledge()
-                if (session.followUpRights(account)) messages.show(Message.Resource(R.string.vm_rights_revoked))
-            }
-        }
-    }
-
-    // A deferred sign-out that finally failed (RedemptionWorker): the
-    // notification can be missing, so once more here, just once.
-    private fun reportFailedRedemption() {
-        prefs.failedRedemptions().firstOrNull()?.let { server ->
-            messages.show(Message.Resource(R.string.logout_failed_text,
-                listOf(NetworkPolicy.view(server)?.address ?: server)))
-            prefs.acknowledgeFailedRedemptions()
-        }
+        area.launch { accountSync.followLanguage() }
+        area.launch { signals.signOutOnExpiry { logout() } }
+        area.launch { signals.followRights() }
     }
 
     /**
@@ -130,9 +84,9 @@ class SessionService @Inject constructor(
     }
 
     private suspend fun login(login: CoroutineScope, url: String, token: String) {
-        session.loginChanged(url, token.isNotBlank())
+        accountSync.loginChanged(url, token.isNotBlank())
         if (token.isNotBlank() && prefs.loginExpired()) {
-            messages.show(Message.Resource(R.string.vm_login_too_old))
+            signals.loginTooOld()
             logout()
             return
         }
@@ -141,79 +95,34 @@ class SessionService @Inject constructor(
         if (token.isNotBlank() && url.isNotBlank() &&
             !NetworkPolicy.plaintextLegacyStock(url, NetworkPolicy.development)) {
             login.launch {
-                val user = session.adoptAccount(account, secondFactorRequired)
+                val user = accountSync.adopt()
                 // The swap cannot extend the hard end (the app's 90 days or the server's); only a new sign-in can.
                 if (prefs.loginExpiresSoon() || tokenEndsSoon(user?.tokenEndsAt, System.currentTimeMillis())) {
-                    messages.show(Message.Resource(R.string.vm_login_running_ab))
+                    signals.loginEndsSoon()
                 }
             }
-            afterLogin(login)
-            loadSettings(login)
-            prewarm.kick()
+            followUp.start(login)
+            accountSync.settings(login)
+            followUp.warm()
         }
     }
 
     override fun secondFactorConfigured() {
-        secondFactorRequired.done()
-        afterLogin(area)
+        accountSync.secondFactorDone()
+        followUp.start(area)
         loadSettings()
-    }
-
-    /** After signing in: filter, accounts, locations and the gallery into the store; the scopes display them. */
-    private fun afterLogin(login: CoroutineScope) {
-        login.launch { viewport.loadFilter() }
-        login.launch { viewport.loadMembers() }
-        login.launch { viewport.fetchStorageLocations() }
-        login.launch { viewport.loadOwnLocations() }
-        login.launch { sync.sets() }
     }
 
     /** The scope ViewModels clear themselves on [Session.logouts]. */
     override fun logout(): Job = area.launch {
-        if (logoutProcess.execute() == LogoutPath.CAUGHT_UP) {
-            messages.show(Message.Resource(R.string.vm_logout_caught_up))
-        }
-        // The account's theme no longer applies; without a token the server returns the default.
-        area.launch { loadDesign() }
+        signals.loggedOut(logoutProcess.execute())
+        // Signed out, the server answers with its default theme.
+        area.launch { accountSync.design() }
     }
 
-    override fun loadMembers() {
-        area.launch { viewport.loadMembers() }
-    }
+    override fun loadMembers() = followUp.members(area)
 
-    override fun fetchStorageLocations() {
-        area.launch { viewport.fetchStorageLocations() }
-    }
+    override fun fetchStorageLocations() = followUp.storageLocations(area)
 
-    override fun loadSettings() = loadSettings(area)
-
-    private fun loadSettings(login: CoroutineScope) {
-        login.launch { session.loadSettings(account) }
-        login.launch { loadDesign() }
-    }
-
-    /** Signed in, the account's theme, otherwise the default; on error the remembered one stays. */
-    private suspend fun loadDesign() {
-        if (prefs.serverUrlNow().isBlank()) return
-        val r = account.getAppTheme()
-        if (r is Outcome.Success) r.data.effective?.let(session::setDesign)
-    }
-
-    /** No time limit: the server's first start can take many minutes. */
-    private suspend fun trackServerStart() {
-        if (prefs.serverUrlNow().isBlank()) return
-        while (true) {
-            val r = admin.getStartupStatus()
-            if (r !is Outcome.Success || r.data.ready) {
-                session.serverStartChanged(null)
-                return
-            }
-            session.serverStartChanged(r.data)
-            delay(SERVER_START_TICK_MS)
-        }
-    }
-
-    private companion object {
-        const val SERVER_START_TICK_MS = 2000L
-    }
+    override fun loadSettings() = accountSync.settings(area)
 }

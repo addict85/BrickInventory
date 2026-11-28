@@ -25,20 +25,12 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.LocationView
 import ch.brickinventoryapp.model.domain.ManualPartView
 import ch.brickinventoryapp.model.domain.MemberView
-import ch.brickinventoryapp.model.domain.PartsMetricsView
-import ch.brickinventoryapp.parts.ui.PartsFilter
 import ch.brickinventoryapp.parts.ui.PartsSessionUiState
 import ch.brickinventoryapp.parts.ui.PartsUiState
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsActions
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.ActiveFilter
-import ch.brickinventoryapp.shared.ui.GalleryStatChip
-import ch.brickinventoryapp.shared.ui.MetricsSeries
 import ch.brickinventoryapp.shared.ui.SearchWithFilter
-import ch.brickinventoryapp.shared.ui.accountFilter
-import ch.brickinventoryapp.shared.ui.partsBreakdown
-import ch.brickinventoryapp.shared.ui.storageFilter
 import ch.brickinventoryapp.state.ui.FilterCount
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
@@ -54,7 +46,6 @@ import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.components.PartialLoadFailed
 import ch.brickinventoryapp.ui.components.ReadableColumns
 import ch.brickinventoryapp.ui.components.SkeletonRaster
-import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.categoryTranslator
 import ch.brickinventoryapp.ui.components.colorTranslator
@@ -343,6 +334,7 @@ private fun LazyGridScope.manualPartsSection(manualParts: List<ManualPartView>, 
  * color and category. The color and category lists are converted to the shared shape here: the
  * two answers carry different field names, everything else is the same.
  */
+@Suppress("LongParameterList") // The parameter object that keeps the screen's signature short; splitting it would bring the loose values back.
 internal class PartsFilterContext(
     val partsState: PartsUiState,
     val members: List<MemberView>,
@@ -405,53 +397,5 @@ private fun rememberPartsFilter(
         colors = colorEntries,
         categories = categoryEntries,
         actions = actions,
-    )
-}
-
-/** The parts' key figures — first row of the grid, it scrolls along. */
-@Composable
-private fun PartsMetrics(stats: PartsMetricsView) {
-    MetricsSeries {
-        GalleryStatChip(stats.uniqueParts, R.plurals.parts_stat_types)
-        GalleryStatChip(stats.uniqueColors, R.plurals.parts_stat_colors)
-        GalleryStatChip(stats.partsTotal, R.plurals.parts_stat_total,
-            partsBreakdown(stats.partsFromSets, stats.partsSingle))
-    }
-}
-
-/** The web app's sort orders (parts-ordnung), in the same shape as gallery and wishlist. */
-@Composable
-private fun PartsSorting(chosen: PartsFilter.Order, onChoice: (PartsFilter.Order) -> Unit) {
-    SortMenu(
-        options = PartsFilter.Order.entries.map { it to stringResource(it.label()) },
-        chosen = chosen, onChoice = onChoice,
-        default = PartsFilter.Order.COLOR,
-    )
-}
-
-private fun PartsFilter.Order.label(): Int = when (this) {
-    PartsFilter.Order.COLOR -> R.string.parts_order_color
-    PartsFilter.Order.NAME -> R.string.parts_order_name
-    PartsFilter.Order.QUANTITY -> R.string.parts_order_quantity
-}
-
-/** The parts' active filters as chips; each one can be removed individually, as in the sheet. */
-@Composable
-private fun partsFilterChips(filter: PartsFilterContext): List<ActiveFilter> {
-    val f = filter.partsState.filter
-    val actions = filter.actions
-    val spare = when (f.spare) {
-        SparePartChoice.ALL -> null
-        SparePartChoice.WITHOUT -> R.string.parts_filter_no_spare
-        SparePartChoice.ONLY -> R.string.parts_filter_spare
-    }?.let { ActiveFilter(stringResource(it)) { actions.setPartsSpare(SparePartChoice.ALL) } }
-    return listOfNotNull(
-        accountFilter(filter.members, filter.account) { filter.onAccount(ScopeFilter.ALL) },
-        storageFilter(filter.locations, filter.storage) { filter.onStorage("") },
-        spare,
-        f.color.value?.let { w -> ActiveFilter(filter.colors.firstOrNull { it.value == w }?.text ?: w) {
-            actions.setPartsColorFilter(ColorPicker.All) } },
-        f.category.value?.let { w -> ActiveFilter(filter.categories.firstOrNull { it.value == w }?.text ?: w) {
-            actions.setPartsCategoryFilter(CategoryChoice.All) } },
     )
 }

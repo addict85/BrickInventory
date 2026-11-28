@@ -2,7 +2,7 @@ package ch.brickinventoryapp.app
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.data.LoginState
+import ch.brickinventoryapp.data.device.LoginState
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.TextSource

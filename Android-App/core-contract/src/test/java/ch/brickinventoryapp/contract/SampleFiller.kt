@@ -30,7 +30,8 @@ object SampleFiller {
      */
     val MAPPING_FILES = listOf(
         "SingleMappings", "FinanceMappings", "VoucherPlaintextMapping", "HouseholdMappings", "BackgroundMappings",
-        "CatalogMappings", "AccountMappings", "PriceMappings", "SetMappings", "PartsMappings", "AdminMappings",
+        "CatalogMappings", "AccountMappings", "PriceMappings", "PriceChartMappings", "SetMappings", "PartsMappings",
+        "FigureMappings", "AdminMappings",
     )
 
     /** All `asView(<vertrag.X>)` of the files in [MAPPING_FILES]. */

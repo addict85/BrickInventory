@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.state.ui
 
-import ch.brickinventoryapp.data.ScopeFilterStorage
+import ch.brickinventoryapp.data.session.ScopeFilterStorage
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.model.data.ScopeFilter

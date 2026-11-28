@@ -22,13 +22,17 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.loadAs
 import ch.brickinventoryapp.state.ui.loadError
-import ch.brickinventoryapp.state.ui.viewmodel.observeLoadOn
+import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
+import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.dataOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -75,6 +79,7 @@ data class BackgroundUiState(
  * The monitoring screen fetches its data through this ViewModel instead of from the composables,
  * so that the loading logic can be checked without a Compose runtime.
  */
+@Suppress("TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class MonitoringViewModel @Inject constructor(
     private val admin: ManagementRepository,
@@ -84,11 +89,13 @@ class MonitoringViewModel @Inject constructor(
 ) : ViewModel(), MonitoringActions {
 
     private val _state = MutableStateFlow(MonitoringUiState())
-    val state = _state.asStateFlow()
 
-    init {
-        observeLoadOn(_state) { viewModelScope.launch { loadCacheAndLimits(); loadDesignDefault() } }
-    }
+    /** The state as it is, without loading on showing: for the polling helpers and the tests. */
+    internal val current: StateFlow<MonitoringUiState> = _state.asStateFlow()
+
+    /** Whoever opens monitoring gets cache, limits and the design default fresh. */
+    val state: StateFlow<MonitoringUiState> = _state.refreshingOn(flowOf(Unit)) { loadCacheAndLimits(); loadDesignDefault() }
+        .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
     /** The server log — its own flow, it only loads on request. */
     private val _managementState = MutableStateFlow(ManagementUiState(logMinutes = saved[LOG_MINUTES] ?: ManagementUiState().logMinutes))

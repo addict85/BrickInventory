@@ -30,20 +30,20 @@ import ch.brickinventoryapp.state.ui.failed
 import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
-import ch.brickinventoryapp.state.ui.viewmodel.Observed
-import ch.brickinventoryapp.state.ui.viewmodel.loadPerServer
+import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
-import ch.brickinventoryapp.state.ui.viewmodel.observeLoadOn
+import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
+import ch.brickinventoryapp.state.ui.viewmodel.servers
 import ch.brickinventoryapp.uistate.Operation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -62,6 +62,7 @@ internal const val CSV_MAX_BYTES = 15L * 1024 * 1024
  * What's tied to the device (language, design in the dark, notifications, prewarming)
  * lives in AppViewModel; this ViewModel only talks to the server.
  */
+@Suppress("LongParameterList") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val session: Session,
@@ -75,36 +76,30 @@ class SettingsViewModel @Inject constructor(
     private val reader: FileReader,
 ) : ViewModel(), FilterChoice by filter, SettingsActions {
 
-    private val sessionObserved = Observed(session.state)
-    val state: StateFlow<AppUiState> = sessionObserved
+    /** On opening settings, once per server address, not as a standing subscription: the state barely changes outside it. */
+    val state: StateFlow<AppUiState> = session.state.refreshingOn(session.servers()) { session.loadSettings(account) }
+        .stateIn(viewModelScope, WHILE_SHOWN, session.state.value)
 
     /** A storage location that's only deleted once the snackbar ends without "Undo". */
     val locationRoute = DeletionMark<LocationEntryView>(viewModelScope) { deleteLocation(it.id) }
 
     /** The storage-locations page reads it; whoever opens it gets their own locations fresh. */
-    private val storageObserved = Observed(combine(filter.storageState, locationRoute.value, ::withoutGone)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, withoutGone(filter.storageState.value, locationRoute.value.value)))
-
     private fun withoutGone(st: StorageUiState, gone: LocationEntryView?): StorageUiState =
         if (gone == null) st else st.copy(own = st.own.filterNot { it.id == gone.id })
-    override val storageState: StateFlow<StorageUiState> = storageObserved
+    override val storageState: StateFlow<StorageUiState> = combine(filter.storageState, locationRoute.value, ::withoutGone)
+        .refreshingOn(flowOf(Unit)) { loadOwnLocations() }
+        .stateIn(viewModelScope, WHILE_SHOWN, withoutGone(filter.storageState.value, locationRoute.value.value))
 
     init {
         logoutSequence(session) { reset() }
-        // On opening settings, not as a standing subscription: the state barely changes outside it.
-        loadPerServer(session, sessionObserved) { viewModelScope.launch { session.loadSettings(account) } }
-        observeLoadOn(storageObserved) { loadOwnLocations() }
     }
 
     private val _csvUploadState = MutableStateFlow(CsvUploadUiState())
     val csvUploadState: StateFlow<CsvUploadUiState> = _csvUploadState.asStateFlow()
 
     private val _alarmOverview = MutableStateFlow(AlarmOverviewUiState())
-    val alarmOverview: StateFlow<AlarmOverviewUiState> = _alarmOverview.asStateFlow()
-
-    init {
-        observeLoadOn(_alarmOverview) { loadAlarmOverview() }
-    }
+    val alarmOverview: StateFlow<AlarmOverviewUiState> = _alarmOverview.refreshingOn(flowOf(Unit)) { loadAlarmOverview() }
+        .stateIn(viewModelScope, WHILE_SHOWN, _alarmOverview.value)
 
     // ── Currency and condition ──────────────────────────────────────────────────
 
@@ -197,9 +192,9 @@ class SettingsViewModel @Inject constructor(
     private val waitingThresholds = mutableMapOf<Pair<String, Condition>, Job>()
 
     /**
-     * Saves while typing, debounced like in the set detail (AlarmInput.QUIET_MS): the
-     * overview used to be the only place with a save button that only appeared on
-     * change. In the ViewModel, so the input survives leaving the page.
+     * Saves while typing, debounced like in the set detail (AlarmInput.QUIET_MS): every
+     * alert field behaves the same, without a save button. In the ViewModel, so the
+     * input survives leaving the page.
      * An empty field doesn't delete here — the trash icon next to it is for that.
      */
     override fun setAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String) {

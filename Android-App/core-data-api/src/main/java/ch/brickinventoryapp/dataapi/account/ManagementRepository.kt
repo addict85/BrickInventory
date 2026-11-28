@@ -18,6 +18,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
  * behind the implementation (ManagementRepositoryImpl). Actions without a usable response
  * deliver Unit; a `success: false` of the server comes as [Outcome.Failure.Refusal].
  */
+@Suppress("TooManyFunctions") // One interface per server area, as its routes are grouped; split together with the data-layer rework.
 interface ManagementRepository {
     suspend fun importCsv(kind: CsvImportKind, fileName: String, content: ByteArray): Outcome<CsvResultView>
 

@@ -79,11 +79,11 @@ object Sources {
     private val distributed = mapOf(
         "parts/ui/screens/PartsScreen.kt" to listOf("PartsFilterSheet.kt", "PartsCard.kt"),
         "parts/ui/screens/MinifigsScreen.kt" to listOf("FiguresCard.kt", "FiguresRecord.kt"),
-        "parts/ui/screens/PartsListScreen.kt" to listOf("BuildListRows.kt"),
+        "parts/ui/screens/PartsListScreen.kt" to listOf("BuildListRows.kt", "PartsListSections.kt"),
         "catalog/ui/screens/CatalogScreen.kt" to listOf("CatalogScrubber.kt", "CatalogCard.kt"),
         "collection/ui/screens/WantedListScreen.kt" to listOf("WantedListDialogs.kt", "WantedListRow.kt"),
         "finances/ui/screens/VouchersCard.kt" to listOf("VoucherForm.kt", "VoucherCard.kt"),
-        "finances/ui/screens/PdfViewerScreen.kt" to listOf("PdfPages.kt"),
+        "finances/ui/screens/PdfViewerScreen.kt" to listOf("PdfPages.kt", "PdfExport.kt"),
         "login/ui/screens/LoginScreen.kt" to listOf("LoginFields.kt", "LoginRegister.kt"),
         "login/ui/screens/SetupScreen.kt" to listOf("SetupQr.kt"),
     )

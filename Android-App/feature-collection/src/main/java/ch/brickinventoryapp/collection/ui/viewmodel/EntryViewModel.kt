@@ -45,6 +45,7 @@ import javax.inject.Inject
  * hands its result back there, checking and confirmation sit above that
  * destination, and no other destination reads the results.
  */
+@Suppress("LongParameterList", "TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class EntryViewModel @Inject constructor(
     private val session: Session,

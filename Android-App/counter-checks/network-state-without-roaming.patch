@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.PreviewDeviceTest
 Rot: abroad mobile is roaming
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/NetworkState.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/NetworkState.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/NetworkState.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/NetworkState.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/NetworkState.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/NetworkState.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/NetworkState.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/NetworkState.kt
 @@ -97,6 +97,6 @@
          }
  

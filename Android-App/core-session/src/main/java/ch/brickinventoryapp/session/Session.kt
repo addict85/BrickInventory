@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.session
 
-import ch.brickinventoryapp.data.SecondFactorRequired
+import ch.brickinventoryapp.data.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.coroutines.ApplicationScope

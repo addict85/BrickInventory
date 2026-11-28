@@ -42,8 +42,10 @@ class NumberFormatTest {
             "parts/ui/screens/PartsFilterSheet.kt",
             "parts/ui/screens/PartsCard.kt",
             "finances/ui/screens/FinanceScreen.kt",
+            "finances/ui/screens/FinanceManualRow.kt",
             "collection/ui/screens/SetDetailScreen.kt",
             "shared/ui/SetDetailComponents.kt",
+            "shared/ui/PriceChart.kt",
             "shared/ui/ManualItemComposables.kt",
             "parts/ui/screens/ManualItemDetailScreen.kt",
             "collection/ui/screens/AcquisitionManagementScreen.kt",
@@ -52,6 +54,7 @@ class NumberFormatTest {
             "collection/ui/screens/GalleryCard.kt",
             "collection/ui/screens/GalleryRecord.kt",
             "account/ui/screens/SettingsAlarms.kt",
+            "account/ui/screens/SettingsAlertCard.kt",
         )
         for (f in screens) {
             val c = code(read(f))

@@ -252,7 +252,7 @@ private fun TileImage(
 /**
  * Condition and owner below the image instead of above: above the image they needed
  * a free stripe, which sat as a gap between the image and "New".
- * The name first, visibly as it's read aloud: TalkBack used to read condition and number before it.
+ * The name first, visibly as it's read aloud: TalkBack reads the card in this order.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

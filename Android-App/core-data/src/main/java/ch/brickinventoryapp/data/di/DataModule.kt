@@ -5,12 +5,12 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
-import ch.brickinventoryapp.data.AccountStore
-import ch.brickinventoryapp.data.CreateWithStore
-import ch.brickinventoryapp.data.RedemptionSource
-import ch.brickinventoryapp.data.TokenStore
-import ch.brickinventoryapp.data.TokenSwap
 import ch.brickinventoryapp.data.cache.CacheOwner
+import ch.brickinventoryapp.data.redemption.RedemptionSource
+import ch.brickinventoryapp.data.session.AccountStore
+import ch.brickinventoryapp.data.stream.CreateWithStore
+import ch.brickinventoryapp.data.token.TokenStore
+import ch.brickinventoryapp.data.token.TokenSwap
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.dataapi.session.LoginStore

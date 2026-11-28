@@ -38,6 +38,7 @@ import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.state.testing.TestServices
+import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import kotlinx.coroutines.Dispatchers
@@ -131,15 +132,16 @@ object Examples {
         val t = TestServices(paths.onTick(), texts, io = Dispatchers.Main).also { d -> d.session.currencyAdopted(CurrencyCode.CHF) }
 
         fun gallery(handle: SavedStateHandle = SavedStateHandle()) = t.track(GalleryViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, testSetsRepository(t.api),
-            t.accountView, testFinancesRepository(t.api), handle))
-        fun parts(handle: SavedStateHandle = SavedStateHandle()) = t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, handle))
-        fun figures(handle: SavedStateHandle = SavedStateHandle()) = t.track(MinifigsViewModel(t.session, t.filter(), t.hints, t.changes, testMinifigsRepository(t.api), t.accountView, handle))
-        fun finances(handle: SavedStateHandle = SavedStateHandle()) = t.track(FinanceViewModel(t.session, t.filter(), t.hints, t.changes, testFinancesRepository(t.api), handle))
+            t.accountView, testFinancesRepository(t.api), handle)).shown { it.galleryState }.shown { it.prices }
+        fun parts(handle: SavedStateHandle = SavedStateHandle()) = t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, handle)).shown { it.partsState }
+        fun figures(handle: SavedStateHandle = SavedStateHandle()) = t.track(MinifigsViewModel(t.session, t.filter(), t.hints, t.changes, testMinifigsRepository(t.api), t.accountView, handle)).shown { it.minifigsState }
+        fun finances(handle: SavedStateHandle = SavedStateHandle()) =
+            t.track(FinanceViewModel(t.session, t.filter(), t.hints, t.changes, testFinancesRepository(t.api), handle)).shown { it.financeState }
         fun wantedList(handle: SavedStateHandle = SavedStateHandle()) = t.track(WantedListViewModel(t.session, t.filter(), t.hints, t.wantedList(), t.alerts(), t.accountView,
-            testCatalogRepository(t.api), testFinancesRepository(t.api), handle))
+            testCatalogRepository(t.api), testFinancesRepository(t.api), handle)).shown { it.wantedState }
         fun setDetail(handle: SavedStateHandle = SavedStateHandle(mapOf("setNumber" to SET))) = t.track(SetDetailViewModel(t.session, t.filter(), t.hints, t.sets(), t.setCatalog(), t.alerts(), t.setFiles(),
             testFinancesRepository(t.api), testHouseholdRepository(t.api),
-            noFiles, handle))
+            noFiles, handle)).shown { it.setDetailState }
 
         /** The build list without network: [resolve] delivers name and parts per set number. */
         fun buildList(handle: SavedStateHandle = SavedStateHandle(), resolve: (String) -> Pair<String, List<PlPart>> = { error("nothing to resolve") }) =
@@ -159,11 +161,11 @@ object Examples {
                                     ownerUserId: Int?, storage: String?): Flow<SetCreateStep> = emptyFlow()
             }, handle))
         fun settings() = t.track(SettingsViewModel(t.session, t.filter(), t.hints, t.sync, testAccountRepository(t.api, t.io),
-            testManagementRepository(t.api), t.alerts(), testPartsRepository(t.api), noFiles))
+            testManagementRepository(t.api), t.alerts(), testPartsRepository(t.api), noFiles)).shown { it.storageState }.shown { it.alarmOverview }
         fun purchases() = t.track(PurchasesViewModel(t.session, t.filter(), t.hints, t.changes, testHouseholdRepository(t.api), t.sets(),
             testFinancesRepository(t.api), testPartsRepository(t.api), testMinifigsRepository(t.api)))
         fun vouchers(handle: SavedStateHandle = SavedStateHandle()) = t.track(VoucherViewModel(testVouchersRepository(t.api), texts,
-            noFiles, t.messages, testAccountRepository(t.api, t.io), handle))
+            noFiles, t.messages, testAccountRepository(t.api, t.io), handle)).shown { it.state }
 
         override fun close() {
             t.cleanUp()

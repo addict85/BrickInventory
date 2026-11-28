@@ -41,8 +41,7 @@ internal fun QuotaSection(monState: MonitoringUiState, events: CacheEvents) {
     // Pre-fill the input fields with the loaded values — but only as long as
     // editing is NOT happening. Saving reloads the limits itself; without
     // that condition, this answer would overwrite the user's half-typed
-    // number again. Previously the pre-fill lived in the one-time load and
-    // could not do that — now it is tied to the state and could.
+    // number again; tied to the state, the pre-fill follows every reload.
     LaunchedEffect(apiLimits, editingLimits) {
         val al = apiLimits
         if (al != null && !editingLimits) {

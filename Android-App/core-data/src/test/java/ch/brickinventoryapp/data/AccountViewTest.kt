@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.data
 
-import ch.brickinventoryapp.data.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.account.StoreAccountView
 import ch.brickinventoryapp.data.collection.SetsRepositoryImpl
+import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.model.domain.AccountSelection

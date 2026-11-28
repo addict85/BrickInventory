@@ -13,6 +13,7 @@ import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.newProcess
+import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
@@ -43,7 +44,7 @@ import org.junit.Test
  *      restored after a process death → red “… not the account filter”
  *   figures-search-forgotten    (counter-checks/) MinifigsViewModel does not read the search back
  *      → red “search and view of the figures survive …”
- *   parts-load-on-show    (counter-checks/) loadPerServer in PartsViewModel without loadPartsColors
+ *   parts-load-on-show    (counter-checks/) the color catalog without the server address as trigger
  *      → red “whoever shows the tab gets …”
  *   B  in LocalApplication.manualParts the branch EditPart removed → red “a
  *      changed part is in the store …”
@@ -69,11 +70,14 @@ class PartsViewModelTest {
     private lateinit var paths: PathServer
     private lateinit var t: TestServices
 
-    private fun vm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t) =
+    /** [shown]: observed as by the screen; the states only run while observed. */
+    private fun vm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t, shown: Boolean = true) =
         t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, t.parts(), t.accountView, wanted))
+            .let { if (shown) it.shown { v -> v.partsState } else it }
 
-    private fun minifigsVm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t) =
+    private fun minifigsVm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t, shown: Boolean = true) =
         t.track(MinifigsViewModel(t.session, t.filter(), t.hints, t.changes, t.figures(), t.accountView, wanted))
+            .let { if (shown) it.shown { v -> v.minifigsState } else it }
 
     @Before
     fun setUp() {
@@ -157,11 +161,13 @@ class PartsViewModelTest {
 
     @Test
     fun `whoever shows the tab gets list, colors and filter values, the figures only once`() {
-        val vm = vm()
-        val fig = minifigsVm()
+        val vm = vm(shown = false)
+        val fig = minifigsVm(shown = false)
         val before = CoroutineScope(tick).launch { vm.partsState.collect {} }
         assertTrue("no fetch without a server", paths.requestsTo("GET /api/v2/parts").isEmpty())
         before.cancel()
+        // Away longer than WHILE_SHOWN: the state no longer runs.
+        clock.advanceTimeBy(6_000)
         t.session.loginChanged(paths.server.url("/").toString(), loggedIn = true)
         assertTrue("no fetch without an observer", paths.requestsTo("GET /api/v2/parts").isEmpty())
         val page = CoroutineScope(tick).launch { vm.partsState.collect {} }
@@ -183,6 +189,7 @@ class PartsViewModelTest {
         val vm = vm()
         vm.setStorageFilter(ScopeFilter.View.PARTS, "Keller")
         vm.setPartsQuery("stein")
+        clock.advanceTimeBy(400)
         vm.loadParts()
         assertTrue("manual parts", paths.requestsTo("GET /api/v2/parts/manual?").any { "search=stein" in it })
         val parts = paths.requestsTo("GET /api/v2/parts/manual?").last { "search=stein" in it }
@@ -259,10 +266,11 @@ class PartsViewModelTest {
     fun `after sign-out nothing is left`() {
         val wanted = SavedStateHandle()
         val vm = vm(wanted)
+        vm.loadParts()
         vm.setPartsColorFilter(ColorPicker.Color("Red"))
         vm.openSetItem("3001", 5)
         assertTrue("loaded", vm.partsState.value.parts.isNotEmpty() && !vm.setItemState.value.fetch.loading)
-        t.session.loggedOut()
+        t.signOut()
         assertTrue(vm.partsState.value.parts.isEmpty())
         assertTrue(!vm.setItemState.value.open)
         assertEquals(PartsFilter(), vm(wanted).partsState.value.filter)

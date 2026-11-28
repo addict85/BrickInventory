@@ -1,16 +1,18 @@
-Gegenprobe: Die Galerie lädt nicht mehr, wenn jemand sie zeigt
+Gegenprobe: Die Serveradresse löst das Laden der Galerie nicht mehr aus
 Modul: feature-collection
 Test: ch.brickinventoryapp.collection.GalleryViewModelTest
 Rot: whoever shows the gallery triggers loading, once per server
 
 diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryViewModel.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryViewModel.kt
+index 363579d6..919f409b 100644
 --- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryViewModel.kt
 +++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/GalleryViewModel.kt
-@@ -126,7 +126,6 @@
-             theme = wanted[THEME] ?: "",
-             sorting = SetSort.from(wanted[SORTING]),
-         )
--        loadPerServer(session, galleryObserved) { loadIfEmpty() }
-     }
- 
-     fun loadSets() = gallery.load()
+@@ -111,7 +111,7 @@ class GalleryViewModel @Inject constructor(
+                 else -> Outcome.Success(Unit)
+             }
+         },
+-        on = merge(session.servers(), again),
++        on = again,
+         report = { messages.show(messages.messageForSnackbar(it)) },
+         refreshOf = { q -> q.takeIf { it.accounts != null } },
+     )

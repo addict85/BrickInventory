@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.TokenVaultTest
 Rot: a token under the old key goes under the strict one at start
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/LegacyTokenTakeover.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/LegacyTokenTakeover.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/LegacyTokenTakeover.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/LegacyTokenTakeover.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/LegacyTokenTakeover.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/LegacyTokenTakeover.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/LegacyTokenTakeover.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/LegacyTokenTakeover.kt
 @@ -25,7 +25,6 @@ internal class LegacyTokenTakeover(
          dataStore.edit { prefs ->
              removed = !prefs[TokenStore.AUTH_TOKEN].isNullOrEmpty()

@@ -3,9 +3,9 @@ package ch.brickinventoryapp.app.csv
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.contract.GenericAdminResponse
 import ch.brickinventoryapp.contract.testing.testCsvImportStatus
-import ch.brickinventoryapp.data.CsvImportObserver
-import ch.brickinventoryapp.data.CsvImportSseClient
-import ch.brickinventoryapp.data.CsvImportStream
+import ch.brickinventoryapp.data.stream.CsvImportObserver
+import ch.brickinventoryapp.data.stream.CsvImportSseClient
+import ch.brickinventoryapp.data.stream.CsvImportStream
 import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.data.testing.testSetFilesRepository
 import ch.brickinventoryapp.data.testing.text
