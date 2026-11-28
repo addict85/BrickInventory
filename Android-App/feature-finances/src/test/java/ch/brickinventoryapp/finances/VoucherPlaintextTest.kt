@@ -122,11 +122,14 @@ class VoucherPlaintextTest {
 
         // Already there: copying does not ask the server again and copies the plain text.
         vm.copyVoucher(1, isNumber = true)
+        // The page state is combined from the store and arrives asynchronously.
+        pollUntil("copied") { vm.state.value.copyTo != null }
         assertEquals(CopyJob("6000111122223333", true), vm.state.value.copyTo)
         assertNull(vm.state.value.confirmation)
         assertEquals(3, server.requestCount)
 
         vm.leaveVouchers()
+        pollUntil("left") { vm.state.value.plaintext.isEmpty() }
         assertTrue(vm.state.value.plaintext.isEmpty())
         assertTrue(vm.state.value.pinVisible.isEmpty())
         assertNull(vm.state.value.copyTo)
