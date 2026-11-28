@@ -6,7 +6,9 @@ import ch.brickinventoryapp.contract.PartsValuationResponse
 import ch.brickinventoryapp.contract.PnlResponse
 import ch.brickinventoryapp.contract.PnlSetRow
 import ch.brickinventoryapp.contract.PnlTotals
-import ch.brickinventoryapp.contract.PortfolioHistoryResponse
+import ch.brickinventoryapp.contract.FinanceOverviewResponse
+import ch.brickinventoryapp.contract.OverviewChart
+import ch.brickinventoryapp.contract.OverviewSection
 import ch.brickinventoryapp.contract.Totals
 import ch.brickinventoryapp.contract.ValuationResponse
 import ch.brickinventoryapp.contract.ValuationSet
@@ -19,8 +21,20 @@ import ch.brickinventoryapp.model.domain.ProfitView
 import ch.brickinventoryapp.model.domain.SumsView
 import ch.brickinventoryapp.model.domain.ValuationSetView
 import ch.brickinventoryapp.model.domain.ValuationView
-import ch.brickinventoryapp.model.domain.ValueHistoryView
+import ch.brickinventoryapp.model.domain.ChartChangeView
+import ch.brickinventoryapp.model.domain.ChartPointView
+import ch.brickinventoryapp.model.domain.FinanceOverviewView
+import ch.brickinventoryapp.model.domain.OverviewCardsView
+import ch.brickinventoryapp.model.domain.OverviewChartView
+import ch.brickinventoryapp.model.domain.OverviewExcludedView
+import ch.brickinventoryapp.model.domain.OverviewPositionsView
+import ch.brickinventoryapp.model.domain.OverviewSectionsView
+import ch.brickinventoryapp.model.domain.PriceRangeView
+import ch.brickinventoryapp.model.domain.SectionSumView
+import ch.brickinventoryapp.model.domain.TimeTickView
+import ch.brickinventoryapp.model.domain.ValueTickView
 import ch.brickinventoryapp.model.domain.asMoney
+import ch.brickinventoryapp.model.domain.asMoneyRequired
 import ch.brickinventoryapp.model.util.parseInstant
 
 /** total_parts is already the sum here; set_parts is missing on older servers, then from the difference. */
@@ -123,10 +137,34 @@ fun Totals.asView() = SumsView(
     max = max,
 )
 
-fun PortfolioHistoryResponse.asView() = ValueHistoryView(
+fun FinanceOverviewResponse.asView() = FinanceOverviewView(
+    asOf = parseInstant(asOf),
     currency = currency,
-    changePercent = periodChangePct,
-    points = points.map { it.asView() },
-    yAxis = yAxis.map { it.asView() },
-    days = chart?.x.orEmpty(),
+    pricesOldestAt = parseInstant(pricesOldestAt),
+    cards = cards.let {
+        OverviewCardsView(it.costBasis.asMoney(), it.marketValue.asMoneyRequired(), it.pnlAmount.asMoney(), it.pnlPercent,
+            it.totalPaid.asMoneyRequired(), it.totalMarketValue.asMoneyRequired(), it.costPartial, it.valuePartial)
+    },
+    positions = positions.let {
+        OverviewPositionsView(it.total, it.valued, it.withoutMarketPrice, it.withoutPurchasePrice,
+            it.estimatedPurchasePrices, it.foreignCurrencyPurchases)
+    },
+    excluded = OverviewExcludedView(excluded.withoutMarketPriceCost.asMoneyRequired(),
+        excluded.withoutPurchasePriceValue.asMoneyRequired()),
+    sections = OverviewSectionsView(sections.sets.asView(), sections.parts.asView(), sections.figs.asView()),
+    priceRange = priceRange?.let { PriceRangeView(it.min.asMoneyRequired(), it.avg.asMoneyRequired(), it.max.asMoneyRequired()) },
+    chart = chart.asView(),
+)
+
+fun OverviewSection.asView() = SectionSumView(purchase.asMoneyRequired(), value.asMoneyRequired())
+
+fun OverviewChart.asView() = OverviewChartView(
+    period = period,
+    monthly = resolution == "month",
+    enoughHistory = enoughHistory,
+    points = points.map { ChartPointView(it.date, it.value.asMoneyRequired(), it.xFrac, it.yFrac) },
+    xTicks = xTicks.map { TimeTickView(it.date, it.xFrac, it.labelKind == "month") },
+    yTicks = yTicks.map { ValueTickView(it.value.asMoneyRequired(), it.frac) },
+    referenceLine = referenceLine?.let { ValueTickView(it.value.asMoneyRequired(), it.frac) },
+    change = change?.let { ChartChangeView(it.percent, it.since, it.from.asMoneyRequired(), it.to.asMoneyRequired()) },
 )

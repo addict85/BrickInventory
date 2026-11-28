@@ -5,7 +5,9 @@ import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceViewModel
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.state.testing.TestServices
+import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,10 +37,25 @@ import org.junit.Test
  *   D  in zuruecksetzen() the clearing of the state removed → red “after
  *      signing out nothing is left”
  *   finances-load-without-history  only the valuation loaded when observed → red “whoever
- *      opens finances …”
+ *      sees the finances loads valuation and overview …”
+ *   finances-overview-error-swallowed  a failed refresh with a stored overview counts as loaded →
+ *      red “a failed refresh shows the stored overview …”
+ *   finances-overview-stored-unmarked  overviewStored always false → red “a failed refresh shows …”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FinanceViewModelTest {
+
+    private companion object {
+        val OVERVIEW = """{"success":true,"as_of":"2026-10-29T08:00:00.000Z","currency":"CHF","prices_oldest_at":null,
+            "cards":{"cost_basis":1500.0,"market_value":1712.4,"pnl_amount":212.4,"pnl_percent":14.2,"total_paid":1680.0,
+                "total_market_value":1712.4,"cost_partial":true,"value_partial":false},
+            "positions":{"total":3,"valued":2,"without_market_price":1,"without_purchase_price":0,"estimated_purchase_prices":0,
+                "foreign_currency_purchases":0},
+            "excluded":{"without_market_price_cost":180.0,"without_purchase_price_value":0.0},
+            "sections":{"sets":{"purchase":1680.0,"value":1712.4},"parts":{"purchase":0.0,"value":0.0},"figs":{"purchase":0.0,"value":0.0}},
+            "price_range":null,"chart":{"period":"max","resolution":"day","enough_history":false,"points":[],"x_ticks":[],
+                "y_ticks":[],"reference_line":null,"change":null}}"""
+    }
 
     private lateinit var paths: PathServer
     private lateinit var t: TestServices
@@ -55,7 +72,7 @@ class FinanceViewModelTest {
         paths = PathServer(
             "/api/v2/finance/valuation" to """{"success":true,"currency":"CHF","sets":[
                 {"set_number":"75192-1","name":"Falke"}]}""",
-            "/api/v2/finance/portfolio-history" to """{"success":true,"period":"month","points":[]}""",
+            "/api/v2/finance/overview" to OVERVIEW,
             // Fully via DTO: if the parsing throws, Retrofit passes the error on via
             // Dispatchers.Default, and the test no longer runs in lockstep.
             "/api/v2/finance/parts-valuation" to """{"success":true,"total_value":"0.00","parts":[]}""",
@@ -76,23 +93,24 @@ class FinanceViewModelTest {
         val wanted = SavedStateHandle()
         val first = vm(wanted).shown()
         first.toggleFinanceCategory("parts")
-        first.loadPortfolioHistory("month")
-        assertTrue("history loaded", !first.financeState.value.history.loading)
+        first.loadOverview("month")
+        assertTrue("overview loaded", !first.financeState.value.overviewLoad.loading)
 
         val newValue = vm(wanted).financeState.value
         assertEquals(setOf("parts"), newValue.categories)
-        assertEquals("month", newValue.historyPeriod)
+        assertEquals("month", newValue.period)
     }
 
     @Test
-    fun `whoever sees the finances loads valuation and history, the valuation once`() {
+    fun `whoever sees the finances loads valuation and overview, the valuation once`() {
         val vm = vm()
         assertTrue("without observers nothing is fetched", paths.requestsTo("/finance/").isEmpty())
         val view = CoroutineScope(Dispatchers.Main).launch { vm.financeState.collect {} }
         view.cancel()
         CoroutineScope(Dispatchers.Main).launch { vm.financeState.collect {} }.cancel()
         assertEquals(1, paths.requestsTo("/finance/valuation").size)
-        assertTrue("the history comes along", paths.requestsTo("/finance/portfolio-history").isNotEmpty())
+        assertTrue("the overview comes along", paths.requestsTo("/finance/overview").isNotEmpty())
+        assertTrue("the longest period first, as on the web", paths.requestsTo("/finance/overview").first().contains("period=max"))
     }
 
     @Test
@@ -108,19 +126,42 @@ class FinanceViewModelTest {
     }
 
     @Test
-    fun `the tab's account filter travels along and reloads valuation and history`() {
+    fun `the tab's account filter travels along and reloads valuation and overview`() {
         val vm = vm().shown()
         paths.requests.clear()
         vm.setScope(ScopeFilter.View.FINANCE, "own")
-        assertTrue("both fetches", paths.requestsTo("/finance/valuation").isNotEmpty() && paths.requestsTo("/portfolio-history").isNotEmpty())
+        assertTrue("both fetches", paths.requestsTo("/finance/valuation").isNotEmpty() && paths.requestsTo("/finance/overview").isNotEmpty())
         assertTrue(paths.requestsTo("/finance/valuation").single().contains("accounts=own"))
-        assertTrue(paths.requestsTo("/portfolio-history").single().contains("accounts=own"))
+        assertTrue(paths.requestsTo("/finance/overview").single().contains("accounts=own"))
 
         // The filter of a DIFFERENT view loads nothing here.
-        assertTrue("valuation complete", paths.requestsTo("/finance/pnl").isNotEmpty())
+        assertTrue("valuation complete", paths.requestsTo("/finance/minifigs-valuation").isNotEmpty())
         val before = paths.requests.size
         vm.setScope(ScopeFilter.View.GALLERY, "own")
         assertEquals(before, paths.requests.size)
+    }
+
+    @Test
+    fun `the overview shows the server's numbers as they come`() {
+        val o = vm().shown().financeState.value
+        assertEquals(Money.from(1712.4), o.overview?.cards?.marketValue)
+        assertEquals(Money.from(212.4), o.overview?.cards?.pnlAmount)
+        assertEquals(false, o.overviewStored)
+        assertEquals(Load.Data(Unit), o.overviewLoad)
+    }
+
+    @Test
+    fun `a failed refresh shows the stored overview with its time and the error`() {
+        vm().shown()
+        paths.codes["/api/v2/finance/overview"] = 500
+        paths.codes["/api/v2/finance/valuation"] = 500
+        val o = vm().shown().financeState.value
+        assertEquals("the stored numbers stay", Money.from(1712.4), o.overview?.cards?.marketValue)
+        assertTrue("from when they are", o.overviewStored)
+        assertEquals(java.time.Instant.parse("2026-10-29T08:00:00Z"), o.overview?.asOf)
+        assertTrue("the error is shown, not swallowed", o.overviewLoad is Load.Failure)
+        assertTrue("also for the valuation", o.valuationLoad is Load.Failure)
+        assertEquals("75192-1", o.valuation?.sets?.single()?.setNumber)
     }
 
     @Test

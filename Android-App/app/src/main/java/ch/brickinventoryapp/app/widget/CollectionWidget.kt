@@ -120,13 +120,12 @@ class WidgetWorker @AssistedInject constructor(
             CollectionWidget().updateAll(ctx)
             return true
         }
-        val pnl = finances.getPnl()
-        val history = finances.getPortfolioHistory("week")
-        // Both failed: keep the last numbers and let WorkManager try again; one alone is enough to show.
-        if (pnl is Outcome.Failure && history is Outcome.Failure) return false
-        val pnlData = when (pnl) { is Outcome.Success -> pnl.data; is Outcome.Failure -> null }
-        val historyData = when (history) { is Outcome.Success -> history.data; is Outcome.Failure -> null }
-        widgetNumbers(pnlData, historyData, System.currentTimeMillis())?.let { WidgetStore.write(ctx, it) }
+        // Failed: keep the last numbers and let WorkManager try again.
+        val overview = when (val r = finances.getOverview("week")) {
+            is Outcome.Success -> r.data
+            is Outcome.Failure -> return false
+        }
+        widgetNumbers(overview, System.currentTimeMillis())?.let { WidgetStore.write(ctx, it) }
         CollectionWidget().updateAll(ctx)
         return true
     }

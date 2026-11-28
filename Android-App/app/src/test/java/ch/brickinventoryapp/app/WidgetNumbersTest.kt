@@ -10,8 +10,7 @@ import ch.brickinventoryapp.app.widget.widgetDisplay
 import ch.brickinventoryapp.app.widget.widgetNumbers
 import ch.brickinventoryapp.app.widget.widgetValues
 import ch.brickinventoryapp.app.widget.withoutToken
-import ch.brickinventoryapp.contract.PnlResponse
-import ch.brickinventoryapp.contract.PortfolioHistoryResponse
+import ch.brickinventoryapp.contract.FinanceOverviewResponse
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.decodeCompleted
 import ch.brickinventoryapp.model.domain.CurrencyCode
@@ -25,22 +24,20 @@ import java.time.ZonedDateTime
 import java.util.Locale
 
 /**
- * The numbers of the home screen widget, computed from real responses of the
- * server (P&L overview and weekly history), and their storage as text.
+ * The numbers of the home screen widget from a real response of the server (the weekly
+ * overview), and their storage as text.
  *
  * Counter-checks:
  *   A  today from the FIRST instead of the second-to-last point → red “today is the
  *      difference of the last two days”
- *   B  total = value instead of value - purchase → red “total is value minus purchase price“
+ *   B  counter-checks/widget-profit-loss-from-all.patch: total from total_market_value − total_paid
+ *      → red “value and P&L stand as in the finance card“ (110.00 instead of 250.50)
  *   C  in gvText() the plus sign removed → red “a profit carries a plus”
  *   D  widgetDisplay() always returns `stored` → red
  *      “signed out the widget shows no numbers“
  *   E  widgetValues() without the query of
  *      `show` → red “without permission the amounts are hidden“;
  *      counter-checks/widget-shows-amounts.patch
- *   F  counter-checks/widget-profit-loss-from-all.patch: basis
- *      skipped → red “with a basis value and P&L stand as in the finance card“
- *      (32.40 instead of 212.40)
  *   G  withoutToken() always LEEREN → red “without a token the worker clears only when signed out …”;
  *      counter-checks/widget-clears-on-lock.patch
  *   H  widgetAge() never stale → red “numbers older than a day are dimmed …”;
@@ -50,14 +47,17 @@ import java.util.Locale
  */
 class WidgetNumbersTest {
 
-    private val pnl = decodeCompleted(PnlResponse.serializer(),
-        """{"success":true,"currency":"CHF","totals":{"purchase":"1000.00","current":"1250.50","pnl_percent":25.05}}""").asView()
-    private val history = decodeCompleted(PortfolioHistoryResponse.serializer(),
-        """{"success":true,"currency":"CHF","period":"week","points":[{"value":1200.0},{"value":1240.0},{"value":1250.5}]}""").asView()
+    /** The weekly overview: cards on the basis, one chart point per day, the last one today. */
+    private fun overview(points: String = """[{"date":"2026-11-26","value":1200.0},{"date":"2026-11-27","value":1240.0},
+        {"date":"2026-11-28","value":1250.5}]""") = decodeCompleted(FinanceOverviewResponse.serializer(), """{"success":true,
+        "currency":"CHF","cards":{"cost_basis":1000.0,"market_value":1250.5,"pnl_amount":250.5,"pnl_percent":25.05,
+        "total_paid":1180.0,"total_market_value":1290.0,"cost_partial":true,"value_partial":true},
+        "chart":{"period":"week","resolution":"day","enough_history":true,"points":$points}}""").asView()
+    private val week = overview()
 
     @Test
     fun `signed out the widget shows no numbers`() {
-        val z = widgetNumbers(pnl, history, now = 7)!!
+        val z = widgetNumbers(week, now = 7)!!
         assertNull("the store still holds numbers, they are not shown", widgetDisplay(z, loggedIn = false))
         assertEquals(z, widgetDisplay(z, loggedIn = true))
     }
@@ -69,8 +69,8 @@ class WidgetNumbersTest {
     }
 
     @Test
-    fun `total is value minus purchase price`() {
-        val z = widgetNumbers(pnl, history, now = 7)!!
+    fun `value and P&L stand as in the finance card`() {
+        val z = widgetNumbers(week, now = 7)!!
         assertEquals(1250.5, z.value!!, 1e-9)
         assertEquals(250.5, z.total!!, 1e-9)
         assertEquals(25.05, z.totalPercent!!, 1e-9)
@@ -80,15 +80,15 @@ class WidgetNumbersTest {
 
     @Test
     fun `today is the difference of the last two days`() {
-        val z = widgetNumbers(pnl, history, now = 0)!!
+        val z = widgetNumbers(week, now = 0)!!
         assertEquals(10.5, z.today!!, 1e-9)
         assertEquals(10.5 / 1240.0 * 100, z.todayPercent!!, 1e-9)
     }
 
     @Test
     fun `without responses there is nothing to show, without history no today`() {
-        assertNull(widgetNumbers(null, null, 0))
-        val z = widgetNumbers(pnl, null, 0)!!
+        assertNull(widgetNumbers(null, 0))
+        val z = widgetNumbers(overview(points = "[]"), 0)!!
         assertNull(z.today)
         assertEquals("—", gvText(z.today, z.todayPercent, z.currency))
     }
@@ -103,7 +103,7 @@ class WidgetNumbersTest {
 
     @Test
     fun `without permission the amounts are hidden`() {
-        val z = widgetNumbers(pnl, history, now = 7)!!
+        val z = widgetNumbers(week, now = 7)!!
         val obscured = widgetValues(z, show = false)
         assertEquals(Triple(WIDGET_HIDDEN, WIDGET_HIDDEN, WIDGET_HIDDEN), obscured)
         val open = widgetValues(z, show = true)
@@ -111,23 +111,9 @@ class WidgetNumbersTest {
         assertTrue(open.third.startsWith("+"))
     }
 
-    /** The server computes the percentage on the basis; the amount next to it must too. */
-    @Test
-    fun `with a basis value and P&L stand as in the finance card`() {
-        val basis = decodeCompleted(PnlResponse.serializer(), """{"success":true,"currency":"CHF","totals":{
-            "purchase":"1680.00","current":"1712.40","pnl_percent":14.2,"positions":3,"positions_valued":2,
-            "positions_without_market_price":1,"positions_without_purchase_price":0,"baseline_cost":"1500.00",
-            "baseline_market_value":"1712.40","baseline_pnl_amount":"212.40","cost_without_market_price":"180.00",
-            "market_value_without_purchase_price":"0.00"}}""").asView()
-        val z = widgetNumbers(basis, history, now = 7)!!
-        assertEquals(1712.4, z.value!!, 1e-9)
-        assertEquals(212.4, z.total!!, 1e-9)
-        assertEquals(14.2, z.totalPercent!!, 1e-9)
-    }
-
     @Test
     fun `the store reads back what it wrote`() {
-        val z = widgetNumbers(pnl, history, 42)!!
+        val z = widgetNumbers(week, 42)!!
         val text = BrickJson.encodeToString(WidgetNumbers.serializer(), z)
         assertEquals(z, decodeCompleted(WidgetNumbers.serializer(), text))
     }

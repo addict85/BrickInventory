@@ -1,0 +1,17 @@
+Gegenprobe: die gespeicherte Übersicht wird nicht als gespeichert gekennzeichnet
+Modul: feature-finances
+Test: ch.brickinventoryapp.finances.FinanceViewModelTest
+Rot: a failed refresh shows the stored overview
+
+diff --git a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
+--- a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
++++ b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
+@@ -165,7 +165,7 @@
+     private fun shown(v: Valuations, o: Overview, period: String, categories: List<String>) = FinanceUiState(
+         valuation = v.valuation, partsValuation = v.parts, figsValuation = v.figures,
+         valuationLoad = v.valuationLoad, extrasLoad = v.extrasLoad,
+-        overview = o.view, overviewLoad = o.load, overviewStored = o.view != null && !o.fresh,
++        overview = o.view, overviewLoad = o.load, overviewStored = false,
+         period = period, categories = categories.toSet(),
+     )
+ 

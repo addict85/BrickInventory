@@ -19,22 +19,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.finances.ui.FinanceUiState
-import ch.brickinventoryapp.finances.ui.financeHeader
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceActions
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceViewModel
 import ch.brickinventoryapp.model.data.ScopeFilter
-import ch.brickinventoryapp.model.domain.ChartAxis
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.model.domain.Money
-import ch.brickinventoryapp.model.domain.PricePoint
+import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.util.numbersLocale
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.shared.ui.ScopeFilterChip
-import ch.brickinventoryapp.shared.ui.localAxis
-import ch.brickinventoryapp.shared.ui.localValues
+import ch.brickinventoryapp.shared.ui.axisAmount
+import ch.brickinventoryapp.shared.ui.tickDate
+import ch.brickinventoryapp.model.util.fmtDatum
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.ui.components.CrossLink
 import ch.brickinventoryapp.ui.components.EmptySymbol
@@ -99,16 +98,16 @@ internal fun FinanceScreen(
     val serverUrl = state.serverUrl
     val partsValuation = financeState.partsValuation
     val figsValuation = financeState.figsValuation
-    val pnl = financeState.pnl
+    val overview = financeState.overview
     val householdMembers = glance.householdMembers
     val scopeMode = glance.scopeModes[ScopeFilter.View.FINANCE]
         ?: ScopeFilter.ALL
 
     val onScopeChange: (String) -> Unit = { actions.setScope(ScopeFilter.View.FINANCE, it) }
-    val onPeriodChange: (String) -> Unit = { actions.loadPortfolioHistory(it) }
-    val onRefresh: () -> Unit = { actions.loadValuation(); actions.loadPortfolioHistory(financeState.historyPeriod) }
+    val onPeriodChange: (String) -> Unit = { actions.loadOverview(it) }
+    val onRefresh: () -> Unit = { actions.loadValuation(); actions.loadOverview(financeState.period) }
 
-    val currencyCode = valuation?.currency ?: CurrencyCode.EUR
+    val currencyCode = overview?.currency ?: valuation?.currency ?: CurrencyCode.EUR
     // Shared version (util/NumberFormatUtils.kt): the position of symbol and
     // amount is decided by the language, as in the web app.
     fun fmtPrice(v: String?): String = fmtMoneyOrDash(v, currencyCode)
@@ -127,25 +126,33 @@ internal fun FinanceScreen(
     val showSets  = financeState.shows("sets")
     val showParts = financeState.shows("parts")
     val showFigs  = financeState.shows("figs")
+    val locale = rememberNumbersLocale()
 
     PullToRefreshBox(isRefreshing = isLoading, onRefresh = onRefresh) {
       BoxWithConstraints(Modifier.fillMaxSize()) {
         val edge = PaddingValues(horizontal = Spacing.large, vertical = Spacing.medium)
         val spacing = Arrangement.spacedBy(10.dp)
-        // Overview: account filter, header tile, then the history — the market value is the first
-        // question, the curve explains it. The sum stands after the rows.
-        val overview: LazyListScope.() -> Unit = {
+        // In the web page's order: the chart, the four cards, the note, the price range. Every
+        // number from the server's overview; the rows below come from the valuations.
+        val overviewItems: LazyListScope.() -> Unit = {
             // Account filter — appears only for a main account with sub-accounts. It applies to
-            // ALL numbers of this tab: curve, tiles, sets, parts and minifigures.
+            // ALL numbers of this tab: curve, cards, sets, parts and minifigures.
             if (householdMembers.size > 1) item { FinanceScopeRow(householdMembers, scopeMode, onScopeChange) }
-            financeSummaryCards(valuation, partsValuation, figsValuation, pnl, ::fmtPrice)
-            if (financeState.extrasLoad is Load.Failure) item { PartialLoadFailed(financeState.extrasLoad, actions::loadValuation) }
+            // A refresh that failed is said, next to whatever is still shown.
+            for (load in listOf(financeState.valuationLoad, financeState.extrasLoad, financeState.overviewLoad).distinct())
+                if (load is Load.Failure) item { PartialLoadFailed(load, onRefresh) }
+            val asOf = overview?.asOf
+            if (financeState.overviewStored && asOf != null) item { StoredOverviewNote(fmtDateTime(asOf, locale)) }
             item {
-                // Without a market value there is no trend, as on the web: the history would then carry only
-                // purchase prices, and „+0.0 %“ next to „—“ would claim no movement.
-                val withValue = financeHeader(valuation, partsValuation, figsValuation, pnl).value.signum() > 0
-                FinanceHistory(financeState, currencyCode, withValue, onPeriodChange)
+                PortfolioChart(
+                    chart = overview?.chart,
+                    texts = overview?.let { chartTexts(it, locale, largeFont(), ::fmtValue) },
+                    isLoading = financeState.overviewLoad.loading,
+                    selectedPeriod = financeState.period,
+                    onPeriodChange = onPeriodChange,
+                )
             }
+            if (overview != null) financeSummaryCards(overview, ::fmtValue) { fmtDateTime(it, locale) }
             if (onOpenVouchers != null) item {
                 CrossLink(stringResource(R.string.vouchers_title), onOpenVouchers)
             }
@@ -161,9 +168,9 @@ internal fun FinanceScreen(
             financePartRows(partsValuation, showParts, serverUrl, imageLoader, ::fmtPrice, ::fmtValue, onManualClick)
             financeFigRows(figsValuation, showFigs, serverUrl, imageLoader, ::fmtPrice, ::fmtValue, onManualClick)
         }
-        FinanceColumns(maxWidth.value, listState, edge, spacing, overview) {
+        FinanceColumns(maxWidth.value, listState, edge, spacing, overviewItems) {
             rows()
-            financeGrandTotal(valuation, partsValuation, figsValuation, pnl, ::fmtPrice)
+            if (overview != null) financeGrandTotal(overview, ::fmtValue)
         }
       }
     }
@@ -180,40 +187,33 @@ private fun FinanceScopeRow(members: List<MemberView>, scopeMode: String, onSele
     }
 }
 
-/** The value history with its period choice. */
+/** The locale of numbers and dates; the configuration is the key, so a language change reformats. */
 @Composable
-private fun FinanceHistory(financeState: FinanceUiState, currencyCode: CurrencyCode, withValue: Boolean, onPeriodChange: (String) -> Unit) {
-    val (historyPoints, historyYAxis) = rememberHistoryAxes(financeState, financeState.valuation?.currency)
-    PortfolioChart(
-        points = historyPoints, yAxis = historyYAxis,
-        currency = currencyCode, isLoading = financeState.history.loading,
-        selectedPeriod = financeState.historyPeriod,
-        periodChangePct = financeState.historyPeriodChangePct.takeIf { withValue },
-        onPeriodChange = onPeriodChange
+private fun rememberNumbersLocale(): java.util.Locale {
+    val config = LocalConfiguration.current
+    return remember(config) { numbersLocale(config.locales[0], java.util.Locale.getDefault()) }
+}
+
+/** The chart's labels in the display language: amounts short at large font („1.7k“). */
+@Composable
+private fun chartTexts(o: FinanceOverviewView, locale: java.util.Locale, compact: Boolean, fmtValue: (Money?) -> String): ChartTexts {
+    val c = o.chart
+    val day = { iso: String -> fmtDatum(iso, locale) ?: iso }
+    return ChartTexts(
+        marketValue = fmtValue(o.cards.marketValue),
+        xTicks = c.xTicks.map { tickDate(it.date, it.monthly, locale) ?: it.date },
+        yTicks = c.yTicks.map { axisAmount(it.value, o.currency, locale, compact) },
+        reference = c.referenceLine?.let { stringResource(R.string.chart_reference, fmtValue(it.value)) },
+        since = c.change?.let { stringResource(R.string.chart_change_since, day(it.since)) },
+        days = day,
+        amount = { fmtValue(Money.from(it)) },
     )
 }
 
-/**
- * The history's axes in the display's language: the configuration is the key, so that a
- * language change reformats without reloading. Short at large font („1.7k“): written out, the
- * axis took up a third of the width.
- */
-@Composable
-private fun rememberHistoryAxes(financeState: FinanceUiState, valuationCurrency: CurrencyCode?): Pair<List<PricePoint>, List<ChartAxis>> {
-    val config = LocalConfiguration.current
-    val numbers = remember(config) {
-        numbersLocale(config.locales[0], java.util.Locale.getDefault())
-    }
-    val historyPoints = remember(financeState.historyPoints, financeState.historyDays, numbers) {
-        localAxis(financeState.historyPoints, financeState.historyDays, numbers)
-    }
-    val compact = largeFont()
-    val historyYAxis = remember(financeState.historyYAxis, financeState.historyCurrency, valuationCurrency, numbers, compact) {
-        val w = financeState.historyCurrency ?: valuationCurrency
-        if (w == null) financeState.historyYAxis else localValues(financeState.historyYAxis, w, numbers, compact)
-    }
-    return historyPoints to historyYAxis
-}
+/** A moment as date and time of day, as the „Stand von“ line and the price age say it. */
+private fun fmtDateTime(at: java.time.Instant, locale: java.util.Locale): String =
+    java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT)
+        .withLocale(locale).withZone(java.time.ZoneId.systemDefault()).format(at)
 
 /**
  * Without a valuation: loading, failed (with a reason and a retry) or

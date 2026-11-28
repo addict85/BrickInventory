@@ -103,3 +103,73 @@ data class SumsView(
     val avg: String = "0.00",
     val max: String = "0.00",
 )
+
+/**
+ * The finance page as the server computed it for one period: cards, counts, price range and
+ * chart from one snapshot. The app shows these numbers as they come and only formats them.
+ */
+data class FinanceOverviewView(
+    val asOf: Instant?,
+    val currency: CurrencyCode,
+    val pricesOldestAt: Instant?,
+    val cards: OverviewCardsView,
+    val positions: OverviewPositionsView,
+    val excluded: OverviewExcludedView,
+    val sections: OverviewSectionsView,
+    val priceRange: PriceRangeView?,
+    val chart: OverviewChartView,
+)
+
+/** [costBasis] and [pnlAmount] are null when no position has both a purchase and a market price. */
+data class OverviewCardsView(
+    val costBasis: Money?,
+    val marketValue: Money,
+    val pnlAmount: Money?,
+    val pnlPercent: Double?,
+    val totalPaid: Money,
+    val totalMarketValue: Money,
+    val costPartial: Boolean,
+    val valuePartial: Boolean,
+)
+
+data class OverviewPositionsView(
+    val total: Int,
+    val valued: Int,
+    val withoutMarketPrice: Int,
+    val withoutPurchasePrice: Int,
+    val estimatedPurchasePrices: Int,
+    val foreignCurrencyPurchases: Int,
+)
+
+data class OverviewExcludedView(val withoutMarketPriceCost: Money, val withoutPurchasePriceValue: Money)
+
+data class SectionSumView(val purchase: Money, val value: Money)
+
+data class OverviewSectionsView(val sets: SectionSumView, val parts: SectionSumView, val figs: SectionSumView)
+
+/** Over the same positions as the cards: [avg] is the market value. */
+data class PriceRangeView(val min: Money, val avg: Money, val max: Money)
+
+/** Positions in fractions of the drawing area, 0 left/bottom and 1 right/top; days as ISO text. */
+data class OverviewChartView(
+    val period: String,
+    val monthly: Boolean,
+    val enoughHistory: Boolean,
+    val points: List<ChartPointView>,
+    val xTicks: List<TimeTickView>,
+    val yTicks: List<ValueTickView>,
+    val referenceLine: ValueTickView?,
+    val change: ChartChangeView?,
+)
+
+data class ChartPointView(val date: String, val value: Money, val xFrac: Double, val yFrac: Double)
+
+/** [monthly]: labelled with month and year, otherwise with the day. */
+data class TimeTickView(val date: String, val xFrac: Double, val monthly: Boolean)
+
+data class ValueTickView(val value: Money, val frac: Double)
+
+data class ChartChangeView(val percent: Double, val since: String, val from: Money, val to: Money)
+
+/** An overview together with the period it was asked for, as the store keeps it: one row per period. */
+data class PeriodOverview(val period: String, val overview: FinanceOverviewView)

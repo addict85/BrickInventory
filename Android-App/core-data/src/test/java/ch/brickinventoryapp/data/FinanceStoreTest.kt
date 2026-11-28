@@ -19,21 +19,29 @@ import org.junit.Test
  * without a connection and through a server error; selected accounts never land in it.
  *
  * Counter-checks (counter-checks/, :core-data:testDebugUnitTest):
- *   finance-history-without-period   observeHistory() without the period filter → red
- *                                    „each period of the history …“
+ *   finance-history-without-period   observeOverview() without the period filter → red
+ *                                    „each period of the overview …“
+ *   finance-overview-not-stored      refreshOverview() fetches without storing → red
+ *                                    „a stored overview stays through a server error …“
  *   finance-accounts-into-store      refreshValuation() asks with accounts and stores them → red
  *                                    „selected accounts never reach the store“
  */
 class FinanceStoreTest {
 
-    private fun history(change: Double) =
-        """{"success":true,"currency":"CHF","period":"week","points":[],"y_axis":[],"period_change_pct":$change}"""
+    private fun overview(marketValue: Double) = """{"success":true,"as_of":"2026-11-28T10:00:00.000Z","currency":"CHF",
+        "prices_oldest_at":null,"cards":{"cost_basis":null,"market_value":$marketValue,"pnl_amount":null,"pnl_percent":null,
+        "total_paid":0,"total_market_value":$marketValue,"cost_partial":false,"value_partial":false},
+        "positions":{"total":1,"valued":0,"without_market_price":0,"without_purchase_price":1,"estimated_purchase_prices":0,
+        "foreign_currency_purchases":0},"excluded":{"without_market_price_cost":0,"without_purchase_price_value":$marketValue},
+        "sections":{"sets":{"purchase":0,"value":$marketValue},"parts":{"purchase":0,"value":0},"figs":{"purchase":0,"value":0}},
+        "price_range":null,"chart":{"period":"week","resolution":"day","enough_history":false,"points":[],"x_ticks":[],
+        "y_ticks":[],"reference_line":null,"change":null}}"""
 
     private val paths = PathServer(
         "/api/v2/finance/valuation" to """{"success":true,"currency":"CHF","sets":[{"set_number":"75192-1","name":"Falke"}]}""",
         "/api/v2/finance/pnl" to """{"success":true,"currency":"CHF","totals":{"purchase":"700.00","current":"800.00"},"sets":[
             {"set_number":"75192-1","quantity":1,"current_price":800,"tile_price":812.5}]}""",
-        "/api/v2/finance/portfolio-history" to history(2.5),
+        "/api/v2/finance/overview" to overview(812.5),
         "/api/v2/stats" to """{"success":true,"stats":{"total_sets":2,"total_quantity":2,"total_pieces":0,"total_instructions":0,
             "total_parts":0,"total_minifigs":0}}""",
     )
@@ -56,13 +64,23 @@ class FinanceStoreTest {
     }
 
     @Test
-    fun `each period of the history is stored for itself`() = runBlocking {
-        repo.refreshHistory("week")
-        paths.responses["/api/v2/finance/portfolio-history"] = history(9.0)
-        repo.refreshHistory("month")
-        assertEquals(2.5, repo.observeHistory("week").first().single?.changePercent)
-        assertEquals(9.0, repo.observeHistory("month").first().single?.changePercent)
-        assertNull("a period never fetched has no row", repo.observeHistory("year").first().single)
+    fun `each period of the overview is stored for itself`() = runBlocking {
+        repo.refreshOverview("week")
+        paths.responses["/api/v2/finance/overview"] = overview(900.0)
+        repo.refreshOverview("month")
+        assertEquals(Money.from(812.5), repo.observeOverview("week").first().single?.cards?.marketValue)
+        assertEquals(Money.from(900.0), repo.observeOverview("month").first().single?.cards?.marketValue)
+        assertNull("a period never fetched has no row", repo.observeOverview("year").first().single)
+    }
+
+    @Test
+    fun `a stored overview stays through a server error, with its time`() = runBlocking {
+        assertEquals(Outcome.Success(Unit), repo.refreshOverview("max"))
+        paths.codes["/api/v2/finance/overview"] = 500
+        assertTrue(repo.refreshOverview("max") is Outcome.Failure)
+        val stored = repo.observeOverview("max").first().single
+        assertEquals(Money.from(812.5), stored?.cards?.marketValue)
+        assertEquals(java.time.Instant.parse("2026-11-28T10:00:00Z"), stored?.asOf)
     }
 
     @Test

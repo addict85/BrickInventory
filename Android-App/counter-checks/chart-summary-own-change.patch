@@ -1,0 +1,16 @@
+Gegenprobe: die Zusammenfassung rechnet die Veränderung wieder selbst aus Anfang und Ende
+Modul: core-ui-inventory
+Test: ch.brickinventoryapp.shared.ChartSummaryTest
+Rot: the change is the server's
+
+diff --git a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartSummary.kt b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartSummary.kt
+--- a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartSummary.kt
++++ b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartSummary.kt
+@@ -25,6 +25,6 @@
+         until = last.date,
+         begin = first.value.asDouble(),
+         end = last.value.asDouble(),
+-        changePercent = chart.change?.percent,
++        changePercent = if (first.value.asDouble() != 0.0) (last.value.asDouble() - first.value.asDouble()) / first.value.asDouble() * 100 else null,
+     )
+ }

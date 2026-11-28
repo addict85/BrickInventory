@@ -1,0 +1,17 @@
+Gegenprobe: ein fehlgeschlagenes Nachladen der Übersicht gilt wieder als geladen
+Modul: feature-finances
+Test: ch.brickinventoryapp.finances.FinanceViewModelTest
+Rot: a failed refresh shows the stored overview
+
+diff --git a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
+--- a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
++++ b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
+@@ -146,7 +146,7 @@
+                 else finances.getOverview(period, accounts).also { if (it is Outcome.Success) fetched.value = it.data }
+                 load.value = when (r) {
+                     is Outcome.Success -> Load.Data(Unit) to true
+-                    is Outcome.Failure -> loadError(r) to false
++                    is Outcome.Failure -> Load.Data(Unit) to false
+                 }
+             }
+         }

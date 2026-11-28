@@ -52,9 +52,9 @@ class FinancesPhotoVariantsTest {
     }
 
     private fun financesPhoto(name: String, language: String? = PhotoStudio.GERMAN, font: Float = 1f) {
-        val vm = world.finances().also { it.loadValuation(); it.loadPortfolioHistory("week") }
+        val vm = world.finances().also { it.loadValuation(); it.loadOverview("week") }
         studio.show(name, language = language, font = font, ready = { vm.financeState.value.let { it.valuation != null &&
-            it.pnl != null && it.historyPoints.isNotEmpty() && !it.valuationLoad.loading && !it.history.loading } },
+            it.overview != null && !it.valuationLoad.loading && !it.overviewLoad.loading } },
             condition = { vm.financeState.value }) { FinanceRoute(vm = vm, imageLoader = images) }
         studio.photo(name)
     }
@@ -73,7 +73,7 @@ class FinancesPhotoVariantsTest {
         studio.germanBeforeLoading()
         world.paths.codes["/api/v2/finance/valuation"] = 500
         val vm = world.finances().also { it.loadValuation() }
-        studio.show("finances-error", ready = { vm.financeState.value.let { !it.valuationLoad.loading && !it.history.loading &&
+        studio.show("finances-error", ready = { vm.financeState.value.let { !it.valuationLoad.loading && !it.overviewLoad.loading &&
             it.valuationLoad is Load.Failure } }, condition = { vm.financeState.value }) { FinanceRoute(vm = vm, imageLoader = images) }
         studio.pause()
         studio.photo("finances-error")
@@ -99,9 +99,10 @@ class FinancesPhotoVariantsTest {
             "totals":{"min":"0.00","avg":"0.00","max":"0.00","qty_avg":"0.00"}}"""
         world.paths.responses["/api/v2/finance/pnl"] = """{"success":true,"currency":"CHF","totals":{"purchase":"0.00","current":"0.00",
             "grand_total":"0.00","sets_purchase":"0.00","positions":0,"positions_valued":0},"sets":[]}"""
-        world.paths.responses["/api/v2/finance/portfolio-history"] = """{"success":true,"currency":"CHF","period":"week","points":[]}"""
-        val vm = world.finances().also { it.loadValuation(); it.loadPortfolioHistory("week") }
-        studio.show(name, dark = dark, font = font, ready = { vm.financeState.value.let { !it.valuationLoad.loading && !it.history.loading } },
+        world.paths.responses["/api/v2/finance/overview"] = world.paths.responses["/api/v2/finance/overview"]!!
+            .replace("\"enough_history\":true", "\"enough_history\":false")
+        val vm = world.finances().also { it.loadValuation(); it.loadOverview("week") }
+        studio.show(name, dark = dark, font = font, ready = { vm.financeState.value.let { !it.valuationLoad.loading && !it.overviewLoad.loading } },
             condition = { vm.financeState.value }) { FinanceRoute(vm = vm, imageLoader = images) }
         studio.pause()
         studio.photo(name, dark = dark)

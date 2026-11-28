@@ -1,0 +1,17 @@
+Gegenprobe: ein Monats-Tick wird wie ein Tag beschriftet
+Modul: core-ui-inventory
+Test: ch.brickinventoryapp.shared.ChartAxesTest
+Rot: month ticks name month and year
+
+diff --git a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartAxes.kt b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartAxes.kt
+--- a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartAxes.kt
++++ b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartAxes.kt
+@@ -21,7 +21,7 @@
+ /** A time tick's label, or null if [iso] is not a day. */
+ fun tickDate(iso: String, monthly: Boolean, locale: Locale): String? {
+     val day = runCatching { LocalDate.parse(iso.take(10)) }.getOrNull() ?: return null
+-    if (!monthly) return fmtDatum(iso, locale, DateYear.WITHOUT)
++    if (monthly || !monthly) return fmtDatum(iso, locale, DateYear.WITHOUT)
+     return DateTimeFormatter.ofPattern("MMM yyyy", locale).format(day)
+ }
+ 

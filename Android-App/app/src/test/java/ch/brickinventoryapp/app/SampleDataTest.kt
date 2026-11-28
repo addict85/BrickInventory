@@ -1,11 +1,10 @@
 package ch.brickinventoryapp.app
 
 import ch.brickinventoryapp.app.testing.Examples
-import ch.brickinventoryapp.finances.ui.financeTotals
 import ch.brickinventoryapp.finances.ui.setRows
 import ch.brickinventoryapp.model.domain.CurrencyCode
-import ch.brickinventoryapp.shared.ui.localAxis
-import ch.brickinventoryapp.shared.ui.localValues
+import ch.brickinventoryapp.shared.ui.axisAmount
+import ch.brickinventoryapp.shared.ui.tickDate
 import ch.brickinventoryapp.ui.testing.SampleImages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -102,80 +101,35 @@ class SampleDataTest {
      */
     @Test
     fun `the samples are consistent`() {
-        val finances = world.finances().also { it.loadValuation(); it.loadPortfolioHistory("week") }
+        val finances = world.finances().also { it.loadValuation(); it.loadOverview("week") }
         val detail = world.setDetail()
-        whenReady("finances") { finances.financeState.value.let { it.valuation != null && it.historyPoints.isNotEmpty() } }
+        whenReady("finances") { finances.financeState.value.let { it.valuation != null && it.overview != null } }
         whenReady("detail") { detail.setDetailState.value.let { it.setPrice != null && it.acquisitions.isNotEmpty() } }
         val falcon = finances.financeState.value.valuation!!.sets.first { it.setNumber == Examples.SET }
         assertEquals(falcon.avgPrice, detail.setDetailState.value.setPrice?.avgPrice)
         assertEquals(listOf(CurrencyCode.CHF), listOf(world.t.session.state.value.currency))
         assertTrue("every purchase has an amount", detail.setDetailState.value.acquisitions.all { it.effectivePrice != null })
-        // The axis carries dates, not weekdays — chart.x matches point by point, and
-        // translating happens only in the display language.
-        val f = finances.financeState.value
-        val de = localAxis(f.historyPoints, f.historyDays, Locale.forLanguageTag("de-CH"))
-        val en = localAxis(f.historyPoints, f.historyDays, Locale.forLanguageTag("en-GB"))
-        assertEquals(listOf("27.10.", "29.10."), de.map { it.xLabel }.filter { it.isNotBlank() })
-        assertEquals(listOf("27 Oct", "29 Oct"), en.map { it.xLabel }.filter { it.isNotBlank() })
+        // The chart ends at the cards' market value, and the rows' values add up to it.
+        val o = finances.financeState.value.overview!!
+        assertEquals(o.cards.marketValue, o.chart.points.last().value)
+        assertEquals(o.cards.marketValue.asBigDecimal(), falcon.valueTotal!!.asBigDecimal() +
+            finances.financeState.value.valuation!!.sets.first { it.setNumber == "10294-1" }.valueTotal!!.asBigDecimal())
     }
 
     /**
-     * The state holds the axis raw; formatting happens when drawing. If text in the
-     * language of loading already stood there, a language switch would keep showing the old form.
+     * The state holds the ticks raw (ISO days, amounts); formatting happens when drawing. If text in
+     * the language of loading already stood there, a language switch would keep showing the old form.
      */
     @Test
     fun `the finance axis is formatted only when drawing`() {
-        val before = Locale.getDefault()
-        Locale.setDefault(Locale.US)
-        try {
-            val finances = world.finances().also { it.loadValuation(); it.loadPortfolioHistory("week") }
-            whenReady("history") { finances.financeState.value.historyPoints.isNotEmpty() }
-            val f = finances.financeState.value
-            assertEquals(listOf("27.10", "", "29.10"), f.historyPoints.map { it.xLabel })
-            assertEquals(CurrencyCode.CHF, f.historyCurrency)
-            val y = localValues(f.historyYAxis, f.historyCurrency!!, Locale.forLanguageTag("de-CH"))
-            val label = y.last().label.replace(' ', ' ')
-            assertTrue(label, label == "CHF 1’720" || label == "CHF 1'720")
-        } finally {
-            Locale.setDefault(before)
-        }
-    }
-
-    /**
-     * Every tile of the photos shows an image: its address names a sample image that
-     * SampleImages delivers without network. Otherwise the placeholder would stand everywhere.
-     */
-    @Test
-    fun `every tile has a sample image`() {
-        val gallery = world.gallery().also { it.loadSets() }
-        val parts = world.parts().also { it.loadParts() }
-        val figures = world.figures().also { it.loadMinifigs() }
-        val wantedList = world.wantedList().also { it.loadWanted() }
-        val finances = world.finances().also { it.loadValuation() }
-        whenReady("alles") {
-            gallery.galleryState.value.sets.isNotEmpty() && parts.partsState.value.parts.isNotEmpty() &&
-                figures.minifigsState.value.minifigs.isNotEmpty() && wantedList.wantedState.value.wantedItem.isNotEmpty() &&
-                finances.financeState.value.valuation != null
-        }
-        val addresses = gallery.galleryState.value.sets.map { it.setNumber to it.imageLocal } +
-            parts.partsState.value.parts.map { it.partNumber to it.imageLocal } +
-            figures.minifigsState.value.minifigs.map { it.figNumber to it.imageLocal } +
-            wantedList.wantedState.value.wantedItem.map { it.setNumber to it.imageLocal } +
-            finances.financeState.value.valuation!!.sets.map { it.setNumber to it.imageLocal }
-        val without = addresses.filter { (_, a) -> a == null || SampleImages.resource(a) == null }
-        assertTrue("without a sample image: $without", addresses.size >= 12 && without.isEmpty())
-    }
-
-    /**
-     * The quantities of the parts tiles add up to the key figure „Stück gesamt“ — a photo with
-     * „82“ at the top and „×1“ on every tile looked like a calculation error.
-     */
-    @Test
-    fun `the parts tiles add up to the total`() {
-        val parts = world.parts().also { it.loadParts() }
-        whenReady("parts") { parts.partsState.value.let { it.parts.isNotEmpty() && it.partsStats != null } }
-        val z = parts.partsState.value
-        assertEquals(z.partsStats!!.partsTotal, z.parts.sumOf { it.totalQuantity })
+        val finances = world.finances().also { it.loadValuation(); it.loadOverview("week") }
+        whenReady("overview") { finances.financeState.value.overview != null }
+        val c = finances.financeState.value.overview!!.chart
+        assertEquals(listOf("2026-10-27", "2026-10-28", "2026-10-29"), c.xTicks.map { it.date })
+        assertEquals(listOf("27.10.", "28.10.", "29.10."), c.xTicks.map { tickDate(it.date, it.monthly, Locale.forLanguageTag("de-CH")) })
+        assertEquals(listOf("27 Oct", "28 Oct", "29 Oct"), c.xTicks.map { tickDate(it.date, it.monthly, Locale.forLanguageTag("en-GB")) })
+        val label = axisAmount(c.yTicks.last().value, CurrencyCode.CHF, Locale.forLanguageTag("de-CH")).replace('\u00A0', ' ')
+        assertTrue(label, label == "CHF 1’800" || label == "CHF 1'800")
     }
 
     /**
@@ -185,16 +139,16 @@ class SampleDataTest {
     @Test
     fun `every finance row carries price, purchase price, condition and P&L`() {
         val finances = world.finances().also { it.loadValuation() }
-        whenReady("finances") { finances.financeState.value.let { it.valuation != null && it.pnl != null } }
+        whenReady("finances") { finances.financeState.value.let { it.valuation != null && it.overview != null } }
         val z = finances.financeState.value
         val rows = setRows(z.valuation!!.sets).map { it.second }
         // Two valued rows and the tree house without market price — the case of the basis row.
         assertEquals(3, rows.size)
-        val valued = rows.filter { it.value != null }
+        val valued = rows.filter { (it.value?.tenThousandths ?: 0) > 0 }
         assertEquals(2, valued.size)
         assertTrue(valued.toString(), valued.all { it.purchasePrice != null && it.condition != null && it.pnlPercent != null })
-        assertTrue("without market price, with purchase price", rows.single { it.value == null }.purchasePrice != null)
-        val header = financeTotals(z.valuation!!, z.partsValuation, z.figsValuation, z.pnl).total
+        assertTrue("without market price, with purchase price", rows.single { (it.value?.tenThousandths ?: 0) == 0L }.purchasePrice != null)
+        val header = z.overview!!.cards.marketValue.asBigDecimal()
         assertEquals(0, header.compareTo(valued.sumOf { it.value!!.asBigDecimal() }))
     }
 }

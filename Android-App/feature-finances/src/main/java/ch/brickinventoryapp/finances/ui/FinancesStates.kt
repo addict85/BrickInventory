@@ -1,12 +1,10 @@
 package ch.brickinventoryapp.finances.ui
 
-import ch.brickinventoryapp.model.domain.ChartAxis
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.FiguresValuationView
+import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.PartsValuationView
 import ch.brickinventoryapp.model.domain.PlaintextView
-import ch.brickinventoryapp.model.domain.PricePoint
-import ch.brickinventoryapp.model.domain.ProfitView
 import ch.brickinventoryapp.model.domain.ValuationView
 import ch.brickinventoryapp.model.domain.VoucherView
 import ch.brickinventoryapp.uistate.Load
@@ -21,27 +19,19 @@ data class FinanceUiState(
     val valuation: ValuationView? = null,
     val partsValuation: PartsValuationView? = null,
     val figsValuation: FiguresValuationView? = null,
-    val pnl: ProfitView? = null,
     /**
-     * The fetch of the valuation, separate from the history: a shared loading state ended
+     * The fetch of the valuation, separate from the overview: a shared loading state ended
      * other displays. Without the error the tab showed „keine Preisdaten“.
      */
     val valuationLoad: Load<Unit> = Load.Data(Unit),
-    /** Parts, figures and P&L next to the sets: a failure leaves the sets and offers a retry. */
+    /** Parts and figures next to the sets: a failure leaves the sets and offers a retry. */
     val extrasLoad: Load<Unit> = Load.Data(Unit),
-    val history: Load<Unit> = Load.Data(Unit),
-    val historyPeriodChangePct: Double? = null,
-    /**
-     * Points and axis, as the server sends them. They are only translated when
-     * drawn (FinanceScreen): the language at load time is not the one at display time.
-     */
-    val historyPoints: List<PricePoint> = emptyList(),
-    val historyYAxis: List<ChartAxis> = emptyList(),
-    /** The ISO day of each point (chart.x) — the local x-axis is built from this. */
-    val historyDays: List<String> = emptyList(),
-    /** Currency of the y-axis; null = that of the valuation. */
-    val historyCurrency: CurrencyCode? = null,
-    val historyPeriod: String = "week",
+    /** Cards, price range and chart of [period], as the server computed them. */
+    val overview: FinanceOverviewView? = null,
+    val overviewLoad: Load<Unit> = Load.Data(Unit),
+    /** [overview] is the stored snapshot, not one fetched now: the screen says from when. */
+    val overviewStored: Boolean = false,
+    val period: String = "max",
     /**
      * Which row kinds the tab shows: "sets", "parts", "figs". In the state and
      * not in the screen, because a `remember` does not survive navigating into a

@@ -103,9 +103,10 @@ object Slots {
         StoreShape(FiguresValuationRow.serializer(), FinanceRows::figuresValuation, FinanceRows::figuresValuation), { SINGLE })
     val PROFIT = Domain(StockKind.PROFIT, StoreShape(ProfitRow.serializer(), FinanceRows::profit, FinanceRows::profit), { SINGLE })
 
-    /** One row per period: switching back to „week“ shows the stored week at once. */
-    val VALUE_HISTORY = Domain(StockKind.VALUE_HISTORY,
-        StoreShape(ValueHistoryRow.serializer(), FinanceRows::history, FinanceRows::history), { it.period })
+    /** One row per period: switching back to „week“ shows the stored week at once. Version 2: the
+     * whole overview instead of the chart alone (FinanceRows.OverviewRow). */
+    val OVERVIEW = Domain(StockKind.VALUE_HISTORY,
+        StoreShape(OverviewRow.serializer(), FinanceRows::overview, FinanceRows::overview, version = 2), { it.period })
 
     private const val SINGLE = "einzeln"
 

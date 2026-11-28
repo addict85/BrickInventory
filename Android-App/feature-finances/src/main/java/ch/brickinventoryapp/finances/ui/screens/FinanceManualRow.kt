@@ -10,7 +10,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.Condition
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.shared.ui.ConditionBadges
 import ch.brickinventoryapp.shared.ui.FinanceImage
@@ -44,10 +43,8 @@ internal fun ManualFinanceRow(
     purchaseSum: Boolean = false,
     /** State of this entry; null = item without entries. */
     condition: Condition? = null,
-    /** Trend against the purchase price of this entry (from the server, pnl_prozent). */
+    /** Trend against the purchase price of this entry (from the server, pnl_percent). */
     pnlPercent: Double? = null,
-    /** The same trend in money, already formatted with a sign. */
-    gainStr: String? = null,
 ) {
     // Two cards instead of one with `enabled`: Material3 has its own overload
     // for the clickable card, and a Card with onClick = {} would look the
@@ -97,7 +94,7 @@ internal fun ManualFinanceRow(
                 // Trend as with the sets — against the purchase price of this
                 // entry, computed on the server.
                 pnlPercent?.let {
-                    Box(Modifier.padding(top = Spacing.hairline)) { PnlBadge(it, gainStr) }
+                    Box(Modifier.padding(top = Spacing.hairline)) { PnlBadge(it) }
                 }
             }
         }
@@ -111,10 +108,6 @@ internal fun ManualFinanceRow(
              colors = cardColors, elevation = cardElevation, content = content)
     }
 }
-
-/** Profit as a signed amount, like the percentage next to it (fmtPercent). */
-internal fun gainText(amount: Money, fmtValue: (Money?) -> String): String =
-    if (amount.onRappen().signum() > 0) "+" + fmtValue(amount) else fmtValue(amount)
 
 @Composable
 internal fun SubtotalRow(label: String, value: String) {

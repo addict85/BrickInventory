@@ -9,10 +9,9 @@ import ch.brickinventoryapp.finances.ui.FinanceUiState
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.FiguresValuationView
+import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.PartsValuationView
-import ch.brickinventoryapp.model.domain.ProfitView
 import ch.brickinventoryapp.model.domain.ValuationView
-import ch.brickinventoryapp.model.domain.ValueHistoryView
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
@@ -44,11 +43,13 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * The finance tab: valuation of sets, parts and figures, profit and
- * loss, portfolio history.
+ * The finance tab: the rows of sets, parts and figures from the valuations, every number above
+ * and below them from the server's overview of the chosen period.
  *
  * One's own scope comes from the store and shows at once; selected accounts only the server
- * splits. Row kinds and period live in the [SavedStateHandle] and are the inputs of the state.
+ * splits. A failed refresh is shown next to the stored numbers, never swallowed: the screen
+ * then names when the stored overview was computed. Row kinds and period live in the
+ * [SavedStateHandle] and are the inputs of the state.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -69,29 +70,30 @@ class FinanceViewModel @Inject constructor(
     }
 
     private val categories = wanted.getStateFlow(CATEGORIES, ArrayList<String>())
-    private val period = wanted.getStateFlow(PERIOD, "week")
+    private val period = wanted.getStateFlow(PERIOD, DEFAULT_PERIOD)
     private val account = filter.accountFlow(ScopeFilter.View.FINANCE)
 
-    /** „Try again“ and pull-to-refresh, for the valuation and for the history. */
+    /** „Try again“ and pull-to-refresh, for the valuation and for the overview. */
     private val againValuation = Requests()
-    private val againHistory = Requests()
+    private val againOverview = Requests()
 
-    /** The server computes the valuation from the stock: a change in the store makes it stale. */
+    /** The server computes from the stock: a change in the store makes rows and overview stale. */
     private val valuationDue: Flow<Any> = merge(flowOf(Unit), changes.inventoryChanged(), againValuation)
+    private val overviewDue: Flow<Any> = merge(flowOf(Unit), changes.inventoryChanged(), againOverview)
 
     private data class Valuations(
         val valuation: ValuationView? = null,
         val parts: PartsValuationView? = null,
         val figures: FiguresValuationView? = null,
-        val pnl: ProfitView? = null,
         val valuationLoad: Load<Unit> = Load.Loads,
         val extrasLoad: Load<Unit> = Load.Data(Unit),
     )
 
-    private data class History(val view: ValueHistoryView? = null, val load: Load<Unit> = Load.Loads)
+    /** [fresh]: fetched in this session; otherwise [view] is the stored snapshot. */
+    private data class Overview(val view: FinanceOverviewView? = null, val load: Load<Unit> = Load.Loads, val fresh: Boolean = false)
 
     /**
-     * The four parts of the valuation for one scope. Own scope: the store's rows, the refresh only
+     * The three valuations for one scope. Own scope: the store's rows, the refresh only
      * fills them; selected accounts: what the server answered, held only here.
      */
     private fun valuations(accounts: AccountSelection?): Flow<Valuations> = channelFlow {
@@ -101,17 +103,16 @@ class FinanceViewModel @Inject constructor(
             valuationDue.collectLatest {
                 loads.value = Load.Loads to Load.Data(Unit)
                 val v = fetchValuation(accounts, fetched)
-                val valuationLoad = valuationLoad(v, accounts)
+                val valuationLoad = loadOf(v)
                 loads.value = valuationLoad to Load.Data(Unit)
                 // The account's currency comes with the valuation; the session remembers it for the next start.
                 if (v is Outcome.Success) currentValuation(accounts, fetched.value)?.let { session.currencyAdopted(it.currency) }
-                // Offline the store's extras stand in; only an error the store cannot cover is shown.
-                val failed = fetchExtras(accounts, fetched).filterIsInstance<Outcome.Failure>().firstOrNull { !(it.transient && accounts == null) }
+                val failed = fetchExtras(accounts, fetched).filterIsInstance<Outcome.Failure>().firstOrNull()
                 loads.value = valuationLoad to (failed?.let(::loadError) ?: Load.Data(Unit))
             }
         }
         val values = if (accounts != null) fetched else combine(finances.observeValuation(), finances.observePartsValuation(),
-            finances.observeFiguresValuation(), finances.observeProfit()) { v, p, f, g -> Valuations(v.single, p.single, f.single, g.single) }
+            finances.observeFiguresValuation()) { v, p, f -> Valuations(v.single, p.single, f.single) }
         combine(values, loads) { v, (vl, el) -> v.copy(valuationLoad = vl, extrasLoad = el) }.collect { send(it) }
     }
 
@@ -119,69 +120,62 @@ class FinanceViewModel @Inject constructor(
         if (accounts == null) finances.refreshValuation()
         else finances.getValuation(accounts).also { r -> if (r is Outcome.Success) fetched.update { it.copy(valuation = r.data) } }
 
-    /** Offline with a stored valuation is no error; anything else is, with a message. */
-    private suspend fun valuationLoad(v: Outcome<*>, accounts: AccountSelection?): Load<Unit> = when (v) {
+    /** A failure stays a failure, also offline with a stored valuation: the screen shows both. */
+    private fun loadOf(v: Outcome<*>): Load<Unit> = when (v) {
         is Outcome.Success -> Load.Data(Unit)
-        is Outcome.Failure -> if (v.transient && accounts == null && finances.observeValuation().first().single != null) Load.Data(Unit)
-            else loadError(v).also { messages.show(messages.messageForSnackbar(v)) }
+        is Outcome.Failure -> loadError(v).also { messages.show(messages.messageForSnackbar(v)) }
     }
 
     private suspend fun fetchExtras(accounts: AccountSelection?, fetched: MutableStateFlow<Valuations>): List<Outcome<*>> =
-        if (accounts == null) listOf(finances.refreshPartsValuation(), finances.refreshFiguresValuation(), finances.refreshProfit())
+        if (accounts == null) listOf(finances.refreshPartsValuation(), finances.refreshFiguresValuation())
         else listOf(
             finances.getPartsValuation(accounts).also { r -> if (r is Outcome.Success) fetched.update { it.copy(parts = r.data) } },
             finances.getMinifigsValuation(accounts).also { r -> if (r is Outcome.Success) fetched.update { it.copy(figures = r.data) } },
-            finances.getPnl(accounts).also { r -> if (r is Outcome.Success) fetched.update { it.copy(pnl = r.data) } },
         )
 
     private suspend fun currentValuation(accounts: AccountSelection?, fetched: Valuations): ValuationView? =
         if (accounts == null) finances.observeValuation().first().single else fetched.valuation
 
-    private fun history(accounts: AccountSelection?, period: String): Flow<History> = channelFlow {
-        val load = MutableStateFlow<Load<Unit>>(Load.Loads)
-        val fetched = MutableStateFlow<ValueHistoryView?>(null)
+    private fun overview(accounts: AccountSelection?, period: String): Flow<Overview> = channelFlow {
+        val load = MutableStateFlow<Pair<Load<Unit>, Boolean>>(Load.Loads to false)
+        val fetched = MutableStateFlow<FinanceOverviewView?>(null)
         launch {
-            merge(flowOf(Unit), againHistory).collectLatest {
-                load.value = Load.Loads
-                val r = if (accounts == null) finances.refreshHistory(period)
-                else finances.getPortfolioHistory(period, accounts).also { if (it is Outcome.Success) fetched.value = it.data }
-                val stored = accounts == null && finances.observeHistory(period).first().single != null
+            overviewDue.collectLatest {
+                load.update { Load.Loads to it.second }
+                val r = if (accounts == null) finances.refreshOverview(period)
+                else finances.getOverview(period, accounts).also { if (it is Outcome.Success) fetched.value = it.data }
                 load.value = when (r) {
-                    is Outcome.Success -> Load.Data(Unit)
-                    is Outcome.Failure -> if (r.transient && stored) Load.Data(Unit) else loadError(r)
+                    is Outcome.Success -> Load.Data(Unit) to true
+                    is Outcome.Failure -> loadError(r) to false
                 }
             }
         }
-        val values = if (accounts != null) fetched else finances.observeHistory(period).map { it.single }
-        combine(values, load) { v, l -> History(v, l) }.collect { send(it) }
+        val values = if (accounts != null) fetched else finances.observeOverview(period).map { it.single }
+        combine(values, load) { v, (l, fresh) -> Overview(v, l, fresh) }.collect { send(it) }
     }
 
     val financeState: StateFlow<FinanceUiState> = combine(
         account.flatMapLatest { valuations(it) }.onStart { emit(Valuations()) },
-        combine(account, period) { a, p -> a to p }.flatMapLatest { (a, p) -> history(a, p) }.onStart { emit(History()) },
+        combine(account, period) { a, p -> a to p }.flatMapLatest { (a, p) -> overview(a, p) }.onStart { emit(Overview()) },
         period, categories,
-    ) { v, h, p, c -> shown(v, h, p, c) }
-        .stateIn(viewModelScope, WHILE_SHOWN, shown(Valuations(valuationLoad = Load.Data(Unit)), History(load = Load.Data(Unit)),
+    ) { v, o, p, c -> shown(v, o, p, c) }
+        .stateIn(viewModelScope, WHILE_SHOWN, shown(Valuations(valuationLoad = Load.Data(Unit)), Overview(load = Load.Data(Unit)),
             period.value, categories.value))
 
-    private fun shown(v: Valuations, h: History, period: String, categories: List<String>) = FinanceUiState(
-        valuation = v.valuation, partsValuation = v.parts, figsValuation = v.figures, pnl = v.pnl,
+    private fun shown(v: Valuations, o: Overview, period: String, categories: List<String>) = FinanceUiState(
+        valuation = v.valuation, partsValuation = v.parts, figsValuation = v.figures,
         valuationLoad = v.valuationLoad, extrasLoad = v.extrasLoad,
-        history = h.load, historyPeriodChangePct = h.view?.changePercent, historyPoints = h.view?.points.orEmpty(),
-        historyYAxis = h.view?.yAxis.orEmpty(), historyDays = h.view?.days.orEmpty(), historyCurrency = h.view?.currency,
-        historyPeriod = period, categories = categories.toSet(),
+        overview = o.view, overviewLoad = o.load, overviewStored = o.view != null && !o.fresh,
+        period = period, categories = categories.toSet(),
     )
 
     override fun loadValuation() {
         againValuation.request()
     }
 
-    /** Fetch the history for the chosen period anew. */
-    fun loadPortfolioHistory() = againHistory.request()
-
     /** A new period is a new input; the same one again means „fetch anew“. */
-    override fun loadPortfolioHistory(period: String) {
-        if (this.period.value == period) againHistory.request() else wanted[PERIOD] = period
+    override fun loadOverview(period: String) {
+        if (this.period.value == period) againOverview.request() else wanted[PERIOD] = period
     }
 
     override fun toggleFinanceCategory(category: String) {
@@ -194,11 +188,13 @@ class FinanceViewModel @Inject constructor(
 
     private fun reset() {
         wanted[CATEGORIES] = ArrayList<String>()
-        wanted[PERIOD] = "week"
+        wanted[PERIOD] = DEFAULT_PERIOD
     }
 
     private companion object {
         const val CATEGORIES = "finanz_kategorien"
         const val PERIOD = "finanz_zeitraum"
+        /** As on the web: the longest period, a week often has a single point on a fresh collection. */
+        const val DEFAULT_PERIOD = "max"
     }
 }

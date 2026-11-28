@@ -4,22 +4,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.contract.testing.testPartsValuationResponse
-import ch.brickinventoryapp.contract.testing.testPnlResponse
-import ch.brickinventoryapp.contract.testing.testPnlTotals
-import ch.brickinventoryapp.contract.testing.testValuationResponse
-import ch.brickinventoryapp.finances.ui.financeTotals
+import ch.brickinventoryapp.contract.FinanceOverviewResponse
+import ch.brickinventoryapp.contract.testing.decodeCompleted
 import ch.brickinventoryapp.finances.ui.screens.financeGrandTotal
 import ch.brickinventoryapp.finances.ui.screens.financeSummaryCards
 import ch.brickinventoryapp.testing.Sources
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.math.BigDecimal
 
 /**
  * The app does not recompute any money amounts — it shows what the server delivers.
@@ -29,8 +26,8 @@ import java.math.BigDecimal
  * next to a row. Only where MONEY is summed does a second version of a
  * business rule arise.
  *
- * Counter-check (counter-checks/finance-total-summed-in-app.patch): the total card calls
- * financeTotals without pnl → red “the total value comes from the server”.
+ * Counter-check (counter-checks/finance-total-summed-in-app.patch): the total card adds the
+ * three sections itself → red “the cards and the total show the server's numbers”.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
@@ -63,23 +60,36 @@ class ClientRendersOnlyTest {
         }
     }
 
-    /** Both cards show the server's grand_total, not the app's own sum of what it happens to have loaded. */
+    /**
+     * Cards, note, price range and grand total show the overview's numbers: each one carries a value
+     * of its own, and the rows below would sum to none of them.
+     */
     @Test
-    fun `the total value comes from the server`() {
-        val valuation = testValuationResponse(success = true).asView()
-        val parts = testPartsValuationResponse(success = true, totalValue = "0.20").asView()
-        val pnl = testPnlResponse(success = true, totals = testPnlTotals(purchase = "0.00", current = "0.00", grandTotal = "4894.77")).asView()
-        assertEquals(0, BigDecimal("4894.77").compareTo(financeTotals(valuation, parts, null, pnl).total))
+    fun `the cards and the total show the server's numbers`() {
+        val overview = decodeCompleted(FinanceOverviewResponse.serializer(), """{"success": true, "currency": "CHF",
+            "cards": {"cost_basis": 1500.01, "market_value": 1712.02, "pnl_amount": 212.01, "pnl_percent": 14.1,
+                      "total_paid": 1680.03, "total_market_value": 1719.04, "cost_partial": true, "value_partial": true},
+            "positions": {"total": 3, "valued": 2, "without_market_price": 1, "without_purchase_price": 0,
+                          "estimated_purchase_prices": 0, "foreign_currency_purchases": 0},
+            "excluded": {"without_market_price_cost": 180.05, "without_purchase_price_value": 0},
+            "sections": {"sets": {"purchase": 1680.03, "value": 1719.06}, "parts": {"purchase": 0, "value": 0.07},
+                         "figs": {"purchase": 0, "value": 0.08}},
+            "price_range": {"min": 1600.09, "avg": 1712.02, "max": 1840.1}}""").asView()
         compose.setContent {
             BrickInventoryManagerTheme {
                 LazyColumn {
-                    financeSummaryCards(valuation, parts, null, pnl) { "CHF $it" }
-                    financeGrandTotal(valuation, parts, null, pnl) { "CHF $it" }
+                    financeSummaryCards(overview, { "CHF ${it?.onRappen()?.toPlainString()}" }) { "" }
+                    financeGrandTotal(overview) { "CHF ${it?.onRappen()?.toPlainString()}" }
                 }
             }
         }
         compose.waitForIdle()
-        assertEquals("header and total card show the server's total value", 2,
-            compose.onAllNodesWithText("CHF 4894.77", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals("the grand total is the server's", 1,
+            compose.onAllNodesWithText("CHF 1719.04", useUnmergedTree = true).fetchSemanticsNodes().size)
+        for (amount in listOf("1500.01", "1712.02", "1680.03", "1600.09", "1840.10", "1719.06", "0.07", "0.08"))
+            assertTrue("CHF $amount is missing", compose.onAllNodesWithText("CHF $amount", substring = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty())
+        assertEquals("market value in its card and as the range's average", 2,
+            compose.onAllNodesWithText("CHF 1712.02", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 }

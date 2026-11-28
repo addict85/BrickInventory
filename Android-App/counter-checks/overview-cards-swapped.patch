@@ -1,0 +1,19 @@
+Gegenprobe: die Übersicht vertauscht Einstand und Insgesamt bezahlt
+Modul: feature-finances
+Test: ch.brickinventoryapp.finances.FinanceNumbersTest
+Rot: the overview's numbers arrive unchanged
+
+diff --git a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/FinanceMappings.kt b/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/FinanceMappings.kt
+--- a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/FinanceMappings.kt
++++ b/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/FinanceMappings.kt
+@@ -142,8 +142,8 @@
+     currency = currency,
+     pricesOldestAt = parseInstant(pricesOldestAt),
+     cards = cards.let {
+-        OverviewCardsView(it.costBasis.asMoney(), it.marketValue.asMoneyRequired(), it.pnlAmount.asMoney(), it.pnlPercent,
+-            it.totalPaid.asMoneyRequired(), it.totalMarketValue.asMoneyRequired(), it.costPartial, it.valuePartial)
++        OverviewCardsView(it.totalPaid.asMoney(), it.marketValue.asMoneyRequired(), it.pnlAmount.asMoney(), it.pnlPercent,
++            it.costBasis!!.asMoneyRequired(), it.totalMarketValue.asMoneyRequired(), it.costPartial, it.valuePartial)
+     },
+     positions = positions.let {
+         OverviewPositionsView(it.total, it.valued, it.withoutMarketPrice, it.withoutPurchasePrice,

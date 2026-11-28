@@ -7,9 +7,9 @@ import ch.brickinventoryapp.contract.testing.testComponentHeader
 import ch.brickinventoryapp.contract.testing.testCsvImportStatus
 import ch.brickinventoryapp.contract.testing.testHouseholdStatusResponse
 import ch.brickinventoryapp.contract.testing.testMinifig
-import ch.brickinventoryapp.contract.testing.testPortfolioHistoryResponse
+import ch.brickinventoryapp.contract.testing.testOverviewChart
+import ch.brickinventoryapp.contract.testing.testOverviewXTick
 import ch.brickinventoryapp.contract.testing.testPriceAlert
-import ch.brickinventoryapp.contract.testing.testPriceChartData
 import ch.brickinventoryapp.contract.testing.testProfile
 import ch.brickinventoryapp.contract.testing.testStartupStatus
 import ch.brickinventoryapp.contract.testing.testUsingSet
@@ -68,16 +68,13 @@ class UiModelFigureTest {
     }
 
     @Test
-    fun `the value history carries points, axis, days and change`() {
-        val v = testPortfolioHistoryResponse(success = true, currency = CurrencyCode("CHF"), periodChangePct = 2.5,
-            points = listOf(ChartPoint(xLabel = "Mo", value = 1200.0, yFrac = 0.4)),
-            yAxis = listOf(ChartYAxis(label = "1200", value = 1200.0, frac = 0.4)),
-            chart = testPriceChartData(x = listOf("2026-11-09"))).asView()
-        assertEquals(CurrencyCode("CHF"), v.currency)
-        assertEquals(2.5, v.changePercent!!, 0.0)
-        assertEquals(Money(12_000_000), v.points.single().value)
-        assertEquals("1200", v.yAxis.single().label)
-        assertEquals(listOf("2026-11-09"), v.days)
+    fun `the overview's chart says by month and by day as a flag`() {
+        val c = testOverviewChart(resolution = "month", enoughHistory = true,
+            xTicks = listOf(testOverviewXTick(date = "2026-10-01", xFrac = 0.3, labelKind = "month"),
+                testOverviewXTick(date = "2026-10-08", xFrac = 0.6, labelKind = "day"))).asView()
+        assertTrue(c.monthly)
+        assertEquals(listOf(true, false), c.xTicks.map { it.monthly })
+        assertFalse(testOverviewChart(resolution = "day").asView().monthly)
     }
 
     @Test
@@ -108,9 +105,6 @@ class UiModelFigureTest {
         assertEquals(Money(5_000_000), alarm.threshold)
         val g = testVoucher(id = 3, number = "6061", pin = "1", amount = 20.0, currency = CurrencyCode("CHF")).asView()
         assertEquals(listOf(3, Money(200_000), CurrencyCode.CHF), listOf(g.id, g.amount, g.currency))
-        val p = ChartPoint(xLabel = "1. Okt", value = 12.5, yFrac = 0.25).asView()
-        assertEquals(Triple("1. Okt", Money(125_000), 0.25), Triple(p.xLabel, p.value, p.yFrac))
-        assertEquals(Money(12_000_000), ChartYAxis(label = "1200", value = 1200.0, frac = 0.4).asView().value)
         assertEquals(Money(7_105_000), PriceChartPoint(x = "2026-01-01", y = 710.5).asView().price)
         assertEquals(NO_COLOR, WITHOUT_COLOR)
     }
@@ -179,7 +173,8 @@ class UiModelFigureTest {
             "DashboardStats.getPartsFromSets", "DashboardStats.getPartsSingle",
             "PartsStats.getPartsFromSets", "PartsStats.getPartsSingle", "PartsStats.getPartsTotal",
             "PriceAlert.getBelow", "Profile.getEmailConfirmed", "StartupStatus.getShare", "StartupStatus.getUndercut",
-            "PortfolioHistoryResponse.getDays", "PortfolioHistoryResponse.getChangePercent",
+            // The resolution and a tick's label kind become a flag; checked in “the overview's chart …”.
+            "OverviewChart.getMonthly", "OverviewXTick.getMonthly",
             "UsingSetsResponse.getHeader",
             "PriceAlert.getLastlyAt", "PriceAlert.getLastlyPrice-kb79XTw", "Profile.getEmailNew",
             // The amount is named in the domain type after what it is; checked above in “price alert, voucher, chart …”.

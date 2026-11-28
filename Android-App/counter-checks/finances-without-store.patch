@@ -4,15 +4,14 @@ Test: ch.brickinventoryapp.finances.FinanceViewModelTest
 Rot: a change of the stock in the store reloads the valuation
 
 diff --git a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
-index f7af1f5d..629f7362 100644
 --- a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
 +++ b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
-@@ -74,7 +74,7 @@ class FinanceViewModel @Inject constructor(
-     private val againHistory = Requests()
+@@ -78,7 +78,7 @@
+     private val againOverview = Requests()
  
-     /** The server computes the valuation from the stock: a change in the store makes it stale. */
+     /** The server computes from the stock: a change in the store makes rows and overview stale. */
 -    private val valuationDue: Flow<Any> = merge(flowOf(Unit), changes.inventoryChanged(), againValuation)
 +    private val valuationDue: Flow<Any> = merge(flowOf(Unit), againValuation)
+     private val overviewDue: Flow<Any> = merge(flowOf(Unit), changes.inventoryChanged(), againOverview)
  
      private data class Valuations(
-         val valuation: ValuationView? = null,

@@ -599,6 +599,23 @@
     },
     {
       "method": "GET",
+      "path": "/api/v2/finance/overview",
+      "type": "FinanceOverviewResponse",
+      "query": [
+        {
+          "name": "period",
+          "required": true
+        },
+        {
+          "name": "accounts",
+          "required": false
+        }
+      ],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
       "path": "/api/v2/finance/parts-valuation",
       "type": "PartsValuationResponse",
       "query": [
@@ -615,23 +632,6 @@
       "path": "/api/v2/finance/pnl",
       "type": "PnlResponse",
       "query": [
-        {
-          "name": "accounts",
-          "required": false
-        }
-      ],
-      "body": null,
-      "body_fields": []
-    },
-    {
-      "method": "GET",
-      "path": "/api/v2/finance/portfolio-history",
-      "type": "PortfolioHistoryResponse",
-      "query": [
-        {
-          "name": "period",
-          "required": false
-        },
         {
           "name": "accounts",
           "required": false
@@ -1881,6 +1881,7 @@
     "api",
     "app_theme",
     "applied",
+    "as_of",
     "asked",
     "attempts",
     "auth",
@@ -1912,6 +1913,7 @@
     "cache_ttl_hours",
     "cached",
     "canRedownload",
+    "cards",
     "catalog",
     "catalog_image",
     "catalog_pending",
@@ -1920,6 +1922,7 @@
     "cert_sha256",
     "chain",
     "challenge",
+    "change",
     "change_password",
     "changed",
     "chart",
@@ -1944,6 +1947,8 @@
     "converted_purchase_prices",
     "cookie_missing",
     "corrections",
+    "cost_basis",
+    "cost_partial",
     "cost_without_market_price",
     "count",
     "created",
@@ -1989,6 +1994,7 @@
     "email_verified",
     "enabled",
     "endpoints",
+    "enough_history",
     "enqueued",
     "entries",
     "err",
@@ -1996,8 +2002,10 @@
     "error_code",
     "error_message",
     "errors",
+    "estimated_purchase_prices",
     "etaSeconds",
     "exact",
+    "excluded",
     "existing",
     "existing_numbers",
     "exists",
@@ -2025,6 +2033,7 @@
     "fp",
     "fp_hex",
     "frac",
+    "from",
     "from_cache",
     "from_user_id",
     "gesamt",
@@ -2080,6 +2089,7 @@
     "key_nonce",
     "kind",
     "label",
+    "label_kind",
     "language",
     "lastDuration",
     "lastErrors",
@@ -2112,6 +2122,7 @@
     "map",
     "marker",
     "market_price",
+    "market_value",
     "market_value_without_purchase_price",
     "max",
     "maxPrice",
@@ -2185,6 +2196,7 @@
     "path",
     "pauses",
     "pending",
+    "percent",
     "period",
     "period_change_pct",
     "pickup",
@@ -2209,9 +2221,11 @@
     "price_estimated",
     "price_from_condition",
     "price_pending",
+    "price_range",
     "price_stale",
     "priced_rows",
     "prices",
+    "prices_oldest_at",
     "prices_pending",
     "progress",
     "proxy",
@@ -2240,11 +2254,13 @@
     "reasonCode",
     "rebrickable",
     "recorded_at",
+    "reference_line",
     "rejected",
     "remaining",
     "remove_empty_vouchers",
     "removed",
     "required",
+    "resolution",
     "resolved",
     "response",
     "results",
@@ -2260,6 +2276,7 @@
     "secondFactorRequired",
     "second_factor",
     "secret",
+    "sections",
     "set",
     "setNumber",
     "set_added_at",
@@ -2310,6 +2327,7 @@
     "tile_source",
     "time",
     "title",
+    "to",
     "to_user_id",
     "token",
     "token_days",
@@ -2323,7 +2341,9 @@
     "total",
     "total_avg",
     "total_instructions",
+    "total_market_value",
     "total_minifigs",
+    "total_paid",
     "total_parts",
     "total_pieces",
     "total_qty_avg",
@@ -2361,7 +2381,9 @@
     "valid_seconds",
     "valid_until",
     "value",
+    "value_partial",
     "value_total",
+    "valued",
     "values",
     "vars",
     "version",
@@ -2377,13 +2399,20 @@
     "wert",
     "with_token",
     "withoutNumber",
+    "without_market_price",
+    "without_market_price_cost",
+    "without_purchase_price",
+    "without_purchase_price_value",
     "without_rate",
     "without_token",
     "x",
+    "x_frac",
     "x_label",
+    "x_ticks",
     "y",
     "y_axis",
     "y_frac",
+    "y_ticks",
     "year",
     "year_counts",
     "year_max",
@@ -3446,6 +3475,32 @@
         "storage_id"
       ]
     },
+    "FinanceOverviewResponse": {
+      "fields": [
+        "success",
+        "as_of",
+        "currency",
+        "prices_oldest_at",
+        "cards",
+        "positions",
+        "excluded",
+        "sections",
+        "price_range",
+        "chart"
+      ],
+      "required": [
+        "success",
+        "as_of",
+        "currency",
+        "prices_oldest_at",
+        "cards",
+        "positions",
+        "excluded",
+        "sections",
+        "price_range",
+        "chart"
+      ]
+    },
     "ForgotPasswordRequest": {
       "fields": [
         "email"
@@ -4288,6 +4343,172 @@
         "deleted"
       ]
     },
+    "OverviewCards": {
+      "fields": [
+        "cost_basis",
+        "market_value",
+        "pnl_amount",
+        "pnl_percent",
+        "total_paid",
+        "total_market_value",
+        "cost_partial",
+        "value_partial"
+      ],
+      "required": [
+        "cost_basis",
+        "market_value",
+        "pnl_amount",
+        "pnl_percent",
+        "total_paid",
+        "total_market_value",
+        "cost_partial",
+        "value_partial"
+      ]
+    },
+    "OverviewChange": {
+      "fields": [
+        "percent",
+        "since",
+        "from",
+        "to"
+      ],
+      "required": [
+        "percent",
+        "since",
+        "from",
+        "to"
+      ]
+    },
+    "OverviewChart": {
+      "fields": [
+        "period",
+        "resolution",
+        "enough_history",
+        "points",
+        "x_ticks",
+        "y_ticks",
+        "reference_line",
+        "change"
+      ],
+      "required": [
+        "period",
+        "resolution",
+        "enough_history",
+        "points",
+        "x_ticks",
+        "y_ticks",
+        "reference_line",
+        "change"
+      ]
+    },
+    "OverviewChartPoint": {
+      "fields": [
+        "date",
+        "value",
+        "x_frac",
+        "y_frac"
+      ],
+      "required": [
+        "date",
+        "value",
+        "x_frac",
+        "y_frac"
+      ]
+    },
+    "OverviewExcluded": {
+      "fields": [
+        "without_market_price_cost",
+        "without_purchase_price_value"
+      ],
+      "required": [
+        "without_market_price_cost",
+        "without_purchase_price_value"
+      ]
+    },
+    "OverviewPositions": {
+      "fields": [
+        "total",
+        "valued",
+        "without_market_price",
+        "without_purchase_price",
+        "estimated_purchase_prices",
+        "foreign_currency_purchases"
+      ],
+      "required": [
+        "total",
+        "valued",
+        "without_market_price",
+        "without_purchase_price",
+        "estimated_purchase_prices",
+        "foreign_currency_purchases"
+      ]
+    },
+    "OverviewPriceRange": {
+      "fields": [
+        "min",
+        "avg",
+        "max"
+      ],
+      "required": [
+        "min",
+        "avg",
+        "max"
+      ]
+    },
+    "OverviewReferenceLine": {
+      "fields": [
+        "value",
+        "frac"
+      ],
+      "required": [
+        "value",
+        "frac"
+      ]
+    },
+    "OverviewSection": {
+      "fields": [
+        "purchase",
+        "value"
+      ],
+      "required": [
+        "purchase",
+        "value"
+      ]
+    },
+    "OverviewSections": {
+      "fields": [
+        "sets",
+        "parts",
+        "figs"
+      ],
+      "required": [
+        "sets",
+        "parts",
+        "figs"
+      ]
+    },
+    "OverviewXTick": {
+      "fields": [
+        "date",
+        "x_frac",
+        "label_kind"
+      ],
+      "required": [
+        "date",
+        "x_frac",
+        "label_kind"
+      ]
+    },
+    "OverviewYTick": {
+      "fields": [
+        "value",
+        "frac"
+      ],
+      "required": [
+        "value",
+        "frac"
+      ]
+    },
     "ParsedVoucher": {
       "fields": [
         "number",
@@ -4873,7 +5094,8 @@
         "period",
         "points",
         "y_axis",
-        "period_change_pct"
+        "period_change_pct",
+        "purchase_total"
       ]
     },
     "PriceAlert": {

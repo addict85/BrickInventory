@@ -72,6 +72,7 @@ const WITHOUT_CALLER = new Map([
   ['GET /api/v2/health', 'Für Überwachung von aussen (Status, Details nur für Verwalter).'],
   ['GET /api/v2/health/live', 'Lebenszeichen des Prozesses für eine Überwachung von aussen.'],
   ['GET /api/v2/health/ready', 'Gesundheitsprüfung von compose.yaml (node -e im Container).'],
+  ['GET /api/v2/finance/portfolio-history', 'Veröffentlichte Android-Versionen vor /finance/overview lesen sie noch.'],
   // The token routes are missing here because their UI is now under
   // “Signed-in devices” and they thus have a caller.
   [
