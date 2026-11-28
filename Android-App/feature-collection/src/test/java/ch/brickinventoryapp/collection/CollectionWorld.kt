@@ -2,8 +2,12 @@ package ch.brickinventoryapp.collection
 
 import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
+import ch.brickinventoryapp.collection.ui.viewmodel.GalleryFigures
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
+import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
+import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailSources
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
+import ch.brickinventoryapp.collection.ui.viewmodel.WantedItemDetail
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedListViewModel
 import ch.brickinventoryapp.data.testing.testCatalogRepository
 import ch.brickinventoryapp.data.testing.testFinancesRepository
@@ -12,10 +16,6 @@ import ch.brickinventoryapp.data.testing.testMinifigsRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.testSetsRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
-import ch.brickinventoryapp.collection.ui.viewmodel.GalleryFigures
-import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailSources
-import ch.brickinventoryapp.collection.ui.viewmodel.WantedItemDetail
-import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
