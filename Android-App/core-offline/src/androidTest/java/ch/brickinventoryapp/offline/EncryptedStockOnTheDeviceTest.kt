@@ -115,7 +115,9 @@ class EncryptedStockOnTheDeviceTest {
 
     @Test
     fun everyVersionMigratesOnTheEncryptedFileAndTheAppOpensIt() {
-        val newest = InventoryDatabase::class.java.getAnnotation(androidx.room.Database::class.java)!!.version
+        // @Database is not kept at runtime; the exported schemas (test assets) name every version.
+        val newest = InstrumentationRegistry.getInstrumentation().context.assets
+            .list(InventoryDatabase::class.java.name).orEmpty().mapNotNull { it.removeSuffix(".json").toIntOrNull() }.max()
         for (version in 1 until newest) {
             context.deleteDatabase(name)
             helper.createDatabase(name, version).use { old -> fill(old, version) }

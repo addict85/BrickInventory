@@ -560,7 +560,8 @@ jobs:
           for f in glob.glob('*/build/outputs/androidTest-results/**/*.xml', recursive=True):
               for case in ET.parse(f).getroot().iter('testcase'):
                   for bad in list(case.findall('failure')) + list(case.findall('error')):
-                      text = (bad.text or bad.get('message') or '').strip().splitlines()[:6]
+                      lines = (bad.text or bad.get('message') or '').strip().splitlines()
+                      text = lines[:4] + [l for l in lines[4:] if 'Caused by' in l][:4]
                       print(f"::error title={case.get('classname')}.{case.get('name')}::" + '%0A'.join(text))
           EOF
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
