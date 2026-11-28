@@ -1,0 +1,16 @@
+Gegenprobe: ein spät gelesener Token überschreibt bei gesperrtem Gerät den Platzhalter
+Modul: core-data
+Test: ch.brickinventoryapp.data.LoginDateTest
+Rot: locked, a token read late from disk stays out of memory until unlocking
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
+@@ -263,7 +263,6 @@
+             set = {
+                 val now = _authTokenState.value
+                 _authTokenState.value = when {
+-                    now == TOKEN_WIPED && !it.isNullOrEmpty() -> TOKEN_WIPED
+                     else -> it ?: now.takeUnless { v -> v.isNullOrEmpty() } ?: ""
+                 }
+             },

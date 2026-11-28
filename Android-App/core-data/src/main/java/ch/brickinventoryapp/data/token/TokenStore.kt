@@ -257,8 +257,16 @@ class TokenStore @Inject constructor(
         // null = the "" readToken reports for a still-locked keystore: "not yet", not "signed out".
         // At cold start it is the sign-in screen; over the placeholder or a token it would send every
         // request while locked without one. Missing or gone ciphertext still clears the mirror.
+        // Locked, a disk value read late (right after sign-in, or rekeyed) stays out of memory:
+        // only the unlock (restoreAfterLock) brings the token back. Signed out still clears it.
         mirror<String?, String?>({ it[AUTH_TOKEN_ENC] }, _authTokenState,
-            set = { _authTokenState.value = it ?: _authTokenState.value.takeUnless { v -> v.isNullOrEmpty() } ?: "" },
+            set = {
+                val now = _authTokenState.value
+                _authTokenState.value = when {
+                    now == TOKEN_WIPED && !it.isNullOrEmpty() -> TOKEN_WIPED
+                    else -> it ?: now.takeUnless { v -> v.isNullOrEmpty() } ?: ""
+                }
+            },
         ) { secret, report ->
             if (secret == null) return@mirror report("")
             var last: VaultFinding? = null

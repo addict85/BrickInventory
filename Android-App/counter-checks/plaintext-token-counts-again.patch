@@ -6,12 +6,12 @@ Rot: a plaintext token of older versions never counts and is removed at start
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 +++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
-@@ -280,7 +280,7 @@
-         // null = the "" readToken reports for a still-locked keystore: "not yet", not "signed out".
-         // At cold start it is the sign-in screen; over the placeholder or a token it would send every
+@@ -259,7 +259,7 @@
          // request while locked without one. Missing or gone ciphertext still clears the mirror.
+         // Locked, a disk value read late (right after sign-in, or rekeyed) stays out of memory:
+         // only the unlock (restoreAfterLock) brings the token back. Signed out still clears it.
 -        mirror<String?, String?>({ it[AUTH_TOKEN_ENC] }, _authTokenState,
 +        mirror<String?, String?>({ it[AUTH_TOKEN_ENC] ?: it[AUTH_TOKEN]?.let(vault::encrypt) }, _authTokenState,
-             set = { _authTokenState.value = it ?: _authTokenState.value.takeUnless { v -> v.isNullOrEmpty() } ?: "" },
-         ) { secret, report ->
-             if (secret == null) return@mirror report("")
+             set = {
+                 val now = _authTokenState.value
+                 _authTokenState.value = when {
