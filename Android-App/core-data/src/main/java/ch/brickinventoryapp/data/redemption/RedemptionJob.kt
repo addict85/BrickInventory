@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.data.redemption
 
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.security.VaultFinding

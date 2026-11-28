@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.data.file
 
 import android.content.Context
 import android.net.wifi.WifiManager

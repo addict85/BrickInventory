@@ -1,6 +1,7 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.data.token
 
 import androidx.datastore.preferences.core.Preferences
+import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.security.VaultFinding
 import java.io.IOException
 import java.security.MessageDigest

@@ -10,11 +10,11 @@ import ch.brickinventoryapp.app.csv.CsvImportCoordinator
 import ch.brickinventoryapp.app.csv.CsvImportViewModel
 import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
-import ch.brickinventoryapp.data.AppearanceStore
-import ch.brickinventoryapp.data.CsvImportRepository
-import ch.brickinventoryapp.data.PasswordRequired
-import ch.brickinventoryapp.data.SecondFactorRequired
-import ch.brickinventoryapp.data.TrustStore
+import ch.brickinventoryapp.data.device.AppearanceStore
+import ch.brickinventoryapp.data.device.TrustStore
+import ch.brickinventoryapp.data.session.PasswordRequired
+import ch.brickinventoryapp.data.session.SecondFactorRequired
+import ch.brickinventoryapp.data.stream.CsvImportRepository
 import ch.brickinventoryapp.data.testing.TestAppLanguage
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.appearance.Design

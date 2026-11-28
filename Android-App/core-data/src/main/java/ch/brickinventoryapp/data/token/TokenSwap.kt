@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.data.token
 
 import ch.brickinventoryapp.dataapi.account.SwappedToken
 import ch.brickinventoryapp.model.outcome.Outcome

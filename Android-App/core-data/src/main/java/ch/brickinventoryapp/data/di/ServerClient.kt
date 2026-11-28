@@ -1,13 +1,13 @@
 package ch.brickinventoryapp.data.di
 
 import ch.brickinventoryapp.core.data.BuildConfig
-import ch.brickinventoryapp.data.NetworkTrust
-import ch.brickinventoryapp.data.PasswordRequired
-import ch.brickinventoryapp.data.RightsSignal
-import ch.brickinventoryapp.data.SecondFactorRequired
-import ch.brickinventoryapp.data.SessionExpiredSignal
-import ch.brickinventoryapp.data.TokenMirror
-import ch.brickinventoryapp.data.TokenStore
+import ch.brickinventoryapp.data.device.NetworkTrust
+import ch.brickinventoryapp.data.device.TokenMirror
+import ch.brickinventoryapp.data.session.PasswordRequired
+import ch.brickinventoryapp.data.session.RightsSignal
+import ch.brickinventoryapp.data.session.SecondFactorRequired
+import ch.brickinventoryapp.data.session.SessionExpiredSignal
+import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.util.networkRecording
 import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.dataapi.message.MessageChannel
@@ -201,7 +201,7 @@ internal fun buildRedemptionBase(
     .build()
 
 /**
- * Trust per invalidation job (data/Redemption.kt): the pin from the job,
+ * Trust per invalidation job (data/redemption/Redemption.kt): the pin from the job,
  * otherwise the remembered one — pins stay at sign-out. User CAs as for the
  * own server only by explicit setting.
  */

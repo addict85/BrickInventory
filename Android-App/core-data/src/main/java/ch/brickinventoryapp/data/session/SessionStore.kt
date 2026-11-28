@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.data.session
 
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CurrencyCode

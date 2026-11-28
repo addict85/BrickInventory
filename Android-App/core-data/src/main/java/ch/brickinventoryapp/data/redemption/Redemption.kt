@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.data.redemption
 
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.RedemptionOutcome

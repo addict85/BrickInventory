@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.data.repository
 
 import ch.brickinventoryapp.contract.GenericResponse
-import ch.brickinventoryapp.data.NetworkState.RetryPolicy
+import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome

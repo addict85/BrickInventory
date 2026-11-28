@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.services
 
 import androidx.work.ListenableWorker
-import ch.brickinventoryapp.data.CsvImportSseClient
+import ch.brickinventoryapp.data.stream.CsvImportSseClient
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.domain.RunStatus
 import ch.brickinventoryapp.model.outcome.Outcome

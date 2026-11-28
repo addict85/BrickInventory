@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.data
 
+import ch.brickinventoryapp.data.stream.SetCreateSseClient
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.model.domain.SetRecorded

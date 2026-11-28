@@ -1,5 +1,8 @@
 package ch.brickinventoryapp.data
 
+import ch.brickinventoryapp.data.redemption.JobState
+import ch.brickinventoryapp.data.redemption.JobStore
+import ch.brickinventoryapp.data.redemption.RedemptionJob
 import ch.brickinventoryapp.security.TrustCipher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -1,5 +1,6 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.data.device
 
+import ch.brickinventoryapp.data.token.TokenStatus
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.security.PinStore
 import kotlinx.coroutines.flow.Flow

@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.services
 
-import ch.brickinventoryapp.data.CsvImportSseClient
+import ch.brickinventoryapp.data.stream.CsvImportSseClient
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.domain.RunStatus
 import ch.brickinventoryapp.services.service.followStream

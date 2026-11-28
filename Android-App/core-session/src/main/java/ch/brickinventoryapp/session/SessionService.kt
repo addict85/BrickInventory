@@ -1,10 +1,10 @@
 package ch.brickinventoryapp.session
 
-import ch.brickinventoryapp.data.LogoutPath
-import ch.brickinventoryapp.data.RightsSignal
-import ch.brickinventoryapp.data.SecondFactorRequired
-import ch.brickinventoryapp.data.SessionExpiredSignal
-import ch.brickinventoryapp.data.SessionStore
+import ch.brickinventoryapp.data.redemption.LogoutPath
+import ch.brickinventoryapp.data.session.RightsSignal
+import ch.brickinventoryapp.data.session.SecondFactorRequired
+import ch.brickinventoryapp.data.session.SessionExpiredSignal
+import ch.brickinventoryapp.data.session.SessionStore
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.ManagementRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel

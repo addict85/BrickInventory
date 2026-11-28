@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.data.session
 
 import ch.brickinventoryapp.model.data.ScopeFilter
 import kotlinx.coroutines.flow.Flow

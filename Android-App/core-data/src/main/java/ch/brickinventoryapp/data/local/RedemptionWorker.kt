@@ -19,16 +19,16 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import ch.brickinventoryapp.data.DevicesStore
-import ch.brickinventoryapp.data.JobState
-import ch.brickinventoryapp.data.JobStore
-import ch.brickinventoryapp.data.Redeemer
-import ch.brickinventoryapp.data.RedemptionJob
-import ch.brickinventoryapp.data.RedemptionPlanner
-import ch.brickinventoryapp.data.RedemptionStep
+import ch.brickinventoryapp.data.device.DevicesStore
+import ch.brickinventoryapp.data.device.onlyUnlocked
 import ch.brickinventoryapp.data.di.Scopes
-import ch.brickinventoryapp.data.onlyUnlocked
-import ch.brickinventoryapp.data.redemptionStep
+import ch.brickinventoryapp.data.redemption.JobState
+import ch.brickinventoryapp.data.redemption.JobStore
+import ch.brickinventoryapp.data.redemption.Redeemer
+import ch.brickinventoryapp.data.redemption.RedemptionJob
+import ch.brickinventoryapp.data.redemption.RedemptionPlanner
+import ch.brickinventoryapp.data.redemption.RedemptionStep
+import ch.brickinventoryapp.data.redemption.redemptionStep
 import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.network.util.NetworkPolicy
@@ -45,7 +45,7 @@ import javax.inject.Inject
 /**
  * Invalidates a token whose sign-out at the server did not succeed right away. WorkManager
  * keeps the job across restarts and waits for network; the decisions stand in
- * data/Redemption.kt.
+ * data/redemption/Redemption.kt.
  */
 @HiltWorker
 class RedemptionWorker @AssistedInject constructor(

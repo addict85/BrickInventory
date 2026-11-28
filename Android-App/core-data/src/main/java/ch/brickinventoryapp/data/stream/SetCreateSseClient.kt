@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.data.stream
 
 import ch.brickinventoryapp.contract.AddSetResponse
 import ch.brickinventoryapp.data.di.SseClient

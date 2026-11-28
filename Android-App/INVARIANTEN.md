@@ -50,14 +50,14 @@ Datei: `contract/Supplements.kt` · Test: `PurchasesViewModelTest`
 **HTTP 401.** `sicherAufrufen()` meldet ihn als `Ergebnis.Fehler.Abgewiesen`; `abgeglichen()` und
 `reconciledSingle()` fallen dann **nicht** auf die Ablage zurück; der Interceptor meldet nur, wenn ein Token mitging
 und es der eigene Server war.
-Dateien: `data/repository/Fetch.kt`, `app/di/AppModule.kt`, `data/SessionExpiredSignal.kt`,
+Dateien: `data/repository/Fetch.kt`, `app/di/AppModule.kt`, `data/session/SessionExpiredSignal.kt`,
 `session/SessionService.kt` · Test: `SessionAndLifecycleTest`
 
 **Token nur an die eigene Herkunft** (Schema, Host, Port, Basispfad). Was eine Antwort
 auslöst, gilt nur der Sitzung, in der die Anfrage hinausging (Generation der
 `TokenLimit`); Umleitungen bleiben in der Herkunft. Abmelden entwertet am Server oder
 über `EntwertungsWorker`; ein gesperrter Keystore heisst „später“, nie „abgemeldet“.
-Dateien: `network/di/ServerGuard.kt`, `data/Redemption.kt`, `security/VaultFinding.kt` ·
+Dateien: `network/di/ServerGuard.kt`, `data/redemption/Redemption.kt`, `security/VaultFinding.kt` ·
 Tests: `ServerSwitchTest`, `TokenSwapTest`, `RedirectTest`, `BasePathTest`,
 `RedemptionTest`, `VaultLockTest`
 
@@ -188,14 +188,14 @@ Tests: `LibraryComponentsTest`, `ManifestCheckTest`
 
 **Ein CSV-Statuspfad.** SSE zuerst, Polling nur als Rückfall, die Statuslogik in
 `applyStatus()` samt Anlaufschutz. Dateien: `services/service/CsvImportWorker.kt`,
-`data/CsvImportSseClient.kt` · Test: `CsvImportWatchTest`
+`data/stream/CsvImportSseClient.kt` · Test: `CsvImportWatchTest`
 
 **PDF-Cache mit Budget.** `prunePdfCache()` hält `PDF_CACHE_BUDGET_BYTES`, älteste zuerst,
 ohne die gerade angeforderte Datei. Datei: `finances/ui/pdf/InstructionLoader.kt` · Tests:
 `ResourceAndCacheTest`, `InstructionStoreTest`
 
 **Abmelden leert alle Caches**, den Bild-Speicher vor dem Bild-Plattencache.
-Datei: `data/SessionCleanup.kt` · Test: `ResourceAndCacheTest`
+Datei: `data/session/SessionCleanup.kt` · Test: `ResourceAndCacheTest`
 
 **Ein ImageLoader**, im DI-Modul, nie in `onCreate()`. Dateien: `app/di/AppModule.kt`,
 `MainActivity.kt` · Test: `SessionAndLifecycleTest`

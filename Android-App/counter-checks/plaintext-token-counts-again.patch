@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.TokenVaultTest
 Rot: a plaintext token of older versions never counts and is removed at start
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenStore.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenStore.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenStore.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 @@ -280,7 +280,7 @@
          // null = the "" readToken reports for a still-locked keystore: "not yet", not "signed out".
          // At cold start it is the sign-in screen; over the placeholder or a token it would send every

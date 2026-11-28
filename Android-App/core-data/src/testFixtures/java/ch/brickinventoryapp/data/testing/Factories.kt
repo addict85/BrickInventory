@@ -3,8 +3,6 @@
 package ch.brickinventoryapp.data.testing
 
 import android.content.Context
-import ch.brickinventoryapp.data.NetworkState
-import ch.brickinventoryapp.data.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.account.AccountRepositoryImpl
 import ch.brickinventoryapp.data.account.HouseholdRepositoryImpl
 import ch.brickinventoryapp.data.account.ManagementRepositoryImpl
@@ -24,6 +22,8 @@ import ch.brickinventoryapp.data.collection.AlarmRepositoryImpl
 import ch.brickinventoryapp.data.collection.SetFilesRepositoryImpl
 import ch.brickinventoryapp.data.collection.SetsRepositoryImpl
 import ch.brickinventoryapp.data.collection.WantedRepositoryImpl
+import ch.brickinventoryapp.data.device.NetworkState
+import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.finances.FinancesRepositoryImpl
 import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
 import ch.brickinventoryapp.data.local.StoreStockReconciliation

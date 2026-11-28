@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.data.device
 
 import android.content.Context
 import android.net.ConnectivityManager

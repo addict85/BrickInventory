@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.MirrorFollowUpTest
 Rot: an outdated disk value does not turn the memory back
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenSwap.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenSwap.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenSwap.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenSwap.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenSwap.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenSwap.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenSwap.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenSwap.kt
 @@ -76,7 +76,7 @@
          stream.map(raw).distinctUntilChanged()
              .transformLatest { r -> read(r) { emit(r to it) } }

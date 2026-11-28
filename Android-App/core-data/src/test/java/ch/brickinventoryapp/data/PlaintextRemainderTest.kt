@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import ch.brickinventoryapp.data.device.PlaintextRemainder
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

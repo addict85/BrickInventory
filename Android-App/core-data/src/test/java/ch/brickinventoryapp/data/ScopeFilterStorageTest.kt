@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.data
 
+import ch.brickinventoryapp.data.session.ScopeFilterStorage
 import ch.brickinventoryapp.model.data.ScopeFilter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

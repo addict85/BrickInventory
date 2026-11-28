@@ -1,14 +1,14 @@
 package ch.brickinventoryapp.data.di
 
-import ch.brickinventoryapp.data.ConnectionDrop
-import ch.brickinventoryapp.data.PasswordRequired
-import ch.brickinventoryapp.data.Redeemer
-import ch.brickinventoryapp.data.RightsSignal
-import ch.brickinventoryapp.data.SecondFactorRequired
-import ch.brickinventoryapp.data.SessionExpiredSignal
-import ch.brickinventoryapp.data.TokenSwap
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.cache.WarmUp
+import ch.brickinventoryapp.data.device.ConnectionDrop
+import ch.brickinventoryapp.data.redemption.Redeemer
+import ch.brickinventoryapp.data.session.PasswordRequired
+import ch.brickinventoryapp.data.session.RightsSignal
+import ch.brickinventoryapp.data.session.SecondFactorRequired
+import ch.brickinventoryapp.data.session.SessionExpiredSignal
+import ch.brickinventoryapp.data.token.TokenSwap
 import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.network.util.ImageHostGuard
@@ -191,7 +191,7 @@ internal object NetworkModule {
             .pingInterval(20, TimeUnit.SECONDS)
             .build()
 
-    /** For sign-outs that only reach the server later (data/Redemption.kt). */
+    /** For sign-outs that only reach the server later (data/redemption/Redemption.kt). */
     @Provides
     @Singleton
     fun provideRedeemer(

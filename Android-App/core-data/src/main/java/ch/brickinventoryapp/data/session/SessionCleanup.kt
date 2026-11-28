@@ -1,9 +1,10 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.data.session
 
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import ch.brickinventoryapp.data.account.AccountDataDeleter
 import ch.brickinventoryapp.data.cache.PreviewMemory
+import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.di.ImageClient
 import ch.brickinventoryapp.data.util.cleanUpAccountFiles
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs

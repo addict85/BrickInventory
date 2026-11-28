@@ -3,9 +3,9 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.TokenStoredValueTest
 Rot: token and address apply already while writing to disk
 
-diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenStore.kt
---- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenStore.kt
-+++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/TokenStore.kt
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 @@ -360,13 +360,13 @@ class TokenStore @Inject constructor(
          // Not carried over (tampered): the old seal stays, does not match, and the next start signs out.
          val sealed = datum?.let { signIn.seal(it, token) }

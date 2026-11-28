@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.data.catalog
 
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.data.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.api.CatalogApi
+import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.reconciledSingle

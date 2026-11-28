@@ -1,12 +1,12 @@
 package ch.brickinventoryapp.data.account
 
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.data.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.api.MinifigsApi
 import ch.brickinventoryapp.data.api.PartsApi
 import ch.brickinventoryapp.data.api.SetsApi
 import ch.brickinventoryapp.data.api.asQuery
 import ch.brickinventoryapp.data.api.withSetsAsQuery
+import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.repository.allPages
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.safeCall

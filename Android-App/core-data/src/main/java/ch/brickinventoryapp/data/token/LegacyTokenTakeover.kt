@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.data.token
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences

@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.data.stream
 
 import ch.brickinventoryapp.contract.CsvImportStatus
 import ch.brickinventoryapp.contract.mapping.asView
