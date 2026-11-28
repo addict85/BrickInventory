@@ -2,7 +2,7 @@ package ch.brickinventoryapp.state.ui
 
 import ch.brickinventoryapp.data.session.ScopeFilterStorage
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
-import ch.brickinventoryapp.dataapi.parts.PartsRepository
+import ch.brickinventoryapp.dataapi.parts.StorageLocationsRepository
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.accountOptions
@@ -60,7 +60,7 @@ interface Scope : FilterSource {
 class ScopeService @Inject constructor(
     private val store: FilterStore,
     private val household: HouseholdRepository,
-    private val parts: PartsRepository,
+    private val parts: StorageLocationsRepository,
 ) : Scope {
     private val _accounts = MutableStateFlow(ScopeUiState())
     override val accounts: StateFlow<ScopeUiState> = _accounts.asStateFlow()

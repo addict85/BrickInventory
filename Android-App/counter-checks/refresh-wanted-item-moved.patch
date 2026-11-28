@@ -3,10 +3,10 @@ Modul: core-data
 Test: ch.brickinventoryapp.data.FollowUpTest
 Rot: a moved and a taken-over wishlist item are in the store after the response
 
-diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/LocalApplication.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/LocalApplication.kt
---- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/LocalApplication.kt
-+++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/LocalApplication.kt
-@@ -78,7 +78,7 @@
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/NonStockApplication.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/NonStockApplication.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/NonStockApplication.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/NonStockApplication.kt
+@@ -29,7 +29,7 @@
              val present = list.any { rememberKey(it) == target }
              list.mapNotNull {
                  if (it.setNumber != b.setNumber || it.condition != b.condition || it.userId != b.of) it

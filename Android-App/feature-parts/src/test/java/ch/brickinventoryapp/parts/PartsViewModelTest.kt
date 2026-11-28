@@ -72,11 +72,11 @@ class PartsViewModelTest {
 
     /** [shown]: observed as by the screen; the states only run while observed. */
     private fun vm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t, shown: Boolean = true) =
-        t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, t.parts(), t.accountView, wanted))
+        t.track(PartsViewModel(t.area(), t.changes, t.scrollMemory, t.parts(), t.accountView, wanted))
             .let { if (shown) it.shown { v -> v.partsState } else it }
 
     private fun minifigsVm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t, shown: Boolean = true) =
-        t.track(MinifigsViewModel(t.session, t.filter(), t.hints, t.changes, t.figures(), t.accountView, wanted))
+        t.track(MinifigsViewModel(t.area(), t.changes, t.figures(), t.accountView, wanted))
             .let { if (shown) it.shown { v -> v.minifigsState } else it }
 
     @Before

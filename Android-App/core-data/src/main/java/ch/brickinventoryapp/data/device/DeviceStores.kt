@@ -41,7 +41,7 @@ interface TrustStore : PinStore {
 }
 
 /** What the server clients additionally need: after switching the user CAs a new TLS context applies. */
-interface NetworkTrust : TrustStore {
+internal interface NetworkTrust : TrustStore {
     fun onUserCaSwitch(listener: () -> Unit)
 }
 
@@ -66,7 +66,7 @@ interface LoginState {
 }
 
 /** Sign-out on the device: token, origin and username gone, under the lock of the token writes. */
-interface SessionEnd {
+internal interface SessionEnd {
     suspend fun clearSession()
 }
 
@@ -74,7 +74,7 @@ interface SessionEnd {
  * What the network path needs synchronously from the token: in-memory mirror, generation and the
  * server switch. An interface of its own so that di/ServerClient depends only on it.
  */
-interface TokenMirror {
+internal interface TokenMirror {
     val serverUrlState: StateFlow<String?>
     val authTokenState: StateFlow<String?>
     val tokenOriginState: StateFlow<String?>
@@ -106,7 +106,7 @@ interface AlarmStore {
 }
 
 /** For the invalidation worker: a server at which the deferred sign-out finally failed. */
-fun interface RedemptionLog {
+internal fun interface RedemptionLog {
     fun rememberFailedRedemption(server: String)
 }
 

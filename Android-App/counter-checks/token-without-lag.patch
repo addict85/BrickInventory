@@ -6,9 +6,9 @@ Rot: a new process gets token and address from the DataStore
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 +++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
-@@ -254,25 +254,6 @@
+@@ -244,25 +244,6 @@
          mirror<List<String?>, String>({ details.raw(it, ADDRESS) }, _serverUrlState) { r, report ->
-             readPatient({ details.open(r, ADDRESS) }, null, report = { report(schemaSmall(it)) }, pauseUntilUnlock, lock)
+             readPatient({ details.open(r, ADDRESS) }, null, report = { report(lowercaseScheme(it)) }, pauseUntilUnlock, lock)
          }
 -        // null = the "" readToken reports for a still-locked keystore: "not yet", not "signed out".
 -        // At cold start it is the sign-in screen; over the placeholder or a token it would send every

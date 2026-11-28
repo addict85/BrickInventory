@@ -41,7 +41,7 @@ class PartColorChangeTest {
         paths.server.shutdown()
     }
 
-    private fun vm() = t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle())).shown { it.partsState }
+    private fun vm() = t.track(PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle())).shown { it.partsState }
 
     /**
      * The OLD color in the path, the NEW one in the body: the path says which row

@@ -29,6 +29,7 @@ import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailScreen
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
+import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testCatalogRepository
 import ch.brickinventoryapp.data.testing.testManagementRepository
@@ -226,14 +227,13 @@ class WrapGuardTest {
 
     // ── Die Bildschirme ──
 
-    private fun entryVm() = world.t.track(EntryViewModel(world.t.session, world.t.filter(), world.t.hints, testSetsRepository(world.t.api), world.t.setCatalog(), world.t.wantedList(),
-        testCatalogRepository(world.t.api),
+    private fun entryVm() = world.t.track(EntryViewModel(world.t.area(), testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
         object : SetCreator {
             override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
                                  ownerUserId: Int?, storage: String?): Flow<SetCreateStep> = emptyFlow()
         }, SavedStateHandle()))
 
-    private fun settings() = world.t.track(SettingsViewModel(world.t.session, world.t.filter(), world.t.hints, world.t.sync,
+    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
         testAccountRepository(world.t.api, world.t.io), testManagementRepository(world.t.api),
         world.t.alerts(), testPartsRepository(world.t.api),
         object : FileReader {

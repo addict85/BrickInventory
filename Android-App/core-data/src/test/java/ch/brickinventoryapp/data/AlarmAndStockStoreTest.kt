@@ -9,8 +9,8 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.OfflineStore
-import ch.brickinventoryapp.offline.OutboxStorage
-import ch.brickinventoryapp.offline.StorageInventory
+import ch.brickinventoryapp.offline.testing.OutboxStorage
+import ch.brickinventoryapp.offline.testing.StorageInventory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After

@@ -1,7 +1,5 @@
-@file:Suppress("TooManyFunctions") // The fetch steps every repository shares; split together with the data-layer rework.
 package ch.brickinventoryapp.data.repository
 
-import ch.brickinventoryapp.contract.GenericResponse
 import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.local.Local
@@ -78,11 +76,11 @@ internal suspend fun <T> OfflineStore.write(
     spare: () -> T,
     direct: suspend (key: String) -> Outcome<T>,
 ): Outcome<T> {
-    val key = newKey()
-    if (waiting() && buffer(editing, key)) return Outcome.Success(spare(), buffered = true)
+    val key = queue.newKey()
+    if (queue.waiting() && queue.buffer(editing, key)) return Outcome.Success(spare(), buffered = true)
     val before = area()
     val r = direct(key)
-    if (r is Outcome.Failure && r.transient && buffer(editing, key))
+    if (r is Outcome.Failure && r.transient && queue.buffer(editing, key))
         return Outcome.Success(spare(), buffered = true)
     if (r is Outcome.Success) applyInSameArea(editing, before)
     return r
@@ -177,27 +175,6 @@ internal suspend fun <T> safeCall(call: suspend () -> Response<T>): Outcome<T> {
         Outcome.Failure.Unknown(technical = e.message)
     }
 }
-
-/**
- * A success whose body [success] negates becomes a refusal with the server's sentence;
- * otherwise [f]. That way no caller knows the wire format's `success` field.
- */
-internal inline fun <T, R> Outcome<T>.promised(success: (T) -> Boolean, sentence: (T) -> String?, f: (T) -> R): Outcome<R> =
-    when (this) {
-        is Outcome.Success -> if (success(data)) Outcome.Success(f(data), state, buffered)
-            else Outcome.Failure.Refusal(sentence(data).orEmpty())
-        is Outcome.Failure -> this
-    }
-
-/** For responses without `error` in the contract: an error comes there as an HTTP error, the refusal stays without a sentence. */
-internal inline fun <T, R> Outcome<T>.promised(success: (T) -> Boolean, f: (T) -> R): Outcome<R> =
-    promised(success, { null }, f)
-
-/** For actions whose response nobody reads. */
-internal fun Outcome<*>.withoutContent(): Outcome<Unit> = mapData { }
-
-/** The usual response of a change: accepted or refused, nothing else to read. */
-internal fun Outcome<GenericResponse>.done(): Outcome<Unit> = promised({ it.success }) { }
 
 /** Map the rows of a flow from the store; state and discarded rows stay. */
 internal fun <T, R> Flow<Local<T>>.mapData(f: (T) -> R): Flow<Local<R>> =

@@ -9,7 +9,9 @@ import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.ui.AppViewModel
+import ch.brickinventoryapp.state.ui.MandatorySteps
 import ch.brickinventoryapp.state.ui.OutboxNotifier
+import ch.brickinventoryapp.state.ui.ScaffoldNotices
 import ch.brickinventoryapp.uistate.ScrollMemory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -57,7 +59,7 @@ class AppViewModelTest {
         override val pending: StateFlow<Int> = MutableStateFlow(3)
         override fun launch(scope: CoroutineScope) = Unit
     }
-    private val vm = AppViewModel(steps, channel, session, t.viewport, ScrollMemory(), outbox, password, factor)
+    private val vm = AppViewModel(steps, session, t.viewport, ScrollMemory(), ScaffoldNotices(channel, outbox), MandatorySteps(password, factor, steps))
 
     @After fun tearDown() { t.cleanUp() }
 

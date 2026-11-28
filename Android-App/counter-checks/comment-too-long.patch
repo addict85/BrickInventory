@@ -4,10 +4,9 @@ Test: ch.brickinventoryapp.app.SourceRatchetTest
 Rot: no comment has more than five lines of prose
 
 diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/AppViewModel.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/AppViewModel.kt
-index 9dbaa1de..92dea42e 100644
 --- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/AppViewModel.kt
 +++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/AppViewModel.kt
-@@ -20,6 +20,12 @@ import javax.inject.Inject
+@@ -20,6 +20,12 @@
   * tapped notification. The session's work is done by [SessionRepository]; it
   * lives in the app's scope and starts with it (BrickInventoryApp), not with this ViewModel.
   */
@@ -17,6 +16,6 @@ index 9dbaa1de..92dea42e 100644
 +// Vier.
 +// Five.
 +// Six.
- @Suppress("LongParameterList") // One ViewModel per screen; splitting it is still open.
  @HiltViewModel
  class AppViewModel @Inject constructor(
+     private val sessionService: SessionRepository,

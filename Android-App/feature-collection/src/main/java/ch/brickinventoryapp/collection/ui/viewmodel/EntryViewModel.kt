@@ -7,8 +7,6 @@ import ch.brickinventoryapp.collection.ui.BarcodeUiState
 import ch.brickinventoryapp.collection.ui.CheckPhase
 import ch.brickinventoryapp.collection.ui.Entry
 import ch.brickinventoryapp.collection.ui.EntryUiState
-import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
-import ch.brickinventoryapp.dataapi.catalog.SetCatalogRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
@@ -21,6 +19,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
@@ -45,19 +44,18 @@ import javax.inject.Inject
  * hands its result back there, checking and confirmation sit above that
  * destination, and no other destination reads the results.
  */
-@Suppress("LongParameterList", "TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class EntryViewModel @Inject constructor(
-    private val session: Session,
-    private val filter: FilterChoice,
-    private val messages: Messages,
+    area: AreaContext,
     private val sets: SetsRepository,
-    private val setCatalog: SetCatalogRepository,
+    private val lookup: ScanLookup,
     private val wantedList: WantedRepository,
-    private val catalog: CatalogRepository,
     private val creator: SetCreator,
     private val saved: SavedStateHandle,
-) : ViewModel(), FilterChoice by filter, EntryActions {
+) : ViewModel(), FilterChoice by area.filter, EntryActions, ScanHandoff {
+    private val session: Session = area.session
+    private val filter: FilterChoice = area.filter
+    private val messages: Messages = area.messages
 
     val state: StateFlow<AppUiState> = session.state
 
@@ -75,7 +73,7 @@ class EntryViewModel @Inject constructor(
     }
 
     private val entryVm = Entry()
-    val entryState: StateFlow<EntryUiState> = entryVm.state
+    internal val entryState: StateFlow<EntryUiState> = entryVm.state
 
     /**
      * A scan's running check, so it can be canceled —
@@ -98,7 +96,7 @@ class EntryViewModel @Inject constructor(
             // clears the display.
             try {
                 entryVm.show(value, CheckPhase.BARCODE)
-                when (val r = setCatalog.resolveBarcode(value)) {
+                when (val r = lookup.barcode(value)) {
                     is Outcome.Success -> {
                         val setNum = r.data.setNumber
                         if (setNum.isBlank()) {
@@ -123,7 +121,7 @@ class EntryViewModel @Inject constructor(
                         // "Already in your collection (×N)": the catalog knows one's own
                         // inventory; its own job, so the checking display doesn't wait on it.
                         viewModelScope.launch {
-                            val response = catalog.getCatalogSetDetail(setNum)
+                            val response = lookup.catalogDetail(setNum)
                             val ownership = if (response is Outcome.Success) response.data else null
                             if (ownership?.owned == true && _barcodeState.value.result == setNum)
                                 _barcodeState.update { it.copy(ownershipQuantity = ownership.ownedQuantity.coerceAtLeast(1)) }
@@ -157,7 +155,7 @@ class EntryViewModel @Inject constructor(
                 entryVm.show(setNum, CheckPhase.STOCK)
                 val fromList = _barcodeState.value.source in setOf(ScannerOrigin.PART_LIST, ScannerOrigin.WANTED_LIST)
                 if (!fromList && showExisting(setNum)) return@launch
-                when (val r = catalog.getCatalogSetDetail(setNum)) {
+                when (val r = lookup.catalogDetail(setNum)) {
                     is Outcome.Success -> {
                         val d = r.data
                         if (d == null) {
@@ -191,7 +189,7 @@ class EntryViewModel @Inject constructor(
      */
     private suspend fun showExisting(setNum: String): Boolean {
         entryVm.show(setNum, CheckPhase.STOCK)
-        return when (val present = setCatalog.getSetExists(setNum)) {
+        return when (val present = lookup.inView(setNum)) {
             is Outcome.Success -> {
                 val found = present.data
                 if (found != null) {
@@ -208,12 +206,12 @@ class EntryViewModel @Inject constructor(
     }
 
     /** The gallery has navigated to the found set. */
-    fun gallerySearchFoundConsumed() {
+    override fun gallerySearchFoundConsumed() {
         _barcodeState.update { it.copy(foundSet = null) }
     }
 
     /** The gallery has put the scanned set number into its search. */
-    fun searchForConsumed() {
+    override fun searchForConsumed() {
         _barcodeState.update { it.copy(searchFor = null) }
     }
 
@@ -263,16 +261,16 @@ class EntryViewModel @Inject constructor(
         pieces = null, theme = null, minifigs = null, add = Operation.Done, unsafe = false, ownershipQuantity = 0)
 
     /** Open manual entry, without a scan having happened first (camera not permitted). */
-    fun manualRecord(origin: ScannerOrigin) {
+    override fun manualRecord(origin: ScannerOrigin) {
         _barcodeState.update { it.copy(source = origin, requestManualEntry = true) }
     }
 
-    fun acknowledgeManualEntry() {
+    override fun acknowledgeManualEntry() {
         _barcodeState.update { it.copy(requestManualEntry = false) }
     }
 
     /** The parts list has taken over the scanned set number. */
-    fun clearBarcodeForPartsList() {
+    override fun clearBarcodeForPartsList() {
         _barcodeState.update { it.copy(forPartList = null) }
     }
 

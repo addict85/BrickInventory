@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.catalog.ui.CatalogTarget
 import ch.brickinventoryapp.catalog.ui.WantedRequest
 import ch.brickinventoryapp.catalog.ui.viewmodel.CatalogViewModel
+import ch.brickinventoryapp.catalog.ui.viewmodel.WantedTracking
 import ch.brickinventoryapp.contract.CatalogSetDetailResponse
 import ch.brickinventoryapp.contract.CatalogYearDistributionResponse
 import ch.brickinventoryapp.contract.PriceAlertRequest
@@ -89,7 +90,7 @@ class CatalogViewModelTest {
         testCatalogSetsResponse(success = true, total = 120, sets = numbers.map { testCatalogSetItem(setNumber = it, name = "Set $it") })
 
     private fun catalogVm(saved: SavedStateHandle = SavedStateHandle()) =
-        CatalogViewModel(testCatalogRepository(fake.api), t.messages, NumbersTexts, t.wantedList(), t.alerts(), t.scrollMemory, saved)
+        CatalogViewModel(testCatalogRepository(fake.api), t.messages, NumbersTexts, WantedTracking(t.wantedList(), t.alerts()), t.scrollMemory, saved)
 
     /** As the screen: the list only runs while someone observes the state. */
     private fun TestScope.shown(vm: CatalogViewModel) = backgroundScope.launch { vm.state.collect {} }

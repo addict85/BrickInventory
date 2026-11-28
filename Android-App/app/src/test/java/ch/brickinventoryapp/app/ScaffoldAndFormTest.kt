@@ -254,7 +254,7 @@ class ScaffoldAndFormTest {
         try {
             world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[
                 {"set_number":"75192-1","condition":"N","direction":"above","threshold":750.0,"currency_code":"CHF"}]}"""
-            val vm = world.t.track(SettingsViewModel(world.t.session, world.t.filter(), world.t.hints, world.t.sync,
+            val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
                 testAccountRepository(world.t.api, world.t.io),
                 testManagementRepository(world.t.api), world.t.alerts(),
                 testPartsRepository(world.t.api),
@@ -338,7 +338,7 @@ class ScaffoldAndFormTest {
         try {
             world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[
                 {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF","name":"Millennium Falcon"}]}"""
-            val vm = world.t.track(SettingsViewModel(world.t.session, world.t.filter(), world.t.hints, world.t.sync,
+            val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
                 testAccountRepository(world.t.api, world.t.io),
                 testManagementRepository(world.t.api), world.t.alerts(),
                 testPartsRepository(world.t.api),

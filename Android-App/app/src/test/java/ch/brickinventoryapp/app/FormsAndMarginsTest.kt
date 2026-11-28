@@ -64,6 +64,7 @@ import ch.brickinventoryapp.collection.ui.screens.BarcodeScannerScreen
 import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetail
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
+import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testCatalogRepository
 import ch.brickinventoryapp.data.testing.testFinancesRepository
@@ -222,8 +223,8 @@ class FormsAndMarginsTest {
     private fun situation(texts: List<Pair<String, Rect>>, searched: String): Rect =
         texts.firstOrNull { it.first == searched }?.second ?: error("“$searched” missing in ${texts.map { it.first }}")
 
-    private fun entryVm() = world.t.track(EntryViewModel(world.t.session, world.t.filter(), world.t.hints,
-        testSetsRepository(world.t.api), world.t.setCatalog(), world.t.wantedList(), testCatalogRepository(world.t.api),
+    private fun entryVm() = world.t.track(EntryViewModel(world.t.area(),
+        testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
         object : SetCreator {
             override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
                                  ownerUserId: Int?, storage: String?): Flow<SetCreateStep> = emptyFlow()
@@ -233,8 +234,8 @@ class FormsAndMarginsTest {
 
     @Test
     fun `the purchase prices carry field labels instead of column headers`() {
-        val vm = world.t.track(PurchasesViewModel(world.t.session, world.t.filter(), world.t.hints, world.t.changes,
-            testHouseholdRepository(world.t.api), world.t.sets(), testFinancesRepository(world.t.api), testPartsRepository(world.t.api),
+        val vm = world.t.track(PurchasesViewModel(world.t.area(), world.t.changes,
+            testHouseholdRepository(world.t.api), testFinancesRepository(world.t.api), testPartsRepository(world.t.api),
             testMinifigsRepository(world.t.api)))
         show {
             AcquisitionManagementRoute(vm, type = ItemKind.SET, id = Examples.SET, title = "Millennium Falcon", onBack = {})
@@ -406,7 +407,7 @@ class FormsAndMarginsTest {
     fun `price alerts name the direction once and end at the edge of the card`() {
         world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[
             {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF"}]}"""
-        val vm = world.t.track(SettingsViewModel(world.t.session, world.t.filter(), world.t.hints, world.t.sync,
+        val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
             testAccountRepository(world.t.api, world.t.io), testManagementRepository(world.t.api), world.t.alerts(), testPartsRepository(world.t.api),
             object : FileReader {
                 override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null

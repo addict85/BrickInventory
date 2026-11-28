@@ -73,7 +73,7 @@ class NoColorTest {
         paths.server.shutdown()
     }
 
-    private fun vm() = t.track(PartsViewModel(t.session, t.filter(), t.hints, t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle())).shown { it.partsState }
+    private fun vm() = t.track(PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle())).shown { it.partsState }
 
     private fun bodyTo(methodAndPath: String): String {
         val i = paths.requests.indexOfFirst { it == methodAndPath }

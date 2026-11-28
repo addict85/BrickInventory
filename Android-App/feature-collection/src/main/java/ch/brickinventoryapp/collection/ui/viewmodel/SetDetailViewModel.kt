@@ -3,15 +3,10 @@ package ch.brickinventoryapp.collection.ui.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ch.brickinventoryapp.collection.ui.PriceAlarmInput
 import ch.brickinventoryapp.collection.ui.SetDetailUiState
-import ch.brickinventoryapp.dataapi.account.HouseholdRepository
 import ch.brickinventoryapp.dataapi.alarm.AlarmInput
-import ch.brickinventoryapp.dataapi.catalog.SetCatalogRepository
-import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
-import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.SetView
@@ -22,12 +17,11 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
-import ch.brickinventoryapp.state.ui.loadError
+import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
-import ch.brickinventoryapp.uistate.Load
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -40,7 +34,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -68,21 +61,18 @@ internal val INSTRUCTION_TYPES = arrayOf("application/pdf", "image/jpeg", "image
  * Which set, lives in the [SavedStateHandle] (navigation argument `setNumber`):
  * after a process death the view opens the same set again.
  */
-@Suppress("LongParameterList", "TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class SetDetailViewModel @Inject constructor(
-    private val session: Session,
-    private val filter: FilterChoice,
-    private val messages: Messages,
+    area: AreaContext,
     private val sets: SetsRepository,
-    private val catalog: SetCatalogRepository,
-    private val alerts: AlarmRepository,
+    private val sources: SetDetailSources,
     private val files: SetFilesRepository,
-    private val finances: FinancesRepository,
-    private val household: HouseholdRepository,
     private val reader: FileReader,
     wanted: SavedStateHandle,
-) : ViewModel(), FilterChoice by filter, SetDetailActions {
+) : ViewModel(), FilterChoice by area.filter, SetDetailActions {
+    private val session: Session = area.session
+    private val filter: FilterChoice = area.filter
+    private val messages: Messages = area.messages
 
     val state: StateFlow<AppUiState> = session.state
 
@@ -126,8 +116,8 @@ class SetDetailViewModel @Inject constructor(
     // Quantity, storage location and alert wait out the debounce period; the jobs run in the
     // ViewModel's scope and so survive navigating back.
     private var storageJob: Job? = null
-    private val alarmInput = PriceAlarmInput(
-        scope = viewModelScope, alerts = alerts,
+    private val alarmInput = sources.alarmInput(
+        scope = viewModelScope,
         report = { messages.show(it) },
         describe = { messages.messageForSnackbar(it) },
         saved = { sn -> if (sn == setNumber) loadPriceAlerts() },
@@ -142,56 +132,12 @@ class SetDetailViewModel @Inject constructor(
     private fun loadPriceAlerts() = requests.tryEmit(Section.ALERTS)
 
     private suspend fun fetch(section: Section) = when (section) {
-        Section.DETAIL -> fetchDetail()
-        Section.PRICE -> fetchPrice()
-        Section.HISTORY -> fetchHistory()
-        Section.PURCHASES -> fetchPurchases()
-        Section.ALERTS -> fetchPriceAlerts()
-    }
-
-    private suspend fun fetchDetail() {
-        _setDetailState.update { it.copy(detailFetch = Load.Loads) }
-        when (val r = catalog.getSetDetail(setNumber)) {
-            is Outcome.Success -> {
-                _setDetailState.update { it.copy(setDetail = r.data, detailFetch = Load.Data(Unit)) }
-                // The suggestions for the storage location field belong to the set's owner, not the viewer.
-                filter.loadLocationStock(r.data?.owners.orEmpty().map { it.id })
-            }
-            is Outcome.Failure -> _setDetailState.update { it.copy(detailFetch = loadError(r)) }
-        }
-    }
-
-    private suspend fun fetchPrice() {
-        _setDetailState.update { it.copy(priceFetch = Load.Loads) }
-        when (val r = finances.getSetPrice(setNumber)) {
-            is Outcome.Success -> _setDetailState.update { it.copy(setPrice = r.data, priceFetch = Load.Data(Unit)) }
-            is Outcome.Failure -> _setDetailState.update { it.copy(priceFetch = loadError(r)) }
-        }
-    }
-
-    private suspend fun fetchHistory() {
-        _setDetailState.update { it.copy(historyFetch = Load.Loads) }
-        when (val r = finances.getSetPriceHistory(setNumber)) {
-            is Outcome.Success -> _setDetailState.update { it.copy(priceHistory = r.data, historyFetch = Load.Data(Unit)) }
-            is Outcome.Failure -> _setDetailState.update { it.copy(historyFetch = loadError(r)) }
-        }
-    }
-
-    private suspend fun fetchPurchases() {
-        _setDetailState.update { it.copy(purchasesFetch = Load.Loads) }
-        when (val r = household.getAcquisitions(setNumber)) {
-            is Outcome.Success -> _setDetailState.update {
-                it.copy(acquisitions = r.data.purchases, acquisitionTotals = r.data.sums,
-                        purchasesFetch = Load.Data(Unit))
-            }
-            is Outcome.Failure -> _setDetailState.update { it.copy(purchasesFetch = loadError(r)) }
-        }
-    }
-
-    private suspend fun fetchPriceAlerts() {
-        alerts.refreshAlerts()
-        val list = alerts.observeAlerts(setNumber).first().list
-        _setDetailState.update { it.copy(priceAlarms = list) }
+        // The suggestions for the storage location field belong to the set's owner, not the viewer.
+        Section.DETAIL -> sources.detail(setNumber, _setDetailState, filter::loadLocationStock)
+        Section.PRICE -> sources.price(setNumber, _setDetailState)
+        Section.HISTORY -> sources.history(setNumber, _setDetailState)
+        Section.PURCHASES -> sources.purchases(setNumber, _setDetailState)
+        Section.ALERTS -> sources.priceAlerts(setNumber, _setDetailState)
     }
 
     override fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition) =

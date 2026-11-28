@@ -3,24 +3,14 @@ package ch.brickinventoryapp.offline
 import ch.brickinventoryapp.model.domain.AccountView
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.BrickLinkView
-import ch.brickinventoryapp.model.domain.CatalogMetaView
-import ch.brickinventoryapp.model.domain.CatalogThemeView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.FigureView
 import ch.brickinventoryapp.model.domain.InstructionView
-import ch.brickinventoryapp.model.domain.LocationEntryView
-import ch.brickinventoryapp.model.domain.ManualMinifigView
-import ch.brickinventoryapp.model.domain.ManualPartView
-import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.domain.NO_COLOR
 import ch.brickinventoryapp.model.domain.Origin
 import ch.brickinventoryapp.model.domain.PartView
-import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.domain.SetView
-import ch.brickinventoryapp.model.domain.StockLocationView
-import ch.brickinventoryapp.model.domain.ValuationPurchaseView
-import ch.brickinventoryapp.model.domain.VoucherView
 import ch.brickinventoryapp.model.domain.WantedItemAlarmView
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.domain.asMoney
@@ -312,10 +302,7 @@ internal data class CatalogYearRow(val year: Int = 0, val n: Int = 0)
  * Row ↔ domain type. Amounts lie as numbers, points in time as ISO text as before; what only the
  * server's response carried (price range, cache marker), stays empty when writing.
  */
-@Suppress("TooManyFunctions") // One row mapping per compartment; split together with the data-layer rework.
 internal object StoreRows {
-    private fun time(t: Instant?) = t?.toString()
-
     fun set(s: SetView) = SetRow(s.setNumber, s.name, s.year, s.theme, s.pieces, s.minifigs, s.quantity, s.imageUrl,
         s.imageLocal, time(s.addedAt), s.condition, s.storage, s.conditions, s.owners.map(::account),
         s.maxPurchasePrice?.asDouble(), s.avgPurchasePrice?.asDouble(), s.usedCount,
@@ -347,9 +334,6 @@ internal object StoreRows {
         blColorId = z.blColorId, colorName = z.colorName, colorHex = z.colorHex, categoryName = z.categoryName, imageUrl = z.imageUrl,
         imageLocal = z.imageLocal, totalQuantity = z.totalQuantity, inSets = z.inSets, isSpare = z.isSpare)
 
-    private fun account(k: AccountView) = AccountRow(k.id, k.username)
-    private fun account(z: AccountRow) = AccountView(id = z.id, username = z.username)
-
     fun figure(m: FigureView) = MinifigRow(figNumber = m.figNumber, condition = m.condition, conditions = m.conditions,
         owner = m.owners.map(::account), purchasePriceCut = m.avgPurchasePrice?.asDouble(), figName = m.figName, quantity = m.quantity,
         totalQuantity = m.totalQuantity, imageUrl = m.imageUrl, imageLocal = m.imageLocal, source = m.source.identifier, setAddedAt = time(m.setAddedAt))
@@ -358,78 +342,9 @@ internal object StoreRows {
         owners = z.owner.map(::account), avgPurchasePrice = z.purchasePriceCut.asMoney(), figName = z.figName, quantity = z.quantity,
         totalQuantity = z.totalQuantity, imageUrl = z.imageUrl, imageLocal = z.imageLocal, source = Origin.from(z.source),
         setAddedAt = parseInstant(z.setAddedAt))
-
-    fun purchase(a: ValuationPurchaseView) = ValuationPurchaseRow(id = a.id, condition = a.condition, quantity = a.quantity,
-        purchasePrice = a.purchasePrice?.asDouble(), priceCut = a.avgPrice?.asDouble(), totalAvg = a.totalAvg,
-        valueTotal = a.valueTotal?.asDouble(), pnlPct = a.pnlPct, pnlPercent = a.pnlPercent, createdAt = time(a.createdAt))
-
-    fun purchase(z: ValuationPurchaseRow) = ValuationPurchaseView(id = z.id, condition = z.condition, quantity = z.quantity,
-        purchasePrice = z.purchasePrice.asMoney(), avgPrice = z.priceCut.asMoney(), totalAvg = z.totalAvg, valueTotal = z.valueTotal.asMoney(),
-        pnlPct = z.pnlPct, pnlPercent = z.pnlPercent, createdAt = parseInstant(z.createdAt))
-
-    fun manualPart(p: ManualPartView) = ManualPartRow(id = p.id, partNumber = p.partNumber, blPartNumber = p.blPartNumber,
-        partName = p.partName, colorId = p.colorId, colorName = p.colorName, colorHex = p.colorHex, quantity = p.quantity, imageUrl = p.imageUrl,
-        imageLocal = p.imageLocal, unitPrice = p.unitPrice?.asDouble(), purchasePrice = p.purchasePrice?.asDouble(),
-        purchasePriceCut = p.avgPurchasePrice?.asDouble(), quantitiesCutPrice = p.qtyAvgPrice?.asDouble(), priceCut = p.avgPrice?.asDouble(),
-        pnlPct = p.pnlPct, pnlPercent = p.pnlPercent, displayValue = p.displayValue, valueTotal = p.valueTotal?.asDouble(),
-        condition = p.condition, conditions = p.conditions, accountId = p.userId, owner = p.owners.map(::account),
-        acquisitions = p.acquisitions.map(::purchase), storage = p.storage)
-
-    fun manualPart(z: ManualPartRow) = ManualPartView(id = z.id, partNumber = z.partNumber, blPartNumber = z.blPartNumber,
-        partName = z.partName, colorId = z.colorId, colorName = z.colorName, colorHex = z.colorHex, quantity = z.quantity, imageUrl = z.imageUrl,
-        imageLocal = z.imageLocal, unitPrice = z.unitPrice.asMoney(), purchasePrice = z.purchasePrice.asMoney(),
-        avgPurchasePrice = z.purchasePriceCut.asMoney(), qtyAvgPrice = z.quantitiesCutPrice.asMoney(), avgPrice = z.priceCut.asMoney(),
-        pnlPct = z.pnlPct, pnlPercent = z.pnlPercent, displayValue = z.displayValue, valueTotal = z.valueTotal.asMoney(),
-        condition = z.condition, conditions = z.conditions, userId = z.accountId, owners = z.owner.map(::account),
-        acquisitions = z.acquisitions.map(::purchase), storage = z.storage)
-
-    fun manualMinifig(f: ManualMinifigView) = ManualMinifigRow(id = f.id, figNumber = f.figNumber, blFigNumber = f.blFigNumber,
-        figName = f.figName, quantity = f.quantity, imageUrl = f.imageUrl, imageLocal = f.imageLocal, unitPrice = f.unitPrice?.asDouble(),
-        purchasePrice = f.purchasePrice?.asDouble(), purchasePriceCut = f.avgPurchasePrice?.asDouble(),
-        quantitiesCutPrice = f.qtyAvgPrice?.asDouble(), priceCut = f.avgPrice?.asDouble(), pnlPct = f.pnlPct, pnlPercent = f.pnlPercent,
-        displayValue = f.displayValue, valueTotal = f.valueTotal?.asDouble(), condition = f.condition, conditions = f.conditions,
-        accountId = f.userId, owner = f.owners.map(::account), acquisitions = f.acquisitions.map(::purchase), storage = f.storage)
-
-    fun manualMinifig(z: ManualMinifigRow) = ManualMinifigView(id = z.id, figNumber = z.figNumber, blFigNumber = z.blFigNumber,
-        figName = z.figName, quantity = z.quantity, imageUrl = z.imageUrl, imageLocal = z.imageLocal, unitPrice = z.unitPrice.asMoney(),
-        purchasePrice = z.purchasePrice.asMoney(), avgPurchasePrice = z.purchasePriceCut.asMoney(), qtyAvgPrice = z.quantitiesCutPrice.asMoney(),
-        avgPrice = z.priceCut.asMoney(), pnlPct = z.pnlPct, pnlPercent = z.pnlPercent, displayValue = z.displayValue,
-        valueTotal = z.valueTotal.asMoney(), condition = z.condition, conditions = z.conditions, userId = z.accountId,
-        owners = z.owner.map(::account), acquisitions = z.acquisitions.map(::purchase), storage = z.storage)
-
-    /** The PIN is dropped here: it never belongs on disk. */
-    fun voucher(g: VoucherView) = VoucherRow(g.id, g.number, g.amount.asDouble(), g.currency, g.hasPdf, time(g.createdAt),
-        null, time(g.balanceCheckedAt))
-
-    fun voucher(z: VoucherRow) = VoucherView(id = z.id, number = z.number, pin = null, amount = z.amount.asMoneyRequired(),
-        currency = z.currency, hasPdf = z.hasPdf, createdAt = parseInstant(z.createdAt), balanceCheckedAt = parseInstant(z.balanceCheckedAt))
-
-    fun alarm(a: PriceAlertView) = AlarmRow(a.setNumber, a.condition, a.direction, a.threshold.asDouble(), a.currencyCode, a.triggered,
-        time(a.lastlyAt), a.lastlyPrice?.asDouble(), a.name, a.imageLocal, a.imageUrl, a.setImgUrl, a.owns)
-
-    fun alarm(z: AlarmRow) = PriceAlertView(setNumber = z.setNumber, condition = z.condition, direction = z.direction,
-        threshold = z.threshold.asMoneyRequired(), currencyCode = z.currencyCode, triggered = z.triggered, lastlyAt = parseInstant(z.lastlyAt),
-        lastlyPrice = z.lastlyPrice.asMoney(), name = z.name, imageLocal = z.imageLocal, imageUrl = z.imageUrl, setImgUrl = z.setImgUrl,
-        owns = z.owns)
-
-    fun metrics(k: MetricsView) = MetricsRow(true, MetricsValuesRow(totalSets = k.totalSets,
-        totalQuantity = k.totalQuantity, totalInstructions = k.totalInstructions, totalParts = k.totalParts, setParts = k.partsFromSets,
-        manualParts = k.partsSingle, totalMinifigs = k.totalMinifigs))
-
-    /** A row without values (older version, server without stats) is no key figure but unreadable. */
-    fun metrics(z: MetricsRow) = checkNotNull(z.stats) { "Kennzahlen ohne Werte" }.let { d ->
-        MetricsView(totalSets = d.totalSets, totalQuantity = d.totalQuantity, totalInstructions = d.totalInstructions,
-            totalParts = d.totalParts, totalMinifigs = d.totalMinifigs, partsFromSets = d.setParts ?: d.manualParts?.let { d.totalParts - it },
-            partsSingle = d.manualParts)
-    }
-
-    fun catalogMeta(m: CatalogMetaView) = CatalogMetaRow(true, m.themes.map { CatalogThemeRow(it.id, it.name, it.setCount) },
-        m.yearMin, m.yearMax)
-
-    fun catalogMeta(z: CatalogMetaRow) = CatalogMetaView(z.themes.map { CatalogThemeView(id = it.id, name = it.name, setCount = it.countSets) },
-        z.yearMin, z.yearMax)
-
-    fun stock(v: StockLocationView) = StockRow(v.location.id, v.location.userId, v.location.name, v.default)
-
-    fun stock(z: StockRow) = StockLocationView(location = LocationEntryView(id = z.id, userId = z.userId, name = z.name), default = z.default)
 }
+
+internal fun time(t: Instant?) = t?.toString()
+
+internal fun account(k: AccountView) = AccountRow(k.id, k.username)
+internal fun account(z: AccountRow) = AccountView(id = z.id, username = z.username)

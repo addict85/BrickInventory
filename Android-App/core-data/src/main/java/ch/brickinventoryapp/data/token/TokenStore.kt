@@ -55,7 +55,6 @@ import javax.inject.Singleton
  * ([TokenDetails]), the sign-in date ([SignInExpiry]) and what older versions left
  * ([LegacyTokenTakeover]) each have a class of their own: they keep no state of the mirrors.
  */
-@Suppress("TooManyFunctions") // The single owner of its store and mirrors; split together with the data-layer rework.
 @Singleton
 class TokenStore @Inject constructor(
     private val dataStore: DataStore<Preferences>,
@@ -135,19 +134,9 @@ class TokenStore @Inject constructor(
     }
 
     private val details = TokenDetails(dataStore, device, pauseUntilUnlock, lock)
-    private val signIn = SignInExpiry(device)
     private val legacy = LegacyTokenTakeover(dataStore, vault)
 
-    val serverUrl: Flow<String> = details.flow(ADDRESS).map(::schemaSmall)
-
-    private fun addressFrom(prefs: Preferences): String = schemaSmall(details.value(prefs, ADDRESS) ?: "")
-
-    /** The scheme in lowercase (HTTPs → https), as saveServerUrl stores it. */
-    private fun schemaSmall(raw: String): String =
-        if (raw.contains("://")) {
-            val idx = raw.indexOf("://")
-            raw.substring(0, idx).lowercase() + raw.substring(idx)
-        } else raw
+    val serverUrl: Flow<String> = details.flow(ADDRESS).map(::lowercaseScheme)
     /**
      * The bearer token in plaintext, only from the encrypted value ([AUTH_TOKEN] never applies).
      * A locked keystore is waited for and caught up on (util/VaultFinding.readToken).
@@ -189,6 +178,7 @@ class TokenStore @Inject constructor(
 
     /** Lock and generation for all writes of the token (data/TokenSwap). Before init: the mirrors need them. */
     private val tokenLimit = TokenLimit()
+    private val signIn = SignInExpiry(device, dataStore, tokenLimit)
 
     /**
      * For the interceptor on OkHttp threads: at cold start waits for the first
@@ -252,7 +242,7 @@ class TokenStore @Inject constructor(
         // Catching up from the DataStore: for the cold start and for changes
         // that did not come via the save functions (rekeying at start).
         mirror<List<String?>, String>({ details.raw(it, ADDRESS) }, _serverUrlState) { r, report ->
-            readPatient({ details.open(r, ADDRESS) }, null, report = { report(schemaSmall(it)) }, pauseUntilUnlock, lock)
+            readPatient({ details.open(r, ADDRESS) }, null, report = { report(lowercaseScheme(it)) }, pauseUntilUnlock, lock)
         }
         // null = the "" readToken reports for a still-locked keystore: "not yet", not "signed out".
         // At cold start it is the sign-in screen; over the placeholder or a token it would send every
@@ -280,7 +270,7 @@ class TokenStore @Inject constructor(
         prefsScope.launch {
             try {
                 device.prepareBefore()
-                catchUnlessCancelled { bindLegacyStock() }
+                catchUnlessCancelled { legacy.bindOrigin(details, ADDRESS, ORIGIN) { _tokenOriginState.value = it } }
                 catchUnlessCancelled { dataStore.edit { details.adoptDetails(it, listOf(ADDRESS, NAME, ORIGIN)) } }
                 // Cleaning up is secondary: if it fails, the app starts anyway.
                 catchUnlessCancelled { dataStore.edit { PlaintextRemainder.remove(it) } }
@@ -292,12 +282,7 @@ class TokenStore @Inject constructor(
 
     suspend fun saveServerUrl(url: String) {
         // Normalize: lowercase scheme (http/https), trim trailing slash
-        val normalized = url.trim().trimEnd('/').let { u ->
-            if (u.contains("://")) {
-                val idx = u.indexOf("://")
-                u.substring(0, idx).lowercase() + u.substring(idx)
-            } else u
-        }
+        val normalized = lowercaseScheme(url.trim().trimEnd('/'))
         // First into memory, then onto disk (see serverUrlState).
         // A different server ends the session: the token belongs to the old one.
         val newOrigin: suspend () -> Boolean = {
@@ -343,17 +328,6 @@ class TokenStore @Inject constructor(
         val origin = details.value(plate, ORIGIN) ?: NetworkPolicy.origin(oldAddress)
         if (oldAddress.isBlank() || origin == null || origin != NetworkPolicy.origin(oldAddress)) return null
         return RedemptionJob(oldAddress, secret, pinKey(oldAddress)?.let(device::pin), origin)
-    }
-
-    /**
-     * A token of older versions without binding belongs to the registered server. Bound once
-     * at start, because the guard sends an unbound token nowhere.
-     */
-    private suspend fun bindLegacyStock() {
-        dataStore.edit { p ->
-            if (p[AUTH_TOKEN_ENC] == null || details.raw(p, ORIGIN).any { it != null }) return@edit
-            NetworkPolicy.origin(addressFrom(p))?.let { p.set(ORIGIN, details.encrypt(ORIGIN, it)); _tokenOriginState.value = it }
-        }
     }
 
     /**
@@ -449,31 +423,12 @@ class TokenStore @Inject constructor(
      * token (deleted, altered, copied) it counts as expired: otherwise removing it would
      * restart the clock. Locked it cannot be read; then it is checked on the next start.
      */
-    suspend fun loginExpired(now: Long = System.currentTimeMillis()): Boolean {
-        val token = tokenNow().ifBlank { return false }
-        return when (val at = signIn.read(dataStore.data.first(), token, now)) {
-            is LoginStatus.At -> {
-                if (at.legacy) adoptLegacyDate(at.ms, token)
-                loginOverdue(at.ms, now)
-            }
-            LoginStatus.Locked -> false
-            LoginStatus.Missing -> true
-        }
-    }
+    suspend fun loginExpired(now: Long = System.currentTimeMillis()): Boolean =
+        signIn.expired(tokenNow().ifBlank { return false }, now, ::tokenNow)
 
     /** Less than [LOGIN_WARNING_DAYS] left: the session asks for a new sign-in in time. */
-    suspend fun loginExpiresSoon(now: Long = System.currentTimeMillis()): Boolean {
-        val token = tokenNow().ifBlank { return false }
-        val at = signIn.read(dataStore.data.first(), token, now) as? LoginStatus.At ?: return false
-        return loginDueSoon(at.ms, now)
-    }
-
-    /** The plaintext date of older versions goes under the seal; only if the token is still the same. */
-    private suspend fun adoptLegacyDate(ms: Long, token: String) = tokenLimit.write<Unit>(newSession = { false }) {
-        if (tokenNow() != token) return@write
-        val sealed = catchUnlessCancelled { signIn.seal(ms, token) }.getOrNull() ?: return@write
-        dataStore.edit { it[SIGNED_IN_SECRET] = sealed; it.remove(SIGNED_IN_AT) }
-    }
+    suspend fun loginExpiresSoon(now: Long = System.currentTimeMillis()): Boolean =
+        signIn.expiresSoon(tokenNow().ifBlank { return false }, now)
 
     /**
      * At app start: remove a plaintext token of older versions (never take it over,
@@ -518,3 +473,10 @@ class TokenStore @Inject constructor(
         }
     }
 }
+
+/** The scheme in lowercase (HTTPs → https), as saveServerUrl stores it. */
+internal fun lowercaseScheme(raw: String): String =
+    if (raw.contains("://")) {
+        val idx = raw.indexOf("://")
+        raw.substring(0, idx).lowercase() + raw.substring(idx)
+    } else raw

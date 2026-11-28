@@ -7,11 +7,8 @@ import ch.brickinventoryapp.collection.ui.GalleryFilters
 import ch.brickinventoryapp.collection.ui.GalleryUiState
 import ch.brickinventoryapp.collection.ui.TilePrice
 import ch.brickinventoryapp.collection.ui.galleryState
-import ch.brickinventoryapp.collection.ui.tilePrices
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
-import ch.brickinventoryapp.dataapi.finances.FinancesRepository
-import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.domain.SetSort
@@ -21,6 +18,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.Requests
@@ -29,7 +27,6 @@ import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.afterPause
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
-import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.servers
 import ch.brickinventoryapp.uistate.Load
@@ -42,10 +39,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -61,19 +54,18 @@ import javax.inject.Inject
  * [galleryState] builds the screen's state from them.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-@Suppress("LongParameterList", "TooManyFunctions") // One ViewModel per screen; splitting it is still open.
 @HiltViewModel
 class GalleryViewModel @Inject constructor(
-    private val session: Session,
-    private val filter: FilterChoice,
-    private val messages: Messages,
-    private val changes: StockReconciliation,
+    area: AreaContext,
     private val scrollMemory: ScrollMemory,
     private val sets: SetsRepository,
     private val accountView: AccountView,
-    private val finances: FinancesRepository,
+    figures: GalleryFigures,
     private val wanted: SavedStateHandle,
-) : ViewModel(), FilterChoice by filter {
+) : ViewModel(), FilterChoice by area.filter {
+    private val session: Session = area.session
+    private val filter: FilterChoice = area.filter
+    private val messages: Messages = area.messages
 
     val state: StateFlow<AppUiState> = session.state
 
@@ -117,33 +109,10 @@ class GalleryViewModel @Inject constructor(
         refreshOf = { q -> q.takeIf { it.accounts != null } },
     )
 
-    /** The server computes the key figures from the stock: a change in the store makes them stale. */
-    private val figuresDue = merge(session.servers(), changes.inventoryChanged(), again)
+    private val stats: Flow<MetricsView?> = figures.stats(account, merge(session.servers(), again))
 
-    private val stats: Flow<MetricsView?> = account.flatMapLatest { a ->
-        if (a == null) finances.observeStats().map { it.single }.refreshingOn(figuresDue) { finances.refreshStats() }
-        // A failure stays silent: the figures are a nice-to-have, the list carries the tab's error.
-        else figuresDue.onStart { emit(Unit) }.mapLatest {
-            when (val r = finances.getStats(a)) {
-                is Outcome.Success -> r.data
-                is Outcome.Failure -> null
-            }
-        }
-    }
-
-    /**
-     * Price and P&L for the tiles. If the fetch fails, the old values remain and the tile falls
-     * back to the purchase price; the tab's error comes from the list, not from this addition.
-     */
-    private val tilePrices: Flow<Map<String, TilePrice>> = account.flatMapLatest { a ->
-        if (a == null) finances.observeProfit().map { tilePrices(it.single?.sets.orEmpty()) }.refreshingOn(figuresDue) { finances.refreshProfit() }
-        else figuresDue.onStart { emit(Unit) }.mapNotNull {
-            when (val r = finances.getPnl(a)) {
-                is Outcome.Success -> tilePrices(r.data.sets)
-                is Outcome.Failure -> null
-            }
-        }
-    }
+    /** Price and P&L for the tiles; the tab's error comes from the list, not from this addition. */
+    private val tilePrices: Flow<Map<String, TilePrice>> = figures.tilePrices(account, merge(session.servers(), again))
 
     /** A deleted set that can still be brought back — the snackbar's „Rückgängig“. */
     data class ReservedDelete(val setNumber: String, val name: String, val set: SetView? = null)
@@ -160,11 +129,6 @@ class GalleryViewModel @Inject constructor(
             _reserved, ::withoutReserved)
             .stateIn(viewModelScope, WHILE_SHOWN, GalleryUiState(galleryQuery = search.value, galleryTheme = theme.value,
                 gallerySort = SetSort.from(sorting.value)))
-
-    // The key figures likewise: next to two tiles there would otherwise still be „3 Sets“.
-    private fun withoutReserved(st: GalleryUiState, v: ReservedDelete?): GalleryUiState =
-        if (v == null) st else st.copy(sets = st.sets.filterNot { it.setNumber == v.setNumber },
-            stats = st.stats?.let { k -> v.set?.let { withoutSet(k, it) } ?: k })
 
     /** Market price and P&L per set; its own flow because it arrives after the list. */
     val prices: StateFlow<Map<String, TilePrice>> = tilePrices.stateIn(viewModelScope, WHILE_SHOWN, emptyMap())
@@ -258,6 +222,11 @@ class GalleryViewModel @Inject constructor(
         const val SEARCH_PAUSE_MS = 350L
     }
 }
+
+// The key figures likewise: next to two tiles there would otherwise still be „3 Sets“.
+private fun withoutReserved(st: GalleryUiState, v: GalleryViewModel.ReservedDelete?): GalleryUiState =
+    if (v == null) st else st.copy(sets = st.sets.filterNot { it.setNumber == v.setNumber },
+        stats = st.stats?.let { k -> v.set?.let { withoutSet(k, it) } ?: k })
 
 /** The key figures without [set] — for as long as its deletion is pending. */
 internal fun withoutSet(k: MetricsView, set: SetView): MetricsView {

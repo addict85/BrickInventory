@@ -8,7 +8,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * `content:` in there would otherwise open arbitrary targets on the device.
  * The app opens its own server itself, so no http is needed here.
  */
-fun externalAddress(url: String?): String? =
+internal fun externalAddress(url: String?): String? =
     url?.trim()?.toHttpUrlOrNull()?.takeIf { it.isHttps }?.toString()
 
 /**
@@ -29,7 +29,7 @@ fun ownAddress(serverUrl: String, path: String): String? {
  * with the token client. Rendering happens in isolation (PdfRenderService), but
  * loading happens here. The system opens foreign PDFs (openExtern), as SetDetailSections does.
  */
-fun pdfInViewer(pdfUrl: String, serverUrl: String): Boolean {
+internal fun pdfInViewer(pdfUrl: String, serverUrl: String): Boolean {
     val target = pdfUrl.trim().toHttpUrlOrNull() ?: return false
     return serverUrl.isNotBlank() && NetworkPolicy.isSameOrigin(target, serverUrl) && NetworkPolicy.inBasePath(target, serverUrl)
 }

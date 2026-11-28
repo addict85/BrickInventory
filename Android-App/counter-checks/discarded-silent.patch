@@ -3,12 +3,12 @@ Modul: core-offline
 Test: ch.brickinventoryapp.offline.StoreShapeTest
 Rot: an unreadable row is counted and reported instead of silently missing
 
-diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
---- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
-+++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
-@@ -370,7 +370,7 @@
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/AreaLists.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/AreaLists.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/AreaLists.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/AreaLists.kt
+@@ -50,7 +50,7 @@
       */
-     private fun <T : Any> decode(domain: Domain<T>, l: Local<LocalRow>): Local<T> {
+     fun <T : Any> decode(domain: Domain<T>, l: Local<LocalRow>): Local<T> {
          val read = l.list.mapNotNull { z -> runCatching { domain.form.decode(json, z.content) }.getOrNull() }
 -        val discarded = l.list.size - read.size
 +        val discarded = 0

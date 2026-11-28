@@ -71,9 +71,10 @@ class CatalogDetailServerTest {
     private fun registerCatalog() {
         val t = app.world.t
         val type = Class.forName("ch.brickinventoryapp.catalog.ui.viewmodel.CatalogViewModel") as Class<ViewModel>
+        val tracking = Class.forName("ch.brickinventoryapp.catalog.ui.viewmodel.WantedTracking")
         app.viewModels.put(type) { handle ->
             type.constructors.single().newInstance(testCatalogRepository(t.api), t.messages, NumbersTexts,
-                t.wantedList(), t.alerts(), t.scrollMemory, handle) as ViewModel
+                tracking.constructors.single().newInstance(t.wantedList(), t.alerts()), t.scrollMemory, handle) as ViewModel
         }
     }
 

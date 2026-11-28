@@ -89,7 +89,7 @@ class PriceAlertsDisplayTest {
         {"set_number":"10179-1","condition":"N","direction":"below","threshold":900.0,"currency_code":"CHF",
          "name":"Ultimate Falcon","owns":false,"triggered":true}]}"""
 
-    private fun settings() = world.t.track(SettingsViewModel(world.t.session, world.t.filter(), world.t.hints, world.t.sync,
+    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
         testAccountRepository(world.t.api, world.t.io), testManagementRepository(world.t.api),
         world.t.alerts(), testPartsRepository(world.t.api),
         object : FileReader {

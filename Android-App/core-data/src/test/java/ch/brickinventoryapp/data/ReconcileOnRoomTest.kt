@@ -44,7 +44,7 @@ class ReconcileOnRoomTest {
     fun `sends in order and counts attempts`() = runBlocking {
         val store = OfflineStore(stock, outbox, { "a" })
         store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "1-1", quantity = 1)).map { it.asView() })
-        for (n in 1..3) store.buffer(Editing.SetQuantity("1-1", n))
+        for (n in 1..3) store.queue.buffer(Editing.SetQuantity("1-1", n))
         assertEquals(3, outbox.count("a").first())
         assertEquals(7, store.read(Slots.SETS)!!.list.single().quantity)
         val sent = mutableListOf<Int>()

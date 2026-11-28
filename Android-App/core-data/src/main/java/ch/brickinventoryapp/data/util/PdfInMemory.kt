@@ -17,7 +17,7 @@ internal const val PDF_STORAGE_MAX_BYTES: Long = 32L * 1024 * 1024
  * With an upper limit because a response without end would otherwise fill memory. Blocking:
  * call in the background.
  */
-suspend fun loadPdfIntoMemory(
+internal suspend fun loadPdfIntoMemory(
     client: OkHttpClient,
     url: String,
     limit: Long = PDF_STORAGE_MAX_BYTES,

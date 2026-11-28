@@ -56,8 +56,8 @@ class ManualItemDetailDisplayTest {
     private fun count(text: String) = compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true)
         .fetchSemanticsNodes().size
 
-    private fun purchases() = world.t.track(PurchasesViewModel(world.t.session, world.t.filter(), world.t.hints, world.t.changes,
-        testHouseholdRepository(world.t.api), world.t.sets(), testFinancesRepository(world.t.api), testPartsRepository(world.t.api),
+    private fun purchases() = world.t.track(PurchasesViewModel(world.t.area(), world.t.changes,
+        testHouseholdRepository(world.t.api), testFinancesRepository(world.t.api), testPartsRepository(world.t.api),
         testMinifigsRepository(world.t.api)))
 
     @Test

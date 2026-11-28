@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.collection
 
 import androidx.lifecycle.SavedStateHandle
+import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailSources
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
@@ -66,8 +67,7 @@ class SetDetailViewModelTest {
 
     private val noReader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null }
 
-    private fun vm(setNumber: String = "75192-1") = t.track(SetDetailViewModel(t.session, t.filter(), t.hints, t.sets(), t.setCatalog(), t.alerts(), t.setFiles(),
-        testFinancesRepository(t.api), testHouseholdRepository(t.api), noReader,
+    private fun vm(setNumber: String = "75192-1") = t.track(SetDetailViewModel(t.area(), t.sets(), SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()), t.setFiles(), noReader,
         SavedStateHandle(mapOf("setNumber" to setNumber)))).shown { it.setDetailState }
 
     @Before
