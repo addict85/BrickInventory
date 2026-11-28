@@ -8,6 +8,8 @@ import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -129,9 +131,26 @@ class AndroidHiltConvention : Plugin<Project> {
             target.pluginFromCatalog("hilt")
             target.library("implementation", "hilt.android")
             target.library("ksp", "hilt.compiler")
+            kspSequential(target)
         }
     }
+
+    /**
+     * KSP2 tasks running in parallel share state in one classloader: they sporadically fail
+     * („… could not be resolved“) or silently emit no Hilt code, and R8 then drops a whole
+     * area. A shared service with one slot runs only the KSP tasks one after another;
+     * compiling and tests stay parallel.
+     */
+    private fun kspSequential(target: Project) {
+        val service = target.gradle.sharedServices.registerIfAbsent("kspSequential", KspSequential::class.java) {
+            it.maxParallelUsages.set(1)
+        }
+        target.tasks.matching { it.name.startsWith("ksp") }.configureEach { it.usesService(service) }
+    }
 }
+
+/** Placeholder for the service that lets KSP tasks run one at a time. */
+abstract class KspSequential : BuildService<BuildServiceParameters.None>
 
 /**
  * An area: library with tests, Compose and Hilt. Namespace and edges are set by the module.
