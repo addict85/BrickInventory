@@ -3,6 +3,7 @@ package ch.brickinventoryapp.security
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.security.KeyStore
+import java.security.ProviderException
 import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -75,7 +76,7 @@ internal class KeystoreTokenVault(
     private fun create(): SecretKey =
         try {
             bund.generate(alias, onlyUnlocked)
-        } catch (e: java.security.ProviderException) {
+        } catch (e: ProviderException) {
             if (!onlyUnlocked || deviceSecure()) throw e
             bund.generate(alias, onlyUnlocked = false)
         }
