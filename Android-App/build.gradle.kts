@@ -14,7 +14,7 @@ plugins {
     alias(libs.plugins.kover)
 }
 
-val COVERAGE_MIN = 77
+val COVERAGE_MIN = 82
 
 // One coverage report over every module the app ships (koverXmlReportApp, koverHtmlReportApp);
 // core-testing and baselineprofile hold test code, not app code.
@@ -37,6 +37,9 @@ kover {
                     "dagger.hilt.internal.aggregatedroot.codegen.*", "*_MembersInjector", "*_Impl", "*_Impl\$*",
                     "*ComposableSingletons*", "*.BuildConfig", "*\$\$serializer")
                 annotatedBy("dagger.Module", "androidx.compose.ui.tooling.preview.Preview")
+                // Generated test samples of the contract: test code that grows with every contract
+                // type, so each new route lowered the number without any app line changing.
+                packages("ch.brickinventoryapp.contract.testing")
             }
         }
         variant("app") {
