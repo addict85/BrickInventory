@@ -58,6 +58,7 @@ Danach:
 | `./gradlew lintRelease` | `app/build/reports/lint-results-release.html` |
 | `./gradlew resolveLockedClasspaths --write-locks` | erneuert die `gradle.lockfile` je Modul nach einer Änderung an Abhängigkeiten; ohne das bricht der Bau ab, sobald sich eine Fassung ändert |
 | `./gradlew detekt` | Kotlin-Prüfung je Modul, Funde unter `*/build/reports/detekt/detekt.txt`; rot bei jedem Fund |
+| `./gradlew ktlintCheck` / `ktlintFormat` | Nur die ktlint-Regeln (detekt-formatting, Einstellungen aus `detekt.yml`): prüfen bzw. umschreiben; `detekt` prüft sie ohnehin mit |
 | `./gradlew installDebug` | baut und installiert auf dem angeschlossenen Gerät (`adb devices`) |
 | `./gradlew clean` | löscht `app/build/` |
 

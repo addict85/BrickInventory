@@ -1,0 +1,20 @@
+# Read after detekt.yml by `ktlintCheck`/`ktlintFormat`: only the ktlint rules
+# (formatting) stay active, with the settings from detekt.yml.
+comments:
+  active: false
+complexity:
+  active: false
+coroutines:
+  active: false
+empty-blocks:
+  active: false
+exceptions:
+  active: false
+naming:
+  active: false
+performance:
+  active: false
+potential-bugs:
+  active: false
+style:
+  active: false

@@ -18,10 +18,10 @@ import java.io.File
 
 /**
  * Task `detekt`: checks src/main, src/test and src/testFixtures of the module against config/detekt/detekt.yml
- * and fails on every finding that is not in config/detekt/baseline.xml. The
- * baseline is empty, tools/detekt-limit.txt holds it at 0. The command line instead of the Gradle plugin:
- * it only needs the source folders and brings its own Kotlin, the plugin would have to
- * hook into the source sets of AGP 9 with built-in Kotlin.
+ * and fails on every finding that is not in config/detekt/baseline.xml (empty, held at 0 by
+ * tools/detekt-limit.txt). The command line instead of the Gradle plugin: the plugin would have to
+ * hook into the source sets of AGP 9 with built-in Kotlin. `ktlintCheck`/`ktlintFormat` run only
+ * the ktlint rules (detekt-formatting) with the same settings, so the formatter has one configuration.
  */
 class DetektConvention : Plugin<Project> {
     override fun apply(target: Project) {
@@ -35,6 +35,8 @@ class DetektConvention : Plugin<Project> {
             listOf("src/main/java", "src/main/kotlin", "src/debug/java", "src/test/java", "src/test/kotlin", "src/testFixtures/java").map { target.file(it) },
         ).filter { it.isDirectory }
         val report = target.layout.buildDirectory.file("reports/detekt/detekt.txt")
+        val rules = target.rootDir.resolve("config/detekt/detekt.yml")
+        val baseline = target.rootDir.resolve("config/detekt/baseline.xml")
         val detekt = target.tasks.register("detekt", JavaExec::class.java) { task ->
             task.group = "verification"
             task.description = "Prüft den Kotlin-Code mit detekt (Regeln: config/detekt/detekt.yml)."
@@ -42,8 +44,7 @@ class DetektConvention : Plugin<Project> {
             task.mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
             task.argumentProviders.add(
                 DetektArguments(
-                    sources, target.rootDir.resolve("config/detekt/detekt.yml"),
-                    target.rootDir.resolve("config/detekt/baseline.xml"), ruleset, report.map { it.asFile },
+                    sources, listOf(rules), baseline, ruleset, report.map { it.asFile },
                     target.providers.gradleProperty("detektAutoCorrect").isPresent,
                     target.providers.gradleProperty("detektNewBaseline").map { File(it, target.name + ".xml").absolutePath }.orNull,
                 ),
@@ -53,6 +54,22 @@ class DetektConvention : Plugin<Project> {
             task.onlyIf("das Modul hat Kotlin-Quellen") { !sources.isEmpty }
         }
         target.tasks.matching { it.name == "check" }.configureEach { it.dependsOn(detekt) }
+
+        // ktlint-only.yml switches every other rule set off; the formatting settings stay in detekt.yml.
+        val formattingOnly = listOf(rules, target.rootDir.resolve("config/detekt/ktlint-only.yml"))
+        for ((name, fix) in listOf("ktlintCheck" to false, "ktlintFormat" to true)) {
+            val ktlintReport = target.layout.buildDirectory.file("reports/ktlint/$name.txt")
+            target.tasks.register(name, JavaExec::class.java) { task ->
+                task.group = if (fix) "formatting" else "verification"
+                task.description = if (fix) "Formatiert den Kotlin-Code mit ktlint." else "Prüft die Formatierung mit ktlint."
+                task.classpath = tool
+                task.mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
+                task.argumentProviders.add(DetektArguments(sources, formattingOnly, baseline, ruleset, ktlintReport.map { it.asFile }, fix, null))
+                task.outputs.file(ktlintReport)
+                if (fix) task.outputs.upToDateWhen { false }
+                task.onlyIf("das Modul hat Kotlin-Quellen") { !sources.isEmpty }
+            }
+        }
     }
 
     /**
@@ -74,7 +91,7 @@ class DetektConvention : Plugin<Project> {
 /** The command line of detekt; the fields are at the same time the task's inputs. */
 internal class DetektArguments(
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) val sources: FileCollection,
-    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) val rules: File,
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) val rules: List<File>,
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) val baseline: File,
     @get:Classpath val ruleset: FileCollection,
     @get:Internal val report: org.gradle.api.provider.Provider<File>,
@@ -85,7 +102,8 @@ internal class DetektArguments(
 ) : CommandLineArgumentProvider {
     override fun asArguments(): Iterable<String> = listOf(
         "--input", sources.files.joinToString(",") { it.absolutePath },
-        "--config", rules.absolutePath,
+        // With several files the later one wins.
+        "--config", rules.joinToString(",") { it.absolutePath },
         "--build-upon-default-config",
         "--baseline", newBaseline ?: baseline.absolutePath,
         "--plugins", ruleset.files.joinToString(",") { it.absolutePath },
