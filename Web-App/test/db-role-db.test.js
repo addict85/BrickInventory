@@ -1138,7 +1138,7 @@ esac
         });
       const r = run();
       assert.equal(r.status, 0, r.stdout + r.stderr);
-      assert.match(r.stdout, new RegExp(`${MIG} besitzt alles, ${ROLE} schreibt nur Zeilen`));
+      assert.match(r.stdout, new RegExp(`${MIG} owns everything, ${ROLE} only writes rows`));
       assert.deepEqual(
         fsm
           .readFileSync(log, 'utf8')

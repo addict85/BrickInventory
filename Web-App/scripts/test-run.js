@@ -116,14 +116,14 @@ async function withFollowUp(
   /** @type {number} */ deadline,
 ) {
   if (!r.deadline.length) return r.code;
-  for (const d of r.deadline) console.log(`::warning title=Frist überschritten::${d} (Frist ${deadline / 1000} s)`);
+  for (const d of r.deadline) console.log(`::warning title=Frist überschritten::${d} (deadline ${deadline / 1000} s)`);
   if (process.env.TEST_NACHLAUF === 'aus') {
-    console.log(`[test-lauf] Frist überschritten, kein Nachlauf (TEST_NACHLAUF=aus): ${r.deadline.join(', ')}`);
+    console.log(`[test-run] deadline exceeded, no rerun (TEST_NACHLAUF=aus): ${r.deadline.join(', ')}`);
     return r.code || 1;
   }
-  console.log(`[test-lauf] Frist überschritten, Nachlauf einzeln: ${r.deadline.join(', ')}`);
+  console.log(`[test-run] deadline exceeded, rerun one by one: ${r.deadline.join(', ')}`);
   const nach = await run(r.deadline, 1, env, deadline * 2);
-  console.log(`[test-lauf] Nachlauf ${nach.code === 0 ? 'grün' : 'ROT'}: ${r.deadline.length} Dateien`);
+  console.log(`[test-run] rerun ${nach.code === 0 ? 'green' : 'RED'}: ${r.deadline.length} files`);
   if (nach.code === 0) trailing.push(...r.deadline);
   return r.other > 0 ? r.code || 1 : nach.code;
 }
@@ -131,14 +131,14 @@ async function withFollowUp(
 /** At the end of the run, not between hundreds of test lines. */
 function reportFollowUp() {
   if (!trailing.length) return;
-  const text = `${trailing.length} Datei(en) nur im Nachlauf grün — unter Last zu langsam: ${trailing.join(', ')}`;
-  console.log(`[test-lauf] WARNUNG: ${text}`);
+  const text = `${trailing.length} file(s) green only in the rerun, too slow under load: ${trailing.join(', ')}`;
+  console.log(`[test-run] WARNING: ${text}`);
   console.log(`::warning title=Nachlauf::${text}`);
   if (process.env.GITHUB_STEP_SUMMARY) {
     try {
-      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Nachlauf\n\n${text}\n`);
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Rerun\n\n${text}\n`);
     } catch (e) {
-      console.log(`[test-lauf] Zusammenfassung nicht schreibbar: ${e instanceof Error ? e.message : e}`);
+      console.log(`[test-run] summary not writable: ${e instanceof Error ? e.message : e}`);
     }
   }
 }
@@ -170,8 +170,8 @@ function withoutTool(browser, all, source) {
     spawnSync('caddy', ['version'], { stdio: 'ignore' }).status === 0;
   const caddy = all.filter(f => /CADDY_BIN/.test(source(f))).length;
   return (
-    `übersprungen: ${chromeDa ? 0 : browser.length} Browser-Dateien ohne Chrome (CHROME_BIN, SKIP_BROWSER=1), ` +
-    `${caddyDa ? 0 : caddy} Caddy-Dateien ohne Caddy (CADDY_BIN, REQUIRE_CADDY=1)`
+    `skipped: ${chromeDa ? 0 : browser.length} browser files without Chrome (CHROME_BIN, SKIP_BROWSER=1), ` +
+    `${caddyDa ? 0 : caddy} Caddy files without Caddy (CADDY_BIN, REQUIRE_CADDY=1)`
   );
 }
 
@@ -271,7 +271,7 @@ async function main() {
   try {
     const deadline = Number(process.env.TEST_DEADLINE_MS) || deadlineAtLast(60_000);
     if (deadline > 60_000)
-      console.log(`[test-lauf] Last ${(os.loadavg()[0] ?? 0).toFixed(1)}: Frist je Datei ${deadline / 1000} s`);
+      console.log(`[test-run] load ${(os.loadavg()[0] ?? 0).toFixed(1)}: deadline per file ${deadline / 1000} s`);
     code = await withFollowUp(await run(remaining, n, env, deadline), env, deadline);
     code = (await withFollowUp(await run(single, 1, env, deadline), env, deadline)) || code;
     // Browser tests allow themselves 300 s; the runner's deadline applies per
@@ -286,8 +286,8 @@ async function main() {
   reportFollowUp();
   if (coverage) await reportsCoverage();
   console.log(
-    `[test-lauf] ${remaining.length} Dateien zu ${n} parallel, ${single.length} @einzeln, ` +
-      `${browser.length} Browser zu ${nb}, ` +
+    `[test-run] ${remaining.length} files ${n} in parallel, ${single.length} @einzeln, ` +
+      `${browser.length} browser ${nb} at a time, ` +
       `${Math.round((Date.now() - start) / 1000)} s; ${withoutTool(browser, files, source)}`,
   );
   process.exit(code);
@@ -336,7 +336,7 @@ async function cleanUp(/** @type {import('pg').Client} */ admin, /** @type {stri
   for (const r of roles.rows) {
     await admin
       .query(`DROP ROLE IF EXISTS ${id(r.rolname)}`)
-      .catch((/** @type {Error} */ e) => console.warn(`[test-lauf] Rolle ${r.rolname} bleibt: ${e.message}`));
+      .catch((/** @type {Error} */ e) => console.warn(`[test-run] role ${r.rolname} stays: ${e.message}`));
   }
 }
 

@@ -4,7 +4,7 @@
  * Row types from the schema: reads db/schema-snapshot.sql and writes db/rows.ts. A
  * repository binds its row to it (`Columns<'price_cache', 'avg_price'>`) instead of guessing the
  * column types anew; NUMERIC arrives as a number (db/database.ts), BIGINT as text.
- * `node scripts/row-types.js --pruefen` only reports whether the file matches the schema.
+ * `node scripts/row-types.js --check` (old spelling --pruefen) only reports whether the file matches the schema.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -29,7 +29,7 @@ function jsType(pg) {
   const list = pg.endsWith('[]');
   const basis = list ? pg.slice(0, -2) : pg;
   const hits = JS_TYPE.find(([m]) => m.test(basis));
-  if (!hits) throw new Error(`Unbekannter Spaltentyp „${pg}“: in scripts/row-types.js eintragen`);
+  if (!hits) throw new Error(`Unknown column type „${pg}“: add it to scripts/row-types.js`);
   return list ? `${hits[1]}[]` : hits[1];
 }
 
@@ -82,15 +82,15 @@ module.exports = { create, jsType, tablesOf, TARGET_FILE };
 
 if (require.main === module) {
   const fresh = create();
-  if (process.argv.includes('--pruefen')) {
+  if (process.argv.includes('--check') || process.argv.includes('--pruefen')) {
     const alt = fs.existsSync(TARGET_FILE) ? fs.readFileSync(TARGET_FILE, 'utf8') : '';
     if (alt !== fresh) {
-      console.error('[zeilentypen] db/rows.ts passt nicht zum Schema: npm run schema:rows');
+      console.error('[row-types] db/rows.ts does not match the schema: npm run schema:rows');
       process.exit(1);
     }
     console.log('[zeilentypen] db/rows.ts passt zum Schema');
   } else {
     fs.writeFileSync(TARGET_FILE, fresh);
-    console.log(`[zeilentypen] ${path.relative(ROOT, TARGET_FILE)} geschrieben`);
+    console.log(`[row-types] ${path.relative(ROOT, TARGET_FILE)} written`);
   }
 }

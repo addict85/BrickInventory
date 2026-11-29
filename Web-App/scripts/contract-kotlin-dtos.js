@@ -4,7 +4,7 @@
 /* Writes the app's Kotlin types (core-contract) from docs/openapi-v2.json, without network or Gradle:
  * responses from the schemas, bodies of the routes the app sends, one file per OpenAPI tag plus
  * test builders (testFixtures). Names and domain types: contract-kotlin-mapping.js. Checked in;
- * --pruefen only compares (exit 1 on a deviation). Call: npm run contract:kotlin */
+ * --check only compares (exit 1 on a deviation; --pruefen is the old spelling). Call: npm run contract:kotlin */
 const fs = require('node:fs');
 const path = require('node:path');
 const STANDARD = require('./contract-kotlin-mapping.js');
@@ -238,7 +238,7 @@ function collect(doc) {
     const op = Object.entries(doc.paths ?? {}).find(([p]) => uniform(p) === uniform(path ?? ''))?.[1];
     const o = op?.[(method ?? '').toLowerCase()];
     const s = o?.requestBody?.content?.['application/json']?.schema;
-    if (!s) throw new Error(`${route}: kein Rumpf im Vertrag (contract-kotlin-mapping.js, ANFRAGEN)`);
+    if (!s) throw new Error(`${route}: no body in the contract (contract-kotlin-mapping.js, REQUESTS)`);
     form(name, s, true, new Set(o.tags ?? []));
   }
   return shapes;
@@ -301,8 +301,8 @@ function unite(shapes) {
       from.set(name, { ...f, name, fields });
       continue;
     }
-    if (da.isRequest !== f.isRequest) throw new Error(`${name}: Anfrage und Antwort in einer Form (${f.name})`);
-    if (da.enumValues || f.enumValues) throw new Error(`${name}: Aufzählung lässt sich nicht vereinen`);
+    if (da.isRequest !== f.isRequest) throw new Error(`${name}: request and response in one shape (${f.name})`);
+    if (da.enumValues || f.enumValues) throw new Error(`${name}: enumeration cannot be merged`);
     const all = new Map(da.fields.map(x => [x.json, x]));
     for (const x of fields) {
       const y = all.get(x.json);
@@ -385,7 +385,7 @@ function kind(f) {
     const t = responseType(f.name, x);
     // A missing required field fails reading instead of showing false, 0 or "" as if the server said so.
     if (!f.isRequest && x.required && defaultValue !== undefined)
-      throw new Error(`${key}: Pflichtfeld einer Antwort mit Vorgabe (contract-kotlin-mapping.js, DEFAULTS)`);
+      throw new Error(`${key}: required field of a response with a default (contract-kotlin-mapping.js, DEFAULTS)`);
     const decl = f.isRequest
       ? bodyField(name, key, x, defaultValue)
       : x.required
@@ -523,16 +523,16 @@ function stale(want) {
 
 if (require.main === module) {
   const want = files(JSON.parse(fs.readFileSync(SOURCE_FILE, 'utf8')));
-  // --pruefen does not write, it only reports a deviation (test and CI).
-  if (process.argv.includes('--pruefen')) {
+  // --check does not write, it only reports a deviation (test and CI).
+  if (process.argv.includes('--check') || process.argv.includes('--pruefen')) {
     const wrong = stale(want);
     if (wrong.length) {
-      console.error(`veraltet: ${wrong.join(', ')} — npm run contract:kotlin`);
+      console.error(`outdated: ${wrong.join(', ')} — npm run contract:kotlin`);
       process.exit(1);
     }
   } else {
     write(want);
-    console.log(`geschrieben: ${want.size} Dateien unter ${path.relative(ROOT, SOURCE_ROOT)}`);
+    console.log(`written: ${want.size} files under ${path.relative(ROOT, SOURCE_ROOT)}`);
   }
 }
 

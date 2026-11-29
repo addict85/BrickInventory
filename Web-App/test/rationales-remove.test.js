@@ -6,6 +6,8 @@
  *   A  the normalization of the JSDoc end removed in the script → red: “JSDoc end” (star stayed in front)
  *   B  the blank line rule (emptyBefore) removed → red: „allein zwischen Leerzeilen“
  *   C  WRAP not applied → red: “wrapped reference” (the path line stayed)
+ *   D  (29.11.2026) the old spelling `--pruefen` no longer accepted → red: “the script cleans a
+ *      tree …” (exit 0 and the file cleaned instead of only named)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -66,17 +68,20 @@ test('the script cleans a tree and leaves node_modules and foreign files alone',
     fs.writeFileSync(path.join(root, 'baum', 'a.ts'), `// Warum.\n// ${V}\n`);
     fs.writeFileSync(path.join(root, 'node_modules', 'b.js'), `// ${V}\n`);
     fs.writeFileSync(path.join(root, 'baum', 'c.md'), `${V}\n`);
-    const check = script('--pruefen');
+    const check = script('--check');
     assert.equal(check.status, 1);
-    assert.match(check.stdout, /1 Dateien mit Verweisen\nbaum[\\/]a\.ts/);
+    assert.match(check.stdout, /1 files with references\nbaum[\\/]a\.ts/);
+    assert.equal(read('baum/a.ts'), `// Warum.\n// ${V}\n`, '--check does not write');
+    // The old German spelling stays accepted: the owner's notes and older docs call it.
+    assert.equal(script('--pruefen').status, 1, '--pruefen is no longer the check');
     assert.equal(read('baum/a.ts'), `// Warum.\n// ${V}\n`, '--pruefen does not write');
     assert.equal(script().status, 0);
     assert.equal(read('baum/a.ts'), '// Warum.\n');
     assert.equal(read('node_modules/b.js'), `// ${V}\n`);
     assert.equal(read('baum/c.md'), `${V}\n`);
-    const again = script('--pruefen');
+    const again = script('--check');
     assert.equal(again.status, 0, 'a second run finds nothing');
-    assert.match(again.stdout, /0 Dateien mit Verweisen/);
+    assert.match(again.stdout, /0 files with references/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

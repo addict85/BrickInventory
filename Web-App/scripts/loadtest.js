@@ -9,11 +9,11 @@ const ROOT = path.join(__dirname, '..');
 const DB_URL = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
 
 if (!DB_URL) {
-  console.error('Bitte TEST_DATABASE_URL setzen (das Schema darin wird GELEERT).');
+  console.error('Please set TEST_DATABASE_URL (the schema in it gets EMPTIED).');
   process.exit(1);
 }
 if (/prod|live/i.test(DB_URL)) {
-  console.error(`Die Verbindung sieht nach Produktion aus — abgebrochen: ${DB_URL}`);
+  console.error(`The connection looks like production; aborted: ${DB_URL}`);
   process.exit(1);
 }
 process.env.DATABASE_URL = DB_URL;
@@ -57,14 +57,14 @@ function errorText(e) {
   const m = e ? /** @type {any} */ (e).message : undefined;
   if (typeof m === 'string' && m) return m;
   // `String([])` is empty — see src/infra/error.ts, found there.
-  return e === null || e === undefined ? 'Unbekannter Fehler' : String(e) || 'Unbekannter Fehler';
+  return e === null || e === undefined ? 'unknown error' : String(e) || 'unknown error';
 }
 
 const USER = { id: null, username: 'loadtest-user' };
 
 // ── Seed: a collection of realistic size ────────────────────────────────────
 async function seed() {
-  console.log(`Seed: ${N_SETS} Sets, Teile und Preisverlauf …`);
+  console.log(`Seed: ${N_SETS} sets, parts and price history …`);
   await db.run('DROP SCHEMA public CASCADE');
   await db.run('CREATE SCHEMA public');
   await db.initSchemaOnce();
@@ -256,7 +256,7 @@ async function main() {
   for (const [, path] of PATHS) await miss(base, path).catch(() => {});
 
   // ── Pass 1: alone (reference) ───────────────────────────────────────────────
-  console.log('Referenz ohne Nebenlast (je 5 Aufrufe, Median):');
+  console.log('Reference without side load (5 calls each, median):');
   // The types are here because `{}` has no keys for the checker —
   // `allein[name] = …` would otherwise be a write to a field that
   // does not exist according to the type.
@@ -275,7 +275,7 @@ async function main() {
   }
 
   // ── Pass 2: USERS concurrently, for DURATION_S ──────────────────────────────
-  console.log(`\n${USERS} gleichzeitige Nutzer, ${DURATION_S} s …`);
+  console.log(`\n${USERS} concurrent users, ${DURATION_S} s …`);
   /** @type {Record<string, number[]>} */
   const measurement = Object.fromEntries(PATHS.map(([n]) => [n, []]));
   /** @type {Record<string, number>} */
@@ -310,8 +310,8 @@ async function main() {
   const sec = (Date.now() - t0) / 1000;
 
   // ── Output ──────────────────────────────────────────────────────────────────
-  console.log(`\n${total} Anfragen in ${sec.toFixed(1)} s = ${(total / sec).toFixed(0)}/s\n`);
-  console.log('Endpunkt                   allein     p50     p95     max   Faktor   n');
+  console.log(`\n${total} requests in ${sec.toFixed(1)} s = ${(total / sec).toFixed(0)}/s\n`);
+  console.log('Endpoint                    alone     p50     p95     max   factor   n');
   console.log('─'.repeat(76));
   for (const [name] of PATHS) {
     // An endpoint no user hit during the runtime has no
@@ -331,13 +331,13 @@ async function main() {
   if (errorList.length) {
     // A run with errors does not measure what it claims to: red, also for the test that starts the script.
     process.exitCode = 1;
-    console.log('\n⚠️  Fehler:');
+    console.log('\n⚠️  Errors:');
     for (const [k, n] of errorList) console.log(`  ${n}× ${k}`);
   } else {
-    console.log('\n✅ Keine Fehler — alle Antworten HTTP 200.');
+    console.log('\n✅ No errors; every response HTTP 200.');
   }
-  console.log('\nLesehilfe: „Faktor" ist p50 geteilt durch „allein". Nahe 1 = der');
-  console.log('Endpunkt trägt die Last; deutlich darüber = er wird zum Engpass.');
+  console.log('\nReading aid: "factor" is p50 divided by "alone". Close to 1 = the');
+  console.log('endpoint carries the load; clearly above = it becomes the bottleneck.');
 
   srv.close();
   await db.pool.end();

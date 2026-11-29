@@ -88,6 +88,6 @@ if (require.main === module) {
   const web = path.resolve(process.argv[2] || path.join(__dirname, '..'));
   const { tot, seen, files } = check(web);
   for (const z of tot) console.log(z);
-  console.error(`[verweise] ${seen} Pfadverweise in ${files} Dateien, ${tot.length} tot`);
+  console.error(`[references] ${seen} path references in ${files} files, ${tot.length} dead`);
   process.exitCode = tot.length ? 1 : 0;
 }

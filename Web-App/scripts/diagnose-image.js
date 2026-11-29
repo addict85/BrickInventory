@@ -21,7 +21,7 @@ const { DATA_DIR } = require(path.join(ROOT, 'dist/src/infra/appPaths.js'));
 const row = (/** @type {string} */ k, /** @type {any} */ v) => console.log(`   ${String(k).padEnd(14)} ${v}`);
 
 /** @param {string} url */
-function hole(url) {
+function fetchStatus(url) {
   return new Promise(r => {
     const mod = url.startsWith('https') ? https : http;
     const req = mod.get(
@@ -47,40 +47,40 @@ function hole(url) {
     );
     req.on('timeout', () => {
       req.destroy();
-      r({ status: 'Zeitüberschreitung' });
+      r({ status: 'timeout' });
     });
-    req.on('error', e => r({ status: 'Fehler: ' + e.message }));
+    req.on('error', e => r({ status: 'error: ' + e.message }));
   });
 }
 
 /** @param {Array<{ username?: string, user_id: number, image_url?: string, image_local?: string }>} rows */
 function reportAccounts(rows) {
-  console.log('1. Bestand je Konto (Bildfelder aus dem Katalog):');
-  if (!rows.length) console.log('   ⚠️  Kein Konto besitzt dieses Set.');
+  console.log('1. Holdings per account (image fields from the catalog):');
+  if (!rows.length) console.log('   ⚠️  No account owns this set.');
   for (const r of rows) {
     console.log(`   ── ${r.username || r.user_id}`);
-    row('image_url', r.image_url || '∅ leer');
-    row('image_local', r.image_local || '∅ leer');
+    row('image_url', r.image_url || '∅ empty');
+    row('image_local', r.image_local || '∅ empty');
   }
 }
 
 /** @param {{ name?: string, image_url?: string, image_local?: string } | undefined} cat */
 function reportCatalog(cat) {
-  console.log('\n2. set_catalog (kontoübergreifend):');
+  console.log('\n2. set_catalog (across accounts):');
   if (!cat) {
-    console.log('   ⚠️  Kein Katalogeintrag — dann kann auch der Rückfall nichts liefern.');
+    console.log('   ⚠️  No catalog entry; then the fallback cannot deliver anything either.');
     return;
   }
   row('name', cat.name || '∅');
-  row('image_url', cat.image_url || '∅ leer');
-  row('image_local', cat.image_local || '∅ leer');
+  row('image_url', cat.image_url || '∅ empty');
+  row('image_local', cat.image_local || '∅ empty');
 }
 
 /** @param {string | null} local */
 function reportFiles(local) {
-  console.log('\n4. Dateien auf der Platte:');
+  console.log('\n4. Files on disk:');
   if (!local) {
-    console.log('   (keine lokale Adresse hinterlegt)');
+    console.log('   (no local address stored)');
     return;
   }
   const abs = path.join(DATA_DIR, local.replace(/^\//, ''));
@@ -88,39 +88,39 @@ function reportFiles(local) {
   const thumb = orig.replace(/(\.[^.]+)$/, '_thumb$1');
   /** @type {Array<[string, string]>} */
   const pairs = [
-    ['Original', orig],
-    ['Vorschau', thumb],
+    ['original', orig],
+    ['preview', thumb],
   ];
   for (const [was, p] of pairs) {
     const st = fs.existsSync(p) ? fs.statSync(p) : null;
-    row(was, st ? `${p}  (${st.size} Bytes)` : `FEHLT: ${p}`);
+    row(was, st ? `${p}  (${st.size} bytes)` : `MISSING: ${p}`);
   }
-  console.log('   Hinweis: Fehlt nur die Vorschau, liefert die Route seither');
-  console.log('   das Original aus — das ist KEIN Fehler.');
+  console.log('   Note: if only the preview is missing, the route delivers the');
+  console.log('   original instead; that is NOT an error.');
 }
 
 /** @param {string | null} effective */
 async function reportCdn(effective) {
-  console.log('\n5. Erreichbarkeit der CDN-Adresse:');
+  console.log('\n5. Reachability of the CDN address:');
   if (!effective || effective.startsWith('/')) {
-    console.log('   (keine externe Adresse zu prüfen)');
+    console.log('   (no external address to check)');
     return;
   }
-  const r = await hole(effective);
-  row('Adresse', effective);
-  row('Antwort', `${r.status}${r.type ? '  ' + r.type : ''}${r.bytes ? '  ' + r.bytes + ' Bytes' : ''}`);
+  const r = await fetchStatus(effective);
+  row('address', effective);
+  row('response', `${r.status}${r.type ? '  ' + r.type : ''}${r.bytes ? '  ' + r.bytes + ' bytes' : ''}`);
   if (r.status === 404) {
-    console.log('   ⚠️  404 — die hinterlegte Adresse zeigt ins Leere. Bei ganz neuen Sets');
-    console.log('   ist das oft der geratene BrickLink-Rückfall aus clients/bricklink.ts');
-    console.log('   (img.bricklink.com/ItemImage/SN/0/<nr>.png), den es dort noch nicht gibt.');
+    console.log('   ⚠️  404: the stored address points nowhere. For brand-new sets this is');
+    console.log('   often the guessed BrickLink fallback from clients/bricklink.ts');
+    console.log('   (img.bricklink.com/ItemImage/SN/0/<nr>.png), which does not exist there yet.');
   } else if (r.status === 200) {
-    console.log('   ✅ Das Bild ist abrufbar — dann liegt es NICHT an der Adresse,');
-    console.log('   sondern am Weg dorthin (Proxy, Anmeldung, Zwischenspeicher des Clients).');
+    console.log('   ✅ The image is reachable; then the address is NOT the cause,');
+    console.log('   the way there is (proxy, login, client cache).');
   }
 }
 
 (async () => {
-  console.log(`\n═══ Bild-Diagnose für ${setNumber} ═══\n`);
+  console.log(`\n═══ Image diagnosis for ${setNumber} ═══\n`);
 
   // ── 1. The accounts' rows ───────────────────────────────────────────────────
   // Since migration 0033 the image fields are in the catalog, and all rows thus carry the same
@@ -146,11 +146,11 @@ async function reportCdn(effective) {
   // ── 3. What the API makes of it ─────────────────────────────────────────────
   const effective = rows[0]?.image_url || cat?.image_url || null;
   const local = rows[0]?.image_local || cat?.image_local || null;
-  console.log('\n3. Was die API ausliefert (COALESCE seither):');
-  row('image_local', local || '∅ leer');
-  row('image_url', effective || '∅ leer');
+  console.log('\n3. What the API delivers (COALESCE):');
+  row('image_local', local || '∅ empty');
+  row('image_url', effective || '∅ empty');
   if (!local && !effective) {
-    console.log('   ⚠️  BEIDE leer — die Clients haben nichts anzuzeigen. Das ist die Ursache.');
+    console.log('   ⚠️  BOTH empty: the clients have nothing to show. That is the cause.');
   }
 
   reportFiles(local);

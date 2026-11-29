@@ -21,14 +21,14 @@
  * Counter-checks (measured 04.11.2026, each alone):
  *   G  scripts/backup.sh at state 5c2e641 (gzip/tar write to the target, age
  *      afterwards) → red: “there is never plain text at the target …” (db_….sql.gz seen)
- *   H  in backup.sh the removal of $TEIL in the trap deleted → red: “a dump
+ *   H  in backup.sh the removal of $PART in the trap deleted → red: “a dump
  *      without end marker leaves nothing at the target”
  *   I  in restore.sh the pre-pass against backslash lines deleted → red:
  *      “restore.sh rejects psql commands in the dump”
  * Counter-checks (round 13, H4; measured 04.11.2026, each alone):
- *   J  in backup.sh `|| echo $? > "$KLAR/tar"` deleted → red: “a tar error
+ *   J  in backup.sh `|| echo $? > "$WORK/tar"` deleted → red: “a tar error
  *      aborts …” (exit 0, archive at the target)
- *   K  in backup.sh the check UNLESBAR deleted → red: “an unreadable file
+ *   K  in backup.sh the check UNREADABLE deleted → red: “an unreadable file
  *      under data/ …” (tar only reported the error after the dump)
  */
 const test = require('node:test');
@@ -120,10 +120,10 @@ test('restore.sh loads the encrypted backup', t => {
     .sort()
     .map(n => path.join(a.target, n));
   fs.rmSync(path.join(a.work, 'data'), { recursive: true });
-  const without = a.lauf('restore.sh', [dump, data], {}, 'ja\n');
+  const without = a.lauf('restore.sh', [dump, data], {}, 'yes\n');
   assert.notEqual(without.status, 0, 'restored without a private key');
   assert.match(without.stderr, /BACKUP_AGE_IDENTITAET/);
-  const r = a.lauf('restore.sh', [dump, data], { BACKUP_AGE_IDENTITAET: a.identity }, 'ja\n');
+  const r = a.lauf('restore.sh', [dump, data], { BACKUP_AGE_IDENTITAET: a.identity }, 'yes\n');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(fs.readFileSync(path.join(a.tmp, 'eingespielt.sql'), 'utf8'), /CREATE TABLE probe\(\);/);
   assert.equal(fs.readFileSync(path.join(a.work, 'data', 'uploads', 'anleitung.pdf'), 'utf8'), '%PDF-1.4 geheim');
@@ -143,7 +143,7 @@ test('without recipients no backup', t => {
   const a = setup(t);
   const r = a.lauf('backup.sh', [a.target]);
   assert.notEqual(r.status, 0, 'backed up without a recipient');
-  assert.match(r.stderr, /kein Empfänger.*nichts gesichert/s);
+  assert.match(r.stderr, /no recipient.*nothing backed up/s);
   assert.match(r.stderr, /backup-empfaenger\.txt/);
   assert.match(r.stderr, /BACKUP_KLARTEXT=ja/);
   assert.deepEqual(fs.existsSync(a.target) ? fs.readdirSync(a.target) : [], []);
@@ -167,7 +167,7 @@ test('the recipients from backup-empfaenger.txt apply without further informatio
   // Round trip: restore.sh decrypts with the private key and restores.
   const [data, dump] = files.map(n => path.join(a.target, n));
   fs.rmSync(path.join(a.work, 'data'), { recursive: true });
-  const z = a.lauf('restore.sh', [dump, data], { BACKUP_AGE_IDENTITAET: a.identity }, 'ja\n');
+  const z = a.lauf('restore.sh', [dump, data], { BACKUP_AGE_IDENTITAET: a.identity }, 'yes\n');
   assert.equal(z.status, 0, z.stdout + z.stderr);
   assert.match(fs.readFileSync(path.join(a.tmp, 'eingespielt.sql'), 'utf8'), /CREATE TABLE probe\(\);/);
   assert.equal(fs.readFileSync(path.join(a.work, 'data', 'uploads', 'anleitung.pdf'), 'utf8'), '%PDF-1.4 geheim');
@@ -179,7 +179,7 @@ test('unencrypted only with BACKUP_KLARTEXT=ja', t => {
   assert.notEqual(no.status, 0, 'BACKUP_KLARTEXT=1 is not enough, only „ja“');
   const r = a.lauf('backup.sh', [a.target], { BACKUP_KLARTEXT: 'ja' });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stderr, /WARNUNG: unverschlüsselt/);
+  assert.match(r.stderr, /WARNING: not encrypted/);
   assert.deepEqual(
     fs
       .readdirSync(a.target)
@@ -222,7 +222,7 @@ printf -- '-- PostgreSQL database dump complete\\n'
     `Precondition: looked at by tar: ${seen}`,
   );
   assert.deepEqual(
-    seen.filter(n => !/\.age(\.teil)?$/.test(n)),
+    seen.filter(n => !/\.age(\.part)?$/.test(n)),
     [],
     'Plain text at the destination',
   );
@@ -240,7 +240,7 @@ test('a dump without an end marker leaves nothing at the target', t => {
   });
   const r = a.lauf('backup.sh', [a.target], { BACKUP_AGE_EMPFAENGER: a.recipient });
   assert.notEqual(r.status, 0, 'a torso counts as a backup');
-  assert.match(r.stderr, /Endmarke fehlt/);
+  assert.match(r.stderr, /end marker missing/);
   assert.deepEqual(fs.readdirSync(a.target), [], 'a half file stays at the destination');
 });
 
@@ -254,9 +254,9 @@ test('restore.sh rejects psql commands in the dump', t => {
       `-- Dump\nCOPY t (x) FROM stdin;\n\\\\in den Daten erlaubt\n\\.\n${row}\n-- PostgreSQL database dump complete\n`,
     );
     execFileSync('gzip', ['-f', dump]);
-    const r = a.lauf('restore.sh', [`${dump}.gz`], {}, 'ja\n');
+    const r = a.lauf('restore.sh', [`${dump}.gz`], {}, 'yes\n');
     assert.notEqual(r.status, 0, `restored: ${row}`);
-    assert.match(r.stderr, /psql-Befehle/);
+    assert.match(r.stderr, /psql commands/);
     assert.ok(!fs.existsSync(path.join(a.tmp, 'eingespielt.sql')), 'psql got the dump');
   }
   assert.ok(!fs.existsSync(cracked));
@@ -271,7 +271,7 @@ test('a tar error aborts and leaves no archive', t => {
   );
   const r = a.lauf('backup.sh', [a.target], { BACKUP_KLARTEXT: 'ja' });
   assert.notEqual(r.status, 0, 'a tar error aborts …');
-  assert.match(r.stderr, /tar endete mit Status 2/);
+  assert.match(r.stderr, /tar ended with status 2/);
   assert.deepEqual(
     fs.readdirSync(a.target).filter(n => n.startsWith('data_')),
     [],
@@ -318,7 +318,7 @@ test('an unreadable file under data/ aborts before the dump', t => {
     r = a.lauf('backup.sh', [a.target], { BACKUP_KLARTEXT: 'ja' });
   }
   assert.notEqual(r.status, 0, 'an unreadable file under data/ …');
-  assert.match(r.stderr, /nicht vollständig lesbar \(data\/uploads\/fremd\.pdf\)/, r.stderr);
-  assert.match(r.stderr, /root oder mit der UID des Dienstes/);
+  assert.match(r.stderr, /not completely readable \(data\/uploads\/fremd\.pdf\)/, r.stderr);
+  assert.match(r.stderr, /root or with the UID of the service/);
   assert.deepEqual(fs.existsSync(a.target) ? fs.readdirSync(a.target) : [], [], 'abort before the dump');
 });

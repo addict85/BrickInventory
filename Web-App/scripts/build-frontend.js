@@ -106,7 +106,7 @@ function appModule() {
 function checkComplete() {
   const missing = [...CORE, ...BUILDING_BLOCKS].filter(f => !fs.existsSync(path.join(PUBLIC, 'js', f)));
   if (missing.length) {
-    console.error(`[build-frontend] CORE/BUILDING_BLOCKS nennen fehlende Dateien: ${missing.join(', ')}`);
+    console.error(`[build-frontend] CORE/BUILDING_BLOCKS name missing files: ${missing.join(', ')}`);
     process.exit(1);
   }
   const entry = fs.readFileSync(path.join(PUBLIC, ENTRY), 'utf8');
@@ -115,7 +115,7 @@ function checkComplete() {
   const orphans = actual.filter(f => !STANDALONE.has(f) && !imported.has(f) && f !== 'registry.js');
   if (orphans.length) {
     console.error(`[build-frontend] Nicht im Modulgraphen: ${orphans.join(', ')}`);
-    console.error('[build-frontend] In js/main.js importieren oder in STANDALONE eintragen.');
+    console.error('[build-frontend] Import it in js/main.js or list it in STANDALONE.');
     process.exit(1);
   }
 }
@@ -211,7 +211,7 @@ function placeBundleSafe(outAbs = path.join(PUBLIC, OUT_REL)) {
 function main() {
   checkComplete();
   if (process.argv.includes('--check')) {
-    console.log('[build-frontend] Dateizuordnung vollständig.');
+    console.log('[build-frontend] File mapping complete.');
     return;
   }
 

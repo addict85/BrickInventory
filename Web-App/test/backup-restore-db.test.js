@@ -4,12 +4,15 @@
  * Counter-check that a truncated dump would silently get through without
  * them.
  *
- * Counter-check (measured 05.11.2026): in DUMP_OPTIONEN of backup.sh
+ * Counter-check (measured 05.11.2026): in DUMP_OPTIONS of backup.sh
  * `--exclude-table-data=user_sessions` deleted → red: “sessions, counters
  * and log come back empty …”.
  *
  * Counter-check (measured 13.11.2026): CALL_DEADLINE at 1 ms → 9 cases red instead of a
  * hang (backup, backup.sh, restore.sh).
+ *
+ * Counter-check (measured 29.11.2026): in restore.sh the old answer „ja“ no longer accepted
+ * → red: “restore.sh loads as the migration role” and the three cases before it.
  *
  * Prerequisite: test DB via TEST_DATABASE_URL AND the PostgreSQL clients
  * (pg_dump/psql). Without DB: skip, unless REQUIRE_DB=1.
@@ -148,13 +151,13 @@ test('backup and restore', async t => {
 
   // The same options as backup.sh: what is measured is what the script backs up.
   const options = (
-    fs.readFileSync(path.join(ROOT, 'scripts', 'backup.sh'), 'utf8').match(/^DUMP_OPTIONEN="([^"]+)"$/m)?.[1] ?? ''
+    fs.readFileSync(path.join(ROOT, 'scripts', 'backup.sh'), 'utf8').match(/^DUMP_OPTIONS="([^"]+)"$/m)?.[1] ?? ''
   )
     .split(' ')
     .filter(Boolean);
 
   await t.test('pg_dump creates a complete dump', () => {
-    assert.ok(options.includes('--clean'), `backup.sh: DUMP_OPTIONEN not found (${options})`);
+    assert.ok(options.includes('--clean'), `backup.sh: DUMP_OPTIONS not found (${options})`);
     execFileSync(pgDump, [...options, '-f', dump, url], { stdio: 'pipe', timeout: CALL_DEADLINE });
     const content = fs.readFileSync(dump, 'utf8');
     assert.match(
@@ -365,7 +368,7 @@ test('backup.sh: the data key does not go into the archive', t => {
   });
   assert.match(content, /data\/uploads\/anleitung\.pdf/, 'Precondition: data/ is in the archive');
   assert.doesNotMatch(content, /datenschluessel/, 'the key is in the archive');
-  assert.match(without.stderr, /NICHT in der Sicherung/, 'without a separate location the script must say so');
+  assert.match(without.stderr, /NOT in the backup/, 'without a separate location the script must say so');
 
   const vault = path.join(tmp, 'tresor');
   const withIt = backUp({ BACKUP_SCHLUESSEL_ZIEL: vault });
@@ -377,7 +380,7 @@ test('backup.sh: the data key does not go into the archive', t => {
     'the key is missing at the separate location',
   );
   assert.equal(fs.statSync(copy).mode & 0o077, 0, 'the key is readable by others');
-  assert.doesNotMatch(withIt.stderr, /NICHT in der Sicherung/);
+  assert.doesNotMatch(withIt.stderr, /NOT in the backup/);
 });
 
 test('backup.sh: schluessel/datenschluessel only goes to the separate location', t => {
@@ -557,6 +560,7 @@ esac
   const back = dump =>
     spawnSync('sh', [path.join(ROOT, 'scripts', 'restore.sh'), dump], {
       cwd: tmp,
+      // The confirmation asks for "yes"; the owner's old answer "ja" stays accepted.
       input: 'ja\n',
       encoding: 'utf8',
       env: { ...environment, PATH: `${bin}:${process.env.PATH}` },

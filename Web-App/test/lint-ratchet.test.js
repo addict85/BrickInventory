@@ -67,13 +67,13 @@ for (const kind of ['lint', 'format']) {
   test(`${kind}: counts the findings of a sample tree`, () => {
     const r = ratchetFn(kind, { lint: 1, format: 1 }, probeTree());
     assert.equal(r.code, 0, r.out);
-    assert.match(r.out, new RegExp(`^\\[${kind}\\] 1 .*\\(Schranke 1\\)`, 'm'));
+    assert.match(r.out, new RegExp(`^\\[${kind}\\] 1 .*\\(limit 1\\)`, 'm'));
   });
 
   test(`${kind}: a limit that is too low is red`, () => {
     const r = ratchetFn(kind, { lint: 0, format: 0 }, probeTree());
     assert.equal(r.code, 1, r.out);
-    assert.match(r.out, /erlaubt sind 0/);
+    assert.match(r.out, /allowed are 0/);
   });
 }
 
@@ -96,8 +96,8 @@ test('typecheck:tests: red above the limit, the existing code keeps it', () => {
   };
   const original = run(null);
   assert.equal(original.status, 0, original.stdout + original.stderr);
-  assert.match(original.stdout, new RegExp(`\\] 0 Meldungen \\(Schranke ${LIMITS.testTypes}\\)`));
+  assert.match(original.stdout, new RegExp(`\\] 0 messages \\(limit ${LIMITS.testTypes}\\)`));
   const toTight = run(-1);
   assert.equal(toTight.status, 1, toTight.stdout + toTight.stderr);
-  assert.match(toTight.stderr, /0 Meldungen, erlaubt sind -1/);
+  assert.match(toTight.stderr, /0 messages, allowed are -1/);
 });

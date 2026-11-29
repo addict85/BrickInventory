@@ -47,8 +47,8 @@ const files = [];
 for (const part of REQUEST_PATH) {
   const dir = path.join(ROOT, part);
   if (!fs.existsSync(dir)) {
-    console.error(`ROT — ${part} gibt es nicht (mehr). Umbenannt? Ohne diesen Ordner`);
-    console.error('prüft die Suche nichts und wäre trotzdem grün.');
+    console.error(`RED — ${part} does not exist (any more). Renamed? Without this folder`);
+    console.error('the search checks nothing and would still be green.');
     process.exit(1);
   }
   if (fs.statSync(dir).isDirectory()) collect(dir, files);
@@ -57,8 +57,8 @@ for (const part of REQUEST_PATH) {
 
 // Lower bound: if the file walk finds too little, the check would be silently green.
 if (files.length < 20) {
-  console.error(`ROT — nur ${files.length} Dateien im Anfragepfad gefunden.`);
-  console.error('Das ist zu wenig; vermutlich stimmt der Pfad nicht mehr.');
+  console.error(`RED — only ${files.length} files found in the request path.`);
+  console.error('That is too few; the path is probably wrong.');
   process.exit(1);
 }
 
@@ -84,21 +84,20 @@ const known = withoutComments(
 
 for (const part of [/\bCREATE\s+TABLE\b/i, /\bCREATE\s+(?:UNIQUE\s+)?INDEX\b/i, /\bALTER\s+TABLE\b/i]) {
   if (!part.test(known)) {
-    console.error(`ROT — das Teilmuster ${part} findet in db/ nichts.`);
-    console.error('Dann ist es veraltet, und ein leeres Ergebnis oben sagt nichts.');
+    console.error(`RED — the partial pattern ${part} finds nothing in db/.`);
+    console.error('Then it is outdated, and an empty result above says nothing.');
     process.exit(1);
   }
 }
 
 if (hits.length) {
-  console.error(`ROT — Schema-Anweisungen im Anfragepfad (${hits.length}):`);
+  console.error(`RED — schema statements in the request path (${hits.length}):`);
   for (const t of hits) console.error('  ' + t);
   console.error('');
-  console.error('Das Schema gehört nach db/migrations/ —');
-  console.error('nicht in eine Route.');
-  console.error('DDL im Anfragepfad kostet je Anfrage einen Katalog-Zugriff und verteilt');
-  console.error('das Schema über die Codebasis. Und eine zweite Fassung fällt nicht auf,');
-  console.error('solange sie zufällig dasselbe will.');
+  console.error('The schema belongs in db/migrations/, not in a route.');
+  console.error('DDL in the request path costs a catalog access per request and spreads');
+  console.error('the schema over the code base; a second version goes unnoticed');
+  console.error('as long as it happens to want the same.');
   process.exit(1);
 }
 
@@ -134,7 +133,7 @@ function collectAll(dir, out) {
 }
 
 if (allSources.length < 100) {
-  console.error(`ROT — nur ${allSources.length} Quelldateien gefunden; der Pfad stimmt nicht.`);
+  console.error(`RED — only ${allSources.length} source files found; the path is wrong.`);
   process.exit(1);
 }
 
@@ -159,8 +158,8 @@ for (const file of allSources) {
 // Self-proof: a known table MUST be found. Otherwise the
 // pattern is outdated and "nothing duplicated" means nothing.
 if (!created.has('price_alerts')) {
-  console.error('ROT — price_alerts wird nirgends angelegt gefunden. Das Muster ist veraltet;');
-  console.error('ein leeres Ergebnis unten waere dann wertlos.');
+  console.error('RED — price_alerts is not found created anywhere. The pattern is outdated;');
+  console.error('an empty result below would then be worthless.');
   process.exit(1);
 }
 
@@ -173,18 +172,18 @@ for (const [name, storages] of created) {
 }
 
 if (multiple.length) {
-  console.error(`ROT — mehrfach angelegt (${multiple.length}):`);
+  console.error(`RED — created more than once (${multiple.length}):`);
   for (const t of multiple) console.error('  ' + t);
   console.error('');
-  console.error('Eine Tabelle gehoert an EINE Stelle. Zwei Fassungen fallen nicht auf,');
-  console.error('solange sie dasselbe wollen — und CREATE TABLE IF NOT EXISTS meldet');
-  console.error('einen Unterschied nicht, es tut dann einfach nichts.');
-  console.error('Ist die Doppelung unvermeidlich, gehoert sie mit Grund in');
-  console.error('DUPLICATE_ALLOWED in dieser Datei.');
+  console.error('A table belongs in ONE place. Two versions go unnoticed as long as');
+  console.error('they want the same, and CREATE TABLE IF NOT EXISTS does not report a');
+  console.error('difference, it simply does nothing.');
+  console.error('If the duplicate cannot be avoided, it goes with a reason into');
+  console.error('DUPLICATE_ALLOWED in this file.');
   process.exit(1);
 }
 
 console.log(
-  `GRUEN — ${files.length} Dateien im Anfragepfad ohne Schema-Anweisung, ` +
-    `${created.size} Tabellen/Indizes je genau einmal angelegt`,
+  `GREEN — ${files.length} files in the request path without schema statements, ` +
+    `${created.size} tables/indexes each created exactly once`,
 );

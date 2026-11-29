@@ -87,7 +87,7 @@ test('an existing installation takes over the values from .env', t => {
   assert.match(s.read('db_system_password'), /^[0-9a-f]{48}$/);
   assert.match(s.read('db_system_web_password'), /^[0-9a-f]{48}$/);
   assert.match(s.read('pgweb_db_password'), /^[0-9a-f]{48}$/);
-  assert.match(r.stderr, /aus \.env löschen.*SESSION_SECRET DB_PASSWORD DB_APP_PASSWORD PGWEB_PASSWORD/);
+  assert.match(r.stderr, /delete from \.env.*SESSION_SECRET DB_PASSWORD DB_APP_PASSWORD PGWEB_PASSWORD/);
 });
 
 test('an existing database without DB_PASSWORD does not get a new one', t => {

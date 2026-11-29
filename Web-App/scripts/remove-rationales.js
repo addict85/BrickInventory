@@ -4,8 +4,8 @@
  * is no longer in the tree (CLAUDE.md); a reference pointed nowhere. Idempotent: a second run changes
  * nothing, which is why it can be applied again after every merge.
  *
- * Call: node scripts/remove-rationales.js [--pruefen] [root]
- *   --pruefen: only name them, exit 1 on findings; root: default is Web-App/
+ * Call: node scripts/remove-rationales.js [--check] [root]
+ *   --check (old spelling --pruefen): only name them, exit 1 on findings; root: default is Web-App/
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -114,10 +114,10 @@ function run(root, checkOnly = false) {
 }
 
 if (require.main === module) {
-  const check = process.argv.includes('--pruefen');
+  const check = process.argv.includes('--check') || process.argv.includes('--pruefen');
   const root = process.argv.slice(2).find(a => !a.startsWith('--')) ?? WEB;
   const changed = run(path.resolve(root), check);
-  console.log(`[begruendungen] ${changed.length} Dateien ${check ? 'mit Verweisen' : 'bereinigt'}`);
+  console.log(`[rationales] ${changed.length} files ${check ? 'with references' : 'cleaned'}`);
   if (check && changed.length) {
     console.log(changed.join('\n'));
     process.exit(1);

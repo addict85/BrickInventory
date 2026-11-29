@@ -110,7 +110,7 @@ test('if the check of the Caddy image fails, BRICK_IMAGE does not change either'
   const prior = 'BRICK_HOST=nas.lan\nBRICK_IMAGE=alt\nCADDY_IMAGE=altcaddy\n';
   const r = run(t, { env: prior, cosignResponse: signature(D1), caddyCode: 1 });
   assert.equal(r.code, 1);
-  assert.match(r.log, /Signaturprüfung für addict85\/brickinventory-caddy:latest fehlgeschlagen — nichts geändert/);
+  assert.match(r.log, /signature check for addict85\/brickinventory-caddy:latest failed; nothing changed/);
   assert.equal(r.env, prior);
   assert.equal(r.docker, '', 'no pull');
 });
@@ -119,7 +119,7 @@ test('a failed check changes nothing', t => {
   const prior = 'BRICK_HOST=nas.lan\nBRICK_IMAGE=alt\n';
   const r = run(t, { env: prior, cosignResponse: signature(D1), cosignCode: 1 });
   assert.equal(r.code, 1);
-  assert.match(r.log, /Signaturprüfung für addict85\/brickinventory:latest fehlgeschlagen — nichts geändert/);
+  assert.match(r.log, /signature check for addict85\/brickinventory:latest failed; nothing changed/);
   assert.equal(r.env, prior);
   assert.equal(r.docker, '', 'no pull');
 });
@@ -128,7 +128,7 @@ test('two different digests or none: abort', t => {
   for (const response of [`${signature(D1)}\n${signature(D2)}`, '[]']) {
     const r = run(t, { cosignResponse: response });
     assert.equal(r.code, 1, r.log);
-    assert.match(r.log, /genau ein geprüfter Digest/);
+    assert.match(r.log, /exactly one checked digest/);
     assert.match(r.env, /^BRICK_IMAGE=alt$/m);
   }
 });
@@ -147,7 +147,7 @@ test('without cosign: abort with a hint', t => {
     env: { PATH: bin },
   });
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /cosign fehlt/);
+  assert.match(r.stderr, /cosign is missing/);
 });
 
 test('without BRICK_IMAGE and CADDY_IMAGE compose does not start, with digest every service pulls them', t => {

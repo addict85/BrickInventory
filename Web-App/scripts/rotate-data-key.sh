@@ -1,47 +1,49 @@
 #!/bin/sh
-# Wechselt den Datenschlüssel, etwa bei Verdacht, dass ./schluessel/datenschluessel
-# abgeflossen ist (UPGRADE.md#datenschluessel-wechseln). Im Ordner mit compose.yaml:
+# Rotates the data key, for instance when ./schluessel/datenschluessel may have leaked
+# (UPGRADE.md#datenschluessel-wechseln). In the folder with compose.yaml:
 #
-#   sudo sh scripts/rotate-data-key.sh                beginnen
-#   sudo sh scripts/rotate-data-key.sh abschliessen   den vorigen löschen
+#   sudo sh scripts/rotate-data-key.sh           start
+#   sudo sh scripts/rotate-data-key.sh finish    delete the previous key
 #
-# Beginnen: Der bisherige Schlüssel wird zu datenschluessel.alt, der Dienst
-# `schluessel` legt einen neuen an, und app und jobs schreiben beim Start alles,
-# was nur der alte öffnet, mit dem neuen neu (DATA_KEY_ALT_FILE in compose.yaml).
+# Start: the current key becomes datenschluessel.alt, the `schluessel` service creates a
+# new one, and app and jobs rewrite at start whatever only the old one opens
+# (DATA_KEY_ALT_FILE in compose.yaml). The old subcommands beginnen/abschliessen stay
+# accepted, the docs and the owner's notes name them.
 set -eu
 
-ORDNER="${SCHLUESSEL_ORDNER:-./schluessel}"
-AKTUELL="$ORDNER/datenschluessel"
-VORIG="$ORDNER/datenschluessel.alt"
+FOLDER="${SCHLUESSEL_ORDNER:-./schluessel}"
+CURRENT="$FOLDER/datenschluessel"
+PREVIOUS="$FOLDER/datenschluessel.alt"
 
-case "${1:-beginnen}" in
-  beginnen)
-    [ -s "$AKTUELL" ] || { echo "[schlüssel] FEHLER: $AKTUELL fehlt — im Ordner mit compose.yaml aufrufen." >&2; exit 1; }
-    if [ -e "$VORIG" ]; then
-      echo "[schlüssel] FEHLER: $VORIG gibt es schon; ein Wechsel ist offen. Erst abschliessen." >&2
+case "${1:-start}" in
+  start | beginnen)
+    [ -s "$CURRENT" ] || { echo "[key] ERROR: $CURRENT is missing; call this in the folder with compose.yaml." >&2; exit 1; }
+    if [ -e "$PREVIOUS" ]; then
+      echo "[key] ERROR: $PREVIOUS already exists; a rotation is open. Finish it first." >&2
       exit 1
     fi
     docker compose stop app jobs
-    mv "$AKTUELL" "$VORIG"
+    mv "$CURRENT" "$PREVIOUS"
     docker compose up -d
-    echo "[schlüssel] Neuer Schlüssel angelegt. Weiter:"
-    echo "  1. docker compose logs app | grep Schlüsselwechsel   (wie viele Werte neu geschrieben sind)"
-    echo "  2. den neuen $AKTUELL getrennt sichern (BACKUP_SCHLUESSEL_ZIEL) und die alte Kopie dort ersetzen"
-    echo "  3. Konten mit zweitem Faktor erzeugen neue Wiederherstellungscodes"
-    echo "  4. sudo sh scripts/rotate-data-key.sh abschliessen"
+    echo "[key] New key created. Next:"
+    echo "  1. docker compose logs app | grep Schlüsselwechsel   (how many values were rewritten)"
+    echo "  2. back up the new $CURRENT separately (BACKUP_SCHLUESSEL_ZIEL) and replace the old copy there"
+    echo "  3. accounts with a second factor create new recovery codes"
+    echo "  4. sudo sh scripts/rotate-data-key.sh finish"
     ;;
-  abschliessen)
-    [ -e "$VORIG" ] || { echo "[schlüssel] Kein Wechsel offen."; exit 0; }
+  finish | abschliessen)
+    [ -e "$PREVIOUS" ] || { echo "[key] No rotation open."; exit 0; }
+    # The server's log line (startup/database.ts) is still worded in German.
     if ! docker compose logs app 2>/dev/null | grep -q 'Schlüsselwechsel:'; then
-      echo "[schlüssel] FEHLER: Der Server hat den Wechsel noch nicht gemeldet (docker compose logs app)." >&2
+      echo "[key] ERROR: the server has not reported the rotation yet (docker compose logs app)." >&2
       exit 1
     fi
-    rm -f "$VORIG"
+    rm -f "$PREVIOUS"
     docker compose restart app jobs
-    echo "[schlüssel] Wechsel abgeschlossen; der vorige Schlüssel ist gelöscht."
+    echo "[key] Rotation finished; the previous key is deleted."
     ;;
   *)
-    echo "Aufruf: sh scripts/rotate-data-key.sh [beginnen|abschliessen]" >&2
+    echo "Usage: sh scripts/rotate-data-key.sh [start|finish]" >&2
     exit 2
     ;;
 esac

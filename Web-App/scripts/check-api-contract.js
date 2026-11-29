@@ -15,7 +15,7 @@ async function token() {
   if (process.env.TOKEN) return process.env.TOKEN;
   const { USERNAME, PASSWORD } = process.env;
   if (!USERNAME || !PASSWORD) {
-    console.error('Bitte TOKEN oder USERNAME+PASSWORD setzen.');
+    console.error('Please set TOKEN or USERNAME+PASSWORD.');
     process.exit(2);
   }
   const r = await fetch(`${BASE}/api/v1/auth/login`, {

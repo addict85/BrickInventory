@@ -19,7 +19,7 @@ const RUNS = ['tsconfig.frontend.json', 'tsconfig.frontend-scripts.json'];
 /** @param {string} config @param {string[]} [extra] @returns {string[]} the messages */
 function check(config, extra = []) {
   const r = spawnSync(TSC, ['-p', path.join(ROOT, config), ...extra], { cwd: ROOT, encoding: 'utf8' });
-  if (r.status === null) throw new Error(`tsc lief nicht: ${r.error?.message}`);
+  if (r.status === null) throw new Error(`tsc did not run: ${r.error?.message}`);
   const messages = (r.stdout + r.stderr).split('\n').filter(z => /error TS\d+:/.test(z));
   if (r.status !== 0 && !messages.length) throw new Error(`tsc scheiterte ohne Meldung:\n${r.stdout}${r.stderr}`);
   return messages;
@@ -35,7 +35,7 @@ if (require.main === module) {
     sum += m.length;
     if (!process.argv.includes('--json')) {
       for (const z of m) console.error(z);
-      console.log(`[typecheck:frontend] ${c}: ${m.length} Meldungen`);
+      console.log(`[typecheck:frontend] ${c}: ${m.length} messages`);
     }
   }
   if (process.argv.includes('--json')) console.log(JSON.stringify(result));

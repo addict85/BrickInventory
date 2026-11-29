@@ -9,11 +9,11 @@ const ROOT = path.join(__dirname, '..');
 
 /** Permanently allowed, with a reason. */
 const ALLOWED = new Map([
-  ['db/schemaStart.ts', 'legt die Tabelle an und migriert sie'],
-  ['db/rows.ts', 'erzeugte Zeilentypen aller Tabellen, kein Zugriff'],
-  ['jobs/csvImportWorker.ts', 'eigener Prozess mit eigenem Pool, ohne den Datenbankzugang des Servers'],
+  ['db/schemaStart.ts', 'creates the table and migrates it'],
+  ['db/rows.ts', 'generated row types of all tables, no access'],
+  ['jobs/csvImportWorker.ts', 'own process with its own pool, without the server database access'],
   ['src/settings/settings.ts', 'DIE zentrale Stelle'],
-  ['src/settings/repository/values.ts', 'das SQL hinter settings.ts — nur dort aufgerufen'],
+  ['src/settings/repository/values.ts', 'the SQL behind settings.ts, called only there'],
 ]);
 
 /**
@@ -55,12 +55,12 @@ for (const [file, n] of found) {
   const allowed = OPEN.get(file);
   if (allowed === undefined) {
     error.push(
-      `NEU: ${file} (${n}x). global_settings gehört über src/settings/settings.ts — ` +
-        `getGlobalSetting() / setGlobalSetting(). Nur so ist updated_at einheitlich ` +
-        `und ein späterer Umbau der Tabelle EINE Änderung statt zwanzig.`,
+      `NEW: ${file} (${n}x). global_settings goes through src/settings/settings.ts ` +
+        `(getGlobalSetting() / setGlobalSetting()). Only then is updated_at uniform ` +
+        `and a later rebuild of the table ONE change instead of twenty.`,
     );
   } else if (n > allowed) {
-    error.push(`MEHR: ${file} hat ${n} statt ${allowed}. Die Liste darf nur kürzer werden.`);
+    error.push(`MORE: ${file} has ${n} instead of ${allowed}. The list may only get shorter.`);
   }
 }
 // A line nobody needs any more is a permission nobody checks.
@@ -75,4 +75,4 @@ if (error.length) {
   process.exit(1);
 }
 const sum = [...found.values()].reduce((a, b) => a + b, 0);
-console.log(`✅ global_settings: ${found.size} Dateien / ${sum} Stellen offen, keine neue.`);
+console.log(`✅ global_settings: ${found.size} files / ${sum} places open, none new.`);

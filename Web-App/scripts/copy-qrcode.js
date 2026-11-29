@@ -30,6 +30,6 @@ if (require.main === module) {
   console.log(
     version
       ? `[qrcode] qrcodejs ${version} → public/vendor/qrcode/`
-      : '[qrcode] qrcodejs nicht installiert — die eingecheckten Dateien bleiben',
+      : '[qrcode] qrcodejs not installed; the checked-in files stay',
   );
 }

@@ -1593,7 +1593,7 @@ Bei Verdacht, dass `./schluessel/datenschluessel` abgeflossen ist:
 ```bash
 sudo sh scripts/rotate-data-key.sh            # alter Schlüssel → datenschluessel.alt, neuer entsteht
 docker compose logs app | grep Schlüsselwechsel        # wie viele Werte neu geschrieben sind
-sudo sh scripts/rotate-data-key.sh abschliessen
+sudo sh scripts/rotate-data-key.sh finish      # früher „abschliessen“, geht weiterhin
 ```
 
 Der Start schreibt alles, was nur der alte Schlüssel öffnet, mit dem neuen neu
@@ -2662,4 +2662,12 @@ Daten, keine Bezeichner, und bleiben unverändert.
   Geräteart, was noch die alte Schnittstelle nutzt. Gezählt wird ohne Konto, Adresse oder
   Gerätekennung (Tabelle `api_v1_calls`, Migration 0142, nach 90 Tagen gelöscht). Steht dort
   „Keine“, kann `/api/v1` gefahrlos wegfallen.
+- **Betriebsskripte melden sich auf Englisch** (`scripts/backup.sh`, `restore.sh`,
+  `check-image.sh`, `setup-secrets.sh`, `setup-ca.sh`, `rotate-data-key.sh`,
+  `separate-roles.sh`). Umgebungsvariablen und Dateinamen bleiben gleich. Neue
+  Schreibweisen, die alten gelten weiter: `--check` statt `--pruefen`
+  (`remove-rationales.js`, `row-types.js`, `contract-kotlin-dtos.js`,
+  `Android-App/tools/contract/app-interface.js`), `rotate-data-key.sh start|finish` statt
+  `beginnen|abschliessen`, die Rückfrage von `restore.sh` nimmt `yes` (und weiter `ja`).
+  Wer die Ausgabe der Skripte mit eigenen Werkzeugen auswertet, passt die Muster an.
 - Sonst nichts von Hand zu tun; `docker compose up -d` spielt die Migrationen ein.

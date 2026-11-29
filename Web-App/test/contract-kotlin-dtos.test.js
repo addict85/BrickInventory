@@ -34,13 +34,9 @@ const { spawnSync } = require('node:child_process');
 const { create, files } = require('../scripts/contract-kotlin-dtos.js');
 
 test('the checked-in Kotlin types are generated from openapi-v2.json', () => {
-  const r = spawnSync(
-    process.execPath,
-    [path.join(__dirname, '..', 'scripts', 'contract-kotlin-dtos.js'), '--pruefen'],
-    {
-      encoding: 'utf8',
-    },
-  );
+  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'contract-kotlin-dtos.js'), '--check'], {
+    encoding: 'utf8',
+  });
   assert.equal(r.status, 0, r.stderr);
 });
 
@@ -104,7 +100,7 @@ test('a default for a required response field is refused', () => {
   const schemas = { Probe: { type: 'object', properties: { n: { type: 'integer' } }, required: ['n'] } };
   assert.throws(
     () => out(schemas, { DEFAULTS: { 'Probe.n': '1' } }),
-    /Probe\.n: Pflichtfeld einer Antwort mit Vorgabe/,
+    /Probe\.n: required field of a response with a default/,
   );
   assert.match(out(schemas, { DEFAULTS: {} }), /val n: Int,/);
 });

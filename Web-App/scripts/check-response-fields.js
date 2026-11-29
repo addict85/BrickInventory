@@ -13,27 +13,27 @@ const ROOT = path.join(__dirname, '..');
  */
 const ALLOWED = new Map([
   // Diagnostic endpoints: for operators and curl, not for the UI.
-  ['body_check', 'Selbstprüfung /v1/admin'],
-  ['database', 'Selbstprüfung'],
-  ['db_pool', 'Verbindungspool im Gesundheitsbericht'],
-  ['probes', 'Selbstprüfung'],
-  ['proxy_failures', 'Selbstprüfung'],
-  ['marker', 'Selbstprüfung'],
-  ['hint', 'Selbstprüfung'],
-  ['rate_limit', 'nur noch im Admin-Bericht, nicht mehr in der Bewertung'],
+  ['body_check', 'self-check /v1/admin'],
+  ['database', 'self-check'],
+  ['db_pool', 'connection pool in the health report'],
+  ['probes', 'self-check'],
+  ['proxy_failures', 'self-check'],
+  ['marker', 'self-check'],
+  ['hint', 'self-check'],
+  ['rate_limit', 'only in the admin report now, no longer in the valuation'],
   // Export file: it is read by the import of THIS server, not by a client.
-  ['tokens', 'Einstellungs-Export'],
+  ['tokens', 'settings export'],
   // Responses the browser processes or ignores as a whole.
-  ['email_sent', 'Registrierung: Ablauf hängt nicht daran'],
-  ['userId', 'Anmeldeantwort; die Oberfläche liest die Sitzung, nicht das Feld'],
-  ['never_expires', 'API-Token-Verwaltung, nur Webapp-Formular'],
-  ['token_expires', 'API-Token-Verwaltung'],
-  ['token_last_used', 'API-Token-Verwaltung'],
-  ['instruction', 'Einzelanleitung; die Liste kommt über instructions'],
-  ['missingImages', 'PDF-Job: die Oberfläche zeigt etaSeconds, nicht die Zahl'],
+  ['email_sent', 'registration: the flow does not depend on it'],
+  ['userId', 'login response; the UI reads the session, not the field'],
+  ['never_expires', 'API token management, web app form only'],
+  ['token_expires', 'API token management'],
+  ['token_last_used', 'API token management'],
+  ['instruction', 'single instruction; the list comes via instructions'],
+  ['missingImages', 'PDF job: the UI shows etaSeconds, not the number'],
   // Hidden until 14.11.2026, because the check counted every word in the Kotlin source as a reader.
-  ['view', 'Haushaltsstand: die Clients lesen parents und sub_accounts'],
-  ['deleted', 'Merkposten löschen: die Clients laden die Liste danach neu'],
+  ['view', 'household state: the clients read parents and sub_accounts'],
+  ['deleted', 'deleting a wanted item: the clients reload the list afterwards'],
 ]);
 
 /** Technical envelopes that stand in almost every response. */
@@ -108,7 +108,7 @@ function responseKey(s, re = /res\.json\(\s*\{|return\s*\{(?=\s*success:\s*true)
 const sources = files(ROOT, ['.ts'], ['node_modules', `${path.sep}dist`, `${path.sep}test`, `${path.sep}scripts`]);
 if (sources.length < 40) {
   console.error(
-    `❌ Nur ${sources.length} TypeScript-Quellen gefunden — Pfad veraltet? ` + 'Eine leere Suche wäre still grün.',
+    `❌ Only ${sources.length} TypeScript sources found; path outdated? ` + 'An empty search would be silently green.',
   );
   process.exit(1);
 }
@@ -154,8 +154,8 @@ for (const [rel, s] of texts) {
 const consumer = files(path.join(ROOT, 'public'), ['.js', '.html'], ['app.bundle.js']);
 if (consumer.length < 40) {
   console.error(
-    `❌ Nur ${consumer.length} Verbraucherdateien gefunden — ohne sie ` +
-      'gälte JEDES Feld als ungelesen, und die Prüfung wäre wertlos.',
+    `❌ Only ${consumer.length} consumer files found; without them ` +
+      'EVERY field would count as unread, and the check would be worthless.',
   );
   process.exit(1);
 }
@@ -164,7 +164,7 @@ const appFields = JSON.parse(
   fs.readFileSync(path.join(ROOT, '..', 'shared', 'app-interface.json'), 'utf8'),
 ).response_fields;
 if (!Array.isArray(appFields) || appFields.length < 100) {
-  console.error('❌ shared/app-interface.json nennt kaum Antwortfelder der App — erzeugt?');
+  console.error('❌ shared/app-interface.json names hardly any response fields of the app; was it generated?');
   process.exit(1);
 }
 const customer = [...consumer.map(p => fs.readFileSync(p, 'utf8')), ...appFields].join('\n');
@@ -180,18 +180,18 @@ for (const [k, filesList] of [...whence].sort()) {
 const tot = [...ALLOWED.keys()].filter(k => !whence.has(k));
 
 if (error.length || tot.length) {
-  console.error('❌ Antwortfelder:');
+  console.error('❌ Response fields:');
   for (const f of error) {
     console.error(
-      `  OHNE VERBRAUCHER: ${f} — weder public/js noch die Android-App ` +
-        'nennen den Namen. Entweder fehlt die Anzeige, oder das Feld (und die ' +
-        'Rechnung dahinter) gehört aus der Antwort.',
+      `  WITHOUT CONSUMER: ${f}; neither public/js nor the Android app ` +
+        'name it. Either the display is missing, or the field (and the ' +
+        'computation behind it) goes out of the response.',
     );
   }
-  for (const t of tot) console.error(`  TOTE EXCEPTION: ${t} — gibt es in keiner Antwort mehr, Zeile streichen.`);
+  for (const t of tot) console.error(`  DEAD EXCEPTION: ${t}; no response has it any more, remove the line.`);
   process.exit(1);
 }
 console.log(
-  `✅ Antwortfelder: ${whence.size} Schlüssel aus ${sources.length} Quellen, ` +
-    `${consumer.length} Verbraucherdateien, ${ALLOWED.size} begründete Ausnahmen.`,
+  `✅ Response fields: ${whence.size} keys from ${sources.length} sources, ` +
+    `${consumer.length} consumer files, ${ALLOWED.size} justified exceptions.`,
 );
