@@ -7,9 +7,10 @@
     <issue id="Typos">
         <ignore regexp="mean.*ß" />
     </issue>
-    <!-- emoji2 steht im Katalog nur als Untergrenze (androidxMindestens), damit kein unsigniertes
-         1.2.0 ohne Prüfsumme hereinkommt; eine neuere Fassung bräuchte neue Prüfsummen. -->
+    <!-- emoji2 and protobuf-javalite are only floors in the catalog (…AtLeast) that keep an
+         older, vulnerable release out; the library that pulls them in decides the version.
+         A newer release would also need new checksums. -->
     <issue id="GradleDependency">
-        <ignore regexp="androidx\.emoji2" />
+        <ignore regexp="androidx\.emoji2|com\.google\.protobuf:protobuf-javalite" />
     </issue>
 </lint>
