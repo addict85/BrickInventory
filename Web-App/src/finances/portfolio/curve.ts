@@ -98,10 +98,10 @@ export async function valueCurve(
 function addPosition(totals: number[], p: Position, series: Map<string, Series>, buckets: string[]) {
   const h = p.trace.history;
   const curves = h
-    ? p.trace.split.map(s => {
-        const own = series.get(`${itemKey(h)}|${s.condition}`);
-        const other = series.get(`${itemKey(h)}|${s.condition === 'N' ? 'U' : 'N'}`);
-        return { quantity: s.quantity, prices: priceAt(own?.size ? own : other, buckets) };
+    ? p.trace.split.map(part => {
+        const own = series.get(`${itemKey(h)}|${part.condition}`);
+        const other = series.get(`${itemKey(h)}|${part.condition === 'N' ? 'U' : 'N'}`);
+        return { quantity: part.quantity, prices: priceAt(own?.size ? own : other, buckets) };
       })
     : [];
   if (!curves.length || curves.some(c => !c.prices)) {

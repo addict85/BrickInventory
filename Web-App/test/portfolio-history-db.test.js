@@ -31,24 +31,25 @@ const WINDOW = { week: 7, month: 30, year: 365, max: null };
 
 /** The same rule straightforwardly: every record of the condition held, the last per bucket
  * (the first in the first bucket), carried forward over gaps and back to the start, today
- * replaced by the market value. */
+ * replaced by the market value. The buckets come from the history of both conditions, as
+ * the server reads both for its fallback. */
 async function comparisonVersion(setQty, condition, period, marketValue) {
   const days = WINDOW[period];
-  const rows = await db.all(
-    `SELECT set_number, avg_price, qty_avg_price,
+  const all = await db.all(
+    `SELECT set_number, condition, avg_price, qty_avg_price,
             to_char(recorded_at,'YYYY-MM-DD') AS day, to_char(recorded_at,'YYYY-MM') AS month
        FROM price_history
-      WHERE currency_code='CHF' AND condition=$1 AND (avg_price > 0 OR qty_avg_price > 0)
+      WHERE currency_code='CHF' AND (avg_price > 0 OR qty_avg_price > 0)
         ${days ? `AND recorded_at >= NOW() - INTERVAL '${days} days'` : ''}
       ORDER BY recorded_at ASC`,
-    [condition],
   );
+  const rows = all.filter(r => r.condition === condition);
   let monthly = period === 'year' || period === 'max';
-  if (monthly && new Set(rows.map(r => r.month)).size < 2) monthly = false;
+  if (monthly && new Set(all.map(r => r.month)).size < 2) monthly = false;
   const bucketOf = r => (monthly ? r.month : r.day);
   const today = localDay(new Date());
   const todayBucket = monthly ? today.slice(0, 7) : today;
-  const buckets = [...new Set(rows.map(bucketOf))].filter(b => b < todayBucket).sort();
+  const buckets = [...new Set(all.map(bucketOf))].filter(b => b < todayBucket).sort();
   const last = {},
     first = {};
   for (const r of rows) {

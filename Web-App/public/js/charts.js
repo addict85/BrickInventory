@@ -635,7 +635,7 @@ function tickText(date, kind) {
 /**
  * The value curve exactly as the server placed it: points, ticks on both axes and the cost basis line in
  * fractions of the area (0 left/bottom, 1 right/top). Nothing is scaled here, so the app draws the same.
- * @param {import('./finance-metrics.js').Overview['chart']} chart
+ * @param {import('../../frontend-types/contract').FinanceOverviewResponse['chart']} chart
  * @param {number} [width] @param {string} [cur]
  */
 export function portfolioChartSVG(chart, width = 700, cur = accountCurrency) {
