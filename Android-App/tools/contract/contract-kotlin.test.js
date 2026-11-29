@@ -20,119 +20,119 @@
  *   G  (14.11.2026) in AccountApi.kt "api/v2/settings/default-condition" with an appended x →
  *      red: “shared/app-interface.json is up to date” (and “every route of the app …”)
  */
-// Runs in the Android run (android.yml, job vertrag); the web suite reads no Kotlin source.
+// Runs in the Android run (android.yml, contract job); the web suite reads no Kotlin source.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { kotlinFehlercodes, apiRouten, schreibRouten } = require('./kotlin-contract.js');
+const { kotlinErrorCodes, readRoutes, writeRoutes } = require('./kotlin-contract.js');
 const { ANDROID, API } = require('./app-interface.js');
 // Generator and name mapping of the Kotlin types live with the contract (Web-App/scripts).
-const SKRIPTE = path.join(ANDROID, '..', 'Web-App', 'scripts');
-const { className: klassenname, SOURCE_ROOT, MAIN, present } = require(path.join(SKRIPTE, 'contract-kotlin-dtos.js'));
-const Z = require(path.join(SKRIPTE, 'contract-kotlin-mapping.js'));
+const SCRIPTS = path.join(ANDROID, '..', 'Web-App', 'scripts');
+const { className: className, SOURCE_ROOT, MAIN, present } = require(path.join(SCRIPTS, 'contract-kotlin-dtos.js'));
+const Z = require(path.join(SCRIPTS, 'contract-kotlin-mapping.js'));
 // The contract as the server publishes it (npm run contract:openapi).
-const dok = JSON.parse(fs.readFileSync(path.join(ANDROID, '..', 'Web-App', 'docs', 'openapi-v2.json'), 'utf8'));
-const routen = [
-  ...apiRouten(API).map(r => ({
-    methode: 'GET',
-    pfad: r.pfad,
-    typ: r.typ,
-    anfrage: r.anfrage,
-    rumpf: null,
+const doc = JSON.parse(fs.readFileSync(path.join(ANDROID, '..', 'Web-App', 'docs', 'openapi-v2.json'), 'utf8'));
+const routes = [
+  ...readRoutes(API).map(r => ({
+    method: 'GET',
+    path: r.path,
+    type: r.type,
+    query: r.query,
+    body: null,
   })),
-  ...schreibRouten(API),
+  ...writeRoutes(API),
 ];
 const generated = present()
   .filter((/** @type {string} */ n) => n.startsWith(`${MAIN}/`))
   .map((/** @type {string} */ n) => fs.readFileSync(path.join(SOURCE_ROOT, n), 'utf8'))
   .join('\n');
-const erzeugt = new Set([...generated.matchAll(/^(?:data |enum )?class (\w+)/gm)].map(m => m[1]));
+const generatedNames = new Set([...generated.matchAll(/^(?:data |enum )?class (\w+)/gm)].map(m => m[1]));
 /** @param {string} p */
-const gleichfoermig = p => p.replace(/\{\w+\}/g, '{}');
-/** Path of the app → operation in the contract. @param {string} methode @param {string} pfad */
-function operation(methode, pfad) {
-  const treffer = Object.entries(dok.paths).filter(([p]) => gleichfoermig(p) === gleichfoermig(pfad));
-  return treffer.length === 1 ? treffer[0][1][methode.toLowerCase()] : undefined;
+const uniform = p => p.replace(/\{\w+\}/g, '{}');
+/** Path of the app → operation in the contract. @param {string} method @param {string} path */
+function operation(method, path) {
+  const hits = Object.entries(doc.paths).filter(([p]) => uniform(p) === uniform(path));
+  return hits.length === 1 ? hits[0][1][method.toLowerCase()] : undefined;
 }
 /** The Kotlin name the generator gives a schema. @param {string} ref */
 const kotlinName = ref => {
-  const n = klassenname(ref.split('/').pop() ?? '');
+  const n = className(ref.split('/').pop() ?? '');
   return /** @type {Record<string, string>} */ (Z.NAMES)[n] ?? n;
 };
 
 // Responses without a JSON type: files and empty bodies.
-const OHNE_SCHEMA = new Set(['ResponseBody', 'Unit']);
+const WITHOUT_SCHEMA = new Set(['ResponseBody', 'Unit']);
 // Bodies the app still builds as Map or JsonObject; every entry is an open remainder.
-const FREIE_RUEMPFE = new Set(['Map', 'JsonObject']);
+const FREE_BODIES = new Set(['Map', 'JsonObject']);
 
 test('every route of the app has a contract', () => {
-  assert.ok(routen.length > 100, `nur ${routen.length} Routen gelesen — greift der Leser noch?`);
-  const ohne = routen.filter(r => !operation(r.methode, r.pfad)).map(r => `${r.methode} ${r.pfad}`);
-  assert.deepEqual(ohne, []);
+  assert.ok(routes.length > 100, `only ${routes.length} routes read; does the reader still work?`);
+  const without = routes.filter(r => !operation(r.method, r.path)).map(r => `${r.method} ${r.path}`);
+  assert.deepEqual(without, []);
 });
 
 test('the app reads every response with the generated type of its schema', () => {
-  const falsch = [];
-  let geprueft = 0;
-  for (const r of routen) {
-    const ref = operation(r.methode, r.pfad)?.responses?.[200]?.content?.['application/json']?.schema?.$ref;
+  const wrong = [];
+  let checked = 0;
+  for (const r of routes) {
+    const ref = operation(r.method, r.path)?.responses?.[200]?.content?.['application/json']?.schema?.$ref;
     if (!ref) {
-      if (r.typ && !OHNE_SCHEMA.has(r.typ))
-        falsch.push(`${r.methode} ${r.pfad}: Kotlin liest ${r.typ}, der Vertrag sagt kein JSON`);
+      if (r.type && !WITHOUT_SCHEMA.has(r.type))
+        wrong.push(`${r.method} ${r.path}: Kotlin reads ${r.type}, the contract says no JSON`);
       continue;
     }
-    geprueft++;
-    const soll = kotlinName(ref);
-    if (r.typ !== soll) falsch.push(`${r.methode} ${r.pfad}: Kotlin ${r.typ}, erzeugt ${soll}`);
-    if (!erzeugt.has(soll)) falsch.push(`${r.methode} ${r.pfad}: ${soll} fehlt in den erzeugten Contract*.kt`);
+    checked++;
+    const want = kotlinName(ref);
+    if (r.type !== want) wrong.push(`${r.method} ${r.path}: Kotlin ${r.type}, generated ${want}`);
+    if (!generatedNames.has(want)) wrong.push(`${r.method} ${r.path}: ${want} is missing in the generated Contract*.kt`);
   }
-  assert.deepEqual(falsch, []);
-  assert.ok(geprueft >= 140, `nur ${geprueft} Antworttypen verglichen`);
+  assert.deepEqual(wrong, []);
+  assert.ok(checked >= 140, `only ${checked} response types compared`);
 });
 
 test('every body of the app is the generated body of its route', () => {
-  const anfragen = Object.entries(/** @type {Record<string, string>} */ (Z.REQUESTS));
-  const falsch = [];
-  let geprueft = 0;
-  for (const r of routen.filter(x => x.rumpf && !FREIE_RUEMPFE.has(x.rumpf))) {
-    geprueft++;
-    const soll = anfragen.find(([k]) => {
+  const requests = Object.entries(/** @type {Record<string, string>} */ (Z.REQUESTS));
+  const wrong = [];
+  let checked = 0;
+  for (const r of routes.filter(x => x.body && !FREE_BODIES.has(x.body))) {
+    checked++;
+    const want = requests.find(([k]) => {
       const [m, p] = k.split(' ');
-      return m === r.methode && gleichfoermig(p ?? '') === gleichfoermig(r.pfad);
+      return m === r.method && uniform(p ?? '') === uniform(r.path);
     })?.[1];
-    if (!operation(r.methode, r.pfad)?.requestBody)
-      falsch.push(`${r.methode} ${r.pfad}: der Vertrag nimmt keinen Rumpf`);
-    if (r.rumpf !== soll) falsch.push(`${r.methode} ${r.pfad}: Kotlin schickt ${r.rumpf}, erzeugt ${soll ?? '—'}`);
+    if (!operation(r.method, r.path)?.requestBody)
+      wrong.push(`${r.method} ${r.path}: the contract takes no body`);
+    if (r.body !== want) wrong.push(`${r.method} ${r.path}: Kotlin sends ${r.body}, generated ${want ?? '—'}`);
   }
-  assert.deepEqual(falsch, []);
-  assert.ok(geprueft >= 40, `nur ${geprueft} Rümpfe verglichen`);
-  const tot = Object.keys(Z.REQUESTS).filter(k => {
+  assert.deepEqual(wrong, []);
+  assert.ok(checked >= 40, `only ${checked} bodies compared`);
+  const dead = Object.keys(Z.REQUESTS).filter(k => {
     const [m, p] = k.split(' ');
-    return !routen.some(r => r.methode === m && gleichfoermig(r.pfad) === gleichfoermig(p ?? ''));
+    return !routes.some(r => r.method === m && uniform(r.path) === uniform(p ?? ''));
   });
-  assert.deepEqual(tot, [], 'Ein Rumpf ohne Route der App ist toter Code im Erzeuger');
+  assert.deepEqual(dead, [], 'a body without a route of the app is dead code in the generator');
 });
 
 test('every query parameter of the app is in the contract', () => {
-  const fehlt = [];
-  let geprueft = 0;
-  for (const r of routen) {
-    const namen = new Set(
-      (operation(r.methode, r.pfad)?.parameters ?? []).filter(p => p.in === 'query').map(p => p.name),
+  const missing = [];
+  let checked = 0;
+  for (const r of routes) {
+    const names = new Set(
+      (operation(r.method, r.path)?.parameters ?? []).filter(p => p.in === 'query').map(p => p.name),
     );
-    for (const a of r.anfrage ?? []) {
-      geprueft++;
-      if (!namen.has(a.name)) fehlt.push(`${r.methode} ${r.pfad} ?${a.name}`);
+    for (const a of r.query ?? []) {
+      checked++;
+      if (!names.has(a.name)) missing.push(`${r.method} ${r.path} ?${a.name}`);
     }
   }
-  assert.deepEqual(fehlt, []);
-  assert.ok(geprueft >= 50, `nur ${geprueft} Abfrageparameter verglichen`);
+  assert.deepEqual(missing, []);
+  assert.ok(checked >= 50, `only ${checked} query parameters compared`);
 });
 
 test('every error code of the app is in the contract', () => {
-  const datei = path.join(
+  const file = path.join(
     ANDROID,
     'core-model',
     'src',
@@ -144,11 +144,11 @@ test('every error code of the app is in the contract', () => {
     'domain',
     'ErrorCode.kt',
   );
-  const kennungen = kotlinFehlercodes(datei);
-  assert.ok(kennungen.length >= 10, `nur ${kennungen.length} Fehlercodes in ErrorCode.kt gelesen`);
-  const imVertrag = new Set(dok.components.schemas.ErrorCode?.enum ?? []);
+  const codes = kotlinErrorCodes(file);
+  assert.ok(codes.length >= 10, `only ${codes.length} error codes read from ErrorCode.kt`);
+  const inContract = new Set(doc.components.schemas.ErrorCode?.enum ?? []);
   assert.deepEqual(
-    kennungen.filter(k => !imVertrag.has(k)),
+    codes.filter(k => !inContract.has(k)),
     [],
   );
 });
@@ -157,6 +157,6 @@ test('every error code of the app is in the contract', () => {
 test('shared/app-interface.json is up to date', () => {
   const { appInterface, TARGET } = require('./app-interface.js');
   const file = JSON.parse(fs.readFileSync(TARGET, 'utf8'));
-  assert.ok(file.routes.length > 100, `nur ${file.routes.length} Routen in der Datei`);
+  assert.ok(file.routes.length > 100, `only ${file.routes.length} routes in the file`);
   assert.deepEqual(file, appInterface(), 'node Android-App/tools/contract/app-interface.js');
 });

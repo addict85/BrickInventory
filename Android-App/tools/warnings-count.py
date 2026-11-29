@@ -1,179 +1,125 @@
 #!/usr/bin/env python3
-"""Zaehlt die Warnungen des Uebersetzungslaufs — und laesst sie nicht wachsen.
+"""Counts the warnings of the compilation and does not let them grow.
 
-── Warum es dieses Werkzeug gibt ───────────────────────────────────────────
+Not allWarningsAsErrors: that aborts on the first warning, also on one from generated
+code (Hilt, KSP) nobody here can fix, and a rule that needs exceptions right away is
+none. This tool counts, names every warning and turns red as soon as the number rises.
 
-Auf die Frage „sind alle Warnungen beim Kompilieren geloest" gab es in diesem
-Baum keine Antwort, nur zwei Zeilen, die das Gegenteil festlegen:
+What counts:
+  Kotlin   lines starting with "w: " (kotlinc) and Gradle's problem reports of Kotlin 2.x
+  KSP      the same with "[ksp]" in them, a heading of their own (mostly generated code)
+  Java     lines with ": warning:" (javac)
+  Gradle   single deprecations, or the summary line if warning.mode is not `all`
+  Lint     from app/build/reports/lint-results-release.xml if present (not in the total)
 
-    app/build.gradle.kts:177   abortOnError     = false
-    app/build.gradle.kts:178   warningsAsErrors = false
-
-und `allWarningsAsErrors` fuer Kotlin ist nirgends gesetzt. Es gab also keine
-Regel, die Warnungen verbietet — und niemand hat sie je GEZAEHLT. Die Zahl
-stand in hunderten Zeilen Gradle-Protokoll, das GitHub nur als Ganzes von
-einem Host ausliefert, der aus dieser Umgebung nicht erreichbar ist.
-
-── Warum nicht einfach allWarningsAsErrors = true ──────────────────────────
-
-Weil das den Bau ab der ersten Warnung abbricht, auch bei einer, die aus
-generiertem Code kommt (Hilt, KSP) und die niemand hier beheben kann. Eine
-Regel, die man danach sofort wieder mit Ausnahmen durchloechern muss, ist
-keine. Dieses Werkzeug nimmt den anderen Weg: Es zaehlt, nennt jede Warnung
-beim Namen, und wird rot, sobald die Zahl STEIGT. Was da ist, ist damit
-sichtbar; was dazukommt, faellt auf.
-
-── Was gezaehlt wird ───────────────────────────────────────────────────────
-
-  Kotlin      Zeilen, die mit „w: " beginnen (kotlinc)
-  KSP         dieselben mit „[ksp]" darin — eigene Rubrik, weil sie meist aus
-              generiertem Code stammen
-  Java        Zeilen mit „: warning:" (javac)
-  Gradle      „Deprecated Gradle features were used in this build"
-  Lint        aus app/build/reports/lint-results-release.xml, falls vorhanden
-
-Aufruf:  python3 tools/warnings-count.py <obergrenze.txt> <log> [<log> …]
-Rueckgabe: 0 wenn die Summe die Obergrenze nicht uebersteigt, sonst 1.
+Call:    python3 tools/warnings-count.py <limit.txt> <log> [<log> …]
+Returns: 0 if the total stays within the limit, else 1.
 """
 import os
 import re
 import sys
 import xml.etree.ElementTree as ET
 
-LINT_BERICHT = "app/build/reports/lint-results-release.xml"
-GRADLE_EIGENSCHAFTEN = "gradle.properties"
+LINT_REPORT = "app/build/reports/lint-results-release.xml"
+GRADLE_PROPERTIES = "gradle.properties"
 
-# kotlinc schreibt „w: file:///pfad/Datei.kt:12:7 Text". Der Pfad enthaelt das
-# Arbeitsverzeichnis des Runners, das sich von Lauf zu Lauf unterscheidet —
-# fuers Zusammenfassen wird er darum abgeschnitten, die Zeilen- und
-# Spaltennummer aber BEHALTEN: Sie unterscheidet zwei echte Vorkommen in
-# derselben Datei von einem, das zweimal gemeldet wurde.
-ORT = re.compile(r"^w:\s*(?:file://)?(\S*?)(:\d+:\d+)?\s+(.*)$")
-JAVA_ORT = re.compile(r"^(\S+?)(:\d+)?:\s*warning:\s*(.*)$")
+# "w: file:///path/File.kt:12:7 text": the runner's working directory changes per run and
+# is cut off; line and column stay, they tell two real occurrences in one file apart.
+LOCATION = re.compile(r"^w:\s*(?:file://)?(\S*?)(:\d+:\d+)?\s+(.*)$")
+JAVA_LOCATION = re.compile(r"^(\S+?)(:\d+)?:\s*warning:\s*(.*)$")
 
-# Kotlin 2.x meldet Warnungen der Testübersetzung über Gradles Problem-Schnittstelle:
-# „Problem found: Kotlin compiler: ART (id: kotlin:compiler:warning:ART)“, die Stelle
-# drei Zeilen später als „Location: /pfad/Datei.kt:53“. Ohne diese Form zählte
-# test.log 45 Warnungen als 0.
+# Kotlin 2.x reports test compilation warnings through Gradle's problems API, the
+# location three lines later as "Location: /path/File.kt:53".
 PROBLEM = re.compile(r"Problem found: Kotlin compiler: (\w+) \(id: kotlin:compiler:warning:\w+\)")
-PROBLEM_ORT = re.compile(r"^\s*Location:\s*(\S+?)(:\d+)?\s*$")
+PROBLEM_LOCATION = re.compile(r"^\s*Location:\s*(\S+?)(:\d+)?\s*$")
 
-# Eine einzelne Gradle-Veraltung. Wortlaute aus Gradles
-# DeprecationMessageBuilder.java, nicht aus dem Gedaechtnis.
-VERALTET = re.compile(
+# A single Gradle deprecation, worded as in Gradle's DeprecationMessageBuilder.java.
+DEPRECATED = re.compile(
     r"has been deprecated|is scheduled to be removed in Gradle"
     r"|will fail with an error in Gradle")
 
 
-def warnungen(zeilen):
-    """(kotlin, ksp, java, gradle) als Listen von (ort, text) — je Stelle EINMAL.
+def warnings(lines):
+    """(kotlin, ksp, java, gradle) as lists of (location, text), each place ONCE.
 
-    ── Warum hier entdoppelt wird ──────────────────────────────────────────
-
-    Gezaehlt wird ueber mehrere Protokolle: `assembleRelease` und
-    `lintRelease` sind zwei Gradle-Aufrufe, und `lintRelease` UEBERSETZT
-    erneut. Dieselbe Warnung an derselben Quelltextstelle erschien damit
-    zweimal.
-
-    GEMESSEN an Lauf 37580480952: Das Werkzeug meldete „3x Elvis operator …
-    [UpdateFeature.kt, PdfViewerScreen.kt]" — im Quelltext gibt es aber genau
-    ZWEI solche Stellen. Eine davon war doppelt gezaehlt. Und „Deprecated
-    Gradle features were used in this build" stand zweimal da, obwohl es EIN
-    Zustand ist, der von zwei Aufrufen gemeldet wird.
-
-    Eine Warnung ist eine Eigenschaft einer QUELLTEXTSTELLE, nicht eines
-    Gradle-Aufrufs. Der Schluessel ist darum Datei + Zeile + Spalte + Text.
-    Zwei verschiedene Zeilen derselben Datei bleiben zwei Warnungen.
+    Several logs are read and `lintRelease` compiles again, so the same warning at the
+    same place appears twice. A warning belongs to a place in the source, not to a
+    Gradle call: the key is file + line + column + text.
     """
-    gesehen = set()
+    seen = set()
     kotlin, ksp, java, gradle = [], [], [], []
     problem = None
-    for z in zeilen:
+    for z in lines:
         z = z.rstrip("\r\n")
         p = PROBLEM.search(z)
         if p:
             problem = p.group(1)
             continue
-        if problem and PROBLEM_ORT.match(z):
-            m = PROBLEM_ORT.match(z)
-            schluessel = ("kotlin", os.path.basename(m.group(1)), m.group(2) or "", problem)
-            if schluessel not in gesehen:
-                gesehen.add(schluessel)
+        if problem and PROBLEM_LOCATION.match(z):
+            m = PROBLEM_LOCATION.match(z)
+            key = ("kotlin", os.path.basename(m.group(1)), m.group(2) or "", problem)
+            if key not in seen:
+                seen.add(key)
                 kotlin.append((os.path.basename(m.group(1)), problem))
             problem = None
             continue
         if z.startswith("w: "):
-            m = ORT.match(z)
+            m = LOCATION.match(z)
             if m:
-                ort, stelle, text = os.path.basename(m.group(1)), m.group(2) or "", m.group(3)
+                where, place, text = os.path.basename(m.group(1)), m.group(2) or "", m.group(3)
             else:
-                ort, stelle, text = "", "", z[3:]
-            schluessel = ("kotlin", ort, stelle, text)
-            if schluessel in gesehen:
+                where, place, text = "", "", z[3:]
+            key = ("kotlin", where, place, text)
+            if key in seen:
                 continue
-            gesehen.add(schluessel)
-            (ksp if "[ksp]" in z else kotlin).append((ort, text))
+            seen.add(key)
+            (ksp if "[ksp]" in z else kotlin).append((where, text))
         elif ": warning:" in z:
-            m = JAVA_ORT.match(z)
+            m = JAVA_LOCATION.match(z)
             if m:
-                ort, stelle, text = os.path.basename(m.group(1)), m.group(2) or "", m.group(3)
+                where, place, text = os.path.basename(m.group(1)), m.group(2) or "", m.group(3)
             else:
-                ort, stelle, text = "", "", z.split(": warning:", 1)[1].strip()
-            schluessel = ("java", ort, stelle, text)
-            if schluessel in gesehen:
+                where, place, text = "", "", z.split(": warning:", 1)[1].strip()
+            key = ("java", where, place, text)
+            if key in seen:
                 continue
-            gesehen.add(schluessel)
-            java.append((ort, text))
+            seen.add(key)
+            java.append((where, text))
         elif "Deprecated Gradle features were used in this build" in z:
-            # Die SAMMELZEILE. Ohne Stelle: EIN Zustand des Baus, egal wie
-            # viele Aufrufe ihn melden.
-            #
-            # Sie erscheint nur im Modus `summary`. Seit gradle.properties auf
-            # `org.gradle.warning.mode=all` steht, sollte sie gar nicht mehr
-            # kommen — gezaehlt wird sie weiter, damit ein Zuruecksetzen des
-            # Modus nicht unbemerkt bleibt.
-            if ("gradle", "", "", "sammelzeile") in gesehen:
+            # One state of the build, however many calls report it. With
+            # org.gradle.warning.mode=all it should not appear; still counted, so that
+            # resetting the mode does not go unnoticed.
+            if ("gradle", "", "", "summary-line") in seen:
                 continue
-            gesehen.add(("gradle", "", "", "sammelzeile"))
+            seen.add(("gradle", "", "", "summary-line"))
             gradle.append(("", "Deprecated Gradle features were used in this "
-                               "build (Sammelzeile — warning.mode ist nicht "
-                               "`all`, die Einzelmeldungen fehlen)"))
-        elif VERALTET.search(z):
-            # Eine EINZELNE Veraltung, wie `--warning-mode all` sie ausgibt.
-            #
-            # Die Wortlaute sind nicht geraten, sondern in Gradles
-            # DeprecationMessageBuilder.java nachgelesen:
-            #
-            #   "%s has been deprecated."
-            #   "This is scheduled to be removed in Gradle 10."
-            #   "This will fail with an error in Gradle 10."
-            #
-            # Entdoppelt ueber den Meldungstext: Gradle entdoppelt selbst schon
-            # je Aufruf (displayDeprecationIfSameMessageNotDisplayedBefore),
-            # aber dieser Bau ruft Gradle dreimal.
+                               "build (summary line: warning.mode is not "
+                               "`all`, the single messages are missing)"))
+        elif DEPRECATED.search(z):
+            # Gradle deduplicates per call only, and this build calls it three times.
             text = z.strip()
-            schluessel = ("gradle", "", "", text)
-            if schluessel in gesehen:
+            key = ("gradle", "", "", text)
+            if key in seen:
                 continue
-            gesehen.add(schluessel)
+            seen.add(key)
             gradle.append(("", text))
     return kotlin, ksp, java, gradle
 
 
-def lint_warnungen():
-    if not os.path.exists(LINT_BERICHT):
+def lint_warnings():
+    if not os.path.exists(LINT_REPORT):
         return None
     try:
-        wurzel = ET.parse(LINT_BERICHT).getroot()
+        root = ET.parse(LINT_REPORT).getroot()
     except ET.ParseError:
         return None
-    return sum(1 for k in wurzel.iter("issue") if k.get("severity") == "Warning")
+    return sum(1 for k in root.iter("issue") if k.get("severity") == "Warning")
 
 
-def obergrenze(pfad):
-    if not os.path.exists(pfad):
+def upper_limit(path):
+    if not os.path.exists(path):
         return None
-    for z in open(pfad, encoding="utf-8"):
+    for z in open(path, encoding="utf-8"):
         z = z.split("#", 1)[0].strip()
         if z.isdigit():
             return int(z)
@@ -182,133 +128,103 @@ def obergrenze(pfad):
 
 def main(argv):
     if len(argv) < 3:
-        print("Aufruf: warnings-count.py <obergrenze.txt> <log> [<log> …]",
+        print("Usage: warnings-count.py <limit.txt> <log> [<log> …]",
               file=sys.stderr)
         return 2
-    grenze_pfad, logs = argv[1], argv[2:]
+    limit_path, logs = argv[1], argv[2:]
 
-    zeilen = []
-    gelesen = []
+    lines = []
+    read = []
     for p in logs:
         if os.path.exists(p):
             with open(p, encoding="utf-8", errors="replace") as f:
-                zeilen += f.readlines()
-            gelesen.append(p)
+                lines += f.readlines()
+            read.append(p)
 
-    # Selbstnachweis gegen die stille Null: Ohne Protokoll faende dieses
-    # Werkzeug keine Warnung und meldete „sauber" — das waere die
-    # beruhigendste aller Falschaussagen.
-    if not gelesen:
-        print("::error::Kein Protokoll gefunden (%s). Ohne Mitschnitt kann hier "
-              "nichts gezaehlt werden, und „0 Warnungen\" waere eine "
-              "Falschaussage." % ", ".join(logs))
+    # Without a log nothing would be found, and "clean" would be a false claim.
+    if not read:
+        print("::error::No log found (%s). Without a log nothing can be counted, "
+              "and \"0 warnings\" would be a false claim." % ", ".join(logs))
         return 1
 
-    kotlin, ksp, java, gradle = warnungen(zeilen)
-    lint = lint_warnungen()
+    kotlin, ksp, java, gradle = warnings(lines)
+    lint = lint_warnings()
 
-    # ── Selbstnachweis: steht `all`, kommen aber keine Einzelmeldungen? ──────
-    #
-    # Mit org.gradle.warning.mode=all erscheint die Sammelzeile nicht mehr.
-    # Findet dieses Werkzeug dann auch keine Einzelmeldung, gibt es ZWEI
-    # Erklaerungen, und sie sind nicht dasselbe:
-    #
-    #   1. Es gibt keine Veraltung mehr — das waere die gute.
-    #   2. Die Muster in VERALTET passen nicht auf Gradles Wortlaut — dann
-    #      meldet das Werkzeug „sauber", ohne etwas gemessen zu haben.
-    #
-    # Im Lauf 37580480952 gab es nachweislich mindestens eine Veraltung
-    # (die Sammelzeile stand da). Darum wird der Fall benannt statt
-    # stillschweigend als Null durchgelassen — aber nicht rot, denn nach dem
-    # Beheben ist er der RICHTIGE Zustand.
-    modus_all = False
-    if os.path.exists(GRADLE_EIGENSCHAFTEN):
-        for z in open(GRADLE_EIGENSCHAFTEN, encoding="utf-8"):
+    # With warning.mode=all and not a single deprecation found, either there is none
+    # left (fine) or DEPRECATED no longer matches Gradle's wording; named, not red.
+    mode_all = False
+    if os.path.exists(GRADLE_PROPERTIES):
+        for z in open(GRADLE_PROPERTIES, encoding="utf-8"):
             z = z.split("#", 1)[0].strip()
             if z.replace(" ", "") == "org.gradle.warning.mode=all":
-                modus_all = True
-    if modus_all and not gradle:
+                mode_all = True
+    if mode_all and not gradle:
         print("::warning title=Gradle-Veraltungen::org.gradle.warning.mode "
-              "steht auf `all`, es wurde aber KEINE Einzelmeldung gefunden. "
-              "Entweder gibt es keine Veraltung mehr (dann ist das richtig), "
-              "oder die Muster in VERALTET passen nicht mehr auf Gradles "
-              "Wortlaut (dann meldet dieses Werkzeug sauber, ohne gemessen zu "
-              "haben). Im Lauf 37580480952 gab es nachweislich mindestens eine.")
-    summe = len(kotlin) + len(ksp) + len(java) + len(gradle)
+              "is `all`, but NO single deprecation was found. Either there is "
+              "none left (then this is right), or the patterns in DEPRECATED no "
+              "longer match Gradle's wording (then this tool reports clean "
+              "without having measured).")
+    total = len(kotlin) + len(ksp) + len(java) + len(gradle)
 
-    print("Protokolle: %s (%d Zeilen)" % (", ".join(gelesen), len(zeilen)))
-    for name, liste in (("Kotlin", kotlin), ("KSP", ksp), ("Java", java),
-                        ("Gradle", gradle)):
-        print("  %-7s %d" % (name, len(liste)))
+    print("Logs: %s (%d lines)" % (", ".join(read), len(lines)))
+    for name, entries in (("Kotlin", kotlin), ("KSP", ksp), ("Java", java),
+                          ("Gradle", gradle)):
+        print("  %-7s %d" % (name, len(entries)))
     print("  %-7s %s" % ("Lint", "—" if lint is None else lint))
-    print("  %-7s %d  (ohne Lint)" % ("Summe", summe))
+    print("  %-7s %d  (without lint)" % ("Total", total))
 
-    # Jede Warnung beim Namen — zusammengefasst nach dem TEXT, nicht nach
-    # (Datei, Text).
-    #
-    # Die erste Fassung gruppierte nach beiden, und die Gegenprobe hat es
-    # gefangen: „Variable 'a' is never used" in A.kt und in B.kt ergab zwei
-    # Zeilen. Genau das, was hier verhindert werden soll — dieselbe Meldung an
-    # vierzig Stellen ist EIN Befund mit vierzig Fundorten, nicht vierzig
-    # Befunde. Die Fundorte stehen dahinter, damit man sie noch findet.
-    gezaehlt = {}
-    for ort, text in kotlin + ksp + java + gradle:
-        n, orte = gezaehlt.get(text, (0, []))
-        if ort and ort not in orte:
-            orte.append(ort)
-        gezaehlt[text] = (n + 1, orte)
+    # Grouped by TEXT, not by (file, text): the same message at forty places is one
+    # finding with forty locations.
+    counted = {}
+    for where, text in kotlin + ksp + java + gradle:
+        n, locations = counted.get(text, (0, []))
+        if where and where not in locations:
+            locations.append(where)
+        counted[text] = (n + 1, locations)
 
-    def faltung(text):
-        n, orte = gezaehlt[text]
-        wo = ", ".join(orte[:3]) + (" …" if len(orte) > 3 else "")
-        return n, wo
+    def fold(text):
+        n, locations = counted[text]
+        at = ", ".join(locations[:3]) + (" …" if len(locations) > 3 else "")
+        return n, at
 
-    if gezaehlt:
-        print("\nIm Einzelnen:")
-        for text in sorted(gezaehlt, key=lambda t: -gezaehlt[t][0]):
-            n, wo = faltung(text)
-            print("  %3dx %s\n        %s" % (n, text, wo or "—"))
+    if counted:
+        print("\nIn detail:")
+        for text in sorted(counted, key=lambda t: -counted[t][0]):
+            n, at = fold(text)
+            print("  %3dx %s\n        %s" % (n, text, at or "—"))
 
-    grenze = obergrenze(grenze_pfad)
+    limit = upper_limit(limit_path)
 
-    # ── Die Annotation trägt IMMER die Liste ────────────────────────────────
-    #
-    # Die erste Fassung nannte im gruenen Fall nur die Zahl. Damit stand „18
-    # Warnungen" am Lauf und WELCHE 18 nur im Protokoll — also dort, wo es aus
-    # dieser Umgebung nicht hinkommt (GitHub liefert das Protokoll als Ganzes
-    # von einem Host, den der Proxy mit 403 abweist). Eine Zahl ohne die Liste
-    # ist aber genau die Auskunft, mit der man nichts anfangen kann: Sie sagt,
-    # DASS etwas da ist, und nicht, was zu tun waere.
-    zeile = ["Kotlin %d, KSP %d, Java %d, Gradle %d, Summe %d"
-             % (len(kotlin), len(ksp), len(java), len(gradle), summe)]
+    # The annotation always carries the list: a number alone says THAT something is
+    # there, and the log is often out of reach.
+    line = ["Kotlin %d, KSP %d, Java %d, Gradle %d, total %d"
+            % (len(kotlin), len(ksp), len(java), len(gradle), total)]
     if lint is not None:
-        zeile.append("Lint-Warnungen: %d (nicht in der Summe)" % lint)
-    for text in sorted(gezaehlt, key=lambda t: -gezaehlt[t][0])[:15]:
-        n, wo = faltung(text)
-        zeile.append("  %dx %s%s" % (n, text[:260], (" [" + wo + "]") if wo else ""))
-    if len(gezaehlt) > 15:
-        zeile.append("  … und %d weitere Arten, vollstaendig im Protokoll."
-                     % (len(gezaehlt) - 15))
+        line.append("Lint warnings: %d (not in the total)" % lint)
+    for text in sorted(counted, key=lambda t: -counted[t][0])[:15]:
+        n, at = fold(text)
+        line.append("  %dx %s%s" % (n, text[:260], (" [" + at + "]") if at else ""))
+    if len(counted) > 15:
+        line.append("  … and %d more kinds, complete in the log."
+                    % (len(counted) - 15))
 
-    if grenze is None:
-        # KEIN stilles Durchlassen: Ohne Obergrenze gibt es keinen Riegel, und
-        # das muss man sehen.
-        zeile.append("In %s steht keine Obergrenze — es gibt derzeit nichts, "
-                     "was ein Anwachsen bemerkt." % grenze_pfad)
-        print("::warning title=Warnungen::" + "%0A".join(zeile))
+    if limit is None:
+        line.append("%s holds no upper limit; nothing notices a rise at the moment."
+                    % limit_path)
+        print("::warning title=Warnungen::" + "%0A".join(line))
         return 0
-    if summe > grenze:
-        zeile.insert(1, "Obergrenze ist %d — ueberschritten." % grenze)
-        print("::error title=Warnungen::" + "%0A".join(zeile))
+    if total > limit:
+        line.insert(1, "Upper limit is %d — exceeded." % limit)
+        print("::error title=Warnungen::" + "%0A".join(line))
         return 1
-    if summe < grenze:
-        zeile.insert(1, "Obergrenze ist %d. Weniger als erlaubt — %s auf %d "
-                        "senken, damit der Riegel weiter greift."
-                        % (grenze, grenze_pfad, summe))
-        print("::warning title=Warnungen::" + "%0A".join(zeile))
+    if total < limit:
+        line.insert(1, "Upper limit is %d. Fewer than allowed — lower %s to %d "
+                       "so that the ratchet keeps holding."
+                       % (limit, limit_path, total))
+        print("::warning title=Warnungen::" + "%0A".join(line))
         return 0
-    zeile.insert(1, "Obergrenze ist %d — genau eingehalten." % grenze)
-    print("::notice title=Warnungen::" + "%0A".join(zeile))
+    line.insert(1, "Upper limit is %d — met exactly." % limit)
+    print("::notice title=Warnungen::" + "%0A".join(line))
     return 0
 
 

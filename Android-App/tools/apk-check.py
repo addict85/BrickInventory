@@ -1,46 +1,19 @@
 #!/usr/bin/env python3
-"""Prueft das FERTIGE Release-APK auf das, was R8 weggeschrumpft haben kann.
+"""Checks the FINISHED release APK for what R8 may have shrunk away.
 
-── Warum es diese Pruefung gibt ────────────────────────────────────────────
+The unit tests run on the JVM, where R8 never runs: a worker without doWork() or a
+missing string only fails on the device. Hence this reads the APK that gets uploaded.
 
-Im Release-APK von main (120c998) stand:
+1. Every own class extending androidx.work must have doWork(). The name survives
+   renaming because it overrides a framework method, which makes it a usable anchor.
+2. Every R.string.X used in the Kotlin source must be in the APK; a missing one throws
+   Resources.NotFoundException, on the device only.
+3. Classes Room loads by NAME need their no-argument constructor; without it
+   WorkManager does not start ("WorkDatabase_Impl.<init> []").
+4. The API models are renamed: a keep rule for the whole contract package would show
+   the API surface in clear text. Sample: SetItem.
 
-    Lch/brickinventoryapp/alarm/PreisalarmWorker;
-       direkt   (1): <init>
-       virtuell (0):
-
-doWork() fehlte. Der Preisalarm konnte auf keinem Geraet laufen — und alle
-470 Unit-Tests waren gruen, weil sie auf der JVM laufen und R8 dort nie
-stattfindet. Zwischen "uebersetzt" und "tut etwas" lag niemand.
-
-Die beiden Strings des Benachrichtigungskanals verschwanden gleich mit: Der
-Ressourcen-Schrumpfer fand keine Referenz mehr, weil der referenzierende
-Code weg war. Er hatte recht — die Ursache lag eine Stufe davor.
-
-── Was geprueft wird ───────────────────────────────────────────────────────
-
-1. Jede eigene Klasse, die von androidx.work erbt, muss doWork() haben.
-   Der NAME ueberlebt das Umbenennen, weil er eine Framework-Methode
-   ueberschreibt — genau deshalb ist er als Anker brauchbar.
-
-2. Jeder im Kotlin-Quelltext benutzte R.string.X muss im APK stehen.
-   Ein fehlender wirft Resources.NotFoundException, und zwar erst auf dem
-   Geraet.
-
-3. Klassen, die Room ueber ihren NAMEN laedt, brauchen ihren parameterlosen
-   Konstruktor. Ein Geraet meldete am 25.09.:
-
-       androidx.work.impl.WorkDatabase_Impl.<init> []
-
-   Das ist eine NoSuchMethodException: Die Klasse war da, der Konstruktor
-   weg. Damit liess sich WorkManager nicht hochfahren — und das ist zugleich
-   die Erklaerung fuer den ungeklaerten Start-Absturz, der im Manifest
-   beschrieben steht.
-
-4. Die API-Modelle sind umbenannt: Eine Keep-Regel für ganz
-   vertrag (früher data.model) legte die API-Oberfläche im Klartext offen. Stichprobe: SetItem.
-
-Aufruf: apk-check.py <app.apk> <quellverzeichnis> [<quellverzeichnis> …]
+Call: apk-check.py <app.apk> <source-dir> [<source-dir> …]
 """
 import re
 import struct
@@ -48,30 +21,26 @@ import sys
 import zipfile
 from pathlib import Path
 
-EIGEN = 'Lch/brickinventoryapp/'
-ERBE  = 'Landroidx/work/'
+OWN = 'Lch/brickinventoryapp/'
+INHERITS = 'Landroidx/work/'
 
-# Klassen, die NUR ueber Class.forName(<Name>) erreicht werden, samt dem
-# Glied, das dabei gebraucht wird. Der Eintrag steht hier und nicht in einer
-# Regel im Quelltext, weil er eine Aussage ueber das FERTIGE APK ist.
-#
-# WorkDatabase_Impl: Room baut den Namen aus dem der Datenbankklasse zusammen
-# und ruft getDeclaredConstructor(). Fehlt der, faehrt WorkManager nicht hoch
-# und der Preisalarm laeuft nie.
-UEBER_NAMEN = {
+# Classes reached ONLY via Class.forName(<name>), with the member that needs to survive.
+# Listed here rather than as a source rule because it is a statement about the APK.
+# WorkDatabase_Impl: Room builds the name from the database class and calls
+# getDeclaredConstructor(); without it WorkManager does not start.
+BY_NAME = {
     'Landroidx/work/impl/WorkDatabase_Impl;': '<init>',
 }
 
-# Stichprobe für das Umbenennen der API-Modelle: Steht sie mit ihrem Namen im APK,
-# hält eine Regel wieder das ganze Paket.
-MODELL_STICHPROBE = "Lch/brickinventoryapp/contract/SetItem;"
+# If it keeps its name in the APK, a rule holds the whole model package again.
+MODEL_SAMPLE = "Lch/brickinventoryapp/contract/SetItem;"
 
 
 class Dex:
-    """So viel DEX-Format, wie fuer die beiden Fragen noetig ist."""
+    """As much of the DEX format as the questions above need."""
 
-    def __init__(self, roh: bytes):
-        self.d = roh
+    def __init__(self, raw: bytes):
+        self.d = raw
         self.string_ids = self.u32(0x3C)
         self.type_ids = self.u32(0x44)
         self.method_ids = self.u32(0x5C)
@@ -95,18 +64,18 @@ class Dex:
         n, off = self.uleb(off)
         return self.d[off:off + n * 4].split(b'\x00')[0].decode('utf-8', 'replace')
 
-    def typ(self, i): return self.s(self.u32(self.type_ids + 4 * i))
+    def type_name(self, i): return self.s(self.u32(self.type_ids + 4 * i))
 
-    def klassen(self):
-        """(name, oberklasse, [methodennamen]) je definierter Klasse."""
+    def classes(self):
+        """(name, superclass, [method names]) per defined class."""
         for i in range(self.class_defs_size):
             o = self.class_defs + i * 32
-            name = self.typ(self.u32(o))
-            ober = self.typ(self.u32(o + 8))
-            daten = self.u32(o + 24)
-            methoden = []
-            if daten:
-                p = daten
+            name = self.type_name(self.u32(o))
+            parent = self.type_name(self.u32(o + 8))
+            data = self.u32(o + 24)
+            methods = []
+            if data:
+                p = data
                 sf, p = self.uleb(p)
                 inf, p = self.uleb(p)
                 dm, p = self.uleb(p)
@@ -114,121 +83,114 @@ class Dex:
                 for _ in range(sf + inf):
                     _a, p = self.uleb(p)
                     _b, p = self.uleb(p)
-                for anzahl in (dm, vm):
+                for count in (dm, vm):
                     midx = 0
-                    for _ in range(anzahl):
+                    for _ in range(count):
                         di, p = self.uleb(p)
                         _acc, p = self.uleb(p)
                         _code, p = self.uleb(p)
                         midx += di
-                        methoden.append(self.s(self.u32(self.method_ids + midx * 8 + 4)))
-            yield name, ober, methoden
+                        methods.append(self.s(self.u32(self.method_ids + midx * 8 + 4)))
+            yield name, parent, methods
 
 
-def fehler(text: str) -> None:
+def error(text: str) -> None:
     print(f'::error title=APK-Pruefung::{text}')
 
 
 def main() -> int:
-    # Ein Quellordner je Modul: Seit der Aufteilung stehen die Texte-Nutzer in allen.
-    apk, quellen = Path(sys.argv[1]), [Path(p) for p in sys.argv[2:]]
+    # One source folder per module: the users of strings sit in all of them.
+    apk, sources = Path(sys.argv[1]), [Path(p) for p in sys.argv[2:]]
     z = zipfile.ZipFile(apk)
-    schlimm = []
+    findings = []
 
-    # ── 1. Worker mit doWork ────────────────────────────────────────────────
-    worker = {}
-    for eintrag in z.namelist():
-        if not re.fullmatch(r'classes\d*\.dex', eintrag):
+    # ── 1. Workers with doWork ──────────────────────────────────────────────
+    workers = {}
+    for entry in z.namelist():
+        if not re.fullmatch(r'classes\d*\.dex', entry):
             continue
-        for name, ober, methoden in Dex(z.read(eintrag)).klassen():
-            if name.startswith(EIGEN) and ober.startswith(ERBE):
-                worker[name] = methoden
+        for name, parent, methods in Dex(z.read(entry)).classes():
+            if name.startswith(OWN) and parent.startswith(INHERITS):
+                workers[name] = methods
 
-    if not worker:
-        schlimm.append(
-            'Keine eigene Worker-Klasse im APK gefunden. Entweder wurde der '
-            'Preisalarm entfernt — dann gehoert diese Pruefung mit weg — oder '
-            'R8 hat die Klasse ganz verworfen.')
-    for name, methoden in sorted(worker.items()):
-        if 'doWork' in methoden:
-            print(f'  OK   {name}  ({len(methoden)} Methoden, doWork vorhanden)')
+    if not workers:
+        findings.append(
+            'No own worker class found in the APK. Either the price alert was '
+            'removed (then this check goes too) or R8 dropped the class entirely.')
+    for name, methods in sorted(workers.items()):
+        if 'doWork' in methods:
+            print(f'  OK   {name}  ({len(methods)} methods, doWork present)')
         else:
-            schlimm.append(
-                f'{name} hat kein doWork() — R8 hat es weggeschrumpft. Die '
-                f'Keep-Regel von WorkManager nennt nur den Konstruktor; der '
-                f'Rest braucht eine eigene Regel in proguard-rules.pro. '
-                f'Uebrig: {", ".join(methoden) or "nichts ausser der Klasse"}')
+            findings.append(
+                f'{name} has no doWork(): R8 shrank it away. The WorkManager keep '
+                f'rule only names the constructor; the rest needs its own rule in '
+                f'proguard-rules.pro. Left: {", ".join(methods) or "nothing but the class"}')
 
-    # ── 3. Reflexiv geladene Klassen samt ihrem Glied ───────────────────────
-    #
-    # Hier wird ueber ALLE Klassen gesucht, nicht nur ueber die eigenen: Der
-    # Fehler sass in einer Bibliothek, und genau deshalb hat ihn die Pruefung
-    # oben nicht gesehen. Sie kannte nur Lch/brickinventoryapp/.
-    gefunden = {}
-    for eintrag in z.namelist():
-        if not re.fullmatch(r'classes\d*\.dex', eintrag):
+    # ── 3. Classes loaded by reflection, with their member ──────────────────
+    # Over ALL classes, not only the own ones: the failure sat in a library.
+    found = {}
+    for entry in z.namelist():
+        if not re.fullmatch(r'classes\d*\.dex', entry):
             continue
-        for name, _ober, methoden in Dex(z.read(eintrag)).klassen():
-            if name in UEBER_NAMEN:
-                gefunden[name] = methoden
+        for name, _parent, methods in Dex(z.read(entry)).classes():
+            if name in BY_NAME:
+                found[name] = methods
 
-    for name, glied in sorted(UEBER_NAMEN.items()):
-        methoden = gefunden.get(name)
-        if methoden is None:
-            schlimm.append(
-                f'{name} steht gar nicht im APK. Room laedt sie ueber ihren '
-                f'Namen; ohne sie gibt es auf dem Geraet eine '
-                f'ClassNotFoundException. Keep-Regel in proguard-rules.pro?')
-        elif glied not in methoden:
-            schlimm.append(
-                f'{name} hat kein {glied}() — R8 hat es weggeschrumpft. Room '
-                f'ruft getDeclaredConstructor(), das gibt auf dem Geraet '
-                f'"NoSuchMethodException: {name[1:-1].replace("/", ".")}.{glied} []". '
-                f'Exactly this message came from a device on 25.09. '
-                f'Uebrig: {", ".join(methoden) or "nichts ausser der Klasse"}')
+    for name, member in sorted(BY_NAME.items()):
+        methods = found.get(name)
+        if methods is None:
+            findings.append(
+                f'{name} is not in the APK at all. Room loads it by name; without it '
+                f'the device throws ClassNotFoundException. Keep rule in proguard-rules.pro?')
+        elif member not in methods:
+            findings.append(
+                f'{name} has no {member}(): R8 shrank it away. Room calls '
+                f'getDeclaredConstructor(), which on the device gives '
+                f'"NoSuchMethodException: {name[1:-1].replace("/", ".")}.{member} []". '
+                f'Left: {", ".join(methods) or "nothing but the class"}')
         else:
-            print(f'  OK   {name}  ({glied} vorhanden)')
+            print(f'  OK   {name}  ({member} present)')
 
-    # ── 4. API-Modelle umbenannt ────────────────────────────────────────────
-    namen = set()
-    for eintrag in z.namelist():
-        if re.fullmatch(r'classes\d*\.dex', eintrag):
-            namen.update(name for name, _o, _m in Dex(z.read(eintrag)).klassen())
-    modelle = sorted(n for n in namen if n.startswith('Lch/brickinventoryapp/contract/'))
-    if MODELL_STICHPROBE in namen:
-        schlimm.append(
-            f'{MODELL_STICHPROBE} steht mit seinem Namen im APK: Eine Keep-Regel hält die '
-            f'API-Modelle wieder im Klartext ({len(modelle)} Klassen unter vertrag).')
+    # ── 4. API models renamed ───────────────────────────────────────────────
+    names = set()
+    for entry in z.namelist():
+        if re.fullmatch(r'classes\d*\.dex', entry):
+            names.update(name for name, _p, _m in Dex(z.read(entry)).classes())
+    models = sorted(n for n in names if n.startswith('Lch/brickinventoryapp/contract/'))
+    if MODEL_SAMPLE in names:
+        findings.append(
+            f'{MODEL_SAMPLE} keeps its name in the APK: a keep rule holds the API '
+            f'models in clear text again ({len(models)} classes under contract).')
     else:
-        print(f'  OK   API-Modelle umbenannt ({len(modelle)} Klassen behielten ihren Namen)')
+        print(f'  OK   API models renamed ({len(models)} classes kept their name)')
 
-    # ── 2. Benutzte Strings muessen im APK stehen ───────────────────────────
+    # ── 2. Used strings must be in the APK ──────────────────────────────────
     arsc = z.read('resources.arsc')
-    benutzt = {}
-    for kt in (k for q in quellen for k in q.rglob('*.kt')):
-        for treffer in re.finditer(r'R\.string\.([a-z0-9_]+)', kt.read_text(encoding='utf-8')):
-            benutzt.setdefault(treffer.group(1), kt.name)
+    used = {}
+    for kt in (k for q in sources for k in q.rglob('*.kt')):
+        for hit in re.finditer(r'R\.string\.([a-z0-9_]+)', kt.read_text(encoding='utf-8')):
+            used.setdefault(hit.group(1), kt.name)
 
-    fehlend = [(n, w) for n, w in sorted(benutzt.items())
+    missing = [(n, w) for n, w in sorted(used.items())
                if re.search(rb'(?<![a-z0-9_])' + n.encode() + rb'(?![a-z0-9_])', arsc) is None]
-    print(f'  {len(benutzt)} benutzte Strings geprueft, {len(fehlend)} fehlen im APK')
-    if fehlend:
-        # Unterscheidet entfernte von umbenannten Ressourcen (Namen verschleiert).
-        print(f'  resources.arsc: {len(arsc)} Byte, verschleierte Namen: '
-              f'{"ja" if b"obfuscated" in arsc else "nein"}, '
-              f'Beispiel vorhanden: {[n for n in list(benutzt)[:400] if (n, benutzt[n]) not in fehlend][:5]}')
-    for name, woher in fehlend:
-        schlimm.append(
-            f'R.string.{name} wird in {woher} benutzt, steht aber nicht in '
-            f'resources.arsc — auf dem Geraet gibt das Resources.NotFoundException. '
-            f'Meist Folge davon, dass R8 den benutzenden Code entfernt hat.')
+    print(f'  {len(used)} used strings checked, {len(missing)} missing in the APK')
+    if missing:
+        # Tells removed resources apart from renamed (obfuscated) ones.
+        print(f'  resources.arsc: {len(arsc)} bytes, obfuscated names: '
+              f'{"yes" if b"obfuscated" in arsc else "no"}, '
+              f'present for example: {[n for n in list(used)[:400] if (n, used[n]) not in missing][:5]}')
+    for name, where in missing:
+        findings.append(
+            f'R.string.{name} is used in {where} but is not in resources.arsc; on '
+            f'the device that gives Resources.NotFoundException. Mostly because R8 '
+            f'removed the code that uses it.')
 
-    for t in schlimm:
-        fehler(t)
-    if schlimm:
-        print(f'\nAPK-Pruefung: {len(schlimm)} Befund(e).')
+    for t in findings:
+        error(t)
+    if findings:
+        print(f'\nAPK check: {len(findings)} finding(s).')
         return 1
-    print('\nAPK-Pruefung: nichts zu beanstanden.')
+    print('\nAPK check: nothing to object to.')
     return 0
 
 

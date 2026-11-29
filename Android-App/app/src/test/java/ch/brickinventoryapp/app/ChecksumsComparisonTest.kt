@@ -10,12 +10,12 @@ import java.util.concurrent.TimeUnit
  * executed against two small metadata files: one new, one removed and one
  * component with a different checksum at the same version.
  *
- * Counter-checks: in vergleiche() `sa != sn` replaced by `False`
+ * Counter-checks: in compare() `sa != sn` replaced by `False`
  * → red “a changed checksum with the same version stands out”;
- * neu_k and weg_k swapped → red “new and removed components …”.
- * in vertrauen_markdown() `dazu = []` → red “a newly
+ * new_k and gone_k swapped → red “new and removed components …”.
+ * in trust_markdown() `added = []` → red “a newly
  * trusted key …”; sorting without `not` (regex last) → red as well.
- * In markdown() `neue_gruppen = []` (measured locally with python3) → red “a new group
+ * In markdown() `new_groups = []` (measured locally with python3) → red “a new group
  * stands open …”.
  */
 class ChecksumsComparisonTest {
@@ -45,7 +45,7 @@ class ChecksumsComparisonTest {
     fun `a changed checksum with the same version stands out`() {
         val text = compare(old, newValue)
         assertTrue(text, text.contains("| 1 | 1 | 1 |"))
-        assertTrue(text, text.contains("| `c.kippt:x:2.0` | `x-2.0.jar` | Prüfsumme |"))
+        assertTrue(text, text.contains("| `c.kippt:x:2.0` | `x-2.0.jar` | checksum |"))
     }
 
     private fun key(vararg items: String): File = File.createTempFile("vertrauen", ".xml").apply {
@@ -62,9 +62,9 @@ ${items.joinToString("\n")}
         val text = compare(key(previous), key(previous,
             """<trusted-key id="BBBB" group="org.einzeln" name="x" version="1.0"/>""",
             """<trusted-key id="CCCC"><trusting group="^com[.]neu($|([.].*))" regex="true"/></trusted-key>"""))
-        assertTrue(text, text.contains("### Neu vertraute Schlüssel (2)"))
-        val regex = text.indexOf("| `CCCC` | `^com[.]neu($\\|([.].*))` | * | * | **JA")
-        val single = text.indexOf("| `BBBB` | `org.einzeln` | x | 1.0 | nein |")
+        assertTrue(text, text.contains("### Newly trusted keys (2)"))
+        val regex = text.indexOf("| `CCCC` | `^com[.]neu($\\|([.].*))` | * | * | **YES")
+        val single = text.indexOf("| `BBBB` | `org.einzeln` | x | 1.0 | no |")
         assertTrue(text, regex in 0 until single)
         assertTrue("the old key is not new", !text.contains("`AAAA`"))
     }
@@ -73,15 +73,15 @@ ${items.joinToString("\n")}
     fun `a new group stands open, a known one does not`() {
         val text = compare(old, metadata(Triple("a.bleibt", "1.0", "aaaa"), Triple("a.bleibt", "2.0", "eeee"),
             Triple("d.kommt", "3.0", "dddd"), Triple("c.kippt", "2.0", "1111")))
-        val section = text.substringAfter("### Neue Gruppen (1) — bitte ansehen", "").substringBefore("<details>")
+        val section = text.substringAfter("### New groups (1) — please review", "").substringBefore("<details>")
         assertTrue(text, section.contains("- `d.kommt`") && !section.contains("a.bleibt"))
     }
 
     @Test
     fun `new and removed components are listed separately`() {
         val text = compare(old, newValue)
-        assertTrue(text, Regex("Neu \\(1\\)[^<]*</summary>\\s*- `d.kommt:x:3.0`").containsMatchIn(text))
-        assertTrue(text, Regex("Entfernt \\(1\\)[^<]*</summary>\\s*- `b.geht:x:1.0`").containsMatchIn(text))
+        assertTrue(text, Regex("New \\(1\\)[^<]*</summary>\\s*- `d.kommt:x:3.0`").containsMatchIn(text))
+        assertTrue(text, Regex("Removed \\(1\\)[^<]*</summary>\\s*- `b.geht:x:1.0`").containsMatchIn(text))
         assertTrue("without an old file everything is new", compare(File("fehlt.xml"), newValue).contains("| 3 | 0 | 0 |"))
     }
 }

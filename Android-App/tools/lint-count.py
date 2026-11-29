@@ -1,265 +1,182 @@
 #!/usr/bin/env python3
-"""Zaehlt die Lint-Befunde — benennt sie und laesst sie nicht wachsen.
+"""Counts the lint findings, names each of them and does not let them grow.
 
-── Warum es dieses Werkzeug gibt ───────────────────────────────────────────
+Lint only aborts on errors (app/build.gradle.kts: abortOnError = true,
+warningsAsErrors = false), so a growing number of warnings only shows here.
+No lint baseline on purpose: a baseline hides existing findings in a file nobody
+reads; this tool names every finding, grouped by check id, with count and
+locations, and turns red as soon as the total rises.
 
-tools/warnings-count.py meldet seit Lauf 37580480952 „Lint-Warnungen: 58
-(nicht in der Summe)". Eine Zahl, sonst nichts: WELCHE 58 stand nur im
-XML-Bericht, und der liegt als Artefakt in einer Ablage, die der Proxy dieser
-Entwicklungsumgebung mit 403 abweist. Damit war die Zahl nicht handhabbar —
-sie sagte, DASS etwas da ist, nicht was zu tun waere.
+Reads app/build/reports/lint-results-release.xml, the report AGP writes anyway.
+Entries with severity="Warning" count against the upper limit; Error and Fatal are
+reported separately, because for them the right number is zero.
 
-Lint bricht nur bei Fehlern ab (app/build.gradle.kts: abortOnError = true,
-warningsAsErrors = false). Ein Anwachsen der Warnungen bemerkt erst dieses
-Werkzeug.
-
-── Warum keine Baseline ────────────────────────────────────────────────────
-
-Der naheliegende Weg waere `lint { baseline = file("lint-baseline.xml") }`.
-Das ist hier bewusst NICHT der Weg: Eine Baseline macht bestehende Befunde
-unsichtbar. Sie stehen dann in einer Datei, die niemand liest, und
-verschwinden aus jedem Bericht — man sieht nicht mehr, dass es sie gibt, und
-also auch nicht, dass man sie beheben koennte.
-
-Dieses Werkzeug macht das Gegenteil: Es NENNT jeden Befund, gruppiert nach
-Prueferkennung, mit Anzahl und Fundorten — und wird rot, sobald die Summe
-steigt. Was da ist, bleibt sichtbar; was dazukommt, faellt auf.
-
-── Was gelesen wird ────────────────────────────────────────────────────────
-
-app/build/reports/lint-results-release.xml, der Bericht, den AGP ohnehin
-erzeugt. Gezaehlt werden die Eintraege mit severity="Warning"; Error und
-Fatal werden getrennt gemeldet, denn die gehoeren nicht unter eine
-Warnungs-Obergrenze — bei denen ist die richtige Zahl null.
-
-Aufruf:  python3 tools/lint-count.py <obergrenze.txt> <lint-results.xml>
-Rueckgabe: 0 wenn die Warnungen die Obergrenze nicht uebersteigen und es
-keinen Error/Fatal gibt, sonst 1.
+Call:    python3 tools/lint-count.py <limit.txt> <lint-results.xml>
+Returns: 0 if the warnings stay within the limit and there is no Error/Fatal, else 1.
 """
 import os
 import sys
 import xml.etree.ElementTree as ET
 
 
-def kurzname(pfad, zeile=None):
-    """Dateiname — bei Ressourcen MIT Ordner.
+def short_name(path, line=None):
+    """File name; for resources with their qualifier folder.
 
-    Nur der Dateiname reicht hier nicht: `values/strings.xml` und
-    `values-de/strings.xml` heissen beide „strings.xml". Im Lauf 37600557096
-    standen vier TypographyDashes-Befunde fuer „strings.xml:50, :66, :107,
-    :123" — zwei davon im englischen, zwei im deutschen Baum, und welche
-    welche, war nicht zu sehen. Ich habe erst im Quelltext nachgesehen und
-    dabei festgestellt, dass alle vier dieselbe Setnummer „75192-1" betreffen.
-    Das haette die Liste sagen muessen.
+    `values/strings.xml` and `values-de/strings.xml` would otherwise look the same.
+    Only when the parent folder itself lies in res/: a finding that points to a
+    folder (ObsoleteSdkInt on `mipmap-anydpi-v26`) already ends in the folder.
     """
-    teile = pfad.replace("\\", "/").split("/")
-    name = teile[-1] if teile else ""
-    # Voranstellen NUR, wenn der Elternordner selbst in res/ liegt — also der
-    # Qualifizierer-Ordner ist (values, values-de, mipmap-hdpi …).
-    #
-    # Nicht „irgendwo im Pfad steht res": Bei einem Befund, der auf einen ORDNER
-    # zeigt (ObsoleteSdkInt meldet `mipmap-anydpi-v26`), ist der letzte Teil
-    # schon der Ordner, und die erste Fassung machte daraus „res/
-    # mipmap-anydpi-v26". Die Gegenprobe hat es gefangen.
-    if len(teile) >= 3 and teile[-3] == "res":
-        name = teile[-2] + "/" + name
-    return name + (":" + zeile if zeile else "")
+    parts = path.replace("\\", "/").split("/")
+    name = parts[-1] if parts else ""
+    if len(parts) >= 3 and parts[-3] == "res":
+        name = parts[-2] + "/" + name
+    return name + (":" + line if line else "")
 
 
-# ── Befunde, die am KALENDER haengen und nicht an diesem Baum ──────────────
-#
-# Lint prueft auch, ob es von Gradle und von einzelnen Bibliotheken neuere
-# Fassungen gibt. Das ist eine nuetzliche Auskunft — aber keine Aussage ueber
-# den Code hier: Sie aendert sich, wenn ein fremdes Projekt etwas
-# veroeffentlicht, und zwar OHNE dass jemand diesen Baum angefasst haette.
-#
-# GEMESSEN am 19.10.: Der letzte gruene Lauf auf main (296d761) zaehlte 26
-# Warnungen. Derselbe Baum, einen Tag spaeter und mit einer einzigen neuen
-# Zeile in values-de/strings.xml, zaehlte 28 — die zwei Neuen waren:
-#
-#     1x AndroidGradlePluginVersion  Gradle 9.8.1 -> 9.8.2 verfuegbar
-#     1x NewerVersionAvailable       kotlinx-serialization-json 1.11.0 -> 1.12.0
-#
-# Beide haetten jeden Zweig rot gemacht, main eingeschlossen, und mit dem
-# Umbau, waehrend dessen sie auftraten, hatten sie nichts zu tun. Ein Riegel,
-# der zuschlaegt, weil JetBrains etwas veroeffentlicht hat, meldet nicht, was
-# er zu melden vorgibt — und wer ihn ein paarmal so erlebt, hebt die Zahl an,
-# ohne noch hinzusehen. Genau das soll diese Datei verhindern.
-#
-# Sie werden deshalb NICHT versteckt, sondern getrennt: eigene Ueberschrift,
-# volle Nennung mit Fundort, aber ausserhalb der Obergrenze. Dieselbe Auskunft
-# gibt im Arbeitsablauf ohnehin schon der Schritt „Fassungen" (
-# tools/versions-check.py), und zwar als seine eigentliche Aufgabe.
-FASSUNGSHINWEISE = ("AndroidGradlePluginVersion", "NewerVersionAvailable")
+# Findings that depend on the calendar, not on this tree: a newer Gradle or library
+# release elsewhere would turn every branch red without anyone touching the code.
+# They stay visible under their own heading, outside the limit; tools/versions-check.py
+# reports the same as its actual job.
+VERSION_HINTS = ("AndroidGradlePluginVersion", "NewerVersionAvailable")
 
 
-def obergrenze(pfad):
-    if not os.path.exists(pfad):
+def upper_limit(path):
+    if not os.path.exists(path):
         return None
-    for z in open(pfad, encoding="utf-8"):
+    for z in open(path, encoding="utf-8"):
         z = z.split("#", 1)[0].strip()
         if z.isdigit():
             return int(z)
     return None
 
 
-def lies(pfad):
-    """{stufe: [(kennung, beschreibung, [fundorte])]} aus dem Lint-XML."""
-    wurzel = ET.parse(pfad).getroot()
-    nach_stufe = {}
-    for k in wurzel.iter("issue"):
-        stufe = k.get("severity") or "?"
-        kennung = k.get("id") or "?"
+def read(path):
+    """{severity: [(id, message, [locations])]} from the lint XML."""
+    root = ET.parse(path).getroot()
+    by_severity = {}
+    for k in root.iter("issue"):
+        severity = k.get("severity") or "?"
+        check_id = k.get("id") or "?"
         text = (k.get("message") or "").strip()
-        orte = []
-        for ort in k.iter("location"):
-            orte.append(kurzname(ort.get("file") or "", ort.get("line")))
-        nach_stufe.setdefault(stufe, []).append((kennung, text, orte))
-    return nach_stufe
+        locations = []
+        for loc in k.iter("location"):
+            locations.append(short_name(loc.get("file") or "", loc.get("line")))
+        by_severity.setdefault(severity, []).append((check_id, text, locations))
+    return by_severity
 
 
 def main(argv):
     if len(argv) != 3:
-        print("Aufruf: lint-count.py <obergrenze.txt> <lint-results.xml>",
+        print("Usage: lint-count.py <limit.txt> <lint-results.xml>",
               file=sys.stderr)
         return 2
-    grenze_pfad, bericht = argv[1], argv[2]
+    limit_path, report = argv[1], argv[2]
 
-    # Selbstnachweis gegen die stille Null: Ohne Bericht faende dieses Werkzeug
-    # keinen Befund und meldete „sauber" — die beruhigendste aller
-    # Falschaussagen.
-    if not os.path.exists(bericht):
-        print("::error::%s fehlt. Ohne den Bericht kann hier nichts gezaehlt "
-              "werden, und „0 Lint-Warnungen\" waere eine Falschaussage. Lief "
-              "der Lint-Schritt?" % bericht)
+    # Without the report nothing would be found, and "clean" would be a false claim.
+    if not os.path.exists(report):
+        print("::error::%s is missing. Without the report nothing can be counted, "
+              "and \"0 lint warnings\" would be a false claim. Did the lint step run?"
+              % report)
         return 1
     try:
-        nach_stufe = lies(bericht)
+        by_severity = read(report)
     except ET.ParseError as e:
-        print("::error::%s ist nicht lesbar (%s)." % (bericht, e))
+        print("::error::%s is not readable (%s)." % (report, e))
         return 1
 
-    alle_warnungen = nach_stufe.get("Warning", [])
-    warnungen = [w for w in alle_warnungen if w[0] not in FASSUNGSHINWEISE]
-    fassungen = [w for w in alle_warnungen if w[0] in FASSUNGSHINWEISE]
-    schlimme = nach_stufe.get("Error", []) + nach_stufe.get("Fatal", [])
-    rest = {s: len(v) for s, v in nach_stufe.items()
+    all_warnings = by_severity.get("Warning", [])
+    warnings = [w for w in all_warnings if w[0] not in VERSION_HINTS]
+    versions = [w for w in all_warnings if w[0] in VERSION_HINTS]
+    severe = by_severity.get("Error", []) + by_severity.get("Fatal", [])
+    rest = {s: len(v) for s, v in by_severity.items()
             if s not in ("Warning", "Error", "Fatal")}
 
-    print("%s" % bericht)
-    for stufe in sorted(nach_stufe):
-        print("  %-13s %d" % (stufe, len(nach_stufe[stufe])))
+    print("%s" % report)
+    for severity in sorted(by_severity):
+        print("  %-13s %d" % (severity, len(by_severity[severity])))
 
-    # Nach Prueferkennung UND Meldungstext gruppieren.
-    #
-    # Die erste Fassung gruppierte nur nach der Kennung und zeigte EINE
-    # Beispielmeldung. Das war zu wenig, und es fiel bei UseKtx auf: 13 Befunde
-    # unter einer Kennung, gezeigt wurde „Use the KTX extension function
-    # `String.toUri` instead?" — im Quelltext gibt es aber nur fuenf
-    # Uri.parse-Stellen. Die anderen acht sind andere KTX-Vorschlaege, und
-    # welche, verschwieg die Liste.
-    #
-    # Dieselbe Lehre wie bei der Anzeigegrenze fuer Error/Fatal: Eine Liste, die
-    # genau das verschweigt, was man nicht erraten kann, ist keine Liste.
-    def gruppiere(liste):
+    # By check id AND message: one id (UseKtx) covers several different suggestions,
+    # and a single sample message would hide which ones.
+    def group(entries):
         g = {}
-        for kennung, text, orte in liste:
-            schluessel = (kennung, text)
-            n, o = g.get(schluessel, (0, []))
-            for ort in orte:
-                if ort and ort not in o:
-                    o.append(ort)
-            g[schluessel] = (n + 1, o)
+        for check_id, text, locations in entries:
+            key = (check_id, text)
+            n, o = g.get(key, (0, []))
+            for loc in locations:
+                if loc and loc not in o:
+                    o.append(loc)
+            g[key] = (n + 1, o)
         return g
 
-    gruppen = gruppiere(warnungen)
-    if gruppen:
-        print("\nWarnungen nach Prueferkennung und Meldung:")
-        for (kennung, text) in sorted(gruppen, key=lambda k: -gruppen[k][0]):
-            n, orte = gruppen[(kennung, text)]
-            print("  %3dx %-28s %s" % (n, kennung, ", ".join(orte[:6])
-                                       + (" …" if len(orte) > 6 else "")))
+    groups = group(warnings)
+    if groups:
+        print("\nWarnings by check id and message:")
+        for (check_id, text) in sorted(groups, key=lambda k: -groups[k][0]):
+            n, locations = groups[(check_id, text)]
+            print("  %3dx %-28s %s" % (n, check_id, ", ".join(locations[:6])
+                                       + (" …" if len(locations) > 6 else "")))
             print("       %s" % text)
 
-    if fassungen:
-        print("\nFassungshinweise (NICHT unter der Obergrenze — siehe FASSUNGSHINWEISE):")
-        for kennung, text, orte in fassungen:
-            print("  %-28s %s [%s]" % (kennung, text, ", ".join(orte[:3])))
+    if versions:
+        print("\nVersion hints (NOT under the limit, see VERSION_HINTS):")
+        for check_id, text, locations in versions:
+            print("  %-28s %s [%s]" % (check_id, text, ", ".join(locations[:3])))
 
-    zeile = ["Warnungen %d" % len(warnungen)]
-    if fassungen:
-        # Genannt, nicht verschwiegen: Die Zahl steht in derselben Zeile wie
-        # die Warnungen, nur ausserhalb der Summe.
-        zeile.append("Fassungshinweise %d (nicht in der Summe): %s"
-                     % (len(fassungen),
-                        ", ".join(sorted({k for k, _, _ in fassungen}))))
+    line = ["Warnings %d" % len(warnings)]
+    if versions:
+        line.append("version hints %d (not in the total): %s"
+                    % (len(versions),
+                       ", ".join(sorted({k for k, _, _ in versions}))))
     if rest:
-        zeile.append("ausserdem: " + ", ".join("%s %d" % (s, n) for s, n in sorted(rest.items())))
-    # ── Die Liste auf MEHRERE Annotationen verteilen ────────────────────────
-    #
-    # GitHub schneidet eine einzelne Annotation ab. Im Lauf 37603954539 endete
-    # sie mitten in „[mipmap-hdpi/ic_la": gezeigt wurden 40 von 43 Befunden, und
-    # unter den fehlenden war eine UseKtx-Warnung, von der ich nichts wusste.
-    #
-    # Das war das vierte Mal, dass eine Zusammenfassung von mir genau das
-    # weglaesst, was man zum Handeln braucht — nach der auf 100 Zeichen
-    # gekuerzten Meldung, der Anzeigegrenze 10 bei 13 Fehlern und der
-    # Gruppierung, die 13 Meldungen zu einer zusammenfaltete. Die Grenze noch
-    # einmal zu verschieben haette denselben Fehler ein fuenftes Mal ergeben.
-    #
-    # Also: je Annotation hoechstens zehn Gruppen. GitHub zeigt bis zu zehn
-    # Annotationen je Stufe und Schritt — das reicht fuer hundert Gruppen.
-    gruppenliste = sorted(gruppen, key=lambda k: -gruppen[k][0])
-    einzeln = []
-    for (kennung, text) in gruppenliste:
-        n, orte = gruppen[(kennung, text)]
-        einzeln.append("  %dx %s — %s [%s]"
-                       % (n, kennung, text[:130],
-                          ", ".join(orte[:4]) + (" …" if len(orte) > 4 else "")))
+        line.append("also: " + ", ".join("%s %d" % (s, n) for s, n in sorted(rest.items())))
 
-    # Error und Fatal gehoeren NICHT unter eine Warnungs-Obergrenze: Da ist die
-    # richtige Zahl null, und sie unter einer Summe zu verstecken waere genau
-    # die Art Riegel, die nichts haelt.
-    if schlimme:
-        hart = ["%d Lint-Befund(e) der Stufe Error/Fatal — die gehoeren nicht "
-                "unter eine Obergrenze." % len(schlimme)]
-        # 40 statt 10, und 150 Zeichen statt 120: Im Lauf 37593918009 standen
-        # 13 Error-Befunde an, die Annotation zeigte zehn — und WELCHE die drei
-        # fehlenden waren, liess sich aus dem Quelltext nicht herleiten, weil
-        # Lint nur die Aufrufe beanstandet, die in der Komposition selbst
-        # stehen, nicht die in spaeter laufenden Rueckrufen. Eine Liste, die
-        # genau die Faelle verschweigt, die man nicht erraten kann, ist keine.
-        for kennung, text, orte in schlimme[:40]:
-            hart.append("  %s — %s [%s]" % (kennung, text[:150], ", ".join(orte[:3])))
-        print("::error title=Lint::" + "%0A".join(hart))
+    # GitHub truncates a single annotation; ten groups per annotation and up to ten
+    # annotations per step keep a hundred groups readable.
+    group_list = sorted(groups, key=lambda k: -groups[k][0])
+    single = []
+    for (check_id, text) in group_list:
+        n, locations = groups[(check_id, text)]
+        single.append("  %dx %s — %s [%s]"
+                      % (n, check_id, text[:130],
+                         ", ".join(locations[:4]) + (" …" if len(locations) > 4 else "")))
+
+    # Error and Fatal never sit under a warning limit; up to 40 of them are listed,
+    # because which ones are missing cannot be guessed from the source.
+    if severe:
+        hard = ["%d lint finding(s) of severity Error/Fatal; they do not belong "
+                "under a limit." % len(severe)]
+        for check_id, text, locations in severe[:40]:
+            hard.append("  %s — %s [%s]" % (check_id, text[:150], ", ".join(locations[:3])))
+        print("::error title=Lint::" + "%0A".join(hard))
         return 1
 
-    grenze = obergrenze(grenze_pfad)
-    def teile_ausgeben(stufe):
-        """Kopf als eine Annotation, die Liste in Zehnerbloecken danach."""
-        print("::%s title=Lint::" % stufe + "%0A".join(zeile))
-        for i in range(0, len(einzeln), 10):
-            block = einzeln[i:i + 10]
-            kopf = "Befunde %d–%d von %d" % (i + 1, i + len(block), len(einzeln))
-            print("::%s title=Lint (%s)::" % (stufe, kopf) + "%0A".join(block))
+    limit = upper_limit(limit_path)
 
-    if grenze is None:
-        zeile.append("In %s steht keine Obergrenze — es gibt derzeit nichts, "
-                     "was ein Anwachsen bemerkt." % grenze_pfad)
-        teile_ausgeben("warning")
+    def emit(level):
+        """The head as one annotation, the list in blocks of ten after it."""
+        print("::%s title=Lint::" % level + "%0A".join(line))
+        for i in range(0, len(single), 10):
+            block = single[i:i + 10]
+            head = "Befunde %d–%d von %d" % (i + 1, i + len(block), len(single))
+            print("::%s title=Lint (%s)::" % (level, head) + "%0A".join(block))
+
+    if limit is None:
+        line.append("%s holds no upper limit; nothing notices a rise at the moment."
+                    % limit_path)
+        emit("warning")
         return 0
-    if len(warnungen) > grenze:
-        zeile.insert(1, "Obergrenze ist %d — ueberschritten." % grenze)
-        teile_ausgeben("error")
+    if len(warnings) > limit:
+        line.insert(1, "Upper limit is %d — exceeded." % limit)
+        emit("error")
         return 1
-    if len(warnungen) < grenze:
-        zeile.insert(1, "Obergrenze ist %d. Weniger als erlaubt — %s auf %d "
-                        "senken, damit der Riegel weiter greift."
-                        % (grenze, grenze_pfad, len(warnungen)))
-        teile_ausgeben("warning")
+    if len(warnings) < limit:
+        line.insert(1, "Upper limit is %d. Fewer than allowed — lower %s to %d "
+                       "so that the ratchet keeps holding."
+                       % (limit, limit_path, len(warnings)))
+        emit("warning")
         return 0
-    zeile.insert(1, "Obergrenze ist %d — genau eingehalten." % grenze)
-    teile_ausgeben("notice")
+    line.insert(1, "Upper limit is %d — met exactly." % limit)
+    emit("notice")
     return 0
 
 

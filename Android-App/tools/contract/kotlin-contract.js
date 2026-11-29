@@ -9,53 +9,53 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 /** All .kt files under `dir`. @param {string} dir @returns {string[]} */
-function kotlinDateien(dir) {
+function kotlinFiles(dir) {
   /** @type {string[]} */
-  const aus = [];
+  const out = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) aus.push(...kotlinDateien(p));
-    else if (e.name.endsWith('.kt')) aus.push(p);
+    if (e.isDirectory()) out.push(...kotlinFiles(p));
+    else if (e.name.endsWith('.kt')) out.push(p);
   }
-  return aus;
+  return out;
 }
 
 /**
  * The source of the app interface: one file or all .kt of a folder —
  * the app keeps one file per area (data/api/), the sum is checked.
- * @param {string} pfad @returns {string}
+ * @param {string} path @returns {string}
  */
-function apiQuelltext(pfad) {
-  const fd = fs.openSync(pfad, 'r');
+function apiSource(path) {
+  const fd = fs.openSync(path, 'r');
   try {
     if (!fs.fstatSync(fd).isDirectory()) return fs.readFileSync(fd, 'utf8');
   } finally {
     fs.closeSync(fd);
   }
-  return kotlinDateien(pfad)
+  return kotlinFiles(path)
     .sort()
     .map(d => fs.readFileSync(d, 'utf8'))
     .join('\n');
 }
 
 /** Blank comments and strings so that positions stay the same. @param {string} src */
-function entschaerfe(src) {
-  let aus = '',
+function defuse(src) {
+  let out = '',
     i = 0;
   while (i < src.length) {
     const c = src[i],
       n = src[i + 1];
     if (c === '/' && n === '/') {
       while (i < src.length && src[i] !== '\n') {
-        aus += ' ';
+        out += ' ';
         i++;
       }
       continue;
     }
     if (c === '/' && n === '*') {
       const e = src.indexOf('*/', i + 2);
-      const bis = e < 0 ? src.length : e + 2;
-      for (; i < bis; i++) aus += src[i] === '\n' ? '\n' : ' ';
+      const to = e < 0 ? src.length : e + 2;
+      for (; i < to; i++) out += src[i] === '\n' ? '\n' : ' ';
       continue;
     }
     if (c === '"') {
@@ -66,148 +66,148 @@ function entschaerfe(src) {
         if (src[j] === '\\') j++;
         j++;
       }
-      aus += src.slice(i, j + 1).replace(/[(){}<>,]/g, ' ');
+      out += src.slice(i, j + 1).replace(/[(){}<>,]/g, ' ');
       i = j + 1;
       continue;
     }
-    aus += c;
+    out += c;
     i++;
   }
-  return aus;
+  return out;
 }
 
 /**
  * Up to the matching closing bracket; `i` is on the opening one.
  * @param {string} src @param {number} i @returns {number}
  */
-function bisZu(src, i, auf = '(', zu = ')') {
-  let tiefe = 0;
+function untilClosing(src, i, open = '(', close = ')') {
+  let depth = 0;
   for (let j = i; j < src.length; j++) {
-    if (src[j] === auf) tiefe++;
-    else if (src[j] === zu && --tiefe === 0) return j;
+    if (src[j] === open) depth++;
+    else if (src[j] === close && --depth === 0) return j;
   }
   return -1;
 }
 
-/** The next function from `ab`, suspend or not (a synchronous call takes `fun`). @param {string} src @param {number} ab */
-function naechsteFunktion(src, ab) {
-  const m = /\bfun\s/.exec(src.slice(ab));
-  return m ? ab + m.index : -1;
+/** The next function from `from`, suspend or not (a synchronous call takes `fun`). @param {string} src @param {number} from */
+function nextFunction(src, from) {
+  const m = /\bfun\s/.exec(src.slice(from));
+  return m ? from + m.index : -1;
 }
 
 /**
  * The app's GET routes: path and response type.
- * @param {string} serviceDatei
- * @returns {{ pfad: string, typ: string | null, anfrage: { name: string, pflicht: boolean }[] }[]}
+ * @param {string} serviceFile
+ * @returns {{ path: string, type: string | null, query: { name: string, required: boolean }[] }[]}
  */
-function apiRouten(serviceDatei) {
-  const roh = apiQuelltext(serviceDatei);
-  const src = entschaerfe(roh);
-  /** @type {{ pfad: string, typ: string | null, anfrage: { name: string, pflicht: boolean }[] }[]} */
-  const aus = [];
-  for (const m of roh.matchAll(/@GET\("([^"]+)"\)/g)) {
-    const fn = naechsteFunktion(src, m.index);
-    const auf = src.indexOf('(', fn);
-    const zu = bisZu(src, auf);
-    const rest = roh.slice(zu + 1, zu + 200);
+function readRoutes(serviceFile) {
+  const raw = apiSource(serviceFile);
+  const src = defuse(raw);
+  /** @type {{ path: string, type: string | null, query: { name: string, required: boolean }[] }[]} */
+  const out = [];
+  for (const m of raw.matchAll(/@GET\("([^"]+)"\)/g)) {
+    const fn = nextFunction(src, m.index);
+    const open = src.indexOf('(', fn);
+    const close = untilClosing(src, open);
+    const rest = raw.slice(close + 1, close + 200);
     const r = /^\s*:\s*(?:retrofit2\.)?(?:Response|Call)<\s*([\w.]+)\s*>/.exec(rest);
     const name = r ? ((r[1] ?? '').split('.').pop() ?? null) : null;
-    const params = roh.slice(auf + 1, zu);
-    aus.push({
-      pfad: '/' + m[1],
-      typ: name,
-      anfrage: [...params.matchAll(/@Query\("([^"]+)"\)\s*\w+\s*:\s*([\w?]+)(\s*=)?/g)].map(q => ({
+    const params = raw.slice(open + 1, close);
+    out.push({
+      path: '/' + m[1],
+      type: name,
+      query: [...params.matchAll(/@Query\("([^"]+)"\)\s*\w+\s*:\s*([\w?]+)(\s*=)?/g)].map(q => ({
         name: q[1] ?? '',
-        pflicht: !(q[2] ?? '').endsWith('?') && !q[3],
+        required: !(q[2] ?? '').endsWith('?') && !q[3],
       })),
     });
   }
-  return aus;
+  return out;
 }
 
 /**
  * The app's writing routes: method, path, response type, query and the
  * type of the body (@Body) if it is a class.
- * @param {string} serviceDatei
- * @returns {{ methode: string, pfad: string, typ: string | null, anfrage: { name: string }[], rumpf: string | null }[]}
+ * @param {string} serviceFile
+ * @returns {{ method: string, path: string, type: string | null, query: { name: string }[], body: string | null }[]}
  */
-function schreibRouten(serviceDatei) {
-  const roh = apiQuelltext(serviceDatei);
-  const src = entschaerfe(roh);
-  /** @type {{ methode: string, pfad: string, typ: string | null, anfrage: { name: string }[], rumpf: string | null }[]} */
-  const aus = [];
-  for (const m of roh.matchAll(
+function writeRoutes(serviceFile) {
+  const raw = apiSource(serviceFile);
+  const src = defuse(raw);
+  /** @type {{ method: string, path: string, type: string | null, query: { name: string }[], body: string | null }[]} */
+  const out = [];
+  for (const m of raw.matchAll(
     /@(POST|PUT|DELETE|PATCH|HTTP)\((?:method\s*=\s*)?"([^"]+)"(?:,\s*path\s*=\s*"([^"]+)")?[^)]*\)/g,
   )) {
-    const fn = naechsteFunktion(src, m.index);
-    const auf = src.indexOf('(', fn);
-    const zu = bisZu(src, auf);
-    const r = /^\s*:\s*(?:retrofit2\.)?(?:Response|Call)<\s*([\w.]+)\s*>/.exec(roh.slice(zu + 1, zu + 200));
-    const params = roh.slice(auf + 1, zu);
+    const fn = nextFunction(src, m.index);
+    const open = src.indexOf('(', fn);
+    const close = untilClosing(src, open);
+    const r = /^\s*:\s*(?:retrofit2\.)?(?:Response|Call)<\s*([\w.]+)\s*>/.exec(raw.slice(close + 1, close + 200));
+    const params = raw.slice(open + 1, close);
     const b = /@Body\s+\w+\s*:\s*([\w.]+)\s*[,)=\s]/.exec(params + ')');
-    const methode = m[1] === 'HTTP' ? (m[2] ?? '') : (m[1] ?? '');
-    aus.push({
-      methode,
-      pfad: '/' + (m[1] === 'HTTP' ? m[3] : m[2]),
-      typ: r ? ((r[1] ?? '').split('.').pop() ?? null) : null,
-      anfrage: [...params.matchAll(/@Query\("([^"]+)"\)/g)].map(q => ({
+    const method = m[1] === 'HTTP' ? (m[2] ?? '') : (m[1] ?? '');
+    out.push({
+      method,
+      path: '/' + (m[1] === 'HTTP' ? m[3] : m[2]),
+      type: r ? ((r[1] ?? '').split('.').pop() ?? null) : null,
+      query: [...params.matchAll(/@Query\("([^"]+)"\)/g)].map(q => ({
         name: q[1] ?? '',
       })),
-      rumpf: b ? ((b[1] ?? '').split('.').pop() ?? null) : null,
+      body: b ? ((b[1] ?? '').split('.').pop() ?? null) : null,
     });
   }
-  return aus;
+  return out;
 }
 
 /**
- * All @Serializable classes (the generated ones too): name → JSON fields, with `hatDefault`.
+ * All @Serializable classes (the generated ones too): name → JSON fields, with `hasDefault`.
  * For shared/app-interface.json: which fields the app's models read.
- * @param {string[]} wurzeln @returns {Map<string, { felder: { json: string, hatDefault: boolean }[] }>}
+ * @param {string[]} roots @returns {Map<string, { fields: { json: string, hasDefault: boolean }[] }>}
  */
-function kotlinModelle(wurzeln) {
-  const modelle = new Map();
-  for (const datei of wurzeln.flatMap(w => kotlinDateien(w))) {
-    const roh = fs.readFileSync(datei, 'utf8');
-    const src = entschaerfe(roh);
+function kotlinModels(roots) {
+  const models = new Map();
+  for (const file of roots.flatMap(w => kotlinFiles(w))) {
+    const raw = fs.readFileSync(file, 'utf8');
+    const src = defuse(raw);
     for (const m of src.matchAll(/@Serializable[^\n]*\s+(?:data\s+)?class\s+(\w+)\s*\(/g)) {
-      const auf = (m.index ?? 0) + m[0].length - 1;
-      const zu = bisZu(src, auf);
-      if (zu < 0) continue;
-      const teile = [];
-      let tiefe = 0,
-        start = auf + 1;
-      for (let j = auf + 1; j < zu; j++) {
+      const open = (m.index ?? 0) + m[0].length - 1;
+      const close = untilClosing(src, open);
+      if (close < 0) continue;
+      const parts = [];
+      let depth = 0,
+        start = open + 1;
+      for (let j = open + 1; j < close; j++) {
         const c = src[j] ?? '';
-        if ('(<{['.includes(c)) tiefe++;
-        else if (')>}]'.includes(c)) tiefe--;
-        else if (c === ',' && tiefe === 0) {
-          teile.push([start, j]);
+        if ('(<{['.includes(c)) depth++;
+        else if (')>}]'.includes(c)) depth--;
+        else if (c === ',' && depth === 0) {
+          parts.push([start, j]);
           start = j + 1;
         }
       }
-      teile.push([start, zu]);
-      const felder = [];
-      for (const [von, bis] of teile) {
-        const v = /\b(?:val|var)\s+(\w+)\s*:([^=]*)(=)?/.exec(src.slice(von, bis));
+      parts.push([start, close]);
+      const fields = [];
+      for (const [from, to] of parts) {
+        const v = /\b(?:val|var)\s+(\w+)\s*:([^=]*)(=)?/.exec(src.slice(from, to));
         if (!v) continue;
-        const sn = /@SerialName\(\s*"([^"]+)"\s*\)/.exec(roh.slice(von, bis));
-        felder.push({ json: (sn ? sn[1] : v[1]) ?? '', hatDefault: !!v[3] });
+        const sn = /@SerialName\(\s*"([^"]+)"\s*\)/.exec(raw.slice(from, to));
+        fields.push({ json: (sn ? sn[1] : v[1]) ?? '', hasDefault: !!v[3] });
       }
-      modelle.set(m[1] ?? '', { felder });
+      models.set(m[1] ?? '', { fields });
     }
   }
-  return modelle;
+  return models;
 }
 
-/** The identifiers of the enumeration Fehlercode: `NAME("kennung")` per line. @param {string} datei */
-function kotlinFehlercodes(datei) {
-  return [...fs.readFileSync(datei, 'utf8').matchAll(/^\s+[A-Z_]+\("([a-z][a-z0-9_]*)"\)/gm)].map(m => m[1]);
+/** The codes of the enumeration ErrorCode: `NAME("code")` per line. @param {string} file */
+function kotlinErrorCodes(file) {
+  return [...fs.readFileSync(file, 'utf8').matchAll(/^\s+[A-Z_]+\("([a-z][a-z0-9_]*)"\)/gm)].map(m => m[1]);
 }
 
 module.exports = {
-  kotlinModelle,
-  kotlinFehlercodes,
-  apiRouten,
-  schreibRouten,
-  apiQuelltext,
+  kotlinModels,
+  kotlinErrorCodes,
+  readRoutes,
+  writeRoutes,
+  apiSource,
 };
