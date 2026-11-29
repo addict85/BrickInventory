@@ -1339,6 +1339,10 @@ p.mon-quiet{margin:0 0 .35rem}
 .capture-unknown{grid-column:1 / -1;margin:0}
 .capture-unknown[hidden]{display:none}
 .capture-unknown .btn{margin-top:.5rem}
+.add-scan-btn{margin-top:.4rem}
+.add-scan-btn[hidden],.add-scan-box[hidden]{display:none}
+.add-scan-box{grid-column:1 / -1;display:flex;flex-direction:column;gap:.5rem;align-items:flex-start}
+.add-scan-box video{width:100%;max-height:40vh;border-radius:var(--rad);background:var(--s100);object-fit:cover}
 
 /* Set detail: fields and buttons at one height like in the other forms. */
 @media (min-width:641px){

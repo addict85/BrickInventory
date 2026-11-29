@@ -127,7 +127,7 @@ test('HSTS only over TLS', { concurrency: 1, timeout: 180_000 }, async t => {
         ['SAMEORIGIN', 'nosniff', 'same-origin'],
       );
       assert.match(head.get('content-security-policy') ?? '', /default-src 'self'/);
-      assert.match(head.get('permissions-policy') ?? '', /camera=\(\)/);
+      assert.match(head.get('permissions-policy') ?? '', /camera=\(self\)/);
     }
   });
 });

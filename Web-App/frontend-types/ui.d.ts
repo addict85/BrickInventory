@@ -12,6 +12,15 @@ interface Window {
   __bimOnlyDark: (theme: string) => boolean;
   __bimLabelTables: ((table: Element | null) => void) | undefined;
   pdfjsLib: PdfJs | undefined;
+  BarcodeDetector: BarcodeDetectorClass;
+}
+
+// The Shape Detection API is not in lib.dom yet; only the part barcode-scan.js uses.
+interface BarcodeDetectorClass {
+  new (o?: {
+    formats?: string[];
+  }): { detect(source: CanvasImageSource): Promise<{ rawValue: string; format: string }[]> };
+  getSupportedFormats(): Promise<string[]>;
 }
 
 // Flags the UI attaches to elements: debounce timers and

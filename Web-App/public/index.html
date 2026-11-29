@@ -141,6 +141,7 @@
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></symbol>
 </svg>
 
 <!-- import-detail-panel removed — clicking bar reopens overlay -->
@@ -1690,7 +1691,9 @@
     <div class="mhd"><h2 class="mtit" id="add-set-tit" data-i18n="gallery.add.title">Set hinzufügen</h2><button class="btn bs btn-sm" data-click="closeCapture" data-arg="set" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <!-- A two-column grid: labels and fields line up, the button closes at the bottom right. -->
     <form class="capture-grid" data-submit="btn-add" novalidate>
-      <div class="fg"><label for="add-num" data-i18n="gallery.add.number">Setnummer *</label><input type="text" id="add-num" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" aria-required="true" /></div>
+      <div class="fg"><label for="add-num" data-i18n="gallery.add.number">Setnummer *</label><input type="text" id="add-num" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" aria-required="true" /><button type="button" class="btn bs btn-sm add-scan-btn" id="btn-add-scan" hidden><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg><span data-i18n="gallery.add.scan">Barcode scannen</span></button></div>
+      <!-- Camera preview for the barcode; only shown while a scan runs (barcode-scan.js). -->
+      <div class="add-scan-box" id="add-scan-box" hidden><video id="add-scan-video" muted playsinline aria-label="Kamerabild für den Barcode" data-i18n="gallery.add.scan_video" data-i18n-attr="aria-label"></video><button type="button" class="btn bs btn-sm" id="btn-add-scan-stop" data-i18n="gallery.add.scan_stop">Scannen beenden</button></div>
       <div class="fg"><label for="add-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="add-qty" value="1" min="1" /></div>
       <div class="fg"><label for="add-price"><span data-i18n="gallery.add.price">Kaufpreis (optional)</span> <span class="text-small" data-i18n="gallery.add.price_hint">(leer = Marktpreis)</span></label>
         <span class="price-with-currency"><input inputmode="decimal" type="text" autocomplete="off" id="add-price" placeholder="z. B. 79,99" data-i18n="gallery.add.price_ph" data-i18n-attr="placeholder" data-i18n-amount="79.99" />

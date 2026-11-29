@@ -1633,6 +1633,12 @@ window.I18N_DE = {
   'gallery.add.already_da':
     '{name} ({num}) ist schon in deiner Sammlung (×{n}). Ein weiteres Exemplar erfasst du im Set über „Anzahl“ oder „Kaufpreise“.',
   'gallery.add.to_set': 'Set öffnen',
+  'gallery.add.scan': 'Barcode scannen',
+  'gallery.add.scan_video': 'Kamerabild für den Barcode',
+  'gallery.add.scan_stop': 'Scannen beenden',
+  'gallery.add.scan_unknown': 'Zum Barcode {code} ist kein Set bekannt. Bitte die Setnummer eintippen.',
+  'gallery.add.scan_uncertain': 'Set {num} ist nur eine Vermutung zum Barcode — bitte prüfen.',
+  'gallery.add.scan_no_camera': 'Die Kamera ist nicht verfügbar oder der Zugriff wurde verweigert.',
   'gallery.add.catalog_missing':
     'Set {num} lässt sich gerade nicht prüfen: Der Set-Katalog ist noch nicht geladen, weil Rebrickable bisher nicht erreichbar war oder der Schlüssel fehlt (Einstellungen → Rebrickable). Du kannst es trotzdem anlegen — Name und Bild kommen nach, sobald der Katalog da ist.',
   'detail.alert_price_ph': 'Grenzpreis',
