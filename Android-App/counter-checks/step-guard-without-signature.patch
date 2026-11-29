@@ -1,7 +1,7 @@
-Gegenprobe: Der Schrittschutz nimmt jede Signatur als Freigabe, ohne sie zu prüfen (wie vor sec8 N3 ohne Bindung)
-Modul: core-ui
+Counter-check: the step guard takes every signature as approval without checking it
+Module: core-ui
 Test: ch.brickinventoryapp.ui.StepApprovalTest
-Rot: a different key does not count
+Red: a different key does not count
 
 diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepApproval.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepApproval.kt
 --- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepApproval.kt

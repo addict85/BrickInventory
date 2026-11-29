@@ -50,9 +50,13 @@ import org.junit.Test
  *      `UpdateAcquisitionRequest(purchasePrice = unitPrice, …)` → red at
  *      the same spot (part)
  *   H  in loadManualPriceHistory() always getPartPriceHistory
- *      (counter-checks/purchases-history-parts-only.patch) → red „der Preisverlauf kommt für Teile und Figuren …“ (figure without history; only measurable in CI)
- *   purchases-do-not-load-on-show  (counter-checks/) purchasesOf without a fetch on the first observer
+ *      (patch purchases-history-parts-only) → red „der Preisverlauf kommt für Teile und Figuren …“ (figure without history; only measurable in CI)
+ *   purchases-do-not-load-on-show  (measured red as a patch) purchasesOf without a fetch on the first observer
  *      → red „die Kaeufe eines Eintrags laden, sobald …“
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   purchases-without-summary  a changed purchase fetches the whole stock instead of taking the summary
+ *       → red “a changed purchase of a set writes its summary into the store and reloads the list”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PurchasesViewModelTest {

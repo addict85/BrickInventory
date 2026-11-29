@@ -16,7 +16,7 @@ import { escJs, esc, html, rawHtml } from './escaping.js';
 import { api } from './api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { emptyState, reportHits, ico, G, queryAll, setHtml } from './dom.js';
-import { fmtDate, fmtMoney, fmtN } from './format.js';
+import { fmtDate, fmtMoney, fmtN, fmtPct } from './format.js';
 import { scopeQuery } from './account-filter.js';
 import { pnlBySet } from './state.js';
 import { hasCurve, onSnapshot, overviewQuery, showChart, showChartFailure } from './value-curve.js';
@@ -101,7 +101,8 @@ const manArgs = it =>
  * @param {{ estimated_from_parts?: boolean | null, abdeckung?: number | null }} it @param {string} markup */
 function estimatedMark(it, markup) {
   if (!it.estimated_from_parts) return markup;
-  const p = it.abdeckung != null ? Math.round(it.abdeckung * 100) : '?';
+  // Like every other percentage: the UI language's format ("80%" in de-CH), not a hand-made "80 %".
+  const p = it.abdeckung != null ? fmtPct(it.abdeckung * 100, { places: 0, sign: false }) : '?';
   const hint = esc(tRaw('finance.off_parts_estimated', { p }));
   return html`<span title="${hint}"><span role="img" aria-label="${hint}">≈</span> ${rawHtml(markup)}</span>`;
 }
@@ -578,7 +579,7 @@ function legend() {
  * @param {string} cur
  */
 function totalCells(buy, value, cur, note = '') {
-  const k = html`<td class="price-total fin-footer-value" data-short="${t('finance.col.purchase')}">${buy > 0 ? fmtN(buy, cur) : html`<span class="text-mut">—</span>`}</td>`;
+  const k = html`<td class="price-total fin-footer-value" data-short="${t('finance.col.purchase')}">${fmtMoney(buy, cur)}</td>`;
   const w = html`<td class="price-total fin-footer-value" data-short="${t('finance.grand.value')}">${value > 0 ? html`${fmtN(value, cur)}${note ? html`<span class="fin-per">${note}</span>` : ''}` : noValue()}</td>`;
   return html`${k}${w}`;
 }

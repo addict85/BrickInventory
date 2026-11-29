@@ -37,13 +37,19 @@ import org.junit.Test
  *      primary/secondary, market value petrol) → red „im Dunkeln leuchtet …“ with
  *      `brick/dunkel.leiste` 0.45, `.detailBar` 0.63, `.markt` 0.17
  *
- * Counter-checks for the color roles (`thema.py` against Compose Desktop; patches under counter-checks/):
+ * Counter-checks for the color roles (`thema.py` against Compose Desktop; measured red as patches):
  *   container-without-squeeze   → red classic.primary/surfaceContainerHighest 4.18
  *   primarycontainer-blue50    → red classic.primary/primaryContainer 4.24
  *   inverseprimary-unchecked  → red `farbfaecher`.inversePrimary/inverseSurface 3.73
  *   used-line-faint      → red `noppe.gebraucht`/surface 2.61
  *   tab-indicator-faint        → red `classic.anzeige/leiste` (secondaryContainer not mixed toward primary)
  *   warning-color-light             → red `classic.warnung`/surface 1.95
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   text-contrast-brick-secondary  secondary text in the brick theme back to #6B7785 (3.91:1 on background)
+ *       → red “every text role reaches 4,5 to 1 on its surface”
+ *   text-contrast-stud-red  primary color of the stud theme back to the red, hardly distinct from the error color
+ *       → red “error color deviates clearly from the primary color”
  */
 class TextContrastTest {
 

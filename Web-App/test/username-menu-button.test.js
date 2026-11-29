@@ -85,14 +85,14 @@ test('the lines survive the username', () => {
   assert.ok(name, 'No #ubadge — account.js writes the name exactly there');
 
   // Exactly what account.js does in showApp().
-  name.textContent = 'marco';
+  name.textContent = 'brickfan';
 
   assert.ok(
     dashes(button),
     'The three bars disappeared after setting the name — ' +
       'is `id="ubadge"` on the button instead of on the inner field?',
   );
-  assert.ok(button.textContent.includes('marco'), 'The user name is not in the button after setting it');
+  assert.ok(button.textContent.includes('brickfan'), 'The user name is not in the button after setting it');
 });
 
 test('the button tells a screen reader that it is a menu', () => {
@@ -127,7 +127,7 @@ test('the button tells a screen reader that it is a menu', () => {
   const extra = button.querySelector('.vh');
   assert.ok(
     extra && extra.textContent.trim().length >= 2,
-    'The spoken addition („Menü“) is missing — the button would then only be called „marco ☰“',
+    'The spoken addition („Menü“) is missing — the button would then only be called „brickfan ☰“',
   );
 
   // The lines themselves are worth nothing to a screen reader.

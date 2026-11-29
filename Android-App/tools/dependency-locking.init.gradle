@@ -1,20 +1,19 @@
-// Nur für den Sicherheitslauf (sicherheit.yml, Job android-abhaengigkeiten):
-// schreibt gradle.lockfile je Modul, damit Trivy die Laufzeit-Abhängigkeiten
-// der App sieht. Der Bau selbst bleibt ohne Locking; aufgelöst wird nur, was
-// auch das Release auflöst, also deckt verification-metadata.xml alles ab.
+// Only for the security run (security.yml, job android-dependencies): writes
+// gradle.lockfile per module, so Trivy sees the app's runtime dependencies. Only
+// what the release also resolves is resolved, so verification-metadata.xml covers it.
 allprojects {
     dependencyLocking {
         lockAllConfigurations()
     }
-    tasks.register('abhaengigkeitenSperren') {
-        notCompatibleWithConfigurationCache('löst Konfigurationen zur Ausführungszeit auf')
+    tasks.register('lockDependencies') {
+        notCompatibleWithConfigurationCache('resolves configurations at execution time')
         doLast {
             ['releaseRuntimeClasspath', 'runtimeClasspath'].each { name ->
-                def konfiguration = project.configurations.findByName(name)
-                if (konfiguration != null && konfiguration.canBeResolved) {
-                    // Nur der Graph: Für die Sperrdatei reicht er, und Artefakte
-                    // reiner Ressourcenmodule (core-ressourcen) sind mehrdeutig.
-                    konfiguration.incoming.resolutionResult.allDependencies
+                def configuration = project.configurations.findByName(name)
+                if (configuration != null && configuration.canBeResolved) {
+                    // Only the graph: it is enough for the lock file, and artifacts of pure
+                    // resource modules (core-resources) are ambiguous.
+                    configuration.incoming.resolutionResult.allDependencies
                 }
             }
         }

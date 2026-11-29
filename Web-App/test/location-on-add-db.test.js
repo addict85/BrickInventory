@@ -106,7 +106,7 @@ test('storage location when capturing — against a real database', async t => {
 
   await t.test('2. the newly typed place lands in the stock', async () => {
     // Otherwise it would stand on the set but be missing in the selection list it
-    // is supposed to be chosen from — Marco's „man kann auch gleich neue Auswahlwerte
+    // is supposed to be chosen from — the owner's „man kann auch gleich neue Auswahlwerte
     // erfassen".
     assert.ok(await inStock(U.ich, 'Kiste 3'), 'The location is at the set, but not in the stock.');
   });

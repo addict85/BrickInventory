@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
  * every row spells out "Benötigt" and "Vorhanden", and the minifigures stand in
  * their own group at the end instead of under "(Keine Farbe)" between the parts.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   build-list-without-legend      the legend is missing → red “above the list stands …”
  *   build-list-pill-as-character "Vorhanden" back to "8/12" → red “above the list stands …”
  *   build-list-figures-mixed  figures grouped by color again → red “the minifigures …”

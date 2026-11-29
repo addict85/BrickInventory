@@ -1,10 +1,8 @@
-# CI der Web-App: frisch ausgecheckt, aus der Lockfile installiert, neu gebaut,
-# gegen ein leeres PostgreSQL. REQUIRE_DB und REQUIRE_BROWSER machen aus einer
-# fehlenden Datenbank oder einem fehlenden Chrome einen Fehler statt eines
-# stillen Überspringens. Die Pfadliste schliesst ein, was die Suite liest: shared/
-# (darunter app-interface.json, was die App vom Server braucht), die aus dem Vertrag
-# erzeugten Kotlin-Typen, workflow-location.test.js die Workflows und die Wurzeldateien.
-# Android-Quelltext liest die Suite nicht (test/ratschen.test.js).
+# CI of the web app: freshly checked out, installed from the lock file, rebuilt, against
+# an empty PostgreSQL. REQUIRE_DB and REQUIRE_BROWSER turn a missing database or Chrome
+# into an error instead of a silent skip. The path list includes what the suite reads:
+# shared/ (app-interface.json among it), the Kotlin types generated from the contract,
+# the workflows and root files (workflow-location.test.js). No Android source (ratschen).
 name: CI
 
 on:
@@ -18,34 +16,36 @@ on:
       - 'docs/**'
       - 'README.md'
       - '.github/dependabot.yml'
-  # Ohne paths-Filter: „test“ ist Pflicht für main; ein PR ohne Web-Dateien bekäme sonst
-  # nie einen Check und liesse sich nicht mergen. Der Job `aenderungen` entscheidet.
+  # Without paths filter: “test” is required for main; a PR without web files would
+  # otherwise never get a check and could not be merged. The job `changes` decides.
   pull_request:
   workflow_dispatch:
 
-# Ein neuer Push auf denselben Zweig bricht den vorherigen Lauf ab.
+# A new push to the same branch cancels the previous run.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Nur lesen: Pakete und Testdateien eines Pull-Requests bekommen kein Schreibrecht.
+# Read only: packages and test files of a pull request get no write access.
 permissions:
   contents: read
 
 jobs:
-  # Dieselben Pfade wie beim push oben. Ein übersprungener Pflicht-Job zählt als bestanden.
-  aenderungen:
+  # The same paths as for push above. A skipped required job counts as passed.
+  changes:
+    # The former job id; it is the check name in the Actions UI.
+    name: aenderungen
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      web: ${{ steps.pfade.outputs.web }}
+      web: ${{ steps.paths.outputs.web }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Web-Pfade geändert?
-        id: pfade
+        id: paths
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -55,20 +55,20 @@ jobs:
             echo "web=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          MUSTER='^(Web-App/|shared/|\.github/|docs/|README\.md$|Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/Contract\.kt$)'
-          if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -Eq "$MUSTER"; then
+          PATTERN='^(Web-App/|shared/|\.github/|docs/|README\.md$|Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/Contract\.kt$)'
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -Eq "$PATTERN"; then
             echo "web=true" >> "$GITHUB_OUTPUT"
           else
             echo "web=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Web-CI::Keine Web-Dateien geändert, die Suite läuft nicht."
+            echo "::notice title=Web-CI::No web files changed, the suite does not run."
           fi
 
   test:
-    needs: aenderungen
-    if: needs.aenderungen.outputs.web == 'true'
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
-    # Gemessen 23–30 Minuten (Testlauf mit Abdeckung gut 12, Browser-Dateien gut 14).
-    # Eine hängende Datei beendet test/helpers/expiry.js; diese Grenze fängt nur den Rest.
+    # Measured 23–30 minutes (test run with coverage about 12, browser files about 14).
+    # test/helpers/expiry.js ends a hanging file; this limit only catches the rest.
     timeout-minutes: 45
 
     defaults:
@@ -77,8 +77,8 @@ jobs:
 
     services:
       postgres:
-        # Dieselbe Hauptversion wie im Betrieb (compose.yaml); Sperren und
-        # Planer unterscheiden sich zwischen Hauptversionen.
+        # The same major version as in operation (compose.yaml); locks and the planner
+        # differ between major versions.
         image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
         env:
           POSTGRES_USER: tester
@@ -86,7 +86,7 @@ jobs:
           POSTGRES_DB: cattest
         ports:
           - 5432:5432
-        # Erst testen, wenn die Datenbank Verbindungen annimmt.
+        # Only test once the database accepts connections.
         options: >-
           --health-cmd "pg_isready -U tester -d cattest"
           --health-interval 5s
@@ -94,23 +94,23 @@ jobs:
           --health-retries 20
 
     env:
-      # Der Superuser legt nur Datenbanken und Rollen an; die Tests verbinden wie im
-      # Betrieb als Laufzeit-, System- und Eigentümerrolle (scripts/test-run.js).
+      # The superuser only creates databases and roles; the tests connect as in operation
+      # as runtime, system and owner role (scripts/test-run.js).
       TEST_DATABASE_URL: postgres://tester:tester@localhost:5432/cattest
       REQUIRE_DB: '1'
-      # Ohne Chrome schlagen die Browser-Tests fehl statt zu überspringen
-      # (ubuntu-latest bringt google-chrome mit).
+      # Without Chrome the browser tests fail instead of skipping (ubuntu-latest brings
+      # google-chrome).
       REQUIRE_BROWSER: '1'
-      # Einige Suiten bauen eine echte Session auf. Der Wert ist beliebig, muss
-      # aber die Mindestlänge aus server.ts erfüllen (32 Zeichen).
-      SESSION_SECRET: ci-secret-nur-fuer-den-testlauf-lang-genug
-      # npm test (scripts/test-run.js) gibt jeder Testdatei eine eigene Kopie
-      # der Vorlage-Datenbank; vier zugleich passen zu den vier Kernen des
-      # Runners und bleiben unter max_connections=100 des Dienstes.
+      # Some suites build a real session. The value is arbitrary but must meet the
+      # minimum length from server.ts (32 characters).
+      SESSION_SECRET: ci-secret-only-for-the-test-run-long-enough
+      # npm test (scripts/test-run.js) gives every test file its own copy of the template
+      # database; four at once fit the runner's four cores and stay below the service's
+      # max_connections=100.
       TEST_PARALLEL: '4'
-      # Browser-Dateien haben je eigene DB, Port und Chrome-Profil; zwei zugleich.
+      # Browser files each have their own DB, port and Chrome profile; two at once.
       TEST_PARALLEL_BROWSER: '2'
-      # Die Caddyfile-Tests laufen immer (Caddy aus dem Image in compose.yaml).
+      # The Caddyfile tests always run (Caddy from the image in compose.yaml).
       REQUIRE_CADDY: '1'
 
     steps:
@@ -118,21 +118,20 @@ jobs:
         with:
           persist-credentials: false
 
-      # pg_dump/psql auf dem Runner für backup-restore-db. pg_dump verweigert
-      # einen neueren Server, und der Runner bringt eine ältere Fassung mit;
-      # die Hauptversion wird aus dem Dienst oben gelesen, damit es nur eine
-      # Zahl gibt.
+      # pg_dump/psql on the runner for backup-restore-db. pg_dump refuses a newer server,
+      # and the runner brings an older version; the major version is read from the
+      # service above, so there is only one number.
       - name: PostgreSQL-Klienten in der Version des Dienstes bereitstellen
         working-directory: ${{ github.workspace }}
         run: |
           set -euo pipefail
-          # awk statt `grep | head`: head schlösse die Leitung (SIGPIPE).
-          haupt=$(awk -F'image: postgres:' '/image: postgres:/ { split($2, a, /[^0-9]/); print a[1]; exit }' .github/workflows/web-ci.yml)
-          [ -n "$haupt" ] || { echo "::error::Hauptversion des Postgres-Dienstes nicht gefunden"; exit 1; }
-          if pg_dump --version 2>/dev/null | grep -qE "\\) ${haupt}\\."; then
-            echo "pg_dump passt bereits: $(pg_dump --version)"
+          # awk instead of `grep | head`: head would close the pipe (SIGPIPE).
+          major=$(awk -F'image: postgres:' '/image: postgres:/ { split($2, a, /[^0-9]/); print a[1]; exit }' .github/workflows/web-ci.yml)
+          [ -n "$major" ] || { echo "::error::major version of the Postgres service not found"; exit 1; }
+          if pg_dump --version 2>/dev/null | grep -qE "\\) ${major}\\."; then
+            echo "pg_dump already fits: $(pg_dump --version)"
           else
-            echo "Vorhanden: $(pg_dump --version 2>/dev/null || echo 'kein pg_dump') — gebraucht wird $haupt"
+            echo "Present: $(pg_dump --version 2>/dev/null || echo 'no pg_dump') — needed is $major"
             sudo install -d /usr/share/postgresql-common/pgdg
             sudo curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 \
               -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
@@ -140,25 +139,25 @@ jobs:
             echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
               | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
             sudo apt-get -o Acquire::Retries=5 update -qq
-            sudo apt-get -o Acquire::Retries=5 install -y -qq "postgresql-client-${haupt}"
-            # Sonst gewinnt weiterhin der ältere /usr/bin/pg_dump.
-            echo "/usr/lib/postgresql/${haupt}/bin" >> "$GITHUB_PATH"
+            sudo apt-get -o Acquire::Retries=5 install -y -qq "postgresql-client-${major}"
+            # Otherwise the older /usr/bin/pg_dump keeps winning.
+            echo "/usr/lib/postgresql/${major}/bin" >> "$GITHUB_PATH"
           fi
 
-      # Eigener Schritt: $GITHUB_PATH wirkt erst im nächsten.
+      # A separate step: $GITHUB_PATH only takes effect in the next one.
       - name: pg_dump passt zum Dienst
         working-directory: ${{ github.workspace }}
         run: |
           set -euo pipefail
-          haupt=$(awk -F'image: postgres:' '/image: postgres:/ { split($2, a, /[^0-9]/); print a[1]; exit }' .github/workflows/web-ci.yml)
+          major=$(awk -F'image: postgres:' '/image: postgres:/ { split($2, a, /[^0-9]/); print a[1]; exit }' .github/workflows/web-ci.yml)
           echo "pg_dump: $(pg_dump --version)"
-          pg_dump --version | grep -qE "\\) ${haupt}\\." || {
-            echo "::error::pg_dump ist nicht Version ${haupt} — backup-restore-db kann nicht laufen"
+          pg_dump --version | grep -qE "\\) ${major}\\." || {
+            echo "::error::pg_dump is not version ${major} — backup-restore-db cannot run"
             exit 1
           }
 
-      # Caddy aus demselben Bau wie im Betrieb (Dockerfile.caddy); die statische
-      # Programmdatei läuft auch auf dem Läufer.
+      # Caddy from the same build as in operation (Dockerfile.caddy); the static binary also
+      # runs on the runner.
       - name: Caddy bereitstellen
         working-directory: ${{ github.workspace }}
         run: |
@@ -170,74 +169,74 @@ jobs:
           "$RUNNER_TEMP/caddy" version
           echo "CADDY_BIN=$RUNNER_TEMP/caddy" >> "$GITHUB_ENV"
 
-      # age für test/backup-encrypted.test.js (scripts/backup.sh mit BACKUP_AGE_EMPFAENGER).
+      # age for test/backup-encrypted.test.js (scripts/backup.sh with BACKUP_AGE_EMPFAENGER).
       - name: age bereitstellen
         run: command -v age || { sudo apt-get update -qq && sudo apt-get install -y -qq age; }
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          # Wie im Dockerfile: geprüft wird, was ausgeliefert wird
-          # (test/build-tooling.test.js hält beide zusammen).
+          # As in the Dockerfile: what is shipped is checked (test/build-tooling.test.js
+          # keeps both together).
           node-version: '26'
           cache: npm
-          # working-directory gilt nur für run-Schritte, nicht für Actions.
+          # working-directory applies only to run steps, not to actions.
           cache-dependency-path: Web-App/package-lock.json
 
-      # npm ci scheitert, wenn package.json und Lockfile auseinanderlaufen.
-      # Install-Skripte nur für esbuild, wie im Dockerfile.
+      # npm ci fails when package.json and the lock file diverge. Install scripts only for
+      # esbuild, as in the Dockerfile.
       - name: Abhängigkeiten installieren
         run: npm ci --ignore-scripts && npm rebuild esbuild
 
-      # Registry-Signaturen und, wo vorhanden, Herkunftsnachweise jedes
-      # installierten Pakets: Ein Tarball, den die Registry nicht signiert hat, ist rot.
+      # Registry signatures and, where present, provenance of every installed package: a
+      # tarball the registry did not sign is red.
       - name: Signaturen der Pakete
         run: npm audit signatures
 
       - name: Typprüfung
         run: npx tsc --noEmit
 
-      # Rot bei neuer Schuld oder bei einem verwaisten Eintrag der
-      # Ausnahmeliste in scripts/check-noimplicitany.js.
+      # Red on new debt or on an orphaned entry of the exception list in
+      # scripts/check-noimplicitany.js.
       - name: Typprüfung (noImplicitAny, gestaffelt)
         run: npm run typecheck:strict
 
-      # Die Oberfläche (public/js, i18n.js) hat eigene Konfigurationen: ES-Module
-      # und die zwei klassischen Skripte. Beide müssen ohne Meldung durchlaufen.
+      # The front end (public/js, i18n.js) has its own configurations: ES modules and the
+      # two classic scripts. Both must pass without a message.
       - name: Typprüfung Oberfläche
         run: npm run typecheck:frontend
 
-      # Tests mit checkJs, ohne strict; Ratsche in scripts/lint-limits.json.
+      # Tests with checkJs, without strict; ratchet in scripts/lint-limits.json.
       - name: Typprüfung Tests
         run: npm run typecheck:tests
 
-      # Biome als Ratsche: rot erst, wenn Funde oder unformatierte Dateien
-      # über die Schranke in scripts/lint-limits.json steigen.
+      # Biome as a ratchet: red only when findings or unformatted files rise above the
+      # limit in scripts/lint-limits.json.
       - name: Lint
         run: npm run lint
 
       - name: Formatierung
         run: npm run format:check
 
-      # Eigener Schritt, damit ein Baufehler nicht als roter Test erscheint.
+      # A separate step, so a build error does not appear as a red test.
       - name: Bauen
         run: npm run build
 
-      # Das Bündel stammt aus diesem Bau und ist nicht eingecheckt.
+      # The bundle comes from this build and is not checked in.
       - name: Oberfläche gebaut und nicht eingecheckt
         run: |
           set -eu
           test -s public/js/app.bundle.js
           [ -z "$(git ls-files -- public/js/app.bundle.js)" ]
 
-      # Mitschnitt für den Schritt danach: Am Jobende überdeckt das Protokoll
-      # des Postgres-Dienstes die roten Zeilen. pipefail, sonst bestimmt tee
-      # den Rückgabewert und der Schritt wäre bei roten Tests grün.
+      # Captured for the step after: at the end of the job the log of the Postgres service
+      # covers the red lines. pipefail, otherwise tee decides the exit code and the step
+      # would be green with red tests.
       - name: Tests
         run: |
           set -o pipefail
           npm test -- --coverage 2>&1 | tee "$RUNNER_TEMP/test.log"
 
-      # Zeilenabdeckung je Bereich gegen scripts/coverage-limits.json.
+      # Line coverage per area against scripts/coverage-limits.json.
       - name: Abdeckung
         run: node scripts/coverage.js check
 
@@ -256,105 +255,104 @@ jobs:
         if: failure()
         run: |
           set -eu
-          [ -f "$RUNNER_TEMP/test.log" ] || { echo "Kein Testprotokoll — der Lauf ist vorher gescheitert."; exit 0; }
+          [ -f "$RUNNER_TEMP/test.log" ] || { echo "No test log — the run failed before."; exit 0; }
 
-          # Beide Reporter-Formen: TAP („not ok“) und spec („✖ “); welcher
-          # schreibt, hängt an der Node-Fassung.
-          ROT_MUSTER='^(not ok|✖ )'
+          # Both reporter forms: TAP (“not ok”) and spec (“✖ ”); which one writes depends
+          # on the Node version.
+          RED_PATTERN='^(not ok|✖ )'
           {
             echo "## Rote Tests"
             echo ""
             echo '```'
-            grep -E "$ROT_MUSTER" "$RUNNER_TEMP/test.log" || echo "(keine — der Lauf ist an etwas anderem gescheitert)"
+            grep -E "$RED_PATTERN" "$RUNNER_TEMP/test.log" || echo "(keine — der Lauf ist an etwas anderem gescheitert)"
             echo '```'
             echo ""
             grep -E '^(#|ℹ) (tests|pass|fail) ' "$RUNNER_TEMP/test.log" || true
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "── Rote Tests samt Begruendung ──"
-          # `-m 20` statt `| head`: keine Kette, deren letztes Glied nur durchreicht.
-          grep -E -m 20 -A 12 "$ROT_MUSTER" "$RUNNER_TEMP/test.log" || true
+          echo "── Red tests with reason ──"
+          # `-m 20` instead of `| head`: no pipe whose last link only passes through.
+          grep -E -m 20 -A 12 "$RED_PATTERN" "$RUNNER_TEMP/test.log" || true
 
-          # Annotationen stehen oben im Joblog und sind über die API lesbar;
-          # das rohe Protokoll ist von aussen nicht zu holen.
-          grep -E -m 20 "$ROT_MUSTER" "$RUNNER_TEMP/test.log" | while IFS= read -r zeile; do
-            echo "::error title=Roter Test::${zeile}"
+          # Annotations stand at the top of the job log and are readable via the API; the
+          # raw log cannot be fetched from outside.
+          grep -E -m 20 "$RED_PATTERN" "$RUNNER_TEMP/test.log" | while IFS= read -r line; do
+            echo "::error title=Roter Test::${line}"
           done
 
-          # Auch der Fall „rot ohne einzelnen roten Test“ (Modul lädt nicht,
-          # Prozess stirbt) bekommt eine Annotation, sonst schwiege die Diagnose.
-          rot=$(grep -E -c "$ROT_MUSTER" "$RUNNER_TEMP/test.log" || true)
-          if [ "${rot:-0}" -gt 0 ]; then
-            # Mit Begründung, nicht nur dem Namen; das Auslesen steht in
-            # .github/rote-tests.awk, damit es prüfbar ist (ci-rote-tests.test.js).
-            awk -f "$GITHUB_WORKSPACE/.github/rote-tests.awk" "$RUNNER_TEMP/test.log" || true
+          # The case “red without a single red test” (module does not load, process dies)
+          # gets an annotation too, otherwise the diagnosis would be silent.
+          red=$(grep -E -c "$RED_PATTERN" "$RUNNER_TEMP/test.log" || true)
+          if [ "${red:-0}" -gt 0 ]; then
+            # With the reason, not only the name; the parsing is in .github/red-tests.awk,
+            # so it is testable (ci-rote-tests.test.js).
+            awk -f "$GITHUB_WORKSPACE/.github/red-tests.awk" "$RUNNER_TEMP/test.log" || true
           else
-            # Rot ohne roten Test: das Ende des Protokolls als Annotation.
-            ende=$(tail -n 40 "$RUNNER_TEMP/test.log" | tr '\n' '~' | sed 's/%/%25/g; s/\r/%0D/g; s/~/%0A/g')
-            echo "::error title=Testlauf ohne einzelnen Fehlschlag::$ende"
+            # Red without a red test: the end of the log as an annotation.
+            tail_text=$(tail -n 40 "$RUNNER_TEMP/test.log" | tr '\n' '~' | sed 's/%/%25/g; s/\r/%0D/g; s/~/%0A/g')
+            echo "::error title=Testlauf ohne einzelnen Fehlschlag::$tail_text"
           fi
-          # Die Summenzeile immer: Sie sagt, ob überhaupt etwas gelaufen ist.
-          summe=$(grep -E '^(#|ℹ) (tests|pass|fail) ' "$RUNNER_TEMP/test.log" | tr '\n' ' ' || true)
-          echo "::notice title=Testsumme::${summe:-keine Summenzeile — der Lauf ist vor dem ersten Test gescheitert}"
+          # The summary line always: it says whether anything ran at all.
+          total=$(grep -E '^(#|ℹ) (tests|pass|fail) ' "$RUNNER_TEMP/test.log" | tr '\n' ' ' || true)
+          echo "::notice title=Testsumme::${total:-no summary line — the run failed before the first test}"
 
-      # Eigener Schritt, damit ein Befund nicht in den Testausgaben untergeht.
-      # --omit=dev: Was nur beim Bauen läuft, erreicht den Dienst nicht. Rot ab
-      # „moderate“: Bei einem kleinen Baum ist jeder Befund ein Update.
+      # A separate step, so a finding does not drown in the test output. --omit=dev: what
+      # only runs when building does not reach the service. Red from “moderate” on: with a
+      # small tree every finding is an update.
       - name: Sicherheitsprüfung der Abhängigkeiten
         env:
-          BERICHT: ${{ runner.temp }}/audit.json
-          FEHLER: ${{ runner.temp }}/audit.err
+          REPORT: ${{ runner.temp }}/audit.json
+          ERRORS: ${{ runner.temp }}/audit.err
         run: |
           set -uo pipefail
-          # Die Antwort wird gelesen, nicht nur der Rückgabewert: Eine hängende
-          # Registry und eine echte Lücke sind sonst nicht zu unterscheiden.
-          # Kurze Frist und genau eine Wiederholung, und nur für eine unlesbare
-          # Antwort; ein Befund wird nicht so lange abgefragt, bis er passt.
-          for versuch in 1 2; do
+          # The answer is read, not only the exit code: a hanging registry and a real
+          # vulnerability are otherwise indistinguishable. Short deadline and exactly one
+          # retry, only for an unreadable answer; a finding is not queried until it fits.
+          for attempt in 1 2; do
             npm audit --omit=dev --json --fetch-timeout=60000 \
-              > "$BERICHT" 2> "$FEHLER" || true
-            if node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).metadata.vulnerabilities' "$BERICHT" 2>/dev/null; then
+              > "$REPORT" 2> "$ERRORS" || true
+            if node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).metadata.vulnerabilities' "$REPORT" 2>/dev/null; then
               break
             fi
-            echo "Versuch $versuch: keine auswertbare Antwort von der Registry."
-            [ "$versuch" = 1 ] || {
-              ende=$(tail -c 1500 "$FEHLER" | tr '\n' '~' | sed 's/%/%25/g; s/\r/%0D/g; s/~/%0A/g')
-              echo "::error title=npm audit ohne auswertbare Antwort::${ende:-keine Fehlerausgabe}"
+            echo "Attempt $attempt: no usable answer from the registry."
+            [ "$attempt" = 1 ] || {
+              tail_text=$(tail -c 1500 "$ERRORS" | tr '\n' '~' | sed 's/%/%25/g; s/\r/%0D/g; s/~/%0A/g')
+              echo "::error title=npm audit ohne auswertbare Antwort::${tail_text:-no error output}"
               exit 1
             }
           done
-          # pdfjs-dist und qrcodejs sind devDependencies, werden aber an den Browser
-          # ausgeliefert (public/vendor/): Ihr Befund zählt wie ein Laufzeitpaket.
-          npm audit --json --fetch-timeout=60000 > "$RUNNER_TEMP/audit-voll.json" 2>/dev/null || true
+          # pdfjs-dist and qrcodejs are devDependencies but are shipped to the browser
+          # (public/vendor/): their finding counts like a runtime package.
+          npm audit --json --fetch-timeout=60000 > "$RUNNER_TEMP/audit-full.json" 2>/dev/null || true
           node -e '
             let r; try { r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); }
-            catch { console.log("::warning title=npm audit (vendor)::keine auswertbare Antwort"); process.exit(0); }
-            let rot = false;
+            catch { console.log("::warning title=npm audit (vendor)::no usable answer"); process.exit(0); }
+            let red = false;
             for (const name of ["pdfjs-dist", "qrcodejs"]) {
               const v = (r.vulnerabilities || {})[name];
               if (v && ["moderate", "high", "critical"].includes(v.severity)) {
                 console.log("::error title=Schwachstelle (" + v.severity + ")::" + name + " (public/vendor)");
-                rot = true;
+                red = true;
               }
             }
-            if (rot) process.exit(1);
-          ' "$RUNNER_TEMP/audit-voll.json" || exit 1
+            if (red) process.exit(1);
+          ' "$RUNNER_TEMP/audit-full.json" || exit 1
           node -e '
-            const r = JSON.parse(require("fs").readFileSync(process.env.BERICHT, "utf8"));
+            const r = JSON.parse(require("fs").readFileSync(process.env.REPORT, "utf8"));
             const m = r.metadata.vulnerabilities;
-            const stand = Object.entries(m).map(([k, v]) => k + "=" + v).join(" ");
-            const schwer = (m.moderate || 0) + (m.high || 0) + (m.critical || 0);
-            if (schwer === 0) {
-              console.log("::notice title=npm audit::keine Luecke ab \"moderate\" — " + stand);
+            const state = Object.entries(m).map(([k, v]) => k + "=" + v).join(" ");
+            const severe = (m.moderate || 0) + (m.high || 0) + (m.critical || 0);
+            if (severe === 0) {
+              console.log("::notice title=npm audit::no vulnerability from \"moderate\" on — " + state);
             } else {
-              // Jede einzeln als Annotation: „5 Luecken" allein zwingt wieder
-              // zum Protokoll, das von hier aus nicht zu holen ist.
+              // Each one as an annotation: “5 vulnerabilities” alone forces a look at the
+              // log again, which cannot be fetched from here.
               for (const [name, v] of Object.entries(r.vulnerabilities || {})) {
                 if (!["moderate", "high", "critical"].includes(v.severity)) continue;
-                const woher = (v.via || [])
+                const source = (v.via || [])
                   .map(x => typeof x === "string" ? x : x.title).join("; ");
-                console.log("::error title=Schwachstelle (" + v.severity + ")::" + name + " — " + woher);
+                console.log("::error title=Schwachstelle (" + v.severity + ")::" + name + " — " + source);
               }
-              console.log("::error title=npm audit::" + schwer + " Luecken ab \"moderate\" — " + stand);
+              console.log("::error title=npm audit::" + severe + " vulnerabilities from \"moderate\" on — " + state);
               process.exit(1);
             }
           '

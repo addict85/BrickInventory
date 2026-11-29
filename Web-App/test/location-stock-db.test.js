@@ -110,7 +110,7 @@ test('storage location stock against a real database', { concurrency: 1 }, async
   });
 
   await t.test('a new place on the SET lands in the stock', async () => {
-    // Marco's „man kann auch gleich neue Auswahlwerte erfassen". Without that
+    // The owner's „man kann auch gleich neue Auswahlwerte erfassen". Without that
     // the place would stand on the set but be missing in the list it is supposed
     // to be chosen from next time.
     await holdsSet(db, U.grandchild, '10179-1', 1);

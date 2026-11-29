@@ -27,7 +27,7 @@ import java.io.File
  * CatalogRepository's metadata (compartment CATALOG_META) with a real test server; the
  * area comes from a variable instead of from the prefs.
  *
- * Counter-checks (counter-checks/):
+ * Counter-checks (measured red as a patch):
  *   store-single-scope           uebernimm() without cleanOther() → red “whoever writes clears …”
  *   single-without-scope-comparison  in refreshSingle() the before/after comparison
  *                                removed → red “if the account changes during the fetch …”

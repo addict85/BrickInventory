@@ -1,41 +1,35 @@
 #!/usr/bin/env python3
-"""Prüfungen vor dem Veröffentlichen eines APK (Job `apk-pruefen`).
+"""Checks before publishing an APK (job `apk-check` in android-signing.yml).
 
-  release-check.py zertifikat ZERTIFIKAT_TXT SOLL_DATEI
-      ZERTIFIKAT_TXT ist die Ausgabe von `apksigner verify --print-certs`. Jedes
-      genannte Signierzertifikat muss in SOLL_DATEI stehen (SHA-256, eine Zeile
-      je Wert, `#` leitet einen Kommentar ein). Ein ausgetauschter Schlüssel in
-      der Environment fiele sonst erst auf, wenn Updates scheitern; eine
-      Neuinstallation über den Direktlink nähme ihn still an.
+  release-check.py certificate CERTIFICATE_TXT EXPECTED_FILE
+      CERTIFICATE_TXT is the output of `apksigner verify --print-certs`. Every named
+      signing certificate must be in EXPECTED_FILE (SHA-256, one value per line, `#`
+      starts a comment). A swapped key in the environment would otherwise only show
+      when updates fail; a new installation via the direct link would take it silently.
 
-  release-check.py fassung ALT_VERSION_JSON NEU_CODE COMMIT
-      Der versionCode muss über dem veröffentlichten liegen; gleich nur für
-      denselben Commit (ein wiederholter Lauf). Sonst ginge ein älterer Stand
-      von main als „neustes APK“ hinaus. ALT_VERSION_JSON `-`: noch nichts
-      veröffentlicht.
+  release-check.py version OLD_VERSION_JSON NEW_CODE COMMIT
+      The versionCode must be above the published one; equal only for the same commit
+      (a repeated run). Otherwise an older state of main would go out as “newest APK”.
+      OLD_VERSION_JSON `-`: nothing published yet.
 
-  release-check.py beschreibung DATEN_JSON APK OUTPUT_METADATA COMMIT ABLAGE
-      DATEN_JSON ist der signierte Inhalt von version-signiert.json (die
-      Signatur prüft openssl im Workflow). Er muss genau dieses APK beschreiben:
-      versionCode und versionName wie in AGPs output-metadata.json, Grösse und
-      SHA-256 der Datei, der Commit, und die Adresse
-      ABLAGE/BrickInventory-<versionCode>.apk — der unveränderliche Anhang
-      dieser Fassung. Sonst signierte der Workflow eine Beschreibung, die die
-      App beim Laden ablehnt. Dazu eine Frist (sec10 N1): `ausgestellt` jetzt
-      (höchstens einen Tag alt) und `gueltigBis` danach, höchstens 90 Tage —
-      ohne sie liesse sich eine ältere Beschreibung still wieder hochladen.
+  release-check.py description DATA_JSON APK OUTPUT_METADATA COMMIT STORE
+      DATA_JSON is the signed content of version-signiert.json (openssl checks the
+      signature in the workflow). It must describe exactly this APK: versionCode and
+      versionName as in AGP's output-metadata.json, size and SHA-256 of the file, the
+      commit, and the address STORE/BrickInventory-<versionCode>.apk — the immutable
+      attachment of this version. Plus a deadline: `ausgestellt` now (at most a day old)
+      and `gueltigBis` after it, at most 90 days — without it an older description
+      could silently be uploaded again.
 
-  release-check.py schluessel GELIEFERT_PEM APP_PEM
-      GELIEFERT_PEM ist der öffentliche Beschreibungsschlüssel, mit dem der
-      Signierjob signiert hat (fehlt die Datei: keiner). APP_PEM ist
-      res/raw/description_key.pem der App. Nennt die App Schlüssel, muss
-      der gelieferte darunter sein; sonst lehnten die Geräte die Beschreibung ab
-      (sec11 H1). Nennt sie keinen, nähme sie keine Beschreibung an:
-      Rückgabe 3, damit der Workflow das sichtbar macht (Etikett: kein Release).
+  release-check.py key DELIVERED_PEM APP_PEM
+      DELIVERED_PEM is the public description key the signing job signed with (missing
+      file: none). APP_PEM is res/raw/description_key.pem of the app. If the app names
+      keys, the delivered one must be among them; otherwise the devices would reject the
+      description. If it names none, it would accept no description: exit 3, so the
+      workflow makes that visible (tag: no release).
 
-Rückgabe 0 = in Ordnung, 1 = abgelehnt, 2 = Eingabe unbrauchbar, 3 = App ohne Schlüssel. Die Meldung
-geht auf stdout; das ::error:: setzt der Workflow, denn ein erwartetes Nein
-(Probe-Schlüssel) ist dort kein Fehler.
+Exit 0 = fine, 1 = rejected, 2 = unusable input, 3 = app without key. The message goes to
+stdout; the workflow sets ::error::, because an expected no (probe key) is no error there.
 """
 import base64
 import hashlib
@@ -46,145 +40,146 @@ import sys
 import time
 
 
-def sollwerte(pfad):
-    werte = set()
-    with open(pfad, encoding='utf-8') as f:
-        for zeile in f:
-            wert = zeile.split('#', 1)[0].strip().replace(':', '').lower()
-            if wert:
-                if not re.fullmatch(r'[0-9a-f]{64}', wert):
-                    raise ValueError(f'kein SHA-256: {zeile.strip()}')
-                werte.add(wert)
-    return werte
+def expected_values(path):
+    values = set()
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            value = line.split('#', 1)[0].strip().replace(':', '').lower()
+            if value:
+                if not re.fullmatch(r'[0-9a-f]{64}', value):
+                    raise ValueError(f'not a SHA-256: {line.strip()}')
+                values.add(value)
+    return values
 
 
-def zertifikat(ausgabe_pfad, soll_pfad):
+def certificate(output_path, expected_path):
     try:
-        soll = sollwerte(soll_pfad)
+        expected = expected_values(expected_path)
     except (OSError, ValueError) as e:
-        print(f'Sollwerte unlesbar: {e}')
+        print(f'Expected values unreadable: {e}')
         return 2
-    if not soll:
-        print(f'{soll_pfad} nennt kein Zertifikat. Den SHA-256 des Release-Zertifikats eintragen (README).')
+    if not expected:
+        print(f'{expected_path} names no certificate. Enter the SHA-256 of the release certificate (README).')
         return 2
-    with open(ausgabe_pfad, encoding='utf-8') as f:
-        ist = [m.lower() for m in re.findall(r'certificate SHA-256 digest: ([0-9a-fA-F]{64})', f.read())]
-    if not ist:
-        print('In der Ausgabe von apksigner steht kein Zertifikat.')
+    with open(output_path, encoding='utf-8') as f:
+        actual = [m.lower() for m in re.findall(r'certificate SHA-256 digest: ([0-9a-fA-F]{64})', f.read())]
+    if not actual:
+        print('The output of apksigner names no certificate.')
         return 2
-    fremd = sorted(set(ist) - soll)
-    if fremd:
-        print('Signiert mit einem anderen Zertifikat als dem hinterlegten: ' + ', '.join(fremd))
+    foreign = sorted(set(actual) - expected)
+    if foreign:
+        print('Signed with a certificate other than the stored one: ' + ', '.join(foreign))
         return 1
-    print(f'Signierzertifikat wie hinterlegt ({ist[0][:16]}…).')
+    print(f'Signing certificate as stored ({actual[0][:16]}…).')
     return 0
 
 
-def fassung(alt_pfad, neu_code, commit):
-    if not re.fullmatch(r'[0-9]+', neu_code):
-        print(f'versionCode „{neu_code}“ ist keine Zahl.')
+def version(old_path, new_code, commit):
+    if not re.fullmatch(r'[0-9]+', new_code):
+        print(f'versionCode “{new_code}” is not a number.')
         return 2
-    if alt_pfad == '-':
-        print('Noch keine veröffentlichte Fassung.')
+    if old_path == '-':
+        print('No published version yet.')
         return 0
     try:
-        with open(alt_pfad, encoding='utf-8') as f:
-            alt = json.load(f)
-        alt_code = int(alt['versionCode'])
+        with open(old_path, encoding='utf-8') as f:
+            old = json.load(f)
+        old_code = int(old['versionCode'])
     except (OSError, ValueError, KeyError, TypeError) as e:
-        print(f'Veröffentlichte version.json unlesbar: {e}')
+        print(f'Published version.json unreadable: {e}')
         return 2
-    neu = int(neu_code)
-    if neu > alt_code or (neu == alt_code and alt.get('commit') == commit):
-        print(f'versionCode {neu} folgt auf {alt_code}.')
+    new = int(new_code)
+    if new > old_code or (new == old_code and old.get('commit') == commit):
+        print(f'versionCode {new} follows {old_code}.')
         return 0
-    print(f'versionCode {neu} liegt nicht über dem veröffentlichten {alt_code} ({alt.get("commit")}). '
-          'Ein älterer Stand wird nicht als neustes APK veröffentlicht.')
+    print(f'versionCode {new} is not above the published {old_code} ({old.get("commit")}). '
+          'An older state is not published as newest APK.')
     return 1
 
 
-TAG = 86400
+DAY = 86400
 
 
-def frist(ausgestellt, gueltig, jetzt):
-    """Was an `ausgestellt`/`gueltigBis` nicht stimmt; leer, wenn beides passt."""
-    if not all(isinstance(w, int) and not isinstance(w, bool) for w in (ausgestellt, gueltig)):
-        return [f'ausgestellt/gueltigBis fehlen oder sind keine Zahlen ({ausgestellt!r}, {gueltig!r})']
-    if not jetzt - TAG <= ausgestellt <= jetzt + 300:
-        return [f'ausgestellt {ausgestellt} liegt nicht bei jetzt ({jetzt})']
-    if not 0 < gueltig - ausgestellt <= 90 * TAG:
-        return [f'gueltigBis {gueltig} liegt nicht 1 Sekunde bis 90 Tage nach ausgestellt']
+def deadline(issued, valid_until, now):
+    """What is wrong with `ausgestellt`/`gueltigBis`; empty if both fit."""
+    if not all(isinstance(w, int) and not isinstance(w, bool) for w in (issued, valid_until)):
+        return [f'ausgestellt/gueltigBis missing or not numbers ({issued!r}, {valid_until!r})']
+    if not now - DAY <= issued <= now + 300:
+        return [f'ausgestellt {issued} is not around now ({now})']
+    if not 0 < valid_until - issued <= 90 * DAY:
+        return [f'gueltigBis {valid_until} is not 1 second to 90 days after ausgestellt']
     return []
 
 
-def beschreibung(daten_pfad, apk_pfad, meta_pfad, commit, ablage):
+def description(data_path, apk_path, meta_path, commit, store):
     try:
-        with open(daten_pfad, encoding='utf-8') as f:
-            daten = json.load(f)
-        with open(meta_pfad, encoding='utf-8') as f:
+        with open(data_path, encoding='utf-8') as f:
+            data = json.load(f)
+        with open(meta_path, encoding='utf-8') as f:
             element = json.load(f)['elements'][0]
-        with open(apk_pfad, 'rb') as f:
-            pruefsumme = hashlib.sha256(f.read()).hexdigest()
-        groesse = os.path.getsize(apk_pfad)
+        with open(apk_path, 'rb') as f:
+            checksum = hashlib.sha256(f.read()).hexdigest()
+        size = os.path.getsize(apk_path)
     except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
-        print(f'Eingabe unlesbar: {e}')
+        print(f'Input unreadable: {e}')
         return 2
-    soll = {
+    expected = {
         'versionCode': element.get('versionCode'),
         'versionName': element.get('versionName'),
         'commit': commit,
-        'apkSize': groesse,
-        'apkSha256': pruefsumme,
-        'apkUrl': f"{ablage.rstrip('/')}/BrickInventory-{element.get('versionCode')}.apk",
+        'apkSize': size,
+        'apkSha256': checksum,
+        'apkUrl': f"{store.rstrip('/')}/BrickInventory-{element.get('versionCode')}.apk",
     }
-    falsch = [f'{k}: {daten.get(k)!r} statt {v!r}' for k, v in soll.items() if daten.get(k) != v]
-    falsch += frist(daten.get('ausgestellt'), daten.get('gueltigBis'), int(time.time()))
-    if falsch:
-        print('Die Beschreibung passt nicht zum APK: ' + '; '.join(falsch))
+    wrong = [f'{k}: {data.get(k)!r} instead of {v!r}' for k, v in expected.items() if data.get(k) != v]
+    wrong += deadline(data.get('ausgestellt'), data.get('gueltigBis'), int(time.time()))
+    if wrong:
+        print('The description does not match the APK: ' + '; '.join(wrong))
         return 1
-    print(f'Beschreibung passt zum APK (versionCode {soll["versionCode"]}).')
+    print(f'Description matches the APK (versionCode {expected["versionCode"]}).')
     return 0
 
 
-def pem_schluessel(pfad):
-    """Die öffentlichen Schlüssel (DER) einer PEM-Datei; Text ausserhalb der Blöcke zählt nicht."""
-    with open(pfad, encoding='utf-8') as f:
+def pem_keys(path):
+    """The public keys (DER) of a PEM file; text outside the blocks does not count."""
+    with open(path, encoding='utf-8') as f:
         text = f.read()
-    bloecke = re.findall(r'-----BEGIN PUBLIC KEY-----([A-Za-z0-9+/=\s]+)-----END PUBLIC KEY-----', text)
-    if text.count('-----BEGIN') != len(bloecke):
-        raise ValueError(f'{pfad}: ein Block ist kein öffentlicher Schlüssel')
-    return [base64.b64decode(''.join(b.split()), validate=True) for b in bloecke]
+    blocks = re.findall(r'-----BEGIN PUBLIC KEY-----([A-Za-z0-9+/=\s]+)-----END PUBLIC KEY-----', text)
+    if text.count('-----BEGIN') != len(blocks):
+        raise ValueError(f'{path}: a block is not a public key')
+    return [base64.b64decode(''.join(b.split()), validate=True) for b in blocks]
 
 
-def schluessel(geliefert_pfad, app_pfad):
+def key(delivered_path, app_path):
     try:
-        app = pem_schluessel(app_pfad)
-        geliefert = pem_schluessel(geliefert_pfad) if os.path.exists(geliefert_pfad) else []
+        app = pem_keys(app_path)
+        delivered = pem_keys(delivered_path) if os.path.exists(delivered_path) else []
     except (OSError, ValueError) as e:
-        print(f'Schlüssel unlesbar: {e}')
+        print(f'Key unreadable: {e}')
         return 2
     if not app:
-        print('Die App nennt keinen Beschreibungsschlüssel; sie nähme keine Beschreibung an.')
+        print('The app names no description key; it would accept no description.')
         return 3
-    if len(geliefert) != 1:
-        print('Die App verlangt einen Beschreibungsschlüssel, die Beschreibung trägt keinen.')
+    if len(delivered) != 1:
+        print('The app demands a description key, the description carries none.')
         return 1
-    if geliefert[0] not in app:
-        print('Der Beschreibungsschlüssel des Signierjobs steht nicht in der App.')
+    if delivered[0] not in app:
+        print("The signing job's description key is not in the app.")
         return 1
-    print('Beschreibungsschlüssel steht in der App.')
+    print('Description key is in the app.')
     return 0
 
 
 def main(argv):
-    if len(argv) == 4 and argv[1] == 'zertifikat':
-        return zertifikat(argv[2], argv[3])
-    if len(argv) == 5 and argv[1] == 'fassung':
-        return fassung(argv[2], argv[3], argv[4])
-    if len(argv) == 7 and argv[1] == 'beschreibung':
-        return beschreibung(*argv[2:7])
-    if len(argv) == 4 and argv[1] == 'schluessel':
-        return schluessel(argv[2], argv[3])
+    command = argv[1] if len(argv) > 1 else ''
+    if len(argv) == 4 and command == 'certificate':
+        return certificate(argv[2], argv[3])
+    if len(argv) == 5 and command == 'version':
+        return version(argv[2], argv[3], argv[4])
+    if len(argv) == 7 and command == 'description':
+        return description(*argv[2:7])
+    if len(argv) == 4 and command == 'key':
+        return key(argv[2], argv[3])
     print(__doc__)
     return 2
 

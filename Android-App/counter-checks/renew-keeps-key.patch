@@ -1,7 +1,7 @@
-Gegenprobe: StoreKey.renew() vergisst den Schlüssel im Speicher nicht (weder genullt noch verworfen)
-Modul: core-data
+Counter-check: StoreKey.renew() does not forget the key in memory (neither zeroed nor discarded)
+Module: core-data
 Test: ch.brickinventoryapp.data.StoreEncryptionTest
-Rot: after renewal everything old is unreadable, even after a restart
+Red: after renewal everything old is unreadable, even after a restart
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt

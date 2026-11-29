@@ -28,7 +28,7 @@ import ch.brickinventoryapp.resources.R as Texts
  * description and a preview, and the preview can be built as RemoteViews
  * (the home screen only shows such layouts) and names title and value.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   widget-without-preview   previewLayout and description removed from xml-v31 → red “the widget carries …”
  *   widget-without-stamp     widgetContent() drops the fetch time → red “the widget says when …”
  *   widget-stale-not-dimmed  widgetContent() passes stale = false → red “the widget says when …”

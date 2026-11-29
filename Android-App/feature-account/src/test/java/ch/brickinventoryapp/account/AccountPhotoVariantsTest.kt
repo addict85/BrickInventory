@@ -121,8 +121,8 @@ class AccountPhotoVariantsTest {
     /** Account: profile, design, second factor and two signed-in devices; on request with a requested address. */
     private fun accountPhoto(dark: Boolean, device: String, name: String = "account", emailNew: String? = null) {
         val newValue = emailNew?.let { ""","new_email":"$it"""" } ?: ""
-        world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"marco",
-            "email":"marco@example.org","first_name":"Marco","last_name":"Muster","email_verified":true$newValue}}"""
+        world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
+            "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true$newValue}}"""
         accountResponses()
         val account = world.account()
         studio.show(name, dark = dark, device = device) {
@@ -143,7 +143,7 @@ class AccountPhotoVariantsTest {
     @Test fun accountPhone() = accountPhoto(false, "phone")
     @Test fun accountTabletDark() = accountPhoto(true, "tablet")
     /** The new address waits for its link: the field shows the current one, below it the requested one. */
-    @Test fun accountEmailPending() = accountPhoto(false, "phone", "account-email-pending", "marco.neu@example.org")
+    @Test fun accountEmailPending() = accountPhoto(false, "phone", "account-email-pending", "brickfan.neu@example.org")
 
     /** Price alerts: one armed, one already triggered — in the normal case with name and image. */
     private fun priceAlertsPhoto(dark: Boolean, device: String, font: Float = 1f, name: String = "price-alerts") {
@@ -226,8 +226,8 @@ class AccountPhotoVariantsTest {
 
     /** Account, scrolled to [section]: the list of devices or the second factor. */
     private fun accountSectionPhoto(name: String, section: Int, dark: Boolean, font: Float) {
-        world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"marco",
-            "email":"marco@example.org","first_name":"Marco","last_name":"Muster","email_verified":true}}"""
+        world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
+            "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true}}"""
         accountResponses()
         val account = world.account()
         val full = level(name, font)

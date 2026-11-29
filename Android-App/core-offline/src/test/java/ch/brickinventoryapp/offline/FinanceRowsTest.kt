@@ -40,7 +40,7 @@ import java.time.Instant
  * The finance tab's read models live in the store: every field survives its row, amounts to the
  * ten-thousandth, and one period of the overview replaces only itself.
  *
- * Counter-checks (counter-checks/, :core-offline:testDebugUnitTest):
+ * Counter-checks (measured red as patches, :core-offline:testDebugUnitTest):
  *   finance-row-prices-swapped   in FinanceRows.profit() current and baseline price swapped →
  *                                red „every field of the finance compartments …“
  *   history-replaces-all-periods adoptOne() writes only the new row → red „a period replaces only itself“

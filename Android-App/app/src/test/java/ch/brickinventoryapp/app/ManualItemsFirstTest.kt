@@ -51,7 +51,7 @@ import java.util.Locale
  * entry; that is why the order includes the correction in the scroll memory that
  * leaves saved positions and own gestures alone.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   manual-parts-at-bottom           the section of manual parts behind the set parts → red “parts - the manually …”
  *   straggler-without-correction     the correction no longer scrolls to the start → red “without a saved position …”
  *   correction-over-saved   the correction without !hadSaved → red “a saved position …”

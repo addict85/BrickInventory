@@ -47,13 +47,19 @@ import org.junit.Test
  *      red “a price alert on a wishlist item is saved debounced …”
  *   E  in the list's source the query without the search text → red “the list follows
  *      the store, filtered too” (99999-1 appears under „10294“)
- *   F  wantedState does not look at the source (counter-checks/wanted-list-without-store.patch)
+ *   F  wantedState does not look at the source (patch wanted-list-without-store)
  *      → red “list loaded”: the fetch only writes into the store.
  *   G  deleteWantedItem() deletes immediately on the server again
- *      (counter-checks/wanted-item-delete-immediately.patch) → red “a deleted wishlist item …”
+ *      (patch wanted-item-delete-immediately) → red “a deleted wishlist item …”
  *      (“no DELETE yet”)
- *   wanted-list-does-not-load-on-show  (counter-checks/) the list's refresh without the start on observing
+ *   wanted-list-does-not-load-on-show  (measured red as a patch) the list's refresh without the start on observing
  *      → red “list and detail load as soon as someone shows them”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   wanted-list-adoption-without-gallery  a taken-over wishlist item does not appear in the gallery
+ *       → red “a takeover removes the wishlist item from the store and creates the set there”
+ *   wanted-list-source-without-search  the wishlist queries the store without the search text
+ *       → red “the list follows the store, also filtered”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class WantedViewModelTest {

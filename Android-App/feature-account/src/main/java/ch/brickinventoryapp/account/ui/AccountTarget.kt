@@ -13,5 +13,6 @@ sealed interface AccountTarget {
     @Serializable data object StorageLocations : AccountTarget
     @Serializable data object Household : AccountTarget
     @Serializable data object CsvImport : AccountTarget
+    @Serializable data object Trash : AccountTarget
     @Serializable data object Account : AccountTarget
 }

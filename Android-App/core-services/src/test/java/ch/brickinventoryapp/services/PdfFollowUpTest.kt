@@ -21,7 +21,7 @@ import java.io.File
  * One run of the PDF worker without Android: the bar while the server builds the PDF, then
  * exactly one final notification; an export replaced by a newer one reports nothing.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   pdf-worker-done-silent  Done no longer calls ready() → red „a finished export posts …“
  *   pdf-worker-bar-stays    clearProgress() taken out of finally → red „a cancelled run …“
  */

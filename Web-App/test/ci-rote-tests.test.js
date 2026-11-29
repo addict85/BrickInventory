@@ -21,7 +21,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const AWK = path.join(ROOT, '..', '.github', 'rote-tests.awk');
+const AWK = path.join(ROOT, '..', '.github', 'red-tests.awk');
 
 /** Apply the extraction tool to a log. */
 function annotationList(logText) {
@@ -106,7 +106,7 @@ test('annotations for red tests', async t => {
     assert.equal(single.length, 9);
     assert.match(
       a[9],
-      /^::error title=Weitere rote Tests::2 weitere/,
+      /^::error title=Weitere rote Tests::2 more/,
       `the summary message is missing or counts wrongly: ${a[9]}`,
     );
     // And they must not all say the same.

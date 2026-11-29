@@ -34,7 +34,7 @@ import org.robolectric.annotation.Config
  * "Löschen" for a Brickset entry ask first, cancel in the confirmation prompt does
  * nothing. Every button tells TalkBack what it acts on (job kind, set).
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   jobs-clear-without-asking   „Leeren“ calls clearOn right away → red “Leeren asks …”
  *   brickset-delete-without-asking  the delete icon deletes right away → red “deleting a Brickset entry …”
  *   job-button-without-kind        job buttons without contentDescription → red “every button tells …”

@@ -44,10 +44,10 @@ import java.io.File
  *  - withoutSecret() returns the voucher unchanged → red “the stored list holds neither …”.
  *  - @PUT("api/v2/vouchers/{id}") to POST → red “the app calls the same addresses as the web app”.
  *  - plaintext() sends a password again → red “deleting, plaintext and PDF release send a
- *    body without password or code” (counter-checks/vouchers-plaintext-with-password.patch).
+ *    body without password or code” (patch vouchers-plaintext-with-password).
  *  - pdfRelease() calls the route of the single PDF (with id 0) for id=null → red
  *    “the app calls the same addresses as the web app”.
- *  - create() without `.refreshed()` (counter-checks/vouchers-write-without-refresh.patch) → red
+ *  - create() without `.refreshed()` (patch vouchers-write-without-refresh) → red
  *    “a saved voucher reaches the observed list …” and “the app calls the same addresses …”.
  */
 class VouchersContractTest {

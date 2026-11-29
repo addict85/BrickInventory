@@ -23,7 +23,7 @@ import org.robolectric.RobolectricTestRunner
  * Part and figure tiles without a stored image load it through the server's proxy, never straight
  * from the CDN; the build list gets addresses PartList already resolved and must not wrap them twice.
  *
- * Counter-checks (counter-checks/, :feature-parts:testDebugUnitTest):
+ * Counter-checks (measured red as patches, :feature-parts:testDebugUnitTest):
  *   part-tile-straight-to-cdn     PartCard passes part.imageUrl unresolved → red “a part tile …”
  *   build-list-wraps-twice        PartListRow sends the address through resolveThumbUrl → red “the build list …”
  */

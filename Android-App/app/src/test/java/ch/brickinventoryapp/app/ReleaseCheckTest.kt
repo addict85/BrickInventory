@@ -24,10 +24,10 @@ import java.util.concurrent.TimeUnit
  *      signed description must name exactly this APK” (another APK got through)
  *   F  in description() the line `wrong += deadline(…)` deleted → red
  *      “a description without a valid deadline is not published“;
- *      counter-checks/description-without-deadline.patch
+ *      patch description-without-deadline
  *   G  in key() the line `if geliefert[0] not in app`
  *      including return deleted → red “a description key the app does not
- *      know is rejected”; counter-checks/description-key-unchecked.patch
+ *      know is rejected”; patch description-key-unchecked
  *   H the transition path again with exit 0 →
  *      red “a description key the app does not know …” (transition invisible)
  */
@@ -49,7 +49,7 @@ class ReleaseCheckTest {
     }
 
     private fun apksigner(vararg sha: String): File = file(sha.mapIndexed { i, s ->
-        "Signer #${i + 1} certificate DN: CN=Marco\nSigner #${i + 1} certificate SHA-256 digest: $s\n" +
+        "Signer #${i + 1} certificate DN: CN=Brickfan\nSigner #${i + 1} certificate SHA-256 digest: $s\n" +
             "Signer #${i + 1} certificate SHA-1 digest: 00\nSigner #${i + 1} certificate MD5 digest: 00\n"
     }.joinToString(""))
 
@@ -62,40 +62,40 @@ class ReleaseCheckTest {
 
     @Test
     fun `the stored certificate is accepted`() {
-        assertEquals(0, check("zertifikat", apksigner(release).path, file("# Kommentar\n$release\n").path))
+        assertEquals(0, check("certificate", apksigner(release).path, file("# comment\n$release\n").path))
         val howKeytool = release.uppercase().chunked(2).joinToString(":")
-        assertEquals("with colons like keytool", 0, check("zertifikat", apksigner(release).path, file(howKeytool).path))
+        assertEquals("with colons like keytool", 0, check("certificate", apksigner(release).path, file(howKeytool).path))
     }
 
     @Test
     fun `a foreign certificate is rejected, even next to the real one`() {
-        assertEquals(1, check("zertifikat", apksigner(foreign).path, file(release).path))
-        assertEquals(1, check("zertifikat", apksigner(release, foreign).path, file(release).path))
-        assertEquals("without a certificate in the output", 2, check("zertifikat", file("DOES NOT VERIFY").path, file(release).path))
-        assertEquals("without an expected value", 2, check("zertifikat", apksigner(release).path, file("# leer\n").path))
+        assertEquals(1, check("certificate", apksigner(foreign).path, file(release).path))
+        assertEquals(1, check("certificate", apksigner(release, foreign).path, file(release).path))
+        assertEquals("without a certificate in the output", 2, check("certificate", file("DOES NOT VERIFY").path, file(release).path))
+        assertEquals("without an expected value", 2, check("certificate", apksigner(release).path, file("# empty\n").path))
     }
 
     @Test
     fun `the stored file names the release certificate`() {
-        assertEquals(0, check("zertifikat", apksigner(release).path, "../tools/release-certificate.sha256"))
+        assertEquals(0, check("certificate", apksigner(release).path, "../tools/release-certificate.sha256"))
     }
 
     @Test
     fun `a description key the app does not know is rejected`() {
         val old = pem()
         val newValue = pem()
-        val app = file("# Kommentar\n$old$newValue").path
-        assertEquals("one of the app's two keys", 0, check("schluessel", file(newValue).path, app))
-        assertEquals("a foreign key", 1, check("schluessel", file(pem()).path, app))
-        assertEquals("no description signature although the app requires one", 1, check("schluessel", "/gibt/es/nicht.pem", app))
+        val app = file("# comment\n$old$newValue").path
+        assertEquals("one of the app's two keys", 0, check("key", file(newValue).path, app))
+        assertEquals("a foreign key", 1, check("key", file(pem()).path, app))
+        assertEquals("no description signature although the app requires one", 1, check("key", "/does/not/exist.pem", app))
         assertEquals("the app knows none yet: it would accept nothing, reported separately", 3,
-            check("schluessel", file(newValue).path, file("# leer\n").path))
-        assertEquals("a broken block", 2, check("schluessel", file(newValue).path, file("-----BEGIN PUBLIC KEY-----\n%%%\n-----END PUBLIC KEY-----").path))
+            check("key", file(newValue).path, file("# empty\n").path))
+        assertEquals("a broken block", 2, check("key", file(newValue).path, file("-----BEGIN PUBLIC KEY-----\n%%%\n-----END PUBLIC KEY-----").path))
     }
 
     @Test
     fun `the app's key file is readable for the workflow`() {
-        val returnValue = check("schluessel", "/gibt/es/nicht.pem", "../core-resources/src/main/res/raw/description_key.pem")
+        val returnValue = check("key", "/does/not/exist.pem", "../core-resources/src/main/res/raw/description_key.pem")
         assertEquals("the workflow cannot read res/raw/description_key.pem", false, returnValue == 2)
     }
 
@@ -103,17 +103,17 @@ class ReleaseCheckTest {
 
     @Test
     fun `only a newer state becomes the newest APK`() {
-        assertEquals(0, check("fassung", version(200001444, "aaa"), "200001445", "bbb"))
-        assertEquals("nothing published yet", 0, check("fassung", "-", "200001445", "bbb"))
-        assertEquals("the same commit once more", 0, check("fassung", version(200001444, "aaa"), "200001444", "aaa"))
+        assertEquals(0, check("version", version(200001444, "aaa"), "200001445", "bbb"))
+        assertEquals("nothing published yet", 0, check("version", "-", "200001445", "bbb"))
+        assertEquals("the same commit once more", 0, check("version", version(200001444, "aaa"), "200001444", "aaa"))
     }
 
     @Test
     fun `an older or equally old state of another commit is rejected`() {
-        assertEquals(1, check("fassung", version(200001444, "aaa"), "200001443", "bbb"))
-        assertEquals(1, check("fassung", version(200001444, "aaa"), "200001444", "bbb"))
-        assertEquals(2, check("fassung", file("kaputt").path, "200001445", "bbb"))
-        assertEquals(2, check("fassung", version(200001444, "aaa"), "abc", "bbb"))
+        assertEquals(1, check("version", version(200001444, "aaa"), "200001443", "bbb"))
+        assertEquals(1, check("version", version(200001444, "aaa"), "200001444", "bbb"))
+        assertEquals(2, check("version", file("broken").path, "200001445", "bbb"))
+        assertEquals(2, check("version", version(200001444, "aaa"), "abc", "bbb"))
     }
 
     @Test
@@ -129,15 +129,15 @@ class ReleaseCheckTest {
             """{"versionCode":$code,"versionName":"1.2.3","commit":"bbb","apkUrl":"$url","apkSize":10,"apkSha256":"$checksum",""" +
                 """"ausgestellt":$now,"gueltigBis":${now + 30 * TAG}}"""
         ).path
-        assertEquals(0, check("beschreibung", data(), apk.path, meta, "bbb", store))
-        assertEquals("another APK", 1, check("beschreibung", data(), other.path, meta, "bbb", store))
-        assertEquals("a wrong checksum", 1, check("beschreibung", data(checksum = "0".repeat(64)), apk.path, meta, "bbb", store))
+        assertEquals(0, check("description", data(), apk.path, meta, "bbb", store))
+        assertEquals("another APK", 1, check("description", data(), other.path, meta, "bbb", store))
+        assertEquals("a wrong checksum", 1, check("description", data(checksum = "0".repeat(64)), apk.path, meta, "bbb", store))
         assertEquals("the fixed link instead of the version attachment", 1,
-            check("beschreibung", data(url = "https://github.com/addict85/BrickInventory/releases/latest/download/BrickInventory.apk"),
+            check("description", data(url = "https://github.com/addict85/BrickInventory/releases/latest/download/BrickInventory.apk"),
                 apk.path, meta, "bbb", store))
-        assertEquals("another version", 1, check("beschreibung", data(code = 200001444), apk.path, meta, "bbb", store))
-        assertEquals("another commit", 1, check("beschreibung", data(), apk.path, meta, "ccc", store))
-        assertEquals(2, check("beschreibung", file("kaputt").path, apk.path, meta, "bbb", store))
+        assertEquals("another version", 1, check("description", data(code = 200001444), apk.path, meta, "bbb", store))
+        assertEquals("another commit", 1, check("description", data(), apk.path, meta, "ccc", store))
+        assertEquals(2, check("description", file("broken").path, apk.path, meta, "bbb", store))
     }
 
     private val now = System.currentTimeMillis() / 1000
@@ -149,7 +149,7 @@ class ReleaseCheckTest {
         val store = "https://github.com/addict85/BrickInventory/releases/download/android-v1.2.3"
         val sha = MessageDigest.getInstance("SHA-256").digest("apk-inhalt".toByteArray())
             .joinToString("") { "%02x".format(it) }
-        fun with(deadline: String) = check("beschreibung", file(
+        fun with(deadline: String) = check("description", file(
             """{"versionCode":200001445,"versionName":"1.2.3","commit":"bbb","apkUrl":"$store/BrickInventory-200001445.apk",""" +
                 """"apkSize":10,"apkSha256":"$sha"$deadline}""").path, apk.path, meta, "bbb", store)
         assertEquals(0, with(""","ausgestellt":$now,"gueltigBis":${now + 30 * TAG}"""))

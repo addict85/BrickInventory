@@ -30,11 +30,15 @@ import org.junit.Test
  * The parts and figures tabs' state from their inputs — without a ViewModel or network. How the
  * source is followed and refreshed is RevalidatedTest's; here: what the tabs make of it.
  *
- * Counter-checks (counter-checks/, :feature-parts:testDebugUnitTest):
+ * Counter-checks (measured red as patches, :feature-parts:testDebugUnitTest):
  *   parts-extras-error-dropped   partsState() ignores a failed key-figure fetch → red
  *                                „a failed side fetch leaves the list and offers the retry“
  *   parts-never-loaded-shows     the rows of a never loaded source are shown → red
  *                                „a never loaded source shows nothing and empties nothing“
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   figures-offline-without-timestamp  without network the figures do not show how old their state is
+ *       → red “the figure list does not wait for the key figures”
  */
 class PartsStateTest {
 

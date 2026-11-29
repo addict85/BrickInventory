@@ -46,7 +46,7 @@ import org.robolectric.annotation.Config
  * The price comparison left the bottom bar; it is an action where the set already is: the
  * set detail and the scan result. A tap opens toppreise.ch with the set in the browser.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   detail-without-comparison     setDetailComparison() no longer called → red “the set detail opens …”
  *   scan-without-comparison       ScanComparison() no longer called → red “the scan result opens …”
  *   comparison-query-without-name setComparisonUrl() leaves out the name → red “the scan result opens …”

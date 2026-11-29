@@ -116,12 +116,12 @@ class LogoutCleansEverythingTest {
         val device = DevicesStore(ctx, store, testTrustCipher())
         val prefs = TokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
         prefs.saveServerUrl(address)
-        prefs.saveAuthToken("token-marco")
-        prefs.saveUsername("marco")
+        prefs.saveAuthToken("token-brickfan")
+        prefs.saveUsername("brickfan")
         device.setAlarmBrand("2026-11-05T10:00:00Z")
 
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "test.key"), PlainVault)
-        val secret = StoreCipher { storeKey.forTarget("x") }.encrypt("Sammlung von marco".toByteArray(), "x/1")
+        val secret = StoreCipher { storeKey.forTarget("x") }.encrypt("Sammlung von brickfan".toByteArray(), "x/1")
         val offline = TestStore()
         offline.adopt(Slots.SETS, listOf(testSetItem(setNumber = "10294-1")).map { it.asView() })
         offline.adopt(Slots.METRICS, listOf(MetricsView(totalSets = 1, totalQuantity = 1, totalInstructions = 0, totalParts = 0, totalMinifigs = 0)))

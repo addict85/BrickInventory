@@ -51,7 +51,7 @@ test('metrics, charts, messages', { timeout: 280_000 }, async t => {
       basis: document.getElementById('fin-basis').hidden })`);
     assert.equal(z.basis, false, 'test data: items without a market price');
     // Named briefly since UX check 25 (B2); what „bewertet“ means stands in the tooltip and below the cards.
-    assert.equal(z.title, 'Kaufpreis (bewertete Positionen)', 'purchase price card names its scope, not „gesamt“');
+    assert.equal(z.title, 'Kaufsumme (bewertete Positionen)', 'purchase price card names its scope, not „gesamt“');
     // The sum of all purchases has its own card, the same number as under the tables (UX review 19 N4).
     assert.ok(z.paid.includes(z.total), `paid in total: ${z.paid} / ${z.total}`);
   });

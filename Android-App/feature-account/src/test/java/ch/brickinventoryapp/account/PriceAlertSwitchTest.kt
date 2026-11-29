@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
  *
  * With the switch on and notifications off (app-wide or the price-alert channel), a hint
  * leads to the system settings; with notifications allowed it stays away.
- * Counter-check (counter-checks/alarm-blocked-without-hint.patch): the hint no longer
+ * Counter-check (patch alarm-blocked-without-hint): the hint no longer
  * shown → red “blocked notifications show a hint …”.
  */
 @RunWith(RobolectricTestRunner::class)

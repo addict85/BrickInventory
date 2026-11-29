@@ -162,9 +162,9 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
     assert.match(
       js,
       /'PUT', `\/v2\/sets\/\$\{encodeURIComponent\(setNumber\)\}\/alert`/,
-      'The value cannot be changed — exactly what Marco asked for.',
+      'The value cannot be changed — exactly what the owner asked for.',
     );
-    assert.match(js, /'DELETE', `\/v2\/sets\//, 'The alert cannot be deleted — exactly what Marco asked for.');
+    assert.match(js, /'DELETE', `\/v2\/sets\//, 'The alert cannot be deleted — exactly what the owner asked for.');
   });
 
   await t.test('5. image and ownership come along — for the tile and for the click', async () => {
@@ -208,7 +208,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
     assert.match(
       js,
       /data-click="openModal"/,
-      'The row does not open the detail dialog — exactly what Marco asked for.',
+      'The row does not open the detail dialog — exactly what the owner asked for.',
     );
     // The dispatcher in aktionen.js takes the NEAREST element with
     // data-click. Without `stopEvent` on the input field every click into the field opened
@@ -233,7 +233,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
   });
 
   await t.test('8. armed/disarmed is recognizable without color', () => {
-    // Marco's finding from 26.09.
+    // The owner's finding from 26.09.
     const js = withoutComments(require('./helpers/sources').viewSource('settings'));
     const css = fs.readFileSync(path.join(ROOT, 'public/styles.css'), 'utf8');
 
@@ -280,7 +280,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
     }
   });
 
-  await t.test("9. a set of the HOUSEHOLD counts too — Marco's finding from 26.09.", async () => {
+  await t.test("9. a set of the HOUSEHOLD counts too — the owner's finding from 26.09.", async () => {
     // “The image in the Android app is visible but the entries in the
     // price alerts are not clickable."
     const a = await allAlerts(ich.id);
@@ -290,7 +290,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
       fromKind.owns,
       true,
       'A household set counts as not owned — the row would not be ' +
-        'clickable although the detail view opens it. That was exactly Marco’s finding.',
+        'clickable although the detail view opens it. That was exactly the owner’s finding.',
     );
     assert.equal(
       fromKind.image_local,

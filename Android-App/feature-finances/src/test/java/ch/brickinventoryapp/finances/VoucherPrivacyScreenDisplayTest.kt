@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
  * instruction manual in the same viewer does not. Replaces the source check in
  * feature-finances/VoucherPrivacyScreenTest.
  *
- * Counter-checks (Robolectric, measured by CI; job `counter-checks`):
+ * Counter-checks (Robolectric, measured by CI, measured red as patches):
  *   voucher-page-without-screen-protection  PrivacyShield() removed from VouchersRoute → red
  *                                    “the vouchers page …”
  *   voucher-pdf-without-screen-protection   VoucherPdfProtection without Sichtschutz → red “a voucher PDF …”

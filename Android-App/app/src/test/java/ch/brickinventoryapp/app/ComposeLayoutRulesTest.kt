@@ -8,7 +8,7 @@ import org.junit.Test
  * A layout rule over the whole UI (structure check): a FlowRow inside a Row has no
  * room to wrap and puts every chip on its own line.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   flowrow-in-row          FlowRow of the household members put into a Row → red “no FlowRow …”
  */
 class ComposeLayoutRulesTest {

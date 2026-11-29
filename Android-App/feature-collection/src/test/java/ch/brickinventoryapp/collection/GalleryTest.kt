@@ -28,7 +28,7 @@ import org.junit.Test
  * The gallery's state from its inputs — without a ViewModel or network. How the source is
  * followed and refreshed is RevalidatedTest's; here: what the screen makes of it.
  *
- * Counter-checks (counter-checks/, :feature-collection:testDebugUnitTest):
+ * Counter-checks (measured red as patches, :feature-collection:testDebugUnitTest):
  *   gallery-themes-from-filtered   the themes come from the filtered list too → red
  *                                  „a filter keeps the themes of the unfiltered list“
  *   gallery-never-loaded-shows     the rows of a never loaded source are shown → red

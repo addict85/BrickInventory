@@ -32,13 +32,13 @@ import org.robolectric.RobolectricTestRunner
  *
  * Counter-checks (Robolectric, measurable only in the CI; job `counter-checks`):
  *   (a) OverlayGuard() removed from LoginScreen → red “sign-in is
- *       protected against overlay …” (counter-checks/login-without-overlay-protection.patch)
+ *       protected against overlay …” (patch login-without-overlay-protection)
  *   (b) PrivacyShield() removed for the visible password → red “a visible
- *       password …” (counter-checks/password-without-screen-protection.patch)
+ *       password …” (patch password-without-screen-protection)
  *   (c) KeyboardWithoutLearn no longer sets the flag → red “the keyboard
- *       does not learn password and code” (counter-checks/keyboard-learns-along.patch)
+ *       does not learn password and code” (patch keyboard-learns-along)
  *   (d) PrivacyShield() removed from QrSetupScannerScreen → red “the scanner for the
- *       sign-in code …” (counter-checks/qr-scanner-without-screen-protection.patch)
+ *       sign-in code …” (patch qr-scanner-without-screen-protection)
  */
 @RunWith(RobolectricTestRunner::class)
 class LoginProtectionTest {

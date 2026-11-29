@@ -18,7 +18,7 @@ import { escHex, esc, html, rawHtml, joinHtml } from './escaping.js';
 import { api } from './api.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl } from './images.js';
 import { emptyState, reportHits, G, TRASH_ICON_SVG, resetButton, activeTab, ico, setHtml, phoneWidth } from './dom.js';
-import { fmtDate, fmtN } from './format.js';
+import { fmtDate, fmtMoney, fmtN } from './format.js';
 import { amountFromField, quantityFromField, purchaseDateValid } from './form.js';
 import { toast } from './messages.js';
 import { addLocationParam, addScopeParam, scopeQuery } from './account-filter.js';
@@ -188,7 +188,7 @@ function appendFigs(batch) {
 /** The parts of a figure tile that depend on its source. @param {Minifig | ManualMinifig} f */
 function figTileExtras(f) {
   // Trash at the top right, as on the set tile: .ca sets top:6px;right:6px and fades it in on
-  // hover (styles.css). Marco's requirement from 24.09., second part: "like the tiles for
+  // hover (styles.css). The owner's requirement from 24.09., second part: "like the tiles for
   // the sets. But only in the web app."
   const delBtn =
     f.source === 'manual'
@@ -262,7 +262,7 @@ export function renderFigs(list, target) {
         const imgSrc = imgUrl(thumbUrl(f.image_local || f.image_url) || f.image_local || f.image_url || '', true);
         const dateVal = /** @type {string | null} */ (f.set_added_at || null);
         const captured = dateVal ? fmtDate(dateVal) : '—';
-        // Clickable like the tile below — the same action in both views (Marco's detail dialog
+        // Clickable like the tile below — the same action in both views (the owner's detail dialog
         // for automatically captured figures).
         return html`<tr data-style="cursor:pointer" data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
           <td>${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph: 'figur' }) : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent('figur')}</span>`}</td>
@@ -619,7 +619,7 @@ function manualRow(p, isPart, kind) {
     ${isPart ? html`<td><div data-style="display:flex;align-items:center;gap:5px">${p.color_hex ? html`<div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>` : ''}${colorName(/** @type {string | null | undefined} */ (p.color_name))}</div></td>` : ''}
     <td><span data-style="font-family:var(--mono);font-weight:600;color:var(--b700)">${p.quantity || 0}</span></td>
     <td>${condBadges(p)}</td>
-    <td class="price">${price != null ? fmtN(price, accountCurrency) : '—'}</td>
+    <td class="price">${fmtMoney(price, accountCurrency)}</td>
     <td data-style="font-size:var(--fs-1);color:var(--mut)">${p.storage || ''}</td>
     <td>${manualDeleteButton(p, isPart, number)}${ownerBadges(p)}</td>
   </tr>`;

@@ -1,7 +1,7 @@
-Gegenprobe: Ein Token älterer Fassung (ohne Präfix) wird über den Entsperr-Schlüssel geöffnet und ist weg
-Modul: core-security
+Counter-check: a token of an older version (without prefix) is opened via the unlock key and is gone
+Module: core-security
 Test: ch.brickinventoryapp.security.VaultLockTest
-Rot: a ciphertext without prefix stays readable via the old key
+Red: a ciphertext without prefix stays readable via the old key
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt

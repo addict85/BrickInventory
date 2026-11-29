@@ -199,9 +199,9 @@ test('the login name may be an e-mail address', () => {
   // both columns — but in front of it stood a guard that only allowed the
   // username pattern. The @ fell through, and the message spoke of
   // allowed characters in the username.
-  assert.ok(loginNameValid('marco@example.com'));
-  assert.ok(loginNameValid('marco.meier+lego@sub.example.co.uk'));
-  assert.ok(loginNameValid('marco'), 'A user name must still work');
+  assert.ok(loginNameValid('brickfan@example.com'));
+  assert.ok(loginNameValid('brickfan.meier+lego@sub.example.co.uk'));
+  assert.ok(loginNameValid('brickfan'), 'A user name must still work');
   assert.ok(loginNameValid('mar_co.1-x'));
 });
 
@@ -211,7 +211,7 @@ test('obvious nonsense still does not reach the query', () => {
   for (const bad of [
     '',
     'ab',
-    'marco meier',
+    'brickfan meier',
     'kein@at',
     '@example.com',
     'a'.repeat(300) + '@example.com',
@@ -225,8 +225,8 @@ test('registration and profile stay with the username pattern', () => {
   // Otherwise somebody could enter another person's email address as a username
   // and pull that person's login to himself — the login searches in both
   // columns.
-  assert.equal(USERNAME_RE.test('marco@example.com'), false);
-  assert.ok(EMAIL_RE.test('marco@example.com'));
+  assert.equal(USERNAME_RE.test('brickfan@example.com'), false);
+  assert.ok(EMAIL_RE.test('brickfan@example.com'));
   // That /register applies this rule is checked by password-rule-db.test.js.
 });
 

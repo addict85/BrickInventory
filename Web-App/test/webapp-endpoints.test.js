@@ -106,9 +106,8 @@ test('every address of the web app exists on the server', () => {
  * And the opposite direction: what can only the web app do?
  */
 const TRASH =
-  'Papierkorb: vorerst nur in der Webapp. Löschen in der App landet trotzdem ' +
-  'darin (der Schnappschuss entsteht im Server), zurückholen geht über die ' +
-  'Webapp. Eine App-Ansicht ist als Nachzug vorgesehen.';
+  'Papierkorb: endgültig löschen und leeren nur in der Webapp; die App ' +
+  'zeigt den Papierkorb und holt Einträge zurück.';
 
 const SECOND_FACTOR =
   'Den zweiten Faktor eines ANDEREN Kontos zurücksetzen gehört zur ' +
@@ -230,13 +229,13 @@ const WEB_ONLY = new Map([
       'Tabelle zum Lesen und ein Knopf zum Bestaetigen, und dafuer braucht die ' +
       'App einen eigenen Bildschirm — die Dateiauswahl allein genuegt hier ' +
       'nicht, anders als bei den CSV-Importen, die einfach laufen und eine Zahl ' +
-      'melden. Marco weiss es und kann es anfordern; bis dahin ist dies kein ' +
+      'melden. Der Inhaber weiss es und kann es anfordern; bis dahin ist dies kein ' +
       'Versehen, sondern ein benannter Rest.',
   ],
   [
     '/api/v2/vouchers/export/pdf',
     'Alle Gutscheine als EIN PDF. Die App RUFT die Adresse sehr wohl auf — seit ' +
-      'Marcos Vorgabe vom 15.10. („Bitte auch den Button … in der Android-App ' +
+      'der Vorgabe vom 15.10. („Bitte auch den Button … in der Android-App ' +
       'einbauen. Das erzeugte PDF soll analog den andere PDFs angezeigt werden") ' +
       'steht der Knopf in GutscheineCard.kt. Sie ruft sie nur nicht ueber ' +
       'Retrofit: Der PdfViewerScreen bekommt die ADDRESS ' +
@@ -273,17 +272,17 @@ const WEB_ONLY = new Map([
     '/api/v2/sets/:X/instructions',
     'Verwirft die hinterlegten Anleitungen eines Sets und lässt die ' +
       'automatische Suche noch einmal laufen. War im Set-Detail der App und ist ' +
-      'auf Marcos ausdrücklichen Wunsch entfernt.',
+      'auf ausdrücklichen Wunsch des Inhabers entfernt.',
   ],
   [
     '/api/v2/sets/:X/parts',
     'Liest die Teileliste eines Sets neu aus dem Katalog ein. Ebenfalls im ' +
-      'Set-Detail der App gewesen, auf Marcos Wunsch entfernt.',
+      'Set-Detail der App gewesen, auf Wunsch des Inhabers entfernt.',
   ],
   [
     '/api/v2/parts/bl-color-map',
     'Rebrickable-Farbnummer → BrickLink-Farbnummer. Wurde in der App NUR vom ' +
-      'BrickLink-Export der Teileliste gebraucht; der ist auf Marcos Wunsch ' +
+      'BrickLink-Export der Teileliste gebraucht; der ist auf Wunsch des Inhabers ' +
       'entfernt, und damit hat die Karte dort keinen Leser mehr.',
   ],
   [
@@ -292,9 +291,7 @@ const WEB_ONLY = new Map([
       'fehlende Figuren in ihre Teile auf, weil man die Figur oft nicht als ' +
       'Ganzes kaufen kann. Mit dem Export entfiel der einzige Aufrufer.',
   ],
-  ['/api/v2/trash', TRASH],
   ['/api/v2/trash/:X', TRASH],
-  ['/api/v2/trash/:X/restore', TRASH],
   ['/api/v2/auth/users/:X/second-factor', SECOND_FACTOR],
   ['/api/v2/settings/setup', SETUP],
   ['/api/v2/settings/setup/complete', SETUP],

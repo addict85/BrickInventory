@@ -1,0 +1,683 @@
+name: Android-Signieren
+
+# Signs the unsigned APK of a build run, signs the version description and checks both.
+# Only as a reusable workflow: android.yml calls it with probe keys, android-release.yml
+# (runs from main) for the release. There the owner signs offline (ANDROID_SIGNIERWEG=offline)
+# or, in the transition, the key from the environment release. A tag with its own workflow
+# never gets near it.
+on:
+  workflow_call:
+    inputs:
+      real:
+        description: 'true: Schlüssel aus den Environments release und release-beschreibung'
+        type: boolean
+        required: true
+      run:
+        description: 'Der Baulauf mit dem Artefakt apk-unsigniert; leer heisst dieser Lauf'
+        type: string
+        default: ''
+      tag:
+        type: string
+        required: true
+      commit:
+        type: string
+        required: true
+      sha256_apk:
+        type: string
+        required: true
+      sha256_aab:
+        type: string
+        required: true
+    outputs:
+      sha256_apk:
+        value: ${{ jobs.describe.outputs.sum_package }}
+      sha256_description:
+        value: ${{ jobs.describe.outputs.sum_description }}
+      sha256_aab:
+        value: ${{ jobs.describe.outputs.sum_bundle }}
+
+permissions:
+  contents: read
+
+jobs:
+  # ── Sign the APK: secrets without project code ──────────────────────────
+  #
+  # No checkout, no Gradle; apksigner/zipalign from the runner's SDK with fixed
+  # checksums. Only what the build job measured right after the build is signed.
+  sign:
+    name: APK signieren
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.real && 'release' || '' }}
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sum_package: ${{ steps.signed.outputs.sum_package }}
+      sum_bundle: ${{ steps.signed.outputs.sum_bundle }}
+      sum_data: ${{ steps.signed.outputs.sum_data }}
+    steps:
+      - name: Unsigniertes APK holen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: apk-unsigniert
+          path: ${{ runner.temp }}/input
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Artefakt gegen die Prüfsummen des Baujobs
+        env:
+          APK_EXPECTED: ${{ inputs.sha256_apk }}
+          AAB_EXPECTED: ${{ inputs.sha256_aab }}
+        run: |
+          set -euo pipefail
+          IN_DIR="$RUNNER_TEMP/input"
+          if ! printf '%s' "$APK_EXPECTED" | grep -Eq '^[0-9a-f]{64}$' || ! printf '%s' "$AAB_EXPECTED" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "::error::The build job reported no checksums. Nothing is signed."
+            exit 1
+          fi
+          printf '%s  %s\n' "$APK_EXPECTED" "$IN_DIR/apk/release/app-release-unsigned.apk" | sha256sum -c -
+          printf '%s  %s\n' "$AAB_EXPECTED" "$IN_DIR/bundle/release/app-release.aab" | sha256sum -c -
+
+      # The environment's rules are not in the repository; without them a run on any
+      # branch would be enough to sign. Hence enforced here.
+      - name: Environment ist geschützt
+        if: inputs.real
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENVIRONMENT: release
+        run: |
+          set -euo pipefail
+          if ! U=$(gh api "repos/$GITHUB_REPOSITORY/environments/$ENVIRONMENT"); then
+            echo "::error::The protection rules of the environment $ENVIRONMENT could not be read (actions: read). Nothing is signed."
+            exit 1
+          fi
+          REVIEWERS=$(printf '%s' "$U" | jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length')
+          CUSTOM=$(printf '%s' "$U" | jq -r '.deployment_branch_policy.custom_branch_policies // false')
+          BYPASS=$(printf '%s' "$U" | jq -r '.can_admins_bypass')
+          SELF_REVIEW=$(printf '%s' "$U" | jq -r '[.protection_rules[]? | select(.type == "required_reviewers") | .prevent_self_review] | any')
+          if [ "$REVIEWERS" -lt 1 ]; then
+            echo "::error::The environment $ENVIRONMENT has no required reviewer (Settings → Environments → $ENVIRONMENT → Required reviewers). Nothing is signed."
+            exit 1
+          fi
+          # Otherwise an administrator would approve past the required reviewers.
+          if [ "$BYPASS" != false ]; then
+            echo "::error::The environment $ENVIRONMENT lets administrators bypass the rules (Allow administrators to bypass: off). Nothing is signed."
+            exit 1
+          fi
+          # Only a warning: the owner publishes alone, there is no second person as reviewer.
+          # Approval stays mandatory; the four-eyes principle is deliberately not enforced.
+          if [ "$SELF_REVIEW" != true ]; then
+            echo "::warning title=Selbstfreigabe::The environment $ENVIRONMENT allows approving one's own runs (no four-eyes principle, docs/ANDROID-RELEASE.md)."
+          fi
+          if [ "$CUSTOM" != true ]; then
+            echo "::error::The environment $ENVIRONMENT allows every branch (Deployment branches and tags: Selected, only the branch main). Nothing is signed."
+            exit 1
+          fi
+          POLICIES=$(gh api "repos/$GITHUB_REPOSITORY/environments/$ENVIRONMENT/deployment-branch-policies" \
+            --jq '[.branch_policies[] | "\(.type // "branch"):\(.name)"] | sort | join(",")')
+          if [ "$POLICIES" != "branch:main" ]; then
+            echo "::error::The environment $ENVIRONMENT allows “$POLICIES” instead of only the branch main (docs/ANDROID-RELEASE.md). Nothing is signed."
+            exit 1
+          fi
+          echo "Environment $ENVIRONMENT: $REVIEWERS required reviewers, only the branch main."
+
+      # A bypass right in the ruleset of main would turn review and CI into a request. Only
+      # those who may edit rulesets see the list; GITHUB_TOKEN usually does not. Then the
+      # secret REGELN_LESETOKEN (fine-grained, Administration: Read-only) reads it.
+      - name: Rulesets ohne Umgehung
+        if: inputs.real
+        env:
+          READ_TOKEN: ${{ secrets.REGELN_LESETOKEN }}
+          DEFAULT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GH_TOKEN="${READ_TOKEN:-$DEFAULT_TOKEN}"
+          if ! MAIN=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" --jq '[.[].ruleset_id] | unique | .[]'); then
+            echo "::error::The rules of main could not be read. Nothing is signed."
+            exit 1
+          fi
+          if ! TAGS=$(gh api "repos/$GITHUB_REPOSITORY/rulesets?targets=tag&includes_parents=true&per_page=100" \
+                --jq '.[] | select(.enforcement == "active") | .id'); then
+            echo "::error::The tag rulesets could not be read. Nothing is signed."
+            exit 1
+          fi
+          for ID in $MAIN $TAGS; do
+            if ! R=$(gh api "repos/$GITHUB_REPOSITORY/rulesets/$ID?includes_parents=true"); then
+              echo "::error::The ruleset $ID could not be read. Nothing is signed."
+              exit 1
+            fi
+            NAME=$(printf '%s' "$R" | jq -r '.name')
+            if ! printf '%s' "$R" | jq -e 'has("bypass_actors")' >/dev/null; then
+              echo "::error title=Umgehung nicht lesbar::The token does not see the bypass list of “$NAME”. Create the secret REGELN_LESETOKEN in the environment release (docs/ANDROID-RELEASE.md, step 6). Nothing is signed."
+              exit 1
+            fi
+            # Only the role Repository admin may create a tag (step 3); nobody for main.
+            if [ "$(printf '%s' "$R" | jq -r '.target')" = tag ]; then
+              FOREIGN=$(printf '%s' "$R" | jq '[.bypass_actors[] | select(.actor_type != "RepositoryRole" or .actor_id != 5)] | length')
+            else
+              FOREIGN=$(printf '%s' "$R" | jq '.bypass_actors | length')
+            fi
+            if [ "$FOREIGN" != 0 ]; then
+              echo "::error title=Umgehung erlaubt::The ruleset “$NAME” ($ID) has bypass actors: $(printf '%s' "$R" | jq -c '[.bypass_actors[] | {actor_type, actor_id, bypass_mode}]'). Remove them (docs/ANDROID-RELEASE.md). Nothing is signed."
+              exit 1
+            fi
+            echo "Ruleset “$NAME” ($ID): no unauthorized bypass."
+          done
+
+      # The variable ANDROID_SIGNIERWEG decides how signing happens (docs/ANDROID-RELEASE.md):
+      # offline – the owner signs outside GitHub, the run only checks;
+      # secret – key as environment secret (transition, will be removed).
+      - name: Signierweg bestimmen
+        id: route
+        env:
+          REAL: ${{ inputs.real }}
+          ROUTE: ${{ vars.ANDROID_SIGNIERWEG }}
+          BUNDLE_KEY: ${{ vars.ANDROID_AAB_SCHLUESSEL }}
+        run: |
+          set -euo pipefail
+          if [ "$REAL" != true ]; then ROUTE=probe; BUNDLE_KEY=upload; fi
+          case "${ROUTE:-secret}" in
+            probe|offline) ;;
+            secret)
+              ROUTE=secret
+              echo "::warning title=Schlüssel als Secret::The release key is a GitHub secret. Switch to ANDROID_SIGNIERWEG=offline and delete the secrets (docs/ANDROID-RELEASE.md, step 7)." ;;
+            *) echo "::error::ANDROID_SIGNIERWEG=“$ROUTE” is neither offline nor secret. Nothing is signed."; exit 1 ;;
+          esac
+          case "${BUNDLE_KEY:-app}" in
+            upload) ;;
+            app)
+              BUNDLE_KEY=app
+              echo "::warning title=Kein Upload-Schlüssel::The app bundle carries the app key. Set up a separate upload key for Google Play (ANDROID_AAB_SCHLUESSEL=upload, docs/ANDROID-RELEASE.md, step 8)." ;;
+            *) echo "::error::ANDROID_AAB_SCHLUESSEL=“$BUNDLE_KEY” is neither upload nor app. Nothing is signed."; exit 1 ;;
+          esac
+          { echo "route=$ROUTE"; echo "bundle_key=$BUNDLE_KEY"; } >> "$GITHUB_OUTPUT"
+          echo "Signing route: $ROUTE, app bundle with the key: $BUNDLE_KEY"
+
+      # Only this step names the secrets, and it runs only in the environment release.
+      # Repository secrets of the same name belong deleted.
+      - name: Release-Schlüssel bereitstellen
+        if: inputs.real && steps.route.outputs.route == 'secret'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORT }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORT }}
+          UPLOAD_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KS_PASS: ${{ secrets.UPLOAD_KEYSTORE_PASSWORT }}
+          UPLOAD_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_PASS: ${{ secrets.UPLOAD_KEY_PASSWORT }}
+          BUNDLE_KEY: ${{ steps.route.outputs.bundle_key }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::Signing secrets are missing (KEYSTORE_BASE64, KEYSTORE_PASSWORT, KEY_ALIAS, KEY_PASSWORT) — they belong in the environment release; delete repository secrets of the same name. Without a signature nothing is published."
+            exit 1
+          fi
+          S="$RUNNER_TEMP/keys"; (umask 077; mkdir -p "$S")
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$S/signing.jks"
+          printf '%s' "$KS_PASS" > "$S/ks_pass"; printf '%s' "$KEY_PASS" > "$S/key_pass"; printf '%s' "$KEY_ALIAS" > "$S/alias"
+          if [ "$BUNDLE_KEY" = upload ]; then
+            if [ -z "$UPLOAD_BASE64" ] || [ -z "$UPLOAD_KS_PASS" ] || [ -z "$UPLOAD_ALIAS" ] || [ -z "$UPLOAD_PASS" ]; then
+              echo "::error::ANDROID_AAB_SCHLUESSEL=upload, but UPLOAD_KEYSTORE_BASE64, UPLOAD_KEYSTORE_PASSWORT, UPLOAD_KEY_ALIAS or UPLOAD_KEY_PASSWORT is missing in the environment release. Nothing is signed."
+              exit 1
+            fi
+            printf '%s' "$UPLOAD_BASE64" | base64 -d > "$S/upload.jks"
+            printf '%s' "$UPLOAD_KS_PASS" > "$S/upload_ks_pass"; printf '%s' "$UPLOAD_PASS" > "$S/upload_key_pass"
+            printf '%s' "$UPLOAD_ALIAS" > "$S/upload_alias"
+          fi
+
+      # Two probe keys: so the route with a separate upload key also runs on every build.
+      - name: Probe-Schlüssel erzeugen
+        if: steps.route.outputs.route == 'probe'
+        run: |
+          set -euo pipefail
+          S="$RUNNER_TEMP/keys"; (umask 077; mkdir -p "$S")
+          for PURPOSE in signing upload; do
+            P=probe-$RANDOM$RANDOM
+            keytool -genkeypair -keystore "$S/$PURPOSE.jks" -storepass "$P" -keypass "$P" \
+              -alias probe -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Probe $PURPOSE" >/dev/null
+            if [ "$PURPOSE" = signing ]; then
+              printf '%s' "$P" > "$S/ks_pass"; printf '%s' "$P" > "$S/key_pass"; printf probe > "$S/alias"
+            else
+              printf '%s' "$P" > "$S/upload_ks_pass"; printf '%s' "$P" > "$S/upload_key_pass"; printf probe > "$S/upload_alias"
+            fi
+          done
+
+      # Offline: the owner signed the unsigned APK and bundle of this build run outside
+      # GitHub and stored them as pre-release signiert-<tag>. The run sees no key; it
+      # checks that exactly the built files are signed.
+      - name: Offline signierte Dateien holen
+        if: steps.route.outputs.route == 'offline'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          APK_EXPECTED: ${{ inputs.sha256_apk }}
+          AAB_EXPECTED: ${{ inputs.sha256_aab }}
+        run: |
+          set -euo pipefail
+          O="$RUNNER_TEMP/offline"; mkdir -p "$O"
+          # Immutable releases allow no replacement; a second attempt is called …-2, …-3.
+          PATTERN="^signiert-$(printf '%s' "$TAG" | sed 's/[.]/\\./g')(-[0-9]+)?\$"
+          NAME=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '[.[] | select(.prerelease and (.draft | not))] | sort_by(.created_at) | .[].tag_name' | grep -E "$PATTERN" | tail -1 || true)
+          if [ -z "$NAME" ]; then
+            echo "::error title=Offline-Signatur fehlt::No pre-release signiert-$TAG. Sign the unsigned APK (SHA-256 $APK_EXPECTED) and bundle ($AAB_EXPECTED) from the artifact apk-unsigniert of this build run offline and store them (docs/ANDROID-RELEASE.md, “Offline signieren”), then restart this workflow by hand. Nothing is published."
+            exit 1
+          fi
+          gh release download "$NAME" --repo "$GITHUB_REPOSITORY" -p BrickInventory.apk -p app-release.aab -D "$O"
+          echo "Signed offline from $NAME."
+
+      - name: Signieren
+        id: signed
+        env:
+          REAL: ${{ inputs.real }}
+          TAG: ${{ inputs.tag }}
+          COMMIT: ${{ inputs.commit }}
+          ROUTE: ${{ steps.route.outputs.route }}
+          BUNDLE_KEY: ${{ steps.route.outputs.bundle_key }}
+          UPLOAD_EXPECTED: ${{ vars.ANDROID_UPLOAD_ZERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          # Pinned instead of “the newest of the image”; another version or other bytes
+          # abort here. To raise: take the checksums from the log.
+          TOOLS="$ANDROID_HOME/build-tools/37.0.0"
+          printf '%s  %s\n' \
+            0859ed6e59d3ded7519cd6e6409c0d9ce914af0e09dadc2dce7965ee2e991852 "$TOOLS/zipalign" \
+            2defad215d7ff52968a409cde528cdaef7918b115e276b8e3378ca7a178e4180 "$TOOLS/lib/apksigner.jar" \
+            | sha256sum -c -
+          APKSIGNER=(java -jar "$TOOLS/lib/apksigner.jar")
+          IN_DIR="$RUNNER_TEMP/input"
+          OUT_DIR="$RUNNER_TEMP/output"
+          mkdir -p "$OUT_DIR/apk/release" "$OUT_DIR/bundle/release"
+          APK_OUT="$OUT_DIR/apk/release/BrickInventory.apk"
+          S="$RUNNER_TEMP/keys"
+          trap 'rm -rf "$S"' EXIT
+          if [ "$ROUTE" = offline ]; then
+            O="$RUNNER_TEMP/offline"
+            install -m 644 "$O/BrickInventory.apk" "$APK_OUT"
+            install -m 644 "$O/app-release.aab" "$RUNNER_TEMP/bundle.aab"
+            "$TOOLS/zipalign" -c -P 16 4 "$APK_OUT"
+            # The same entries with the same bytes (CRC, size) as in the build; only the
+            # signature may be added. For the bundle the JAR signature under META-INF.
+            entries() {
+              unzip -lv "$1" | awk 'NR > 3 && NF >= 8 && $1 ~ /^[0-9]+$/ {
+                n = $8; for (i = 9; i <= NF; i++) n = n " " $i; print $1, $7, n }' | sort
+            }
+            JAR='^[0-9]+ [0-9a-f]{8} META-INF/([^/]+[.](SF|RSA|EC|DSA)|MANIFEST[.]MF)$'
+            if ! diff <(entries "$IN_DIR/apk/release/app-release-unsigned.apk") <(entries "$APK_OUT"); then
+              echo "::error::The offline signed APK is not the built state (or carries a v1 signature). Nothing is published."
+              exit 1
+            fi
+            if ! diff <(entries "$IN_DIR/bundle/release/app-release.aab" | grep -Ev "$JAR") \
+                      <(entries "$RUNNER_TEMP/bundle.aab" | grep -Ev "$JAR"); then
+              echo "::error::The offline signed app bundle is not the built state. Nothing is published."
+              exit 1
+            fi
+          else
+            KS="$S/signing.jks"
+            KS_PASS=$(cat "$S/ks_pass"); KEY_PASS=$(cat "$S/key_pass"); KEY_ALIAS=$(cat "$S/alias")
+            export KS_PASS KEY_PASS
+            # Align BEFORE signing; -P 16 keeps native libraries on 16 KB pages
+            # (checked in the job `apk-check`).
+            "$TOOLS/zipalign" -f -P 16 4 "$IN_DIR/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/aligned.apk"
+            # v1 (JAR) needs no device from minSdk 30; v3 carries a later key rotation.
+            "${APKSIGNER[@]}" sign --min-sdk-version 30 --ks "$KS" --ks-pass env:KS_PASS --ks-key-alias "$KEY_ALIAS" \
+              --key-pass env:KEY_PASS --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+              --out "$APK_OUT" "$RUNNER_TEMP/aligned.apk"
+            install -m 644 "$IN_DIR/bundle/release/app-release.aab" "$RUNNER_TEMP/bundle.aab"
+            # The bundle goes to Google Play; Play re-signs the app itself and knows only
+            # the upload key. Whoever loses it does not lose the app.
+            if [ "$BUNDLE_KEY" = upload ]; then
+              KS="$S/upload.jks"; KS_PASS=$(cat "$S/upload_ks_pass"); KEY_PASS=$(cat "$S/upload_key_pass"); KEY_ALIAS=$(cat "$S/upload_alias")
+            fi
+            jarsigner -keystore "$KS" -storepass:env KS_PASS -keypass:env KEY_PASS "$RUNNER_TEMP/bundle.aab" "$KEY_ALIAS" >/dev/null
+          fi
+          "${APKSIGNER[@]}" verify --print-certs "$APK_OUT" > "$RUNNER_TEMP/certificate.txt"
+          head -3 "$RUNNER_TEMP/certificate.txt"
+          if ! jarsigner -verify "$RUNNER_TEMP/bundle.aab" | grep -q '^jar verified'; then
+            echo "::error::The app bundle is not (validly) signed. Nothing is published."
+            exit 1
+          fi
+          install -m 644 "$IN_DIR/apk/release/output-metadata.json" "$OUT_DIR/apk/release/output-metadata.json"
+
+          # The upload key differs from the app key and, if one is stored, is exactly that one.
+          APK_CERT=$(grep -Eo 'certificate SHA-256 digest: [0-9a-f]{64}' "$RUNNER_TEMP/certificate.txt" | head -1 | awk '{print $NF}' || true)
+          AAB_CERT=$(keytool -printcert -jarfile "$RUNNER_TEMP/bundle.aab" | sed -nE 's/^[[:space:]]*SHA256: ([0-9A-F:]+)$/\1/p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+          if [ -z "$APK_CERT" ] || [ -z "$AAB_CERT" ]; then
+            echo "::error::The certificate of APK or bundle could not be read. Nothing is signed."
+            exit 1
+          fi
+          if [ "$BUNDLE_KEY" = upload ] && [ "$AAB_CERT" = "$APK_CERT" ]; then
+            echo "::error::The app bundle carries the app key, not the upload key. Nothing is signed."
+            exit 1
+          fi
+          EXPECTED=$(printf '%s' "$UPLOAD_EXPECTED" | tr -d ': ' | tr 'A-F' 'a-f')
+          if [ "$ROUTE" != probe ] && [ "$BUNDLE_KEY" = upload ] && [ -n "$EXPECTED" ] && [ "$AAB_CERT" != "$EXPECTED" ]; then
+            echo "::error::The app bundle carries the certificate $AAB_CERT, stored is ANDROID_UPLOAD_ZERT_SHA256=$EXPECTED. Nothing is signed."
+            exit 1
+          fi
+
+          # The version description: the app checks only `beschreibungssignatur` (job
+          # describe) and the deadline `gueltigBis`. Seven days: a withheld description
+          # shows after a week, not only after a month.
+          META="$IN_DIR/apk/release/output-metadata.json"
+          V_CODE=$(jq -r '.elements[0].versionCode' "$META")
+          ISSUED=$(date -u +%s)
+          jq -n --argjson code "$V_CODE" --arg name "$(jq -r '.elements[0].versionName' "$META")" \
+                --arg commit "$COMMIT" \
+                --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/BrickInventory-${V_CODE}.apk" \
+                --argjson size "$(stat -c%s "$APK_OUT")" --arg sha "$(sha256sum "$APK_OUT" | cut -d' ' -f1)" \
+                --argjson issued "$ISSUED" --argjson valid "$((ISSUED + 7 * 86400))" \
+                '{versionCode:$code, versionName:$name, commit:$commit, apkUrl:$url, apkSize:$size, apkSha256:$sha,
+                  ausgestellt:$issued, gueltigBis:$valid}' \
+                > "$OUT_DIR/version-daten.json"
+          # The APK key signs only APK and bundle; the description is signed by its own
+          # key in the job describe. No PEM export of the APK key any more.
+
+          if [ "$REAL" = "true" ]; then
+            install -m 644 "$RUNNER_TEMP/bundle.aab" "$OUT_DIR/bundle/release/app-release.aab"
+            echo "signed ($ROUTE)"
+          else
+            install -m 644 "$IN_DIR/bundle/release/app-release.aab" "$OUT_DIR/bundle/release/app-release.aab"
+            echo "Probe signature succeeded; the probe-signed APK is checked, nothing is published."
+          fi
+          {
+            echo "sum_package=$(sha256sum "$APK_OUT" | cut -d' ' -f1)"
+            echo "sum_bundle=$(sha256sum "$OUT_DIR/bundle/release/app-release.aab" | cut -d' ' -f1)"
+            echo "sum_data=$(sha256sum "$OUT_DIR/version-daten.json" | cut -d' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
+          # A probe-signed APK (every run except the release) lies non-installable in the
+          # artifact: a link to it would hand out foreign code under the project's name.
+          if [ "$REAL" != "true" ]; then
+            mv "$APK_OUT" "$OUT_DIR/apk/release/BrickInventory.apk.probe-nicht-installieren"
+          fi
+
+      # Only the result moves on, not the key.
+      - name: Signiertes APK übergeben
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: apk-signiert-teil
+          path: ${{ runner.temp }}/output/
+          if-no-files-found: error
+          retention-days: 1
+
+  # ── Sign the description: own key in its own environment ────────────────
+  #
+  # One key signs only one purpose. The description key lies encrypted in
+  # release-beschreibung, with its own passphrase; the job sees neither APK key nor
+  # project code.
+  describe:
+    name: Beschreibung signieren
+    needs: sign
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.real && 'release-beschreibung' || '' }}
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sum_package: ${{ needs.sign.outputs.sum_package }}
+      sum_bundle: ${{ needs.sign.outputs.sum_bundle }}
+      sum_description: ${{ steps.described.outputs.sum_description }}
+    steps:
+      - name: Signiertes APK holen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: apk-signiert-teil
+          path: ${{ runner.temp }}/output
+
+      # Every job of a run can replace artifacts: only what the job sign emitted moves on.
+      - name: Artefakt gegen die Prüfsummen des Signierjobs
+        env:
+          REAL: ${{ inputs.real }}
+          PACKAGE: ${{ needs.sign.outputs.sum_package }}
+          BUNDLE: ${{ needs.sign.outputs.sum_bundle }}
+          DATA: ${{ needs.sign.outputs.sum_data }}
+        run: |
+          set -euo pipefail
+          A="$RUNNER_TEMP/output"
+          APK="$A/apk/release/BrickInventory.apk"
+          if [ "$REAL" != "true" ]; then APK="$APK.probe-nicht-installieren"; fi
+          printf '%s  %s\n' "$PACKAGE" "$APK" "$BUNDLE" "$A/bundle/release/app-release.aab" "$DATA" "$A/version-daten.json" \
+            | sha256sum -c -
+
+      - name: Environment ist geschützt
+        if: inputs.real
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENVIRONMENT: release-beschreibung
+        run: |
+          set -euo pipefail
+          if ! U=$(gh api "repos/$GITHUB_REPOSITORY/environments/$ENVIRONMENT"); then
+            echo "::error::The protection rules of the environment $ENVIRONMENT could not be read (actions: read). Nothing is signed."
+            exit 1
+          fi
+          REVIEWERS=$(printf '%s' "$U" | jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length')
+          CUSTOM=$(printf '%s' "$U" | jq -r '.deployment_branch_policy.custom_branch_policies // false')
+          BYPASS=$(printf '%s' "$U" | jq -r '.can_admins_bypass')
+          SELF_REVIEW=$(printf '%s' "$U" | jq -r '[.protection_rules[]? | select(.type == "required_reviewers") | .prevent_self_review] | any')
+          if [ "$REVIEWERS" -lt 1 ] || [ "$BYPASS" != false ] || [ "$CUSTOM" != true ]; then
+            echo "::error::The environment $ENVIRONMENT needs required reviewers, no bypass by administrators and only the branch main (docs/ANDROID-RELEASE.md). Nothing is signed."
+            exit 1
+          fi
+          # A warning as for the environment release: the owner publishes alone.
+          if [ "$SELF_REVIEW" != true ]; then
+            echo "::warning title=Selbstfreigabe::The environment $ENVIRONMENT allows approving one's own runs (no four-eyes principle)."
+          fi
+          POLICIES=$(gh api "repos/$GITHUB_REPOSITORY/environments/$ENVIRONMENT/deployment-branch-policies" \
+            --jq '[.branch_policies[] | "\(.type // "branch"):\(.name)"] | sort | join(",")')
+          if [ "$POLICIES" != "branch:main" ]; then
+            echo "::error::The environment $ENVIRONMENT allows “$POLICIES” instead of only the branch main. Nothing is signed."
+            exit 1
+          fi
+          echo "Environment $ENVIRONMENT: $REVIEWERS required reviewers, only the branch main."
+
+      # The secret lies encrypted (PEM with passphrase). If either is missing, there is no
+      # description an app would accept: the transition route via the APK key is gone.
+      - name: Beschreibungsschlüssel bereitstellen
+        if: inputs.real
+        env:
+          BESCHREIBUNG_SCHLUESSEL: ${{ secrets.BESCHREIBUNG_SCHLUESSEL }}
+          BESCHREIBUNG_PASS: ${{ secrets.BESCHREIBUNG_PASS }}
+        run: |
+          set -euo pipefail
+          S="$RUNNER_TEMP/keys"; (umask 077; mkdir -p "$S")
+          if [ -z "$BESCHREIBUNG_SCHLUESSEL" ] || [ -z "$BESCHREIBUNG_PASS" ]; then
+            echo "::error title=Beschreibungsschlüssel fehlt::BESCHREIBUNG_SCHLUESSEL or BESCHREIBUNG_PASS is missing in the environment release-beschreibung (docs/ANDROID-RELEASE.md). Without it no app accepts the description. Nothing is published."
+            exit 1
+          fi
+          printf '%s\n' "$BESCHREIBUNG_SCHLUESSEL" > "$S/description.pem"
+          printf '%s' "$BESCHREIBUNG_PASS" > "$S/pass"
+          if ! grep -q -- '-----BEGIN ENCRYPTED PRIVATE KEY-----' "$S/description.pem"; then
+            echo "::error::BESCHREIBUNG_SCHLUESSEL is not stored encrypted in the secret; store it with its own passphrase (docs/ANDROID-RELEASE.md). Nothing is published."
+            exit 1
+          fi
+          if ! openssl pkey -in "$S/description.pem" -passin "file:$S/pass" -noout 2>/dev/null; then
+            echo "::error::BESCHREIBUNG_SCHLUESSEL cannot be opened with BESCHREIBUNG_PASS. Nothing is published."
+            exit 1
+          fi
+
+      - name: Probe-Beschreibungsschlüssel erzeugen
+        if: ${{ !inputs.real }}
+        run: |
+          set -euo pipefail
+          S="$RUNNER_TEMP/keys"; (umask 077; mkdir -p "$S")
+          printf 'probe-%s' "$RANDOM$RANDOM" > "$S/pass"
+          openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -aes256 -pass "file:$S/pass" -out "$S/description.pem"
+
+      - name: Beschreibung signieren
+        id: described
+        run: |
+          set -euo pipefail
+          A="$RUNNER_TEMP/output"
+          S="$RUNNER_TEMP/keys"
+          trap 'rm -rf "$S"' EXIT
+          openssl dgst -sha256 -sign "$S/description.pem" -passin "file:$S/pass" -out "$S/description.sig" "$A/version-daten.json"
+          openssl pkey -in "$S/description.pem" -passin "file:$S/pass" -pubout -out "$A/description-key.pem"
+          jq -n --arg data "$(base64 -w0 "$A/version-daten.json")" --arg dsig "$(base64 -w0 "$S/description.sig")" \
+                '{daten:$data, beschreibungssignatur:$dsig}' \
+                > "$A/version-signiert.json"
+          echo "sum_description=$(sha256sum "$A/version-signiert.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Signiertes Ergebnis übergeben
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: apk-signiert
+          path: ${{ runner.temp }}/output/
+          if-no-files-found: error
+          retention-days: 1
+
+      # The bundle is only kept, not published; it shows when only the bundle breaks
+      # (R8 and resource splitting work differently per format).
+      - name: App-Bundle (.aab) sichern
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: BrickInventory-bundle
+          path: ${{ runner.temp }}/output/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 90
+
+  # ── Check the signed result: project code without secrets ───────────────
+  #
+  # Tools and data (certificate, the app's description key) from the built commit;
+  # exactly what would be published is checked.
+  apk-check:
+    name: APK prüfen
+    needs: describe
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: Android-App
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+
+      - name: Signiertes APK holen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: apk-signiert
+          path: Android-App/app/build/outputs
+
+      # Outside the release the APK lies under a name that does not install.
+      - name: Probe-APK für die Prüfung benennen
+        run: |
+          set -euo pipefail
+          P=app/build/outputs/apk/release/BrickInventory.apk.probe-nicht-installieren
+          if [ -f "$P" ]; then mv "$P" app/build/outputs/apk/release/BrickInventory.apk; fi
+
+      # The release certificate is pinned in tools/release-certificate.sha256. A
+      # probe-signed APK must fail exactly there (exit 1); so the check runs on every
+      # build against a real output of apksigner.
+      - name: APK prüfen
+        env:
+          REAL: ${{ inputs.real }}
+        run: |
+          set -euo pipefail
+          cd app/build/outputs/apk/release
+          ls -la
+          java -jar "$ANDROID_HOME/build-tools/37.0.0/lib/apksigner.jar" verify --print-certs BrickInventory.apk > "$RUNNER_TEMP/certificate.txt"
+          head -3 "$RUNNER_TEMP/certificate.txt"
+          cd "$GITHUB_WORKSPACE/Android-App"
+          RESULT=0
+          python3 tools/release-check.py certificate "$RUNNER_TEMP/certificate.txt" tools/release-certificate.sha256 || RESULT=$?
+          if [ "$REAL" = "true" ] && [ "$RESULT" != 0 ]; then
+            echo "::error::The APK is not signed with the stored release certificate (tools/release-certificate.sha256). Nothing is published."
+            exit 1
+          fi
+          if [ "$REAL" != "true" ] && [ "$RESULT" != 1 ]; then
+            echo "::error::The probe-signed APK must fail on the release certificate, the check returned $RESULT."
+            exit 1
+          fi
+
+      # Libraries bring their own components and permissions: every exported component
+      # and every permission is listed in tools/manifest-*.txt.
+      - name: Manifest des APK prüfen
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump xmltree --file AndroidManifest.xml \
+            app/build/outputs/apk/release/BrickInventory.apk > "$RUNNER_TEMP/manifest.txt"
+          python3 tools/manifest-check.py "$RUNNER_TEMP/manifest.txt" tools/manifest-exported.txt \
+            tools/manifest-permissions.txt
+
+      # The description carries the signature of the description key and describes exactly
+      # this APK. The release must be signed with one of the keys the app names; otherwise
+      # that would only show on the devices.
+      - name: Signierte Beschreibung prüfen
+        env:
+          REAL: ${{ inputs.real }}
+          TAG: ${{ inputs.tag }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          A=app/build/outputs
+          T="$RUNNER_TEMP/description"; mkdir -p "$T"
+          jq -r .daten "$A/version-signiert.json" | base64 -d > "$T/data.json"
+          if jq -e .signatur "$A/version-signiert.json" >/dev/null; then
+            echo "::error::The description carries a signature of the APK key again; it no longer belongs there."
+            exit 1
+          fi
+          jq -r .beschreibungssignatur "$A/version-signiert.json" | base64 -d > "$T/description.sig"
+          openssl dgst -sha256 -verify "$A/description-key.pem" -signature "$T/description.sig" "$T/data.json"
+          # Exit 3: the app names no description key and so would accept no description.
+          # Visible in every run; a release does not publish like that.
+          KEY_RESULT=0
+          python3 tools/release-check.py key "$A/description-key.pem" \
+            core-resources/src/main/res/raw/description_key.pem || KEY_RESULT=$?
+          if [ "$KEY_RESULT" = 3 ]; then
+            if [ "$REAL" = "true" ]; then
+              echo "::error title=Beschreibungsschlüssel fehlt::description_key.pem is empty; the description would count with the APK key. Set it up first (README, “Beschreibungsschlüssel”). Nothing is published."
+              exit 1
+            fi
+            echo "::warning title=Beschreibungsschlüssel fehlt::The app names no description key (README, “Beschreibungsschlüssel”); a release does not publish like that."
+          elif [ "$REAL" = "true" ] && [ "$KEY_RESULT" != 0 ]; then
+            echo "::error::The app demands a description key, the description carries none of them (environment release-beschreibung). Nothing is published."
+            exit 1
+          fi
+          python3 tools/release-check.py description "$T/data.json" "$A/apk/release/BrickInventory.apk" \
+            "$A/apk/release/output-metadata.json" "$COMMIT" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+
+      # A tag on an older commit of main would bring an older state as “newest APK” to
+      # every new installation. versionCode counts the commits.
+      - name: versionCode über dem veröffentlichten
+        if: inputs.real
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          V_CODE=$(jq -r '.elements[0].versionCode' app/build/outputs/apk/release/output-metadata.json)
+          # Compared with the description of the release marked “Latest”. Transition:
+          # the versions up to android-v2026.11.12.1 carry none; then the frozen state
+          # of apk-neuste counts.
+          if ! LATEST=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name) || [ -z "$LATEST" ]; then
+            echo "::error::The release marked “Latest” could not be read. Nothing is published."
+            exit 1
+          fi
+          OLD="$RUNNER_TEMP/version-old.json"
+          if gh release download "$LATEST" --repo "$GITHUB_REPOSITORY" -p version-signiert.json -O "$RUNNER_TEMP/old.json" --clobber ||
+             gh release download apk-neuste --repo "$GITHUB_REPOSITORY" -p version-signiert.json -O "$RUNNER_TEMP/old.json" --clobber; then
+            jq -r .daten "$RUNNER_TEMP/old.json" | base64 -d > "$OLD"
+          elif ! gh release download apk-neuste --repo "$GITHUB_REPOSITORY" -p version.json -O "$OLD" --clobber; then
+            OLD=-
+          fi
+          if ! python3 tools/release-check.py version "$OLD" "$V_CODE" "$COMMIT"; then
+            echo "::error::versionCode $V_CODE is not above the published APK. Nothing is published."
+            exit 1
+          fi
+
+      # Read the finished APK, not the source: what R8 removes is only in the result.
+      - name: APK gegen R8-Verluste prüfen
+        run: |
+          python3 tools/apk-check.py \
+            app/build/outputs/apk/release/BrickInventory.apk \
+            */src/main/java
+
+      # Measure 16 KB memory pages on the built APK instead of on a version number.
+      - name: Native Bibliotheken auf 16 KB ausgerichtet?
+        run: |
+          python3 tools/apk-alignment.py \
+            app/build/outputs/apk/release/BrickInventory.apk

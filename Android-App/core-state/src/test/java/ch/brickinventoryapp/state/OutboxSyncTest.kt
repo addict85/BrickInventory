@@ -42,7 +42,11 @@ import java.util.Collections
  *   F  in Reconcile.send `p.key` → `java.util.UUID.randomUUID().toString()`
  *      → red „Die Wiederholung trägt denselben Schlüssel“
  *   G  in deleteClassify the 404 exception removed → red „beim Löschen …“
- *   H  in Reconcile.send the scope check removed before sending → red „ein Konto-Wechsel vor dem Senden …“ (counter-checks/outbox-without-check-before-send.patch)
+ *   H  in Reconcile.send the scope check removed before sending → red „ein Konto-Wechsel vor dem Senden …“ (patch outbox-without-check-before-send)
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   discarded-not-recorded  a rejected edit is removed without being recorded
+ *       → red “a rejection discards and records it, even without an observer, the rest continues”
  */
 class OutboxSyncTest {
 

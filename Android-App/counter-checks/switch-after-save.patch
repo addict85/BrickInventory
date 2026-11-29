@@ -1,7 +1,7 @@
-Gegenprobe: Der Serverwechsel entscheidet wieder über den Speicher statt über die Platte
-Modul: core-data
+Counter-check: the server switch decides via memory again instead of via the disk
+Module: core-data
 Test: ch.brickinventoryapp.data.TokenBindingLockedTest
-Rot: a locked keystore during a server switch leaves no token from A behind
+Red: a locked keystore during a server switch leaves no token from A behind
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt

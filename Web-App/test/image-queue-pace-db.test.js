@@ -5,14 +5,14 @@
  *
  * The pacing of the image background job — and who can see it from outside.
  *
- * ── Marco's log ──────────────────────────────────────────────
+ * ── the owner's log ──────────────────────────────────────────────
  *     [image-queue] 10 bearbeitet: 0 geladen, 0 Vorschau erzeugt, 10 bereits vorhanden
  * five times in a row, with 1113 notes in the queue, and in the
  * tile next to it “Job noch nicht gelaufen".
  *
  * Two bugs in one picture:
  *
- *   1. The quota of thirty requests per minute (Marco's specification against
+ *   1. The quota of thirty requests per minute (the owner's specification against
  *      a block by the CDN) was applied to NOTES instead of CDN
  *      requests. A note for which image and preview were long present thus cost
  *      the same as a download — 1113 finished images thus needed 37
@@ -125,7 +125,7 @@ test('a tick clears finished notes instead of ten every twenty seconds', { concu
       await open(P),
       0,
       `After one tick ${await open(P)} of ${COUNT} notes are still there. ` +
-        'That was exactly Marco’s situation: the job was working, but with ' +
+        'That was exactly the owner’s situation: the job was working, but with ' +
         `${BATCH} per twenty seconds — a good 37 minutes for 1113 finished images.`,
     );
     assert.equal(e.skipped, COUNT, 'Not all were counted as „vorhanden“');
@@ -181,7 +181,7 @@ test('the quota applies to real work, not to notes', { concurrency: 1 }, async t
         loadTimes.length,
         BATCH,
         `${loadTimes.length} CDN requests in one tick — ${BATCH} are allowed. ` +
-          'The rate at the CDN is Marco’s requirement and must NOT increase by catching up ' +
+          'The rate at the CDN is the owner’s requirement and must NOT increase by catching up ' +
           'on batches.',
       );
       assert.equal(e.work, BATCH);
@@ -210,7 +210,7 @@ test('the quota applies to real work, not to notes', { concurrency: 1 }, async t
   }
 });
 
-test("skips use no quota — Marco's mixed queue", { concurrency: 1 }, async t => {
+test("skips use no quota — the owner's mixed queue", { concurrency: 1 }, async t => {
   try {
     await db.initSchemaOnce();
   } catch (e) {
@@ -375,7 +375,7 @@ test('ANOTHER process sees that the job has run', { concurrency: 1 }, async t =>
     row?.value,
     'The pass of another process is not visible here. Then ' +
       'the tile reports „Job noch nicht gelaufen“ while the log shows passes — ' +
-      'exactly Marco’s finding.',
+      'exactly the owner’s finding.',
   );
   const state = JSON.parse(row.value);
   assert.ok(Date.now() - state.zeit < 60_000, 'The stored time is not plausible');
@@ -405,7 +405,7 @@ test('ANOTHER process sees that the job has run', { concurrency: 1 }, async t =>
     assert.ok(
       tile?.queueLastRun,
       'The tile does not know the pass of the other process. That is exactly how ' +
-        'Marco’s „Job noch nicht gelaufen“ came about: the marker was in the ' +
+        'The owner’s „Job noch nicht gelaufen“ came about: the marker was in the ' +
         'memory of the process that runs the job — but the request ' +
         'is answered by any of the four.',
     );
@@ -456,7 +456,7 @@ test('every exit of the loop has a counter', { concurrency: 1 }, async t => {
       await db.run(`DELETE FROM image_misses WHERE cache_key LIKE $1`, ['set:' + P + '%']);
       await enqueue(P, 1, 2);
       const e = await IQ._workStack();
-      assert.equal(e.notLoaded, 2, 'Marco’s case: two notes, no image, and no counter named the reason');
+      assert.equal(e.notLoaded, 2, 'The owner’s case: two notes, no image, and no counter named the reason');
       assert.equal(e.total, 2);
       assert.match(
         IQ.message(e),

@@ -30,18 +30,18 @@ import java.io.IOException
  * Counter-checks:
  *   A  EncryptedFileSystem passes source/sink/appendingSink through unchanged
  *      → red “the cache lies encrypted …”;
- *      counter-checks/image-cache-plaintext.patch
+ *      patch image-cache-plaintext
  *   B  binding() without the file name (only the purpose) → red “a file under a foreign
  *      name does not count …”
  *   C  cleanPlaintextImageCachesOn() without the line `if (plaintext) http.deleteRecursively()`
  *      → red “a plain-text cache of older versions disappears …”
  *   D  in the input `if (!completed) throw …`
  *      deleted → red “a file truncated at the end does not count …”;
- *      counter-checks/image-cache-without-end-marker.patch
+ *      patch image-cache-without-end-marker
  *   E  onPathParameter() passes the path through unhashed → red “the names in the
- *      cache do not reveal the addresses”; counter-checks/image-cache-names-readable.patch
+ *      cache do not reveal the addresses”; patch image-cache-names-readable
  *   F  cleanPlaintextImageCachesOn() without deleting unhashed names → red “a
- *      plain-text cache …”; counter-checks/image-cache-old-names-stay.patch
+ *      plain-text cache …”; patch image-cache-old-names-stay
  */
 class ImageCacheTest {
 

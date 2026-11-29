@@ -45,14 +45,14 @@ import java.io.File
  *
  * Counter-checks:
  *  A  In require() every step again only opens the prompt instead of running
- *     (counter-checks/voucher-show-asks-again.patch) → red “revealing the PIN runs …”.
+ *     (patch voucher-show-asks-again) → red “revealing the PIN runs …”.
  *  B  In require() the plain-text shortcut removed → red “revealing a PIN …”
  *     (copying asks the server again instead of copying).
  *  C  forgetPlaintext() does not clear `plaintext` → red “revealing a PIN …”.
  *  D  In require() DELETE waits for an „are you sure“ again → red “deleting runs at once …”
- *     (counter-checks/voucher-delete-waits.patch).
+ *     (patch voucher-delete-waits).
  *  E  In run() the rejection no longer closes the step → red “offline nothing is
- *     deleted …” (counter-checks/voucher-refusal-keeps-step.patch).
+ *     deleted …” (patch voucher-refusal-keeps-step).
  *  F  editVoucher() no longer takes `g.pin`, but "" instead → red
  *     “editing sends the mask …” (the PIN would be cleared or missing).
  *  G  inputViaMask() always returns `newValue` → red “the mask is a whole”.

@@ -11,7 +11,7 @@ import java.io.File
  * what a preview still draws: a renamed or removed preview would leave its image behind
  * unnoticed, and an area without previews would photograph nothing and stay green.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   preview-without-golden   a new preview in LoginPreviews.kt without a recorded image
  *                            → red “every preview has its golden”
  *   golden-without-preview   SetupLegacyPreview removed, its image stays → red “no golden outlives …”

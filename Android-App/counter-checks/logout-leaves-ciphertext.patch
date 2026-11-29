@@ -1,7 +1,7 @@
-Gegenprobe: Abmelden lässt den verschlüsselten Token stehen
-Modul: core-data
+Counter-check: sign-out leaves the encrypted token in place
+Module: core-data
 Test: ch.brickinventoryapp.data.TokenVaultTest
-Rot: sign-out removes both entries
+Red: sign-out removes both entries
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt

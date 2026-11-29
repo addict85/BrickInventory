@@ -110,7 +110,7 @@ der Umstellung installierte App braucht das Update einmal von Hand.
 
 ## 5. Knopf „Android-Etikett setzen“ (Environment `etikett`)
 
-Ohne eigenes Repository setzt der Workflow `android-etikett.yml` das Etikett.
+Ohne eigenes Repository setzt der Workflow `android-tag.yml` das Etikett.
 Er braucht ein persönliches Token: Etiketten, die das eingebaute `GITHUB_TOKEN`
 setzt, starten keinen Bau, und das Ruleset aus Schritt 3 lässt nur Admins
 `android-v…` anlegen.
@@ -200,7 +200,7 @@ Schlüsselrotation (APK Signature Scheme v3, `apksigner rotate`), die der Inhabe
 ausführen müsste.
 
 Der Beschreibungsschlüssel (Schritt 2, eigene Environment) und die Herkunftsbescheinigung
-(`android-bescheinigung.yml`, schlüssellos über Sigstore) bleiben davon getrennt.
+(`android-attestation.yml`, schlüssellos über Sigstore) bleiben davon getrennt.
 
 ## 8. Upload-Schlüssel für das App-Bundle (`ANDROID_AAB_SCHLUESSEL=upload`)
 

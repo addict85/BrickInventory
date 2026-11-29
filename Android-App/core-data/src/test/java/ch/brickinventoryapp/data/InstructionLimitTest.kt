@@ -35,7 +35,7 @@ import java.util.Collections
  * byte: over the limit it aborts without a retry and leaves no partial file; a 206 from another
  * offset is not spliced in, the download starts again at 0. Under Robolectric, in ticks.
  *
- * Counter-checks (patches under counter-checks/, measured with tools/counter-checks.py):
+ * Counter-checks (measured red as patches with tools/counter-checks.py):
  *   instruction-without-size-limit       the check of the bytes written removed → red “a body over
  *                                        the limit …”
  *   instruction-announced-size-unchecked the check of the announced total removed → red “a resume

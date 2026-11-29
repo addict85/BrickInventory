@@ -17,7 +17,7 @@ import java.util.Locale
  * the own one (settings) and the one for all accounts (background work) have different
  * names, and the hint for the own one names the choice that really exists.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   two-defaults-same-name  both again „Standard-Zustand“ → red “the own default …”
  *   hint-names-empty            hint again „Leer = globale Vorgabe …“ → red “the hint …”
  */

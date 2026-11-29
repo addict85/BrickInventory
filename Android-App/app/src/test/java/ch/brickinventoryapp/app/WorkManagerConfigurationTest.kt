@@ -10,7 +10,7 @@ import org.junit.Test
  * access throws „WorkManager is not initialized properly“ and the Hilt workers would have no factory.
  *
  * Counter-check: BrickInventoryApp without Configuration.Provider
- * (counter-checks/app-without-workmanager-configuration.patch) → red “the app supplies …”.
+ * (patch app-without-workmanager-configuration) → red “the app supplies …”.
  */
 class WorkManagerConfigurationTest {
 

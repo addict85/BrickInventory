@@ -115,7 +115,7 @@ import java.util.Locale
  * behavior. Building blocks only one area uses are checked there (PriceAlertSwitchTest,
  * ThemeRowRoleTest), so they can stay internal.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   switch-without-name          build list checkboxes again with own callback → red “checkboxes of the build list carry …”
  *   search-field-without-name          search field without contentDescription → red “search field keeps its name …”
  *   filter-choice-as-checkbox     FilterChoice again as SelectionChip → red “filter choice is a single choice …”

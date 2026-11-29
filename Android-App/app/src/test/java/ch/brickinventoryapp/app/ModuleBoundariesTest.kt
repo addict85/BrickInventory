@@ -25,7 +25,7 @@ import java.time.LocalDate
  *      “every module folder is included”
  *   E  in dependencyResolutionManagement again `google()` → red
  *      “google() only supplies Google's groups“ (Ohne Inhaltsfilter)
- *   F  counter-checks/convention-with-module-edge.patch: the area convention
+ *   F  patch convention-with-module-edge: the area convention
  *      adds core-ui → red “conventions add no module edges“
  *   G  in build-logic/settings.gradle.kts `google()` without filter →
  *      red „Ohne Inhaltsfilter in build-logic/settings.gradle.kts“
@@ -37,50 +37,50 @@ import java.time.LocalDate
  *      → red “every vulnerability in the build tooling …” (not in verification-metadata.xml)
  *   H a `PdfRenderer(` in PdfPage.kt →
  *      red “PdfRenderer lives only in the isolated render service“; likewise
- *      counter-checks/pdf-bitmap-from-the-renderer.patch (again `Bitmap.CREATOR.createFromParcel`)
+ *      patch pdf-bitmap-from-the-renderer (again `Bitmap.CREATOR.createFromParcel`)
  *   M  `internal` removed from `class SetsRepositoryImpl` → red „SetsRepositoryImpl is public“ (layering of the core modules); likewise an import of data.parts.PartsRepositoryImpl
  *      in collection/SetsRepositoryImpl.kt → red „kennt parts.PartsRepositoryImpl“
- *   L  counter-checks/network-depends-on-store.patch: core-network includes Room →
+ *   L  patch network-depends-on-store: core-network includes Room →
  *      red „core-network depends on storage or DI“ (layering of the core modules);
  *      only CI measures it, locally there is no Gradle
- *   M  counter-checks/merge-leftover-in-tree.patch: a file `Rest.kt.orig` in the tree →
+ *   M  patch merge-leftover-in-tree: a file `Rest.kt.orig` in the tree →
  *      red “no merge remnant lies in the tree” (every module folder is included …)
- *   N  counter-checks/services-depends-on-session.patch: core-services includes core-session →
+ *   N  patch services-depends-on-session: core-services includes core-session →
  *      red „layering of the core modules: core-services depends on [core-session]“
- *   P  counter-checks/state-depends-on-ui.patch: core-state includes core-ui →
+ *   P  patch state-depends-on-ui: core-state includes core-ui →
  *      red „layering of the core modules: core-state depends on [core-ui]“
- *   Q  counter-checks/common-depends-on-data.patch: core-ui-inventory includes core-data →
+ *   Q  patch common-depends-on-data: core-ui-inventory includes core-data →
  *      red „layering of the core modules: core-ui-inventory depends on [core-data]“
- *   U  counter-checks/offline-depends-on-data.patch: core-offline includes core-ui →
+ *   U  patch offline-depends-on-data: core-offline includes core-ui →
  *      red „layering of the core modules: core-offline depends on [core-ui]“ (core-data
  *      would not work: Gradle already aborts the cycle, without a test report)
- *   W  counter-checks/store-knows-wire-format.patch: core-offline includes core-contract again →
+ *   W  patch store-knows-wire-format: core-offline includes core-contract again →
  *      red „core-offline knows the wire format“ (layering of the core modules)
- *   T  counter-checks/scope-knows-scope.patch: feature-parts includes feature-catalog →
+ *   T  patch scope-knows-scope: feature-parts includes feature-catalog →
  *      red „feature-parts depends on feature-catalog“
- *   X  counter-checks/area-knows-network.patch: feature-catalog includes core-network →
+ *   X  patch area-knows-network: feature-catalog includes core-network →
  *      red „feature-catalog depends on core-network, which lies below the state“
- *   Y  counter-checks/area-knows-data-implementation.patch: feature-parts includes core-data →
+ *   Y  patch area-knows-data-implementation: feature-parts includes core-data →
  *      red „feature-parts depends on core-data, which lies below the state“
- *   R  counter-checks/ui-knows-view.patch: a core-ui file imports a view from
+ *   R  patch ui-knows-view: a core-ui file imports a view from
  *      model.domain → red „core-ui kennt Fachmodelle“ (layering of the core modules)
- *   S  counter-checks/ui-new-screen.patch: a new file in core-ui/ui/screens →
+ *   S  patch ui-new-screen: a new file in core-ui/ui/screens →
  *      red „core-ui/ui/screens contains only the camera building blocks“ (layering …)
- *   O  counter-checks/foreign-package-root.patch: feature-parts gets a file in the package
+ *   O  patch foreign-package-root: feature-parts gets a file in the package
  *      ch.brickinventoryapp.collection → red „outside the package root of their module“
- *   V  counter-checks/data-passes-network-on.patch: core-data includes core-network via api →
+ *   V  patch data-passes-network-on: core-data includes core-network via api →
  *      red „module edges via api only to core-model: [core-data → core-network]“ (layering …)
- *   X  counter-checks/network-opens-intent.patch: ExternalAddress.kt imports android.content.Intent →
+ *   X  patch network-opens-intent: ExternalAddress.kt imports android.content.Intent →
  *      red „core-network imports storage, repositories, DI or Android UI“ (layering …)
- *   Y  counter-checks/session-depends-on-ui.patch: core-session includes core-ui →
+ *   Y  patch session-depends-on-ui: core-session includes core-ui →
  *      red „layering of the core modules: core-session depends on core-ui“
- *   Z  counter-checks/account-depends-on-vault.patch: feature-account includes core-security again →
+ *   Z  patch account-depends-on-vault: feature-account includes core-security again →
  *      red „feature-account depends on core-security, which lies below the state“ (no area depends …)
  *   AA core-state switches on brickinventory.android.compose again → red „core-state lies below the UI and switches on Compose“ (layering …; measured with kotlinc, in Gradle
- *      AndroidComposeConvention already aborts); counter-checks/state-may-use-ui.patch → red “the edge rule …”
- *   AB counter-checks/scope-viewmodel-in-state.patch: a ViewModel of only one area in core-state
+ *      AndroidComposeConvention already aborts); patch state-may-use-ui → red “the edge rule …”
+ *   AB patch scope-viewmodel-in-state: a ViewModel of only one area in core-state
  *      → red „… lies in core-state without a reason in ModuleEdges.stateViewModels“ (layering …)
- *   W  counter-checks/route-in-core.patch: a route in core-model, the management opens it →
+ *   W  patch route-in-core: a route in core-model, the management opens it →
  *      red „feature-management nennt fremde Routentypen: [Zentralziel]“ (no area depends …);
  *      measured locally with kotlinc against the tree, in CI via Gradle
  */
@@ -269,14 +269,14 @@ class ModuleBoundariesTest {
      * The rule itself, on edges that do not exist in the tree.
      *
      * Counter-checks (measured with kotlinc):
-     *   counter-checks/edge-rule-without-test-exception.patch: test configurations count → red here
+     *   patch edge-rule-without-test-exception: test configurations count → red here
      *   the api line deleted → red here, „Modulkanten per api …“ missing
      *   core-ui entered in cores["core-state"] → red here
-     *   counter-checks/deep-internals-open.patch: the rule for depthCores deleted → red here
- *   counter-checks/wire-format-for-all.patch: the rule for wireMarker deleted → red here
+     *   patch deep-internals-open: the rule for depthCores deleted → red here
+ *   patch wire-format-for-all: the rule for wireMarker deleted → red here
      *
      *   in uiViolation `module in withoutUi &&` deleted → red here (core-navigation)
-     *   counter-checks/state-may-use-ui.patch: core-state missing in withoutUi → red here
+     *   patch state-may-use-ui: core-state missing in withoutUi → red here
  *   the line `k.onlyTest && reverseTest(k)` in ModuleEdges.violations deleted → red here
  *      (core-data tests with core-state … missing)
      */

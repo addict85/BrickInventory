@@ -40,7 +40,7 @@ import java.util.Locale
  * instructions in the header. Rendered with a fixed state and events that
  * get recorded.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   gallery-filters-itself      the grid shows only sets whose name contains the search text → red “search text …”
  *   gallery-sort-value-wrong  „Name A–Z“ reports name instead of name_asc → red “the sorting …”
  *   gallery-theme-swallowed   the theme choice in the filter reports nothing → red “a theme …”

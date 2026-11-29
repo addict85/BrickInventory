@@ -10,7 +10,7 @@ import java.io.File
  * GalleryScrollStateTest and GridScrollStateTest, that each tab is back at its row in
  * TabScrollPositionTest and CatalogGridTest.
  *
- * Counter-check: counter-checks/role-second-source.patch (the gallery again with
+ * Counter-check: patch role-second-source (the gallery again with
  * rememberLazyGridState()) → red “only the ScrollMemory holds the scroll position“.
  */
 class ListScrollPositionTest {

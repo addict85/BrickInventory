@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Assessment
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -134,6 +135,7 @@ private fun MoreGroupContent(number: Int, separator: Boolean, onTarget: (Any) ->
             MoreItem(R.string.storage_manage, Icons.Outlined.Inventory2) { onTarget(AccountTarget.StorageLocations) }
             MoreItem(R.string.household_title, Icons.Outlined.Group) { onTarget(AccountTarget.Household) }
             MoreItem(R.string.csv_upload_title, Icons.Outlined.UploadFile) { onTarget(AccountTarget.CsvImport) }
+            MoreItem(R.string.trash_title, Icons.Outlined.Delete) { onTarget(AccountTarget.Trash) }
         }
         3 -> {
             MoreGroup(R.string.nav_group_account, separator)

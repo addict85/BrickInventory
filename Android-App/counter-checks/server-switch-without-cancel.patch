@@ -1,7 +1,7 @@
-Gegenprobe: Ein Serverwechsel ruft die Hörer der Server-Clients nicht
-Modul: app
+Counter-check: a server switch does not call the server clients' listeners
+Module: app
 Test: ch.brickinventoryapp.app.DevicesProtectionTest
-Rot: a different server cancels running calls, the same one does not
+Red: a different server cancels running calls, the same one does not
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt

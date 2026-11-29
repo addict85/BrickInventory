@@ -40,6 +40,10 @@ import java.util.concurrent.TimeUnit
  *    a `Context`.
  *  - The mapping from cause to text lives in `errorTextId()` and no longer needs a
  *    `Context` (see ErrorTextsTest).
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   error-401-as-server-error  a 401 without error body counts as server error instead of expired session
+ *       → red “401 is reported as expired session and not as transient”
  */
 class BrickRepositoryErrorMappingTest {
 
@@ -169,12 +173,12 @@ class BrickRepositoryErrorMappingTest {
         // green if simply EVERYTHING ended up as an error.
         server.enqueue(
             MockResponse().setResponseCode(200)
-                .setBody("""{"success":true,"user":{"id":1,"username":"marco"}}""")
+                .setBody("""{"success":true,"user":{"id":1,"username":"brickfan"}}""")
         )
         // `when` instead of a cast: Ergebnis has exactly two variants, so it's
         // exhaustive — and the smart cast in the branch supplies the type along with it.
         when (val r = repo.getMe()) {
-            is Outcome.Success -> assert(r.data?.user == "marco") { "account not read: ${r.data}" }
+            is Outcome.Success -> assert(r.data?.user == "brickfan") { "account not read: ${r.data}" }
             is Outcome.Failure   -> assert(false) { "expected success, got: $r" }
         }
     }

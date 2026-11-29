@@ -17,6 +17,12 @@ import org.junit.Test
  *   B  the check for NO_NETWORK removed → red “without network there is no waiting”
  *   C  the check `transient` removed → red “an answer of the server is not
  *      retried”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   retry-without-backoff  the retry always waits the same time
+ *       → red “a temporary error is retried with growing pause”
+ *   retry-without-network-state  without network the retry waits anyway
+ *       → red “without network there is no waiting”
  */
 class RetryTest {
 

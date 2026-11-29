@@ -1,7 +1,7 @@
-Gegenprobe: Der Erstkontakt unter öffentlicher CA gilt wieder mit einem Tipp
-Modul: feature-login
+Counter-check: the first contact under a public CA counts with one tap again
+Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
-Rot: on first contact a tap is not enough, the fingerprint is transcribed
+Red: on first contact a tap is not enough, the fingerprint is transcribed
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt

@@ -36,7 +36,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * Counter-check (Robolectric, local, Nov 26, 2026):
  *   the unlock does not wake the pause (`wait = pauseUntilUnlock` → `{ delay(it) }` in authToken and
  *   in the token mirror) → red „the unlock wakes the token read instead of waiting 30 s“ (still [""] after 5 s);
- *   counter-checks/unlock-does-not-wake-token-read.patch
+ *   patch unlock-does-not-wake-token-read
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])

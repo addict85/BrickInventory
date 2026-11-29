@@ -32,7 +32,7 @@ const { emptyQueue } = require('./helpers/image-queue');
 const db = testData();
 
 test('a hopeless preview is only attempted ONCE', { concurrency: 1 }, async t => {
-  // Marco's log
+  // The owner's log
   try {
     await db.initSchemaOnce();
   } catch (e) {

@@ -106,7 +106,7 @@ test('1. without APP_BASE_URL no code comes — and no nonce', { concurrency: 1 
 test('2. the web app no longer has its own opinion about the address', () => {
   const js = require('./helpers/sources').viewSource('settings');
   assert.match(js, /const serverUrl = d\.url;/, "The web app does not simply take the server's address.");
-  // The fallback is gone — that was Marco's second sentence. `ohneKommentare`
+  // The fallback is gone — that was the owner's second sentence. `ohneKommentare`
   // makes sure that the explanation ABOVE (which quotes the old expression)
   // does not seemingly fulfill this assertion.
   assert.ok(!/location\.origin/.test(js), 'location.origin is still in the QR generation code.');
@@ -120,7 +120,7 @@ test('2. the web app no longer has its own opinion about the address', () => {
 });
 
 test('3. one source for QR code, mail button and reset links', () => {
-  // The core of Marco's first sentence: ONE address, not three. Only
+  // The core of the owner's first sentence: ONE address, not three. Only
   // src/infra/baseUrl.ts may read it; whoever touches process.env.APP_BASE_URL himself has
   // started a fourth notation.
   // src/infra/config.ts reads the variable (appBaseUrl, without a slash at the

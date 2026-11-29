@@ -1,7 +1,7 @@
-Gegenprobe: Die Zertifikate der Kette gehen im URL-Alphabet statt in Base64 zum Server
-Modul: core-data
+Counter-check: the certificates of the chain go to the server in the URL alphabet instead of Base64
+Module: core-data
 Test: ch.brickinventoryapp.data.StepBindingTest
-Rot: the chain goes to the server as Base64 per certificate
+Red: the chain goes to the server as Base64 per certificate
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/StepBindingImpl.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/StepBindingImpl.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/StepBindingImpl.kt

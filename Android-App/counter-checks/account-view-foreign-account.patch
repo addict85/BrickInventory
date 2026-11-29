@@ -1,7 +1,7 @@
-Gegenprobe: Die Kontosicht zeigt die Antwort eines anderen Kontos
-Modul: core-data
+Counter-check: the account view shows the response of another account
+Module: core-data
 Test: ch.brickinventoryapp.data.AccountViewTest
-Rot: the account view does not show a response for a different account
+Red: the account view does not show a response for a different account
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/StoreAccountView.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/StoreAccountView.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/StoreAccountView.kt

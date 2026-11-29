@@ -1,7 +1,7 @@
-Gegenprobe: Der Name eines Pin-Eintrags ist wieder Host und Port selbst
-Modul: core-security
+Counter-check: the name of a pin entry is host and port itself again
+Module: core-security
 Test: ch.brickinventoryapp.security.TrustCipherTest
-Rot: a name does not reveal the server and stays the same
+Red: a name does not reveal the server and stays the same
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt

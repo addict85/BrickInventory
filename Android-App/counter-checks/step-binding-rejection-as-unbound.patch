@@ -1,7 +1,7 @@
-Gegenprobe: Jede Absage des Servers und jeder Netzfehler gilt als „kennt keinen Schrittschutz“; die App prüft dann nur im Gerät
-Modul: core-data
+Counter-check: every refusal of the server and every network error counts as “knows no step guard”; the app then checks only on the device
+Module: core-data
 Test: ch.brickinventoryapp.data.StepBindingTest
-Rot: a refusal of the server stops
+Red: a refusal of the server stops
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/StepBindingImpl.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/StepBindingImpl.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/StepBindingImpl.kt

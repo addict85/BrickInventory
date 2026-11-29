@@ -70,8 +70,14 @@ import org.junit.Test
  *   M  in the error branch of resolveBarcode() again always „nicht gefunden“ →
  *      red “a server error on scan does not mean …”; the code not
  *      checked (always the message) → red “an unsuccessful scan …”
- *   N  storePendingScan() writes nothing (counter-checks/entry-scan-not-saved.patch) → red “a scanned
+ *   N  storePendingScan() writes nothing (patch entry-scan-not-saved) → red “a scanned
  *      set waiting for confirmation survives a process death”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   capture-cancel-keeps-running  cancelling the check display does not cancel the running fetch
+ *       → red “the abort ends the fetch and not only the display”
+ *   capture-without-completion  after creation the store does not fetch name and image
+ *       → red “the creation shows the server's steps and reports the new set”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class EntryViewModelTest {

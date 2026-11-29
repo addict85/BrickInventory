@@ -1,7 +1,7 @@
-Gegenprobe: Ein gekürzter Zertifikats-Code (letzte 24 Hex-Zeichen) wird angenommen
-Modul: core-security
+Counter-check: a shortened certificate code (last 24 hex characters) is accepted
+Module: core-security
 Test: ch.brickinventoryapp.security.CertificateCodeTest
-Rot: a shortened code is not a code
+Red: a shortened code is not a code
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt

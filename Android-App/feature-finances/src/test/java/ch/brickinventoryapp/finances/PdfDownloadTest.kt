@@ -37,6 +37,12 @@ import java.io.InputStream
  *   the download button outside `if (s is PdfLoadState.Ready)` (with a fresh empty source) → red “while loading …”;
  *   savePdfToDownloads copies `ByteArray(0)` instead of `source.inbox()` → red “the button copies …”;
  *   the print button pulled ahead of `if (savable)` → red “a voucher PDF can be neither …”.
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   pdf-download-outside-ready  the download button sits outside the Ready branch and shows while loading
+ *       → red “while loading there is no download button”
+ *   voucher-print  printing is offered again for voucher PDFs
+ *       → red “a voucher PDF can be neither downloaded nor printed”
  */
 @RunWith(RobolectricTestRunner::class)
 class PdfDownloadTest {

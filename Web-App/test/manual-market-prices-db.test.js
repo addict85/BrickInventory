@@ -80,7 +80,7 @@ test('manual lists carry the market price from the cache', async t => {
     assert.equal(
       Number(figs[0].avg_price),
       12.5,
-      `the figure's market price is missing (avg_price=${JSON.stringify(figs[0].avg_price)}) — exactly what Marco reported`,
+      `the figure's market price is missing (avg_price=${JSON.stringify(figs[0].avg_price)}) — exactly what the owner reported`,
     );
     assert.equal(
       Number(parts[0].avg_price),

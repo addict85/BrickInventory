@@ -49,7 +49,7 @@ import org.robolectric.annotation.Config
  * as the user sees them. Replaces the source checks in PurchasePriceDisplayTest
  * and ServerComputedValuesTest (core-data read screens from feature-collection for that).
  *
- * Counter-checks (Robolectric, measurable only in the CI; patches under counter-checks/):
+ * Counter-checks (Robolectric, measurable only in the CI; measured red as patches):
  *   purchase-tile-last-purchase     the purchase-price tile shows maxPurchasePrice → red “the purchase price tile …”
  *   market-price-twice          the price card shows the market price again → red “the market price …”
  *   quantity-stepper-without-coupling  `remember(set.setNumber)` without set.quantity → red “the quantity slider …”

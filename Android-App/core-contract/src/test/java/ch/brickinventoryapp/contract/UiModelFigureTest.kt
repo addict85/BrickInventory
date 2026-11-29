@@ -51,13 +51,13 @@ import java.time.Instant
  *      “every file with mappings is in the list“ and „Nur 48 Abbildungen“
  *   F  in Profile.asView `emailConfirmed = emailVerified` → `= !emailVerified`
  *      → red “profile, household and CSV state …”; parent accounts from `parents` → red „ohne parents gilt linked_to“
- *   G  counter-checks/money-rounded-to-rappen.patch: Geld.aus rounds to centimes instead of four places
+ *   G  patch money-rounded-to-rappen: Geld.aus rounds to centimes instead of four places
  *      → red “amounts come as Money to four places …”
- *   H  counter-checks/purchase-without-timestamp.patch: Acquisition.asView does not pass createdAt on → red, the same test
+ *   H  patch purchase-without-timestamp: Acquisition.asView does not pass createdAt on → red, the same test
  *      and “every mapping carries every field of the same name unchanged“ not (filler values are no points in time)
  *   I  SampleFiller.instanceGetters without the static filter → red “the counterpart of a getter is never the
  *      static annotation holder” (WantedItem.getCurrency-…$annotations is listed)
- *   J  counter-checks/chart-day-unreadable-kept.patch: an unreadable point day becomes Instant.EPOCH
+ *   J  patch chart-day-unreadable-kept: an unreadable point day becomes Instant.EPOCH
  *      → red “the chart's days are points in time, an unreadable day drops its point”
  */
 class UiModelFigureTest {
@@ -194,6 +194,8 @@ class UiModelFigureTest {
             "PriceAlert.getLastlyAt", "PriceAlert.getLastlyPrice-kb79XTw", "Profile.getEmailNew",
             // The amount is named in the domain type after what it is; checked above in “price alert, voucher, chart …”.
             "PriceChartPoint.getPrice-_jXMShk",
+            // The stored kind ("teil", "figur") becomes ItemKind; checked in TrashViewModelTest.
+            "TrashEntry.getKind",
         )
     }
 }

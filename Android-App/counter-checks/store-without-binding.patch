@@ -1,7 +1,7 @@
-Gegenprobe: AblageChiffre bindet Zweck und Dateiname nicht als AAD (Stand vor sec10 H7)
-Modul: core-data
+Counter-check: StoreCipher does not bind purpose and file name as AAD
+Module: core-data
 Test: ch.brickinventoryapp.data.StoreEncryptionTest
-Rot: a file under a foreign name does not count
+Red: a file under a foreign name does not count
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt

@@ -1,7 +1,7 @@
-Gegenprobe: Der Geräteschlüssel entsteht gleich im TEE, StrongBox wird nie versucht
-Modul: core-ui
+Counter-check: the device key is created in the TEE right away, StrongBox is never tried
+Module: core-ui
 Test: ch.brickinventoryapp.ui.StrongBoxFirstTest
-Rot: first StrongBox, without the chip the TEE
+Red: first StrongBox, without the chip the TEE
 
 diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StrongBoxFirst.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StrongBoxFirst.kt
 --- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StrongBoxFirst.kt

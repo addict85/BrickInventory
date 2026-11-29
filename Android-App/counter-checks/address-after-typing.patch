@@ -1,7 +1,7 @@
-Gegenprobe: die Server-Adresse gilt erst nach der Plattenschreibung
-Modul: core-data
+Counter-check: the server address only counts after the disk write
+Module: core-data
 Test: ch.brickinventoryapp.data.TokenStoredValueTest
-Rot: token and address apply already while writing to disk
+Red: token and address apply already while writing to disk
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt

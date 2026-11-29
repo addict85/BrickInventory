@@ -17,7 +17,7 @@
  *      → `pass 4 / fail 4`. Cases 2, 3 and 4 are red, all three with
  *        `duplicate key value violates unique constraint
  *        "idx_parts_unique"` — every case in which the target color already
- *        stands there. Marco's normal case.
+ *        stands there. The owner's normal case.
  *   C  rememberPartColor() not called
  *      → `pass 6 / fail 2`. Case 1 is red: „Der Farbkatalog nennt die Farbe
  *        „undefined" — erwartet „Red" aus rb_colors". That is the color dot
@@ -42,7 +42,7 @@
  *
  * ── The three image cases, counter-checks of 20.10. ─────────────────────────────
  *
- * Marco's finding: „Wenn ich die Farbe der manuell erfassten Teile ändere wird
+ * The owner's finding: „Wenn ich die Farbe der manuell erfassten Teile ändere wird
  * das Bild nicht aktualisiert." Starting point `# pass 11 / # fail 0`.
  *
  *   G  (dropped on 28.10.2026: since migration 0062 the set lists carry
@@ -57,7 +57,7 @@
  *   I  on „nothing found" `'vorhanden'` reported anyway
  *      → `pass 9 / fail 2`. Red is “if nobody knows an image, the response says
  *        so”: a guessed „vorhanden" takes the hint away from the UI, and
- *        Marco would stand in front of an empty spot a second time without knowing
+ *        the owner would stand in front of an empty spot a second time without knowing
  *        why.
  *
  * Prerequisite: test DB via TEST_DATABASE_URL. Without DB: skip, unless
@@ -98,8 +98,8 @@ test('the color of a manual part can be changed afterwards', { concurrency: 1 },
     }
   }
 
-  await db.run(`INSERT INTO users (username,password_hash) VALUES ('marco','x')`);
-  const UID = (await db.get(`SELECT id FROM users WHERE username='marco'`)).id;
+  await db.run(`INSERT INTO users (username,password_hash) VALUES ('brickfan','x')`);
+  const UID = (await db.get(`SELECT id FROM users WHERE username='brickfan'`)).id;
 
   await db.run(`INSERT INTO part_catalog (part_number,part_name) VALUES ('3001','Brick 2x4')`);
   // Color 4 stands in the color catalog, color 0 is the one the import invented.
@@ -179,7 +179,7 @@ test('the color of a manual part can be changed afterwards', { concurrency: 1 },
 
     // Color label and color code: without a catalog entry for (3001, 4) the
     // parts list shows a color dot without a label — exactly the state
-    // Marco complained about during the import. The caller passed
+    // The owner complained about during the import. The caller passed
     // NOTHING here; the values must come from rb_colors.
     const kat = await db.get(
       `SELECT color_name, color_hex FROM part_color_catalog
@@ -267,7 +267,7 @@ test('the color of a manual part can be changed afterwards', { concurrency: 1 },
       (await acqList()).map(e => ({ farbe: e.farbe, quantity: e.quantity })),
       [{ farbe: 4, quantity: 17 }],
       '7 and 10 from the same day must become ONE acquisition with 17 — ' +
-        'if one of the two disappears, Marco is missing pieces.',
+        'if one of the two disappears, the owner is missing pieces.',
     );
   });
 
@@ -389,7 +389,7 @@ test('the color of a manual part can be changed afterwards', { concurrency: 1 },
     );
   });
 
-  // The image of the new color (Marco's finding of 20.10.)
+  // The image of the new color (the owner's finding of 20.10.)
 
   await t.test('an already existing color image is not overwritten', async () => {
     await clear();

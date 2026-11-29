@@ -6,7 +6,7 @@
  * Starting point `# pass 6 / # fail 0` (five cases and their shell).
  *
  *   A  `AND COALESCE(condition, 'N') = $…` removed from addPurchaseAtTag
- *      (the state of Marco's finding)
+ *      (the state of the owner's finding)
  *      → `pass 2 / fail 4`. Red are THREE cases: “two conditions, two
  *        rows" (`1 row(s) instead of 2`), “every row keeps its own
  *        price" and “the date endpoint looks at the condition" — the last
@@ -72,7 +72,7 @@ test('one acquisition per day, condition, price and currency', { concurrency: 1 
     }
   }
 
-  const UID = (await db.get(`INSERT INTO users (username,password_hash) VALUES ('marco','x') RETURNING id`)).id;
+  const UID = (await db.get(`INSERT INTO users (username,password_hash) VALUES ('brickfan','x') RETURNING id`)).id;
   const TAG = '2026-10-21';
 
   /** The entries of a part, prepared for comparison. */
@@ -104,7 +104,7 @@ test('one acquisition per day, condition, price and currency', { concurrency: 1 
       z.length,
       2,
       `${z.length} row(s) instead of 2: ${JSON.stringify(z)}. Previously the ` +
-        'used purchase was folded into the new one — Marco’s finding',
+        'used purchase was folded into the new one — the owner’s finding',
     );
   });
 

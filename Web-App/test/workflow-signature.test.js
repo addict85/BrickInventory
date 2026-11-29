@@ -2,21 +2,21 @@
  * docker-publish.yml signs exactly the manifest the push created:
  * the digest comes from the output of `imagetools create`, not from a
  * later resolution of the tag. Here the real scripts of the steps
- * `manifest` and `signatur` run in bash; `docker` and `cosign` are stand-ins. The …
+ * `manifest` and `signature` run in bash; `docker` and `cosign` are stand-ins. The …
  *
  * Counter-checks (measured 05.11.2026, each individually):
- *   A  in the step `signatur` again `DIGEST="$(docker buildx imagetools inspect
+ *   A  in the step `signature` again `DIGEST="$(docker buildx imagetools inspect
  *      "$TAG" --format …)"` → red: “the digest from the push is signed …”
  *   B  in the step `manifest` `--metadata-file …` deleted → red: both
  *      cases (the main case finds no digest)
  * Tags only after check and signature (measured 12.11.2026, each individually):
  *   C  in the step `manifest` the tags from DOCKER_METADATA_OUTPUT_JSON passed
  *      again → red: „vor der Signatur trägt das Image keinen Tag“
- *   D  the comparison `[ "$DIGEST" = "$SOLL" ]` deleted → red: „ein anderer
+ *   D  the comparison `[ "$DIGEST" = "$EXPECTED" ]` deleted → red: „ein anderer
  *      Digest als im Probelauf bricht ab“
  *   E  the step `tags` moved before „Lücken im veröffentlichten Digest“
  *      → red: „Tags kommen nach Trivy, Signatur und Bescheinigung“
- *   F  in the step `tags` the re-check (`[ "$IST" = … ]`) deleted → red:
+ *   F  in the step `tags` the re-check (`[ "$ACTUAL" = … ]`) deleted → red:
  *      „ein umgehängter Tag bricht ab“
  */
 const test = require('node:test');
@@ -108,7 +108,7 @@ test('the digest from the push is signed, not the moved tag', t => {
   const m = runIt(s, 'manifest');
   assert.equal(m.code, 0, m.log);
   assert.equal(m.out.digest, FROM_PUSH);
-  const sig = runIt(s, 'signatur', { '${{ steps.manifest.outputs.digest }}': m.out.digest });
+  const sig = runIt(s, 'signature', { '${{ steps.manifest.outputs.digest }}': m.out.digest });
   assert.equal(sig.code, 0, sig.log);
   const signed = fs
     .readFileSync(path.join(s.location, 'aufrufe'), 'utf8')
@@ -122,7 +122,7 @@ test('without a digest from the push the step aborts', t => {
   const s = sandbox(t, false);
   const m = runIt(s, 'manifest');
   assert.equal(m.code, 1, m.log);
-  assert.match(m.log, /Kein Digest in der Ausgabe des Pushs/);
+  assert.match(m.log, /No digest in the output of the push/);
 });
 
 /** The block of a step, looked up by its name, up to the next step. */
@@ -137,15 +137,15 @@ function step(name) {
 function artifacts() {
   return {
     pattern: YML.match(/path: \/tmp\/digests\n\s+pattern: (\S+)/)?.[1],
-    caddy: YML.match(/name: (\S*)\$\{\{ env\.PAAR \}\}\n\s+path: \/tmp\/digests-caddy/)?.[1],
+    caddy: YML.match(/name: (\S*)\$\{\{ env\.PAIR \}\}\n\s+path: \/tmp\/digests-caddy/)?.[1],
   };
 }
 
 const callsIn = s => fs.readFileSync(path.join(s.location, 'aufrufe'), 'utf8').split('\n');
 
-// Counter-checks (measured 11.11.2026, each individually): in the step `signatur-caddy`
+// Counter-checks (measured 11.11.2026, each individually): in the step `signature-caddy`
 // `${{ env.IMAGE }}` instead of `${{ env.CADDY_IMAGE }}` → red „signiert wird das
-// Caddy-Image …“; at „Caddy-Herkunft bescheinigen“ `steps.signatur.outputs.digest`
+// Caddy-Image …“; at „Caddy-Herkunft bescheinigen“ `steps.signature.outputs.digest`
 // → red „… am signierten Caddy-Digest“; given the Caddy artifacts the name
 // `digest-caddy-…` → red „das App-Manifest mischt die Caddy-Digests“.
 test('Caddy is built, signed and attested like the app image, on the digest from its push', t => {
@@ -163,7 +163,7 @@ test('Caddy is built, signed and attested like the app image, on the digest from
     ),
     calls().join('\n'),
   );
-  const sig = runIt(s, 'signatur-caddy', { '${{ steps.manifest-caddy.outputs.digest }}': m.out.digest });
+  const sig = runIt(s, 'signature-caddy', { '${{ steps.manifest-caddy.outputs.digest }}': m.out.digest });
   assert.equal(sig.code, 0, sig.log);
   assert.deepEqual(
     calls().filter(z => z.startsWith('cosign sign')),
@@ -175,7 +175,7 @@ test('Caddy is built, signed and attested like the app image, on the digest from
     assert.match(b, /subject-name: index\.docker\.io\/\$\{\{ env\.CADDY_IMAGE \}\}/, name);
     assert.match(
       b,
-      /subject-digest: \$\{\{ steps\.signatur-caddy\.outputs\.digest \}\}/,
+      /subject-digest: \$\{\{ steps\.signature-caddy\.outputs\.digest \}\}/,
       `${name}: not at the signed Caddy digest`,
     );
   }
@@ -231,10 +231,10 @@ const place = mark => {
 
 test('tags come after Trivy, signature and attestation', t => {
   for (const [id, sig, img, prior] of [
-    ['tags', 'signatur', IMAGE, ['Lücken im veröffentlichten Digest', 'Image signieren', 'Stückliste bescheinigen']],
+    ['tags', 'signature', IMAGE, ['Lücken im veröffentlichten Digest', 'Image signieren', 'Stückliste bescheinigen']],
     [
       'tags-caddy',
-      'signatur-caddy',
+      'signature-caddy',
       CADDY,
       ['Lücken im veröffentlichten Caddy-Digest', 'Caddy signieren', 'Caddy-Stückliste bescheinigen'],
     ],
@@ -258,11 +258,11 @@ test('a moved tag aborts', t => {
   const r = runIt(
     s,
     'tags',
-    { '${{ steps.signatur.outputs.digest }}': FROM_PUSH },
+    { '${{ steps.signature.outputs.digest }}': FROM_PUSH },
     { META: JSON.stringify({ tags: [`${IMAGE}:latest`] }) },
   );
   assert.equal(r.code, 1, `a moved tag aborts\n${r.log}`);
-  assert.match(r.log, /zeigt auf sha256:b+ statt auf/);
+  assert.match(r.log, /points to sha256:b+ instead of/);
 });
 
 // Every job that reads the Docker Hub credentials runs in the protected environment; the check in the
@@ -291,7 +291,7 @@ test('Docker Hub credentials only in jobs with the docker-hub environment', () =
   const check = (user, token) =>
     spawnSync('bash', ['-c', body.join('\n')], {
       encoding: 'utf8',
-      env: { PATH: process.env.PATH, NUTZER: user, TOKEN: token },
+      env: { PATH: process.env.PATH, USER_NAME: user, TOKEN: token },
     });
   assert.equal(check('n', 't').status, 0, 'with both secrets it continues');
   const without = check('', '');

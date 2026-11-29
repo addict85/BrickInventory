@@ -30,7 +30,7 @@ import org.junit.Test
  * `launch(job)`, state and message come from the ViewModel, resetting after
  * four seconds happens on the test clock.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   start-button-stays-started      resetting after STARTED_MS removed → red “a start button shows …”
  *   start-button-failure-silent      failure without a message → red “a failed start reports …”
  *   queue-error-swallowed queue error treated as an empty list → red “a failed queue …”

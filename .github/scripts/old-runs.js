@@ -61,7 +61,7 @@ async function main() {
   }
   const ids = deletable(runs).slice(0, limit);
   for (const id of ids) await api(`actions/runs/${id}`, 'DELETE');
-  console.log(`${ids.length} alte Läufe entfernt, ${runs.length - ids.length} bleiben.`);
+  console.log(`${ids.length} old runs removed, ${runs.length - ids.length} kept.`);
 }
 
 if (require.main === module)

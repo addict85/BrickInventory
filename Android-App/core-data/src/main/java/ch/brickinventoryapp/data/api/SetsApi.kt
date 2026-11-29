@@ -18,12 +18,14 @@ import ch.brickinventoryapp.contract.PriceAlertRequest
 import ch.brickinventoryapp.contract.PriceAlertResponse
 import ch.brickinventoryapp.contract.PriceAlertsResponse
 import ch.brickinventoryapp.contract.QuantityChanged
+import ch.brickinventoryapp.contract.Restored
 import ch.brickinventoryapp.contract.SetExistsResponse
 import ch.brickinventoryapp.contract.SetInfoResponse
 import ch.brickinventoryapp.contract.SetResponse
 import ch.brickinventoryapp.contract.SetsResponse
 import ch.brickinventoryapp.contract.StorageRequest
 import ch.brickinventoryapp.contract.StorageResponse
+import ch.brickinventoryapp.contract.Trash
 import ch.brickinventoryapp.contract.UpdateQuantityRequest
 import ch.brickinventoryapp.contract.WantedItemOwnerReply
 import ch.brickinventoryapp.contract.WantedItemOwnerRequest
@@ -298,4 +300,11 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
         @Path("setNumber") setNumber: String,
         @Body body: MoveSetRequest
     ): Response<MoveSetResponse>
+
+    /** Deleted sets, parts and figures of the last 30 days (src/inventory/trash.ts). */
+    @GET("api/v2/trash")
+    suspend fun getTrash(): Response<Trash>
+
+    @POST("api/v2/trash/{id}/restore")
+    suspend fun restoreFromTrash(@Path("id") id: Int): Response<Restored>
 }

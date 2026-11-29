@@ -75,13 +75,13 @@ test('the portfolio percentage measures prices, not additional purchases', { con
     const prior = await curve();
     assert.equal(prior.period_change_pct, 10, `base case is wrong: ${prior.period_change_pct} instead of +10 %`);
 
-    // The case from Marco's screenshot: 24 sets added today
+    // The case from the owner's screenshot: 24 sets added today
     for (let i = 3; i <= 26; i++) await setWith(i, 1, 50, 50);
     const later = await curve();
     assert.ok(
       later.period_change_pct <= prior.period_change_pct + 0.01,
       `Recording RAISED the percentage: ${prior.period_change_pct} → ` +
-        `${later.period_change_pct}. That is exactly what Marco reported (+850 %).`,
+        `${later.period_change_pct}. That is exactly what the owner reported (+850 %).`,
     );
     assert.ok(
       later.period_change_pct >= 0,

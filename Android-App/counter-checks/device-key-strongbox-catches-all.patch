@@ -1,7 +1,7 @@
-Gegenprobe: Jeder Fehler beim Erzeugen im StrongBox führt still zum TEE
-Modul: core-ui
+Counter-check: every error when creating in StrongBox silently leads to the TEE
+Module: core-ui
 Test: ch.brickinventoryapp.ui.StrongBoxFirstTest
-Rot: another error of the keystore does not fall back to the TEE
+Red: another error of the keystore does not fall back to the TEE
 
 diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StrongBoxFirst.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StrongBoxFirst.kt
 --- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StrongBoxFirst.kt

@@ -44,10 +44,16 @@ import org.junit.Test
  *   E  the household accounts not reloaded in accountsChanged() → red "eine eingelöste Einladung lädt Status und Haushaltskonten"
  *   F  the repository sends a password again (`"password" to ""` in the body) → red
  *      "a redeemed invitation …" (the body holds more than the code;
- *      counter-checks/household-redeem-with-password.patch)
+ *      patch household-redeem-with-password)
  *   H  the lockout branch removed from redeemError() → red "after too many failed attempts …" ("fehler" came instead of the own sentence)
  *   L  the success message removed from saveUserDefaultCondition() →
  *      red "the default condition reports the saving" (message timed out)
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   location-renamed-without-old  without the old name the renamed location stays on the sets
+ *       → red “a renamed storage location also gets the new name on the sets in the store”
+ *   settings-threshold-zero  an alarm threshold of zero goes to the server
+ *       → red “a threshold of zero does not go out”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
@@ -70,9 +76,9 @@ class SettingsViewModelTest {
             "/api/v2/storage/locations/3" to """{"success":true,"location":{"id":3,"name":"Keller"}}""",
             "/api/v2/storage/locations" to """{"success":true,"locations":[{"id":3,"name":"Keller"}]}""",
             "/api/v2/settings" to """{"success":true}""",
-            "/api/v2/settings/household/redeem" to """{"success":true,"error":"Verknüpft mit marco"}""",
+            "/api/v2/settings/household/redeem" to """{"success":true,"error":"Verknüpft mit brickfan"}""",
             "/api/v2/settings/household" to """{"success":true,"is_sub":true}""",
-            "/api/v2/sets/household-members" to """{"success":true,"members":[{"id":1,"username":"marco","is_self":true},{"id":2,"username":"kind"}]}""",
+            "/api/v2/sets/household-members" to """{"success":true,"members":[{"id":1,"username":"brickfan","is_self":true},{"id":2,"username":"kind"}]}""",
         )
         t = TestServices(paths.onTick(), io = Dispatchers.Main)
     }

@@ -16,6 +16,10 @@ import org.junit.Test
  * Counter-check:
  *   in TokenLimit.spiegle() the check `raw(now()) == r` removed → red
  *   “an outdated disk value does not turn the memory back” (was: token-zwischen).
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   mirror-lag  the disk mirror takes every value, even an outdated one
+ *       → red “an outdated disk value does not turn the memory back”
  */
 class MirrorFollowUpTest {
 

@@ -30,7 +30,7 @@ import java.io.File
  * the network situation is read from the network's capabilities, and that by default prewarming
  * happens only on Wi-Fi. Under Robolectric, with set network capabilities.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   preview-in-cache           the store under cacheDir → red “the store lies under filesDir”
  *   network-state-hotspot-as-wifi   a metered Wi-Fi counts as Wi-Fi → red “a metered Wi-Fi …”
  *   network-state-without-roaming       roaming never detected → red “abroad …”

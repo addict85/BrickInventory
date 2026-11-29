@@ -114,7 +114,7 @@ test('after the whole chain the numbers are only in bl_mapping', { concurrency: 
   assert.equal(
     (await db.get(`SELECT COUNT(*)::int AS c FROM bl_mapping WHERE rb_id='x'`)).c,
     3,
-    'Not all three kinds are allowed — Marco’s requirement names minifigs, ' + 'parts AND sets',
+    'Not all three kinds are allowed — the owner’s requirement names minifigs, ' + 'parts AND sets',
   );
   await db.run(`DELETE FROM bl_mapping WHERE rb_id='x'`);
 

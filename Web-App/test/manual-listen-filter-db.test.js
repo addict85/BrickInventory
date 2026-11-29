@@ -12,7 +12,7 @@
  *        BrickLink number, “without hits … empty”, “search text and storage location
  *        together” and “the set part stays out”. The first reports
  *        „die Suche nach 3001 liefert 3001,3002,3003 — erwartet nur 3001".
- *        That is Marco's finding, in numbers.
+ *        That is the owner's finding, in numbers.
  *   B  `search` ignored in readManualMinifigs
  *      → `pass 9 / fail 2`. The figure case is red. That it is only one
  *        is the reason why this gap stayed unnoticed for so long: nobody
@@ -68,7 +68,7 @@ test('search text and storage location also hit the manually captured lists', { 
     }
   }
 
-  const u = await db.get(`INSERT INTO users (username,password_hash) VALUES ('marco','x') RETURNING id`);
+  const u = await db.get(`INSERT INTO users (username,password_hash) VALUES ('brickfan','x') RETURNING id`);
   const UID = u.id;
 
   // Three manually captured parts. At BrickLink 3002 carries a DIFFERENT number —
@@ -114,7 +114,7 @@ test('search text and storage location also hit the manually captured lists', { 
       g,
       ['3001'],
       `The search for 3001 returns ${g.join(',')} — expected only 3001. ` +
-        'That is exactly what Marco reported: „passiert nichts".',
+        'That is exactly what the owner reported: „passiert nichts".',
     );
   });
 

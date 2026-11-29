@@ -1,7 +1,7 @@
-Gegenprobe: saveServerUrl() vergleicht beim Token nur die Herkunft (Stand vor sec7 N2)
-Modul: app
+Counter-check: saveServerUrl() compares only the origin for the token
+Module: app
 Test: ch.brickinventoryapp.app.DevicesProtectionTest
-Rot: a different path on the same host discards the token
+Red: a different path on the same host discards the token
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt

@@ -11,7 +11,7 @@ import org.junit.Test
  * An action runs, is finished or failed; what a screen reads from it
  * fits the case, and clearing an error does not stop a running operation.
  *
- * Counter-checks (counter-checks/, :core-model:test):
+ * Counter-checks (measured red as patches, :core-model:test):
  *   operation-cleanup-stops  withoutError() always returns Fertig → red “clearing an error …”
  *   operation-ended-without-reason   ended(null) gives a failure → red “ended without a reason …”
  */

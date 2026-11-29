@@ -19,13 +19,13 @@ test('otpauth link with logo', async t => {
   const { otpauthAddress } = _req('src/factors/secondFactor.js');
 
   await t.test('with a base URL the logo is in the link', () => {
-    const url = new URL(otpauthAddress('JBSWY3DPEHPK3PXP', 'marco', 'https://lego.example.org'));
+    const url = new URL(otpauthAddress('JBSWY3DPEHPK3PXP', 'brickfan', 'https://lego.example.org'));
     assert.equal(url.searchParams.get('image'), 'https://lego.example.org/assets/logo-256.png');
     assert.equal(url.searchParams.get('issuer'), 'BrickInventory');
   });
 
   await t.test('without a base URL no image', () => {
-    const url = new URL(otpauthAddress('JBSWY3DPEHPK3PXP', 'marco', null));
+    const url = new URL(otpauthAddress('JBSWY3DPEHPK3PXP', 'brickfan', null));
     assert.equal(url.searchParams.get('image'), null);
   });
 

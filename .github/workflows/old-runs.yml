@@ -1,7 +1,7 @@
 name: Alte Läufe entfernen
 
-# Vor jedem neuen Lauf: alle beendeten Läufe löschen, nur der jüngste je Workflow und Zweig
-# bleibt (die Release-Kette liest dessen Artefakte). Laufende und wartende Läufe bleiben.
+# Before every new run: delete all finished runs; only the newest per workflow and branch
+# stays (the release chain reads its artifacts). Running and waiting runs stay.
 on:
   workflow_run:
     workflows:
@@ -18,7 +18,7 @@ on:
 
 permissions: {}
 
-# Ein Aufräumen genügt; ein zweites, das währenddessen ansteht, findet den Rest.
+# One cleanup is enough; a second one queued meanwhile finds the rest.
 concurrency:
   group: old-runs
   cancel-in-progress: false

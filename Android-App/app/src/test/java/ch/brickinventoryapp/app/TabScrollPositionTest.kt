@@ -48,7 +48,11 @@ import kotlin.math.abs
  *   PartsListScreen's list without `state = listState` → red “the parts list …”;
  *   `gridState.scrollToItem(index, offset)` removed from the grid keeper → red “the gallery …”, “parts …”, “figures …”;
  *   `ready` for parts or figures without `manualParts != null` / `manualFigs != null` → red “… wait for the manually added …”;
- *   TabScaffold without forgetTab (counter-checks/scaffold-does-not-forget.patch) → red “a tapped tab starts at the top”.
+ *   TabScaffold without forgetTab (patch scaffold-does-not-forget) → red “a tapped tab starts at the top”.
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   ready-without-manual  the parts count as loaded without the manual entries
+ *       → red “parts wait for the manually added ones before they jump back”
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")

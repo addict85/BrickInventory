@@ -153,7 +153,7 @@ test('7. lists that are too large are cut into pieces BrickLink accepts', async 
 test('8. measured in bytes, not in characters', async () => {
   // A part name with an umlaut becomes more bytes in UTF-8 than it has characters.
   // Whoever caps in characters delivers pieces BrickLink rejects — and
-  // only with umlauts, i.e. exactly in Marco's language.
+  // only with umlauts, i.e. exactly in the owner's language.
   const { buildWantedXmlPieces } = await mod();
   const limit = 20000;
   const items = Array.from({ length: 400 }, (_, i) => ({

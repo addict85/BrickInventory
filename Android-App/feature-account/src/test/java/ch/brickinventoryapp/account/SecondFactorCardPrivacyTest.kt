@@ -67,7 +67,7 @@ class SecondFactorCardPrivacyTest {
     @Test
     fun `the key guards the window`() {
         condition.value = SecondFactorUiState(active = false, secret = "JBSWY3DPEHPK3PXP",
-            otpauth = "otpauth://totp/Brick:marco?secret=JBSWY3DPEHPK3PXP")
+            otpauth = "otpauth://totp/Brick:brickfan?secret=JBSWY3DPEHPK3PXP")
         show()
         assertTrue("key in plain text without FLAG_SECURE", guarded())
     }

@@ -297,7 +297,7 @@ async function savePartColor() {
   }
   // `image` says where the new color's image comes from (src/parts/changeColor.ts).
   // null means: none found — then the placeholder shows up after reopening, and that was exactly
-  // Marco's finding. The message says so instead of leaving him facing an empty spot a second time.
+  // The owner's finding. The message says so instead of leaving him facing an empty spot a second time.
   if (d.image === null) toast(tRaw('parts.color.saved_no_image'), 'info');
   else toast(tRaw('settings.saved'), 'success');
   await loadManualParts().catch(() => {});

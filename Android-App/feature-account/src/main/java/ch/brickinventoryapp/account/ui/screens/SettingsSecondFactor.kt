@@ -147,11 +147,16 @@ internal fun SecondFactorCard(
             secondFactorUiState.active == true -> {
                 Text(pluralStringResource(R.plurals.zf_active, secondFactorUiState.codesRemaining, secondFactorUiState.codesRemaining),
                     color = MaterialTheme.colorScheme.primary)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                // Wrapping: in one Row at 200 % the first button took the width and squeezed
+                // „Abschalten“ to a sliver, or pushed it off the card.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     OutlinedButton(onClick = { protection.confirm(codesReason) { onNewCodes() } }, enabled = !loading,
+                        modifier = Modifier.heightIn(min = 48.dp),
                         colors = secondaryButtonColors(), border = secondaryButtonRand(!loading)) { Text(stringResource(R.string.zf_new_codes)) }
                     OutlinedButton(onClick = onTurnOff,
                         enabled = !loading,
+                        modifier = Modifier.heightIn(min = 48.dp),
                         colors = secondaryButtonColors(),
                         border = secondaryButtonRand(!loading)) { Text(stringResource(R.string.zf_disable)) }
                 }

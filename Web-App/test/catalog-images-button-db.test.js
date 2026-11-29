@@ -139,7 +139,7 @@ test('catalog images at the push of a button', { concurrency: 1 }, async t => {
       }
       try {
         const d = await (await fetch(`${base}/api/v2/admin/catalog-images`, { method: 'POST' })).json();
-        assert.equal(d.queued, 0, `${d.queued} queued although everything is done — exactly Marco’s finding`);
+        assert.equal(d.queued, 0, `${d.queued} queued although everything is done — exactly the owner’s finding`);
         assert.equal(d.pending, 0, 'The queue may stay empty');
       } finally {
         for (const f of extra) fs.rmSync(f, { force: true });
@@ -162,7 +162,7 @@ test('catalog images at the push of a button', { concurrency: 1 }, async t => {
     });
 
     await t.test('missing previews are caught up, existing ones are not', async () => {
-      // Marco's second question. For images stored before the background job,
+      // The owner's second question. For images stored before the background job,
       // the preview may be missing.
       assert.ok(shrunk.includes(`/images/sets/${P}_1.jpg`), 'The existing image without a preview does not get one');
       assert.ok(!shrunk.includes(`/images/sets/${P}_2.jpg`), 'An image with an existing preview is computed again');

@@ -99,7 +99,7 @@ test('the image server is queried gently', { concurrency: 1 }, async t => {
 });
 
 test('pure preview work is throttled too', { concurrency: 1 }, async t => {
-  // Marco's log
+  // The owner's log
   try {
     await db.initSchemaOnce();
   } catch (e) {
@@ -114,7 +114,7 @@ test('pure preview work is throttled too', { concurrency: 1 }, async t => {
   fs.mkdirSync(SET_IMAGES_DIR, { recursive: true });
   const P = `NT${process.pid}`;
   const files = [];
-  // Images present, previews missing — Marco's situation.
+  // Images present, previews missing — the owner's situation.
   for (let i = 1; i <= 10; i++) {
     const f = path.join(SET_IMAGES_DIR, `${P}_${i}.jpg`);
     fs.writeFileSync(f, 'x');

@@ -1,6 +1,6 @@
 /**
  * The own scrollbar (js/scrollbar.js) for mouse users and in contrast mode, measured in Chrome.
- * It stays because Marco asked for an own bar and it scrolls the page (no scroll box); the
+ * It stays because the owner asked for an own bar and it scrolls the page (no scroll box); the
  * check records that it is visible and usable while doing so.
  *
  * Counter-checks (measured 08.11.2026, each on its own):

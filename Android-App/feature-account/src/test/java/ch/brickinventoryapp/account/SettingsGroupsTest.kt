@@ -26,7 +26,7 @@ import java.lang.reflect.Proxy
  * Settings split what stays on this phone from what follows the account: language and
  * appearance under „Dieses Gerät“, currency and price choices under „Konto“.
  *
- * Counter-check (counter-checks/settings-one-card.patch): price settings back in the
+ * Counter-check (patch settings-one-card): price settings back in the
  * device card, no account card → red “device and account settings …”
  */
 @RunWith(RobolectricTestRunner::class)

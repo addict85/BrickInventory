@@ -128,7 +128,7 @@ import android.graphics.Color as Color
  * Forms, margins and bars, checked as behavior — phone 411 dp, de-CH: field labels,
  * help lines, distances to the window edge, tablet side by side.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   purchase-prices-column-headers        column header „Zustand“ again above the rows → red “the purchase prices carry field labels …”
  *   capture-quantity-without-help-line  quantity field help line only on error → red “adding parts names …”
  *   barcode-badge-before-number     „Schon in deiner Sammlung“ again between name and number

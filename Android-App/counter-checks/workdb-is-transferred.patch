@@ -1,7 +1,7 @@
-Gegenprobe: die Datenbanken (auch die von WorkManager) gehen beim Geräteumzug wieder mit (Stand vor sec12 H8)
-Modul: core-data
+Counter-check: the databases (WorkManager's too) move along on a device transfer again
+Module: core-data
 Test: ch.brickinventoryapp.data.NetworkSecurityTest
-Rot: account data does not leave the device
+Red: account data does not leave the device
 
 diff --git a/Android-App/app/src/main/res/xml/data_extraction_rules.xml b/Android-App/app/src/main/res/xml/data_extraction_rules.xml
 --- a/Android-App/app/src/main/res/xml/data_extraction_rules.xml

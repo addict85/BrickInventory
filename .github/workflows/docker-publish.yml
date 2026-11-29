@@ -1,14 +1,13 @@
 name: Web-App
 
-# Baut die Images aus Web-App/ und veröffentlicht sie als docker.io/addict85/brickinventory
-# (app, jobs, schluessel, …) und docker.io/addict85/brickinventory-caddy (Dockerfile.caddy).
+# Builds the images from Web-App/ and publishes them as docker.io/addict85/brickinventory
+# (app, jobs, keys, …) and docker.io/addict85/brickinventory-caddy (Dockerfile.caddy).
 #
-# Je Architektur ein Job auf einem nativen Runner (arm64 unter QEMU dauerte ein
-# Vielfaches und stürzte ab); der merge-Job fasst die Digests zu einem
-# Multi-Arch-Manifest zusammen, signiert es und hängt Herkunft und Stückliste an.
-# Gebaut wird nur nach grüner CI auf genau diesem Commit auf main, auch beim
-# Handstart. Hochladen und Signieren laufen in der Umgebung `docker-hub`
-# (docs/SICHERHEIT.md).
+# One job per architecture on a native runner (arm64 under QEMU took many times as long
+# and crashed); the merge job combines the digests into a multi-arch manifest, signs it
+# and attaches provenance and SBOM. Built only after green CI on exactly this commit on
+# main, also when started by hand. Upload and signing run in the environment
+# `docker-hub` (docs/SICHERHEIT.md).
 on:
   workflow_run:
     workflows: ["CI"]
@@ -23,14 +22,13 @@ on:
 
 env:
   IMAGE: addict85/brickinventory
-  # Caddy ist der einzige Dienst mit offenen Ports: signiert und bescheinigt wie das App-Image.
+  # Caddy is the only service with open ports: signed and attested like the app image.
   CADDY_IMAGE: addict85/brickinventory-caddy
   CONTEXT: Web-App
-  # Muss im Manifest stehen; der letzte Schritt prüft das. Passt zur Matrix
-  # unten. Kein linux/arm/v7: Für Alpine (musl) auf armv7 gibt es kein sharp,
-  # die Bildverarbeitung fiele still auf Jimp zurück. Ein Image, das nur so
-  # aussieht wie die anderen, ist schlechter als keines.
-  ERWARTETE_PLATTFORMEN: "linux/amd64 linux/arm64"
+  # Must be in the manifest; the last step checks that. Matches the matrix below. No
+  # linux/arm/v7: for Alpine (musl) on armv7 there is no sharp, image processing would
+  # silently fall back to Jimp. An image that only looks like the others is worse than none.
+  EXPECTED_PLATFORMS: "linux/amd64 linux/arm64"
 
 
 concurrency:
@@ -41,12 +39,12 @@ permissions:
   contents: read
 
 jobs:
-  pruefen:
+  check:
     name: CI gruen und Web-App geaendert?
     runs-on: ubuntu-latest
-    # Nur ein Push auf main DIESES Repositorys. `branches: ["main"]` oben prueft
-    # nur den Zweignamen des ausloesenden Laufs — auch ein Fork-PR aus einem
-    # Zweig namens main passt darauf und baute sonst mit unseren Secrets.
+    # Only a push to main of THIS repository. `branches: ["main"]` above only checks the
+    # branch name of the triggering run — a fork PR from a branch named main matches it
+    # too and would otherwise build with our secrets.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.event == 'push' &&
@@ -56,9 +54,9 @@ jobs:
       contents: read
       actions: read
     outputs:
-      bauen: ${{ steps.p.outputs.bauen }}
+      build: ${{ steps.p.outputs.build }}
       sha: ${{ steps.p.outputs.sha }}
-      kurz: ${{ steps.p.outputs.kurz }}
+      short: ${{ steps.p.outputs.short }}
       tag: ${{ steps.p.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -66,89 +64,89 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 2
           persist-credentials: false
-      # workflow_run kennt keinen paths-Filter. Der Vergleich mit dem ersten
-      # Elternteil deckt auch einen Merge-Commit ab.
+      # workflow_run knows no paths filter. The comparison with the first parent also
+      # covers a merge commit.
       - id: p
         env:
-          EREIGNIS: ${{ github.event_name }}
-          ERGEBNIS: ${{ github.event.workflow_run.conclusion }}
-          # Nur über env, nie eingesetzt: Eine zweite Zeile im Tag stünde sonst
-          # als weiterer Eintrag in tags/build-args. Erlaubt ist die Docker-Tag-Form.
-          TAG_EINGABE: ${{ inputs.tag }}
+          EVENT: ${{ github.event_name }}
+          RESULT: ${{ github.event.workflow_run.conclusion }}
+          # Only via env, never substituted: a second line in the tag would otherwise stand
+          # as a further entry in tags/build-args. The Docker tag form is allowed.
+          TAG_INPUT: ${{ inputs.tag }}
           REF: ${{ github.ref }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          if [ -n "$TAG_EINGABE" ] && ! [[ "$TAG_EINGABE" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$ ]]; then
-            echo "::error::Ungültiger Tag (erlaubt: Buchstaben, Ziffern, _ . -, höchstens 128 Zeichen, einzeilig)."
+          if [ -n "$TAG_INPUT" ] && ! [[ "$TAG_INPUT" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$ ]]; then
+            echo "::error::Invalid tag (allowed: letters, digits, _ . -, at most 128 characters, one line)."
             exit 1
           fi
-          echo "tag=$TAG_EINGABE" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG_INPUT" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "kurz=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
-          if [ "$EREIGNIS" = "workflow_dispatch" ]; then
+          echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = "workflow_dispatch" ]; then
             SHA=$(git rev-parse HEAD)
             if [ "$REF" != "refs/heads/main" ]; then
-              echo "::error::Handstart nur auf main ($REF) — signiert wird nur, was die CI dort geprüft hat."
+              echo "::error::Start by hand only on main ($REF) — only what CI checked there is signed."
               exit 1
             fi
-            gruen=$(gh api "repos/$REPO/actions/workflows/web-ci.yml/runs?head_sha=$SHA&status=success&per_page=1" --jq '.total_count') || gruen=0
-            if ! [ "${gruen:-0}" -ge 1 ] 2>/dev/null; then
-              echo "::error::Kein grüner CI-Lauf auf $SHA — kein Image."
+            green=$(gh api "repos/$REPO/actions/workflows/web-ci.yml/runs?head_sha=$SHA&status=success&per_page=1" --jq '.total_count') || green=0
+            if ! [ "${green:-0}" -ge 1 ] 2>/dev/null; then
+              echo "::error::No green CI run on $SHA — no image."
               exit 1
             fi
-            echo "bauen=true" >> "$GITHUB_OUTPUT"
-          elif [ "$ERGEBNIS" != "success" ]; then
-            echo "CI auf diesem Commit: $ERGEBNIS — kein Image."
-            echo "bauen=false" >> "$GITHUB_OUTPUT"
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          elif [ "$RESULT" != "success" ]; then
+            echo "CI on this commit: $RESULT — no image."
+            echo "build=false" >> "$GITHUB_OUTPUT"
           elif git diff --name-only HEAD^1 HEAD | grep -qE '^(Web-App/|\.github/workflows/docker-publish\.yml)'; then
-            echo "bauen=true" >> "$GITHUB_OUTPUT"
+            echo "build=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Keine Aenderung an Web-App/ — kein Image."
-            echo "bauen=false" >> "$GITHUB_OUTPUT"
+            echo "No change to Web-App/ — no image."
+            echo "build=false" >> "$GITHUB_OUTPUT"
           fi
 
   build:
-    name: ${{ matrix.plattform }}
-    needs: pruefen
-    if: needs.pruefen.outputs.bauen == 'true'
+    name: ${{ matrix.platform }}
+    needs: check
+    if: needs.check.outputs.build == 'true'
     environment: docker-hub
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - plattform: linux/amd64
+          - platform: linux/amd64
             runner: ubuntu-latest
-          - plattform: linux/arm64
-            # Rückfall ohne ARM-Runner: ubuntu-latest mit QEMU (rund 40 statt 5 Minuten).
+          - platform: linux/arm64
+            # Fallback without ARM runner: ubuntu-latest with QEMU (about 40 instead of 5 minutes).
             runner: ubuntu-24.04-arm
 
     steps:
-      # Genau der Commit, auf dem die CI gruen war — nicht der neueste auf main.
+      # Exactly the commit on which CI was green — not the newest on main.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ needs.pruefen.outputs.sha }}
+          ref: ${{ needs.check.outputs.sha }}
           persist-credentials: false
 
-      # Frueh und mit klarer Meldung scheitern, statt spaeter im Login mit
+      # Fail early with a clear message instead of later in the login with
       # "unauthorized: incorrect username or password".
       - name: Zugangsdaten vorhanden?
         env:
-          NUTZER: ${{ secrets.DOCKERHUB_USERNAME }}
+          USER_NAME: ${{ secrets.DOCKERHUB_USERNAME }}
           TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
-          if [ -z "$NUTZER" ] || [ -z "$TOKEN" ]; then
-            echo "::error::Die Secrets DOCKERHUB_USERNAME und DOCKERHUB_TOKEN fehlen."
-            echo "Anzulegen als Environment-Secrets: Repository -> Settings -> Environments -> docker-hub."
-            echo "Das Token kommt von https://app.docker.com/settings/personal-access-tokens"
-            echo "und braucht das Recht 'Read & Write'."
+          if [ -z "$USER_NAME" ] || [ -z "$TOKEN" ]; then
+            echo "::error::The secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN are missing."
+            echo "Create them as environment secrets: Repository -> Settings -> Environments -> docker-hub."
+            echo "The token comes from https://app.docker.com/settings/personal-access-tokens"
+            echo "and needs the right 'Read & Write'."
             exit 1
           fi
 
       - name: Plattformnamen fuer Dateinamen ableiten
-        run: echo "PAAR=${{ matrix.plattform }}" | tr '/' '-' >> "$GITHUB_ENV"
+        run: echo "PAIR=${{ matrix.platform }}" | tr '/' '-' >> "$GITHUB_ENV"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
@@ -169,25 +167,24 @@ jobs:
         with:
           context: ${{ env.CONTEXT }}
           file: ${{ env.CONTEXT }}/Dockerfile
-          platforms: ${{ matrix.plattform }}
+          platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Die Version im Server (dist/version.json): der angegebene Tag, sonst der Commit.
+          # The version in the server (dist/version.json): the given tag, otherwise the commit.
           build-args: |
-            APP_VERSION=${{ needs.pruefen.outputs.tag != '' && needs.pruefen.outputs.tag || format('sha-{0}', needs.pruefen.outputs.kurz) }}
-          # push-by-digest: ohne Tag hochladen. Der Tag entsteht erst im
-          # merge-Job, sonst wuerde die zweite Architektur die erste
-          # ueberschreiben statt sich dazuzustellen.
+            APP_VERSION=${{ needs.check.outputs.tag != '' && needs.check.outputs.tag || format('sha-{0}', needs.check.outputs.short) }}
+          # push-by-digest: upload without a tag. The tag is only created in the merge job,
+          # otherwise the second architecture would overwrite the first instead of joining it.
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
-          # Ohne Zwischenspeicher: Den GHA-Cache auf main beschreibt auch die CI
-          # mit allen Entwicklungspaketen; eine vergiftete Schicht trüge sonst die Signatur.
+          # Without cache: CI also writes the GHA cache on main with all development
+          # packages; a poisoned layer would otherwise carry the signature.
           no-cache: true
-          # Herkunft (SLSA) und Stückliste je Plattform hängen am Image. Der
-          # Scanner der Stückliste fest per Digest wie jedes andere Image hier.
+          # Provenance (SLSA) and SBOM per platform hang on the image. The SBOM scanner is
+          # pinned by digest like every other image here.
           provenance: mode=max
           sbom: generator=docker/buildkit-syft-scanner:1.12.1@sha256:873a7458c3c8ac8e32c7b796c10e1600b07b963d2aa000a72a2d97aaaa2d6315
 
-      # Der Dateiname IST der Digest (ohne "sha256:"-Vorsatz). Der merge-Job
-      # baut daraus wieder die vollstaendigen Referenzen zusammen.
+      # The file name IS the digest (without the "sha256:" prefix). The merge job builds the
+      # complete references from it again.
       - name: Digest ablegen
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
@@ -195,24 +192,24 @@ jobs:
           mkdir -p /tmp/digests
           touch "/tmp/digests/${DIGEST#sha256:}"
 
-      # Die Hauptversionen der Actions sind an der Laufzeit (runs.using in
-      # action.yml) nachgesehen, nicht von der Nachbarzeile abgeschrieben:
-      # download-artifact wechselt erst mit v7 auf node24.
+      # The major versions of the actions were checked against their runtime (runs.using in
+      # action.yml), not copied from the neighbouring line: download-artifact switches to
+      # node24 only with v7.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: digest-${{ env.PAAR }}
+          name: digest-${{ env.PAIR }}
           path: /tmp/digests/*
           if-no-files-found: error
           retention-days: 1
 
-      # Caddy wie das App-Image: ohne Cache, mit Herkunft und Stückliste je Plattform.
+      # Caddy like the app image: without cache, with provenance and SBOM per platform.
       - name: Caddy bauen und als Digest hochladen
         id: caddy
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ${{ env.CONTEXT }}
           file: ${{ env.CONTEXT }}/Dockerfile.caddy
-          platforms: ${{ matrix.plattform }}
+          platforms: ${{ matrix.platform }}
           outputs: type=image,name=${{ env.CADDY_IMAGE }},push-by-digest=true,name-canonical=true,push=true
           no-cache: true
           provenance: mode=max
@@ -227,7 +224,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: caddy-digest-${{ env.PAAR }}
+          name: caddy-digest-${{ env.PAIR }}
           path: /tmp/digests-caddy/*
           if-no-files-found: error
           retention-days: 1
@@ -235,20 +232,20 @@ jobs:
   merge:
     name: Manifest zusammenfuehren
     runs-on: ubuntu-latest
-    needs: [pruefen, build]
+    needs: [check, build]
     environment: docker-hub
-    # id-token: write nur hier: cosign und die Attestierungen holen sich damit
-    # ein kurzlebiges OIDC-Zertifikat von Sigstore (keyless). attestations:
-    # write legt die Nachweise zusätzlich bei GitHub ab (gh attestation verify).
+    # id-token: write only here: cosign and the attestations fetch a short-lived OIDC
+    # certificate from Sigstore with it (keyless). attestations: write also stores the
+    # attestations at GitHub (gh attestation verify).
     permissions:
       contents: read
       id-token: write
       attestations: write
     steps:
-      # Für die npm-Stückliste: genau der Commit, aus dem das Image gebaut ist.
+      # For the npm SBOM: exactly the commit the image is built from.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ needs.pruefen.outputs.sha }}
+          ref: ${{ needs.check.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -277,57 +274,55 @@ jobs:
           images: ${{ env.IMAGE }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
-            type=raw,value=sha-${{ needs.pruefen.outputs.kurz }}
-            type=raw,value=${{ needs.pruefen.outputs.tag }},enable=${{ needs.pruefen.outputs.tag != '' }}
+            type=raw,value=sha-${{ needs.check.outputs.short }}
+            type=raw,value=${{ needs.check.outputs.tag }},enable=${{ needs.check.outputs.tag != '' }}
 
-      # Nur per Digest pushen: Ein Tag wie latest zöge sonst ein Image, das
-      # Trivy noch nicht geprüft und cosign noch nicht signiert hat. Den Digest
-      # liefert der Probelauf (--dry-run gibt genau den Index aus, der danach
-      # gepusht wird); die Ausgabe des Pushs muss ihn bestätigen.
+      # Push only by digest: a tag like latest would otherwise pull an image Trivy has not
+      # checked and cosign has not signed yet. The dry run yields the digest (--dry-run
+      # prints exactly the index pushed afterwards); the push's output must confirm it.
       - name: Multi-Arch-Manifest nur per Digest pushen
         id: manifest
         working-directory: /tmp/digests
         run: |
           set -eu
-          QUELLEN="$(printf "${{ env.IMAGE }}@sha256:%s " *)"
-          INDEX="$(docker buildx imagetools create --dry-run $QUELLEN)"
-          SOLL="sha256:$(printf '%s' "$INDEX" | sha256sum | cut -d' ' -f1)"
+          SOURCES="$(printf "${{ env.IMAGE }}@sha256:%s " *)"
+          INDEX="$(docker buildx imagetools create --dry-run $SOURCES)"
+          EXPECTED="sha256:$(printf '%s' "$INDEX" | sha256sum | cut -d' ' -f1)"
           docker buildx imagetools create --metadata-file "$RUNNER_TEMP/manifest-meta.json" \
-            -t "${{ env.IMAGE }}@$SOLL" $QUELLEN
+            -t "${{ env.IMAGE }}@$EXPECTED" $SOURCES
           DIGEST="$(jq -r '.["containerimage.descriptor"].digest // .["containerimage.digest"] // empty' "$RUNNER_TEMP/manifest-meta.json")"
-          case "$DIGEST" in (sha256:*) ;; (*) echo "::error::Kein Digest in der Ausgabe des Pushs"; cat "$RUNNER_TEMP/manifest-meta.json"; exit 1 ;; esac
-          [ "$DIGEST" = "$SOLL" ] || { echo "::error::Gepusht $DIGEST, erwartet $SOLL"; exit 1; }
+          case "$DIGEST" in (sha256:*) ;; (*) echo "::error::No digest in the output of the push"; cat "$RUNNER_TEMP/manifest-meta.json"; exit 1 ;; esac
+          [ "$DIGEST" = "$EXPECTED" ] || { echo "::error::Pushed $DIGEST, expected $EXPECTED"; exit 1; }
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
-      # Prüfen, nicht nur anzeigen: Ein Manifest ohne arm64 fiele erst auf dem
-      # Pi auf („no matching manifest“). Die „unknown“-Einträge sind
-      # Attestierungen, keine Architekturen.
+      # Check, not only show: a manifest without arm64 would only show on the Pi (“no
+      # matching manifest”). The “unknown” entries are attestations, not architectures.
       - name: Manifest pruefen — sind alle Plattformen drin?
         run: |
           set -eu
           TAG="${{ env.IMAGE }}@${{ steps.manifest.outputs.digest }}"
-          echo "Geprueft wird: $TAG"
+          echo "Checking: $TAG"
           docker buildx imagetools inspect "$TAG" --raw > manifest.json
-          GEFUNDEN="$(jq -r '
+          FOUND="$(jq -r '
             [ .manifests[]
               | select(.platform.os == "linux" and .platform.architecture != "unknown")
               | "linux/" + .platform.architecture
             ] | unique | join(" ")' manifest.json)"
-          echo "Im Manifest: $GEFUNDEN"
-          echo "Erwartet   : $ERWARTETE_PLATTFORMEN"
-          fehlt=""
-          for p in $ERWARTETE_PLATTFORMEN; do
-            case " $GEFUNDEN " in (*" $p "*) ;; (*) fehlt="$fehlt $p" ;; esac
+          echo "In the manifest: $FOUND"
+          echo "Expected      : $EXPECTED_PLATFORMS"
+          missing=""
+          for p in $EXPECTED_PLATFORMS; do
+            case " $FOUND " in (*" $p "*) ;; (*) missing="$missing $p" ;; esac
           done
-          if [ -n "$fehlt" ]; then
-            echo "::error::Im veroeffentlichten Manifest fehlt:$fehlt (enthalten: $GEFUNDEN)"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing in the published manifest:$missing (contained: $FOUND)"
             exit 1
           fi
-          echo "Alle erwarteten Plattformen sind im Manifest."
+          echo "All expected platforms are in the manifest."
           docker buildx imagetools inspect "$TAG"
 
-      # Vor der Signatur: Eine behebbare Lücke ab high hält die Veröffentlichung
-      # auf, auch wenn der Workflow „Sicherheit“ für diesen Stand noch läuft.
+      # Before the signature: a fixable vulnerability from high on stops publishing, even
+      # while the workflow “Sicherheit” is still running for this state.
       - name: Lücken im veröffentlichten Digest
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -338,23 +333,23 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
 
-      # Keyless signiert: Die Signatur bindet den Digest an diesen Workflow auf
-      # main, nachprüfbar ohne Schlüsselaustausch (Befehl im README, Abschnitt
-      # Docker). --recursive signiert das Manifest und jede Plattform darin.
+      # Signed keyless: the signature binds the digest to this workflow on main,
+      # verifiable without key exchange (command in the README, section Docker).
+      # --recursive signs the manifest and every platform in it.
       - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
 
       - name: Image signieren
-        id: signatur
+        id: signature
         run: |
           set -eu
           DIGEST="${{ steps.manifest.outputs.digest }}"
-          case "$DIGEST" in (sha256:*) ;; (*) echo "::error::Kein Digest aus dem Push ($DIGEST)"; exit 1 ;; esac
+          case "$DIGEST" in (sha256:*) ;; (*) echo "::error::No digest from the push ($DIGEST)"; exit 1 ;; esac
           cosign sign --yes --recursive "${{ env.IMAGE }}@$DIGEST"
           echo "Signiert: ${{ env.IMAGE }}@$DIGEST" >> "$GITHUB_STEP_SUMMARY"
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
-      # Stückliste der npm-Abhängigkeiten im Image (CycloneDX) aus der
-      # Lockfile, ohne Installation und ohne Install-Skripte.
+      # SBOM of the npm dependencies in the image (CycloneDX) from the lock file, without
+      # installation and without install scripts.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '26'
@@ -364,44 +359,43 @@ jobs:
         run: |
           set -euo pipefail
           npm sbom --omit=dev --package-lock-only --sbom-format=cyclonedx > "$RUNNER_TEMP/sbom.cdx.json"
-          node -e 'const s = require(process.argv[1]); if (s.bomFormat !== "CycloneDX" || !(s.components || []).length) process.exit(1); console.log(s.components.length + " Pakete")' "$RUNNER_TEMP/sbom.cdx.json"
+          node -e 'const s = require(process.argv[1]); if (s.bomFormat !== "CycloneDX" || !(s.components || []).length) process.exit(1); console.log(s.components.length + " packages")' "$RUNNER_TEMP/sbom.cdx.json"
 
-      # Nachweise am Digest: woher das Image kommt (Workflow, Commit) und was
-      # darin steckt. Prüfen: gh attestation verify oci://docker.io/addict85/brickinventory@<digest> -R <owner>/<repo>
+      # Attestations on the digest: where the image comes from (workflow, commit) and what
+      # is in it. Verify: gh attestation verify oci://docker.io/addict85/brickinventory@<digest> -R <owner>/<repo>
       - name: Herkunft bescheinigen
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: index.docker.io/${{ env.IMAGE }}
-          subject-digest: ${{ steps.signatur.outputs.digest }}
+          subject-digest: ${{ steps.signature.outputs.digest }}
           push-to-registry: true
 
       - name: Stückliste bescheinigen
         uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
         with:
           subject-name: index.docker.io/${{ env.IMAGE }}
-          subject-digest: ${{ steps.signatur.outputs.digest }}
+          subject-digest: ${{ steps.signature.outputs.digest }}
           sbom-path: ${{ runner.temp }}/sbom.cdx.json
           push-to-registry: true
 
-      # Zuletzt: Erst ein geprüfter, signierter und bescheinigter Digest
-      # bekommt seine Tags. Eine Quelle ergibt eine Kopie mit demselben Digest;
-      # die Nachprüfung fängt einen Tag, der woanders hinzeigt.
+      # Last: only a checked, signed and attested digest gets its tags. One source yields a
+      # copy with the same digest; the re-check catches a tag that points elsewhere.
       - name: Tags setzen (erst nach Prüfung und Signatur)
         id: tags
         env:
           META: ${{ steps.meta.outputs.json }}
         run: |
           set -eu
-          ZIEL="${{ env.IMAGE }}@${{ steps.signatur.outputs.digest }}"
-          case "$ZIEL" in (*@sha256:*) ;; (*) echo "::error::Kein signierter Digest ($ZIEL)"; exit 1 ;; esac
-          docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$META") "$ZIEL"
+          TARGET="${{ env.IMAGE }}@${{ steps.signature.outputs.digest }}"
+          case "$TARGET" in (*@sha256:*) ;; (*) echo "::error::No signed digest ($TARGET)"; exit 1 ;; esac
+          docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$META") "$TARGET"
           for t in $(jq -r '.tags[]' <<< "$META"); do
-            IST="$(docker buildx imagetools inspect "$t" --format '{{json .Manifest}}' | jq -r .digest)"
-            [ "$IST" = "${ZIEL#*@}" ] || { echo "::error::$t zeigt auf $IST statt auf ${ZIEL#*@}"; exit 1; }
-            echo "Getaggt: $t → $IST" >> "$GITHUB_STEP_SUMMARY"
+            ACTUAL="$(docker buildx imagetools inspect "$t" --format '{{json .Manifest}}' | jq -r .digest)"
+            [ "$ACTUAL" = "${TARGET#*@}" ] || { echo "::error::$t points to $ACTUAL instead of ${TARGET#*@}"; exit 1; }
+            echo "Getaggt: $t → $ACTUAL" >> "$GITHUB_STEP_SUMMARY"
           done
 
-      # ── Caddy: dieselben Schritte für das zweite Image ─────────────────────
+      # ── Caddy: the same steps for the second image ─────────────────────────
       - name: Caddy-Tags festlegen
         id: meta-caddy
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
@@ -409,22 +403,22 @@ jobs:
           images: ${{ env.CADDY_IMAGE }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
-            type=raw,value=sha-${{ needs.pruefen.outputs.kurz }}
-            type=raw,value=${{ needs.pruefen.outputs.tag }},enable=${{ needs.pruefen.outputs.tag != '' }}
+            type=raw,value=sha-${{ needs.check.outputs.short }}
+            type=raw,value=${{ needs.check.outputs.tag }},enable=${{ needs.check.outputs.tag != '' }}
 
       - name: Caddy-Manifest nur per Digest pushen
         id: manifest-caddy
         working-directory: /tmp/digests-caddy
         run: |
           set -eu
-          QUELLEN="$(printf "${{ env.CADDY_IMAGE }}@sha256:%s " *)"
-          INDEX="$(docker buildx imagetools create --dry-run $QUELLEN)"
-          SOLL="sha256:$(printf '%s' "$INDEX" | sha256sum | cut -d' ' -f1)"
+          SOURCES="$(printf "${{ env.CADDY_IMAGE }}@sha256:%s " *)"
+          INDEX="$(docker buildx imagetools create --dry-run $SOURCES)"
+          EXPECTED="sha256:$(printf '%s' "$INDEX" | sha256sum | cut -d' ' -f1)"
           docker buildx imagetools create --metadata-file "$RUNNER_TEMP/caddy-meta.json" \
-            -t "${{ env.CADDY_IMAGE }}@$SOLL" $QUELLEN
+            -t "${{ env.CADDY_IMAGE }}@$EXPECTED" $SOURCES
           DIGEST="$(jq -r '.["containerimage.descriptor"].digest // .["containerimage.digest"] // empty' "$RUNNER_TEMP/caddy-meta.json")"
-          case "$DIGEST" in (sha256:*) ;; (*) echo "::error::Kein Digest in der Ausgabe des Caddy-Pushs"; exit 1 ;; esac
-          [ "$DIGEST" = "$SOLL" ] || { echo "::error::Caddy gepusht $DIGEST, erwartet $SOLL"; exit 1; }
+          case "$DIGEST" in (sha256:*) ;; (*) echo "::error::No digest in the output of the Caddy push"; exit 1 ;; esac
+          [ "$DIGEST" = "$EXPECTED" ] || { echo "::error::Caddy pushed $DIGEST, expected $EXPECTED"; exit 1; }
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
       - name: Caddy-Manifest pruefen — sind alle Plattformen drin?
@@ -432,11 +426,11 @@ jobs:
           TAG: ${{ env.CADDY_IMAGE }}@${{ steps.manifest-caddy.outputs.digest }}
         run: |
           set -eu
-          GEFUNDEN="$(docker buildx imagetools inspect "$TAG" --raw | jq -r '
+          FOUND="$(docker buildx imagetools inspect "$TAG" --raw | jq -r '
             [ .manifests[] | select(.platform.os == "linux" and .platform.architecture != "unknown")
               | "linux/" + .platform.architecture ] | unique | join(" ")')"
-          for p in $ERWARTETE_PLATTFORMEN; do
-            case " $GEFUNDEN " in (*" $p "*) ;; (*) echo "::error::Im Caddy-Manifest fehlt $p (enthalten: $GEFUNDEN)"; exit 1 ;; esac
+          for p in $EXPECTED_PLATFORMS; do
+            case " $FOUND " in (*" $p "*) ;; (*) echo "::error::Missing in the Caddy manifest: $p (contained: $FOUND)"; exit 1 ;; esac
           done
 
       - name: Lücken im veröffentlichten Caddy-Digest
@@ -451,21 +445,21 @@ jobs:
           skip-setup-trivy: true
 
       - name: Caddy signieren
-        id: signatur-caddy
+        id: signature-caddy
         run: |
           set -eu
           DIGEST="${{ steps.manifest-caddy.outputs.digest }}"
-          case "$DIGEST" in (sha256:*) ;; (*) echo "::error::Kein Digest aus dem Caddy-Push ($DIGEST)"; exit 1 ;; esac
+          case "$DIGEST" in (sha256:*) ;; (*) echo "::error::No digest from the Caddy push ($DIGEST)"; exit 1 ;; esac
           cosign sign --yes --recursive "${{ env.CADDY_IMAGE }}@$DIGEST"
           echo "Signiert: ${{ env.CADDY_IMAGE }}@$DIGEST" >> "$GITHUB_STEP_SUMMARY"
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
-      # Kein npm im Caddy-Image: Die Stückliste liest Trivy aus dem signierten Digest.
+      # No npm in the Caddy image: Trivy reads the SBOM from the signed digest.
       - name: Caddy-Stückliste (CycloneDX) erzeugen
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
-          image-ref: ${{ env.CADDY_IMAGE }}@${{ steps.signatur-caddy.outputs.digest }}
+          image-ref: ${{ env.CADDY_IMAGE }}@${{ steps.signature-caddy.outputs.digest }}
           format: cyclonedx
           output: ${{ runner.temp }}/caddy.cdx.json
           exit-code: '0'
@@ -473,37 +467,36 @@ jobs:
 
       - name: Caddy-Stückliste pruefen
         run: |
-          node -e 'const s = require(process.argv[1]); if (s.bomFormat !== "CycloneDX" || !(s.components || []).length) process.exit(1); console.log(s.components.length + " Pakete")' "$RUNNER_TEMP/caddy.cdx.json"
+          node -e 'const s = require(process.argv[1]); if (s.bomFormat !== "CycloneDX" || !(s.components || []).length) process.exit(1); console.log(s.components.length + " packages")' "$RUNNER_TEMP/caddy.cdx.json"
 
       - name: Caddy-Herkunft bescheinigen
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: index.docker.io/${{ env.CADDY_IMAGE }}
-          subject-digest: ${{ steps.signatur-caddy.outputs.digest }}
+          subject-digest: ${{ steps.signature-caddy.outputs.digest }}
           push-to-registry: true
 
       - name: Caddy-Stückliste bescheinigen
         uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
         with:
           subject-name: index.docker.io/${{ env.CADDY_IMAGE }}
-          subject-digest: ${{ steps.signatur-caddy.outputs.digest }}
+          subject-digest: ${{ steps.signature-caddy.outputs.digest }}
           sbom-path: ${{ runner.temp }}/caddy.cdx.json
           push-to-registry: true
 
-      # Zuletzt: Erst ein geprüfter, signierter und bescheinigter Digest
-      # bekommt seine Tags. Eine Quelle ergibt eine Kopie mit demselben Digest;
-      # die Nachprüfung fängt einen Tag, der woanders hinzeigt.
+      # Last: only a checked, signed and attested digest gets its tags. One source yields a
+      # copy with the same digest; the re-check catches a tag that points elsewhere.
       - name: Caddy-Tags setzen (erst nach Prüfung und Signatur)
         id: tags-caddy
         env:
           META: ${{ steps.meta-caddy.outputs.json }}
         run: |
           set -eu
-          ZIEL="${{ env.CADDY_IMAGE }}@${{ steps.signatur-caddy.outputs.digest }}"
-          case "$ZIEL" in (*@sha256:*) ;; (*) echo "::error::Kein signierter Digest ($ZIEL)"; exit 1 ;; esac
-          docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$META") "$ZIEL"
+          TARGET="${{ env.CADDY_IMAGE }}@${{ steps.signature-caddy.outputs.digest }}"
+          case "$TARGET" in (*@sha256:*) ;; (*) echo "::error::No signed digest ($TARGET)"; exit 1 ;; esac
+          docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$META") "$TARGET"
           for t in $(jq -r '.tags[]' <<< "$META"); do
-            IST="$(docker buildx imagetools inspect "$t" --format '{{json .Manifest}}' | jq -r .digest)"
-            [ "$IST" = "${ZIEL#*@}" ] || { echo "::error::$t zeigt auf $IST statt auf ${ZIEL#*@}"; exit 1; }
-            echo "Getaggt: $t → $IST" >> "$GITHUB_STEP_SUMMARY"
+            ACTUAL="$(docker buildx imagetools inspect "$t" --format '{{json .Manifest}}' | jq -r .digest)"
+            [ "$ACTUAL" = "${TARGET#*@}" ] || { echo "::error::$t points to $ACTUAL instead of ${TARGET#*@}"; exit 1; }
+            echo "Getaggt: $t → $ACTUAL" >> "$GITHUB_STEP_SUMMARY"
           done

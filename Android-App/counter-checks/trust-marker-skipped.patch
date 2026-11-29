@@ -1,7 +1,7 @@
-Gegenprobe: die Übernahme prüft die Marke nicht und übernimmt später hingelegten Klartext
-Modul: core-data
+Counter-check: the adoption does not check the marker and adopts plaintext put there later
+Module: core-data
 Test: ch.brickinventoryapp.data.TrustEncryptedTest
-Rot: plaintext placed later does not count and is deleted
+Red: plaintext placed later does not count and is deleted
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt

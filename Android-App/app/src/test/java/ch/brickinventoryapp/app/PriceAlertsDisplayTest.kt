@@ -56,7 +56,7 @@ import java.util.Locale
  * confirmation. A row opens its set only if it is in the collection, and the
  * state stands as a word, not only as a color — in both languages.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   price-alarm-does-not-load         the overview without its refresh on observing → red “the overview fetches …”
  *   price-alarm-deletes-immediately      the trash can deletes without confirmation → red “the overview fetches …”
  *   price-alarm-row-always-open   every row clickable → red “a row opens …”

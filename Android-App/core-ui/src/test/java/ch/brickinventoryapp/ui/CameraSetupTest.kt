@@ -35,6 +35,10 @@ import androidx.camera.core.impl.Config as UseCaseConfig
  * Counter-check (run here): `OUTPUT_IMAGE_FORMAT_YUV_420_888` → `RGBA_8888` → red “image analysis stays on YUV …”.
  * Counter-check (run here): the `ACTION_UP` condition removed → red “a tap focuses once …”
  * (down and up each focus).
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   tapper-without-stop  the shared tapToFocus lets the camera fall back after seconds
+ *       → red “a tap focuses once at the spot and keeps it”
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])

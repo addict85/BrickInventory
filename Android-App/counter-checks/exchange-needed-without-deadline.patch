@@ -1,7 +1,7 @@
-Gegenprobe: noetigWartend() wartet ohne Frist auf den Tausch
-Modul: core-data
+Counter-check: neededWaiting() waits for the swap without a deadline
+Module: core-data
 Test: ch.brickinventoryapp.data.TokenSwapTest
-Rot: needed waits at most the deadline, the swap keeps running
+Red: needed waits at most the deadline, the swap keeps running
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenSwap.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenSwap.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenSwap.kt

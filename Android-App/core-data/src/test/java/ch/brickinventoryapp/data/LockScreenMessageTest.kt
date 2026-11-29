@@ -19,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
  * Notifications name server and progress only when unlocked; on the lock screen there is
  * a public version with the title alone.
  *
- * Counter-checks (Robolectric, only measurable in CI; job `counter-checks`):
+ * Counter-checks (Robolectric, only measurable in CI, measured red as patches):
  *   logout-message-public  onlyUnlocked() struck from RedemptionWorker.message()
  *                                  → red “the failed sign-out names the server …”
  *   lock-screen-with-text       the public version takes over the text → red “the public version …”

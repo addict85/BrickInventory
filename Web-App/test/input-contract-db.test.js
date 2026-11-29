@@ -72,13 +72,13 @@ test('inputs against the contract', { concurrency: 1 }, async t => {
     const r = await send('PUT', '/api/v2/auth/profile', { first_name: 'x'.repeat(101) });
     assert.deepEqual([r.status, r.code], [400, 'input_invalid']);
     const ok = await send('PUT', '/api/v2/auth/profile', {
-      first_name: 'Marco',
+      first_name: 'Brickfan',
       last_name: null,
       password_current: PASS,
       code: codes.shift(),
     });
     assert.equal(ok.status, 200, `valid input rejected: ${ok.code}`);
-    assert.equal((await db.get('SELECT first_name FROM users WHERE id = $1', [uid])).first_name, 'Marco');
+    assert.equal((await db.get('SELECT first_name FROM users WHERE id = $1', [uid])).first_name, 'Brickfan');
   });
 
   await t.test('a repeated query value is 400', async () => {

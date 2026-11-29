@@ -29,7 +29,7 @@ test('prices are under the BrickLink number, acquisitions under the Rebrickable 
   // Account currency like the queried one: another one would be converted (migration 0077).
   await db.run(`INSERT INTO user_settings (user_id, key, value) VALUES ($1, 'currency', 'CHF')`, [u.id]);
 
-  // Marco's situation recreated: the BrickLink number differs, the color too.
+  // The owner's situation recreated: the BrickLink number differs, the color too.
   // Since migration 0037 the mapping stands in bl_mapping (type, rb_id, bl_id).
   await db.run(
     `INSERT INTO bl_mapping (type, rb_id, bl_id) VALUES ('part','31000','bl31000')

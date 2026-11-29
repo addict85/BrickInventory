@@ -58,6 +58,7 @@ Danach:
 | `./gradlew lintRelease` | `app/build/reports/lint-results-release.html` |
 | `./gradlew resolveLockedClasspaths --write-locks` | erneuert die `gradle.lockfile` je Modul nach einer Änderung an Abhängigkeiten; ohne das bricht der Bau ab, sobald sich eine Fassung ändert |
 | `./gradlew detekt` | Kotlin-Prüfung je Modul, Funde unter `*/build/reports/detekt/detekt.txt`; rot bei jedem Fund |
+| `./gradlew ktlintCheck` / `ktlintFormat` | Nur die ktlint-Regeln (detekt-formatting, Einstellungen aus `detekt.yml`): prüfen bzw. umschreiben; `detekt` prüft sie ohnehin mit |
 | `./gradlew installDebug` | baut und installiert auf dem angeschlossenen Gerät (`adb devices`) |
 | `./gradlew clean` | löscht `app/build/` |
 
@@ -142,7 +143,7 @@ und ersetzt den Anhang. Was dafür in GitHub eingestellt sein muss, steht in
 Prüfen lässt sich die Herkunft mit
 `gh attestation verify BrickInventory.apk --repo addict85/BrickInventory`.
 
-Signiert wird in `android-signieren.yml` (Job *APK signieren*), der nur das
+Signiert wird in `android-signing.yml` (Job *APK signieren*), der nur das
 unsignierte APK aus dem Baulauf bekommt, geprüft gegen dessen Prüfsummen, und
 keinen Projektcode ausführt (kein Checkout, kein Gradle; `zipalign`/`apksigner`
 aus dem SDK des Runners). Echt signiert nur `android-release.yml`, das immer in
@@ -439,7 +440,7 @@ Gemeinsame Testhilfen: die testFixtures von `core-ui` (`PhotoStudio`, `SampleIma
 `ImageRequests`, `driveUntil`) und von `core-state` (`SampleWorld`, `ContextTexts`,
 `noActions`). Robolectric und Roborazzi laufen auf der JVM. Gerätetests liegen in
 `src/androidTest` von `app` (Start), `core-offline` (SQLCipher, Migrationen) und
-`core-security` (Keystore) und laufen im CI-Job `geraetetests` auf einem Emulator.
+`core-security` (Keystore) und laufen im CI-Job `device-tests` auf einem Emulator.
 
 Jeder Bereich hat `@Preview`s seiner Bildschirme (Inhalt, leer, lädt, Fehler) in
 `src/debug`; Roborazzi fotografiert jede Vorschau (build-logic,
@@ -460,8 +461,10 @@ Lauf mit Emulator sie ersetzt.
   jede Zahl steht genau auf dem gemessenen Wert und darf nur sinken.
 - `counter-checks/` enthält Patches, die etwas kaputt machen; der CI-Job
   `counter-checks` misst, dass der im Kopf genannte Test dann rot wird
-  (`tools/counter-checks.py`). Nicht jede Testklasse hat einen; wer einen Test
-  schreibt, legt seinen dazu. Ob alle Patches noch auf den Stand passen, prüft
+  (`tools/counter-checks.py`). Patches gibt es nur noch für sicherheitskritische
+  Tests (TLS und Pins, Token-Tresor und Keystore, Umgang mit dem Token, Rechte),
+  höchstens 149 (`AndroidWorkflowTest`). Jede andere Gegenprobe steht im Kopf ihres
+  Tests: was kaputt gemacht wurde und welcher Test rot war. Ob alle Patches noch auf den Stand passen, prüft
   `python3 tools/counter-checks.py --check counter-checks` ohne Gradle in Sekunden
   (in der CI der Job `counter-checks-fit` bei jedem Push); einzelne Patches misst
   `python3 tools/counter-checks.py counter-checks <name>.patch …`.
@@ -534,8 +537,8 @@ Danach `./gradlew --version` — schlägt es fehl, stimmt die Zeile nicht.
 
 `gradle/verification-metadata.xml` hält SHA-256 und PGP-Schlüssel jeder
 Abhängigkeit fest. Nach einem Versionssprung unter *Actions → Android-App → Run
-workflow* den Zweig wählen und `pruefsummen` ankreuzen. Der Lauf legt einen
-Zweig `pruefsummen/<Lauf>` und einen Pull-Request an; dessen Text listet neue
+workflow* den Zweig wählen und `checksums` ankreuzen. Der Lauf legt einen
+Zweig `checksums/<Lauf>` und einen Pull-Request an; dessen Text listet neue
 Komponenten, geänderte Prüfsummen und neu vertraute Schlüssel — solche mit
 Gruppen-Regex zuerst, denn sie gelten für jedes künftige Paket der Gruppe.
 Solche Regex fasst Gradle selbst zusammen. Eine Liste einzelner Gruppen statt
@@ -710,7 +713,7 @@ die Meldung nennt jeweils die Einstellung:
   pass* (Android-App, Sicherheit) und *Block force pushes*. Gelesen wird
   `GET /repos/{repo}/rules/branches/main`; klassische Branch Protection allein zählt
   dort nicht.
-- **Sicherheitslauf grün:** Der Job `Trivy (Android-Abhängigkeiten)` in `sicherheit.yml`
+- **Sicherheitslauf grün:** Der Job `Trivy (Android-Abhängigkeiten)` in `security.yml`
   muss für genau den Commit des Etiketts grün sein (läuft bei jedem Push auf `main`).
   Ist er noch nicht fertig, `Android-Release` danach von Hand mit dem Etikett starten. Ausnahmen nur mit
   Grund und Frist in `.github/trivy-android.ignore`.
@@ -722,7 +725,7 @@ die Meldung nennt jeweils die Einstellung:
 Etiketten bauen ohne Gradle-Cache aus anderen Läufen und mit leerem
 Gradle-Benutzerverzeichnis; den Cache schreibt sonst nur der Baujob. Ausserhalb von
 Etiketten liegt das probe-signierte APK als `BrickInventory.apk.probe-nicht-installieren`
-im Artefakt. Die Herkunft bescheinigt `.github/workflows/android-bescheinigung.yml`
+im Artefakt. Die Herkunft bescheinigt `.github/workflows/android-attestation.yml`
 (APK, Beschreibung, Bundle); `release` veröffentlicht nur Dateien mit den Prüfsummen,
 die der Signierweg ausgab.
 
@@ -737,10 +740,11 @@ mit dem Zertifikat
 signiert. `apksigner verify --print-certs BrickInventory.apk` muss in der Zeile
 „certificate SHA-256 digest“ genau diesen Wert zeigen; derselbe steht im Text jedes
 Release. Herkunft: `gh attestation verify BrickInventory.apk --repo addict85/BrickInventory
---signer-workflow addict85/BrickInventory/.github/workflows/android-bescheinigung.yml`
-(ebenso für `version-signiert.json` und das Bundle).
+--signer-workflow addict85/BrickInventory/.github/workflows/android-attestation.yml`
+(ebenso für `version-signiert.json` und das Bundle). Releases, die vor der Umbenennung
+des Workflows erschienen, tragen als Aussteller noch `android-bescheinigung.yml`.
 
-Vor dem Veröffentlichen prüft der Job `apk-pruefen` zweierlei
+Vor dem Veröffentlichen prüft der Job `apk-check` zweierlei
 (`tools/release-check.py`):
 
 - **Zertifikat:** Das APK muss mit einem der Zertifikate in
@@ -770,7 +774,7 @@ Vor dem Veröffentlichen prüft der Job `apk-pruefen` zweierlei
   (seit 12.11.2026; der Übergangsweg `signatur` ist entfernt). Die App liest nur diese Datei
   und prüft das geladene APK danach gegen die Prüfsumme. Wer nur Schreibrecht am
   Repository hat, kann so kein Update umleiten oder eine ältere Fassung
-  anbieten. `apk-pruefen` prüft Signaturen und Inhalt vor dem Veröffentlichen.
+  anbieten. `apk-check` prüft Signaturen und Inhalt vor dem Veröffentlichen.
 - **Frist (sec10 N1):** Die Beschreibung trägt `ausgestellt` und `gueltigBis`
   (7 Tage, Sekunden seit 1970, UTC). Die App merkt sich den höchsten gesehenen
   versionCode und den spätesten Ausstellungszeitpunkt. Eine ältere oder
@@ -819,7 +823,7 @@ Einrichten (einmalig, in dieser Reihenfolge):
 3. Den öffentlichen Teil (`openssl pkey -in beschreibung.pem -pubout`) an
    `description_key.pem` anhängen und veröffentlichen. Ab dieser
    Fassung gilt für die App nur noch die Beschreibungssignatur. Fehlt das Secret
-   bei einem Etikett, obwohl die App einen Schlüssel nennt, bricht `apk-pruefen`
+   bei einem Etikett, obwohl die App einen Schlüssel nennt, bricht `apk-check`
    ab, statt eine Beschreibung zu veröffentlichen, die die Geräte ablehnen.
 
 Wechseln: den neuen öffentlichen Schlüssel dazuschreiben und veröffentlichen,
@@ -827,7 +831,7 @@ erst danach das Secret tauschen, den alten Eintrag später entfernen. Die App
 nimmt jeden Schlüssel der Datei an.
 
 Die Signatur mit dem APK-Schlüssel (`signatur`) ist entfernt (12.11.2026): Der
-Signierjob exportiert den APK-Schlüssel nicht mehr als PEM, `apk-pruefen` lehnt eine
+Signierjob exportiert den APK-Schlüssel nicht mehr als PEM, `apk-check` lehnt eine
 Beschreibung ab, die das Feld wieder trägt.
 
 Dazu gehört eine Branch-Protection (oder ein Ruleset) auf `main`: Merge nur

@@ -173,7 +173,7 @@ test('catalog: a drag across the bar loads the target, not the way there', async
     withIt.count <= 10,
     `One drag over the bar triggered ${withIt.count} page fetches (pages ` +
       `${JSON.stringify(withIt.pages)}). Expected is the target with its neighbors. ` +
-      `Apparently it loads on the way again — exactly Marco’s „dauert einige Sekunden“.`,
+      `Apparently it loads on the way again — exactly the owner’s „dauert einige Sekunden“.`,
   );
 
   // The gap is the most robust statement: both runs are in the same

@@ -311,8 +311,8 @@ test('price alert against a real database', async t => {
     assert.deepEqual((await A.triggeredSince(U.noMail, prior)).alerts, [], 'a foreign account saw the message');
   });
 
-  await t.test("Marco's four steps — the APP also gets exactly one per transition", async () => {
-    // Marco's specification of 25.09.
+  await t.test("The owner's four steps — the APP also gets exactly one per transition", async () => {
+    // The owner's specification of 25.09.
     await db.run('DELETE FROM price_alerts', []);
     await db.run('DELETE FROM price_cache WHERE set_number=$1', [SN]);
     sent = [];

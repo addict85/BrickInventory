@@ -40,11 +40,11 @@ import org.junit.Test
  * Counter-checks:
  *   A  in PartsViewModel `filterChanged` no longer written to the SavedStateHandle
  *      → red “filter and view survive …”
- *   parts-account-filter-remembered  (counter-checks/) the account filter kept in the SavedStateHandle and
+ *   parts-account-filter-remembered  (measured red as a patch) the account filter kept in the SavedStateHandle and
  *      restored after a process death → red “… not the account filter”
- *   figures-search-forgotten    (counter-checks/) MinifigsViewModel does not read the search back
+ *   figures-search-forgotten    (measured red as a patch) MinifigsViewModel does not read the search back
  *      → red “search and view of the figures survive …”
- *   parts-load-on-show    (counter-checks/) the color catalog without the server address as trigger
+ *   parts-load-on-show    (measured red as a patch) the color catalog without the server address as trigger
  *      → red “whoever shows the tab gets …”
  *   B  in LocalApplication.manualParts the branch EditPart removed → red “a
  *      changed part is in the store …”
@@ -61,6 +61,18 @@ import org.junit.Test
  *      "manual parts" or "manual figures")
  *   H  in Parts.loadMetrics the failure branch left empty → red “a failed key-figure fetch keeps
  *      the list and offers a retry” (extrasFetch stays Data)
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   interval-asynchronous  PathServer.onTick runs fetches on OkHttp threads again instead of the calling thread
+ *       → red “a changed part is in the store without fetching the list again”
+ *   part-edit-without-store  a changed part does not change the store
+ *       → red “a changed part is in the store without fetching the list again”
+ *   parts-location-without-debounce  the storage location of a part goes out on every keystroke (no debounce)
+ *       → red “the storage location is saved debounced and shown in the open dialog”
+ *   parts-store-despite-account  with an account filter the parts still show the store instead of the account view
+ *       → red “the account filter of the parts travels along, that of another view does not”
+ *   parts-table-from-store  the table ("in sets") comes from the store instead of the server
+ *       → red “filter and view survive a process death and travel along, the account filter does not”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PartsViewModelTest {

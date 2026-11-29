@@ -1,7 +1,7 @@
-Gegenprobe: Der Lagerortfilter früherer Fassungen bleibt im Klartext im DataStore liegen
-Modul: core-data
+Counter-check: the storage-location filter of earlier versions stays in plaintext in the DataStore
+Module: core-data
 Test: ch.brickinventoryapp.data.PlaintextRemainderTest
-Rot: the filters of earlier versions go, a similar name stays
+Red: the filters of earlier versions go, a similar name stays
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/PlaintextRemainder.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/PlaintextRemainder.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/PlaintextRemainder.kt

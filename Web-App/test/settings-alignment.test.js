@@ -66,7 +66,7 @@ test('spacing between invitation code and link button', () => {
   assert.match(
     css,
     /\.account-footer\{[^}]*margin-top:\.?\d/,
-    "The footer has no top margin; the button then stuck to the input field above — Marco's screenshot.",
+    "The footer has no top margin; the button then stuck to the input field above — the owner's screenshot.",
   );
 });
 
@@ -157,7 +157,7 @@ test('the storage locations are laid out like a table', () => {
     tRaw: k => k,
     loadLocations: async () => {},
     // success: true, otherwise the function turns back right at the start. And the
-    // occupancy is keyed on `ort`, not on `name` — exactly Marco's situation:
+    // occupancy is keyed on `ort`, not on `name` — exactly the owner's situation:
     // three places with content, one empty, so that the column „Belegung" really
     // gets texts of different lengths.
     api: async (_m, path) =>

@@ -37,7 +37,7 @@ import org.robolectric.shadows.ShadowDialog
  * field says what is missing; only a valid entry goes out. A filled-in dialog
  * closes neither by tapping beside it nor by back without a confirmation prompt (AddDialog).
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   part-capture-closes-silently  "Hinzufügen" calls submit() and onDismiss() again → red “without a part number …”
  *   figure-capture-closes-silently the same in the figures dialog → red “without a figure number …”
  *   capture-discards-without-asking   back also closes filled-in input right away → red “back asks …”

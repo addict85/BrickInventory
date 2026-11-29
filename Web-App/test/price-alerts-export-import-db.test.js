@@ -190,7 +190,7 @@ test('price alerts: round trip over the real addresses', { concurrency: 1 }, asy
     csvText = fromZip(buf, 'preisalarme.csv');
     assert.ok(
       csvText !== null,
-      '„preisalarme.csv“ is NOT in the archive. Marco asked for „in allen bestehenden Exporten“ ' +
+      '„preisalarme.csv“ is NOT in the archive. The owner asked for „in allen bestehenden Exporten“ ' +
         '— and the ZIP is the export of the stock data.',
     );
     for (const n of ['sets.csv', 'teile.csv', 'minifiguren.csv', 'merkliste.csv']) {

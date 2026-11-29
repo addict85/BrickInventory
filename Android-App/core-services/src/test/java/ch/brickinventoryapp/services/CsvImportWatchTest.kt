@@ -27,7 +27,7 @@ import org.junit.Test
  * ten-minute stop and asks for a retry, falls back to polling, and only a finished import
  * leaves a notification behind; an ongoing bar never outlives the run.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   csv-worker-no-retry    OUT_OF_TIME maps to success() → red „an import that outlasts the budget …“
  *   csv-worker-leaves-bar  run() no longer clears on cancellation → red „a cancelled watch …“
  */

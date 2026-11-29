@@ -44,6 +44,10 @@ import org.robolectric.RobolectricTestRunner
  *                            → red “every destination is in the app's graph“
  *   target-without-way            the entry „CSV-Import“ missing on “More”
  *                            → red “a path leads to every destination without values“
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   bar-with-comparison  "comparison" sits in the bar again instead of the wishlist
+ *       → red “a path leads to every destination without values”
  */
 @RunWith(RobolectricTestRunner::class)
 class ReachableRoutesTest {

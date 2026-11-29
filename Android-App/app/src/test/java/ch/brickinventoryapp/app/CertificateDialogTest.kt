@@ -43,33 +43,33 @@ import java.util.Base64
  * Counter-checks (Robolectric, measurable only in CI; job `counter-checks`):
  *   (a) in the dialog again `fingerprintReadable(question.fingerprint)` instead of the
  *       beginning → red “whoever types it sees no part that is to be typed”
- *       (counter-checks/certificate-shows-everything.patch)
+ *       (patch certificate-shows-everything)
  *   (b) the trust button active without input for USER_CA → red “via a user CA …”
  *       (counter-checks/user-ca-one-tap.patch)
  *   (c) CertificateDialog without the branch for CODE_MISMATCH → red “if the
- *       server deviates from the code …” (counter-checks/code-mismatch-in-dialog.patch)
+ *       server deviates from the code …” (patch code-mismatch-in-dialog)
  *   (d) the field again with the whole sentence as label, without explanation below →
- *       red “the field carries a short label …” (counter-checks/certificate-sentence-as-label.patch)
+ *       red “the field carries a short label …” (patch certificate-sentence-as-label)
  *   (e) fingerprint field without pairTranscriptIn() (no colons) → red “the transcript
- *       gets colons …” (counter-checks/transcript-without-pairs.patch)
+ *       gets colons …” (patch transcript-without-pairs)
  *   (f) in transcriptError() TO_SHORT like FITS_NOT → red “too short and wrongly …”
- *       (counter-checks/transcript-too-short-as-wrong.patch)
+ *       (patch transcript-too-short-as-wrong)
  *   (g) schliessbar() with `dismissOnClickOutside = true` → red “tapping outside never closes
- *       the dialog …” (counter-checks/certificate-mismatch-discarded.patch)
+ *       the dialog …” (patch certificate-mismatch-discarded)
  *   (j) no field for KEY_NEW → red “a new server key is typed …”
- *       (counter-checks/key-new-dialog-without-field.patch)
+ *       (patch key-new-dialog-without-field)
  *   (k) the trust button active without input on first contact → red “on first contact it is typed …”
  *       (counter-checks/first-contact-dialog-one-tap.patch)
  *   (l) the scan offered under a public CA too (`codeScan.takeIf { true }`) → red “under a public
- *       CA there is nothing to scan” (counter-checks/certificate-scan-public.patch)
+ *       CA there is nothing to scan” (patch certificate-scan-public)
  *   (m) scanError() silent for FITS_NOT → red “a scanned code that does not fit …”
- *       (counter-checks/certificate-scan-mismatch-silent.patch)
+ *       (patch certificate-scan-mismatch-silent)
  *   (n) the manual comparison open from the start despite a QR route → red “with a QR route the
- *       scan comes first …” (counter-checks/certificate-manual-open-with-qr.patch)
+ *       scan comes first …” (patch certificate-manual-open-with-qr)
  *   (o) a third sentence in a German explanation → red “every explanation has at most two
- *       sentences …” (counter-checks/certificate-text-three-sentences.patch)
+ *       sentences …” (patch certificate-text-three-sentences)
  *   (p) a failed scan leaves the manual comparison folded → red “a scanned code that does not fit …”
- *       (counter-checks/certificate-scan-error-folded.patch)
+ *       (patch certificate-scan-error-folded)
  */
 @RunWith(RobolectricTestRunner::class)
 class CertificateDialogTest {

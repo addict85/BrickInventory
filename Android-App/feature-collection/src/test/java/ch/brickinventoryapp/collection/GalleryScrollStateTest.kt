@@ -33,7 +33,7 @@ import org.robolectric.annotation.Config
  * The gallery scrolls the grid state it is given: the graph keeps that state across the trip to
  * the set detail, so a grid with a state of its own would start at the top again on return.
  *
- * Counter-check (counter-checks/gallery-own-scroll-state.patch): GalleryRaster with
+ * Counter-check (patch gallery-own-scroll-state): GalleryRaster with
  * `state = rememberLazyGridState()` → red “the gallery scrolls the state it is given”.
  */
 @RunWith(RobolectricTestRunner::class)

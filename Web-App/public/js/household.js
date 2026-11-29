@@ -133,7 +133,7 @@ export async function redeemHouseholdInvite() {
     return;
   }
   G('household-redeem-code').value = '';
-  // tRaw + raw name: the toast sets text, so esc() would show "Marco &amp; Co".
+  // tRaw + raw name: the toast sets text, so esc() would show "Brickfan &amp; Co".
   const linked = /** @type {{ linked_to?: { username?: string } }} */ (d).linked_to;
   toast(tRaw('household.redeem_ok', { name: linked?.username || '' }), 'success');
   loadHousehold();

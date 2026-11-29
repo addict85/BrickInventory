@@ -59,7 +59,7 @@ import java.util.Locale
  * the announced hint without an authenticator app, sign-out at every step, and at
  * 200% font size no text wraps mid-word.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   factor-screen-without-password      setup also without a password → red "ohne Passwort richtet …"
  *   factor-screen-key-in-one-piece  key without groups → red "waehrend der Einrichtung …"
  *   factor-screen-without-codes         the codes never shown → red "nach der Bestaetigung …"
@@ -128,7 +128,7 @@ class SecondFactorMaskTest {
 
     private val key = "JBSWY3DPEHPK3PXP"
     private val setup = SecondFactorUiState(active = false, secret = key,
-        otpauth = "otpauth://totp/Brick:marco?secret=$key")
+        otpauth = "otpauth://totp/Brick:brickfan?secret=$key")
     private val codes = SecondFactorUiState(active = true, codes = listOf("aaaa-bbbb", "cccc-dddd"))
 
     @Test

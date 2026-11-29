@@ -1,7 +1,7 @@
-Gegenprobe: Die Kopie des Ablageschlüssels bleibt nach dem Ableiten im Speicher
-Modul: core-security
+Counter-check: the copy of the store key stays in memory after deriving
+Module: core-security
 Test: ch.brickinventoryapp.security.KeyCopyZeroedTest
-Rot: the copy handed to the derivation
+Red: the copy handed to the derivation
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt

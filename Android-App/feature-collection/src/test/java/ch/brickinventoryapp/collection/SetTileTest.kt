@@ -47,7 +47,7 @@ import java.util.Locale
  * and tiles of a row are equally high, however long their name is; a short name
  * therefore leaves no blank line underneath it.
  *
- * Counter-checks (patches under counter-checks/, measured only in the CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   large-font-tile-row       percentage next to the amount in a Row again → red “tile …”
  *   tile-height-by-content        the missing name line without compensation → red “tiles of a row …”
  *   tile-padding-only-when-needed compensation only when a line is missing, then costs one column gap

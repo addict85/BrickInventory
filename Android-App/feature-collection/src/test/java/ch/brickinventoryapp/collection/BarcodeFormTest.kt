@@ -33,7 +33,7 @@ import org.robolectric.annotation.Config
  * The barcode result form: quantity with the same −/+ stepper as the set page, and the
  * purchase price names the account's currency.
  *
- * Counter-checks (counter-checks/, measured with tools/counter-checks.py):
+ * Counter-checks (measured red as patches with tools/counter-checks.py):
  *   barcode-stepper-ignored   plus no longer counts up → red “the stepper sets …” (1 instead of 3)
  *   barcode-without-currency  price field without the currency → red “the purchase price names …”
  *

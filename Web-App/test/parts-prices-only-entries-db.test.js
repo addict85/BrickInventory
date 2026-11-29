@@ -75,7 +75,7 @@ test('after the whole chain parts and minifigs carry no price any more', { concu
         'delete it, or something creates the column again afterwards.',
     );
   }
-  // And the stock is still there: Marco's list, plus what does NOT concern the purchase.
+  // And the stock is still there: the owner's list, plus what does NOT concern the purchase.
   // bl_part_number stood here and is gone: migration 0037 deleted it,
   // the BrickLink number stands in bl_mapping (once per part instead of per
   // account). See test/bricklink-mapping-db.test.js. …

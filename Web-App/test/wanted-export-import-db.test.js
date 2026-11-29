@@ -152,7 +152,7 @@ test('wishlist: round trip over the real addresses', { concurrency: 1 }, async t
     csvText = fromZip(buf, 'merkliste.csv');
     assert.ok(
       csvText !== null,
-      '„merkliste.csv“ is NOT in the archive. Marco asked for „analog den anderen Seiten“ ' +
+      '„merkliste.csv“ is NOT in the archive. The owner asked for „analog den anderen Seiten“ ' +
         '— the three others are there, this one must be too.',
     );
     // And the three existing ones are still there: an export that brings the new

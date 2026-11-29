@@ -26,6 +26,10 @@ import org.junit.Test
  * The same calculation lives in the web app (`js/katalog.js` → _jahrAnPosition).
  * Web-App/test/catalog-frontend.test.js checks, across both source trees, that
  * both have it and neither estimates linearly.
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   year-bar-calculation-before-tile  the year bar calculates even where the tile is already loaded
+ *       → red “a loaded tile beats the calculation”
  */
 class CatalogYearMathTest {
 

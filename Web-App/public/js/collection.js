@@ -192,7 +192,7 @@ function bindGallerySentinel() {
  * @param {{restore?: boolean}} [opts] restore=true keeps the DEPTH already
  *   scrolled to and the scroll position.
  *
- * ── Why restore exists (Marco's report) ─────────────────────
+ * ── Why restore exists (the owner's report) ─────────────────────
  * After an owner change in the purchase-price dialog, the caller simply called
  * loadGallery(). That resets _galPage to 1: whoever had scrolled down to row 50
  * suddenly faced 60 tiles instead of 300. The document shrinks, the browser

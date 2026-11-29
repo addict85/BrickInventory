@@ -67,7 +67,7 @@ test('a cleared purchase price is filled from the market price — web app AND a
     ).id;
   };
 
-  // Marco's finding: Android filled 12.55, the web app 18.90 — for
+  // The owner's finding: Android filled 12.55, the web app 18.90 — for
   // THE SAME operation. The cause was a second, separate price rule in the
   // web app path that read the GLOBAL currency instead of the account's. That is why
   // a deviating global currency with other prices is deliberately set here: …
@@ -111,7 +111,7 @@ test('a cleared purchase price is filled from the market price — web app AND a
         `${name}: it must be the NEW price (12.55), not the used price of the ` + 'acquisition next to it (7.30)',
       );
 
-      // And the tile at the top — that is where Marco's dash was. Since
+      // And the tile at the top — that is where the owner's dash was. Since
       // migration 0032 it computes from the entries; the stock has two here (7.30
       // used, 12.55 new, one copy each), the mean is 9.925.
       const tile = await _req('src/sets/read.js').conditionAggregate(

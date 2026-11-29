@@ -44,6 +44,10 @@ import java.io.File
  * Counter-check: report()
  *   starts the action but does not put the sentence into the channel → red “an action
  *   runs in the ViewModel …”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   job-message-lost  a job action runs, but its sentence never reaches the message channel
+ *       → red “an action runs in the ViewModel and reports via the state”
  */
 class BackgroundWorkTest {
 

@@ -68,7 +68,7 @@ test('2. the same address as in the workflow', async () => {
   assert.ok(link, 'No LINK found in the workflow anymore — pattern outdated?');
   const apkName = yml.match(/^\s*APK=.*\/([^/\s]+\.apk)/m)?.[1];
   assert.ok(apkName, 'No APK file name found in the workflow anymore — pattern outdated?');
-  assert.match(yml, /gh release create "\$QUELLE" [^\n]*"\$APK"/, 'The release is created without $APK.');
+  assert.match(yml, /gh release create "\$SOURCE" [^\n]*"\$APK"/, 'The release is created without $APK.');
 
   assert.equal(
     address,

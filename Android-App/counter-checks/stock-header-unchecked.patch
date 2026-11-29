@@ -1,7 +1,7 @@
-Gegenprobe: istKlartextDatenbank prüft den Dateikopf nicht mehr; jede Datei gälte als Klartext
-Modul: core-offline
+Counter-check: isPlaintextDatabase no longer checks the file header; every file would count as plaintext
+Module: core-offline
 Test: ch.brickinventoryapp.offline.InventoryKeyTest
-Rot: the database gets a ready key and recognizes plaintext
+Red: the database gets a ready key and recognizes plaintext
 
 diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/StockEncryption.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/StockEncryption.kt
 --- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/StockEncryption.kt

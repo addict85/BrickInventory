@@ -130,7 +130,7 @@ test('wishlist against a real database', { concurrency: 1 }, async t => {
   });
 
   await t.test("the grandfather sees the grandchild's wishlist items", async () => {
-    // Marco's decision. Here the account tree is not only consistent
+    // The owner's decision. Here the account tree is not only consistent
     // but the purpose: whoever looks for a gift looks exactly there.
     await W.addWantedItem(U.grandchild, '75192-1', 'N');
     const onlyGrandparent = await W.wantedItemsOf([U.grandparent]);
@@ -191,7 +191,7 @@ test('wishlist against a real database', { concurrency: 1 }, async t => {
   });
 
   await t.test('after the takeover wishlist item AND alert are gone', async () => {
-    // Marco's decision on the follow-up question: „Eintrag weg, Alarm auch."
+    // The owner's decision on the follow-up question: „Eintrag weg, Alarm auch."
     await W.addWantedItem(U.grandchild, '10276-1', 'U');
     // The second wishlist item for the same set, in the other condition — it is the
     // actual statement below. It used to stand in the note test, which no longer
@@ -230,7 +230,7 @@ test('wishlist against a real database', { concurrency: 1 }, async t => {
   });
 
   await t.test('quantity, purchase price and condition can be set on takeover', async () => {
-    // Marco's addendum: „gewisse Inhalte wie zB. Preis und Zustand, Anzahl
+    // The owner's addendum: „gewisse Inhalte wie zB. Preis und Zustand, Anzahl
     // müssen beim Übernehmen angepasst werden."
     await W.addWantedItem(U.grandparent, '10497-1', 'N');
     await W.fulfillWantedItem(U.grandparent, U.grandparent, '10497-1', 'N', {
@@ -302,7 +302,7 @@ test('wishlist against a real database', { concurrency: 1 }, async t => {
   });
 
   await t.test('the image comes locally — and if it is missing, it is ordered', async () => {
-    // Marco's two findings in one test:
+    // The owner's two findings in one test:
     //
     // Counter-checks (carried out, result in the commit):
     //   a) rememberUsed() line removed from wantedItemsOf() → „bestellt" red.

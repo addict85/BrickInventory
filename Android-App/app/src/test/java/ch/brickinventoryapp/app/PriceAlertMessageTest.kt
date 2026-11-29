@@ -16,9 +16,9 @@ import org.robolectric.RobolectricTestRunner
  * A price alert names set and price only when unlocked; on the lock screen a
  * public version without either stands.
  *
- * Counter-check (Robolectric, measurable only in CI; job `counter-checks`):
+ * Counter-check (Robolectric, measurable only in CI, measured red as patches):
  *   setVisibility(VISIBILITY_PRIVATE) and setPublicVersion() removed → red
- *   “on the lock screen …” (counter-checks/price-alarm-public.patch)
+ *   “on the lock screen …” (patch price-alarm-public)
  */
 @RunWith(RobolectricTestRunner::class)
 class PriceAlertMessageTest {

@@ -19,7 +19,7 @@ import org.junit.Test
  * one last step, and only „never arrived“ is NoConnection — only that may
  * the outbox retry without creating twice.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   create-json-shape-as-cancel   withoutStream() without the branch for 2xx → red “the JSON form …”
  *   create-rejection-without-sentence        errorTextFrom() always returns "" → red “a refusal carries …”
  *   create-rejected-as-cancel   sseStream never sets noConnection → red “without a server …”

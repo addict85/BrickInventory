@@ -85,7 +85,7 @@ import java.util.Locale
  * Measured on the text layout of every text node: narrower than about three characters, more lines
  * than words, a line end between two letters, a line wider than the text.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   price-alarm-row-squeezed      badge and „zuletzt …“ again in one Row, the badge
  *                                    again with the long text → red “price alerts at 100 percent”
  *                                    („zuletzt CHF 449.95“ in 17 lines for 3 words)

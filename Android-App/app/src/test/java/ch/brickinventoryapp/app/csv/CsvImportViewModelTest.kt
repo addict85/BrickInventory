@@ -54,6 +54,10 @@ import org.junit.Test
  *   csv-follows-twice   follow() without the lock `follows` → red “a running import …”
  *                       (two connections, service started twice)
  *   csv-logout-leaves-service  no service.stop() on sign-out → red “after sign-out …”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   csv-without-login  the ViewModel follows the CSV stream without a sign-in
+ *       → red “without sign-in nobody connects, the sign-in starts the stream”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CsvImportViewModelTest {

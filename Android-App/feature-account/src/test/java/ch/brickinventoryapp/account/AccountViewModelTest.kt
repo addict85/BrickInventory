@@ -39,9 +39,9 @@ import java.time.Instant
  *  - The check `list.none { it.current }` removed from redeemQuestion():
  *    "without a recognized own device, nothing is revoked" red — the
  *    confirmation went ahead.
- *  - Patch counter-checks/devices-question-stays-after-refusal.patch (prompt cleared only on
+ *  - Patch patch devices-question-stays-after-refusal (prompt cleared only on
  *    success): "a refused sign-out closes the question …" red. Patch
- *    counter-checks/devices-end-others-with-password.patch: "other devices go in one request …" red.
+ *    patch devices-end-others-with-password: "other devices go in one request …" red.
  *  - The call `sessionService.logout()` removed from changePassword(): "nach dem Passwortwechsel wird abgemeldet" red.
  *  - In secondFactor() `successText` no longer reported: "der bestätigte zweite Faktor zeigt die Codes" red on the message.
  *  - In asDevice() `.minOrNull()` → `.maxOrNull()`: "die Geräteliste zeigt Vollzugriff und die frühere Frist" red (2027 instead of 2026);
@@ -51,17 +51,17 @@ import java.time.Instant
  *    "code" in the body).
  *  - In setUpSecondFactorOne() `d.otpauth` taken unchecked:
  *    "a foreign address instead of otpauth is not opened" red.
- *  - Patch counter-checks/profile-save-returns-early.patch (saveProfile() stops before the
+ *  - Patch patch profile-save-returns-early (saveProfile() stops before the
  *    request, as it did without a password): "the profile is saved without password or code" red.
- *  - Patch counter-checks/second-factor-off-with-password.patch: "new codes and turning off
+ *  - Patch patch second-factor-off-with-password: "new codes and turning off
  *    need neither password nor code" red.
- *  - Patch counter-checks/profile-mail-not-sent-silent.patch (`emailSent` not
+ *  - Patch patch profile-mail-not-sent-silent (`emailSent` not
  *    evaluated): "eine neue E-Mail ohne gesendete Mail …" red. Patch
- *    counter-checks/profile-reload-clears-error.patch (fetchProfile() clears the
+ *    patch profile-reload-clears-error (fetchProfile() clears the
  *    error with withoutError()): same check red on "übersteht das Neuladen".
- *  - Patch counter-checks/account-does-not-load-on-observe.patch (the refresh on observing for
+ *  - Patch patch account-does-not-load-on-observe (the refresh on observing for
  *    devices and second factor removed): "devices and second factor load as soon as …" red.
- *  - Patch counter-checks/account-page-does-not-load.patch (the refresh on observing the account page
+ *  - Patch patch account-page-does-not-load (the refresh on observing the account page
  *    removed): "profile and design load with the account page …" red.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -288,7 +288,7 @@ class AccountViewModelTest {
         assertNull("only otpauth:// goes to ACTION_VIEW", vm.secondFactor.value.otpauth)
         assertEquals("the key stays for typing it in", "JBSWY3DPEHPK3PXP", vm.secondFactor.value.secret)
 
-        val real = "otpauth://totp/BrickInventory%3Amarco?secret=JBSWY3DPEHPK3PXP"
+        val real = "otpauth://totp/BrickInventory%3Abrickfan?secret=JBSWY3DPEHPK3PXP"
         server.enqueue(response("""{"success":true,"secret":"JBSWY3DPEHPK3PXQ","otpauth":"$real"}"""))
         vm.setUpSecondFactorOne()
         until("second setup") { vm.secondFactor.value.secret == "JBSWY3DPEHPK3PXQ" }
@@ -313,11 +313,11 @@ class AccountViewModelTest {
     @Test
     fun `the profile is saved without password or code`() {
         server.enqueue(response("""{"success":true}"""))
-        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"marco2"}}"""))
-        vm.saveProfile("marco2", "marco@example.org", "", "")
+        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"brickfan2"}}"""))
+        vm.saveProfile("brickfan2", "brickfan@example.org", "", "")
         until("saved") { vm.accountState.value.message != null }
         val body = JSONObject(server.takeRequest().body.readUtf8())
-        assertEquals("marco2", body.getString("username"))
+        assertEquals("brickfan2", body.getString("username"))
         assertTrue("$body", body.isNull("password_current") && body.isNull("code"))
         assertEquals("t${R.string.account_saved}", vm.accountState.value.message.text)
     }
@@ -343,9 +343,9 @@ class AccountViewModelTest {
     @Test
     fun `a new e-mail reports the link and shows it as pending`() {
         server.enqueue(response("""{"success":true,"emailChanged":true,"emailSent":true}"""))
-        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"marco","email":"alt@example.org",
+        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"brickfan","email":"alt@example.org",
             "email_verified":true,"new_email":"neu@example.org"}}"""))
-        vm.saveProfile("marco", " neu@example.org ", "", "")
+        vm.saveProfile("brickfan", " neu@example.org ", "", "")
         until("neu geladen") { vm.accountState.value.profile != null }
         assertEquals(R.string.account_email_link_sent, (vm.accountState.value.message as Message.Resource).id)
         assertNull(vm.accountState.value.save.errorMessage)
@@ -356,9 +356,9 @@ class AccountViewModelTest {
     @Test
     fun `a new e-mail without a sent mail reports an error instead of saved`() {
         server.enqueue(response("""{"success":true,"emailChanged":true,"emailSent":false}"""))
-        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"marco","email":"alt@example.org",
+        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"brickfan","email":"alt@example.org",
             "email_verified":true,"new_email":"neu@example.org"}}"""))
-        vm.saveProfile("marco", "neu@example.org", "", "")
+        vm.saveProfile("brickfan", "neu@example.org", "", "")
         until("neu geladen") { vm.accountState.value.profile != null }
         assertEquals("the error survives the reload", "t${R.string.account_email_not_sent}", vm.accountState.value.save.errorMessage.text)
         assertNull("no “saved”", vm.accountState.value.message)

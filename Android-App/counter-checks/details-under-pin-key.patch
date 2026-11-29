@@ -1,7 +1,7 @@
-Gegenprobe: Die Angaben liegen wieder unter dem Schlüssel der Pins, der auch gesperrt arbeitet
-Modul: core-security
+Counter-check: the values lie under the pins key again, which also works while locked
+Module: core-security
 Test: ch.brickinventoryapp.security.TrustCipherTest
-Rot: locked an entry is readable later, not gone
+Red: locked an entry is readable later, not gone
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt

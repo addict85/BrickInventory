@@ -14,7 +14,7 @@ import org.junit.Test
  * secondaryContainer (selected chips, hints) and the market value tile — are
  * never red in any design or version.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI):
+ * Counter-checks (measured red as patches in CI):
  *   stud-container-red        `noppe`'s primaryContainer back to StudRedLight
  *                              → red „value and state surfaces are never red“ (`noppe`.primaryContainer)
  *   stud-dark-container-red `noppe` in the dark without its own primaryContainer (back to #2a1415)

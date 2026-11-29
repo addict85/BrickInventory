@@ -121,18 +121,18 @@ import java.util.Locale
  * Findings of the tenth and eleventh UI review (Android), executed as behavior: the
  * add button rises above the snackbar, offline a neutral banner stands instead of two
  * contradictory lines, errors in forms are announced, password fields
- * know autofill and eye, admin rights stand under „Zugriffsumfang“, the server chip
+ * know autofill and eye, admin rights stand under „Was diese App darf“, the server chip
  * says what it does, the key figures wrap in collection and detail, the catalog detail uses the tablet, and the finances name the market value
  * before the history.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   fab-under-snackbar          AddFab without distance to the snackbar → red “add button rises …”
  *   offline-two-lines         outbox bar also next to the offline hint → red “offline hint names …”
  *   price-alarm-raw-number          threshold again as „750.0“ → red “price alerts show the threshold …”
  *   error-without-announcement          ansagen() without live region → red “errors of the sign-in …”
  *   password-field-without-autofill  PasswordField without contentType → red “start password form fills …”
  *   initial-password-full-width  form without reading width → red “start password form stands in reading width …”
- *   manager-rights-open       „Zugriffsumfang“ open from the start → red “admin rights stand collapsed …”
+ *   manager-rights-open       „Was diese App darf“ open from the start → red “admin rights stand collapsed …”
  *   metrics-without-wrap     key figures in a Row instead of FlowRow → red “collection key figures …”
  *   offline-in-error-red        banner again in tertiaryContainer (Classic: red) → red “offline hint reports …”
  *   server-chip-without-role    chip without description → red “server chip names …”

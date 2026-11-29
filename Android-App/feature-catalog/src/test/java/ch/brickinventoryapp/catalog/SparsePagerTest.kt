@@ -24,7 +24,7 @@ import org.junit.Test
  * The catalog's pager: pages by number, one generation per filter, and what was loaded comes back
  * when the list is observed again with the same filter.
  *
- * Counter-checks (counter-checks/, :feature-catalog:testDebugUnitTest):
+ * Counter-checks (measured red as patches, :feature-catalog:testDebugUnitTest):
  *   pager-old-generation-writes  flatMapLatest replaced by flatMapMerge → red „a late page of an old filter …“
  *   pager-keeps-nothing          the kept generation never reused → red „observing again with the same filter …“
  *   pager-edit-ignored           edit() does not reach the pages → red „a mark changes the loaded entries …“

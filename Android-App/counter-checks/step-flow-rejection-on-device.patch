@@ -1,7 +1,7 @@
-Gegenprobe: Lehnt der Server die Challenge ab (kein Geräteschlüssel), prüft die App nur noch im Gerät
-Modul: core-ui
+Counter-check: if the server rejects the challenge (no device key), the app checks only on the device
+Module: core-ui
 Test: ch.brickinventoryapp.ui.StepApprovalTest
-Rot: without a key at the server the app does not ask for the lock at all
+Red: without a key at the server the app does not ask for the lock at all
 
 diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepFlow.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepFlow.kt
 --- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepFlow.kt

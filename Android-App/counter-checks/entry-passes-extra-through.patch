@@ -1,7 +1,7 @@
-Gegenprobe: Der Einstieg reicht die Setnummer als Extra an MainActivity durch
-Modul: app
+Counter-check: the entry point passes the set number as extra on to MainActivity
+Module: app
 Test: ch.brickinventoryapp.app.ForeignEntryTest
-Rot: the own notification opens its set, the app gets no extras
+Red: the own notification opens its set, the app gets no extras
 
 diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MessageEntryPoint.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MessageEntryPoint.kt
 --- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MessageEntryPoint.kt

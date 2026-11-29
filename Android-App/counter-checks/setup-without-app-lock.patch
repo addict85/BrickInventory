@@ -1,7 +1,7 @@
-Gegenprobe: Die Einrichtung bietet die App-Sperre nicht mehr an
-Modul: feature-login
+Counter-check: the setup no longer offers the app lock
+Module: feature-login
 Test: ch.brickinventoryapp.login.SetupAppLockTest
-Rot: the setup offers the app lock, with an explanation
+Red: the setup offers the app lock, with an explanation
 
 diff --git a/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/screens/SetupScreen.kt b/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/screens/SetupScreen.kt
 --- a/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/screens/SetupScreen.kt

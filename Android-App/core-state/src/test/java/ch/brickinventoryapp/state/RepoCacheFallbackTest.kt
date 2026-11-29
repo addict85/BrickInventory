@@ -21,7 +21,7 @@ import org.junit.Test
  * `OfflineStore.refreshSingle()` (Fetch.kt) with a real server (MockWebServer);
  * CatalogRepository's metadata is only the vehicle.
  *
- * Counter-checks (counter-checks/, :core-state:testDebugUnitTest):
+ * Counter-checks (measured red as patches, :core-state:testDebugUnitTest):
  *   single-refresh-swallows-error  refreshSingle() reports success whatever the server said →
  *                                  red „a server error is reported …“, „a 404 …“, „an expired session …“
  *   single-refresh-stores-nothing  refreshSingle() without adopt() → red „the stored data is shown …“,

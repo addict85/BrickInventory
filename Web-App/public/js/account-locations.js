@@ -101,7 +101,7 @@ export async function loadHouseholdMembers() {
   // The storage locations in ONE go: they fill the select fields of the filters AND the shared <datalist> of the
   // input fields. Two calls would be two states of the same list.
   const locations = loadLocations(members.map(m => m.id)).catch(() => {});
-  // The default for the capture fields (Marco's star) — a fetch of its own, reasoning at
+  // The default for the capture fields (the owner's star) — a fetch of its own, reasoning at
   // loadLocationDefault().
   loadLocationDefault().catch(() => {});
   drawAccountSelection(members);
@@ -159,7 +159,7 @@ export const ACQUISITION_LOCATION_FIELDS = [
 ];
 
 /**
- * The storage location that should already be there when capturing — Marco's star.
+ * The storage location that should already be there when capturing — the owner's star.
  *
  * "Furthermore I would like to be able to set a storage location as default in the settings.
  *  It should then already be preselected for a new capture."

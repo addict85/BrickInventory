@@ -246,19 +246,19 @@ const C = {
   'PUT /api/v2/sets/:setNumber/alert': 'nur-v1',
   'DELETE /api/v2/sets/:setNumber/alert': 'nur-v1',
   'GET /api/v2/storage': 'nur-v1',
-  // The STOCK of storage locations — Marco's select field. Separate
+  // The STOCK of storage locations — the owner's select field. Separate
   // from GET /storage above: the one says what is OCCUPIED (filter), the
   // other what is available to CHOOSE (select field and settings).
   'GET /api/v2/storage/locations': 'nur-v1',
   'POST /api/v2/storage/locations': 'nur-v1',
   'PUT /api/v2/storage/locations/:id': 'nur-v1',
   'DELETE /api/v2/storage/locations/:id': 'nur-v1',
-  // Marco's star: the storage location already preselected when adding.
+  // The owner's star: the storage location already preselected when adding.
   // Both UIs set it (web app: settings, app: LagerorteCard),
   // both read it from the response of GET /storage/locations — hence
   // nur-v1 and no read path of its own.
   'PUT /api/v2/storage/default': 'nur-v1',
-  // The wishlist — Marco's “what one would like to have", separate
+  // The wishlist — the owner's “what one would like to have", separate
   // from ownership. nur-v1 and not paritaet: both UIs call the same
   // addresses, so there is no second counterpart to compare at all.
   // The rules behind it are checked by test/wanted-db.test.js against the DB.
@@ -312,7 +312,7 @@ const C = {
   'DELETE /api/v2/trash/:id': 'nur-v1',
   'DELETE /api/v2/trash': 'nur-v1',
   'DELETE /api/v2/inventory': 'nur-v1',
-  // The owner change (Marco's “the owner cannot be changed on the detail
+  // The owner change (the owner's “the owner cannot be changed on the detail
   // dialog"). Also nur-v1: both UIs call the same
   // address. The rule behind it — date added stays, price alert moves along,
   // a wishlist item the target already has is merged — is checked by
@@ -322,7 +322,7 @@ const C = {
   // 404 if the set does not belong to one — rationale at the route.
   'GET /api/v2/wanted/:setNumber/prices': 'nur-v1',
   'PUT /api/v2/parts/:partNumber/:colorId/storage': 'nur-v1',
-  // Change the color of a manually entered part afterwards (Marco's
+  // Change the color of a manually entered part afterwards (the owner's
   // ask from 19.10., after importing several wanted lists). nur-v1 like the
   // storage location above: both UIs call the same address, a
   // session equivalent does not exist. What it DOES — moving or …

@@ -117,67 +117,11 @@
             tools:node="remove" />
 
         <!--
-          ── WorkManager NICHT beim Start hochfahren ───────────────────────────
-
-          WorkManager meldet sich normalerweise ueber androidx.startup an. Das
-          laeuft in einem ContentProvider, und ContentProvider laufen VOR
-          Application.onCreate(). Scheitert dort etwas, stirbt die App, bevor
-          eine einzige eigene Zeile gelaufen ist — kein runCatching der Welt
-          kommt da noch hin, und auf dem Geraet steht nur "App wurde beendet".
-
-          Der stuendliche Preisalarm ist eine ABSCHALTBARE Nebensache, in der
-          Vorgabe sogar aus. Etwas, das die meisten Nutzer nie einschalten,
-          gehoert nicht in den Pfad, den jeder Start durchlaufen muss.
-
-          ── BESTAETIGT, nicht mehr vermutet ──────────────────────────────
-
-          Als dieser Block entstand, war das eine Begruendung aus dem
-          Lehrbuch: Ich konnte Marcos Absturz NICHT erklaeren und habe das
-          auch so geschrieben. Geaendert wurde, was sich aendern liess.
-
-          Marco, nach dem naechsten APK: „Ja die App startet wieder."
-
-          Damit ist es keine Vorsichtsmassnahme mehr. Von den beiden
-          Aenderungen jenes Commits konnte nur DIESE den Start betreffen —
-          die andere (die Keep-Regel fuer den Worker) repariert etwas, das
-          im Hintergrund laeuft und den Start nicht toeten kann. Der
-          Initialisierer ist auf seinem Geraet also wirklich gescheitert.
-
-          ── NACHTRAG 25.09.: Jetzt ist es bekannt ────────────────────────
-
-          Hier stand: „WARUM er gescheitert ist, weiss bis heute niemand, und
-          es wird sich auch nicht mehr herausfinden lassen." Das war falsch,
-          und die Antwort kam von demselben Geraet.
-
-          Nachdem der Preisalarm-Schalter seinen Fehler ANZEIGT statt die App
-          mitzureissen, meldete er:
-
-              androidx.work.impl.WorkDatabase_Impl.<init> []
-
-          Eine NoSuchMethodException. WorkManager oeffnet beim Hochfahren seine
-          Room-Datenbank, Room laedt die erzeugte Implementierung ueber ihren
-          Namen und ruft getDeclaredConstructor() — und den hatte R8 im
-          Release-Build entfernt. Der Start-Absturz und der Fehlschlag am
-          Schalter waren DERSELBE Fehler an zwei Stellen.
-
-          Die Keep-Regel steht jetzt in proguard-rules.pro, und
-          tools/apk-check.py liest im fertigen APK nach, ob der Konstruktor
-          noch da ist.
-
-          Der Ausbau hier bleibt trotzdem, und zwar aus dem Grund, der schon
-          oben steht: Ein abschaltbarer stuendlicher Abruf, in der Vorgabe AUS,
-          gehoert nicht in den Pfad, den jeder Start durchlaufen muss. Dass
-          diese EINE Ursache behoben ist, macht den ContentProvider vor
-          onCreate() nicht zu einem guten Ort.
-
-          Stattdessen faehrt WorkManager beim ERSTEN Zugriff hoch (siehe
-          Configuration.Provider in BrickInventoryApp). Der erste Zugriff ist
-          PreisalarmWorker.einplanen(), und der steht in einem runCatching.
-          Scheitert er jetzt, faellt der Alarm aus — die App startet.
-
-          tools:node="remove" am meta-data nimmt genau diesen einen Eintrag
-          aus dem zusammengefuehrten Manifest; der Provider selbst bleibt, denn
-          emoji2, lifecycle und profileinstaller haengen ebenfalls daran.
+          WorkManager does not start through androidx.startup: that provider runs before
+          Application.onCreate(), and a failure there kills the app before any own code
+          (R8 once removed WorkDatabase_Impl's constructor exactly there). The optional
+          price alarm starts WorkManager on first use instead (Configuration.Provider in
+          BrickInventoryApp); the provider stays for emoji2, lifecycle and profileinstaller.
         -->
         <provider
             android:name="androidx.startup.InitializationProvider"

@@ -1,7 +1,7 @@
-Gegenprobe: Eine Abweichung vom Code lässt sich wie ein geänderter Schlüssel abgetippt bestätigen
-Modul: feature-login
+Counter-check: a mismatch with the code can be confirmed by typing like a changed key
+Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
-Rot: a code with a system root must hit exactly this root, a deviation aborts
+Red: a code with a system root must hit exactly this root, a deviation aborts
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt

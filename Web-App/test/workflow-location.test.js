@@ -159,7 +159,7 @@ test('a run that executes tests runs on EVERY branch', () => {
 // action again as `@v7` instead of by SHA → red „… per Commit-SHA …“.
 test('the Docker image only results from a push to main of this repository', () => {
   const yml = fs.readFileSync(path.join(REAL_LOCATION, 'docker-publish.yml'), 'utf8');
-  const job = yml.split(/\n {2}pruefen:\n/)[1]?.split(/\n {4}steps:\n/)[0] ?? '';
+  const job = yml.split(/\n {2}check:\n/)[1]?.split(/\n {4}steps:\n/)[0] ?? '';
   assert.match(job, /\n {4}if: /, 'the check job has no if:');
   assert.match(job, /workflow_run\.event == 'push'/, 'a PR run of the CI must not trigger an image');
   assert.match(job, /workflow_run\.head_branch == 'main'/);
@@ -199,7 +199,7 @@ test('every action is pinned by commit SHA', () => {
 // haben“; the Kotlin line of the
 // matrix removed → red „CodeQL prüft java-kotlin nicht“.
 test('the security run checks code, dependencies, image and the running server', () => {
-  const raw = fs.readFileSync(path.join(REAL_LOCATION, 'sicherheit.yml'), 'utf8');
+  const raw = fs.readFileSync(path.join(REAL_LOCATION, 'security.yml'), 'utf8');
   const yml = raw
     .split('\n')
     .filter(z => !z.trimStart().startsWith('#'))
@@ -211,7 +211,7 @@ test('the security run checks code, dependencies, image and the running server',
   const codeql = yml.slice(yml.indexOf('\n  codeql:'), yml.indexOf('\n  trivy:'));
   assert.match(codeql, /security-events:\s*write/, 'only the CodeQL job may upload findings');
   for (const language of ['javascript-typescript', 'java-kotlin'])
-    assert.match(codeql, new RegExp(`sprache: ${language}\\b`), `CodeQL does not check ${language}`);
+    assert.match(codeql, new RegExp(`language: ${language}\\b`), `CodeQL does not check ${language}`);
   const trivy = yml.slice(yml.indexOf('\n  trivy:'), yml.indexOf('\n  zap:'));
   assert.match(trivy, /scan-type: fs/);
   assert.match(trivy, /scan-type: image/);
@@ -219,7 +219,7 @@ test('the security run checks code, dependencies, image and the running server',
   assert.match(zap, /action-baseline@[0-9a-f]{40}/);
   assert.match(zap, /NODE_ENV: production/, 'ZAP does not check the server as it runs in production');
   assert.match(zap, /docker_name: \S+@sha256:[0-9a-f]{64}/, 'the ZAP image is not pinned by digest');
-  assert.ok(fs.existsSync(path.join(ROOT_CERT, '.github', 'zap-regeln.tsv')), 'the ZAP rules are missing');
+  assert.ok(fs.existsSync(path.join(ROOT_CERT, '.github', 'zap-rules.tsv')), 'the ZAP rules are missing');
 });
 
 /** The entries of .github/dependabot.yml, one block per `- package-ecosystem:`. */
@@ -298,12 +298,12 @@ function stepScript(yml, id) {
 // `docker-compose` deleted in dependabot.yml → red „docker-compose: … ohne Update-Pfad“;
 // `matrix.image` in the Trivy job replaced by a fixed image → red.
 test('the images from compose.yaml have an update path and go through Trivy', () => {
-  const yml = fs.readFileSync(path.join(REAL_LOCATION, 'sicherheit.yml'), 'utf8');
+  const yml = fs.readFileSync(path.join(REAL_LOCATION, 'security.yml'), 'utf8');
   const location = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'compose-images-'));
   fs.mkdirSync(path.join(location, 'Web-App'));
   fs.copyFileSync(path.join(ROOT_CERT, 'Web-App', 'compose.yaml'), path.join(location, 'Web-App', 'compose.yaml'));
   const output = path.join(location, 'ausgabe');
-  const r = spawnSync('bash', ['-e', '-c', stepScript(yml, 'lesen')], {
+  const r = spawnSync('bash', ['-e', '-c', stepScript(yml, 'read')], {
     cwd: location,
     env: { ...process.env, GITHUB_OUTPUT: output },
     encoding: 'utf8',
@@ -346,7 +346,7 @@ test('checkouts keep no credentials, except where the job writes', () => {
         without.push(`${file}:${job}`);
     });
   }
-  assert.deepEqual(without.sort(), ['android.yml:pruefsummen-vorschlagen', 'android.yml:screenshots-commit']);
+  assert.deepEqual(without.sort(), ['android.yml:checksums-propose', 'android.yml:screenshots-commit']);
 });
 
 // Counter-checks (measured 03.11.2026, each individually): `provenance: mode=max`
@@ -376,15 +376,15 @@ test('the image carries provenance and bill of materials, attested on the signed
   assert.match(merge, /uses: actions\/attest-sbom@[0-9a-f]{40}/, 'attest-sbom is missing');
   assert.match(merge, /npm sbom --omit=dev --package-lock-only --sbom-format=cyclonedx/);
   // Exactly the digest that cosign signed is attested.
-  assert.equal([...merge.matchAll(/subject-digest: \$\{\{ steps\.signatur\.outputs\.digest \}\}/g)].length, 2);
-  assert.match(merge, /- name: Image signieren\s*\n\s+id: signatur/);
+  assert.equal([...merge.matchAll(/subject-digest: \$\{\{ steps\.signature\.outputs\.digest \}\}/g)].length, 2);
+  assert.match(merge, /- name: Image signieren\s*\n\s+id: signature/);
 });
 
 // Counter-checks (measured 05.11.2026, each individually): in the publish build `no-cache:
 // true` replaced by `cache-from: type=gha,…` → red „der signierte Bau liest
 // keinen Cache“; in the Trivy step before the signature a different action → red
 // „Trivy prüft den Digest, bevor er signiert wird“; `npm audit signatures` deleted
-// from web-ci → red „… nach npm ci“; in the job trivy-eigenbau
+// from web-ci → red „… nach npm ci“; in the job trivy-own-build
 // `trivyignores:` added → red „Caddy wird ohne Ausnahmen geprüft“.
 test('the signed build without cache, Trivy before the signature, package signatures in CI', () => {
   const withoutComment = t =>
@@ -410,16 +410,16 @@ test('the signed build without cache, Trivy before the signature, package signat
     sig = ci.indexOf('run: npm audit signatures');
   assert.ok(ci0 > 0 && sig > ci0, 'npm audit signatures runs after npm ci');
 
-  const sich = withoutComment(fs.readFileSync(path.join(REAL_LOCATION, 'sicherheit.yml'), 'utf8'));
-  const own = sich.slice(sich.indexOf('\n  trivy-eigenbau:'), sich.indexOf('\n  zap:'));
+  const sich = withoutComment(fs.readFileSync(path.join(REAL_LOCATION, 'security.yml'), 'utf8'));
+  const own = sich.slice(sich.indexOf('\n  trivy-own-build:'), sich.indexOf('\n  zap:'));
   assert.match(own, /docker build -f Web-App\/Dockerfile\.caddy /);
   assert.match(own, /exit-code: '1'/);
   assert.doesNotMatch(own, /trivyignores/, 'Caddy is checked without exceptions');
-  const exceptions = fs.readFileSync(path.join(ROOT_CERT, '.github', 'trivy-betrieb.yaml'), 'utf8');
+  const exceptions = fs.readFileSync(path.join(ROOT_CERT, '.github', 'trivy-operation.yaml'), 'utf8');
   assert.doesNotMatch(exceptions, /^\s*# (caddy|pgweb)/m, 'Caddy or pgweb with accepted vulnerabilities');
 });
 
-/** The entries of .github/trivy-betrieb.yaml (only the form the file uses). */
+/** The entries of .github/trivy-operation.yaml (only the form the file uses). */
 function trivyExceptions(raw) {
   assert.match(raw, /^vulnerabilities:\s*$/m, 'no vulnerabilities section');
   return raw
@@ -445,11 +445,11 @@ function trivyExceptions(raw) {
 
 // Counter-checks (measured 11.11.2026, each individually): for CVE-2026-9947 `purls:` with
 // entries deleted → red „… an keine Datei und kein Paket gebunden“; in
-// sicherheit.yml again `trivyignores: .github/trivy-operation.ignore` → red
+// security.yml again `trivyignores: .github/trivy-operation.ignore` → red
 // „trivy-compose liest die YAML-Ausnahmen“; for CVE-2025-61726 `expired_at`
 // deleted → red „… ohne Ablaufdatum“.
 test('Trivy exceptions of the operations images: bound to file or package, with deadline and reason', () => {
-  const raw = fs.readFileSync(path.join(ROOT_CERT, '.github', 'trivy-betrieb.yaml'), 'utf8');
+  const raw = fs.readFileSync(path.join(ROOT_CERT, '.github', 'trivy-operation.yaml'), 'utf8');
   const list = trivyExceptions(raw);
   assert.ok(list.length >= 40, `only ${list.length} exceptions read — does the reader still work?`);
   const ids = list.map(e => e.id);
@@ -474,14 +474,14 @@ test('Trivy exceptions of the operations images: bound to file or package, with 
   );
 
   // trivy-action passes exactly ONE .yaml file through as TRIVY_IGNOREFILE; several or mixed abort.
-  const sich = fs.readFileSync(path.join(REAL_LOCATION, 'sicherheit.yml'), 'utf8');
+  const sich = fs.readFileSync(path.join(REAL_LOCATION, 'security.yml'), 'utf8');
   assert.match(
     jobOf(sich, 'trivy-compose'),
-    /^\s+trivyignores: \.github\/trivy-betrieb\.yaml\s*$/m,
+    /^\s+trivyignores: \.github\/trivy-operation\.yaml\s*$/m,
     'trivy-compose reads the YAML exceptions',
   );
   assert.ok(
-    !fs.existsSync(path.join(ROOT_CERT, '.github', 'trivy-betrieb.ignore')),
+    !fs.existsSync(path.join(ROOT_CERT, '.github', 'trivy-operation.ignore')),
     'the old list without package binding is still there',
   );
 });
@@ -554,7 +554,7 @@ test('tags build without Gradle cache, and only the build job writes it (sec17 M
     /if: startsWith\(github\.ref, 'refs\/tags\/android-v'\)\n\s+run: echo "GRADLE_USER_HOME=\$RUNNER_TEMP\/[\w-]+" >> "\$GITHUB_ENV"/,
     'build tags with an empty Gradle user directory',
   );
-  for (const file of ['android.yml', 'sicherheit.yml']) {
+  for (const file of ['android.yml', 'security.yml']) {
     const yml = fs.readFileSync(path.join(REAL_LOCATION, file), 'utf8');
     const jobs = [...yml.matchAll(/\n {2}([\w-]+):\n/g)].map(m => m[1]).filter(j => j !== 'build');
     for (const job of jobs.filter(j => /setup-gradle@/.test(jobOf(yml, j))))
@@ -570,15 +570,15 @@ test('tags build without Gradle cache, and only the build job writes it (sec17 M
 // „… sperrt nicht“; the step „Abhängigkeiten ohne bekannte Lücke“ deleted → red
 // „… ohne grüne Lückenprüfung“; a red job in the gh stand-in → red „ein roter …“.
 test("the app's vulnerability check blocks, and without it no tag is signed (sec17 M2)", t => {
-  const confidence = fs.readFileSync(path.join(REAL_LOCATION, 'sicherheit.yml'), 'utf8');
-  const job = jobOf(confidence, 'android-abhaengigkeiten');
+  const confidence = fs.readFileSync(path.join(REAL_LOCATION, 'security.yml'), 'utf8');
+  const job = jobOf(confidence, 'android-dependencies');
   assert.doesNotMatch(job.split('\n    steps:')[0], /continue-on-error/, 'the whole job must not be allowed to go red');
   const check = job.split('- name: Bekannte Lücken')[1].split('- name: ')[0];
   assert.match(check, /exit-code: '1'/, "the app's vulnerability check does not block");
   assert.match(check, /severity: HIGH,CRITICAL/);
   assert.match(check, /ignore-unfixed: true/);
   assert.match(job, /log4j-core:2\.14\.1/, 'the counter-check with a known vulnerable version is missing');
-  assert.match(job, /steps\.gegenprobe\.outcome/);
+  assert.match(job, /steps\.counter_check\.outcome/);
   const list = check.match(/trivyignores: (\S+)/)?.[1];
   assert.ok(list && fs.existsSync(path.join(ROOT_CERT, list)), `exception list is missing: ${list}`);
   const lines = fs.readFileSync(path.join(ROOT_CERT, list), 'utf8').split('\n');
@@ -587,34 +587,30 @@ test("the app's vulnerability check blocks, and without it no tag is signed (sec
     assert.match(z, /^CVE-\d{4}-\d+ exp:\d{4}-\d{2}-\d{2}$/, `exception without an expiry date: ${z}`);
     assert.match(lines[i - 1] ?? '', /^# \S.{10,}/, `exception without a reason above it: ${z}`);
   });
-  const name = confidence.match(/\n {2}android-abhaengigkeiten:\n {4}name: ([^\n]+)/)[1];
+  const name = confidence.match(/\n {2}android-dependencies:\n {4}name: ([^\n]+)/)[1];
   const release = fs.readFileSync(path.join(REAL_LOCATION, 'android-release.yml'), 'utf8');
   const script = stepAfter(release, 'Abhängigkeiten ohne bekannte Lücke');
-  assert.match(
-    script,
-    /workflows\/sicherheit\.yml\/runs\?head_sha=\$COMMIT/,
-    'tag without a green vulnerability check',
-  );
+  assert.match(script, /workflows\/security\.yml\/runs\?head_sha=\$COMMIT/, 'tag without a green vulnerability check');
   assert.ok(name.startsWith('Trivy (Android-Abhängigkeiten'), `job name „${name}“ does not match the query`);
   const run = conclusion =>
     withGh(
       t,
       script,
       {
-        'workflows/sicherheit.yml/runs': '17',
+        'workflows/security.yml/runs': '17',
         'actions/runs/17/jobs': conclusion,
       },
       { COMMIT: 'a'.repeat(40) },
     );
   assert.equal(run('success').status, 0, 'a green run releases');
   assert.notEqual(run('failure').status, 0, 'a red run blocks');
-  assert.notEqual(run('fehlt').status, 0, 'without the job it blocks');
+  assert.notEqual(run('missing').status, 0, 'without the job it blocks');
 });
 
 // Counter-checks (measured 11.11.2026, each individually): in the step „main ist geschützt“ the loop
 // deleted → red „ohne PR-Pflicht …“; the check of can_admins_bypass deleted → red
 // „… umgehen …“; `tag:android-v*` as allowed rule again → red „… nur der Zweig main“; the
-// comparison `$COMMIT != $LAUF_COMMIT` deleted → red „ein Etikett auf einem anderen Commit …“;
+// comparison `$COMMIT != $RUN_COMMIT` deleted → red „ein Etikett auf einem anderen Commit …“;
 // the name check `^android-v…$` deleted → red „ein Name mit Sonderzeichen …“; in
 // „Prüfsummen aus der Übergabe“ the selection of the handover job replaced by `true` → red „die
 // Anmerkung eines anderen Jobs …“; the self-review `::warning` turned back into `::error` + `exit 1`
@@ -627,7 +623,7 @@ test('signing happens only with protected main, from main, for a real tag and wi
   assert.equal(rules('non_fast_forward,pull_request,required_status_checks'), 0);
   assert.notEqual(rules('non_fast_forward,required_status_checks'), 0, 'without mandatory PRs nothing is signed');
   assert.notEqual(rules('pull_request'), 0, 'without mandatory checks nothing is signed');
-  const sign = fs.readFileSync(path.join(REAL_LOCATION, 'android-signieren.yml'), 'utf8');
+  const sign = fs.readFileSync(path.join(REAL_LOCATION, 'android-signing.yml'), 'utf8');
   const environment = stepAfter(sign, 'Environment ist geschützt');
   const envRun = (bypass, rule = 'branch:main', selfReview = true) =>
     withGh(
@@ -641,7 +637,7 @@ test('signing happens only with protected main, from main, for a real tag and wi
           protection_rules: [{ type: 'required_reviewers', prevent_self_review: selfReview, reviewers: [{}] }],
         }),
       },
-      { UMGEBUNG: 'release' },
+      { ENVIRONMENT: 'release' },
     );
   const env = (...args) => envRun(...args).status;
   assert.equal(env(false), 0);
@@ -671,23 +667,19 @@ test('signing happens only with protected main, from main, for a real tag and wi
       t,
       label,
       { [`git/ref/tags/${name}`]: `commit ${target}` },
-      { GITHUB_OUTPUT: o, EINGABE: '', AUS_LAUF: name, LAUF_COMMIT: c, LAUF_ID: '99', ...extra },
+      { GITHUB_OUTPUT: o, INPUT: '', FROM_RUN: name, RUN_COMMIT: c, RUN_ID: '99', ...extra },
     );
     return { status: r.status, out: fs.readFileSync(o, 'utf8') };
   };
   const good = verify('android-v2026.11.12', c);
   assert.equal(good.status, 0, 'a tag on the built commit counts');
   assert.match(good.out, new RegExp(`^commit=${c}$`, 'm'));
-  assert.match(good.out, /^lauf=99$/m);
+  assert.match(good.out, /^run=99$/m);
   assert.notEqual(verify('android-v2026.11.12', 'd'.repeat(40)).status, 0, 'a tag on another commit does not count');
   assert.notEqual(verify('android-v1;x', c).status, 0, 'a name with special characters does not count');
   assert.notEqual(
-    withGh(
-      t,
-      label,
-      {},
-      { GITHUB_OUTPUT: output(t), EINGABE: '', AUS_LAUF: 'android-v9', LAUF_COMMIT: c, LAUF_ID: '99' },
-    ).status,
+    withGh(t, label, {}, { GITHUB_OUTPUT: output(t), INPUT: '', FROM_RUN: 'android-v9', RUN_COMMIT: c, RUN_ID: '99' })
+      .status,
     0,
     'without a tag (e.g. only a branch of that name) nothing counts',
   );
@@ -700,13 +692,13 @@ test('signing happens only with protected main, from main, for a real tag and wi
   );
   const android = fs.readFileSync(path.join(REAL_LOCATION, 'android.yml'), 'utf8');
   assert.match(
-    jobOf(android, 'uebergabe'),
+    jobOf(android, 'handover'),
     /^ {4}name: Übergabe an das Signieren$/m,
     'the name of the handover job does not match the query',
   );
   assert.match(
     stepAfter(android, 'Prüfsummen des Baujobs bezeugen'),
-    /::notice title=Prüfsummen zum Signieren::apk=\$APK_SOLL aab=\$AAB_SOLL/,
+    /::notice title=Prüfsummen zum Signieren::apk=\$APK_EXPECTED aab=\$AAB_EXPECTED/,
   );
   const a = 'a'.repeat(64),
     b = 'b'.repeat(64);
@@ -716,7 +708,7 @@ test('signing happens only with protected main, from main, for a real tag and wi
       t,
       sums,
       { 'actions/runs/99/jobs': jobs, 'check-runs/55/annotations': note },
-      { GITHUB_OUTPUT: o, LAUF: '99' },
+      { GITHUB_OUTPUT: o, RUN: '99' },
     );
     return { status: r.status, out: fs.readFileSync(o, 'utf8') };
   };
@@ -729,11 +721,11 @@ test('signing happens only with protected main, from main, for a real tag and wi
 });
 
 // Counter-checks (measured 05.11.2026): the checksum step deleted in the release job → red
-// „vor dem Veröffentlichen …“; in android-bescheinigung.yml `sha256sum -c -` replaced by
+// „vor dem Veröffentlichen …“; in android-attestation.yml `sha256sum -c -` replaced by
 // `cat > /dev/null` → red „ein verändertes Byte …“.
 test('only what the signing job output is published and attested (sec17 B-N1, B-N7)', t => {
   const android = fs.readFileSync(path.join(REAL_LOCATION, 'android-release.yml'), 'utf8');
-  const attestation = fs.readFileSync(path.join(REAL_LOCATION, 'android-bescheinigung.yml'), 'utf8');
+  const attestation = fs.readFileSync(path.join(REAL_LOCATION, 'android-attestation.yml'), 'utf8');
   const release = jobOf(android, 'release');
   assert.match(
     release,
@@ -741,8 +733,8 @@ test('only what the signing job output is published and attested (sec17 B-N1, B-
     'the comparison before publishing is missing',
   );
   assert.doesNotMatch(release, /attest-build-provenance|id-token: write/, 'the release job does not attest itself');
-  assert.match(release, /needs: \[etikett, signieren, bescheinigen\]/);
-  assert.match(jobOf(android, 'bescheinigen'), /uses: \.\/\.github\/workflows\/android-bescheinigung\.yml/);
+  assert.match(release, /needs: \[tag, signing, attest\]/);
+  assert.match(jobOf(android, 'attest'), /uses: \.\/\.github\/workflows\/android-attestation\.yml/);
   assert.match(attestation, /\non:\n {2}workflow_call:\n/);
   assert.doesNotMatch(attestation, /\n {2}(push|pull_request|workflow_dispatch):/, 'only as a reusable workflow');
   for (const file of ['apk/release/BrickInventory.apk', 'version-signiert.json', 'bundle/release/app-release.aab'])
@@ -764,7 +756,12 @@ test('only what the signing job output is published and attested (sec17 B-N1, B-
     fs.mkdirSync(path.join(location, 'signiert', path.dirname(d)), { recursive: true });
     fs.writeFileSync(path.join(location, 'signiert', d), s);
   }
-  const env = { RUNNER_TEMP: location, APK_SOLL: sum('apk'), BESCHREIBUNG_SOLL: sum('{}'), AAB_SOLL: sum('aab') };
+  const env = {
+    RUNNER_TEMP: location,
+    APK_EXPECTED: sum('apk'),
+    DESCRIPTION_EXPECTED: sum('{}'),
+    AAB_EXPECTED: sum('aab'),
+  };
   const script = stepAfter(attestation, 'Gegen die Prüfsummen des Signierjobs');
   const run = () =>
     spawnSync('bash', ['-e', '-c', script], { cwd: location, encoding: 'utf8', env: { ...process.env, ...env } });
@@ -775,13 +772,13 @@ test('only what the signing job output is published and attested (sec17 B-N1, B-
 
 // Gradle keeps a missing plugin artifact for 24 h in the shared cache: a plain retry hit the
 // same cached miss three times on 26.11.2026. The retry must ask again (--refresh-dependencies).
-// Counter-checks (measured 26.11.2026, each individually): `lauf --refresh-dependencies` back to
-// `lauf` in „Unit-Tests“ → red „Unit-Tests: the retry asks the repositories again“; the retry
+// Counter-checks (measured 26.11.2026, each individually): `run_tests --refresh-dependencies` back to
+// `run_tests` in „Unit-Tests“ → red „Unit-Tests: the retry asks the repositories again“; the retry
 // in „Gerätetests“ removed → red „Gerätetests: a missing plugin is retried once“.
 test('a missing Gradle plugin is retried once, bypassing the cached miss', t => {
   const android = fs.readFileSync(path.join(REAL_LOCATION, 'android.yml'), 'utf8');
   for (const name of ['Unit-Tests', 'Gerätetests']) {
-    const script = stepAfter(android, name).replace(/\$\{\{[^}]*\}\}/g, 'aufgabe');
+    const script = stepAfter(android, name).replace(/\$\{\{[^}]*\}\}/g, 'task');
     const run = cause => {
       const location = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'gradle-ersatz-'));
       t.after(() => fs.rmSync(location, { recursive: true, force: true }));
@@ -811,9 +808,9 @@ test('a missing Gradle plugin is retried once, bypassing the cached miss', t => 
   }
 });
 
-// „test“ is required on main: without a pull_request paths filter the job `aenderungen` decides,
+// „test“ is required on main: without a pull_request paths filter the job `changes` decides,
 // and a skipped required job counts as passed. Counter-checks (measured 26.11.2026): `shared/`
-// removed from MUSTER → red „a change under shared/ runs the suite“; the `else` branch writing
+// removed from PATTERN → red „a change under shared/ runs the suite“; the `else` branch writing
 // web=true → red „only Android files skip the suite“.
 test('the web suite runs for web changes and is skipped for Android-only pull requests', t => {
   const ci = fs.readFileSync(path.join(REAL_LOCATION, 'web-ci.yml'), 'utf8');

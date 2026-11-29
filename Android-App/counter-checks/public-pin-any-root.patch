@@ -1,7 +1,7 @@
-Gegenprobe: Ein Pin auf eine System-Wurzel nimmt wieder jede öffentlich gültige Kette an
-Modul: feature-login
+Counter-check: a pin on a system root accepts every publicly valid chain again
+Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
-Rot: a public pin stops a chain under a foreign root, even if the system accepts it
+Red: a public pin stops a chain under a foreign root, even if the system accepts it
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt

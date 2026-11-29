@@ -116,7 +116,7 @@ test("UI: the page shows the server's numbers unchanged", async () => {
     assert.equal(shown('fin-total-pnl'), 21.8);
     assert.equal(shown('fin-paid'), 1968.94);
     assert.match(plain(text(d.getElementById('fin-value-sub'))), /1910,40/, 'total market value under the card');
-    assert.equal(text(d.getElementById('fin-cost-basis-title')), 'Kaufpreis (bewertete Positionen)');
+    assert.equal(text(d.getElementById('fin-cost-basis-title')), 'Kaufsumme (bewertete Positionen)');
     const basis = text(d.getElementById('fin-basis'));
     assert.ok(!d.getElementById('fin-basis').hidden, 'Base row is missing');
     assert.match(basis, /4 von 11 Positionen/);

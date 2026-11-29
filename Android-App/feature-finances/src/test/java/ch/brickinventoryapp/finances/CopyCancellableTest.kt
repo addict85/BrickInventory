@@ -21,7 +21,7 @@ import java.io.InputStream
  *
  * Counter-check: in copyCancellable() the
  * check `ensureActive()` removed → red “a cancel ends the copying …”
- * (counter-checks/print-copies-on.patch).
+ * (patch print-copies-on).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CopyCancellableTest {

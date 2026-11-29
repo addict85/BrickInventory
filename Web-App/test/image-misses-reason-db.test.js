@@ -66,7 +66,7 @@ test('only a 404 means "the image does not exist"', { concurrency: 1 }, async t 
   });
 
   await t.test('a batch of nothing but 404s reports as warn, not as error', async () => {
-    // Marco's log
+    // The owner's log
     const sn = `${P}_leise`;
     await db.run(`DELETE FROM image_misses WHERE cache_key = $1`, ['set:' + sn]);
     MISSES._emptyForeground();

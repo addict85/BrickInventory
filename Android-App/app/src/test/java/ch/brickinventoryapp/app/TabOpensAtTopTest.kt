@@ -37,7 +37,7 @@ import org.robolectric.annotation.GraphicsMode
  * navigates, so that the scroll memory discards the position before the screen reads it.
  * “I come back” keeps the position; this can only be distinguished in the scaffold.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   tab-reports-after-navigation      onTabTapped only after toTab → red “the bottom bar reports …”
  *   toggle-reports-after-navigation  likewise in the collection switcher → red “the collection switcher reports …”
  * That TabScaffold then discards the row runs in TabScrollPositionTest (“a tapped tab starts at the top”).

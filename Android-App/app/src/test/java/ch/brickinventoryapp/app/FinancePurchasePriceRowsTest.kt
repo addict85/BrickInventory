@@ -30,7 +30,7 @@ import java.util.Locale
  * for manually added parts and figures. Drawn against the test server of the
  * sample world, with a part and a figure including purchase price.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   finance-manual-row-without-purchase  ManualFinanceRow does not show the purchase price → red “parts and figures …”
  *   finance-part-row-without-purchase       the parts do not pass the purchase price through → red, the same test
  *   finance-figure-row-without-purchase      the figures do not pass it through → red, the same test

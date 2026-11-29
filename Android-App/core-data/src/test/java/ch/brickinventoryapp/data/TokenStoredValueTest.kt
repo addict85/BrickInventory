@@ -92,18 +92,18 @@ class TokenStoredValueTest {
         val address = "https://brick.example"
         assertEquals("The address only follows the disk", address,
             duringTheSpelling(store, { tokenStore.saveServerUrl(address) }) { tokenStore.serverUrlState.value })
-        assertEquals("The token only follows the disk", "token-marco",
-            duringTheSpelling(store, { tokenStore.saveAuthToken("token-marco") }) { tokenStore.authTokenState.value })
+        assertEquals("The token only follows the disk", "token-brickfan",
+            duringTheSpelling(store, { tokenStore.saveAuthToken("token-brickfan") }) { tokenStore.authTokenState.value })
     }
 
     @Test
     fun `a new process gets token and address from the DataStore`() = runBlocking {
         val first = TokenStore(real, PlainVault, device, area).also { it.waitOnStart() }
         first.saveServerUrl("https://brick.example")
-        first.saveAuthToken("token-marco")
+        first.saveAuthToken("token-brickfan")
 
         val newValue = TokenStore(real, PlainVault, device, area).also { it.waitOnStart() }
         assertEquals("https://brick.example", newValue.serverUrlState.value)
-        assertEquals("token-marco", newValue.authTokenState.value)
+        assertEquals("token-brickfan", newValue.authTokenState.value)
     }
 }

@@ -33,7 +33,7 @@ import java.nio.file.Files
  * is stored, the alert scheduled, and a scheduling failure comes
  * with class and message into the notification channel.
  *
- * Counter-checks (counter-checks/, measured locally with fakes):
+ * Counter-checks (measured red as patches locally with fakes):
  *   device-alarm-not-scheduled  alarmMessages() doesn't schedule
  *                                  → red „the switch saves and schedules“
  *   device-error-swallowed      the scheduling error doesn't go into the channel

@@ -402,7 +402,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
     });
 
     await t.test('missing values may be completed by hand — the same route', async () => {
-      // Marco's specification names both paths as equal. Here they meet:
+      // The owner's specification names both paths as equal. Here they meet:
       // the file comes along, the amount by hand, and both together make
       // a voucher. Without that the user would, with an illegible
       // PDF have to do without the upload — and would never have the voucher
@@ -521,7 +521,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
 
     // ── The Android path: the same service ────────────────────────────────────
     await t.test('with a bearer token the app reaches the SAME route', async () => {
-      // Marco's specification „beide Apps sollen die gleichen Services verwenden"
+      // The owner's specification „beide Apps sollen die gleichen Services verwenden"
       // is proven exactly here: no second router, no second path — only
       // a different credential at the same door.
       // The table holds the SHA-256 hex of the token, not the plain text — …
@@ -568,7 +568,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
     });
 
     await t.test('the note column no longer exists', async () => {
-      // Marco's specification: „Das Feld ‚Notiz' bitte vollständig inkl. Spalten auf
+      // The owner's specification: „Das Feld ‚Notiz' bitte vollständig inkl. Spalten auf
       // der Datenbank entfernen." A column that nobody writes any more
       // would not be „removed" but only unused — and shows up again in the
       // schema comparison, in the backup export and in every SELECT *.
@@ -598,7 +598,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
 });
 
 /**
- * The UI of the web app — Marco's touch-ups of 06.10.
+ * The UI of the web app — the owner's touch-ups of 06.10.
  *
  * Text checks, and that is appropriate here: what is checked are
  * decisions about the PRESENTATION, and they stand nowhere else. What
@@ -606,7 +606,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
  * database.
  */
 const testUi = require('node:test');
-testUi('Gutscheine in der Webapp: Marcos Nachbesserungen', async t => {
+testUi('vouchers in the web app: the touch-ups of 06.10.', async t => {
   const fsO = require('node:fs');
   // The paths below stand WRITTEN OUT and not behind a helper with a
   // variable: a `path.join(ROOT, rel)` takes away from test/eigenbruecken.test.js the

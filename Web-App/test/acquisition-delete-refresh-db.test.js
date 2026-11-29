@@ -89,7 +89,7 @@ test('deleting an acquisition redetermines price and condition of the parent row
     );
     assert.equal(prior.condition, 'U', 'A used acquisition makes the set used');
 
-    // 1. Marco's case: delete the newest entry.
+    // 1. The owner's case: delete the newest entry.
     await setUp();
     let r = await fetch(`${base}/api/v2/sets/${SN}/acquisitions/${await latest()}`, { method: 'DELETE' });
     assert.equal(r.status, 200);

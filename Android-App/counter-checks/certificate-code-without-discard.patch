@@ -1,7 +1,7 @@
-Gegenprobe: Nach einem passenden Code bleiben die Verbindungen mit dem alten Vertrauen offen
-Modul: core-state
+Counter-check: after a matching code the connections with the old trust stay open
+Module: core-state
 Test: ch.brickinventoryapp.state.RenderingAndTrustTest
-Rot: only a scanned code of the whole fingerprint trusts
+Red: only a scanned code of the whole fingerprint trusts
 
 diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/TrustViewModel.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/TrustViewModel.kt
 --- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/TrustViewModel.kt

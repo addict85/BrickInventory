@@ -482,12 +482,12 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - Checkouts ohne gespeicherte Zugangsdaten (`persist-credentials: false`),
   ausser in den zwei Jobs, die einen Zweig pushen — `workflow-location`.
 - `su-exec` im Laufzeit-Image mit fester Fassung — `dockerfile`.
-- `.github/workflows/sicherheit.yml`: CodeQL (TypeScript, Kotlin), Trivy
+- `.github/workflows/security.yml`: CodeQL (TypeScript, Kotlin), Trivy
   (Abhängigkeiten, Image), ZAP-Baseline gegen den Produktionsserver. Die
   fremden Images aus `compose.yaml` (Postgres) liest der Lauf aus der Datei
   und prüft sie mit Trivy; eine behebbare Lücke ab high ist rot, ausser sie
-  steht mit Ablaufdatum in `.github/trivy-betrieb.yaml`. Caddy entsteht aus
-  `Dockerfile.caddy`; der Job `trivy-eigenbau` prüft das Ergebnis ohne
+  steht mit Ablaufdatum in `.github/trivy-operation.yaml`. Caddy entsteht aus
+  `Dockerfile.caddy`; der Job `trivy-own-build` prüft das Ergebnis ohne
   Ausnahmen. Ein Digest, der hinter seinem Tag zurückliegt, wird gemeldet —
   `workflow-location`, `compose-operation`.
 - `docker-publish.yml` baut ohne Cache (`no-cache: true`): Den GHA-Cache auf
@@ -614,7 +614,7 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   (ab Android 13 `setRecentsScreenshotEnabled(false)`, darunter FLAG_SECURE),
   unabhängig von „Vorschau verbergen“.
 - **Release-Signatur** (N5): Der Signierschlüssel liegt als Base64-Secret in der
-  GitHub-Environment `release` (`.github/workflows/android-signieren.yml`); dass
+  GitHub-Environment `release` (`.github/workflows/android-signing.yml`); dass
   der Inhaber seine eigene Freigabe erteilen darf (`prevent_self_review` aus),
   meldet der Workflow nur als Warnung. Bewusste Entscheidung des
   Ein-Personen-Projekts: Heute gibt eine Person frei. Wie sich das ohne zweiten
@@ -656,7 +656,7 @@ Vorschlag.
      eintragen und eine Fassung mit dem bisherigen Schlüssel veröffentlichen. Erst
      wenn die Geräte sie haben, mit dem neuen signieren; danach den alten Block
      und die Secrets `BESCHREIBUNG_SCHLUESSEL`/`BESCHREIBUNG_PASS` entfernen.
-   - Signieren je Fassung: Der Job `beschreibung` legt dann statt zu signieren
+   - Signieren je Fassung: Der Job `describe` legt dann statt zu signieren
      `version-daten.json` als Artefakt ab (Workflow-Änderung). Der Inhaber prüft
      Prüfsumme und Inhalt (versionCode, apkSha256 gegen den Lauf), signiert lokal
      — mit Token z. B. `openssl dgst -sha256 -sign "pkcs11:object=Private key for Digital Signature" -provider pkcs11 version-daten.json > beschreibung.sig`,
@@ -775,8 +775,8 @@ Einzelheiten: `Android-App/README.md`, Abschnitte „Manipulationsschutz“ und
 - **Bilder der Container** (`postgres`, die Basis von `Dockerfile.caddy`, ZAP)
   sind per Digest fest und veralten damit; Dependabot schlägt neue Fassungen vor
   (ZAP und die Dienst-Container der Workflows nicht). Eine hingenommene Lücke
-  in `postgres` steht mit Ablaufdatum in `.github/trivy-betrieb.yaml`; Caddy
-  prüft der Job `trivy-eigenbau` ohne Ausnahmen.
+  in `postgres` steht mit Ablaufdatum in `.github/trivy-operation.yaml`; Caddy
+  prüft der Job `trivy-own-build` ohne Ausnahmen.
 - **Verwalter setzen jedes Konto zurück**: Ein Verwalter kann Passwort und
   zweiten Faktor jedes Kontos zurücksetzen. Gedeckelt ist das durch die
   Anmeldung des Verwalters, eine Hinweis-Mail an den Inhaber

@@ -412,6 +412,17 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     },
     { m: 'DELETE', p: '/api/v2/sets/{setNumber}/instructions/{instrId}' },
     { m: 'DELETE', p: '/api/v2/sets/{setNumber}' },
+    {
+      m: 'POST',
+      p: '/api/v2/trash/{id}/restore',
+      before: async () => {
+        w.id = (
+          await erst(`SELECT id FROM trash WHERE user_id = $1 AND number = $2 ORDER BY id DESC LIMIT 1`, [uid, SET])
+        ).id;
+      },
+    },
+    // Later steps start without the set, as before the restore.
+    { m: 'DELETE', p: '/api/v2/sets/{setNumber}' },
 
     // ── Parts ─────────────────────────────────────────────────────────────
     {

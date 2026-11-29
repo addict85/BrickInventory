@@ -143,7 +143,7 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
     );
     // „stimmte_schon" is a kind of its own and NOT an open point. Until
     // 15.10. this case carried `unveraendert` including a reason, and the UI
-    // showed it as a warning — Marco read twice in his export
+    // showed it as a warning — the owner read twice in his export
     // „⚠ …: Der Betrag im PDF stimmt schon", i.e. a warning about a
     // success. Here the difference is fixed.
     assert.equal(
@@ -175,7 +175,7 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
         w.amount,
         k.app,
         `${k.nr}: ${w.amount} instead of ${k.app}. The card shows ${k.printedOut} — ` +
-          'the export should show the state of the app, that is what Marco asked for.',
+          'the export should show the state of the app, that is what the owner asked for.',
       );
     }
   });
@@ -184,7 +184,7 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
     await db.run('DELETE FROM vouchers WHERE user_id=$1', [MAIN]);
     const fd = new FormData();
     fd.append('file', new Blob([pdf], { type: 'application/pdf' }), 'gutscheine.pdf');
-    // THE SAME address as for a single voucher (Marco's review
+    // THE SAME address as for a single voucher (the owner's review
     // of 15.10.: one file field, not two). The server sees three pages and
     // answers with `mehrere` instead of `voucher`.
     const r = await fetch(`${srv.base}/api/v2/vouchers/pdf`, { method: 'POST', body: fd });

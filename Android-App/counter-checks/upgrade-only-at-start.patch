@@ -1,7 +1,7 @@
-Gegenprobe: Ein Token unter dem schwächeren Schlüssel wird nach dem Entsperren nicht hochgestuft, erst beim nächsten Start
-Modul: core-data
+Counter-check: a token under the weaker key is not upgraded after unlocking, only at the next start
+Module: core-data
 Test: ch.brickinventoryapp.data.TokenVaultTest
-Rot: after unlocking a token under the old key goes under the strict one immediately
+Red: after unlocking a token under the old key goes under the strict one immediately
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/LegacyTokenTakeover.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/LegacyTokenTakeover.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/LegacyTokenTakeover.kt

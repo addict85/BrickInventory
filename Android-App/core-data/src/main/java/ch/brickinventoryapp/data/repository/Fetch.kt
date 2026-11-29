@@ -13,6 +13,7 @@ import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.Effect
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
 import retrofit2.Response
 
 /*
@@ -179,3 +180,11 @@ internal suspend fun <T> safeCall(call: suspend () -> Response<T>): Outcome<T> {
 /** Map the rows of a flow from the store; state and discarded rows stay. */
 internal fun <T, R> Flow<Local<T>>.mapData(f: (T) -> R): Flow<Local<R>> =
     map { l -> Local(l.list.map(f), l.state, l.discarded) }
+
+/**
+ * [raw] as [T], or null if it is no such JSON. Narrower than runCatching: kotlinx.serialization
+ * reports bad input as IllegalArgumentException (SerializationException is one), anything else
+ * is a bug and must surface.
+ */
+internal inline fun <reified T> decodeOrNull(json: Json, raw: String): T? =
+    try { json.decodeFromString<T>(raw) } catch (_: IllegalArgumentException) { null }

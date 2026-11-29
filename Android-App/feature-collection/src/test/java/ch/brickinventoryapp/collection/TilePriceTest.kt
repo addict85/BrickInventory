@@ -30,7 +30,7 @@ import org.junit.Test
  * Counter-check:
  *   Q  in tileMarketPrice() `source != "purchase"` dropped → red “the tile shows
  *      only market prices …” (180.0 instead of null); measured in the UI by
- *      counter-checks/tile-source-ignored.patch
+ *      patch tile-source-ignored
  */
 class TilePriceTest {
 

@@ -91,7 +91,7 @@ class DesignTokensTest {
      * No input field uses the angular Material default: storage location and selection fields
      * stood angular next to rounded text fields. Each names its shape from the design
      * (Shapes.field; search bars and table fields deliberately their own).
-     * Counter-check (counter-checks/location-field-square.patch): `shape = Shapes.field` removed from the
+     * Counter-check (patch location-field-square): `shape = Shapes.field` removed from the
      * storage location field → red with „LocationField.kt“.
      */
     @Test

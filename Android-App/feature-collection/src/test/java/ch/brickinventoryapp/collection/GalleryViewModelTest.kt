@@ -57,16 +57,22 @@ import org.junit.Test
  *   I  in galleryState the filtering out of the pending set removed → red
  *      “pending deletion removes the tile right away …”
  *   J in galleryState the key figures not adjusted
- *      (counter-checks/gallery-metrics-on-delete.patch) → red “the key figures
+ *      (patch gallery-metrics-on-delete) → red “the key figures
  *      do not count the pending set …” (2 instead of 1 set)
  *   K  in executeDelete() the check for [only] removed
- *      (counter-checks/gallery-superseded-delete.patch) → red “the snackbar of a
+ *      (patch gallery-superseded-delete) → red “the snackbar of a
  *      superseded deletion does not carry out the next one” (DELETE for 75192-1)
  *   L  in the list's refresh the check for an empty store removed → red “on
  *      show the gallery only loads if it is empty” (two fetches)
- *   gallery-does-not-load-on-show  (counter-checks/) the server address no longer triggers the
+ *   gallery-does-not-load-on-show  (measured red as a patch) the server address no longer triggers the
  *      list → red “whoever shows the gallery triggers the loading …”
  *   K, L and the last only measurable in the CI (Android classes in the test run).
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   gallery-delete-reports-nothing  a deleted set stays in the store
+ *       → red “a deleted set disappears from the store, and the key figures come anew”
+ *   gallery-metrics-without-store  the key figures do not follow the store; a new part counts only on the next fetch
+ *       → red “an added part loads the key figures, not the set list”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GalleryViewModelTest {

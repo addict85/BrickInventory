@@ -42,7 +42,7 @@ import org.robolectric.annotation.Config
  *   CatalogCard passes `null` instead of set.imageLocal            → red “the catalog grid …” (proxy address)
  *   CatalogDetailScreen passes `null` instead of detail.imageLocal → red “the catalog detail …”
  *   CatalogScreen passes "" instead of serverUrl to the card       → red “the catalog grid …”
- *   CatalogDetailScreen shows detail.imageUrl unresolved (counter-checks/catalog-detail-straight-to-cdn.patch)
+ *   CatalogDetailScreen shows detail.imageUrl unresolved (patch catalog-detail-straight-to-cdn)
  *     → red “without a stored image the catalog asks the server's proxy”
  */
 @RunWith(RobolectricTestRunner::class)

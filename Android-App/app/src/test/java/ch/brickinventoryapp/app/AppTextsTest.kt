@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
  * in the account's language —, also for 401 and with an error code. Without a sentence
  * the app formulates itself.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   server-message-without-priority   the check for failure.message removed → red “the server's sentence …”
  *   server-message-by-code      the error code before the server message → red “the server's sentence …”
  */

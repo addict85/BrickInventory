@@ -45,7 +45,7 @@ test('the trash is the same size in every detail dialog', () => {
     assert.ok(
       !classes.includes('btn-sm'),
       `${name}: #${button} carries „btn-sm“ and is therefore smaller than in the ` +
-        'other detail dialogs — exactly Marco’s finding.',
+        'other detail dialogs — exactly the owner’s finding.',
     );
   }
 });
@@ -191,7 +191,7 @@ test('title and footer bar stick — and can do so', () => {
     ['Fussleiste', fuss],
   ])
     assert.match(r, /background:var\(--sur\)/, `${name}: no background of its own.`);
-  // The divider is SHAPE, not color — Marco has a red-green deficiency.
+  // The divider is SHAPE, not color — the owner has a red-green deficiency.
   assert.match(head, /border-bottom:1px solid/, 'The title bar lacks the divider line.');
   assert.match(fuss, /border-top:1px solid/, 'The footer bar lacks the divider line.');
 

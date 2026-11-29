@@ -22,7 +22,7 @@ import org.junit.Test
  * The domain types read what the server sends and write what it expects: the
  * wire stays text, unknown values discard no response.
  *
- * Counter-checks (patches under counter-checks/, measured with kotlinc over core-model):
+ * Counter-checks (measured red as patches with kotlinc over core-model):
  *   theme-unknown-becomes-default   DesignOrNothing reads unknown as default
  *                                   → red “an empty or unknown design …”
  *   sorting-without-fallback       Setsortierung.aus does not fall back to the default

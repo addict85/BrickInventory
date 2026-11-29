@@ -44,6 +44,14 @@ import org.junit.Test
  *      account view does not show a response for a different account”
  *   F  in refreshPaged applied even on an error → red “the full
  *      view is in the store and carries through a network outage”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   account-view-without-search  the account view queries the server without the search text
+ *       → red “every filter of the account view is in the request”
+ *   account-view-without-trigger  the account view does not query again after a write
+ *       → red “a write shows up in the account view too”
+ *   pages-twice  a row on two pages shows up twice in the list
+ *       → red “the account view fetches all pages and no row twice”
  */
 class AccountViewTest {
 

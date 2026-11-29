@@ -16,7 +16,7 @@ import java.util.Locale
  * Axes you can actually read: the price history labels round values (790/810/840
  * instead of 787/801/816), and the value chart abbreviates to „1.7k“ at large text sizes.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI):
+ * Counter-checks (measured red as patches in CI):
  *   price-axis-uneven       step without rounding → red „Wertachse des Preisverlaufs …“
  *   value-axis-spelled-out  compact ignored → red „grosse Schrift beschriftet …“
  */

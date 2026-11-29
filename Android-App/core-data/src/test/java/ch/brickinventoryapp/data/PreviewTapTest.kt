@@ -24,7 +24,7 @@ import java.io.File
  * the server is silent or the cache comes up empty with 504, and stores the
  * warmer's requests as speculative.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   interceptor-without-fallback     in the catch throw again instead of from the store → red “without a server …”
  *   interceptor-passes-504  the 504 branch removed → red “a 504 …”
  *   interceptor-reads-body        body.bytes() instead of peekBody → red “a fetched preview …”

@@ -1,0 +1,49 @@
+name: Android-Etikett setzen
+
+# Sets a tag android-v… on the head of main; build and release follow on their own.
+# With a personal token instead of GITHUB_TOKEN: its tags start no build, and the tag
+# ruleset lets only admins create android-v… (docs/ANDROID-RELEASE.md).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Neues Etikett, z. B. android-v2026.11.12.1'
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: android-tag
+  cancel-in-progress: false
+
+jobs:
+  set-tag:
+    name: Etikett setzen
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: etikett
+    steps:
+      - name: Etikett auf den Kopf von main setzen
+        env:
+          GH_TOKEN: ${{ secrets.ETIKETT_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          COMMIT: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$TAG" | grep -Eq '^android-v[0-9A-Za-z._-]{1,64}$'; then
+            echo "::error::“$TAG” is not a tag android-v…."
+            exit 1
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The secret ETIKETT_TOKEN is missing in the environment etikett (docs/ANDROID-RELEASE.md)."
+            exit 1
+          fi
+          if gh api "repos/$REPO/git/refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::The tag $TAG already exists; a tag is never moved."
+            exit 1
+          fi
+          gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$COMMIT" >/dev/null
+          echo "::notice::$TAG points to $COMMIT. Android-App now builds the tag, then Android-Release waits for approval."

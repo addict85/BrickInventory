@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
  * next to a row. Only where MONEY is summed does a second version of a
  * business rule arise.
  *
- * Counter-check (counter-checks/finance-total-summed-in-app.patch): the total card adds the
+ * Counter-check (patch finance-total-summed-in-app): the total card adds the
  * three sections itself → red “the cards and the total show the server's numbers”.
  */
 @RunWith(RobolectricTestRunner::class)

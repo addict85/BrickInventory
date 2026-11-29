@@ -1,7 +1,7 @@
-Gegenprobe: Beim Speichern bleibt der alte Klartext-Eintrag stehen
-Modul: core-data
+Counter-check: on saving the old plaintext entry stays
+Module: core-data
 Test: ch.brickinventoryapp.data.TokenVaultTest
-Rot: saving stores only encrypted now
+Red: saving stores only encrypted now
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt

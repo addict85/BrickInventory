@@ -306,7 +306,7 @@ export const ERRORS = {
   set_number_required: { de: 'set_number erforderlich', en: 'set_number is required' },
   set_parameter_missing: { de: 'Parameter set fehlt', en: 'Parameter “set” is missing' },
   barcode_not_a_set: {
-    de: 'Kein Set für "{barcode}" gefunden. Bitte Setnummer manuell eingeben.',
+    de: 'Kein Set für „{barcode}“ gefunden. Bitte Setnummer manuell eingeben.',
     en: 'No set found for “{barcode}”. Please enter the set number manually.',
   },
   part_not_manual: {
@@ -430,8 +430,8 @@ export const ERRORS = {
     en: 'The PDF has {pages} pages; at most {max} are possible. Please split it into smaller files.',
   },
   upload_running: {
-    de: 'Für dieses Konto läuft schon ein Upload dieser Art — bitte warten, bis er fertig ist.',
-    en: 'An upload of this kind is already running for this account — please wait until it has finished.',
+    de: 'Für dieses Konto wird schon eine solche Datei hochgeladen. Bitte warten, bis das fertig ist.',
+    en: 'An upload of this kind is already running for this account. Please wait until it has finished.',
   },
 
   // ── Setup ────────────────────────────────────────────────────────────────
@@ -574,7 +574,10 @@ export const ERRORS = {
     de: 'Diese Änderung wurde schon einmal gesendet; ihr Ergebnis wird aus Sicherheitsgründen nicht wiederholt. Bitte den Stand prüfen und sie bei Bedarf neu ausführen.',
     en: 'This change was already sent; for security its result is not repeated. Please check the current state and run it again if needed.',
   },
-  too_many_connections: { de: 'Zu viele offene Verbindungen', en: 'Too many open connections' },
+  too_many_connections: {
+    de: 'Zu viele offene Verbindungen für dieses Konto. Bitte andere Fenster oder Geräte schliessen und es gleich noch einmal versuchen.',
+    en: 'Too many open connections for this account. Please close other windows or devices and try again shortly.',
+  },
   time_limit: { de: 'Zeitlimit überschritten', en: 'Timed out' },
   value_invalid: { de: 'Ungültiger Wert', en: 'Invalid value' },
   already_exists: { de: 'Dieser Eintrag ist schon vorhanden.', en: 'This entry already exists.' },

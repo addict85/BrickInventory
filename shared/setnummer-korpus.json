@@ -4,7 +4,7 @@
     {
       "text": "LEGO City 2023 Feuerwehrstation 60320",
       "erwartet": "60320",
-      "warum": "Hier stand match(/(\\d{4,6})/) und das JAHR gewann — Marcos gemeldeter Fehler."
+      "warum": "Hier stand match(/(\\d{4,6})/) und das JAHR gewann."
     },
     {
       "text": "LEGO Technic 42115 Lamborghini Sian 3696 Pcs",

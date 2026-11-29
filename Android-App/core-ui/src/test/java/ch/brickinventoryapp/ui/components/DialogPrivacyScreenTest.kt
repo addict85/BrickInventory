@@ -28,7 +28,7 @@ import org.robolectric.shadows.ShadowDialog
  * if the app overview isn't hidden: the dialog has its own
  * window, which would only pick up the page's protection on its next rebuild.
  *
- * Counter-check (Robolectric, measured by CI; job `counter-checks`):
+ * Counter-check (Robolectric, measured by CI, measured red as patches):
  *   screen-protection-without-dialog-window  PrivacyShield() only sets the Activity's window →
  *                                   red „ein aufgedecktes Passwort im Dialog …“
  */

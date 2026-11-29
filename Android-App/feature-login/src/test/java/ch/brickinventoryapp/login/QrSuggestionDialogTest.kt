@@ -24,9 +24,9 @@ import org.robolectric.RobolectricTestRunner
  * The dialog after a scanned code: the destination stands out highlighted, and
  * „Übernehmen“ only works after the checkbox „Ja, <host> ist mein Server“.
  *
- * Counter-check (Robolectric, measurable only in the CI; job `counter-checks`):
+ * Counter-check (Robolectric, measurable only in the CI, measured red as patches):
  *   (a) the button free again without the checkbox → red “taken over only after the yes …”
- *       (counter-checks/qr-dialog-without-yes.patch)
+ *       (patch qr-dialog-without-yes)
  */
 @RunWith(RobolectricTestRunner::class)
 class QrSuggestionDialogTest {

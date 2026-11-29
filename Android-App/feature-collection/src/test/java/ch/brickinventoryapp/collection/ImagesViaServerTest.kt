@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
  * A set the server has not stored yet loads its image through the server's proxy, never straight
  * from the CDN: the device talking to the CDN itself was what Cloudflare blocked.
  *
- * Counter-check (counter-checks/gallery-tile-straight-to-cdn.patch): SetCard passes set.imageUrl
+ * Counter-check (patch gallery-tile-straight-to-cdn): SetCard passes set.imageUrl
  * to the image unresolved → red “a gallery tile without a stored image asks the server's proxy”.
  */
 @RunWith(RobolectricTestRunner::class)

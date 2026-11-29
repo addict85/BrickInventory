@@ -20,7 +20,7 @@ import org.robolectric.RobolectricTestRunner
  * A row of the theme and year picker is a radio button: TalkBack names role and choice,
  * a checkmark alone only tells those who can see it.
  *
- * Counter-checks (patches under counter-checks/, measured only in the CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   theme-row-without-role   ThemeRow without radio button role → red “theme and year choice announce …”
  * Counter-check (run here): `selected = selected` removed from the Surface → red
  * “theme and year choice announce …” (no selection state).

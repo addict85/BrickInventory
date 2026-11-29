@@ -78,7 +78,7 @@ test('after the whole chain parts and minifigs only carry the inventory', { conc
 
   // ── The promise: only stock any more ─────────────────────────────────────────
   //
-  // Marco's list, extended by the columns that concern the STOCK and that
+  // The owner's list, extended by the columns that concern the STOCK and that
   // he did not name: quantity (piece count), condition, unit_price and
   // purchase_price (the three go into the acquisitions in stage 6) and
   // bl_part_number (goes into the mapping table).

@@ -1,7 +1,7 @@
-Gegenprobe: ohne Bildschirmsperre scheitert der Token-Schlüssel, kein Ausweichen
-Modul: core-security
+Counter-check: without a screen lock the token key fails, no fallback
+Module: core-security
 Test: ch.brickinventoryapp.security.KeystoreWithoutScreenLockTest
-Rot: without a screen lock the token is stored under a key without the condition
+Red: without a screen lock the token is stored under a key without the condition
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt

@@ -1,7 +1,7 @@
-Gegenprobe: Beim Erstkontakt prüft confirm() die Abschrift nicht, ein Tipp genügt
-Modul: feature-login
+Counter-check: on first contact confirm() does not check the transcript, one tap is enough
+Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
-Rot: on first contact a tap is not enough, the fingerprint is transcribed
+Red: on first contact a tap is not enough, the fingerprint is transcribed
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt

@@ -23,8 +23,12 @@ import java.util.Locale
  * treated like VOLL → red as well; in fmtStatus the date again fixed as
  * dd.MM.yyyy → red “the state follows the same form”. English again „$t/$m/$jj“
  * → red “one form per language …”. timeOfDayFormat() again fixed „HH:mm“ → red “the time
- * follows the device's 12 or 24 hour setting” (counter-checks/time-fixed-24-hours.patch,
+ * follows the device's 12 or 24 hour setting” (patch time-fixed-24-hours,
  * measured with kotlinc).
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   date-english-digits  English date as digits "01/08/2026" again
+ *       → red “one form per language as in the web”
  */
 class DateFormatTest {
 

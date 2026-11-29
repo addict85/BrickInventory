@@ -26,7 +26,7 @@ function pdfWith(lines) {
 }
 
 test('voucher PDF: the three values land in the right place', async t => {
-  await t.test("a voucher in the form of Marco's example", async () => {
+  await t.test("a voucher in the form of the owner's example", async () => {
     const buf = await pdfWith([
       'Bauen und spielen!',
       'Ihre LEGO-Geschenkkarte im Wert von 250 CHF:',

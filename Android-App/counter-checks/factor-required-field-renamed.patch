@@ -1,7 +1,7 @@
-Gegenprobe: Das Modell liest das Feld unter falschem Namen
-Modul: core-state
+Counter-check: the model reads the field under a wrong name
+Module: core-state
 Test: ch.brickinventoryapp.state.SecondFactorTakeoverTest
-Rot: sign-in and auth me read the field secondFactorRequired
+Red: sign-in and auth me read the field secondFactorRequired
 
 
 diff --git a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/ContractAccount.kt b/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/ContractAccount.kt

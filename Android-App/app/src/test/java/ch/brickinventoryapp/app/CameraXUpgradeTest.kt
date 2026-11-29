@@ -12,6 +12,9 @@ import java.io.File
  *    `future.get()` can throw where 1.3.4 stayed silent.
  *  - 1.6.0 switched the complete camera base to CameraPipe.
  *    Autofocus hangs on `Camera2Interop` and is thus directly affected.
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   camerax-too-old  CameraX falls back to 1.3 → red “CameraX is on a 16 KB capable version”
  */
 class CameraXUpgradeTest {
 

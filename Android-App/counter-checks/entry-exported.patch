@@ -1,7 +1,7 @@
-Gegenprobe: Der Einstieg der Meldungen ist exportiert
-Modul: app
+Counter-check: the entry point of the notifications is exported
+Module: app
 Test: ch.brickinventoryapp.app.ForeignEntryTest
-Rot: the entry point of the notifications is not exported
+Red: the entry point of the notifications is not exported
 
 diff --git a/Android-App/app/src/main/AndroidManifest.xml b/Android-App/app/src/main/AndroidManifest.xml
 --- a/Android-App/app/src/main/AndroidManifest.xml

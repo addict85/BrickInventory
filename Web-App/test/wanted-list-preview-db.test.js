@@ -32,11 +32,11 @@
  *      → `pass 7 / fail 2`. Red is case 1.
  *
  * The numbers come from the run with eight sub-cases; the former case 7
- * (“the export invents no BrickLink color”) was dropped because Marco does not
+ * (“the export invents no BrickLink color”) was dropped because the owner does not
  * need the export. The remaining cases and their counter-checks are
  * unchanged — recalculated again after the removal.
  *
- * On 20.10. case 2b was added (Marco's condition column). That makes it
+ * On 20.10. case 2b was added (the owner's condition column). That makes it
  * eight sub-cases again, and the numbers above still hold — RECOUNTED,
  * not assumed: `# tests 9 / # pass 9`, and the run with a deliberately
  * wrong 2b reported `pass 7 / fail 2`, i.e. the same shape as A to G.
@@ -57,12 +57,12 @@
  * H and I pin the rule from both sides: too narrow and too wide. Case 5
  * alone would never have reported H, case 5b alone not I.
  *
- * On 21.10. cases 8 and 9 were added (Marco's empty image and
+ * On 21.10. cases 8 and 9 were added (the owner's empty image and
  * name column after the import). Baseline thus `# pass 12 / # fail 0` —
  * eleven sub-cases plus the frame.
  *
  *   J  describeItem() called only for the preview again (the state of
- *      Marco's finding)
+ *      the owner's finding)
  *      → `pass 9 / fail 3`. Red are BOTH new cases: “name and image
  *        are in the report EVEN after writing” and “an image fetched on
  *        creation is in the report”.
@@ -104,7 +104,7 @@ test.after(async () => {
   await db.pool.end().catch(() => {});
 });
 
-/** An ITEM block in Marco's notation (as in wanted-list-db.test.js). */
+/** An ITEM block in the owner's notation (as in wanted-list-db.test.js). */
 /**
  * `zustand` since 20.10. — previously this was a fixed `X`.
  */
@@ -145,7 +145,7 @@ test('preview, corrections and color translation', { concurrency: 1 }, async t =
   await db.run(`INSERT INTO rb_parts (part_num, name, part_img_url)
                 VALUES ('3002','Brick 2 x 2','https://cdn.example/3002.png')`);
   // bl_color_id: 5 → Red(4), 11 → Black(0), 7 → Blue(7). BrickLink color
-  // 85 is mapped to NONE — exactly Marco's situation.
+  // 85 is mapped to NONE — exactly the owner's situation.
   await db.run(`INSERT INTO rb_colors (id, name, rgb, bl_color_id)
                 VALUES (4,'Red','C91A09',5), (0,'Black','05131D',11), (7,'Blue','0055BF',7)`);
 
@@ -164,7 +164,7 @@ test('preview, corrections and color translation', { concurrency: 1 }, async t =
       nach.get('3001').name,
       'Brick 2 x 4',
       'The name from part_catalog is missing — then the preview shows only numbers, ' +
-        'and Marco cannot tell at item 57 that it is the wrong brick.',
+        'and the owner cannot tell at item 57 that it is the wrong brick.',
     );
     assert.equal(
       nach.get('3001').image,
@@ -225,7 +225,7 @@ test('preview, corrections and color translation', { concurrency: 1 }, async t =
   });
 
   await t.test('2b. the account default condition travels ONCE per report', async () => {
-    // Asked for by Marco on 20.10.
+    // Asked for by the owner on 20.10.
     const without = await importWantedList(1, list(item('P', '3001', 5, 1, 'X')), { preview: true });
     assert.equal(
       without.defaultCondition,
@@ -329,7 +329,7 @@ test('preview, corrections and color translation', { concurrency: 1 }, async t =
       b.corrections?.rejected.length,
       1,
       'The rejected correction must BE in the report — silently ' +
-        'skipping it means: Marco corrects, and nothing happens.',
+        'skipping it means: the owner corrects, and nothing happens.',
     );
     assert.equal(counter.length, 0, 'The item still has no colour and stays open');
   });
@@ -417,7 +417,7 @@ test('preview, corrections and color translation', { concurrency: 1 }, async t =
   });
 
   await t.test('7. describeItem does not make one query per item', async () => {
-    // Marco's file has 224 rows. One query per row would be a preview
+    // The owner's file has 224 rows. One query per row would be a preview
     // one waits for.
     const original = db.pool.query.bind(db.pool);
     let queryList = 0;
@@ -447,7 +447,7 @@ test('preview, corrections and color translation', { concurrency: 1 }, async t =
   });
 
   await t.test('8. name and image are in the report EVEN after writing', async () => {
-    // Marco's finding of 21.10.
+    // The owner's finding of 21.10.
     const creator = {
       part: async () => ({ action: 'created' }),
       minifig: async () => ({ action: 'created' }),
@@ -466,7 +466,7 @@ test('preview, corrections and color translation', { concurrency: 1 }, async t =
     assert.equal(
       b.items[0].image,
       'https://cdn.example/3001-rot.png',
-      'Without it the dialog draws empty cells after the import — exactly ' + 'what Marco reported',
+      'Without it the dialog draws empty cells after the import — exactly ' + 'what the owner reported',
     );
   });
 

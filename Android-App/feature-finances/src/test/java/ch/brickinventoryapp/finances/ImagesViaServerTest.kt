@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
  * The finance rows of sets, parts and figures without a stored image load it through the
  * server's proxy, never straight from the CDN, which blocked the device itself.
  *
- * Counter-check (counter-checks/finance-row-straight-to-cdn.patch): financeSetRows takes
+ * Counter-check (patch finance-row-straight-to-cdn): financeSetRows takes
  * set.imageUrl unresolved → red “every finance row without a stored image asks the server's proxy”.
  */
 @RunWith(RobolectricTestRunner::class)

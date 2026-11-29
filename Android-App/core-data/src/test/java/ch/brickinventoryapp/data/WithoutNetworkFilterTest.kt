@@ -38,7 +38,7 @@ import java.net.ConnectException
  * queries as on the device, against an API fake that delivers pages online and
  * fails with ConnectException offline. Runs only in CI.
  *
- * Counter-checks (counter-checks/, the CI job `counter-checks` requires red):
+ * Counter-checks (measured red as patches):
  *   offline-search-as-pattern `%` and `_` not escaped → red „ein Prozentzeichen …“
  *   offline-filter-column    the theme column gets the storage location → red „Suche, Thema …“
  *   gallery-store-unfiltered observeSets passes no filter columns → red „die Galerie filtert in Room …“
