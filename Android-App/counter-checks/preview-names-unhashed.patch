@@ -1,7 +1,7 @@
-Gegenprobe: Die Vorschau-Ablage benennt Dateien wieder nach dem SHA-256 der Adresse
-Modul: core-data
+Counter-check: the preview store names files after the SHA-256 of the address again
+Module: core-data
 Test: ch.brickinventoryapp.data.PreviewEncryptedTest
-Rot: the file name does not reveal the address, and the store with SHA-256 names disappears
+Red: the file name does not reveal the address, and the store with SHA-256 names disappears
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/cache/PreviewMemory.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/cache/PreviewMemory.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/cache/PreviewMemory.kt

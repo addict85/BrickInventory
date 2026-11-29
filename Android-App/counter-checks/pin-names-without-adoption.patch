@@ -1,7 +1,7 @@
-Gegenprobe: Pins älterer Fassungen behalten Host und Port im Namen
-Modul: core-data
+Counter-check: pins of older versions keep host and port in their name
+Module: core-data
 Test: ch.brickinventoryapp.data.TrustEncryptedTest
-Rot: a pin of an earlier version goes under a name without server and keeps applying
+Red: a pin of an earlier version goes under a name without server and keeps applying
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt

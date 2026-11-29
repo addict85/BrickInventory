@@ -1,7 +1,7 @@
-Gegenprobe: Die App-Sperre fragt nach jeder gescheiterten Signatur erneut
-Modul: core-ui
+Counter-check: the app lock asks again after every failed signature
+Module: core-ui
 Test: ch.brickinventoryapp.ui.AppUnlockingTest
-Rot: foreign-signed does not unlock and asks only once more
+Red: foreign-signed does not unlock and asks only once more
 
 diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/AppUnlocking.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/AppUnlocking.kt
 --- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/AppUnlocking.kt

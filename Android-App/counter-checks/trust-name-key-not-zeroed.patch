@@ -1,7 +1,7 @@
-Gegenprobe: Der Vertrauensschlüssel bleibt nach dem Bilden eines Eintragsnamens im Speicher
-Modul: core-security
+Counter-check: the trust key stays in memory after building an entry name
+Module: core-security
 Test: ch.brickinventoryapp.security.KeyCopyZeroedTest
-Rot: an entry name zeroes
+Red: an entry name zeroes
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt

@@ -1,7 +1,7 @@
-Gegenprobe: Ein gescannter Code übernimmt den Pin, was auch immer der Vergleich sagt
-Modul: core-state
+Counter-check: a scanned code takes over the pin whatever the comparison says
+Module: core-state
 Test: ch.brickinventoryapp.state.RenderingAndTrustTest
-Rot: only a scanned code of the whole fingerprint trusts
+Red: only a scanned code of the whole fingerprint trusts
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt

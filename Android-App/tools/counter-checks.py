@@ -5,12 +5,12 @@ test class named in its header must then be RED. A test that was never red is un
 
 Header of a patch (before the first `diff --git`; git apply skips it):
 
-    Gegenprobe: what gets broken
-    Modul: core-data
-    Test: ch.brickinventoryapp.data.StockMigrationTest
-    Rot: part of the test name that must fail      (optional)
+    Counter-check: what gets broken
+    Module: core-data
+    Test: ch.brickinventoryapp.data.TokenVaultTest
+    Red: part of the test name that must fail      (optional)
 
-Red means: the class's test report exists and names a failure (with `Rot:` in exactly
+Red means: the class's test report exists and names a failure (with `Red:` in exactly
 that test). No report — e.g. because the patch does not compile — does NOT count as red.
 
     python3 tools/counter-checks.py counter-checks [name.patch …]
@@ -19,8 +19,8 @@ that test). No report — e.g. because the patch does not compile — does NOT c
 `--check` only verifies, without Gradle, that every patch still applies (`git apply
 --check`) and that its header names an existing module and test class.
 COUNTER_CHECK_GRADLE replaces the Gradle command (for the tool's own test).
-COUNTER_CHECK_BASIS=<commit> measures only the patches whose target, test or patch
-changed since that commit; none affected is a success. COUNTER_CHECK_TEIL=„2/4“ takes
+COUNTER_CHECK_BASE=<commit> measures only the patches whose target, test or patch
+changed since that commit; none affected is a success. COUNTER_CHECK_PART=“2/4” takes
 every fourth patch from the second on. COUNTER_CHECK_RESULTS=<file> appends one JSON
 line per measured patch, so a long local run can be resumed.
 Exit 0 only if every check passed and there was at least one patch.
@@ -35,7 +35,7 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
-REQUIRED = ('Gegenprobe', 'Modul', 'Test')
+REQUIRED = ('Counter-check', 'Module', 'Test')
 
 
 def header(path):
@@ -46,7 +46,7 @@ def header(path):
                 break
             if ':' in line:
                 name, value = line.split(':', 1)
-                if name.strip() in REQUIRED + ('Rot',):
+                if name.strip() in REQUIRED + ('Red',):
                     values[name.strip()] = value.strip()
     return values
 
@@ -74,10 +74,10 @@ def applies(root, patch):
     name = os.path.basename(patch)
     missing = [p for p in REQUIRED if not k.get(p)]
     if missing:
-        return False, f'{name}: im Kopf fehlt {", ".join(missing)}'
+        return False, f'{name}: the header lacks {", ".join(missing)}'
     result = git(root, 'apply', '--check', os.path.abspath(patch))
     if result.returncode != 0:
-        return False, f'{name}: Patch passt nicht mehr auf den Stand — {result.stderr.strip()}'
+        return False, f'{name}: patch no longer applies — {result.stderr.strip()}'
     return True, ''
 
 
@@ -88,12 +88,12 @@ def check(project, root, patch):
         return ok, text
     k = header(patch)
     name = os.path.basename(patch)
-    if not os.path.isdir(os.path.join(project, k['Modul'])):
-        return False, f'{name}: Modul {k["Modul"]} gibt es nicht'
+    if not os.path.isdir(os.path.join(project, k['Module'])):
+        return False, f'{name}: module {k["Module"]} does not exist'
     cls = k['Test'].rsplit('.', 1)[-1]
-    if not glob.glob(os.path.join(project, k['Modul'], 'src', 'test*', '**', cls + '.kt'), recursive=True):
-        return False, f'{name}: Testklasse {k["Test"]} gibt es in {k["Modul"]} nicht'
-    return True, f'{name}: passt'
+    if not glob.glob(os.path.join(project, k['Module'], 'src', 'test*', '**', cls + '.kt'), recursive=True):
+        return False, f'{name}: test class {k["Test"]} does not exist in {k["Module"]}'
+    return True, f'{name}: applies'
 
 
 def measure(project, root, patch, gradle):
@@ -103,12 +103,12 @@ def measure(project, root, patch, gradle):
     k = header(patch)
     name = os.path.basename(patch)
     cls = k['Test']
-    task = test_task(project, k['Modul'])
-    report = os.path.join(project, k['Modul'], 'build', 'test-results', task, f'TEST-{cls}.xml')
+    task = test_task(project, k['Module'])
+    report = os.path.join(project, k['Module'], 'build', 'test-results', task, f'TEST-{cls}.xml')
     if os.path.exists(report):
         os.remove(report)
     git(root, 'apply', os.path.abspath(patch))
-    command = gradle + [f':{k["Modul"]}:{task}', '--rerun', '--tests', cls]
+    command = gradle + [f':{k["Module"]}:{task}', '--rerun', '--tests', cls]
     try:
         run = subprocess.run(command, cwd=project, capture_output=True, text=True)
         # After a patch in an upstream module KSP sporadically loses its classes („… could
@@ -129,20 +129,20 @@ def measure(project, root, patch, gradle):
     finally:
         back = git(root, 'apply', '-R', os.path.abspath(patch))
     if back.returncode != 0:
-        return False, f'{name}: Patch liess sich nicht zurücknehmen — {back.stderr.strip()}'
+        return False, f'{name}: patch could not be reverted — {back.stderr.strip()}'
     if not os.path.exists(report):
         lines = (run.stdout + run.stderr).splitlines()
         # The actual cause (compiler, KSP) stands far before Gradle's closing lines.
         cause = [z for z in lines if z.startswith(('e: ', 'w: [ksp]')) or '[ksp]' in z or 'error:' in z][:20]
         tail = '\n'.join(cause + lines[-15:])
-        return False, f'{name}: kein Testbericht für {cls} — der Test lief nicht (übersetzt der Patch?)\n{tail}'.rstrip()
+        return False, f'{name}: no test report for {cls} — the test did not run (does the patch compile?)\n{tail}'.rstrip()
     red = failures(report)
-    expected = k.get('Rot')
+    expected = k.get('Red')
     if expected and not any(expected in t for t in red):
-        return False, f'{name}: „{expected}“ blieb grün (rot: {red or "nichts"}) — {k["Gegenprobe"]}'
+        return False, f'{name}: “{expected}” stayed green (red: {red or "nothing"}) — {k["Counter-check"]}'
     if not red:
-        return False, f'{name}: {cls} blieb grün — die Gegenprobe „{k["Gegenprobe"]}“ greift nicht'
-    return True, f'{name}: rot wie verlangt ({", ".join(red)}) — {k["Gegenprobe"]}'
+        return False, f'{name}: {cls} stayed green — the counter-check “{k["Counter-check"]}” does not bite'
+    return True, f'{name}: red as required ({", ".join(red)}) — {k["Counter-check"]}'
 
 
 def affected(project, root, patches, basis):
@@ -162,8 +162,8 @@ def affected(project, root, patches, basis):
         targets.add(os.path.relpath(os.path.abspath(patch), root).replace(os.sep, '/'))
         k = header(patch)
         cls = k.get('Test', '').rsplit('.', 1)[-1]
-        if cls and k.get('Modul'):
-            pattern = os.path.join(project, k['Modul'], 'src', 'test', '**', cls + '.kt')
+        if cls and k.get('Module'):
+            pattern = os.path.join(project, k['Module'], 'src', 'test', '**', cls + '.kt')
             targets |= {os.path.relpath(t, root).replace(os.sep, '/') for t in glob.glob(pattern, recursive=True)}
         if targets & changed:
             selection.append(patch)
@@ -171,7 +171,7 @@ def affected(project, root, patches, basis):
 
 
 def report_lines(results, title, ok_word):
-    lines = [(ok_word if ok else 'FEHLT') + ' ' + text for ok, text in results]
+    lines = [(ok_word if ok else 'FAILED') + ' ' + text for ok, text in results]
     print('\n'.join(lines))
     summary = os.environ.get('GITHUB_STEP_SUMMARY')
     if summary:
@@ -194,38 +194,38 @@ def main():
     if names:
         patches = [p for p in patches if os.path.basename(p) in names]
     if not patches:
-        print(f'Keine Gegenproben unter {folder}/ — ohne sie prüft dieser Schritt nichts.')
+        print(f'No counter-checks under {folder}/ — without them this step checks nothing.')
         return 1
     if only_check:
         results = [check(project, root, p) for p in patches]
         report_lines(results, 'Gegenproben passen', 'ok')
         bad = sum(1 for ok, _ in results if not ok)
-        print(f'{len(results) - bad} von {len(results)} Gegenproben passen auf den Stand.')
+        print(f'{len(results) - bad} of {len(results)} counter-checks apply.')
         return 0 if not bad else 1
     # With a daemon: all patches of a part run in the same Gradle instead of restarting per patch.
     gradle = shlex.split(os.environ.get('COUNTER_CHECK_GRADLE', './gradlew --no-build-cache -Pksp.incremental=false'))
-    basis = os.environ.get('COUNTER_CHECK_BASIS', '').strip()
+    basis = os.environ.get('COUNTER_CHECK_BASE', '').strip()
     if basis:
         selection = affected(project, root, patches, basis)
         if selection is None:
-            print(f'Basis {basis} unbekannt — alle {len(patches)} Gegenproben.')
+            print(f'Base {basis} unknown — all {len(patches)} counter-checks.')
         elif not selection:
-            print(f'Keine der {len(patches)} Gegenproben berührt eine seit {basis[:12]} geänderte Datei.')
+            print(f'None of the {len(patches)} counter-checks touches a file changed since {basis[:12]}.')
             return 0
         else:
-            print(f'{len(selection)} von {len(patches)} Gegenproben betroffen.')
+            print(f'{len(selection)} of {len(patches)} counter-checks affected.')
             patches = selection
-    part = os.environ.get('COUNTER_CHECK_TEIL')
+    part = os.environ.get('COUNTER_CHECK_PART')
     if part:
         # CI splits the patches over parallel jobs; each takes every n-th, so every part
         # stays below its time limit.
         nr, count = (int(x) for x in part.split('/'))
         patches = patches[nr - 1::count]
         if not patches:
-            print(f'Teil {part}: keine der betroffenen Gegenproben fällt auf diesen Teil.')
+            print(f'Part {part}: none of the affected counter-checks falls on this part.')
             return 0
     # One module after the other: the daemon keeps its compiled state between patches.
-    patches.sort(key=lambda p: (header(p).get('Modul', ''), os.path.basename(p)))
+    patches.sort(key=lambda p: (header(p).get('Module', ''), os.path.basename(p)))
     results_file = os.environ.get('COUNTER_CHECK_RESULTS')
     results = []
     for p in patches:
@@ -234,7 +234,7 @@ def main():
         if results_file:
             with open(results_file, 'a', encoding='utf-8') as f:
                 f.write(json.dumps({'patch': os.path.basename(p), 'red': ok, 'text': text}, ensure_ascii=False) + '\n')
-    report_lines(results, 'Gegenproben', 'rot')
+    report_lines(results, 'Gegenproben', 'red')
     return 0 if all(ok for ok, _ in results) else 1
 
 

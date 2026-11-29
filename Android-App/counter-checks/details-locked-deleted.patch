@@ -1,7 +1,7 @@
-Gegenprobe: Der Start entfernt Adresse und Name früherer Form, auch wenn die neue gesperrt nicht entstand
-Modul: core-data
+Counter-check: the start removes address and name of the earlier form although the new one did not arise while locked
+Module: core-data
 Test: ch.brickinventoryapp.data.TokenVaultTest
-Rot: locked the earlier form stays and the new one applies after unlocking
+Red: locked the earlier form stays and the new one applies after unlocking
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenDetails.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenDetails.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenDetails.kt

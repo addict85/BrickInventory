@@ -1,0 +1,62 @@
+name: Android-Herkunft
+
+# Attests APK, signed description and bundle of a tag. Only as a reusable workflow,
+# called by the job `attest` in android-release.yml: the issuer in the attestation is then
+# this file, in which neither Gradle nor a plugin nor code from the repository runs. Verify:
+#   gh attestation verify <file> --repo <owner/repo> \
+#     --signer-workflow <owner/repo>/.github/workflows/android-attestation.yml
+on:
+  workflow_call:
+    inputs:
+      sha256_apk:
+        type: string
+        required: true
+      sha256_description:
+        type: string
+        required: true
+      sha256_aab:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  attest:
+    # The former job id; it is the check name in the Actions UI.
+    name: bescheinigen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Signiertes Ergebnis holen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: apk-signiert
+          path: ${{ runner.temp }}/signiert
+
+      # Every job of a run can replace artifacts: only what the signing job emitted is attested.
+      - name: Gegen die Prüfsummen des Signierjobs
+        env:
+          APK_EXPECTED: ${{ inputs.sha256_apk }}
+          DESCRIPTION_EXPECTED: ${{ inputs.sha256_description }}
+          AAB_EXPECTED: ${{ inputs.sha256_aab }}
+        run: |
+          set -euo pipefail
+          A="$RUNNER_TEMP/signiert"
+          for s in "$APK_EXPECTED" "$DESCRIPTION_EXPECTED" "$AAB_EXPECTED"; do
+            printf '%s' "$s" | grep -Eq '^[0-9a-f]{64}$' || { echo "::error::The signing job reported no checksum."; exit 1; }
+          done
+          printf '%s  %s\n' "$APK_EXPECTED" "$A/apk/release/BrickInventory.apk" \
+            "$DESCRIPTION_EXPECTED" "$A/version-signiert.json" "$AAB_EXPECTED" "$A/bundle/release/app-release.aab" | sha256sum -c -
+
+      - name: Herkunft bescheinigen
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/signiert/apk/release/BrickInventory.apk
+            ${{ runner.temp }}/signiert/version-signiert.json
+            ${{ runner.temp }}/signiert/bundle/release/app-release.aab

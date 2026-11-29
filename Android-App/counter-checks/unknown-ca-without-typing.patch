@@ -1,7 +1,7 @@
-Gegenprobe: Ohne bekannte CA genügt ein Tipp, der Fingerabdruck muss nicht abgetippt werden
-Modul: core-state
+Counter-check: without a known CA one tap is enough, the fingerprint need not be typed
+Module: core-state
 Test: ch.brickinventoryapp.state.RenderingAndTrustTest
-Rot: without a known CA only the typed fingerprint counts, discarding remembers nothing
+Red: without a known CA only the typed fingerprint counts, discarding remembers nothing
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt

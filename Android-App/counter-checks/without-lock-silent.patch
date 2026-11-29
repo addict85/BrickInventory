@@ -1,7 +1,7 @@
-Gegenprobe: Ohne Displaysperre lässt der Schrittschutz still durch (Stand vor sec10 H3)
-Modul: app
+Counter-check: without a screen lock the step guard silently lets through
+Module: app
 Test: ch.brickinventoryapp.app.WithoutLockTest
-Rot: without a screen lock the step guard warns instead of silently letting through
+Red: without a screen lock the step guard warns instead of silently letting through
 
 diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepGuard.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepGuard.kt
 --- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepGuard.kt

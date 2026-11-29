@@ -1,7 +1,7 @@
-Gegenprobe: Ein Code mit der Wurzel tauscht den Serverschlüssel nicht mehr, die App fragt
-Modul: feature-login
+Counter-check: a code with the root no longer swaps the server key, the app asks
+Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
-Rot: a code from the signed-in screen swaps the server key without a question
+Red: a code from the signed-in screen swaps the server key without a question
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt

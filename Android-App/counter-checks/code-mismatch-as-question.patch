@@ -1,7 +1,7 @@
-Gegenprobe: Weicht der Server vom Code ab, fragt die App wie bei einem geänderten Schlüssel nach
-Modul: feature-login
+Counter-check: if the server differs from the code, the app asks as for a changed key
+Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
-Rot: a code with its own CA aborts on a foreign public chain instead of asking
+Red: a code with its own CA aborts on a foreign public chain instead of asking
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt

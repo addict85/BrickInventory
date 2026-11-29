@@ -1,7 +1,7 @@
-Gegenprobe: Nach der Gerätesperre geht es weiter, ohne dass der Server die Signatur geprüft hat
-Modul: core-ui
+Counter-check: after the device lock it goes on without the server having checked the signature
+Module: core-ui
 Test: ch.brickinventoryapp.ui.StepApprovalTest
-Rot: if the server rejects the signature, it does not continue
+Red: if the server rejects the signature, it does not continue
 
 diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepFlow.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepFlow.kt
 --- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepFlow.kt

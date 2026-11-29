@@ -1,7 +1,7 @@
-Gegenprobe: Der Name eines Pin-Eintrags trägt wieder Host und Port
-Modul: core-data
+Counter-check: the name of a pin entry carries host and port again
+Module: core-data
 Test: ch.brickinventoryapp.data.TrustEncryptedTest
-Rot: no entry names the server
+Red: no entry names the server
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt

@@ -1,7 +1,7 @@
-Gegenprobe: Der Zertifikats-Code wird nur über die letzten 12 Byte verglichen
-Modul: core-security
+Counter-check: the certificate code is compared over the last 12 bytes only
+Module: core-security
 Test: ch.brickinventoryapp.security.CertificateCodeTest
-Rot: a code that differs only in the front does not fit
+Red: a code that differs only in the front does not fit
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt

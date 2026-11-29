@@ -1,7 +1,7 @@
-Gegenprobe: Ein Pin aus dem Code auf eine System-Wurzel deckt jede öffentlich gültige Kette
-Modul: feature-login
+Counter-check: a pin from the code on a system root covers every publicly valid chain
+Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
-Rot: a code with a system root must hit exactly this root, a deviation aborts
+Red: a code with a system root must hit exactly this root, a deviation aborts
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt

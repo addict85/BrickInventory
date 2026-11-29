@@ -1,7 +1,7 @@
-Gegenprobe: Nach der Sperre übernimmt restoreAfterLock() das leere Zwischenergebnis eines noch gesperrten Keystores als Token
-Modul: core-data
+Counter-check: after the lock restoreAfterLock() takes the empty interim result of a still locked keystore as token
+Module: core-data
 Test: ch.brickinventoryapp.data.RestoreAfterLockTest
-Rot: a restore while the keystore is locked does not sign out
+Red: a restore while the keystore is locked does not sign out
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt

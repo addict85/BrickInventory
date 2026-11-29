@@ -1,7 +1,7 @@
-Gegenprobe: Der Zertifikats-Code wird ohne Prüfung von Version und Hash gelesen
-Modul: core-security
+Counter-check: the certificate code is read without checking version and hash
+Module: core-security
 Test: ch.brickinventoryapp.security.CertificateCodeTest
-Rot: a different version is refused as unknown
+Red: a different version is refused as unknown
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt

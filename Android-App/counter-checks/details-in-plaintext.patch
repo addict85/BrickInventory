@@ -1,7 +1,7 @@
-Gegenprobe: Adresse und Benutzername werden wieder im Klartext abgelegt
-Modul: core-data
+Counter-check: address and user name are stored in plaintext again
+Module: core-data
 Test: ch.brickinventoryapp.data.TokenVaultTest
-Rot: address and name lie only encrypted, old plaintexts are taken over at start
+Red: address and name lie only encrypted, old plaintexts are taken over at start
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt

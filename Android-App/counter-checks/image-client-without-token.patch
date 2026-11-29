@@ -1,7 +1,7 @@
-Gegenprobe: Der Bild-Client verliert den ServerGuard und damit den Token
-Modul: core-data
+Counter-check: the image client loses the ServerGuard and with it the token
+Module: core-data
 Test: ch.brickinventoryapp.data.ServerClientsTest
-Rot: both clients hook in the server guard
+Red: both clients hook in the server guard
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/di/NetworkModule.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/di/NetworkModule.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/di/NetworkModule.kt

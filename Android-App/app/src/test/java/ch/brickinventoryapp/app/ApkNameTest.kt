@@ -63,7 +63,7 @@ class ApkNameTest {
      * signing path and release are read together: the name must be the same in all.
      */
     private fun workflow(): String =
-        listOf("android.yml", "android-signieren.yml", "android-release.yml").joinToString("\n") { Sources.workflow(it) }
+        listOf("android.yml", "android-signing.yml", "android-release.yml").joinToString("\n") { Sources.workflow(it) }
 
     /**
      * The target name that `build.gradle.kts` assigns.

@@ -1,12 +1,12 @@
-# Bewusst hingenommene Lücken in den Laufzeit-Abhängigkeiten der Android-App.
-# Gelesen vom Job android-abhaengigkeiten in .github/workflows/sicherheit.yml
-# (sec17 M2); jede behebbare Lücke ab „high“, die hier nicht steht, macht den
-# Lauf rot, und der Signierjob signiert kein Etikett dieses Commits.
+# Deliberately accepted vulnerabilities in the runtime dependencies of the Android app.
+# Read by the job android-dependencies in .github/workflows/security.yml; every fixable
+# vulnerability from “high” on that is not listed here turns the run red, and
+# android-release.yml signs no tag of that commit.
 #
-# Eine Zeile je Lücke, immer mit Ablaufdatum und Grund darüber:
+# One line per vulnerability, always with expiry date and the reason above it:
 #
-#   # okhttp: betrifft nur den HTTP/2-Server-Push, den die App nicht nutzt; Fassung X folgt
+#   # okhttp: only affects HTTP/2 server push, which the app does not use; version X follows
 #   CVE-2026-12345 exp:2026-12-31
 #
-# Nach dem Datum gilt die Ausnahme nicht mehr und der Lauf wird wieder rot.
-# Eine Ausnahme ersetzt nie die neue Fassung, sie überbrückt nur die Zeit bis dahin.
+# After the date the exception no longer applies and the run turns red again.
+# An exception never replaces the new version, it only bridges the time until then.

@@ -1,7 +1,7 @@
-Gegenprobe: Ein Pin aus dem QR-Code gilt beim ersten Einrichten ohne Abtippen, auch ohne System-Wurzel (Stand vor sec10 N2)
-Modul: feature-login
+Counter-check: a pin from the QR code counts on first setup without typing, even without a system root
+Module: feature-login
 Test: ch.brickinventoryapp.login.LoginViewModelTest
-Rot: an own key from the QR code applies on the first setup only when typed
+Red: an own key from the QR code applies on the first setup only when typed
 
 diff --git a/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/LoginViewModel.kt b/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/LoginViewModel.kt
 --- a/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/LoginViewModel.kt

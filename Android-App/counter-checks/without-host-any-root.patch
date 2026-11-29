@@ -1,7 +1,7 @@
-Gegenprobe: Ohne Host genügt für einen Pin auf eine System-Wurzel wieder jede öffentlich gültige Kette
-Modul: feature-login
+Counter-check: without host every publicly valid chain is enough for a pin on a system root again
+Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
-Rot: without a host a public pin applies only to its root and its family
+Red: without a host a public pin applies only to its root and its family
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt

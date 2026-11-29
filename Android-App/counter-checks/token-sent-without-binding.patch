@@ -1,7 +1,7 @@
-Gegenprobe: Ein Token ohne Herkunft gilt wieder für den eingetragenen Server
-Modul: core-state
+Counter-check: a token without origin counts for the entered server again
+Module: core-state
 Test: ch.brickinventoryapp.state.ServerGuardTest
-Rot: a token without binding goes to no server
+Red: a token without binding goes to no server
 
 diff --git a/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt b/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt
 --- a/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt

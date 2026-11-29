@@ -1,7 +1,7 @@
-Gegenprobe: Der Zertifikatsdialog lässt den Erstkontakt mit einem Tipp zu
-Modul: app
+Counter-check: the certificate dialog allows the first contact with one tap
+Module: app
 Test: ch.brickinventoryapp.app.CertificateDialogTest
-Rot: on first contact it is typed, a tap is not enough
+Red: on first contact it is typed, a tap is not enough
 
 diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
 --- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt

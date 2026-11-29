@@ -68,9 +68,9 @@ esac
       ...process.env,
       PATH: `${path.dirname(out)}:${process.env.PATH}`,
       GITHUB_OUTPUT: out,
-      EREIGNIS: 'workflow_dispatch',
-      ERGEBNIS: '',
-      TAG_EINGABE: tag,
+      EVENT: 'workflow_dispatch',
+      RESULT: '',
+      TAG_INPUT: tag,
       REF: ref,
       REPO: 'probe/probe',
     },
@@ -85,8 +85,8 @@ test('valid tags go on as output', () => {
     const r = run(tag);
     assert.equal(r.status, 0, `„${tag}" rejected`);
     assert.match(r.output, new RegExp(`^tag=${tag.replace(/\./g, '\\.')}$`, 'm'));
-    assert.match(r.output, /^bauen=true$/m);
-    assert.match(r.output, /^kurz=a1a1a1a$/m, 'the commit comes from git rev-parse');
+    assert.match(r.output, /^build=true$/m);
+    assert.match(r.output, /^short=a1a1a1a$/m, 'the commit comes from git rev-parse');
   }
 });
 
@@ -115,14 +115,14 @@ test('without green CI no image', () => {
   ]) {
     const r = run('', { green });
     assert.notEqual(r.status, 0, `without green CI no image: ${fall}`);
-    assert.doesNotMatch(r.output, /^bauen=true$/m, fall);
+    assert.doesNotMatch(r.output, /^build=true$/m, fall);
   }
 });
 
 test('manual start on a side branch', () => {
   const r = run('', { ref: 'refs/heads/probe' });
   assert.notEqual(r.status, 0, 'Handstart auf einem Nebenzweig');
-  assert.doesNotMatch(r.output, /^bauen=true$/m);
+  assert.doesNotMatch(r.output, /^build=true$/m);
 });
 
 test('inputs.tag is only in env', () => {
@@ -132,9 +132,9 @@ test('inputs.tag is only in env', () => {
   const placeList = withoutComments.match(/.*inputs\.tag.*/g) || [];
   assert.deepEqual(
     placeList.map(s => s.trim()),
-    ['TAG_EINGABE: ${{ inputs.tag }}'],
+    ['TAG_INPUT: ${{ inputs.tag }}'],
     'inputs.tag is only in env',
   );
-  assert.match(withoutComments, /APP_VERSION=\$\{\{ needs\.pruefen\.outputs\.tag/);
-  assert.match(withoutComments, /type=raw,value=\$\{\{ needs\.pruefen\.outputs\.tag \}\}/);
+  assert.match(withoutComments, /APP_VERSION=\$\{\{ needs\.check\.outputs\.tag/);
+  assert.match(withoutComments, /type=raw,value=\$\{\{ needs\.check\.outputs\.tag \}\}/);
 });

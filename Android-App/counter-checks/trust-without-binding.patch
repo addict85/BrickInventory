@@ -1,7 +1,7 @@
-Gegenprobe: Vertrauenschiffre bindet den Namen des Eintrags nicht als AAD
-Modul: core-data
+Counter-check: TrustCipher does not bind the entry name as AAD
+Module: core-data
 Test: ch.brickinventoryapp.data.TrustEncryptedTest
-Rot: a ciphertext under a foreign name does not count
+Red: a ciphertext under a foreign name does not count
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt

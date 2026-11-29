@@ -1,7 +1,7 @@
-Gegenprobe: Der Wächter übersieht 403 zweiter_faktor_pflicht
-Modul: core-state
+Counter-check: the guard misses 403 second_factor_required
+Module: core-state
 Test: ch.brickinventoryapp.state.ServerGuardTest
-Rot: a 403 second_factor_required requires the setup without signing out
+Red: a 403 second_factor_required requires the setup without signing out
 
 diff --git a/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt b/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt
 --- a/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt

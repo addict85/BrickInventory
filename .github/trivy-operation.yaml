@@ -1,14 +1,13 @@
-# Bewusst hingenommene Lücken in den fremden Betriebs-Images aus
-# Web-App/compose.yaml (PostgreSQL). Gelesen vom Job trivy-compose in
-# .github/workflows/sicherheit.yml; jede Lücke, die hier nicht steht, macht
-# den Lauf rot. Caddy wird hier gebaut und ohne Ausnahmen geprüft (trivy-eigenbau).
+# Deliberately accepted vulnerabilities in the foreign operation images from
+# Web-App/compose.yaml (PostgreSQL). Read by the job trivy-compose in
+# .github/workflows/security.yml; every vulnerability not listed here turns the run
+# red. Caddy is built here and checked without exceptions (trivy-own-build).
 #
-# Jede Ausnahme gilt nur für die genannte Datei (paths) bzw. die genannten
-# Pakete (purls, ohne Fassung: jede Fassung): Taucht dieselbe Lücke in einem
-# anderen Paket auf, ist der Lauf rot. Nach expired_at gilt sie nicht mehr.
-# Eine Ausnahme ersetzt nie den neuen Digest, sie überbrückt nur die Zeit bis
-# dahin. Format: Trivy „.trivyignore.yaml“; trivy-action erkennt es an der
-# Endung .yaml und reicht es als TRIVY_IGNOREFILE weiter.
+# Every exception applies only to the named file (paths) or packages (purls, without
+# version: every version): if the same vulnerability shows up in another package, the
+# run is red. After expired_at it no longer applies. An exception never replaces the
+# new digest, it only bridges the time until then. Format: Trivy “.trivyignore.yaml”;
+# trivy-action recognises it by the extension .yaml and passes it as TRIVY_IGNOREFILE.
 vulnerabilities:
 
   # postgres:18-alpine (neuester Digest am 06.11.2026): Go-stdlib in gosu

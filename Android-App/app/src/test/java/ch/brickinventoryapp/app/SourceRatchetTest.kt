@@ -269,7 +269,7 @@ class SourceRatchetTest {
 
     @Test
     fun `long comments in the workflow and in tests become fewer`() {
-        val WORKFLOW = 1
+        val WORKFLOW = 0
         val TESTS = 39
         val DATE_AND_ID = 0
         val HISTORY = 0

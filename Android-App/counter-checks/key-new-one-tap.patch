@@ -1,7 +1,7 @@
-Gegenprobe: Ein neuer Serverschlüssel unter öffentlicher CA gilt wieder mit einem Tipp
-Modul: feature-login
+Counter-check: a new server key under a public CA counts with one tap again
+Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
-Rot: a new server key under the same public root deliberately asks
+Red: a new server key under the same public root deliberately asks
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt

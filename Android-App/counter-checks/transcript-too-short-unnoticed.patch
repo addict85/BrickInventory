@@ -1,7 +1,7 @@
-Gegenprobe: Eine zu kurze Abschrift heisst wieder nur „passt nicht“
-Modul: feature-login
+Counter-check: a too short transcript only says “does not match” again
+Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
-Rot: a transcript with colons is too short, not wrong
+Red: a transcript with colons is too short, not wrong
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt

@@ -1,24 +1,23 @@
-# Sicherheitsprüfungen: CodeQL (Web und App), Trivy (Abhängigkeiten, eigenes
-# Image und die Images aus compose.yaml) und ein ZAP-Baseline-Lauf gegen einen
-# hier gestarteten Server.
-# `npm audit --omit=dev` läuft als eigener Schritt in web-ci.yml.
+# Security checks: CodeQL (web and app), Trivy (dependencies, own image and the images
+# from compose.yaml) and a ZAP baseline run against a server started here.
+# `npm audit --omit=dev` runs as its own step in web-ci.yml.
 #
-# Jede Prüfung ist ein eigener Job: Ein Befund in einem Teil soll die
-# anderen nicht verdecken. Bedrohungsmodell: docs/SICHERHEIT.md.
+# Every check is its own job: a finding in one part should not hide the others. Threat
+# model: docs/SICHERHEIT.md.
 name: Sicherheit
 
 on:
   push:
     branches: ['**']
   pull_request:
-  # Wöchentlich auch ohne Änderung: Neue Lücken in alten Abhängigkeiten
-  # erscheinen, ohne dass sich der Code bewegt.
+  # Weekly also without a change: new vulnerabilities in old dependencies appear without
+  # the code moving.
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
 
 concurrency:
-  group: sicherheit-${{ github.ref }}
+  group: security-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -26,7 +25,7 @@ permissions:
 
 jobs:
   codeql:
-    name: CodeQL (${{ matrix.sprache }})
+    name: CodeQL (${{ matrix.language }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -36,45 +35,45 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sprache: javascript-typescript
-            bau: none
-          - sprache: java-kotlin
-            bau: manual
+          - language: javascript-typescript
+            build: none
+          - language: java-kotlin
+            build: manual
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
       - name: JDK einrichten
-        if: matrix.bau == 'manual'
+        if: matrix.build == 'manual'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Gradle-Prüfsumme gegen die amtliche
-        if: matrix.bau == 'manual'
+        if: matrix.build == 'manual'
         working-directory: Android-App
         run: python3 tools/gradle-wrapper-check.py gradle/wrapper/gradle-wrapper.properties
 
-      # Nur lesen: Den Gradle-Cache schreibt allein der Baujob von android.yml (sec17 M1).
+      # Read only: only the build job of android.yml writes the Gradle cache.
       - name: Gradle einrichten
-        if: matrix.bau == 'manual'
+        if: matrix.build == 'manual'
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
           cache-read-only: true
 
       - uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
-          languages: ${{ matrix.sprache }}
-          build-mode: ${{ matrix.bau }}
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build }}
           config-file: ./.github/codeql/codeql-config.yml
 
-      # Kotlin braucht einen echten Übersetzungslauf, sonst sieht CodeQL nichts:
-      # ohne Build-Cache (sonst kommt compileKotlin FROM-CACHE) und mit dem
-      # Übersetzer im Gradle-Prozess, den CodeQL mitschneidet.
+      # Kotlin needs a real compile run, otherwise CodeQL sees nothing: without build
+      # cache (otherwise compileKotlin comes FROM-CACHE) and with the compiler in the
+      # Gradle process that CodeQL records.
       - name: App übersetzen
-        if: matrix.bau == 'manual'
+        if: matrix.build == 'manual'
         working-directory: Android-App
         run: |
           chmod +x gradlew
@@ -83,7 +82,7 @@ jobs:
 
       - uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
-          category: /language:${{ matrix.sprache }}
+          category: /language:${{ matrix.language }}
 
   trivy:
     name: Trivy (Abhängigkeiten und Image)
@@ -94,9 +93,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # Lockfiles im Baum, praktisch Web-App/package-lock.json: Die App hat keine
-      # gradle.lockfile (siehe Job android-abhaengigkeiten). Nur behebbare
-      # Lücken ab „high“ sind rot.
+      # Lock files in the tree, in practice Web-App/package-lock.json: the app's lock files
+      # are checked by the job android-dependencies. Only fixable vulnerabilities from
+      # “high” on are red.
       - name: Abhängigkeiten im Dateisystem
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -108,50 +107,50 @@ jobs:
           exit-code: '1'
 
       - name: Image bauen
-        run: docker build -t brickinventory:sicherheit Web-App
+        run: docker build -t brickinventory:security Web-App
 
       - name: Image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
-          image-ref: brickinventory:sicherheit
+          image-ref: brickinventory:security
           scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
-          # Trivy ist vom ersten Schritt schon eingerichtet.
+          # Trivy is already set up by the first step.
           skip-setup-trivy: true
 
-  # ── Fremde Images aus compose.yaml ────────────────────────────────────────
-  # Die Liste kommt aus compose.yaml, damit Dependabot (docker-compose) die
-  # einzige Stelle pflegt. Eine behebbare Lücke ab high macht den Lauf rot:
-  # Behoben wird sie mit dem nächsten Digest. Bis dahin steht sie mit Grund und
-  # Ablaufdatum, an Datei oder Paket gebunden, in .github/trivy-betrieb.yaml.
+  # ── Foreign images from compose.yaml ─────────────────────────────────────
+  # The list comes from compose.yaml, so that Dependabot (docker-compose) maintains the
+  # only place. A fixable vulnerability from high on turns the run red: it is fixed with
+  # the next digest. Until then it stands with reason and expiry date, bound to a file
+  # or package, in .github/trivy-operation.yaml.
   compose-images:
     name: Images aus compose.yaml
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      images: ${{ steps.lesen.outputs.images }}
+      images: ${{ steps.read.outputs.images }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Festgenagelte Images lesen
-        id: lesen
+        id: read
         run: |
           sed -n 's/^[[:space:]]*image:[[:space:]]*\([^[:space:]#]*@sha256:[0-9a-f]\{64\}\).*/\1/p' Web-App/compose.yaml | sort -u > images.txt
-          [ -s images.txt ] || { echo "::error title=compose.yaml::Kein Image per Digest gefunden."; exit 1; }
+          [ -s images.txt ] || { echo "::error title=compose.yaml::No image found by digest."; exit 1; }
           echo "images=$(jq -R . images.txt | jq -sc .)" >> "$GITHUB_OUTPUT"
-      # Meldet einen Tag, der weitergezogen ist, ohne dass ein Dependabot-PR kam.
+      # Reports a tag that moved on without a Dependabot PR arriving.
       - name: Digests gegen die aktuellen Tags
         run: |
           while read -r ref; do
-            tag=${ref%@*}; fest=${ref#*@}
-            aktuell=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}' | jq -r .digest) || {
-              echo "::warning title=Digest unbekannt::$tag liess sich nicht abfragen."; continue; }
-            if [ "$aktuell" = "$fest" ]; then echo "$tag: aktuell"
-            else echo "::warning title=Digest veraltet::$tag steht auf $fest, der Tag zeigt auf $aktuell."; fi
+            tag=${ref%@*}; pinned=${ref#*@}
+            current=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}' | jq -r .digest) || {
+              echo "::warning title=Digest unbekannt::$tag could not be queried."; continue; }
+            if [ "$current" = "$pinned" ]; then echo "$tag: current"
+            else echo "::warning title=Digest veraltet::$tag is pinned at $pinned, the tag points to $current."; fi
           done < images.txt
 
   trivy-compose:
@@ -178,7 +177,7 @@ jobs:
           ignore-unfixed: true
           format: table
           output: trivy-image.txt
-          trivyignores: .github/trivy-betrieb.yaml
+          trivyignores: .github/trivy-operation.yaml
           exit-code: '1'
       - name: Bericht
         if: always()
@@ -189,13 +188,13 @@ jobs:
           cat trivy-image.txt
           { echo "## $IMAGE (Trivy)"; echo '```'; cat trivy-image.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if grep -qE 'Total: [1-9]' trivy-image.txt; then
-            echo "::warning title=Lücken in ${IMAGE%%@*}::Trivy meldet behebbare Lücken ab high, siehe Zusammenfassung."
+            echo "::warning title=Lücken in ${IMAGE%%@*}::Trivy reports fixable vulnerabilities from high on, see the summary."
           fi
 
-  # ── Hier gebaute Betriebs-Images (Caddy aus Dockerfile.caddy) ─────────────
-  # Ohne Ausnahmeliste: Für einen eigenen Bau gibt es keinen Grund, auf einen
-  # fremden Digest zu warten.
-  trivy-eigenbau:
+  # ── Operation images built here (Caddy from Dockerfile.caddy) ────────────
+  # Without an exception list: for an own build there is no reason to wait for a
+  # foreign digest.
+  trivy-own-build:
     name: Trivy (Caddy, eigener Bau)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -204,12 +203,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Caddy bauen
-        run: docker build -f Web-App/Dockerfile.caddy -t brickinventory-caddy:pruefung Web-App
+        run: docker build -f Web-App/Dockerfile.caddy -t brickinventory-caddy:check Web-App
       - name: Bekannte Lücken
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
-          image-ref: brickinventory-caddy:pruefung
+          image-ref: brickinventory-caddy:check
           scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: true
@@ -227,7 +226,7 @@ jobs:
         image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
         env:
           POSTGRES_USER: zap
-          POSTGRES_PASSWORD: zap-nur-im-lauf
+          POSTGRES_PASSWORD: zap-run-only
           POSTGRES_DB: zap
         ports:
           - 5432:5432
@@ -253,38 +252,37 @@ jobs:
           npm rebuild esbuild
           npm run build
 
-      # Wie im Betrieb: NODE_ENV=production (Startverbote, Cookies, CSP).
-      # Das Protokoll geht in eine Datei, damit ein Fehlstart lesbar ist.
-      # Der Dienstcontainer kennt nur den Superuser; ZAP prüft die HTTP-Seite,
-      # die Datenbankrolle prüft db-role-db.test.js.
+      # As in operation: NODE_ENV=production (start bans, cookies, CSP). The log goes to a
+      # file, so a failed start is readable. The service container knows only the
+      # superuser; ZAP checks the HTTP side, db-role-db.test.js checks the database role.
       - name: Server starten
         env:
           NODE_ENV: production
           DB_SUPERUSER_ALLOWED: '1'
           PORT: '3000'
           WEB_WORKERS: '1'
-          DATABASE_URL: postgres://zap:zap-nur-im-lauf@localhost:5432/zap
-          SESSION_SECRET: zap-lauf-geheimnis-lang-genug-fuer-den-start
-          ADMIN_PASSWORD: zap-lauf-verwalter-passwort
-          # Ohne Adresse verweigert der Betrieb den Start; so prüft ZAP auch den Host-Filter mit.
+          DATABASE_URL: postgres://zap:zap-run-only@localhost:5432/zap
+          SESSION_SECRET: zap-run-secret-long-enough-for-the-start
+          ADMIN_PASSWORD: zap-run-admin-password
+          # Without an address operation refuses to start; so ZAP checks the host filter too.
           APP_BASE_URL: http://localhost:3000
         run: |
           nohup node dist/server.js > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 1 90); do
-            if curl -fsS http://localhost:3000/api/v1/health > /dev/null; then echo "Server bereit nach ${i}x2 s"; exit 0; fi
+            if curl -fsS http://localhost:3000/api/v1/health > /dev/null; then echo "Server ready after ${i}x2 s"; exit 0; fi
             sleep 2
           done
           echo "::error title=Server startet nicht::$(tail -c 1500 "$RUNNER_TEMP/server.log" | tr '\n' ' ')"
           exit 1
 
-      # Passiver Lauf ohne Anmeldung. -I: Warnungen allein machen den Lauf
-      # nicht rot; was ihn rot macht, steht in .github/zap-regeln.tsv.
+      # Passive run without sign-in. -I: warnings alone do not turn the run red; what does
+      # is in .github/zap-rules.tsv.
       - name: ZAP-Baseline
         uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
         with:
           target: http://localhost:3000
           docker_name: zaproxy/zap-stable:2.17.0@sha256:030d3df57735dacbb83464854758e674dd9ad01d79d12a129a8e58b1fd384238
-          rules_file_name: .github/zap-regeln.tsv
+          rules_file_name: .github/zap-rules.tsv
           cmd_options: '-I'
           fail_action: true
           allow_issue_writing: false
@@ -296,15 +294,13 @@ jobs:
           [ -f "$RUNNER_TEMP/server.log" ] || exit 0
           echo "::error title=Serverprotokoll::$(tail -c 3000 "$RUNNER_TEMP/server.log" | tr '\n' '~' | sed 's/%/%25/g; s/~/%0A/g')"
 
-  # ── Abhängigkeiten der App ────────────────────────────────────────────────
-  # Trivy liest Gradle nur aus gradle.lockfile, und der Bau hat kein Locking.
-  # Ein Init-Skript schreibt die Lockfiles hier für die Laufzeit-Klassenpfade
-  # (dieselben Auflösungen wie das Release, also deckt verification-metadata
-  # sie ab). Sperrend wie die Prüfung der Web-App (sec17 M2): Eine behebbare
-  # Lücke ab „high“ ist rot, und der Signierjob in android.yml signiert kein
-  # Etikett, dessen Commit hier nicht grün war. Ausnahmen mit Grund und Frist:
-  # .github/trivy-android.ignore.
-  android-abhaengigkeiten:
+  # ── The app's dependencies ───────────────────────────────────────────────
+  # Trivy reads Gradle only from gradle.lockfile. An init script writes the lock files
+  # here for the runtime class paths (the same resolutions as the release, so
+  # verification-metadata covers them). Blocking: a fixable vulnerability from “high” on
+  # is red, and android-release.yml signs no tag whose commit was not green here.
+  # Exceptions with reason and deadline: .github/trivy-android.ignore.
+  android-dependencies:
     name: Trivy (Android-Abhängigkeiten)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -327,25 +323,25 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon --no-configuration-cache --init-script tools/dependency-locking.init.gradle \
-            abhaengigkeitenSperren --write-locks
+            lockDependencies --write-locks
           ls */gradle.lockfile
 
-      # Gegenprobe in jedem Lauf: Ein Lockfile mit einer bekannt verwundbaren Fassung
-      # (log4j-core 2.14.1, CVE-2021-44228) muss rot sein. Sonst prüfte der Schritt
-      # darunter nichts — etwa weil Trivy das Format nicht mehr liest.
+      # Counter-check in every run: a lock file with a known vulnerable version
+      # (log4j-core 2.14.1, CVE-2021-44228) must be red. Otherwise the step below would
+      # check nothing — for instance because Trivy no longer reads the format.
       - name: Gegenprobe vorbereiten
         working-directory: .
         run: |
-          mkdir -p "$RUNNER_TEMP/gegenprobe/modul"
+          mkdir -p "$RUNNER_TEMP/counter-check/module"
           printf '%s\n' 'org.apache.logging.log4j:log4j-core:2.14.1=releaseRuntimeClasspath' 'empty=' \
-            > "$RUNNER_TEMP/gegenprobe/modul/gradle.lockfile"
+            > "$RUNNER_TEMP/counter-check/module/gradle.lockfile"
       - name: Gegenprobe (muss rot sein)
-        id: gegenprobe
+        id: counter_check
         continue-on-error: true
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
-          scan-ref: ${{ runner.temp }}/gegenprobe
+          scan-ref: ${{ runner.temp }}/counter-check
           scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: true
@@ -353,10 +349,10 @@ jobs:
       - name: Gegenprobe war rot
         working-directory: .
         env:
-          ERGEBNIS: ${{ steps.gegenprobe.outcome }}
+          RESULT: ${{ steps.counter_check.outcome }}
         run: |
-          if [ "$ERGEBNIS" != failure ]; then
-            echo "::error title=Lückenprüfung blind::Ein Lockfile mit log4j-core 2.14.1 blieb grün ($ERGEBNIS); die Prüfung der App-Abhängigkeiten sieht nichts."
+          if [ "$RESULT" != failure ]; then
+            echo "::error title=Lückenprüfung blind::A lock file with log4j-core 2.14.1 stayed green ($RESULT); the check of the app dependencies sees nothing."
             exit 1
           fi
 
@@ -372,7 +368,7 @@ jobs:
           output: trivy-android.txt
           exit-code: '1'
           trivyignores: .github/trivy-android.ignore
-          # Trivy ist von der Gegenprobe schon eingerichtet.
+          # Trivy is already set up by the counter-check.
           skip-setup-trivy: true
       - name: Bericht
         if: always()

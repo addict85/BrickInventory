@@ -1,6 +1,6 @@
 # Bekannte Lücken in Artefakten, die nur der Bau lädt (AGP, Lint, detekt, Robolectric) und die
 # nie ins APK gehen (sec17 B-N5). Ausnutzbar wären sie nur mit präparierter Eingabe zur Bauzeit.
-# Heben geht erst mit neuen Prüfsummen (Workflow pruefsummen=true), also über AGP- und Lint-Fassungen.
+# Heben geht erst mit neuen Prüfsummen (Workflow checksums=true), also über AGP- und Lint-Fassungen.
 #
 # Eine Zeile je Lücke, darüber der Grund:  gruppe:name:fassung  CVE-…  bis:JJJJ-MM-TT
 # Nach dem Datum ist ModuleBoundariesTest rot; steht die Fassung nicht mehr in

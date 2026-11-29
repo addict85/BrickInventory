@@ -245,7 +245,7 @@ test('the pg client in CI follows the version of the service', () => {
   );
   assert.match(
     yml,
-    /postgresql-client-\$\{haupt\}|postgresql-client-\$\{\{?\s*haupt/,
+    /postgresql-client-\$\{major\}|postgresql-client-\$\{\{?\s*major/,
     'The step installs no client whose version comes from the service',
   );
 
@@ -274,13 +274,13 @@ test('both workflows report what was red', () => {
     assert.ok(error >= 2, `${file}: only ${error} error annotation(s) — both outcomes must be reported`);
     // And the reporter that the configured Node version really takes
     if (file === 'web-ci.yml') {
-      const assignment = (yml.match(/^\s*ROT_MUSTER=.*$/m) || [''])[0];
-      assert.ok(assignment, `${file}: no ROT_MUSTER defined`);
-      assert.match(assignment, /not ok/, `${file}: ROT_MUSTER does not know the TAP reporter`);
+      const assignment = (yml.match(/^\s*RED_PATTERN=.*$/m) || [''])[0];
+      assert.ok(assignment, `${file}: no RED_PATTERN defined`);
+      assert.match(assignment, /not ok/, `${file}: RED_PATTERN does not know the TAP reporter`);
       assert.match(
         assignment,
         /✖/,
-        `${file}: ROT_MUSTER does not know the spec reporter (Node 26) — ` +
+        `${file}: RED_PATTERN does not know the spec reporter (Node 26) — ` +
           'measured on run 15: four red tests, not a single one reported',
       );
     }
@@ -337,7 +337,7 @@ test('npm audit: a finding from "moderate" makes the run red', t => {
   const yml = fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'web-ci.yml'), 'utf8');
   const body = stepBody(yml, 'Sicherheitsprüfung');
   const pieces = [...body.matchAll(/node -e '\n([\s\S]*?)\n\s*'/g)].map(m => m[1]);
-  const evaluation = pieces.find(s => s.includes('process.env.BERICHT'));
+  const evaluation = pieces.find(s => s.includes('process.env.REPORT'));
   assert.ok(evaluation, 'the evaluation of the report cannot be found');
   const location = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-'));
   t.after(() => fs.rmSync(location, { recursive: true, force: true }));
@@ -354,7 +354,7 @@ test('npm audit: a finding from "moderate" makes the run red', t => {
     );
     return spawnSync(process.execPath, ['-e', evaluation], {
       encoding: 'utf8',
-      env: { ...process.env, BERICHT: path.join(location, 'audit.json') },
+      env: { ...process.env, REPORT: path.join(location, 'audit.json') },
     });
   };
   assert.equal(run(null).status, 0, 'red without a finding');

@@ -1,7 +1,7 @@
-Gegenprobe: Der Entsperr-Tresor weicht bei gesperrtem Gerät wieder auf den Schlüssel ohne Bedingung aus
-Modul: core-security
+Counter-check: with a locked device the unlock vault falls back to the key without condition again
+Module: core-security
 Test: ch.brickinventoryapp.security.StoreUnlockedTest
-Rot: locked the unlock vault stores nothing under the weaker key
+Red: locked the unlock vault stores nothing under the weaker key
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt

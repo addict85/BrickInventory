@@ -1,16 +1,16 @@
 name: Android-Release
 
-# Signiert und veröffentlicht ein Etikett android-v…. Läuft immer in der Fassung
-# auf main: nach einem grünen Lauf von Android-App zum Etikett oder von Hand mit
-# dem Etikett als Eingabe. Das Etikett ist nur Datenquelle (Artefakte nach
-# Prüfsumme); sein eigener Workflow kommt an keine Environment (docs/ANDROID-RELEASE.md).
+# Signs and publishes a tag android-v…. Always runs in the version on main: after a
+# green run of Android-App for the tag, or by hand with the tag as input. The tag is only
+# a data source (artifacts by checksum); its own workflow never reaches an environment
+# (docs/ANDROID-RELEASE.md).
 on:
   workflow_run:
     workflows: [Android-App]
     types: [completed]
   workflow_dispatch:
     inputs:
-      etikett:
+      tag:
         description: 'Etikett android-v…, dessen grüner Baulauf signiert und veröffentlicht wird'
         type: string
         required: true
@@ -19,11 +19,11 @@ permissions:
   contents: read
 
 jobs:
-  # ── Etikett prüfen: welches, welcher Commit, welcher Baulauf ─────────────
+  # ── Check the tag: which one, which commit, which build run ─────────────
   #
-  # Kein Checkout, keine Secrets. Ein Zweig namens android-v… zählt nicht: Das
-  # Etikett muss es geben und auf genau den gebauten Commit zeigen.
-  etikett:
+  # No checkout, no secrets. A branch named android-v… does not count: the tag must
+  # exist and point to exactly the built commit.
+  tag:
     name: Etikett prüfen
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
@@ -38,245 +38,248 @@ jobs:
       checks: read
       contents: read
     outputs:
-      etikett: ${{ steps.etikett.outputs.etikett }}
-      commit: ${{ steps.etikett.outputs.commit }}
-      lauf: ${{ steps.etikett.outputs.lauf }}
-      sha256_apk: ${{ steps.summen.outputs.sha256_apk }}
-      sha256_aab: ${{ steps.summen.outputs.sha256_aab }}
+      tag: ${{ steps.tag.outputs.tag }}
+      commit: ${{ steps.tag.outputs.commit }}
+      run: ${{ steps.tag.outputs.run }}
+      sha256_apk: ${{ steps.sums.outputs.sha256_apk }}
+      sha256_aab: ${{ steps.sums.outputs.sha256_aab }}
     steps:
       - name: Etikett zeigt auf den gebauten Commit
-        id: etikett
+        id: tag
         env:
           GH_TOKEN: ${{ github.token }}
-          EINGABE: ${{ inputs.etikett }}
-          AUS_LAUF: ${{ github.event.workflow_run.head_branch }}
-          LAUF_COMMIT: ${{ github.event.workflow_run.head_sha }}
-          LAUF_ID: ${{ github.event.workflow_run.id }}
+          INPUT: ${{ inputs.tag }}
+          FROM_RUN: ${{ github.event.workflow_run.head_branch }}
+          RUN_COMMIT: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
-          NAME="${EINGABE:-$AUS_LAUF}"
+          NAME="${INPUT:-$FROM_RUN}"
           if ! printf '%s' "$NAME" | grep -Eq '^android-v[0-9A-Za-z._-]{1,64}$'; then
-            echo "::error::„$NAME“ ist kein Etikett android-v…. Nichts wird signiert."
+            echo "::error::“$NAME” is not a tag android-v…. Nothing is signed."
             exit 1
           fi
           if ! REF=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$NAME" --jq '"\(.object.type) \(.object.sha)"'); then
-            echo "::error::Es gibt kein Etikett $NAME (ein Zweig dieses Namens zählt nicht). Nichts wird signiert."
+            echo "::error::There is no tag $NAME (a branch of that name does not count). Nothing is signed."
             exit 1
           fi
-          ART=${REF% *}; COMMIT=${REF#* }
-          # Ein annotiertes Etikett zeigt erst auf sein Etikett-Objekt.
-          if [ "$ART" = tag ]; then COMMIT=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$COMMIT" --jq .object.sha); fi
-          if [ -n "$LAUF_ID" ]; then
-            LAUF="$LAUF_ID"
-            if [ "$COMMIT" != "$LAUF_COMMIT" ]; then
-              echo "::error::$NAME zeigt auf $COMMIT, gebaut wurde $LAUF_COMMIT. Nichts wird signiert."
+          KIND=${REF% *}; COMMIT=${REF#* }
+          # An annotated tag first points to its tag object.
+          if [ "$KIND" = tag ]; then COMMIT=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$COMMIT" --jq .object.sha); fi
+          if [ -n "$RUN_ID" ]; then
+            RUN="$RUN_ID"
+            if [ "$COMMIT" != "$RUN_COMMIT" ]; then
+              echo "::error::$NAME points to $COMMIT, $RUN_COMMIT was built. Nothing is signed."
               exit 1
             fi
           else
-            LAUF=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android.yml/runs?event=push&branch=$NAME&head_sha=$COMMIT&status=success&per_page=20" \
+            RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android.yml/runs?event=push&branch=$NAME&head_sha=$COMMIT&status=success&per_page=20" \
               --jq '.workflow_runs | sort_by(.created_at) | last | .id // empty')
           fi
-          if ! printf '%s' "$COMMIT" | grep -Eq '^[0-9a-f]{40}$' || ! printf '%s' "$LAUF" | grep -Eq '^[0-9]+$'; then
-            echo "::error::Für $NAME gibt es keinen grünen Baulauf. Nichts wird signiert."
+          if ! printf '%s' "$COMMIT" | grep -Eq '^[0-9a-f]{40}$' || ! printf '%s' "$RUN" | grep -Eq '^[0-9]+$'; then
+            echo "::error::There is no green build run for $NAME. Nothing is signed."
             exit 1
           fi
-          { echo "etikett=$NAME"; echo "commit=$COMMIT"; echo "lauf=$LAUF"; } >> "$GITHUB_OUTPUT"
-          echo "$NAME → $COMMIT, Baulauf $LAUF"
+          { echo "tag=$NAME"; echo "commit=$COMMIT"; echo "run=$RUN"; } >> "$GITHUB_OUTPUT"
+          echo "$NAME → $COMMIT, build run $RUN"
 
-      # Ein Etikett kann jeder mit Schreibrecht auf jeden Commit setzen; signiert
-      # wird nur, was schon auf main liegt, also durch Review und CI ging.
+      # Anyone with write access can set a tag on any commit; only what already lies
+      # on main, i.e. went through review and CI, is signed.
       - name: Etikett liegt auf main
         env:
           GH_TOKEN: ${{ github.token }}
-          ETIKETT: ${{ steps.etikett.outputs.etikett }}
-          COMMIT: ${{ steps.etikett.outputs.commit }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          COMMIT: ${{ steps.tag.outputs.commit }}
         run: |
           set -euo pipefail
-          STAND=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$COMMIT" --jq .status)
-          case "$STAND" in
-            identical|behind) echo "$ETIKETT ($COMMIT) liegt auf main." ;;
-            *) echo "::error::$ETIKETT zeigt auf $COMMIT, der nicht auf main liegt ($STAND). Nichts wird signiert."; exit 1 ;;
+          STATE=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$COMMIT" --jq .status)
+          case "$STATE" in
+            identical|behind) echo "$TAG ($COMMIT) lies on main." ;;
+            *) echo "::error::$TAG points to $COMMIT, which does not lie on main ($STATE). Nothing is signed."; exit 1 ;;
           esac
 
-      # „Liegt auf main“ heisst nur dann „ging durch Review und CI“, wenn main das
-      # erzwingt. Gelesen werden die Regeln des Zweigs (Ruleset).
+      # “Lies on main” only means “went through review and CI” if main enforces it.
+      # The branch rules (ruleset) are read.
       - name: main ist geschützt
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if ! ARTEN=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" --jq '[.[].type] | unique | join(",")'); then
-            echo "::error::Die Regeln von main liessen sich nicht lesen. Nichts wird signiert."
+          if ! KINDS=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" --jq '[.[].type] | unique | join(",")'); then
+            echo "::error::The rules of main could not be read. Nothing is signed."
             exit 1
           fi
-          for regel in pull_request required_status_checks non_fast_forward; do
-            case ",$ARTEN," in
-              *",$regel,"*) ;;
-              *) echo "::error::main hat keine Regel $regel (Settings → Rules → Rulesets, docs/ANDROID-RELEASE.md). Nichts wird signiert."; exit 1 ;;
+          for rule in pull_request required_status_checks non_fast_forward; do
+            case ",$KINDS," in
+              *",$rule,"*) ;;
+              *) echo "::error::main has no rule $rule (Settings → Rules → Rulesets, docs/ANDROID-RELEASE.md). Nothing is signed."; exit 1 ;;
             esac
           done
-          echo "main: $ARTEN"
+          echo "main: $KINDS"
 
-      # „Nur ein Admin setzt ein Etikett, keines wird umgehängt“ gilt nur mit dem
-      # Tag-Ruleset (docs/ANDROID-RELEASE.md, Schritt 3). Gelesen werden die aktiven
-      # Tag-Rulesets, die dieses Etikett treffen.
+      # “Only an admin sets a tag, none is moved” holds only with the tag ruleset
+      # (docs/ANDROID-RELEASE.md, step 3). The active tag rulesets that match this tag
+      # are read.
       - name: Etiketten sind geschützt
         env:
           GH_TOKEN: ${{ github.token }}
-          ETIKETT: ${{ steps.etikett.outputs.etikett }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -euo pipefail
-          if ! LISTE=$(gh api "repos/$GITHUB_REPOSITORY/rulesets?targets=tag&includes_parents=true&per_page=100"); then
-            echo "::error::Die Tag-Rulesets liessen sich nicht lesen. Nichts wird signiert."
+          if ! LIST=$(gh api "repos/$GITHUB_REPOSITORY/rulesets?targets=tag&includes_parents=true&per_page=100"); then
+            echo "::error::The tag rulesets could not be read. Nothing is signed."
             exit 1
           fi
-          ARTEN=","
-          for ID in $(printf '%s' "$LISTE" | jq -r '.[] | select(.target == "tag" and .enforcement == "active") | .id'); do
-            if ! REGELN=$(gh api "repos/$GITHUB_REPOSITORY/rulesets/$ID?includes_parents=true"); then
-              echo "::error::Das Tag-Ruleset $ID liess sich nicht lesen. Nichts wird signiert."
+          KINDS=","
+          for ID in $(printf '%s' "$LIST" | jq -r '.[] | select(.target == "tag" and .enforcement == "active") | .id'); do
+            if ! RULES=$(gh api "repos/$GITHUB_REPOSITORY/rulesets/$ID?includes_parents=true"); then
+              echo "::error::The tag ruleset $ID could not be read. Nothing is signed."
               exit 1
             fi
-            TRIFFT=nein
-            while IFS= read -r MUSTER; do
-              [ -n "$MUSTER" ] || continue
-              # shellcheck disable=SC2053 # das Muster ist ein Glob
-              if [ "$MUSTER" = "~ALL" ] || [[ "refs/tags/$ETIKETT" == $MUSTER ]]; then TRIFFT=ja; fi
-            done < <(printf '%s' "$REGELN" | jq -r '.conditions.ref_name.include[]?')
-            while IFS= read -r MUSTER; do
-              [ -n "$MUSTER" ] || continue
+            MATCHES=no
+            while IFS= read -r PATTERN; do
+              [ -n "$PATTERN" ] || continue
+              # shellcheck disable=SC2053 # the pattern is a glob
+              if [ "$PATTERN" = "~ALL" ] || [[ "refs/tags/$TAG" == $PATTERN ]]; then MATCHES=yes; fi
+            done < <(printf '%s' "$RULES" | jq -r '.conditions.ref_name.include[]?')
+            while IFS= read -r PATTERN; do
+              [ -n "$PATTERN" ] || continue
               # shellcheck disable=SC2053
-              if [[ "refs/tags/$ETIKETT" == $MUSTER ]]; then TRIFFT=nein; fi
-            done < <(printf '%s' "$REGELN" | jq -r '.conditions.ref_name.exclude[]?')
-            if [ "$TRIFFT" = ja ]; then ARTEN="$ARTEN$(printf '%s' "$REGELN" | jq -r '[.rules[].type] | join(",")'),"; fi
+              if [[ "refs/tags/$TAG" == $PATTERN ]]; then MATCHES=no; fi
+            done < <(printf '%s' "$RULES" | jq -r '.conditions.ref_name.exclude[]?')
+            if [ "$MATCHES" = yes ]; then KINDS="$KINDS$(printf '%s' "$RULES" | jq -r '[.rules[].type] | join(",")'),"; fi
           done
-          for regel in creation update deletion; do
-            case "$ARTEN" in
-              *",$regel,"*) ;;
-              *) echo "::error::Kein aktives Tag-Ruleset mit der Regel $regel trifft $ETIKETT (Settings → Rules → Rulesets, docs/ANDROID-RELEASE.md). Nichts wird signiert."; exit 1 ;;
+          for rule in creation update deletion; do
+            case "$KINDS" in
+              *",$rule,"*) ;;
+              *) echo "::error::No active tag ruleset with the rule $rule matches $TAG (Settings → Rules → Rulesets, docs/ANDROID-RELEASE.md). Nothing is signed."; exit 1 ;;
             esac
           done
-          echo "$ETIKETT: ${ARTEN//,/ }"
+          echo "$TAG: ${KINDS//,/ }"
 
-      # Die Lückenprüfung der Laufzeit-Abhängigkeiten (sicherheit.yml, Job
-      # android-abhaengigkeiten) muss für genau diesen Commit grün sein.
+      # The vulnerability check of the runtime dependencies (security.yml, job
+      # android-dependencies) must be green for exactly this commit.
       - name: Abhängigkeiten ohne bekannte Lücke
         env:
           GH_TOKEN: ${{ github.token }}
-          COMMIT: ${{ steps.etikett.outputs.commit }}
+          COMMIT: ${{ steps.tag.outputs.commit }}
         run: |
           set -euo pipefail
-          LAUF=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/sicherheit.yml/runs?head_sha=$COMMIT&status=completed&per_page=20" \
+          RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/security.yml/runs?head_sha=$COMMIT&status=completed&per_page=20" \
             --jq '.workflow_runs | sort_by(.created_at) | last | .id // empty')
-          if [ -z "$LAUF" ]; then
-            echo "::error::Für $COMMIT gibt es noch keinen abgeschlossenen Sicherheitslauf. Abwarten, dann diesen Lauf neu starten."
+          if [ -z "$RUN" ]; then
+            echo "::error::There is no finished security run for $COMMIT yet. Wait, then restart this run."
             exit 1
           fi
-          ERGEBNIS=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$LAUF/jobs?per_page=100" \
-            --jq '[.jobs[] | select(.name | startswith("Trivy (Android-Abhängigkeiten")) | .conclusion] | first // "fehlt"')
-          if [ "$ERGEBNIS" != success ]; then
-            echo "::error::Die Lückenprüfung der Android-Abhängigkeiten war für $COMMIT nicht grün ($ERGEBNIS, Lauf $LAUF). Nichts wird signiert."
+          RESULT=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.name | startswith("Trivy (Android-Abhängigkeiten")) | .conclusion] | first // "missing"')
+          if [ "$RESULT" != success ]; then
+            echo "::error::The vulnerability check of the Android dependencies was not green for $COMMIT ($RESULT, run $RUN). Nothing is signed."
             exit 1
           fi
-          echo "Android-Abhängigkeiten ohne bekannte Lücke (Sicherheitslauf $LAUF)."
+          echo "Android dependencies without known vulnerability (security run $RUN)."
 
-      # Die Prüfsummen, die der Baujob gleich nach dem Bau mass, bezeugt der Job
-      # „Übergabe an das Signieren“ (ohne Projektcode) als Anmerkung. Nur seine zählt.
+      # The job “Übergabe an das Signieren” (without project code) attests, as an
+      # annotation, the checksums the build job measured right after the build. Only its counts.
       - name: Prüfsummen aus der Übergabe
-        id: summen
+        id: sums
         env:
           GH_TOKEN: ${{ github.token }}
-          LAUF: ${{ steps.etikett.outputs.lauf }}
+          RUN: ${{ steps.tag.outputs.run }}
         run: |
           set -euo pipefail
-          JOBS=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$LAUF/jobs?per_page=100" \
+          JOBS=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" \
             --jq '[.jobs[] | select(.name == "Übergabe an das Signieren" and .conclusion == "success") | .id] | join(" ")')
           set -- $JOBS
           if [ "$#" -ne 1 ]; then
-            echo "::error::Im Baulauf $LAUF gibt es nicht genau eine grüne Übergabe ($#). Nichts wird signiert."
+            echo "::error::The build run $RUN does not have exactly one green handover ($#). Nothing is signed."
             exit 1
           fi
-          NOTIZ=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$1/annotations" \
+          NOTE=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$1/annotations" \
             --jq '[.[] | select(.title == "Prüfsummen zum Signieren") | .message] | if length == 1 then .[0] else "" end')
-          APK=$(printf '%s' "$NOTIZ" | sed -nE 's/^apk=([0-9a-f]{64}) aab=([0-9a-f]{64})$/\1/p')
-          AAB=$(printf '%s' "$NOTIZ" | sed -nE 's/^apk=([0-9a-f]{64}) aab=([0-9a-f]{64})$/\2/p')
+          APK=$(printf '%s' "$NOTE" | sed -nE 's/^apk=([0-9a-f]{64}) aab=([0-9a-f]{64})$/\1/p')
+          AAB=$(printf '%s' "$NOTE" | sed -nE 's/^apk=([0-9a-f]{64}) aab=([0-9a-f]{64})$/\2/p')
           if [ -z "$APK" ] || [ -z "$AAB" ]; then
-            echo "::error::Die Übergabe im Baulauf $LAUF nennt keine eindeutigen Prüfsummen. Nichts wird signiert."
+            echo "::error::The handover in build run $RUN names no unique checksums. Nothing is signed."
             exit 1
           fi
           { echo "sha256_apk=$APK"; echo "sha256_aab=$AAB"; } >> "$GITHUB_OUTPUT"
 
-      # Signiert der Inhaber offline, braucht die Freigabe in release erst zu kommen, wenn
-      # die signierten Dateien da sind. Sonst steht hier, was zu signieren ist.
+      # If the owner signs offline, the approval in release only needs to come once the
+      # signed files are there. Otherwise this says what to sign.
       - name: Offline signierte Dateien vorhanden?
         if: vars.ANDROID_SIGNIERWEG == 'offline'
         env:
           GH_TOKEN: ${{ github.token }}
-          ETIKETT: ${{ steps.etikett.outputs.etikett }}
-          LAUF: ${{ steps.etikett.outputs.lauf }}
-          APK: ${{ steps.summen.outputs.sha256_apk }}
-          AAB: ${{ steps.summen.outputs.sha256_aab }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          RUN: ${{ steps.tag.outputs.run }}
+          APK: ${{ steps.sums.outputs.sha256_apk }}
+          AAB: ${{ steps.sums.outputs.sha256_aab }}
         run: |
           set -euo pipefail
-          MUSTER="^signiert-$(printf '%s' "$ETIKETT" | sed 's/[.]/\\./g')(-[0-9]+)?\$"
+          PATTERN="^signiert-$(printf '%s' "$TAG" | sed 's/[.]/\\./g')(-[0-9]+)?\$"
           if ! gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-               --jq '.[] | select(.prerelease and (.draft | not)) | .tag_name' | grep -Eq "$MUSTER"; then
+               --jq '.[] | select(.prerelease and (.draft | not)) | .tag_name' | grep -Eq "$PATTERN"; then
             {
               echo "## Offline signieren"
               echo ""
-              echo "Aus dem Baulauf $LAUF das Artefakt \`apk-unsigniert\` holen und prüfen:"
+              echo "Aus dem Baulauf $RUN das Artefakt \`apk-unsigniert\` holen und prüfen:"
               echo ""
               echo "    $APK  apk/release/app-release-unsigned.apk"
               echo "    $AAB  bundle/release/app-release.aab"
               echo ""
-              echo "Dann signieren und als Vorab-Release \`signiert-$ETIKETT\` ablegen (docs/ANDROID-RELEASE.md, „Offline signieren“) und diesen Workflow von Hand mit dem Etikett neu starten."
+              echo "Dann signieren und als Vorab-Release \`signiert-$TAG\` ablegen (docs/ANDROID-RELEASE.md, „Offline signieren“) und diesen Workflow von Hand mit dem Etikett neu starten."
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::error title=Offline-Signatur fehlt::Noch keine Vorab-Release signiert-$ETIKETT (Anleitung in der Zusammenfassung dieses Laufs). Nichts wird signiert."
+            echo "::error title=Offline-Signatur fehlt::No pre-release signiert-$TAG yet (instructions in the summary of this run). Nothing is signed."
             exit 1
           fi
 
-  # ── Signieren und prüfen: aus main, Schlüssel nur in den Environments ────
-  signieren:
-    needs: etikett
+  # ── Sign and check: from main, keys only in the environments ────────────
+  signing:
+    # The former job id; it is the check name in the Actions UI.
+    name: signieren
+    needs: tag
     permissions:
       actions: read
       contents: read
-    uses: ./.github/workflows/android-signieren.yml
+    uses: ./.github/workflows/android-signing.yml
     secrets: inherit
     with:
-      echt: true
-      lauf: ${{ needs.etikett.outputs.lauf }}
-      etikett: ${{ needs.etikett.outputs.etikett }}
-      commit: ${{ needs.etikett.outputs.commit }}
-      sha256_apk: ${{ needs.etikett.outputs.sha256_apk }}
-      sha256_aab: ${{ needs.etikett.outputs.sha256_aab }}
+      real: true
+      run: ${{ needs.tag.outputs.run }}
+      tag: ${{ needs.tag.outputs.tag }}
+      commit: ${{ needs.tag.outputs.commit }}
+      sha256_apk: ${{ needs.tag.outputs.sha256_apk }}
+      sha256_aab: ${{ needs.tag.outputs.sha256_aab }}
 
-  # ── Herkunft bescheinigen: in einem eigenen, wiederverwendbaren Workflow ──
+  # ── Attest the provenance: in its own reusable workflow ─────────────────
   #
-  # Aussteller ist android-bescheinigung.yml; bescheinigt wird, was der Signierjob ausgab.
-  bescheinigen:
-    needs: signieren
+  # The issuer is android-attestation.yml; what the signing job emitted is attested.
+  attest:
+    name: bescheinigen
+    needs: signing
     permissions:
       contents: read
       id-token: write
       attestations: write
-    uses: ./.github/workflows/android-bescheinigung.yml
+    uses: ./.github/workflows/android-attestation.yml
     with:
-      sha256_apk: ${{ needs.signieren.outputs.sha256_apk }}
-      sha256_beschreibung: ${{ needs.signieren.outputs.sha256_beschreibung }}
-      sha256_aab: ${{ needs.signieren.outputs.sha256_aab }}
+      sha256_apk: ${{ needs.signing.outputs.sha256_apk }}
+      sha256_description: ${{ needs.signing.outputs.sha256_description }}
+      sha256_aab: ${{ needs.signing.outputs.sha256_aab }}
 
-  # ── Veröffentlichen: der einzige Job mit Schreibrecht ─────────────────────
+  # ── Publish: the only job with write access ─────────────────────────────
   #
-  # Was hier landet, holt sich jede installierte App als Update; darum auch hier
-  # die Environment release und ihre Pflichtprüfer.
+  # What lands here every installed app fetches as an update; hence here too the
+  # environment release and its required reviewers.
   release:
-    needs: [etikett, signieren, bescheinigen]
+    needs: [tag, signing, attest]
     environment: release
     runs-on: ubuntu-24.04
-    # Zwei Etiketten zugleich: Sonst prüften beide gegen dieselbe alte Fassung,
-    # und das ältere könnte nach dem neueren als „Latest“ erscheinen.
+    # Two tags at once: otherwise both would check against the same old version, and
+    # the older one could appear as “Latest” after the newer one.
     concurrency:
-      group: android-release-neuste
+      group: android-release-newest
       cancel-in-progress: false
     permissions:
       contents: write
@@ -294,120 +297,120 @@ jobs:
           name: apk-signiert
           path: Android-App/app/build/outputs
 
-      # Jeder Job eines Laufs kann Artefakte ersetzen; veröffentlicht wird nur, was
-      # der Signierjob ausgegeben hat.
+      # Every job of a run can replace artifacts; only what the signing job emitted is
+      # published.
       - name: Artefakt gegen die Prüfsummen des Signierjobs
         env:
-          APK_SOLL: ${{ needs.signieren.outputs.sha256_apk }}
-          BESCHREIBUNG_SOLL: ${{ needs.signieren.outputs.sha256_beschreibung }}
-          AAB_SOLL: ${{ needs.signieren.outputs.sha256_aab }}
+          APK_EXPECTED: ${{ needs.signing.outputs.sha256_apk }}
+          DESCRIPTION_EXPECTED: ${{ needs.signing.outputs.sha256_description }}
+          AAB_EXPECTED: ${{ needs.signing.outputs.sha256_aab }}
         run: |
           set -euo pipefail
           A=app/build/outputs
-          printf '%s  %s\n' "$APK_SOLL" "$A/apk/release/BrickInventory.apk" \
-            "$BESCHREIBUNG_SOLL" "$A/version-signiert.json" "$AAB_SOLL" "$A/bundle/release/app-release.aab" | sha256sum -c -
+          printf '%s  %s\n' "$APK_EXPECTED" "$A/apk/release/BrickInventory.apk" \
+            "$DESCRIPTION_EXPECTED" "$A/version-signiert.json" "$AAB_EXPECTED" "$A/bundle/release/app-release.aab" | sha256sum -c -
 
-      # Ein Release-Anhang statt eines Artefakts: Artefakte liefert GitHub nur als
-      # Zip, ein Anhang kommt roh, ohne Konto und ohne Verfall. Releases sind
-      # unveränderlich („Immutable releases“): Alles kommt beim Anlegen mit, und der
-      # feste Link folgt über /releases/latest/ der als „Latest“ markierten Fassung.
+      # A release attachment instead of an artifact: GitHub delivers artifacts only as a
+      # zip, an attachment comes raw, without account and without expiry. Releases are
+      # immutable (“Immutable releases”): everything comes along at creation, and the
+      # fixed link follows the version marked “Latest” via /releases/latest/.
       - name: BrickInventory.apk als Release bereitstellen
         env:
           GH_TOKEN: ${{ github.token }}
-          QUELLE: ${{ needs.etikett.outputs.etikett }}
-          COMMIT: ${{ needs.etikett.outputs.commit }}
+          SOURCE: ${{ needs.tag.outputs.tag }}
+          COMMIT: ${{ needs.tag.outputs.commit }}
         run: |
           set -euo pipefail
           APK=app/build/outputs/apk/release/BrickInventory.apk
-          BESCHREIBUNG=app/build/outputs/version-signiert.json
+          DESCRIPTION=app/build/outputs/version-signiert.json
           LINK="https://github.com/$GITHUB_REPOSITORY/releases/latest/download/BrickInventory.apk"
-          # Neuinstallationen prüfen gegen den festgenagelten Wert (sec17 B-N9), nicht gegen GitHub.
-          ZERT=$(grep -Eo '^[0-9a-f]{64}' tools/release-certificate.sha256 | head -1)
+          # New installations check against the pinned value, not against GitHub.
+          CERT=$(grep -Eo '^[0-9a-f]{64}' tools/release-certificate.sha256 | head -1)
 
           META=app/build/outputs/apk/release/output-metadata.json
           if [ ! -f "$META" ]; then
-            echo "::error::$META fehlt — ohne die Werte von AGP koennte hier nur geraten werden."
+            echo "::error::$META is missing — without AGP's values this could only guess."
             exit 1
           fi
           V_CODE=$(jq -r '.elements[0].versionCode' "$META")
           V_NAME=$(jq -r '.elements[0].versionName' "$META")
           if ! printf '%s' "$V_CODE" | grep -Eq '^[0-9]+$'; then
-            echo "::error::versionCode aus $META ist \"$V_CODE\" — keine Zahl."
+            echo "::error::versionCode from $META is \"$V_CODE\" — not a number."
             exit 1
           fi
           if [ -z "$V_NAME" ] || [ "$V_NAME" = null ]; then
-            echo "::error::versionName aus $META ist leer."
+            echo "::error::versionName from $META is empty."
             exit 1
           fi
 
-          # Dieselbe Regel wie im Job apk-pruefen (tools/release-check.py fassung),
-          # hier unter der concurrency-Gruppe unmittelbar vor dem Anlegen. Ohne
-          # Werkzeug aus dem Repository: Dieser Job hat Schreibrecht.
-          if ! NEUSTE=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name) || [ -z "$NEUSTE" ]; then
-            echo "::error::Die als „Latest“ markierte Release liess sich nicht lesen. Nichts wird veröffentlicht."
+          # The same rule as in the job apk-check (tools/release-check.py version), here
+          # under the concurrency group right before creation. Without a tool from the
+          # repository: this job has write access.
+          if ! LATEST=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name) || [ -z "$LATEST" ]; then
+            echo "::error::The release marked “Latest” could not be read. Nothing is published."
             exit 1
           fi
-          # Übergang: Die Fassungen bis android-v2026.11.12.1 tragen keine Beschreibung;
-          # dann gilt der eingefrorene Stand von apk-neuste.
-          ALT="$RUNNER_TEMP/version-alt.json"
-          if gh release download "$NEUSTE" -p version-signiert.json -O "$RUNNER_TEMP/alt.json" --clobber ||
-             gh release download apk-neuste -p version-signiert.json -O "$RUNNER_TEMP/alt.json" --clobber; then
-            jq -r .daten "$RUNNER_TEMP/alt.json" | base64 -d > "$ALT"
-          elif ! gh release download apk-neuste -p version.json -O "$ALT" --clobber; then
-            ALT=
+          # Transition: the versions up to android-v2026.11.12.1 carry no description;
+          # then the frozen state of apk-neuste counts.
+          OLD="$RUNNER_TEMP/version-old.json"
+          if gh release download "$LATEST" -p version-signiert.json -O "$RUNNER_TEMP/old.json" --clobber ||
+             gh release download apk-neuste -p version-signiert.json -O "$RUNNER_TEMP/old.json" --clobber; then
+            jq -r .daten "$RUNNER_TEMP/old.json" | base64 -d > "$OLD"
+          elif ! gh release download apk-neuste -p version.json -O "$OLD" --clobber; then
+            OLD=
           fi
-          if [ -n "$ALT" ]; then
-            ALT_CODE=$(jq -r '.versionCode' "$ALT")
-            ALT_COMMIT=$(jq -r '.commit' "$ALT")
-            if ! printf '%s' "$ALT_CODE" | grep -Eq '^[0-9]+$' || [ "$V_CODE" -lt "$ALT_CODE" ] ||
-               { [ "$V_CODE" -eq "$ALT_CODE" ] && [ "$ALT_COMMIT" != "$COMMIT" ]; }; then
-              echo "::error::versionCode $V_CODE folgt nicht auf das veröffentlichte $ALT_CODE ($ALT_COMMIT). Nichts wird veröffentlicht."
+          if [ -n "$OLD" ]; then
+            OLD_CODE=$(jq -r '.versionCode' "$OLD")
+            OLD_COMMIT=$(jq -r '.commit' "$OLD")
+            if ! printf '%s' "$OLD_CODE" | grep -Eq '^[0-9]+$' || [ "$V_CODE" -lt "$OLD_CODE" ] ||
+               { [ "$V_CODE" -eq "$OLD_CODE" ] && [ "$OLD_COMMIT" != "$COMMIT" ]; }; then
+              echo "::error::versionCode $V_CODE does not follow the published $OLD_CODE ($OLD_COMMIT). Nothing is published."
               exit 1
             fi
           fi
 
-          # Die signierte Beschreibung zeigt auf BrickInventory-<versionCode>.apk;
-          # BrickInventory.apk ist dieselbe Datei unter dem Namen des festen Links.
-          FASSUNG="BrickInventory-${V_CODE}.apk"
-          cp "$APK" "$RUNNER_TEMP/$FASSUNG"
-          TEXT="Gebaut aus dem Etikett \`$QUELLE\` ($COMMIT), Fassung $V_CODE, am $(date -u '+%d.%m.%Y %H:%M UTC').
+          # The signed description points to BrickInventory-<versionCode>.apk;
+          # BrickInventory.apk is the same file under the name of the fixed link.
+          VERSIONED="BrickInventory-${V_CODE}.apk"
+          cp "$APK" "$RUNNER_TEMP/$VERSIONED"
+          TEXT="Gebaut aus dem Etikett \`$SOURCE\` ($COMMIT), Fassung $V_CODE, am $(date -u '+%d.%m.%Y %H:%M UTC').
 
-          Signierzertifikat SHA-256: \`$ZERT\`
+          Signierzertifikat SHA-256: \`$CERT\`
           Vor einer Neuinstallation prüfen: apksigner verify --print-certs BrickInventory.apk
           (die Zeile „certificate SHA-256 digest“ muss genau diesen Wert zeigen).
-          Herkunft prüfen: gh attestation verify BrickInventory.apk --repo $GITHUB_REPOSITORY --signer-workflow $GITHUB_REPOSITORY/.github/workflows/android-bescheinigung.yml
+          Herkunft prüfen: gh attestation verify BrickInventory.apk --repo $GITHUB_REPOSITORY --signer-workflow $GITHUB_REPOSITORY/.github/workflows/android-attestation.yml
 
           Direkter Download (immer die neuste Fassung, kein Zip):
           $LINK"
-          if ! gh release view "$QUELLE" >/dev/null 2>&1; then
-            gh release create "$QUELLE" "$RUNNER_TEMP/$FASSUNG" "$APK" "$BESCHREIBUNG" \
+          if ! gh release view "$SOURCE" >/dev/null 2>&1; then
+            gh release create "$SOURCE" "$RUNNER_TEMP/$VERSIONED" "$APK" "$DESCRIPTION" \
               --verify-tag --latest --title "BrickInventory $V_NAME" --notes "$TEXT"
-            DRAUSSEN_BESCHREIBUNG="$BESCHREIBUNG"
+            REMOTE_DESCRIPTION="$DESCRIPTION"
           else
-            # Wiederholter Lauf: Die Release nimmt nichts mehr an, verglichen wird nur.
-            # Die Beschreibung trägt je Lauf eine neue Signatur; sie muss nur dastehen.
-            for NAME in "$FASSUNG" BrickInventory.apk; do
-              if ! gh release download "$QUELLE" -p "$NAME" -O "$RUNNER_TEMP/vorhanden-$NAME" ||
-                 ! cmp -s "$RUNNER_TEMP/vorhanden-$NAME" "$APK"; then
-                echo "::error::$QUELLE trägt kein oder ein anderes $NAME; eine unveränderliche Release nimmt keinen Anhang an. Ein neues Etikett setzen, nur das Etikett, keine Release."
+            # Repeated run: the release accepts nothing any more, it is only compared.
+            # The description carries a new signature per run; it only has to be there.
+            for NAME in "$VERSIONED" BrickInventory.apk; do
+              if ! gh release download "$SOURCE" -p "$NAME" -O "$RUNNER_TEMP/existing-$NAME" ||
+                 ! cmp -s "$RUNNER_TEMP/existing-$NAME" "$APK"; then
+                echo "::error::$SOURCE carries no or a different $NAME; an immutable release accepts no attachment. Set a new tag, only the tag, no release."
                 exit 1
               fi
             done
-            DRAUSSEN_BESCHREIBUNG="$RUNNER_TEMP/vorhanden-signiert.json"
-            if ! gh release download "$QUELLE" -p version-signiert.json -O "$DRAUSSEN_BESCHREIBUNG"; then
-              echo "::error::$QUELLE trägt keine version-signiert.json; ohne sie findet keine App das Update. Ein neues Etikett setzen."
+            REMOTE_DESCRIPTION="$RUNNER_TEMP/existing-signiert.json"
+            if ! gh release download "$SOURCE" -p version-signiert.json -O "$REMOTE_DESCRIPTION"; then
+              echo "::error::$SOURCE carries no version-signiert.json; without it no app finds the update. Set a new tag."
               exit 1
             fi
           fi
 
-          # Nicht der Ausgabe von `gh` glauben, sondern jeden Anhang zurückfragen: Ein
-          # abgebrochener Upload liefert sonst einen Link auf ein halbes APK.
-          for PAAR in "$FASSUNG=$APK" "BrickInventory.apk=$APK" "version-signiert.json=$DRAUSSEN_BESCHREIBUNG"; do
-            NAME=${PAAR%%=*}; LOKAL=$(stat -c%s "${PAAR#*=}")
-            DRAUSSEN=$(gh release view "$QUELLE" --json assets \
+          # Do not trust the output of `gh`, ask back for every attachment: an aborted
+          # upload would otherwise yield a link to half an APK.
+          for PAIR in "$VERSIONED=$APK" "BrickInventory.apk=$APK" "version-signiert.json=$REMOTE_DESCRIPTION"; do
+            NAME=${PAIR%%=*}; LOCAL=$(stat -c%s "${PAIR#*=}")
+            REMOTE=$(gh release view "$SOURCE" --json assets \
               --jq ".assets[] | select(.name==\"$NAME\") | .size")
-            if [ "$DRAUSSEN" != "$LOKAL" ]; then
-              echo "::error::$QUELLE meldet für $NAME $DRAUSSEN Bytes, lokal sind es $LOKAL. Anhang unvollstaendig; ein neues Etikett setzen."
+            if [ "$REMOTE" != "$LOCAL" ]; then
+              echo "::error::$SOURCE reports $REMOTE bytes for $NAME, locally there are $LOCAL. Attachment incomplete; set a new tag."
               exit 1
             fi
           done
@@ -421,20 +424,20 @@ jobs:
             echo "| --- | --- |"
             echo "| Groesse | $(stat -c%s "$APK") Bytes |"
             echo "| Fassung | $V_CODE ($V_NAME) |"
-            echo "| Gebaut aus | \`$QUELLE\` ($COMMIT) |"
+            echo "| Gebaut aus | \`$SOURCE\` ($COMMIT) |"
             echo ""
             echo "> Kein Zip: Ein Release-Anhang wird roh ausgeliefert. Der Link folgt"
             echo "> der als „Latest“ markierten Release und braucht kein GitHub-Konto."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # ── Google Play: das signierte Bundle in einen Test-Track einliefern ─────
+  # ── Google Play: deliver the signed bundle into a test track ────────────
   #
-  # Ohne Checkout und ohne Drittaktion: nur curl, jq und openssl gegen die
-  # Android Publisher API, damit das Dienstkonto keinen Projektcode sieht.
-  # Fehlt PLAY_SERVICE_ACCOUNT_JSON, bleibt es bei einem Hinweis (GitHub-Release
-  # genügt). Der erste Upload einer neuen App geht von Hand (docs/ANDROID-RELEASE.md).
+  # Without checkout and without a third-party action: only curl, jq and openssl against
+  # the Android Publisher API, so the service account sees no project code. Without
+  # PLAY_SERVICE_ACCOUNT_JSON it stays a notice (the GitHub release is enough). The first
+  # upload of a new app goes by hand (docs/ANDROID-RELEASE.md).
   play:
-    needs: [etikett, signieren, release]
+    needs: [tag, signing, release]
     environment: release
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -444,33 +447,33 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: apk-signiert
-          path: signiert
+          path: signed
 
       - name: Bundle gegen die Prüfsumme des Signierjobs
         env:
-          AAB_SOLL: ${{ needs.signieren.outputs.sha256_aab }}
-        run: printf '%s  %s\n' "$AAB_SOLL" signiert/bundle/release/app-release.aab | sha256sum -c -
+          AAB_EXPECTED: ${{ needs.signing.outputs.sha256_aab }}
+        run: printf '%s  %s\n' "$AAB_EXPECTED" signed/bundle/release/app-release.aab | sha256sum -c -
 
-      # Eigener Schritt, wie der Signier- und der Beschreibungsschlüssel: Kein anderer Schritt
-      # dieser Workflows sieht ein Secret (tools/release-paths.test.js).
+      # Its own step, like the signing and the description key: no other step of these
+      # workflows sees a secret (tools/release-paths.test.js).
       - name: Play-Schlüssel bereitstellen
-        id: play_schluessel
+        id: play_key
         env:
-          KONTO: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           set -euo pipefail
-          if [ -z "$KONTO" ]; then
-            echo "::notice title=Google Play::PLAY_SERVICE_ACCOUNT_JSON fehlt in der Environment release; nichts eingeliefert."
-            echo "vorhanden=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$ACCOUNT" ]; then
+            echo "::notice title=Google Play::PLAY_SERVICE_ACCOUNT_JSON is missing in the environment release; nothing delivered."
+            echo "present=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          S="$RUNNER_TEMP/play"; (umask 077; mkdir -p "$S"; printf '%s' "$KONTO" > "$S/konto.json"; jq -r .private_key "$S/konto.json" > "$S/key.pem")
-          echo "vorhanden=true" >> "$GITHUB_OUTPUT"
+          S="$RUNNER_TEMP/play"; (umask 077; mkdir -p "$S"; printf '%s' "$ACCOUNT" > "$S/account.json"; jq -r .private_key "$S/account.json" > "$S/key.pem")
+          echo "present=true" >> "$GITHUB_OUTPUT"
 
       - name: In Google Play einliefern
-        if: steps.play_schluessel.outputs.vorhanden == 'true'
+        if: steps.play_key.outputs.present == 'true'
         env:
-          PAKET: ch.brickinventoryapp
+          PACKAGE: ch.brickinventoryapp
           # The app is published, so a release is submitted directly (completed); PLAY_STATUS=draft
           # brings back the manual step in the Play Console, e.g. for a brand-new app.
           TRACK: ${{ vars.PLAY_TRACK || 'internal' }}
@@ -479,28 +482,28 @@ jobs:
           set -euo pipefail
           S="$RUNNER_TEMP/play"
           b64url() { base64 -w0 | tr '+/' '-_' | tr -d '='; }
-          JETZT=$(date +%s)
-          KOPF=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
-          INHALT=$(jq -cn --arg iss "$(jq -r .client_email "$S/konto.json")" --arg aud "$(jq -r .token_uri "$S/konto.json")" \
-            --argjson iat "$JETZT" --argjson exp "$((JETZT + 600))" \
+          NOW=$(date +%s)
+          HEADER=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
+          CLAIMS=$(jq -cn --arg iss "$(jq -r .client_email "$S/account.json")" --arg aud "$(jq -r .token_uri "$S/account.json")" \
+            --argjson iat "$NOW" --argjson exp "$((NOW + 600))" \
             '{iss:$iss, scope:"https://www.googleapis.com/auth/androidpublisher", aud:$aud, iat:$iat, exp:$exp}' | b64url)
-          SIG=$(printf '%s.%s' "$KOPF" "$INHALT" | openssl dgst -sha256 -sign "$S/key.pem" | b64url)
-          TOKEN=$(curl -fsS "$(jq -r .token_uri "$S/konto.json")" \
-            -d grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer -d "assertion=$KOPF.$INHALT.$SIG" | jq -r .access_token)
-          rm -f "$S/key.pem" "$S/konto.json"
+          SIG=$(printf '%s.%s' "$HEADER" "$CLAIMS" | openssl dgst -sha256 -sign "$S/key.pem" | b64url)
+          TOKEN=$(curl -fsS "$(jq -r .token_uri "$S/account.json")" \
+            -d grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer -d "assertion=$HEADER.$CLAIMS.$SIG" | jq -r .access_token)
+          rm -f "$S/key.pem" "$S/account.json"
           echo "::add-mask::$TOKEN"
-          API="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PAKET"
+          API="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE"
           AUTH="Authorization: Bearer $TOKEN"
           # Google answers 400 with a reason (draft app, unknown track, …); without the body the
           # log shows only the code. The token request above keeps -f: its body holds the token.
           EDIT=$(curl -sS --fail-with-body -X POST -H "$AUTH" "$API/edits" | jq -r .id)
           CODE=$(curl -sS --fail-with-body -X POST -H "$AUTH" -H 'Content-Type: application/octet-stream' \
-            --data-binary @signiert/bundle/release/app-release.aab \
-            "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$PAKET/edits/$EDIT/bundles?uploadType=media" | jq -r .versionCode)
+            --data-binary @signed/bundle/release/app-release.aab \
+            "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$PACKAGE/edits/$EDIT/bundles?uploadType=media" | jq -r .versionCode)
           # A track name Play does not know answers 404; the names it does know end that guessing.
           if ! curl -sS -f -H "$AUTH" "$API/edits/$EDIT/tracks/$TRACK" > /dev/null; then
-            NAMEN=$(curl -sS -f -H "$AUTH" "$API/edits/$EDIT/tracks" | jq -r '[.tracks[].track] | join(", ")')
-            echo "::error title=Google Play::Track „$TRACK“ unbekannt. Vorhanden: $NAMEN (Variable PLAY_TRACK)."
+            NAMES=$(curl -sS -f -H "$AUTH" "$API/edits/$EDIT/tracks" | jq -r '[.tracks[].track] | join(", ")')
+            echo "::error title=Google Play::Track “$TRACK” unknown. Available: $NAMES (variable PLAY_TRACK)."
             exit 1
           fi
           jq -n --arg t "$TRACK" --arg c "$CODE" --arg s "$STATUS" '{track:$t, releases:[{versionCodes:[$c], status:$s}]}' \

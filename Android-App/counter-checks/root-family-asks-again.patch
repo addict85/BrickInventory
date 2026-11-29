@@ -1,7 +1,7 @@
-Gegenprobe: Eine neue Wurzel desselben Betreibers (ISRG X1 → X2) gilt nicht mehr still, die App fragt nach dem Fingerabdruck
-Modul: feature-login
+Counter-check: a new root of the same operator (ISRG X1 → X2) no longer counts silently, the app asks for the fingerprint
+Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
-Rot: a new root of the same operator applies without a new question
+Red: a new root of the same operator applies without a new question
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt

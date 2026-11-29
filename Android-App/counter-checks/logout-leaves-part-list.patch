@@ -1,7 +1,7 @@
-Gegenprobe: Abmelden lässt Teileliste und Update-APK in filesDir liegen
-Modul: core-data
+Counter-check: sign-out leaves part list and update APK in filesDir
+Module: core-data
 Test: ch.brickinventoryapp.data.LogoutCleansEverythingTest
-Rot: after sign-out every store is empty and the old key worthless
+Red: after sign-out every store is empty and the old key worthless
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/SessionCleanup.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/SessionCleanup.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/SessionCleanup.kt

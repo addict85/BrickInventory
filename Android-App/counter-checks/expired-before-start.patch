@@ -1,7 +1,7 @@
-Gegenprobe: Ein 401 vor dem ersten Sammler geht verloren (Ereignis statt Zustand)
-Modul: core-state
+Counter-check: a 401 before the first collector is lost (event instead of state)
+Module: core-state
 Test: ch.brickinventoryapp.state.SessionServiceTest
-Rot: a 401 before the start is not lost
+Red: a 401 before the start is not lost
 
 diff --git a/Android-App/core-session/src/main/java/ch/brickinventoryapp/session/SessionSignals.kt b/Android-App/core-session/src/main/java/ch/brickinventoryapp/session/SessionSignals.kt
 index f98b1347..6882f28e 100644

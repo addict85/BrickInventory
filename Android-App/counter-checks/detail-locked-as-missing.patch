@@ -1,7 +1,7 @@
-Gegenprobe: Eine Angabe gilt bei gesperrtem Gerät als weg statt als „später“
-Modul: core-security
+Counter-check: with a locked device a value counts as gone instead of “later”
+Module: core-security
 Test: ch.brickinventoryapp.security.TrustCipherTest
-Rot: locked an entry is readable later, not gone
+Red: locked an entry is readable later, not gone
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt

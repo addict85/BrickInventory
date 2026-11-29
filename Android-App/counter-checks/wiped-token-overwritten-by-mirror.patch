@@ -1,7 +1,7 @@
-Gegenprobe: ein spät gelesener Token überschreibt bei gesperrtem Gerät den Platzhalter
-Modul: core-data
+Counter-check: with a locked device a token read late overwrites the placeholder
+Module: core-data
 Test: ch.brickinventoryapp.data.LoginDateTest
-Rot: locked, a token read late from disk stays out of memory until unlocking
+Red: locked, a token read late from disk stays out of memory until unlocking
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt

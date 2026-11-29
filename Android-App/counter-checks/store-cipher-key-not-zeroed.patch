@@ -1,7 +1,7 @@
-Gegenprobe: StoreCipher lässt die übergebene Schlüsselkopie stehen
-Modul: core-security
+Counter-check: StoreCipher leaves the given key copy in place
+Module: core-security
 Test: ch.brickinventoryapp.security.KeyCopyZeroedTest
-Rot: the cipher zeroes
+Red: the cipher zeroes
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt

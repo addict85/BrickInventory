@@ -1,7 +1,7 @@
-Gegenprobe: Die Schrittsperre zeigt den Inhalt ohne Bestätigung
-Modul: app
+Counter-check: the step lock shows the content without confirmation
+Module: app
 Test: ch.brickinventoryapp.app.DevicesProtectionTest
-Rot: the management shows itself only after the device lock
+Red: the management shows itself only after the device lock
 
 diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepGuard.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepGuard.kt
 --- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepGuard.kt
