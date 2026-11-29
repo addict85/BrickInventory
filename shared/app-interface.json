@@ -1636,6 +1636,22 @@
     },
     {
       "method": "GET",
+      "path": "/api/v2/trash",
+      "type": "Trash",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/trash/{id}/restore",
+      "type": "Restored",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
       "path": "/api/v2/vouchers",
       "type": "VoucherList",
       "query": [],
