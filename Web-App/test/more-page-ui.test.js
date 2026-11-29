@@ -53,10 +53,12 @@ const barTargets = d =>
   );
 
 test('the bar names the five targets of the Android app in its order', async () => {
-  for (const [language, expected] of [
+  /** @type {[string, string[]][]} */
+  const cases = [
     ['de', ['Sammlung', 'Finanzen', 'Katalog', 'Merkliste', 'Mehr']],
-    ['en', ['Collection', 'Finance', 'Catalog', 'Wishlist', 'More']],
-  ]) {
+    ['en', ['Collection', 'Finance', 'Catalogue', 'Wishlist', 'More']],
+  ];
+  for (const [language, expected] of cases) {
     const o = await openUi({}, { language });
     try {
       await o.waitFor(() => o.d.documentElement.lang === language);
