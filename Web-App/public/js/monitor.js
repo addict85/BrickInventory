@@ -7,6 +7,7 @@ import { fmtDate } from './format.js';
 import { reportAtField, toast } from './messages.js';
 import { LANG, locale, t, tRaw } from '../i18n.js';
 import { kindName, statusName } from './job-names.js';
+import { v1Section } from './monitor-v1.js';
 /** @typedef {import('../../frontend-types/contract').JobPause} QueuePause */
 /** @typedef {import('../../frontend-types/contract').Job} QueueJob */
 /** @typedef {import('../../frontend-types/contract').JobStatus} JobStatus */
@@ -365,7 +366,8 @@ export async function loadMonitor() {
         <thead><tr><th>${tRaw('monitor.col.service')}</th><th>${tRaw('monitor.col.state')}</th><th>${tRaw('monitor.col.schedule')}</th><th>${tRaw('monitor.col.last')}</th><th>${tRaw('monitor.col.actions')}</th></tr></thead>
         <tbody>${Object.entries(jobs).map(([k, j]) => serviceRow(k, j, schedules))}</tbody>
       </table></div>
-      ${jobs.bricksetRetry ? html`<div id="brickset-queue-panel" class="mon-panel" data-style="display:none"></div>` : ''}`,
+      ${jobs.bricksetRetry ? html`<div id="brickset-queue-panel" class="mon-panel" data-style="display:none"></div>` : ''}
+      ${v1Section(d.v1_calls)}`,
     );
 
     if (panelHTML !== null) restorePanel(el, panelHTML);

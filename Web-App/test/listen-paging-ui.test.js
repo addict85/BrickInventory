@@ -124,7 +124,7 @@ test('parts list: pages with page_size, images as preview via the proxy', async 
     assert.equal(p.get('page_size'), '100');
     assert.equal(p.get('with_sets'), null);
     const src = d.querySelector('#parts-main .part-card img').getAttribute('src');
-    assert.match(src, /^\/api\/v1\/img-proxy\?.*thumb=1/);
+    assert.match(src, /^\/api\/v2\/img-proxy\?.*thumb=1/);
     assert.equal(d.querySelector('#parts-main .part-card img').getAttribute('loading'), 'lazy');
   } finally {
     w.close();

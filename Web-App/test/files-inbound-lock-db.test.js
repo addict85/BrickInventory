@@ -80,6 +80,7 @@ test('files and image proxy: entrance locks', { concurrency: 1 }, async t => {
   const pathList = uid => [
     `/data/uploads/${uid}/a.pdf`,
     `/data/instructions/${SN}_1.pdf`,
+    `/api/v2/img-proxy?${image}`,
     `/api/v1/img-proxy?${image}`,
     `/api/img-proxy?${image}`,
     '/images/parts/probe.png',

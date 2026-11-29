@@ -24,6 +24,7 @@ import './dialogs.js';
 import './progress.js';
 import './job-names.js';
 import './monitor.js';
+import './monitor-v1.js';
 import './components.js';
 import './confirm-prompt.js';
 import './crosshair.js';

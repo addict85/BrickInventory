@@ -24,7 +24,7 @@ const assert = require('node:assert/strict');
 const { openUi, switchTab } = require('./helpers/ui');
 
 const CDN = 'https://cdn.rebrickable.com/media/parts/elements/300121.jpg';
-const proxy = url => `/api/v1/img-proxy?url=${encodeURIComponent(url)}`;
+const proxy = url => `/api/v2/img-proxy?url=${encodeURIComponent(url)}`;
 
 test('part tile: preview and zoom via the proxy, without a guessed preview address', async () => {
   const { w, d, waitFor } = await openUi({

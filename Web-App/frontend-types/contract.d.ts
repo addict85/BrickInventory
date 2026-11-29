@@ -1120,6 +1120,17 @@ export type JobsResponse = {
   jobs: Record<string, JobStatus>;
   schedules: Record<string, JobSchedule>;
   degraded?: string[];
+  v1_calls: {
+    days: number;
+    sunset: string;
+    total: number;
+    rows: {
+      route: string;
+      client: string;
+      calls: number;
+      last_day: string;
+    }[];
+  };
   proxy_hint?: {
     kind: 'gateway' | 'docker_network' | 'single_address';
     vars: {

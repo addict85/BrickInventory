@@ -19061,6 +19061,60 @@
               "type": "string"
             }
           },
+          "v1_calls": {
+            "type": "object",
+            "properties": {
+              "days": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "sunset": {
+                "type": "string"
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "route": {
+                      "type": "string"
+                    },
+                    "client": {
+                      "type": "string"
+                    },
+                    "calls": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "last_day": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "route",
+                    "client",
+                    "calls",
+                    "last_day"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "days",
+              "sunset",
+              "total",
+              "rows"
+            ],
+            "additionalProperties": false
+          },
           "proxy_hinweis": {
             "anyOf": [
               {
@@ -19113,7 +19167,8 @@
           "db",
           "success",
           "jobs",
-          "schedules"
+          "schedules",
+          "v1_calls"
         ],
         "additionalProperties": {}
       },

@@ -186,6 +186,13 @@ export const JobsResponse = z.looseObject({
   jobs: z.record(z.string(), JobStatus),
   schedules: z.record(z.string(), JobSchedule),
   degraded: z.array(z.string()).optional(),
+  /** Calls to /api/v1 and the old image proxy addresses, so the admin sees when v1 can go. */
+  v1_calls: z.object({
+    days: whole,
+    sunset: z.string(),
+    total: whole,
+    rows: z.array(z.object({ route: z.string(), client: z.string(), calls: whole, last_day: z.string() })),
+  }),
   proxy_hint: z
     .object({
       kind: v1Values(z.enum(['gateway', 'docker_network', 'single_address']), V1_PROXY_HINTS),

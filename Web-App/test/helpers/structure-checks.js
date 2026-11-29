@@ -93,7 +93,7 @@ const STRUCTURE_CHECKS = {
   'media-auth.test.js: no static mount delivers files from the data directory': 'only PUBLIC_DIR is mounted statically',
   'media-auth.test.js: the placeholder lies outside of /images/': 'where the placeholder file lies and who names it',
   'parts-paging.test.js: all list images load lazily': 'rule over every image template',
-  'img-proxy-v1.test.js: only the new address is built': 'ban on the old proxy address in both trees',
+  'img-proxy-v2.test.js: only the v2 address is built': 'ban on the old proxy addresses in both trees',
   'add-parallel-db.test.js: all capture paths use the same check': 'rule over every capture path',
   'bundle-smoke.test.js: index.html loads the bundle and the language file in the right order':
     'load order in index.html',
@@ -107,8 +107,6 @@ const STRUCTURE_CHECKS = {
   'gift-menu-value-chart-ui.test.js: set without image: the same cube as in the tile':
     'two asset files (placeholder image, icon symbol) draw the same shape',
   'household.test.js: web app and app get the same endpoints': 'the route table names each household route once',
-  'img-proxy-v1.test.js: the migration covers EVERY table with image_url':
-    'the migration against every schema table with image_url',
   'img-proxy.test.js: the cache cleanup run is a scheduled job': 'the job table lists the cleanup',
   'mail-language.test.js: 1. every mail function accepts the language': 'signature rule over every mail function',
   'manual-acq-refresh.test.js: no create path writes directly into an acquisition table':

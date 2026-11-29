@@ -8,12 +8,21 @@ import { v1Key } from '../contract/v1Routes';
 import { errorToV1, translate } from '../contract/v1';
 import { SUNSET_DAY } from '../contract/version';
 import { PATH, type Route } from '../contract/base';
+import { clientKind, countV1Call } from '../infra/apiV1Usage';
 
 const V1 = '/api/v1';
 const V2 = '/api/v2';
-/** Image addresses in stored rows point here; the proxy answers with images, not with the API. */
-const UNTOUCHED = new Set(['/api/v1/img-proxy']);
+/** Old image proxy addresses that installed apps build: served as they are (images, not the API),
+ * but deprecated and counted like every v1 call. */
+const OLD_IMAGE_PROXY = new Set(['/api/v1/img-proxy', '/api/img-proxy']);
 const SUNSET = new Date(`${SUNSET_DAY}T00:00:00Z`).toUTCString();
+
+function deprecated(req: Request, res: Response, route: string, successor: string): void {
+  res.setHeader('Deprecation', 'true');
+  res.setHeader('Sunset', SUNSET);
+  res.setHeader('Link', `<${successor}>; rel="successor-version"`);
+  countV1Call(route, clientKind(req.get('X-App-Api'), req.get('User-Agent')));
+}
 
 const PATTERNS = Object.keys(CONTRACT)
   .map(key => {
@@ -55,7 +64,12 @@ function translatedQuery(route: Route | undefined, search: string): string {
 
 export function apiV1Alias(req: Request, res: Response, next: NextFunction): void {
   const [path = '', query = ''] = req.url.split(/\?(.*)/s);
-  if (!(path === V1 || path.startsWith(`${V1}/`)) || UNTOUCHED.has(path)) {
+  if (OLD_IMAGE_PROXY.has(path)) {
+    deprecated(req, res, `GET ${path}`, `${V2}/img-proxy`);
+    next();
+    return;
+  }
+  if (!(path === V1 || path.startsWith(`${V1}/`))) {
     next();
     return;
   }
@@ -63,9 +77,8 @@ export function apiV1Alias(req: Request, res: Response, next: NextFunction): voi
   const route = key ? routeFor(key) : undefined;
   req.url = v2Path + translatedQuery(route, query ? `?${query}` : '');
   res.locals.apiV1 = true;
-  res.setHeader('Deprecation', 'true');
-  res.setHeader('Sunset', SUNSET);
-  res.setHeader('Link', `<${v2Path}>; rel="successor-version"`);
+  // An unknown path counts under one row: the table holds contract routes, not whatever was typed.
+  deprecated(req, res, key ? v1Key(key) : `${req.method} ${V1}/…`, v2Path);
   const json = res.json.bind(res);
   res.json = (body: unknown) => {
     const failed = res.statusCode >= 400 || (body as { success?: unknown } | null)?.success === false;

@@ -75,7 +75,7 @@ test('the five wirings via their real addresses', { concurrency: 1 }, async t =>
 
   await t.test('2. the image proxy fetches nothing from a foreign host', async () => {
     const fremd = encodeURIComponent('https://angreifer.example/x.jpg');
-    const r = await fetch(`${withIt.base}/api/v1/img-proxy?url=${fremd}`);
+    const r = await fetch(`${withIt.base}/api/v2/img-proxy?url=${fremd}`);
     assert.equal(
       r.status,
       403,
@@ -88,7 +88,7 @@ test('the five wirings via their real addresses', { concurrency: 1 }, async t =>
     // response is something OTHER than 403. Without this case the rule would also be
     // satisfied if the proxy rejected everything.
     const allowed = encodeURIComponent('https://cdn.rebrickable.com/media/sets/75192-1.jpg');
-    const r2 = await fetch(`${withIt.base}/api/v1/img-proxy?url=${allowed}`);
+    const r2 = await fetch(`${withIt.base}/api/v2/img-proxy?url=${allowed}`);
     assert.notEqual(
       r2.status,
       403,

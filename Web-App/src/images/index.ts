@@ -4,6 +4,7 @@ export { fileMaster } from './imageScope';
 export { imageExtension, filePart, targetInFolder } from './imageFile';
 export {
   IMG_PROXY_PATH,
+  IMG_PROXY_PATH_V1,
   IMG_PROXY_PATH_LEGACY,
   proxyCachePathFor,
   proxyCacheKey,

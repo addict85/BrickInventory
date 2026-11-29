@@ -48,7 +48,7 @@ test('image route: login and CDN healing', { concurrency: 1 }, async t => {
   await t.test('a missing file goes via the image proxy to the CDN', async () => {
     const r = await get(signedIn.base);
     assert.equal(r.status, 302);
-    assert.equal(r.headers.get('location'), `/api/v1/img-proxy?url=${encodeURIComponent(CDN)}`);
+    assert.equal(r.headers.get('location'), `/api/v2/img-proxy?url=${encodeURIComponent(CDN)}`);
   });
   await t.test('a missing preview: the original at once, the preview afterwards', async () => {
     const fs = require('node:fs');
