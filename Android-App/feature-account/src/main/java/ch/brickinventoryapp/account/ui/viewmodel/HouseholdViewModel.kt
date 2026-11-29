@@ -20,6 +20,7 @@ import ch.brickinventoryapp.uistate.Load
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -56,12 +57,23 @@ class HouseholdViewModel @Inject constructor(
     val householdState: StateFlow<HouseholdUiState> = _householdState.refreshingOn(flowOf(Unit)) { loadHousehold() }
         .stateIn(viewModelScope, WHILE_SHOWN, _householdState.value)
 
+    /**
+     * Without a connection the stored status stands in, with its time („Stand von …“); the
+     * actions stay online-only and report the usual error.
+     */
     fun loadHousehold() {
         viewModelScope.launch {
             _householdState.update { it.copy(fetch = Load.Loads) }
-            when (val r = household.getHousehold()) {
-                is Outcome.Success -> _householdState.update { it.copy(fetch = Load.Data(Unit), status = r.data, inviteCode = null) }
-                is Outcome.Failure -> _householdState.update { it.copy(fetch = loadError(r)) }
+            val r = household.refreshHousehold()
+            val stored = household.observeHousehold().first()
+            _householdState.update {
+                when {
+                    r is Outcome.Success -> it.copy(fetch = Load.Data(Unit), status = stored.single, inviteCode = null, offlineStatus = null)
+                    r is Outcome.Failure && r.transient && stored.state != null ->
+                        it.copy(fetch = Load.Data(Unit), status = stored.single, offlineStatus = stored.state)
+                    r is Outcome.Failure -> it.copy(fetch = loadError(r))
+                    else -> it
+                }
             }
         }
     }

@@ -22,6 +22,7 @@ import ch.brickinventoryapp.model.util.fmtStatus
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ExplainText
 import ch.brickinventoryapp.ui.components.LockReason
+import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.Section
 import ch.brickinventoryapp.ui.components.announce
@@ -73,6 +74,9 @@ internal fun HouseholdCard(
     // the first button, nobody read them.
     ExplainText(stringResource(R.string.household_intro),
         stringResource(R.string.household_intro_more), theme = stringResource(R.string.household_title))
+
+    // Read from the store without a connection: the time says how old it is, actions still need the server.
+    OfflineHint(state.offlineStatus)
 
     // An account can be both a sub-account (of several main accounts too) and
     // a main account of its own sub-accounts: both lists are independent.
