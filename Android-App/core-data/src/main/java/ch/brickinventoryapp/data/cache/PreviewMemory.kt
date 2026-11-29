@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.data.cache
 
 import android.content.Context
+import ch.brickinventoryapp.dataapi.device.PreviewStore
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.security.StoreKey
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -9,12 +10,6 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import javax.inject.Inject
 import javax.inject.Singleton
-
-/** What the settings need from the preview store: show the usage, empty it. */
-interface PreviewStore {
-    fun occupied(): Long
-    fun clearAll()
-}
 
 /**
  * Persistent store of the thumbnails — so that the tables stand without network.

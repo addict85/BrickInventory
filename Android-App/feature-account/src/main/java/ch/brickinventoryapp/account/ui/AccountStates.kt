@@ -82,6 +82,8 @@ data class HouseholdUiState(
     val inviteValidUntil: Long? = null,
     /** Counts successful redemptions — the view clears its fields on that. */
     val redeemed: Int = 0,
+    /** Time of the stored status shown because the server was unreachable; null when fresh. */
+    val offlineStatus: Long? = null,
 )
 
 /**

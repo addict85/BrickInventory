@@ -108,6 +108,12 @@ object Slots {
     val OVERVIEW = Domain(StockKind.VALUE_HISTORY,
         StoreShape(OverviewRow.serializer(), OverviewRows::overview, OverviewRows::overview, version = 2), { it.period })
 
+    /** The household status (one row per area) and its members for the account filter, both only read offline. */
+    val HOUSEHOLD = Domain(StockKind.HOUSEHOLD,
+        StoreShape(HouseholdRow.serializer(), HouseholdRows::household, HouseholdRows::household), { SINGLE })
+    val HOUSEHOLD_MEMBERS = Domain(StockKind.HOUSEHOLD_MEMBERS,
+        StoreShape(MemberRow.serializer(), HouseholdRows::member, HouseholdRows::member), { it.id.toString() })
+
     private const val SINGLE = "einzeln"
 
     private fun searchText(vararg fields: String?) = fields.filterNotNull().joinToString("\n").lowercase()

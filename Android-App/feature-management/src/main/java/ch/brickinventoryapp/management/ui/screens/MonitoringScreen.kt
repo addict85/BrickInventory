@@ -84,20 +84,20 @@ internal fun MonitoringRoute(
     val admin by mon.managementState.collectAsStateWithLifecycle()
     val networks by device.prewarm.collectAsStateWithLifecycle()
     val storeBytes by device.storeBytes.collectAsStateWithLifecycle()
-    val settingsNew by mon.settingsNew.collectAsStateWithLifecycle()
+    val settingsNew by mon.defaults.settingsNew.collectAsStateWithLifecycle()
     PollWhileVisible { mon.holdCurrent() }
     LaunchedEffect(settingsNew) {
-        if (settingsNew) { onSettingsNew(); mon.settingsLoaded() }
+        if (settingsNew) { onSettingsNew(); mon.defaults.settingsLoaded() }
     }
     val cacheEvents = remember(mon, device) {
         CacheEvents(
-            defaultState = mon::defaultStateChoose,
+            defaultState = mon.defaults::defaultStateChoose,
             clearStore = device::clearStore,
             network = device::prewarm,
-            design = mon::designChoose,
-            cacheDuration = mon::saveCacheDuration,
-            cacheClear = mon::cacheClear,
-            limits = mon::saveLimits,
+            design = mon.defaults::designChoose,
+            cacheDuration = mon.settings::saveCacheDuration,
+            cacheClear = mon.settings::cacheClear,
+            limits = mon.settings::saveLimits,
             retry = mon::reloadSettings,
         )
     }

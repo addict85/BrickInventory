@@ -3,6 +3,7 @@ package ch.brickinventoryapp.data.session
 import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.dataapi.session.LoginStore
+import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import kotlinx.coroutines.flow.Flow

@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.state.ui
 
-import ch.brickinventoryapp.data.repository.errorTextToCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.resources.errorTextToCode
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation

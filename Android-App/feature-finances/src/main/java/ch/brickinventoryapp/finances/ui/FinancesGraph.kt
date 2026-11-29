@@ -73,7 +73,7 @@ fun NavGraphBuilder.financesGraph(navigation: FinancesNavigation) {
             val title = if (target.id == null) exportTitle
                 else vouchers.vouchers.find { it.id == target.id }?.number.orEmpty()
             navigation.showPdf(voucherPdfAddress(state.serverUrl, target), title)
-            voucherVm.voucherPdfAcknowledge()
+            voucherVm.steps.pdfAcknowledge()
         }
         VouchersRoute(voucherVm, navigation.snackbar) { navController.popBackStack() }
     }

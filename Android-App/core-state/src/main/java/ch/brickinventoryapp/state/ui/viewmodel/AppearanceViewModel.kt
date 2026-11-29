@@ -2,7 +2,7 @@ package ch.brickinventoryapp.state.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ch.brickinventoryapp.data.device.AppearanceStore
+import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.util.catchUnlessCancelled

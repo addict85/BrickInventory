@@ -8,3 +8,8 @@ plugins {
 android {
     namespace = "ch.brickinventoryapp.resources"
 }
+
+dependencies {
+    // errorTextToCode: which text resource names a server error code.
+    api(project(":core-model"))
+}

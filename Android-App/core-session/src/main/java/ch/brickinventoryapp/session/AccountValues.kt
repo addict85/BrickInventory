@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.session
 
-import ch.brickinventoryapp.data.device.AppearanceStore
-import ch.brickinventoryapp.data.session.SessionStore
+import ch.brickinventoryapp.dataapi.device.AppearanceStore
+import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.domain.CurrencyCode

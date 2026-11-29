@@ -1,12 +1,12 @@
 package ch.brickinventoryapp.state.ui
 
-import ch.brickinventoryapp.data.cache.PreviewPrewarmer
-import ch.brickinventoryapp.data.device.Credentials
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.dataapi.account.AccountView.ServerView
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
+import ch.brickinventoryapp.dataapi.device.PreviewWarming
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
+import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.data.SparePartChoice
@@ -76,7 +76,7 @@ private suspend fun <A, T> list(query: A?, view: ServerView<A, T>, refresh: susp
 @Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
 @Singleton
 class CollectionWarmUp @Inject constructor(
-    private val prewarmer: PreviewPrewarmer,
+    private val prewarmer: PreviewWarming,
     private val sets: SetsRepository,
     private val parts: PartsRepository,
     private val figures: MinifigsRepository,
@@ -90,7 +90,7 @@ class CollectionWarmUp @Inject constructor(
     override fun kick() {
         if (!started.compareAndSet(false, true)) return
         area.launch {
-            delay(PreviewPrewarmer.RAMP_UP_MS)
+            delay(PreviewWarming.RAMP_UP_MS)
             // Check network state and space first, otherwise every start costs four list fetches for nothing.
             if (!prewarmer.mayStart()) return@launch
             val basis = catchUnlessCancelled { prefs.serverUrlNow() }.getOrNull().orEmpty()

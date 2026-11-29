@@ -1,7 +1,7 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.state
 
-import ch.brickinventoryapp.data.session.ScopeFilterStorage
 import ch.brickinventoryapp.model.data.ScopeFilter
+import ch.brickinventoryapp.state.ui.ScopeFilterStorage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

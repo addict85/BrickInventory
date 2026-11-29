@@ -15,7 +15,6 @@ android {
 
 dependencies {
     api(project(":core-model"))
-    implementation(project(":core-data"))
     implementation(project(":core-data-api"))
     // NetworkPolicy: address of a failed sign-out, plaintext legacy stock.
     implementation(project(":core-network"))
@@ -23,7 +22,7 @@ dependencies {
     // Own flows (the session's StateFlow); without this entry Gradle resolves to an old version.
     implementation(libs.kotlinx.coroutines.android)
 
-    testFixturesImplementation(project(":core-data"))
+    testFixturesImplementation(project(":core-data-api"))
     testFixturesImplementation(libs.kotlinx.coroutines.android)
     // SessionService is tested in core-state: its tests assemble it together with the scope.
 }

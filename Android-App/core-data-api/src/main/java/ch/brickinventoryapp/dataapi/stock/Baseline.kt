@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.data.local
+package ch.brickinventoryapp.dataapi.stock
 
 import ch.brickinventoryapp.model.local.StockKind
 import kotlinx.coroutines.flow.Flow

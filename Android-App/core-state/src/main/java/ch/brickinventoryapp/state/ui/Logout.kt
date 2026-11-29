@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.state.ui
 
-import ch.brickinventoryapp.data.redemption.LogoutPath
-import ch.brickinventoryapp.data.redemption.LogoutState
-import ch.brickinventoryapp.data.session.SessionCleanup
+import ch.brickinventoryapp.dataapi.session.LogoutPath
+import ch.brickinventoryapp.dataapi.session.ServerLogout
+import ch.brickinventoryapp.dataapi.session.SessionCleanup
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.session.LogoutProcess
 import ch.brickinventoryapp.session.Session
@@ -18,7 +18,7 @@ class Logout @Inject constructor(
     private val logoutHook: LogoutHook,
     private val session: Session,
     private val viewport: Scope,
-    private val logoutState: LogoutState,
+    private val logoutState: ServerLogout,
 ) : LogoutProcess {
     /** Reports whether the server revokes the token only later (from the queue). */
     override suspend fun execute(): LogoutPath? {

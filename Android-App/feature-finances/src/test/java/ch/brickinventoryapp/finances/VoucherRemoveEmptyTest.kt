@@ -119,7 +119,7 @@ class VoucherRemoveEmptyTest {
         server.enqueue(response(balance(1, 0.0, removed = true)))
         server.enqueue(response(balance(2, 5.0, removed = false)))
         server.enqueue(response(secondOnly))
-        vm.queryAllBalances()
+        vm.balances.queryAll()
         clock.advanceUntilIdle()
         until("reloaded") { server.requestCount == 5 && vm.state.value.vouchers.map { it.id } == listOf(2) }
         assertEquals("t${R.string.vouchers_balance_all_done} · m${R.plurals.vouchers_removed_empty}:1", channel.text)
@@ -132,14 +132,14 @@ class VoucherRemoveEmptyTest {
 
         server.enqueue(response(balance(2, 5.0, removed = false)))
         server.enqueue(response(twoCards))
-        vm.queryBalance(2)
+        vm.balances.query(2)
         until("kept") { server.requestCount == 4 && channel.text != null }
         assertFalse(channel.text.orEmpty().contains("m${R.plurals.vouchers_removed_empty}"))
         channel.acknowledge()
 
         server.enqueue(response(balance(1, 0.0, removed = true)))
         server.enqueue(response(secondOnly))
-        vm.queryBalance(1)
+        vm.balances.query(1)
         until("removed") { server.requestCount == 6 && vm.state.value.vouchers.map { it.id } == listOf(2) }
         assertTrue(channel.text.orEmpty(), channel.text.orEmpty().endsWith(" m${R.plurals.vouchers_removed_empty}:1"))
     }

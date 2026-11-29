@@ -1,27 +1,9 @@
 package ch.brickinventoryapp.data.device
 
 import ch.brickinventoryapp.data.token.TokenStatus
-import ch.brickinventoryapp.model.appearance.Design
-import ch.brickinventoryapp.security.PinStore
+import ch.brickinventoryapp.security.TrustStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-
-/**
- * How the app looks on this device. Synchronous because already the first frame
- * depends on it; on the device the DevicesStore, in the test an in-memory version.
- */
-interface AppearanceStore {
-    fun rememberedDesign(): Design
-    fun brightness(): String
-    fun applyBrightness(choice: String)
-    fun systemColors(): Boolean
-    fun applySystemColors(an: Boolean)
-    fun hidePreview(): Boolean
-    fun applyPreviewHidden(an: Boolean)
-    fun showWidgetValues(): Boolean
-    fun showSetWidgetValues(an: Boolean)
-    suspend fun saveLanguage(lang: String)
-}
 
 /**
  * The most recently fetched numbers of the home screen widget, encrypted in the
@@ -34,35 +16,9 @@ interface WidgetStatusStore {
     fun emptyWidgetStatus()
 }
 
-/** Whom the clients of the own server trust: remembered pins and the switch for user CAs. */
-interface TrustStore : PinStore {
-    fun userCaAllowed(): Boolean
-    fun setUserCa(an: Boolean)
-}
-
 /** What the server clients additionally need: after switching the user CAs a new TLS context applies. */
 internal interface NetworkTrust : TrustStore {
     fun onUserCaSwitch(listener: () -> Unit)
-}
-
-/**
- * Address and token as they apply now, for fetches bypassing the Retrofit client
- * (SSE, status query). Right after signing in the token is not yet on
- * disk; hence not the flow but the in-memory value.
- */
-interface Credentials {
-    suspend fun serverUrlNow(): String
-    suspend fun tokenNow(): String
-}
-
-/** Open connections carried the old trust; after every change they are discarded. */
-fun interface ConnectionDrop {
-    fun discard()
-}
-
-/** Whether a token applies now, as an in-memory value: for texts and for states that expire on sign-out. */
-interface LoginState {
-    val authTokenState: StateFlow<String?>
 }
 
 /** Sign-out on the device: token, origin and username gone, under the lock of the token writes. */

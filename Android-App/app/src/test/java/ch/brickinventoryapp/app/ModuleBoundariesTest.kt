@@ -124,7 +124,7 @@ class ModuleBoundariesTest {
             "core-security" to "security", "core-offline" to "offline",
             "core-services" to "services", "core-ui" to "ui", "core-state" to "state",
             "core-navigation" to "navigation",
-            "core-session" to "session",
+            "core-session" to "session", "core-resources" to "resources",
             "core-testing" to "testing", "feature-login" to "login", "feature-catalog" to "catalog",
             "feature-collection" to "collection", "feature-parts" to "parts", "feature-finances" to "finances",
             "feature-account" to "account", "feature-management" to "management", "core-ui-inventory" to "shared",
@@ -272,6 +272,8 @@ class ModuleBoundariesTest {
      *   patch edge-rule-without-test-exception: test configurations count → red here
      *   the api line deleted → red here, „Modulkanten per api …“ missing
      *   core-ui entered in cores["core-state"] → red here
+     *   core-data entered in cores["core-state"] again → red here („core-state depends on core-data“ missing)
+     *   `implemented[k.of] in below(k.after)` deleted from reverseTest → red here („core-data tests with core-state“ missing)
      *   patch deep-internals-open: the rule for depthCores deleted → red here
  *   patch wire-format-for-all: the rule for wireMarker deleted → red here
      *
@@ -315,7 +317,9 @@ class ModuleBoundariesTest {
         assertEquals(emptyList<String>(), check("core-state", "testImplementation", "core-ui"))
         assertEquals(emptyList<String>(), check("app", "implementation", "feature-parts"))
         assertEquals(emptyList<String>(), check("core-data", "api", "core-model"))
-        assertEquals(emptyList<String>(), check("core-state", "implementation", "core-data"))
+        // State and session see the data layer only through core-data-api; their tests may build the real one.
+        assertEquals(listOf("layering of the core modules: core-state depends on core-data"), check("core-state", "implementation", "core-data"))
+        assertEquals(listOf("layering of the core modules: core-session depends on core-data"), check("core-session", "implementation", "core-data"))
         assertEquals("core-state lies below the UI and switches on Compose: [brickinventory.android.compose]",
             ModuleEdges.uiViolation("core-state", listOf("brickinventory.android.library", "brickinventory.android.compose")))
         assertEquals(null, ModuleEdges.uiViolation("core-navigation", listOf("brickinventory.android.compose")))

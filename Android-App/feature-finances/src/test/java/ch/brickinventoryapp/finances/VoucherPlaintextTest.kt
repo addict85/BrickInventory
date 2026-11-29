@@ -48,12 +48,12 @@ import java.io.File
  *     (patch voucher-show-asks-again) → red “revealing the PIN runs …”.
  *  B  In require() the plain-text shortcut removed → red “revealing a PIN …”
  *     (copying asks the server again instead of copying).
- *  C  forgetPlaintext() does not clear `plaintext` → red “revealing a PIN …”.
+ *  C  VoucherPlaintext.forget() does not clear `plaintext` → red “revealing a PIN …”.
  *  D  In require() DELETE waits for an „are you sure“ again → red “deleting runs at once …”
  *     (patch voucher-delete-waits).
  *  E  In run() the rejection no longer closes the step → red “offline nothing is
  *     deleted …” (patch voucher-refusal-keeps-step).
- *  F  editVoucher() no longer takes `g.pin`, but "" instead → red
+ *  F  VoucherEditing.edit() no longer takes `g.pin`, but "" instead → red
  *     “editing sends the mask …” (the PIN would be cleared or missing).
  *  G  inputViaMask() always returns `newValue` → red “the mask is a whole”.
  *  H  pdfWithOnceTicket() always false → red “PDF and export …” (the viewer
@@ -115,7 +115,7 @@ class VoucherPlaintextTest {
     @Test
     fun `revealing the PIN runs without a prompt, and the plaintext lives only on the page`() {
         server.enqueue(response(plaintext))
-        vm.switchVoucherPin(1)
+        vm.plaintext.switchPin(1)
         pollUntil("revealed") { 1 in vm.state.value.pinVisible }
         assertNull("no prompt left over", vm.state.value.confirmation)
         assertEquals("1234", vm.state.value.plaintext[1]?.pin)
@@ -124,7 +124,7 @@ class VoucherPlaintextTest {
         assertNoSecrets(first.body.readUtf8())
 
         // Already there: copying does not ask the server again and copies the plain text.
-        vm.copyVoucher(1, isNumber = true)
+        vm.plaintext.copy(1, isNumber = true)
         // The page state is combined from the store and arrives asynchronously.
         runBlocking { withTimeout(5_000) { vm.state.first { it.copyTo != null } } }
         assertEquals(CopyJob("6000111122223333", true), vm.state.value.copyTo)
@@ -138,7 +138,7 @@ class VoucherPlaintextTest {
         assertNull(vm.state.value.copyTo)
         // After leaving the plain text comes from the server again, still without a prompt.
         server.enqueue(response(plaintext))
-        vm.copyVoucher(1, isNumber = false)
+        vm.plaintext.copy(1, isNumber = false)
         pollUntil("copied") { vm.state.value.copyTo != null }
         assertEquals(CopyJob("1234", false), vm.state.value.copyTo)
         assertEquals(4, server.requestCount)
@@ -148,7 +148,7 @@ class VoucherPlaintextTest {
     fun `deleting runs at once, sends no password and leaves the undo to the snackbar`() {
         server.enqueue(response("""{"success":true}"""))
         server.enqueue(response("""{"success":true,"vouchers":[]}"""))
-        vm.deleteVoucher(1)
+        vm.steps.delete(1)
         pollUntil("deleted") { vm.state.value.vouchers.isEmpty() }
         val r = server.takeRequest()
         assertEquals("DELETE /api/v2/vouchers/1", "${r.method} ${r.path}")
@@ -160,7 +160,7 @@ class VoucherPlaintextTest {
     @Test
     fun `offline nothing is deleted and nothing buffered`() {
         server.shutdown()
-        vm.deleteVoucher(1)
+        vm.steps.delete(1)
         pollUntil("refusal") { vm.state.value.confirmation == null && channel.text != null }
         assertEquals("the voucher is still shown", 1, vm.state.value.vouchers.size)
         assertNull("nothing waits for the network", vm.state.value.deleted)
@@ -169,7 +169,7 @@ class VoucherPlaintextTest {
     @Test
     fun `PDF and export only with a ticket`() {
         server.enqueue(response("""{"success":true,"ticket":"t/1+","valid_seconds":60}"""))
-        vm.openVoucherPdf(1)
+        vm.steps.openPdf(1)
         pollUntil("ticket") { vm.state.value.pdfTarget != null }
         assertEquals(VoucherPdfTarget(1, "t/1+"), vm.state.value.pdfTarget)
         assertNull("no prompt left over", vm.state.value.confirmation)
@@ -180,10 +180,10 @@ class VoucherPlaintextTest {
             voucherPdfAddress("https://brick.example/", vm.state.value.pdfTarget!!))
         assertTrue(pdfWithOnceTicket(voucherPdfAddress("https://brick.example/", vm.state.value.pdfTarget!!)))
         assertFalse(pdfWithOnceTicket("https://brick.example/api/v2/instructions/4/file"))
-        vm.voucherPdfAcknowledge()
+        vm.steps.pdfAcknowledge()
 
         server.enqueue(response("""{"success":true,"ticket":"x","valid_seconds":60}"""))
-        vm.openVoucherExport()
+        vm.steps.openExport()
         pollUntil("ticket") { vm.state.value.pdfTarget != null }
         assertEquals("POST /api/v2/vouchers/export/pdf-grant", server.takeRequest().let { "${it.method} ${it.path}" })
         assertEquals("https://brick.example/api/v2/vouchers/export/pdf?ticket=x",
@@ -192,13 +192,13 @@ class VoucherPlaintextTest {
 
     @Test
     fun `editing sends the mask back as unchanged`() {
-        vm.editVoucher(1)
+        vm.form.edit(1)
         assertEquals("…3333", vm.state.value.number)
         assertEquals("•••", vm.state.value.pin)
-        vm.setVoucherField(amount = "60")
+        vm.form.setField(amount = "60")
         server.enqueue(response("""{"success":true,"voucher":{"id":1,"number":"…3333","pin":"•••","amount":60,"currency":"CHF","has_pdf":true}}"""))
         server.enqueue(response(masked))
-        vm.persist(null)
+        vm.form.persist(null)
         pollUntil("gespeichert") { server.requestCount >= 4 && !vm.state.value.save.running }
         val r = server.takeRequest()
         assertEquals("PUT /api/v2/vouchers/1", "${r.method} ${r.path}")

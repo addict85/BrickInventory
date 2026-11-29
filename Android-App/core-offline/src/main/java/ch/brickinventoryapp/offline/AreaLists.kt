@@ -33,7 +33,7 @@ internal class AreaLists(
         // Only delivered by the server, never edited locally.
         StockKind.PARTS, StockKind.FIGURES, StockKind.VOUCHERS, StockKind.METRICS,
         StockKind.CATALOG_META, StockKind.VALUATION, StockKind.PARTS_VALUATION, StockKind.FIGURES_VALUATION,
-        StockKind.PROFIT, StockKind.VALUE_HISTORY -> Unit
+        StockKind.PROFIT, StockKind.VALUE_HISTORY, StockKind.HOUSEHOLD, StockKind.HOUSEHOLD_MEMBERS -> Unit
     }
 
     private suspend fun <T : Any> applyChangeTo(domain: Domain<T>, b: String, w: OfflineStore.Effect) {

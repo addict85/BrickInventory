@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.session
 
-import ch.brickinventoryapp.data.session.SecondFactorRequired
-import ch.brickinventoryapp.data.session.SessionStore
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.ManagementRepository
+import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
+import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.domain.AccountOwner
 import ch.brickinventoryapp.model.outcome.Outcome

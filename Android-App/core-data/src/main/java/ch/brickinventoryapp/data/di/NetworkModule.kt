@@ -2,15 +2,15 @@ package ch.brickinventoryapp.data.di
 
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.cache.WarmUp
-import ch.brickinventoryapp.data.device.ConnectionDrop
 import ch.brickinventoryapp.data.redemption.Redeemer
-import ch.brickinventoryapp.data.session.PasswordRequired
-import ch.brickinventoryapp.data.session.RightsSignal
-import ch.brickinventoryapp.data.session.SecondFactorRequired
-import ch.brickinventoryapp.data.session.SessionExpiredSignal
 import ch.brickinventoryapp.data.token.TokenSwap
+import ch.brickinventoryapp.dataapi.device.ConnectionDrop
 import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.dataapi.message.MessageChannel
+import ch.brickinventoryapp.dataapi.session.PasswordRequired
+import ch.brickinventoryapp.dataapi.session.RightsSignal
+import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
+import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.network.util.ImageHostGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.network.util.isOwnImageServer

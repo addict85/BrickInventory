@@ -3,6 +3,7 @@ package ch.brickinventoryapp.data.cache
 import ch.brickinventoryapp.data.device.NetworkState
 import ch.brickinventoryapp.data.di.ImageClient
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
+import ch.brickinventoryapp.dataapi.device.PreviewWarming
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -34,7 +35,7 @@ class PreviewPrewarmer @Inject constructor(
     private val network: NetworkState,
     private val prefs: DevicesSettings,
     @param:ImageClient private val imageClient: OkHttpClient,
-) {
+) : PreviewWarming {
     companion object {
         /**
          * Two at a time: the image client has six per host, four stay for what is
@@ -44,12 +45,6 @@ class PreviewPrewarmer @Inject constructor(
 
         /** Leave a brief breather after every batch — the same consideration as above. */
         private const val PAUSE_MS = 250L
-
-        /**
-         * Start only after this time: at start sign-in and the first
-         * wall of tiles compete for the line, warming is in no hurry.
-         */
-        const val RAMP_UP_MS = 5_000L
     }
 
     /**
@@ -76,14 +71,14 @@ class PreviewPrewarmer @Inject constructor(
      * nothing to store, on the wrong network one would not be allowed to, and the list fetches would run
      * in vain.
      */
-    suspend fun mayStart(): Boolean = networkAllowed() && hasSpaceLeft()
+    override suspend fun mayStart(): Boolean = networkAllowed() && hasSpaceLeft()
 
     /**
      * Fetch the passed addresses until the limit is reached. Silently: if something
      * fails, the store is simply less full. The caller provides the
      * background dispatcher.
      */
-    suspend fun prewarm(addresses: List<String>) {
+    override suspend fun prewarm(addresses: List<String>) {
         val open = addresses
             .distinct()
             // Only what the store also keeps: what `isPreview` denies

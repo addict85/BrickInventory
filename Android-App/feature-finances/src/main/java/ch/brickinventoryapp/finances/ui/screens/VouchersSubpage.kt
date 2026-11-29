@@ -39,33 +39,33 @@ fun VouchersRoute(
     // The list loads as soon as this page observes the state (VoucherViewModel),
     // not when the settings are opened. The plain text only lives as long as the page is in front.
     DisposableEffect(Unit) { onDispose { gvm.leaveVouchers() } }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { gvm.forgetPlaintext() }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { gvm.plaintext.forget() }
     // Number and PIN together are money: marked as a secret, gone after one minute.
     val job = voucherState.copyTo
     LaunchedEffect(job) {
         if (job == null) return@LaunchedEffect
         SecretClipboard.copy(context, tag, job.value)
         gvm.reportVoucherCopied(job.isNumber)
-        gvm.copyAcknowledge()
+        gvm.plaintext.copyAcknowledge()
     }
     UndoMessage(voucherState.deleted, stringResource(R.string.vouchers_deleted), snackbarHostState,
         onUndo = gvm::restoreVoucher, executeOn = { gvm.deletedAcknowledge() })
     VouchersPage(voucherState, snackbarHostState, onBack,
-        onBalanceAll = { gvm.queryAllBalances() }, exportOn = { gvm.openVoucherExport() }) { newValue, onNew ->
+        onBalanceAll = { gvm.balances.queryAll() }, exportOn = { gvm.steps.openExport() }) { newValue, onNew ->
         VouchersCard(
             condition = voucherState,
             actions = object : VoucherCardActions {
                 override fun setField(number: String?, pin: String?, amount: String?, currency: String?) =
-                    gvm.setVoucherField(number, pin, amount, currency)
-                override fun switchPin(id: Int) = gvm.switchVoucherPin(id)
-                override fun edit(id: Int) = gvm.editVoucher(id)
-                override fun cancelEdit() = gvm.emptyVoucherForm()
-                override fun save(pdf: android.net.Uri?) = gvm.saveVoucher(pdf?.let { u -> FileRef(u.toString()) })
-                override fun delete(id: Int) = gvm.deleteVoucher(id)
-                override fun openPdf(id: Int) = gvm.openVoucherPdf(id)
-                override fun copy(id: Int, isNumber: Boolean) = gvm.copyVoucher(id, isNumber)
-                override fun queryBalance(id: Int) = gvm.queryBalance(id)
-                override fun cancelBalanceRun() = gvm.cancelBalanceRun()
+                    gvm.form.setField(number, pin, amount, currency)
+                override fun switchPin(id: Int) = gvm.plaintext.switchPin(id)
+                override fun edit(id: Int) = gvm.form.edit(id)
+                override fun cancelEdit() = gvm.form.clear()
+                override fun save(pdf: android.net.Uri?) = gvm.form.save(pdf?.let { u -> FileRef(u.toString()) })
+                override fun delete(id: Int) = gvm.steps.delete(id)
+                override fun openPdf(id: Int) = gvm.steps.openPdf(id)
+                override fun copy(id: Int, isNumber: Boolean) = gvm.plaintext.copy(id, isNumber)
+                override fun queryBalance(id: Int) = gvm.balances.query(id)
+                override fun cancelBalanceRun() = gvm.balances.cancelRun()
                 override fun reload() = gvm.loadVouchers()
                 override fun setRemoveEmpty(on: Boolean) = gvm.setRemoveEmpty(on)
             },

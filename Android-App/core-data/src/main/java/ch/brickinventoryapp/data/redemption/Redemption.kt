@@ -2,6 +2,8 @@ package ch.brickinventoryapp.data.redemption
 
 import ch.brickinventoryapp.dataapi.account.DeviceAccessRepository
 import ch.brickinventoryapp.dataapi.account.RedemptionOutcome
+import ch.brickinventoryapp.dataapi.session.LogoutPath
+import ch.brickinventoryapp.dataapi.session.ServerLogout
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
@@ -28,8 +30,6 @@ fun interface RedemptionSource {
     suspend fun redemptionJob(): RedemptionJob?
 }
 
-enum class LogoutPath { IMMEDIATE, CAUGHT_UP, WITHOUT_JOB }
-
 /**
  * Sign-out at the server: first the short attempt, and if it fails, a queue
  * that retries until the server confirms. Otherwise a token without expiry would stay
@@ -39,8 +39,8 @@ class LogoutState @Inject constructor(
     private val account: DeviceAccessRepository,
     private val source: RedemptionSource,
     private val planner: RedemptionPlanner,
-) {
-    suspend fun atServer(): LogoutPath {
+) : ServerLogout {
+    override suspend fun atServer(): LogoutPath {
         // Before the attempt: afterwards sign-out clears the token away.
         val job = source.redemptionJob()
         return when (account.redeemAtServer()) {

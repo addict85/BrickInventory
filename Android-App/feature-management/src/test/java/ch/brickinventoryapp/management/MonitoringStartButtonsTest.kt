@@ -108,7 +108,7 @@ class MonitoringStartButtonsTest {
     fun `a failed save names the cause instead of staying silent`() = runTest {
         paths.codes["/api/v2/admin/cache-ttl"] = 500
         val vm = vm()
-        vm.saveCacheDuration(12)
+        vm.settings.saveCacheDuration(12)
         runCurrent()
         assertCause(R.string.monitoring_save_failed, channel.message.value)
     }

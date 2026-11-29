@@ -7,10 +7,10 @@
     <issue id="Typos">
         <ignore regexp="mean.*ß" />
     </issue>
-    <!-- emoji2 and protobuf-javalite are only floors in the catalog (…AtLeast) that keep an
-         older, vulnerable release out; the library that pulls them in decides the version.
-         A newer release would also need new checksums. -->
+    <!-- emoji2, concurrent-futures and protobuf-javalite are only floors in the catalog
+         (…AtLeast) that keep an older release out; the library that pulls them in decides the
+         version. A newer release would also need new checksums. -->
     <issue id="GradleDependency">
-        <ignore regexp="androidx\.emoji2|com\.google\.protobuf:protobuf-javalite" />
+        <ignore regexp="androidx\.emoji2|androidx\.concurrent:concurrent-futures|com\.google\.protobuf:protobuf-javalite" />
     </issue>
 </lint>

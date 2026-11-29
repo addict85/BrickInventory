@@ -10,12 +10,11 @@ import ch.brickinventoryapp.app.csv.CsvImportCoordinator
 import ch.brickinventoryapp.app.csv.CsvImportViewModel
 import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
-import ch.brickinventoryapp.data.device.AppearanceStore
-import ch.brickinventoryapp.data.device.TrustStore
-import ch.brickinventoryapp.data.session.PasswordRequired
-import ch.brickinventoryapp.data.session.SecondFactorRequired
 import ch.brickinventoryapp.data.stream.CsvImportRepository
 import ch.brickinventoryapp.data.testing.TestAppLanguage
+import ch.brickinventoryapp.dataapi.device.AppearanceStore
+import ch.brickinventoryapp.dataapi.session.PasswordRequired
+import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
@@ -24,6 +23,7 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.security.CertificateQuestion
+import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.services.service.CsvImportRunner
 import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.state.testing.NumbersTexts
