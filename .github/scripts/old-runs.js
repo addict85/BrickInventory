@@ -16,11 +16,13 @@
  * PR run cannot hide a red push run. A release also reads the security run of the tagged
  * commit, which ran on main and is no longer main's newest once main moves on; so for every
  * commit that has a tag build, the newest run of each workflow on that commit stays too.
- * Running or waiting runs are never touched.
+ * Beyond that, every finished run older than seven days goes, kept or not: the owner wants a short
+ * list, and a release is signed the day its tag is set. Running or waiting runs are never touched.
  * @param {{ id: number, workflow_id: number, head_branch: string | null, head_sha: string, event: string, status: string, conclusion: string | null, created_at: string }[]} runs
+ * @param {number} now milliseconds since the epoch
  * @returns {number[]}
  */
-function deletable(runs) {
+function deletable(runs, now = Date.now()) {
   const released = new Set(runs.filter(r => r.head_branch?.startsWith('android-v')).map(r => r.head_sha));
   const newest = new Map();
   const remember = (key, r) => {
@@ -34,8 +36,11 @@ function deletable(runs) {
     if (released.has(r.head_sha)) remember(`${r.workflow_id}\u0000sha\u0000${r.head_sha}`, r);
   }
   const keep = new Set([...newest.values()].map(r => r.id));
-  return runs.filter(r => r.status === 'completed' && !keep.has(r.id)).map(r => r.id);
+  const tooOld = r => now - Date.parse(r.created_at) > MAX_AGE_MS;
+  return runs.filter(r => r.status === 'completed' && (!keep.has(r.id) || tooOld(r))).map(r => r.id);
 }
+
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 async function api(path, method = 'GET') {
   const res = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/${path}`, {
