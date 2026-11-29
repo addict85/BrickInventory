@@ -590,11 +590,7 @@ test("the app's vulnerability check blocks, and without it no tag is signed (sec
   const name = confidence.match(/\n {2}android-dependencies:\n {4}name: ([^\n]+)/)[1];
   const release = fs.readFileSync(path.join(REAL_LOCATION, 'android-release.yml'), 'utf8');
   const script = stepAfter(release, 'Abhängigkeiten ohne bekannte Lücke');
-  assert.match(
-    script,
-    /workflows\/security\.yml\/runs\?head_sha=\$COMMIT/,
-    'tag without a green vulnerability check',
-  );
+  assert.match(script, /workflows\/security\.yml\/runs\?head_sha=\$COMMIT/, 'tag without a green vulnerability check');
   assert.ok(name.startsWith('Trivy (Android-Abhängigkeiten'), `job name „${name}“ does not match the query`);
   const run = conclusion =>
     withGh(
@@ -682,12 +678,8 @@ test('signing happens only with protected main, from main, for a real tag and wi
   assert.notEqual(verify('android-v2026.11.12', 'd'.repeat(40)).status, 0, 'a tag on another commit does not count');
   assert.notEqual(verify('android-v1;x', c).status, 0, 'a name with special characters does not count');
   assert.notEqual(
-    withGh(
-      t,
-      label,
-      {},
-      { GITHUB_OUTPUT: output(t), INPUT: '', FROM_RUN: 'android-v9', RUN_COMMIT: c, RUN_ID: '99' },
-    ).status,
+    withGh(t, label, {}, { GITHUB_OUTPUT: output(t), INPUT: '', FROM_RUN: 'android-v9', RUN_COMMIT: c, RUN_ID: '99' })
+      .status,
     0,
     'without a tag (e.g. only a branch of that name) nothing counts',
   );
@@ -764,7 +756,12 @@ test('only what the signing job output is published and attested (sec17 B-N1, B-
     fs.mkdirSync(path.join(location, 'signiert', path.dirname(d)), { recursive: true });
     fs.writeFileSync(path.join(location, 'signiert', d), s);
   }
-  const env = { RUNNER_TEMP: location, APK_EXPECTED: sum('apk'), DESCRIPTION_EXPECTED: sum('{}'), AAB_EXPECTED: sum('aab') };
+  const env = {
+    RUNNER_TEMP: location,
+    APK_EXPECTED: sum('apk'),
+    DESCRIPTION_EXPECTED: sum('{}'),
+    AAB_EXPECTED: sum('aab'),
+  };
   const script = stepAfter(attestation, 'Gegen die Prüfsummen des Signierjobs');
   const run = () =>
     spawnSync('bash', ['-e', '-c', script], { cwd: location, encoding: 'utf8', env: { ...process.env, ...env } });
