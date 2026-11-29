@@ -99,31 +99,42 @@ export async function sendEmailChangedMail(
   username: string,
   newAddress: string,
   lang = 'de',
+  notMeUrl: string | null = null,
 ) {
   const theme = await mailTheme(k);
-  const L =
-    lang === 'en'
-      ? {
-          subject: 'BrickInventory Manager — New email address requested',
-          title: 'Email address change requested',
-          text: `Hello ${username},\n\na change of your account's email address to ${newAddress} was requested. It takes effect once it is confirmed there; until then this address stays.\n\nIf this was not you, sign in and change your password — or ask the administrator.\n\nBrickInventory Manager`,
-          html: `<p style="margin:0 0 8px">Hello <strong>${esc(username)}</strong>,</p>
-       <p style="margin:0 0 16px">a change of your account's email address to <strong>${esc(newAddress)}</strong> was requested. It takes effect once it is confirmed there; until then this address stays.</p>`,
-          note: 'If this was not you, sign in and change your password — or ask the administrator.',
-        }
-      : {
-          subject: 'BrickInventory Manager — Neue E-Mail-Adresse beantragt',
-          title: 'Neue E-Mail-Adresse beantragt',
-          text: `Hallo ${username},\n\nfür dein Konto wurde die E-Mail-Adresse ${newAddress} beantragt. Sie gilt erst, wenn sie dort bestätigt ist; bis dahin bleibt diese Adresse eingetragen.\n\nWarst du das nicht, melde dich an und ändere dein Passwort — oder wende dich an den Administrator.\n\nBrickInventory Manager`,
-          html: `<p style="margin:0 0 8px">Hallo <strong>${esc(username)}</strong>,</p>
-       <p style="margin:0 0 16px">für dein Konto wurde die E-Mail-Adresse <strong>${esc(newAddress)}</strong> beantragt. Sie gilt erst, wenn sie dort bestätigt ist; bis dahin bleibt diese Adresse eingetragen.</p>`,
-          note: 'Warst du das nicht, melde dich an und ändere dein Passwort — oder wende dich an den Administrator.',
-        };
+  const en = lang === 'en';
+  const L = en
+    ? {
+        subject: 'BrickInventory Manager — New email address requested',
+        title: 'Email address change requested',
+        said: `a change of your account's email address to ${newAddress} was requested. It takes effect once it is confirmed there; until then this address stays.`,
+        saidHtml: `a change of your account's email address to <strong>${esc(newAddress)}</strong> was requested. It takes effect once it is confirmed there; until then this address stays.`,
+        button: 'This was not me',
+        note: notMeUrl
+          ? 'If this was not you, use the button: it takes the change back and signs out every device. Then change your password.'
+          : 'If this was not you, sign in and change your password — or ask the administrator.',
+        hello: 'Hello',
+      }
+    : {
+        subject: 'BrickInventory Manager — Neue E-Mail-Adresse beantragt',
+        title: 'Neue E-Mail-Adresse beantragt',
+        said: `für dein Konto wurde die E-Mail-Adresse ${newAddress} beantragt. Sie gilt erst, wenn sie dort bestätigt ist; bis dahin bleibt diese Adresse eingetragen.`,
+        saidHtml: `für dein Konto wurde die E-Mail-Adresse <strong>${esc(newAddress)}</strong> beantragt. Sie gilt erst, wenn sie dort bestätigt ist; bis dahin bleibt diese Adresse eingetragen.`,
+        button: 'Das war ich nicht',
+        note: notMeUrl
+          ? 'Warst du das nicht, nimm die Änderung mit dem Knopf zurück: Er meldet auch alle Geräte ab. Ändere danach dein Passwort.'
+          : 'Warst du das nicht, melde dich an und ändere dein Passwort — oder wende dich an den Administrator.',
+        hello: 'Hallo',
+      };
+  const text = `${L.hello} ${username},\n\n${L.said}\n${notMeUrl ? `\n${L.button}: ${notMeUrl}\n` : ''}\n${L.note}\n\nBrickInventory Manager`;
+  const html = `<p style="margin:0 0 8px">${L.hello} <strong>${esc(username)}</strong>,</p>
+       <p style="margin:0 0 16px">${L.saidHtml}</p>${notMeUrl ? emailBtn(notMeUrl, L.button, theme) : ''}`;
   return sendMail(k, {
     to,
     subject: L.subject,
-    text: L.text,
-    html: emailTemplate(L.title, L.subject, `${L.html}${infoBox(L.note, theme)}`, theme),
+    text,
+    ...(notMeUrl ? { link: notMeUrl } : {}),
+    html: emailTemplate(L.title, L.subject, `${html}${infoBox(L.note, theme)}`, theme),
   });
 }
 

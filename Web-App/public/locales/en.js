@@ -397,6 +397,11 @@ window.I18N_EN = {
     'After many failed attempts, signing in with the password from new places is blocked. The button allows the address the sign-in that triggered the email came from.',
   'maillink.release.button': 'Allow this sign-in',
   'maillink.release.ok': 'Allowed. Signing in with the password works from there again.',
+  'maillink.not_me.title': 'This was not me',
+  'maillink.not_me.text':
+    'The requested new email address is discarded (or the old one restored), and every device and session is signed out.',
+  'maillink.not_me.button': 'Take the change back',
+  'maillink.not_me.ok': 'Taken back, every device is signed out. Sign in and change your password.',
   'parts.add.bl_hint': 'for market price',
   'figs.add.hint':
     'Rebrickable and BrickLink numbers usually differ. Without a BrickLink no. the market price is estimated from the parts.',

@@ -147,6 +147,8 @@ handelte der Prozess für jede gerade aktive Sitzung.
   gültige Sitzung bzw. Token bleibt es bei 401 — `login-is-enough-db`.
   Geschützt bleiben die Anmeldung selbst (Passwort, TOTP, Passkey, QR mit
   Gerätecode), das Rücksetzen per Mail und der Schrittschutz der App.
+  Die Mail an die alte Adresse trägt „Das war ich nicht“: ein Einmal-Link,
+  der die Adressänderung zurücknimmt und alle Zugänge beendet — `email-not-me-db`.
 - Der Code beim Einrichten des zweiten Faktors hat eine Bremse je Konto
   **und** Zugang (Sitzung, gehasht, oder Token-Familie über `created_at`, das
   der Tausch erbt): `src/account/passwordConfirmation.ts`,
@@ -747,7 +749,7 @@ Einzelheiten: `Android-App/README.md`, Abschnitte „Manipulationsschutz“ und
   App-Token mit vollem Scope hat, Passwort und E-Mail ändern, den zweiten
   Faktor abschalten, neue Zugänge prägen und das Konto löschen. Was bleibt:
   die Hinweis-Mails (neuer Zugang, Passwortwechsel, 2FA, neue Adresse an die
-  alte), Leerlauf- und Höchstdauer der Sitzung, das Verwaltungsprotokoll und
+  alte mit „Das war ich nicht“), Leerlauf- und Höchstdauer der Sitzung, das Verwaltungsprotokoll und
   „Passwort vergessen“. Bei der Anmeldung zählen falsche Codes weiter in die
   Anmeldebremse je Adresse und Konto.
 - **Geheimnisse auf demselben Rechner**: `./geheimnisse/` ist nur für seinen

@@ -131,6 +131,10 @@ const WEB_ONLY = new Map([
     'Der Link steht in einer Mail und öffnet die Webseite; die App hat dafür keinen eigenen Weg nötig.',
   ],
   [
+    '/api/v2/auth/email-not-me',
+    'Der Link steht in der Mail an die alte Adresse und öffnet die Webseite; abgemeldet wird dort auch die App.',
+  ],
+  [
     '/api/v2/auth/approve-login',
     'Der Link steht in einer Mail und öffnet die Webseite; die freigegebene Adresse gilt danach auch für die App.',
   ],

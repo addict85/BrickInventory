@@ -91,13 +91,14 @@ export async function rememberEmailNew(
   email: string,
   tokenHash: string,
   bis: Date,
+  revert: { hash: string; until: Date } | null = null,
 ): Promise<void> {
-  await db.run('UPDATE users SET new_email = $2, new_email_token = $3, new_email_until = $4 WHERE id = $1', [
-    id,
-    email,
-    tokenHash,
-    bis,
-  ]);
+  // The address to go back to is the one the change mail goes to: the current one.
+  await db.run(
+    `UPDATE users SET new_email = $2, new_email_token = $3, new_email_until = $4,
+       email_revert_token = $5, email_revert_until = $6, email_revert_to = email WHERE id = $1`,
+    [id, email, tokenHash, bis, revert?.hash ?? null, revert?.until ?? null],
+  );
 }
 
 const WITHOUT_EMAIL_NEW = 'new_email = NULL, new_email_token = NULL, new_email_until = NULL';
@@ -562,4 +563,19 @@ export function accountToNames(db: DbInterface, name: string) {
              ORDER BY id LIMIT 1) AS id`,
     [name],
   );
+}
+
+/** „Das war ich nicht“: discards the pending address, or puts the old one back if the new one
+ * was confirmed meanwhile and no other account took the old one. Consumes the link.
+ * @returns the account, or null if the link is unknown or expired */
+export async function takeBackEmailRow(tx: DbInterface, hash: string): Promise<number | null> {
+  const r = await tx.get<{ id: number }>(
+    `UPDATE users u SET ${WITHOUT_EMAIL_NEW},
+       email = CASE WHEN u.email_revert_to IS NULL OR EXISTS (SELECT 1 FROM users o WHERE o.id <> u.id
+                 AND LOWER(o.email) = LOWER(u.email_revert_to)) THEN u.email ELSE u.email_revert_to END,
+       email_revert_token = NULL, email_revert_until = NULL, email_revert_to = NULL
+     WHERE u.email_revert_token = $1 AND u.email_revert_until > NOW() RETURNING u.id`,
+    [hash],
+  );
+  return r?.id ?? null;
 }

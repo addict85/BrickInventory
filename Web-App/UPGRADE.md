@@ -2627,3 +2627,15 @@ Daten, keine Bezeichner, und bleiben unverändert.
 - Im Vertrag (`docs/openapi*.json`) fällt `x-confirmation`/`x-bestaetigung` weg;
   diese Routen sind für `Idempotency-Key` jetzt wiederholbar, ausser sie sind geheim.
 - Nichts von Hand zu tun.
+
+## 77. „Das war ich nicht“ beim Wechsel der E-Mail-Adresse (Migration 0140)
+
+- Die Mail an die alte Adresse trägt einen Einmal-Link (`/email-nicht-ich`, 7 Tage). Er
+  verwirft die beantragte Adresse oder setzt die alte zurück, falls die neue schon
+  bestätigt war, und beendet alle Sitzungen und App-Zugänge
+  (`POST /api/v2/auth/email-not-me`, ohne Anmeldung).
+- Die neuen Spalten `users.email_revert_*` liest wie die übrigen Mail-Tokens nur die
+  Systemrolle.
+- Caddy führt den Pfad unter `@anmeldung`; wer eine eigene Caddyfile pflegt, ergänzt
+  `/api/v1/auth/email-not-me` und `/api/v2/auth/email-not-me` dort.
+- Sonst nichts von Hand zu tun; `docker compose up -d` spielt die Migration ein.

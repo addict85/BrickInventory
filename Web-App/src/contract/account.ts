@@ -410,6 +410,10 @@ export const routes = {
     response: Success,
     input: z.strictObject({ token: txt(400) }),
   },
+  'POST /api/v2/auth/email-not-me': {
+    response: Success,
+    input: z.strictObject({ token: txt(200) }),
+  },
   'POST /api/v2/auth/reset-password': {
     response: ForgotPasswordResponse,
     input: z.strictObject({ token: txt(200), password: txt(PASSWORD) }),

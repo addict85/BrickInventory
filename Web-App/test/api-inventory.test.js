@@ -350,6 +350,7 @@ const C = {
   // Links from mails to the owner (cancel announcement, approve login).
   'POST /api/v2/auth/cancel-takeover': 'nur-web',
   'POST /api/v2/auth/approve-login': 'nur-web',
+  'POST /api/v2/auth/email-not-me': 'nur-web',
   // switched from GET to POST — the route CREATES a
   // login nonce and as GET was the only state-changing route
   // that SameSite=lax let through.

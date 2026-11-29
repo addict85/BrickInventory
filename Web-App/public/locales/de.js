@@ -401,6 +401,11 @@ window.I18N_DE = {
     'Nach vielen Fehlversuchen ist die Anmeldung mit Passwort von neuen Orten gesperrt. Der Knopf schaltet die Adresse frei, von der die Anmeldung kam, die die Mail ausgelöst hat.',
   'maillink.release.button': 'Anmeldung freigeben',
   'maillink.release.ok': 'Freigegeben. Von dort geht die Anmeldung mit Passwort wieder.',
+  'maillink.not_me.title': 'Das war ich nicht',
+  'maillink.not_me.text':
+    'Die beantragte neue E-Mail-Adresse wird verworfen (oder die alte zurückgesetzt), und alle Geräte und Sitzungen werden abgemeldet.',
+  'maillink.not_me.button': 'Änderung zurücknehmen',
+  'maillink.not_me.ok': 'Zurückgenommen, alle Geräte sind abgemeldet. Melde dich an und ändere dein Passwort.',
   'parts.add.bl_hint': 'für Marktpreis',
   'figs.add.hint':
     'Rebrickable- und BrickLink-Nummern unterscheiden sich meist. Ohne BrickLink-Nr. wird der Marktpreis aus den Teilen geschätzt.',
