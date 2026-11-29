@@ -1,9 +1,9 @@
 /**
  * Newly captured sets do NOT change the percentage of the portfolio curve.
  *
- * Counter-check (carried out): the backfill in src/finances/portfolioHistory.ts
- * removed (first entry again on its own day instead of at the start of the series) →
- * the first substep turns red, with +264 % instead of −0.18 %.
+ * Counter-check (carried out): the backfill in src/finances/portfolio/curve.ts priceAt()
+ * removed (carry starts at 0 instead of the first known price) → red: “Recording RAISED the
+ * percentage: 10 → 610”.
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -29,6 +29,7 @@ test('the portfolio percentage measures prices, not additional purchases', { con
   const cleanUp = async () => {
     await db.run(`DELETE FROM sets WHERE set_number LIKE $1`, [`${PREFIX}%`]).catch(() => {});
     await db.run(`DELETE FROM price_history WHERE set_number LIKE $1`, [`${PREFIX}%`]).catch(() => {});
+    await db.run(`DELETE FROM price_cache WHERE set_number LIKE $1`, [`${PREFIX}%`]).catch(() => {});
   };
 
   await db.run(`DELETE FROM users WHERE username=$1`, [USER]);
@@ -36,9 +37,9 @@ test('the portfolio percentage measures prices, not additional purchases', { con
   const uid = (await db.get(`SELECT id FROM users WHERE username=$1`, [USER])).id;
   await cleanUp();
 
+  await db.run(`INSERT INTO user_settings (user_id, key, value) VALUES ($1,'currency','CHF')`, [uid]);
   const { portfolioHistory } = _req('src/finances/portfolioHistory.js');
-  const getSetting = async (_u, k, d) => (k === 'currency' ? 'CHF' : d);
-  const curve = async (period = 'week') => portfolioHistory(uid, [uid], period, db, getSetting);
+  const curve = async (period = 'week') => portfolioHistory(uid, [uid], period);
 
   /** Create a set and give it a price history from `abTag` days before today. */
   const setWith = async (i, abTag, priceAtStart, priceToday) => {
@@ -50,6 +51,12 @@ test('the portfolio percentage measures prices, not additional purchases', { con
       `INSERT INTO set_acquisitions (user_id,set_number,quantity,purchase_price,condition)
                   VALUES ($1,$2,1,10,'N')`,
       [uid, SN(i)],
+    );
+    // Today's price is the market value the curve ends at (the cards' value).
+    await db.run(
+      `INSERT INTO price_cache (set_number,condition,currency_code,avg_price,qty_avg_price,fetched_at)
+       VALUES ($1,'N','CHF',$2,$2, NOW())`,
+      [SN(i), priceToday.toFixed(2)],
     );
     for (let d = abTag; d >= 0; d--) {
       const price = abTag === 0 ? priceToday : priceAtStart + (priceToday - priceAtStart) * ((abTag - d) / abTag);
@@ -86,8 +93,7 @@ test('the portfolio percentage measures prices, not additional purchases', { con
     // a hard-wired zero would be green too.
     for (let i = 1; i <= 26; i++)
       await db.run(
-        `UPDATE price_history SET avg_price = avg_price * 2, qty_avg_price = qty_avg_price * 2
-          WHERE set_number=$1 AND recorded_at >= CURRENT_DATE`,
+        `UPDATE price_cache SET avg_price = avg_price * 2, qty_avg_price = qty_avg_price * 2 WHERE set_number=$1`,
         [SN(i)],
       );
     const risen = await curve();

@@ -103,6 +103,8 @@ const C = {
   'GET /api/v2/finance/minifigs-valuation': 'nur-v1',
   'GET /api/v2/finance/pnl': 'nur-v1',
   'GET /api/v2/finance/portfolio-history': 'nur-v1',
+  // The finance page of both apps: cards, price range and chart from one snapshot.
+  'GET /api/v2/finance/overview': 'nur-v1',
   'GET /api/v2/sets/:setNumber/price-history': 'nur-v1',
   'GET /api/v2/parts/:partNumber/:colorId/price-history': 'nur-v1',
   'GET /api/v2/minifigs/:figNumber/price-history': 'nur-v1',

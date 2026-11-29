@@ -178,7 +178,8 @@ test('a cached zero price does not permanently block the fallback', () => {
 test('the finances view shows avg_price as market price', async () => {
   // Real bundle in jsdom: avg_price and qty_avg_price differ on purpose, so the wrong one shows.
   // Counter-checks (22.11.2026, each alone, public/js/finances.js): the part row with qty_avg_price first →
-  // red “part”; the set sum from totals.qty_avg → red “sum”; the set total computed from qty_avg_price → red “set”.
+  // red “part”; the set total computed from qty_avg_price → red “set”. The sum is the overview's (28.11.2026:
+  // setsTable() given purchase.sets for the value → red “sum”).
   const { openUi, switchTab, waitFor } = require('./helpers/ui');
   const SET = {
     set_number: '10294-1',
@@ -214,7 +215,7 @@ test('the finances view shows avg_price as market price', async () => {
       converted_purchase_prices: 0,
       prices_pending: 0,
       guide_type: 'sold',
-      ttl_hours: 24,
+      ttl_hours: '24',
       cache_ttl_hours: 24,
       sets: [SET],
       totals: { min: '140', avg: '200', max: '260', qty_avg: '160' },
@@ -235,6 +236,15 @@ test('the finances view shows avg_price as market price', async () => {
       total: 1,
       page: 1,
       page_size: 1,
+    },
+    '/v2/finance/overview': {
+      success: true,
+      currency: 'EUR',
+      sections: {
+        sets: { purchase: 100, value: 200 },
+        parts: { purchase: 2, value: 10 },
+        figs: { purchase: 0, value: 0 },
+      },
     },
   });
   const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();

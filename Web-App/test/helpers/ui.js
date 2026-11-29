@@ -6,6 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { complete } = require('./contract-fill');
+const { emptyOverview } = require('./overview');
 
 const ROOT = path.join(__dirname, '..', '..');
 const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
@@ -56,7 +57,7 @@ const SIGNED_IN = {
     converted_purchase_prices: 0,
     prices_pending: 0,
     guide_type: 'sold',
-    ttl_hours: 24,
+    ttl_hours: '24',
     cache_ttl_hours: 24,
     sets: [],
     totals: { min: '0', avg: '0', max: '0', qty_avg: '0' },
@@ -112,6 +113,7 @@ const SIGNED_IN = {
     page: 1,
     page_size: 0,
   },
+  '/v2/finance/overview': emptyOverview(),
   '/v2/finance/portfolio-history': {
     success: true,
     currency: 'EUR',
@@ -120,6 +122,7 @@ const SIGNED_IN = {
     y_axis: [],
     data_points: 0,
     period_change_pct: null,
+    purchase_total: '0.00',
   },
   '/v2/settings/raw': { success: true, settings: { currency: 'EUR', language: 'de', rebrickable_api_key: 'probe' } },
   '/v2/auth/users': {

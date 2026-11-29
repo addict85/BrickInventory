@@ -137,7 +137,7 @@ import java.util.Locale
  *   offline-in-error-red        banner again in tertiaryContainer (Classic: red) → red “offline hint reports …”
  *   server-chip-without-role    chip without description → red “server chip names …”
  *   catalog-single-column          catalog detail single-column on the tablet too → red “catalog detail stands …”
- *   finances-history-first     history again before the header tile → red “finances name the market value …”
+ *   finances-history-first     the cards again before the chart → red “finances show the chart before the cards …”
  *   catalog-image-without-limit    catalog image again without maximum width → red “catalog detail stands …”
  *   alarms-full-width         price alerts again in list width → red “account and price alerts …”
  *   alarm-field-tablet-wide     fields of an alert also fill the tablet card → red “account and price alerts …”
@@ -601,17 +601,17 @@ class ScaffoldAndFormTest {
     }
 
     @Test
-    fun `finances name the market value before the history`() {
+    fun `finances show the chart before the cards, as on the web`() {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
-            val vm = world.finances().also { it.loadValuation(); it.loadPortfolioHistory("week") }
+            val vm = world.finances().also { it.loadValuation(); it.loadOverview("week") }
             show { FinanceRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }
-            wait("finances") { vm.financeState.value.let { it.valuation != null && !it.valuationLoad.loading && !it.history.loading } }
-            val header = compose.onNodeWithText(ctx.getString(R.string.finance_market_avg), useUnmergedTree = true)
-                .fetchSemanticsNode().boundsInRoot
+            wait("finances") { vm.financeState.value.let { it.valuation != null && it.overview != null && !it.overviewLoad.loading } }
             val history = compose.onNodeWithText(ctx.getString(R.string.chart_portfolio_value), useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot
-            assertTrue("header tile ($header) before the history ($history)", header.bottom <= history.top)
+            val card = compose.onNodeWithText(ctx.getString(R.string.finance_stat_paid), useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue("the chart ($history) before the cards ($card)", history.bottom <= card.top)
         } finally {
             world.close()
         }

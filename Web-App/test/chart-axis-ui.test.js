@@ -11,6 +11,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor } = require('./helpers/ui');
+const { overview, chart } = require('./helpers/overview');
 
 const SET = {
   set_number: '21318-1',
@@ -80,34 +81,30 @@ test('cost basis label moves aside', async () => {
         },
       ],
     },
-    '/v2/finance/pnl': {
-      success: true,
-      currency: 'EUR',
-      sets: [],
-      totals: {
-        purchase: '1530.00',
-        grand_total: '1545.00',
+    '/v2/finance/overview': overview({
+      cards: {
+        cost_basis: 1530,
+        market_value: 1545,
+        pnl_amount: 15,
         pnl_percent: 1,
-        positions: 1,
-        positions_valued: 1,
-        positions_without_market_price: 0,
-        positions_without_purchase_price: 0,
-        baseline_cost: '1530.00',
-        baseline_market_value: '1545.00',
-        baseline_pnl_amount: '15.00',
+        total_paid: 1530,
+        total_market_value: 1545,
+        cost_partial: false,
+        value_partial: false,
       },
-    },
-    '/v2/finance/portfolio-history': {
-      success: true,
-      currency: 'EUR',
-      data_points: 3,
-      period_change_pct: 0.5,
-      points: [
-        { x_label: 'a', value: 1900 },
-        { x_label: 'b', value: 1700 },
-        { x_label: 'c', value: 1545 },
-      ],
-    },
+      chart: chart({
+        points: [
+          { date: '2026-09-01', value: 1900, x_frac: 0, y_frac: 0.9 },
+          { date: '2026-10-01', value: 1700, x_frac: 0.5, y_frac: 0.5 },
+          { date: '2026-11-01', value: 1545, x_frac: 1, y_frac: 0.19 },
+        ],
+        y_ticks: [
+          { value: 1450, frac: 0 },
+          { value: 1950, frac: 1 },
+        ],
+        reference_line: { value: 1530, frac: 0.16 },
+      }),
+    }),
   });
   try {
     await switchTab(w, 'finance');

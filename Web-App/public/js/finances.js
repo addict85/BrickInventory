@@ -18,10 +18,11 @@ import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { emptyState, reportHits, ico, G, queryAll, setHtml } from './dom.js';
 import { fmtDate, fmtMoney, fmtN } from './format.js';
 import { scopeQuery } from './account-filter.js';
-import { pnlBySet, setFinanceHeaderValue } from './state.js';
-import { hasCurve, loadPortfolioChart, setCostBasis } from './value-curve.js';
-import { baseFrom, showMetrics } from './finance-metrics.js';
-/** @typedef {import('./finance-metrics.js').Basis} Basis */
+import { pnlBySet } from './state.js';
+import { hasCurve, onSnapshot, overviewQuery, showChart, showChartFailure } from './value-curve.js';
+import { showMetrics } from './finance-metrics.js';
+
+onSnapshot(showMetrics);
 
 /**
  * "Market price present or not" badge with only two states: whether the price came from the
@@ -48,7 +49,7 @@ function priceStatusBadge(s, neutral = false) {
 /** Placeholder for a metric while it loads — "—" would mean "no value". */
 const VALUE_SKELETON = '<span class="skeleton-row skeleton-value" aria-hidden="true"></span>';
 /** All metrics load the same way: skeleton instead of "—", including profit/loss. */
-const METRICS = ['fin-cost-basis', 'fin-value', 'fin-total-pnl', 'portfolio-current'];
+const METRICS = ['fin-cost-basis', 'fin-value', 'fin-total-pnl', 'fin-paid', 'portfolio-current'];
 
 /** What a table row needs besides its own data.
  * @typedef {{ cur: string, severalAccounts: boolean, errorNeutral: boolean }} RowContext */
@@ -232,9 +233,9 @@ function setRow(s, acq, ctx) {
 </tr>`;
 }
 
-/** @param {string} rows @param {{ sets: number }} purchase @param {number} setsQtyAvg @param {string} cur */
-function setsTable(rows, purchase, setsQtyAvg, cur) {
-  return html`<div class="tw" data-fin-kind="sets" tabindex="0" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tRaw('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tRaw('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tRaw('col.name'))}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads(true)}<th title="${t('finance.price_status')}"><span aria-hidden="true">${tRaw('finance.price_status_short')}</span><span class="vh">${t('finance.price_status')}</span></th></tr></thead><tbody>${rawHtml(rows)}</tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${tRaw('finance.sum')}</td>${totalCells(purchase.sets, setsQtyAvg, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
+/** @param {string} rows @param {{ sets: number }} purchase @param {{ sets: number }} value @param {string} cur */
+function setsTable(rows, purchase, value, cur) {
+  return html`<div class="tw" data-fin-kind="sets" tabindex="0" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tRaw('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tRaw('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tRaw('col.name'))}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads(true)}<th title="${t('finance.price_status')}"><span aria-hidden="true">${tRaw('finance.price_status_short')}</span><span class="vh">${t('finance.price_status')}</span></th></tr></thead><tbody>${rawHtml(rows)}</tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${tRaw('finance.sum')}</td>${totalCells(purchase.sets, value.sets, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
 }
 
 /** Grand total under all sections. Each section's sum already sits under its own table; repeating it
@@ -302,96 +303,43 @@ function filterEnabled(enabled) {
   G('tab-finance')?.classList.toggle('finances-error', !enabled);
 }
 
-/** Rows, purchase totals and market values of the three sections; totals from the server where it sends them.
- * @param {import('../../frontend-types/api').ApiResponse<'GET', '/v2/finance/valuation'>} d
- * @param {import('../../frontend-types/api').ApiResponse<'GET', '/v2/finance/parts-valuation'>} partsVal
- * @param {import('../../frontend-types/api').ApiResponse<'GET', '/v2/finance/minifigs-valuation'>} figsVal
- * @param {import('../../frontend-types/api').ApiResponse<'GET', '/v2/finance/pnl'>} pnlData */
-function financeSums(d, partsVal, figsVal, pnlData) {
-  const extra =
-    parseFloat(partsVal.success ? partsVal.total_value || '0' : '0') +
-    parseFloat(figsVal.success ? figsVal.total_value || '0' : '0');
-  const allRows = [
-    ...(d.sets || []),
-    ...(partsVal.success ? partsVal.parts : []),
-    ...(figsVal.success ? figsVal.figs : []),
-  ];
-  const partsItems = partsVal.success ? partsVal.parts : [];
-  const figsItems = figsVal.success ? figsVal.figs : [];
-  // Purchase total per section: from the server (pnl), otherwise computed from the rows.
-  /** @type {Partial<import('../../frontend-types/contract').PnlTotals>} */
-  const pt = pnlData.success ? pnlData.totals || {} : {};
-  const purchase = {
-    sets: numberOr(pt.sets_purchase, purchaseFrom(d.sets)),
-    parts: numberOr(pt.parts_purchase, purchaseFrom(partsItems)),
-    figs: numberOr(pt.figs_purchase, purchaseFrom(figsItems)),
-    all: 0,
+/** The sections' sums and the grand total, as the overview sends them; the rows come from the valuations.
+ * @param {import('./finance-metrics.js').Overview} o */
+function sumsFrom(o) {
+  const s = o.sections;
+  return {
+    purchase: { sets: s.sets.purchase, parts: s.parts.purchase, figs: s.figs.purchase, all: o.cards.total_paid },
+    value: { sets: s.sets.value, parts: s.parts.value, figs: s.figs.value, all: o.cards.total_market_value },
+    basis: { withoutMarket: o.positions.without_market_price },
   };
-  purchase.all = numberOr(pt.purchase, purchase.sets + purchase.parts + purchase.figs);
-  const missingPrice =
-    (d.sets || []).filter(s => s.error || !(Number(s.avg_price) > 0)).length +
-    [...partsItems, ...figsItems].filter(it => !(Number(it.avg_price ?? it.qty_avg_price) > 0)).length;
-  // Totals from the server (`total_value`), as in the app.
-  const setsQtyAvg = parseFloat(d.totals?.avg || '0');
-  // The grand total comes from the server (totals.grand_total, computed per row): the rule for what
-  // counts should live in one place. The locally computed sum is only a fallback if the pnl request fails.
-  const grandTotal = parseFloat(pnlData?.totals?.grand_total || '0') || setsQtyAvg + extra;
-  const value = {
-    sets: setsQtyAvg,
-    parts: parseFloat(partsVal?.total_value || '0'),
-    figs: parseFloat(figsVal?.total_value || '0'),
-    all: grandTotal,
-  };
-  return { allRows, partsItems, figsItems, pt, purchase, missingPrice, setsQtyAvg, grandTotal, value };
 }
 
 export async function loadFinance() {
   const hadTable = financeLoading();
-  // All four with the same account filter — otherwise a total from one scope would sit next to a
-  // listing from another.
-  const [d, partsVal, figsVal, pnlData] = await Promise.all([
+  // All with the same account filter — otherwise a total from one scope would sit next to a listing from
+  // another. The rows come from the valuations, every number above and below them from ONE snapshot.
+  const [d, partsVal, figsVal, overview] = await Promise.all([
     api('GET', `/v2/finance/valuation${scopeQuery('finance')}`),
     api('GET', `/v2/finance/parts-valuation${scopeQuery('finance')}`),
     api('GET', `/v2/finance/minifigs-valuation${scopeQuery('finance')}`),
-    api('GET', `/v2/finance/pnl${scopeQuery('finance')}`),
+    api('GET', `/v2/finance/overview?${overviewQuery()}`),
   ]);
   if (financeFailed(d, hadTable) || !d?.success) return;
+  if (!overview.success) {
+    if (overview.status === 401) return;
+    showChartFailure(overview);
+    return;
+  }
   filterEnabled(true);
   const cur = d.currency;
-  const { allRows, partsItems, figsItems, pt, purchase, missingPrice, setsQtyAvg, grandTotal, value } = financeSums(
-    d,
-    partsVal,
-    figsVal,
-    pnlData,
-  );
-  // No P&L without a comparable entry — not even the previous filter's: a leftover number would look
-  // like the answer to the new one.
-  const totalPnl = pnlData.success ? pnlData.totals?.pnl_percent : null;
+  const partsItems = partsVal.success ? partsVal.parts : [];
+  const figsItems = figsVal.success ? figsVal.figs : [];
+  const allRows = [...(d.sets || []), ...partsItems, ...figsItems];
   const multiAccount = new Set(allRows.flatMap(z => (z.owners || []).map(o => o.id))).size > 1;
-  const basis = baseFrom(pt, missingPrice);
-  // Chart, header figure and cards show the same market value and purchase total.
-  const headValue = basis.valued > 0 ? basis.value : grandTotal;
-  setFinanceHeaderValue(headValue);
-  if (G('portfolio-current')) G('portfolio-current').textContent = headValue > 0 ? fmtN(headValue, cur) : '—';
-  // The line compares against the value curve; if positions lack a market price, it names what it refers to.
-  setCostBasis(
-    basis.valued > 0 ? basis.costBasis : purchase.all,
-    cur,
-    basis.valued > 0 && Math.abs(basis.costBasis - purchase.all) >= 0.005 ? tRaw('finance.chart.purchase_price') : '',
-  );
+  showMetrics(overview);
+  showChart(overview);
   const empty = !d.sets.length && !partsItems.length && !figsItems.length;
   G('tab-finance')?.classList.toggle('finances-empty', empty);
-  loadPortfolioChart();
-  showMetrics({
-    basis,
-    costAll: purchase.all,
-    valueAll: grandTotal,
-    guv: totalPnl,
-    cur,
-    foreignCurrency: pnlData?.totals?.foreign_currency_purchases || 0,
-    estimated: allRows.flatMap(z => z.acquisitions || []).filter(a => a.price_estimated).length,
-    rows: allRows.reduce((n, z) => n + Math.max(1, z.acquisitions?.length || 0), 0),
-  });
   // Nothing recorded: an empty state instead of tables reporting "price missing" five times over.
   if (empty) {
     setHtml(
@@ -409,7 +357,7 @@ export async function loadFinance() {
   const errorRows = d.sets.filter(s => s.error).length;
   /** @type {RowContext} */
   const ctx = { cur, severalAccounts: multiAccount, errorNeutral: errorRows >= 3 && errorRows * 2 >= d.sets.length };
-  _finState = { sets: d.sets, parts: partsItems, figs: figsItems, purchase, value, setsQtyAvg, cur, basis, ctx };
+  _finState = { sets: d.sets, parts: partsItems, figs: figsItems, ...sumsFrom(overview), cur, ctx };
   renderFinanceTables();
 }
 
@@ -460,7 +408,7 @@ let _finSearch = '',
   _finLimit = FIN_BLOCK;
 /** @type {{ field: string, ab: boolean }} */
 let _finSort = { field: '', ab: false };
-/** @type {null | { sets: ValuedSet[], parts: import('../../frontend-types/contract').PartsValuationResponse['parts'], figs: import('../../frontend-types/contract').FigsValuationResponse['figs'], purchase: { sets: number, parts: number, figs: number, all: number }, value: { sets: number, parts: number, figs: number, all: number }, setsQtyAvg: number, cur: string, basis: Basis, ctx: RowContext }} */
+/** @type {null | { sets: ValuedSet[], parts: import('../../frontend-types/contract').PartsValuationResponse['parts'], figs: import('../../frontend-types/contract').FigsValuationResponse['figs'], purchase: { sets: number, parts: number, figs: number, all: number }, value: { sets: number, parts: number, figs: number, all: number }, cur: string, basis: { withoutMarket: number }, ctx: RowContext }} */
 let _finState = null;
 
 /** @param {string} field @param {boolean} on */
@@ -536,18 +484,16 @@ function renderFinanceTables() {
       : '';
   setHtml(
     G('fin-tbl'),
-    html`${noHits}${setsTable(setRows.slice(0, _finLimit).join(''), st.purchase, st.setsQtyAvg, st.cur)}${manualSection(
-      {
-        kind: 'parts',
-        title: tRaw('parts.manual_section'),
-        symbol: 'part',
-        rows: partsRows,
-        count: parts.length,
-        purchase: st.purchase.parts,
-        value: st.value.parts,
-        cur: st.cur,
-      },
-    )}${manualSection({
+    html`${noHits}${setsTable(setRows.slice(0, _finLimit).join(''), st.purchase, st.value, st.cur)}${manualSection({
+      kind: 'parts',
+      title: tRaw('parts.manual_section'),
+      symbol: 'part',
+      rows: partsRows,
+      count: parts.length,
+      purchase: st.purchase.parts,
+      value: st.value.parts,
+      cur: st.cur,
+    })}${manualSection({
       kind: 'figs',
       title: tRaw('finance.figs_section'),
       symbol: 'minifig',
@@ -622,33 +568,6 @@ function legend() {
   ) =>
     html`<span class="legend-entry"><span class="legend-char pst ${cls}" aria-hidden="true">${symbol}</span> ${text}</span>`;
   return html`<p class="fin-legend"><span>${tRaw('finance.legend.title')}</span>${entry('pst-ok', ico('ok'), tRaw('finance.legend.ok'))}<span aria-hidden="true">·</span>${entry('pst-empty', '–', tRaw('finance.legend.missing'))}<span aria-hidden="true">·</span>${entry('pst-err', ico('warning'), tRaw('finance.legend.error'))}<span>${tRaw('finance.legend.text')}</span></p>`;
-}
-
-/**
- * Number from the server response, otherwise the fallback value.
- * @param {unknown} v
- * @param {number} fallback
- */
-function numberOr(v, fallback) {
-  const n = parseFloat(String(v));
-  return Number.isFinite(n) ? n : fallback;
-}
-
-/**
- * Sum of purchase prices times quantity — per entry if there are any, otherwise per item.
- * @typedef {{ purchase_price?: unknown, quantity?: unknown }} PurchaseItem
- * @param {(PurchaseItem & { acquisitions?: PurchaseItem[] | null })[] | null | undefined} list
- */
-function purchaseFrom(list) {
-  let s = 0;
-  for (const it of list || []) {
-    const acqs = it.acquisitions?.length ? it.acquisitions : [it];
-    for (const a of acqs) {
-      const p = parseFloat(String(a.purchase_price));
-      if (Number.isFinite(p)) s += p * (parseInt(String(a.quantity), 10) || 1);
-    }
-  }
-  return s;
 }
 
 /**

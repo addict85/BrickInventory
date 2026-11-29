@@ -443,11 +443,20 @@
     .user-actions{display:flex;gap:5px;flex-wrap:wrap}
     .fsub{font-size:var(--fs-1);color:var(--mut);margin-top:4px}
     .fsub:empty{display:none}
-    /* Basis of the three cards: what is computed and what is not. */
+    /* Basis of the four cards: what is computed and what is not. */
     .fin-basis{display:flex;gap:8px;align-items:flex-start;margin:-0.5rem 0 1.5rem;font-size:var(--fs-2);color:var(--mut);line-height:1.45}
     .fin-basis[hidden],.fgrid[hidden]{display:none}
     .fin-basis .ico{flex:none;width:16px;height:16px;margin-top:2px}
     .fin-basis strong{color:var(--txt);font-weight:600}
+    /* Today's price range of the same positions as the cards: three amounts side by side, wrapping when narrow. */
+    .fin-range{background:var(--sur);border:1.5px solid var(--bdr);border-radius:var(--rad);padding:.9rem 1.35rem;margin:-0.5rem 0 1.5rem}
+    .fin-range[hidden]{display:none}
+    .fin-range-title{font-size:var(--fs-2);font-weight:600;color:var(--mut);margin:0 0 .5rem}
+    .fin-range-cols{display:flex;flex-wrap:wrap;justify-content:space-around;gap:.5rem 1.5rem}
+    .fin-range-col{display:flex;flex-direction:column;align-items:center;min-width:0}
+    .fin-range-lbl{font-size:var(--fs-1);color:var(--mut)}
+    .fin-range-age{margin:.5rem 0 0;font-size:var(--fs-1);color:var(--mut);text-align:center}
+    .fin-range-val{font-variant-numeric:tabular-nums;font-weight:600;color:var(--price,var(--b700))}
     .fin-footnote{margin:8px 13px 0;font-size:var(--fs-1);color:var(--mut);text-align:right}
     .fval-hint{display:block;font-size:var(--fs-4);font-weight:600;color:var(--a-text);line-height:1.35}
     /* Sum rows of the finance tables: cost basis and market value. */

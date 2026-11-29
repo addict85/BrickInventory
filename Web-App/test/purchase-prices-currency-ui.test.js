@@ -7,7 +7,7 @@
  *     in the rebuilt set dialog.
  *   - A USD purchase shows „USD“ and the converted amount in the set detail.
  *   - An estimated purchase price carries „≈“ with a title in the finances, and the
- *     hint below the metrics counts it.
+ *     hint below the metrics names the server's count.
  *   - „Set hinzufügen“ has currency and purchase date and sends both; all
  *     three entry dialogs have a date field, „Anzahl“ is called Anzahl.
  *
@@ -26,6 +26,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, waitFor, tick, switchTab } = require('./helpers/ui');
+const { overview } = require('./helpers/overview');
 
 const SN = '10326-1';
 /** Text with simple spaces: Intl puts narrow no-break spaces before the currency sign. */
@@ -187,24 +188,26 @@ test('finances: ≈ and number of estimates', async () => {
           },
         ],
       },
-      '/v2/finance/pnl': {
-        success: true,
-        currency: 'EUR',
-        sets: [],
-        totals: {
-          purchase: '2432',
-          current: '2480',
-          foreign_currency_purchases: 0,
-          positions: 2,
-          positions_valued: 2,
-          positions_without_market_price: 0,
-          positions_without_purchase_price: 0,
-          baseline_cost: '2432',
-          baseline_market_value: '2480',
-          baseline_pnl_amount: '48',
+      '/v2/finance/overview': overview({
+        cards: {
+          cost_basis: 2432,
+          market_value: 2480,
+          pnl_amount: 48,
           pnl_percent: 2,
+          total_paid: 2432,
+          total_market_value: 2480,
+          cost_partial: false,
+          value_partial: false,
         },
-      },
+        positions: {
+          total: 2,
+          valued: 2,
+          without_market_price: 0,
+          without_purchase_price: 0,
+          estimated_purchase_prices: 1,
+          foreign_currency_purchases: 0,
+        },
+      }),
     },
     { browserLanguage: 'de-DE' },
   );

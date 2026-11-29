@@ -12,6 +12,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor } = require('./helpers/ui');
+const { overview } = require('./helpers/overview');
 
 const response = currency => ({
   '/v2/settings/raw': { success: true, settings: { currency: currency, language: 'de', rebrickable_api_key: 'probe' } },
@@ -31,12 +32,19 @@ const response = currency => ({
       },
     ],
   },
-  '/v2/finance/pnl': {
-    success: true,
-    currency: currency,
-    sets: [],
-    totals: { purchase: '1097.93', sets_purchase: '1097.93' },
-  },
+  '/v2/finance/overview': overview({
+    currency,
+    cards: {
+      cost_basis: 1097.93,
+      market_value: 0,
+      pnl_amount: null,
+      pnl_percent: null,
+      total_paid: 1097.93,
+      total_market_value: 0,
+      cost_partial: false,
+      value_partial: false,
+    },
+  }),
 });
 
 async function entryPrice(browserLanguage, currency = 'EUR') {

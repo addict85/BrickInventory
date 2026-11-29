@@ -1,0 +1,19 @@
+Gegenprobe: die Wertachse schreibt Rappen
+Modul: core-ui-inventory
+Test: ch.brickinventoryapp.shared.ChartAxesTest
+Rot: y-axis whole amounts
+
+diff --git a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartAxes.kt b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartAxes.kt
+--- a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartAxes.kt
++++ b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartAxes.kt
+@@ -35,8 +35,8 @@
+     val nf = runCatching {
+         NumberFormat.getCurrencyInstance(locale).apply {
+             currency = Currency.getInstance(currencyCode.code)
+-            maximumFractionDigits = 0
+-            minimumFractionDigits = 0
++            maximumFractionDigits = 2
++            minimumFractionDigits = 2
+         }
+     }.getOrNull() ?: return compactAmount(value.asDouble(), locale)
+     return withCurrencyGap(nf.format(value.asBigDecimal()))

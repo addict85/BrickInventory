@@ -4,14 +4,13 @@ Test: ch.brickinventoryapp.finances.FinanceViewModelTest
 Rot: after sign-out nothing is left
 
 diff --git a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
-index 94fbd41b..ce322995 100644
 --- a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
 +++ b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/viewmodel/FinanceViewModel.kt
-@@ -181,7 +181,6 @@ class FinanceViewModel @Inject constructor(
+@@ -187,7 +187,6 @@
      }
  
      private fun reset() {
 -        wanted[CATEGORIES] = ArrayList<String>()
-         wanted[PERIOD] = "week"
+         wanted[PERIOD] = DEFAULT_PERIOD
      }
  

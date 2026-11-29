@@ -31,7 +31,7 @@ object SampleFiller {
     val MAPPING_FILES = listOf(
         "SingleMappings", "FinanceMappings", "VoucherPlaintextMapping", "HouseholdMappings", "BackgroundMappings",
         "CatalogMappings", "AccountMappings", "PriceMappings", "PriceChartMappings", "SetMappings", "PartsMappings",
-        "FigureMappings", "AdminMappings",
+        "FigureMappings", "AdminMappings", "OverviewMappings",
     )
 
     /** All `asView(<vertrag.X>)` of the files in [MAPPING_FILES]. */
@@ -41,6 +41,10 @@ object SampleFiller {
             .filter { it.parameterTypes[0].name.startsWith("ch.brickinventoryapp.contract.") && !it.parameterTypes[0].isEnum }
             .sortedBy { it.parameterTypes[0].name }
     }
+
+    /** Fields the mapping reads as a day: "w12" is none, and the chart drops a point without one. */
+    private val DAYS = setOf("date", "since")
+    private fun day() = "2026-01-%02d".format((++counter % 28) + 1)
 
     private val additions = Class.forName("ch.brickinventoryapp.contract.SupplementsKt").methods.toList()
 
@@ -73,7 +77,10 @@ object SampleFiller {
                     .filter { con -> con.parameterTypes.none { it.name.endsWith("ConstructorMarker") } }
                     .maxBy { it.parameterCount }
                 c.isAccessible = true
-                c.newInstance(*c.genericParameterTypes.map { fill(it) }.toTypedArray())
+                val names = k.declaredFields.filterNot { Modifier.isStatic(it.modifiers) }.map { it.name }
+                c.newInstance(*c.genericParameterTypes.mapIndexed { i, t ->
+                    if (t == String::class.java && names.getOrNull(i) in DAYS) day() else fill(t)
+                }.toTypedArray())
             }
         }
     }

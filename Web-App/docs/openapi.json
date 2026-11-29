@@ -4891,6 +4891,69 @@
         }
       }
     },
+    "/api/v1/finance/overview": {
+      "get": {
+        "tags": [
+          "finanzen"
+        ],
+        "parameters": [
+          {
+            "name": "accounts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "own",
+                    "subs",
+                    ""
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d{1,10}$"
+                }
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceOverviewResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          }
+        },
+        "x-klein": true
+      }
+    },
     "/api/v1/finance/parts-valuation": {
       "get": {
         "tags": [
@@ -17425,10 +17488,7 @@
             "description": "deprecated, dropped with API version 3; use wert_gesamt instead"
           },
           "wert_gesamt": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": "number"
           },
           "preise_ausstehend": {
             "type": "integer",
@@ -17481,6 +17541,64 @@
           "success",
           "source",
           "parts"
+        ],
+        "additionalProperties": {}
+      },
+      "FinanceOverviewResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "as_of": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "prices_oldest_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cards": {
+            "$ref": "#/components/schemas/OverviewCards"
+          },
+          "positionen": {
+            "$ref": "#/components/schemas/OverviewPositions"
+          },
+          "excluded": {
+            "$ref": "#/components/schemas/OverviewExcluded"
+          },
+          "sections": {
+            "$ref": "#/components/schemas/OverviewSections"
+          },
+          "price_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverviewPriceRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "chart": {
+            "$ref": "#/components/schemas/OverviewChart"
+          }
+        },
+        "required": [
+          "success",
+          "as_of",
+          "currency",
+          "prices_oldest_at",
+          "cards",
+          "positionen",
+          "excluded",
+          "sections",
+          "price_range",
+          "chart"
         ],
         "additionalProperties": {}
       },
@@ -20578,6 +20696,361 @@
         ],
         "additionalProperties": {}
       },
+      "OverviewCards": {
+        "type": "object",
+        "properties": {
+          "cost_basis": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "market_value": {
+            "type": "number"
+          },
+          "pnl_betrag": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "pnl_prozent": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "total_paid": {
+            "type": "number"
+          },
+          "total_market_value": {
+            "type": "number"
+          },
+          "cost_partial": {
+            "type": "boolean"
+          },
+          "value_partial": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cost_basis",
+          "market_value",
+          "pnl_betrag",
+          "pnl_prozent",
+          "total_paid",
+          "total_market_value",
+          "cost_partial",
+          "value_partial"
+        ],
+        "additionalProperties": {}
+      },
+      "OverviewChange": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "number"
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "from": {
+            "type": "number"
+          },
+          "to": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "percent",
+          "since",
+          "from",
+          "to"
+        ],
+        "additionalProperties": {}
+      },
+      "OverviewChart": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "year",
+              "max"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "day",
+              "month"
+            ]
+          },
+          "enough_history": {
+            "type": "boolean"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewChartPoint"
+            }
+          },
+          "x_ticks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewXTick"
+            }
+          },
+          "y_ticks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewYTick"
+            }
+          },
+          "reference_line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverviewReferenceLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverviewChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "period",
+          "resolution",
+          "enough_history",
+          "points",
+          "x_ticks",
+          "y_ticks",
+          "reference_line",
+          "change"
+        ],
+        "additionalProperties": {}
+      },
+      "OverviewChartPoint": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "value": {
+            "type": "number"
+          },
+          "x_frac": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "y_frac": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "date",
+          "value",
+          "x_frac",
+          "y_frac"
+        ],
+        "additionalProperties": {}
+      },
+      "OverviewExcluded": {
+        "type": "object",
+        "properties": {
+          "without_market_price_cost": {
+            "type": "number"
+          },
+          "without_purchase_price_value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "without_market_price_cost",
+          "without_purchase_price_value"
+        ],
+        "additionalProperties": {}
+      },
+      "OverviewPositions": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "valued": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "without_market_price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "without_purchase_price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "estimated_purchase_prices": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "kaufpreise_fremde_waehrung": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "total",
+          "valued",
+          "without_market_price",
+          "without_purchase_price",
+          "estimated_purchase_prices",
+          "kaufpreise_fremde_waehrung"
+        ],
+        "additionalProperties": {}
+      },
+      "OverviewPriceRange": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "number"
+          },
+          "avg": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "min",
+          "avg",
+          "max"
+        ],
+        "additionalProperties": {}
+      },
+      "OverviewReferenceLine": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "frac": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "value",
+          "frac"
+        ],
+        "additionalProperties": {}
+      },
+      "OverviewSection": {
+        "type": "object",
+        "properties": {
+          "purchase": {
+            "type": "number"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "purchase",
+          "value"
+        ],
+        "additionalProperties": {}
+      },
+      "OverviewSections": {
+        "type": "object",
+        "properties": {
+          "sets": {
+            "$ref": "#/components/schemas/OverviewSection"
+          },
+          "parts": {
+            "$ref": "#/components/schemas/OverviewSection"
+          },
+          "figs": {
+            "$ref": "#/components/schemas/OverviewSection"
+          }
+        },
+        "required": [
+          "sets",
+          "parts",
+          "figs"
+        ],
+        "additionalProperties": {}
+      },
+      "OverviewXTick": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "x_frac": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "label_kind": {
+            "type": "string",
+            "enum": [
+              "day",
+              "month"
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "x_frac",
+          "label_kind"
+        ],
+        "additionalProperties": {}
+      },
+      "OverviewYTick": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "frac": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "value",
+          "frac"
+        ],
+        "additionalProperties": {}
+      },
       "Papierkorb": {
         "type": "object",
         "properties": {
@@ -21181,10 +21654,7 @@
             "description": "deprecated, dropped with API version 3; use wert_gesamt instead"
           },
           "wert_gesamt": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": "number"
           },
           "preise_ausstehend": {
             "type": "integer",
@@ -21862,18 +22332,10 @@
             "maximum": 9007199254740991
           },
           "pnl_current": {
-            "type": [
-              "string",
-              "number",
-              "null"
-            ]
+            "type": "string"
           },
           "pnl_purchase": {
-            "type": [
-              "string",
-              "number",
-              "null"
-            ]
+            "type": "string"
           },
           "purchase": {
             "type": "string"
@@ -21970,16 +22432,9 @@
             "$ref": "#/components/schemas/PriceChartData"
           },
           "messpunkte": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "success": {
             "type": "boolean"
@@ -22009,10 +22464,7 @@
             ]
           },
           "purchase_total": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           }
         },
         "required": [
@@ -22022,7 +22474,8 @@
           "period",
           "points",
           "y_axis",
-          "period_change_pct"
+          "period_change_pct",
+          "purchase_total"
         ],
         "additionalProperties": {}
       },
@@ -24463,11 +24916,7 @@
             "type": "string"
           },
           "ttl_hours": {
-            "type": [
-              "string",
-              "number",
-              "null"
-            ]
+            "type": "string"
           },
           "success": {
             "type": "boolean"
@@ -24493,10 +24942,7 @@
             "description": "deprecated, dropped with API version 3; use wert_gesamt instead"
           },
           "wert_gesamt": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": "number"
           },
           "preise_ausstehend": {
             "type": "integer",
@@ -24667,10 +25113,7 @@
             ]
           },
           "wert_gesamt": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": "number"
           },
           "pnl_prozent": {
             "type": [

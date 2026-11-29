@@ -4,14 +4,14 @@ import { tRaw } from '../i18n.js';
 import { html } from './escaping.js';
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
-import { fmtDate } from './format.js';
+import { fmtDate, fmtN } from './format.js';
 import { scopeMode } from './account-filter.js';
-import { accountCurrency } from './state.js';
-import { chartWidth, portfolioChartSVG, moment, chartEmpty } from './charts.js';
+import { chartWidth, portfolioChartSVG, chartEmpty } from './charts.js';
 
-// Value trend of the holdings: period, curve and its reference line (cost basis) from the metrics.
-// The longest period is preselected: a week often has only one data point on a fresh collection and
-// then showed a flat line reading "0 %".
+/** @typedef {import('./finance-metrics.js').Overview} Overview */
+
+// Value trend of the holdings: period, curve and reference line all from /v2/finance/overview. The longest
+// period is preselected, as in the app: a week often has only one data point on a fresh collection.
 let _chartPeriod = 'max';
 /**
  * @param {string} period
@@ -27,43 +27,26 @@ function setChartPeriod(period) {
   loadPortfolioChart();
 }
 
-/** Last drawn curve — redrawn in the new width when the phone is rotated.
- * @type {{ day: string, total: number, time?: number }[] | null} */
-let _lastCurve = null;
+/** Period and account filter of the snapshot on show, as the query of /v2/finance/overview. */
+export const overviewQuery = () =>
+  `period=${_chartPeriod}${scopeMode('finance') !== 'all' ? '&accounts=' + scopeMode('finance') : ''}`;
+
+/** Last drawn snapshot — redrawn in the new width when the phone is rotated. @type {Overview | null} */
+let _last = null;
 /** Is a curve already showing? Then it stays put if the metrics fail to load. */
-export const hasCurve = () => !!_lastCurve;
+export const hasCurve = () => !!_last?.chart.enough_history;
 let _curveWidth = 0;
-/** Cost basis and currency from the metrics — the reference line in the value chart. */
-let _costBasis = 0,
-  _currency = '',
-  _costBasisText = '';
-/** The metrics set the reference line; `text` names it when not all positions are valued.
- * @param {number} costBasis @param {string} currency @param {string} text */
-export function setCostBasis(costBasis, currency, text) {
-  _costBasis = costBasis;
-  _currency = currency;
-  _costBasisText = text;
-}
+
 /** Redraw at the container's current width. Hidden (width 0), the curve stays as it is: otherwise a
  * rotation on another tab would draw it at the fallback width, and back on Finances the font would be
  * half the size. Becoming visible triggers this again. */
 function redrawCurve() {
   const el = G('portfolio-chart');
-  if (!_lastCurve || !el?.querySelector('svg') || !el.clientWidth) return;
+  if (!_last?.chart.enough_history || !el?.querySelector('svg') || !el.clientWidth) return;
   const b = chartWidth(el);
   if (Math.abs(b - _curveWidth) < 24) return;
   _curveWidth = b;
-  setHtml(
-    el,
-    portfolioChartSVG(
-      _lastCurve,
-      _chartPeriod,
-      b,
-      _costBasis,
-      _currency || accountCurrency,
-      _costBasisText || undefined,
-    ),
-  );
+  setHtml(el, portfolioChartSVG(_last.chart, b, _last.currency));
 }
 window.addEventListener('resize', redrawCurve);
 {
@@ -74,7 +57,7 @@ window.addEventListener('resize', redrawCurve);
     new ResizeObserver(() => requestAnimationFrame(redrawCurve)).observe(el);
 }
 
-/** Notice instead of a curve, when history could not be fetched — same pattern as a list's error state,
+/** Notice instead of a curve, when the snapshot could not be fetched — same pattern as a list's error state,
  * just smaller.
  * @param {boolean} offline @param {{ networkError?: boolean, status?: number, error?: unknown } | null | undefined} d */
 function chartUnavailable(offline, d) {
@@ -89,99 +72,67 @@ function setPeriodButtons(disabled) {
   });
 }
 
-/** Points with real timestamps where d.chart has them (same order as points): then they sit on a time axis
- * instead of by index. The server already scaled the curve to the header value.
- * @param {import('../../frontend-types/api').ApiSuccess<'GET', '/v2/finance/portfolio-history'>} d the portfolio history
- * @param {{ chart?: { values?: { values?: { x: string }[] }[] } }} untyped its chart */
-function curvePoints(d, untyped) {
-  /** @type {number[]} */
-  const times = untyped.chart?.values?.[0]?.values?.map((/** @type {{ x: string }} */ v) => moment(v.x)) || [];
-  const withTime = times.length === d.points.length && times.every(Number.isFinite);
-  return d.points.map((/** @type {{ x_label?: string, value: number }} */ p, /** @type {number} */ i) => ({
-    day: p.x_label || '',
-    time: withTime ? times[i] : undefined,
-    total: p.value,
-  }));
-}
-
-/** Without a market value there is no trend: the history then only carries the purchase price, and
- * "0.0 %" next to "—" would claim no movement. @param {HTMLElement} pnlEl
- * @param {import('../../frontend-types/api').ApiSuccess<'GET', '/v2/finance/portfolio-history'>} d
- * @param {{ total: number, time?: number }[]} points @param {number} grandTotal */
-function showPeriodChange(pnlEl, d, points, grandTotal) {
-  const periodText = {
-    week: 'finance.change.week',
-    month: 'finance.change.month',
-    year: 'finance.change.year',
-    max: 'finance.change.max',
-  }[_chartPeriod];
-  // "since Sept 4" instead of "since the start": the percentage's reference point stays visible.
-  const start = points[0]?.time;
-  const since =
-    _chartPeriod === 'max' && start !== undefined && Number.isFinite(start)
-      ? tRaw('finance.change.since', { date: fmtDate(new Date(start)) })
-      : '';
-  const period = periodText ? html`<span class="pnl-period">${since ? since : tRaw(periodText)}</span>` : '';
-  if (!(grandTotal > 0)) {
-    pnlEl.replaceChildren();
+/** The change over the period, against the curve's first point ("since 4 Sept"). @param {Overview} o */
+function showPeriodChange(o) {
+  const el = G('portfolio-pnl');
+  if (!el) return;
+  const c = o.chart.change;
+  if (!c || !o.chart.enough_history) {
+    el.replaceChildren();
     return;
   }
-  if (d.period_change_pct != null) {
-    setHtml(pnlEl, html`${pnlBadge(d.period_change_pct)}${period}`);
-    return;
-  }
-  // Fallback: first chart point vs current
-  const purchaseBaseline = parseFloat(d.purchase_total || '0');
-  const firstVal = purchaseBaseline > 0 && points.length <= 2 ? purchaseBaseline : (points[0]?.total ?? 0);
-  if (firstVal > 0 && grandTotal > 0)
-    setHtml(pnlEl, html`${pnlBadge(((grandTotal - firstVal) / firstVal) * 100)}${period}`);
+  setHtml(
+    el,
+    html`${pnlBadge(c.percent)}<span class="pnl-period">${tRaw('finance.change.since', { date: fmtDate(c.since) })}</span>`,
+  );
 }
 
+/** Header value, curve and change of one snapshot. @param {Overview} o */
+export function showChart(o) {
+  const el = G('portfolio-chart');
+  if (!el) return;
+  _last = o;
+  G('portfolio-current').textContent = o.cards.market_value > 0 ? fmtN(o.cards.market_value, o.currency) : '—';
+  // With no history at all ("Max" empty) there is no period to choose from.
+  setPeriodButtons(!o.chart.enough_history && _chartPeriod === 'max');
+  showPeriodChange(o);
+  if (!o.chart.enough_history) {
+    setHtml(el, chartEmpty());
+    return;
+  }
+  _curveWidth = chartWidth(el);
+  setHtml(el, portfolioChartSVG(o.chart, _curveWidth, o.currency));
+}
+
+/** A failed snapshot: the reason in the chart box, the period buttons off.
+ * @param {{ networkError?: boolean, status?: number, error?: unknown } | null | undefined} d */
+export function showChartFailure(d) {
+  _last = null;
+  setPeriodButtons(true);
+  setHtml(G('portfolio-chart'), chartUnavailable(!!d?.networkError, d));
+}
+
+/** The cards of the finances tab show every snapshot this file fetches (finances.js registers them):
+ * cards and curve always come from one calculation. @type {(o: Overview) => void} */
+let _showCards = () => {};
+/** @param {(o: Overview) => void} show */
+export function onSnapshot(show) {
+  _showCards = show;
+}
+
+/** A new period: the same snapshot again, so cards and curve keep showing one calculation. */
 export async function loadPortfolioChart() {
   const el = G('portfolio-chart');
   if (!el) return;
   setHtml(el, loadDisplay(tRaw('common.loading'), { small: true }));
-
-  const d = await api(
-    'GET',
-    `/v2/finance/portfolio-history?period=${_chartPeriod}${scopeMode('finance') !== 'all' ? '&accounts=' + scopeMode('finance') : ''}`,
-  );
+  const d = await api('GET', `/v2/finance/overview?${overviewQuery()}`);
   if (!d.success) {
     if (d.status === 401) return;
-    // Without history no period selects anything; "retry" is the only available action.
-    setPeriodButtons(true);
-    setHtml(el, chartUnavailable(!!d.networkError, d));
+    showChartFailure(d);
     return;
   }
-  // Fewer than two real data points is not a history: the server then adds an artificial starting value,
-  // and the line would claim no movement. The contract (PortfolioHistoryResponse) doesn't name data_points
-  // and chart; the server sends them anyway.
-  const untyped = /** @type {{ data_points?: number, chart?: { values?: { values?: { x: string }[] }[] } }} */ (
-    /** @type {unknown} */ (d)
-  );
-  const dataPoints = untyped.data_points ?? d.points?.length ?? 0;
-  _lastCurve = null;
-  const noHistory = !d.points?.length || dataPoints < 2;
-  // With no history at all ("Max" empty) there is no period to choose from.
-  setPeriodButtons(noHistory && _chartPeriod === 'max');
-  if (noHistory) {
-    setHtml(el, chartEmpty());
-    G('portfolio-pnl')?.replaceChildren();
-    return;
-  }
-
-  const cur = d.currency || accountCurrency;
-  const grandTotal = d.points[d.points.length - 1].value;
-  const finalChartData = curvePoints(d, untyped);
-  _lastCurve = finalChartData;
-  _curveWidth = chartWidth(el);
-  setHtml(
-    el,
-    portfolioChartSVG(finalChartData, _chartPeriod, _curveWidth, _costBasis, cur, _costBasisText || undefined),
-  );
-  // P&L: use server-computed period_change_pct (compares period start vs current)
-  const pnlEl = G('portfolio-pnl');
-  if (pnlEl) showPeriodChange(pnlEl, d, finalChartData, grandTotal);
+  _showCards(d);
+  showChart(d);
 }
 
 // ── Register handlers with the dispatcher (see js/registry.js) ──────────────

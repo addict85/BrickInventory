@@ -1,0 +1,19 @@
+Gegenprobe: refreshOverview() holt die Übersicht, legt sie aber nicht ab
+Modul: core-data
+Test: ch.brickinventoryapp.data.FinanceStoreTest
+Rot: a stored overview stays through a server error
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/FinancesRepositoryImpl.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/FinancesRepositoryImpl.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/FinancesRepositoryImpl.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/finances/FinancesRepositoryImpl.kt
+@@ -84,9 +84,7 @@
+     override suspend fun refreshProfit(): Outcome<Unit> = store.refreshSingle(Slots.PROFIT) { getPnl(null) }
+ 
+     override suspend fun refreshOverview(period: String): Outcome<Unit> =
+-        store.refreshSingle(Slots.OVERVIEW, keepOthers = true) {
+-            getOverview(period, null).mapData { PeriodOverview(period, it) }
+-        }
++        getOverview(period, null).mapData { }
+ }
+ 
+ /** A history with success: false has no points that said anything. */

@@ -1,68 +1,50 @@
 package ch.brickinventoryapp.shared
 
-import ch.brickinventoryapp.model.domain.ChartAxis
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
-import ch.brickinventoryapp.model.domain.PricePoint
-import ch.brickinventoryapp.shared.ui.localAxis
-import ch.brickinventoryapp.shared.ui.localValues
+import ch.brickinventoryapp.model.util.parseInstant
+import ch.brickinventoryapp.shared.ui.axisAmount
+import ch.brickinventoryapp.shared.ui.tickDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 
 /**
- * The axes of the value development follow the app language instead of the server's
- * fixed Swiss form („03.10“, „CHF 1'234“).
+ * The labels of the server's ticks in the app's language, in the web page's form: days like every
+ * date in the app without the year, months with month and year, amounts whole.
  *
- * Counter-checks:
- *   A  localAxis returns `points` unchanged → red: the two day cases
- *      and „month resolution shows month and year“
- *   C  maximumFractionDigits = 2 in localValues → red: „y-Achse ganze Beträge …“
- * Counter-checks: day label reverted to "MMM d" → red
- * „English day before month like every date“; withCurrencyGap in localValues
- * removed → red „y-Achse ganze Beträge …“ („CHF1,234“).
+ * Counter-checks (patches under counter-checks/):
+ *   chart-tick-month-as-day   tickDate() writes a month tick like a day → red „month ticks name month and year“
+ *   chart-axis-with-cents     axisAmount() with two decimals → red „y-axis whole amounts …“
  */
 class ChartAxesTest {
 
-    private val points = listOf(
-        PricePoint("03.10", Money.from(100.0)!!, 0.0),
-        PricePoint("", Money.from(110.0)!!, 0.5),
-        PricePoint("05.10", Money.from(120.0)!!, 1.0),
-    )
-    private val days = listOf("2026-10-03", "2026-10-04", "2026-10-05")
+    private fun day(iso: String) = parseInstant(iso)!!
 
     @Test
     fun `English day before month like every date`() {
-        val l = localAxis(points, days, Locale.forLanguageTag("en-GB")).map { it.xLabel }
-        assertEquals(listOf("3 Oct", "", "5 Oct"), l)
+        assertEquals("3 Oct", tickDate(day("2026-10-03"), monthly = false, Locale.forLanguageTag("en-GB")))
     }
 
     @Test
     fun `German with dots like every date`() {
-        val l = localAxis(points, days, Locale.forLanguageTag("de-CH")).map { it.xLabel }
-        assertEquals(listOf("03.10.", "", "05.10."), l)
+        assertEquals("03.10.", tickDate(day("2026-10-03"), monthly = false, Locale.forLanguageTag("de-CH")))
     }
 
     @Test
-    fun `month resolution shows month and year`() {
-        val month = listOf(PricePoint("10/25", Money.from(1.0)!!, 0.0), PricePoint("11/25", Money.from(2.0)!!, 1.0))
-        val l = localAxis(month, listOf("2025-10-01", "2025-11-01"), Locale.forLanguageTag("en-GB"))
-        assertEquals(listOf("Oct 25", "Nov 25"), l.map { it.xLabel })
+    fun `month ticks name month and year`() {
+        assertEquals("Oct 2025", tickDate(day("2025-10-01"), monthly = true, Locale.forLanguageTag("en-GB")))
+        assertTrue(tickDate(day("2025-10-01"), monthly = true, Locale.forLanguageTag("de-CH"))!!.matches(Regex("Okt\\.? 2025")))
     }
 
     @Test
-    fun `without matching days the server's text stays`() {
-        assertEquals(points, localAxis(points, days.take(2), Locale.forLanguageTag("en-GB")))
-    }
-
-    @Test
-    fun `y axis whole amounts with the language's thousands separators`() {
-        val axis = listOf(ChartAxis("CHF 1'234", Money.from(1234.0)!!, 0.0), ChartAxis("CHF 2'000", Money.from(2000.4)!!, 1.0))
-        val en = localValues(axis, CurrencyCode("CHF"), Locale.forLanguageTag("en-GB")).map { it.label }
+    fun `y-axis whole amounts with the language's thousands separators`() {
+        val chf = CurrencyCode("CHF")
+        val en = listOf(1234.0, 2000.4).map { axisAmount(Money.from(it)!!, chf, Locale.forLanguageTag("en-GB")) }
         assertTrue(en.toString(), en[0].contains("1,234") && en[1].contains("2,000") && en.none { "." in it })
-        assertEquals("CHF\u00A01,234", en[0])
-        val de = localValues(axis, CurrencyCode("CHF"), Locale.forLanguageTag("de-CH")).map { it.label }
-        assertTrue(de.toString(), de[0].contains("1’234") || de[0].contains("1'234"))
+        assertEquals("CHF 1,234", en[0])
+        val de = axisAmount(Money.from(1234.0)!!, chf, Locale.forLanguageTag("de-CH"))
+        assertTrue(de, de.contains("1’234") || de.contains("1'234"))
     }
 }

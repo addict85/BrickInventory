@@ -1,8 +1,12 @@
 /**
  * The portfolio curve belongs to the CHOSEN account, not to the viewer.
  *
- * Counter-check (carried out): in portfolioHistory `viewerId` used again as scope
- * instead of `ids` → both curves become the same.
+ * Counter-checks (carried out):
+ *   A  in profitLossSnapshot() `viewerId` used as scope instead of `idsChoice` → red: both
+ *      curves become the same.
+ *   B  repository/profitLoss.ts setsWithEntries() grouped per account and set
+ *      (GROUP BY s.user_id, s.set_number) → red: “household curve”, the shared set counts its
+ *      copies twice.
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -40,7 +44,8 @@ test('the portfolio curve follows the selected account', { concurrency: 1 }, asy
 
   // Every account needs stock, otherwise no curve arises at all.
   const SN_H = `9991-${process.pid}`,
-    SN_S = `9992-${process.pid}`;
+    SN_S = `9992-${process.pid}`,
+    SN_X = `9993-${process.pid}`;
   await db.run(`DELETE FROM sets WHERE set_number IN ($1,$2)`, [SN_H, SN_S]);
   await holdsSet(db, mainId, SN_H, 0); // quantity 0: the acquisition behind it carries it
   await holdsSet(db, subId, SN_S, 0); // quantity 0: the acquisition behind it carries it
@@ -72,12 +77,21 @@ test('the portfolio curve follows the selected account', { concurrency: 1 }, asy
     }
   }
 
-  const { portfolioHistory } = _req('src/finances/portfolioHistory.js');
-  const { getSetting } = _req('src/settings/settings.js');
+  // Today's prices, and one set both accounts hold a copy of.
+  await db.run(`DELETE FROM sets WHERE set_number = $1`, [SN_X]);
+  for (const u of [mainId, subId]) await holdsSet(db, u, SN_X, 1, { price: 50 });
+  await db.run(`DELETE FROM price_cache WHERE set_number IN ($1,$2,$3)`, [SN_H, SN_S, SN_X]);
+  await db.run(
+    `INSERT INTO price_cache (set_number,currency_code,condition,avg_price,qty_avg_price,fetched_at)
+     VALUES ($1,'CHF','N',1000,1000,NOW()), ($2,'CHF','N',5000,5000,NOW()), ($3,'CHF','N',100,100,NOW())`,
+    [SN_H, SN_S, SN_X],
+  );
+
+  const { financeOverview } = _req('src/finances/overview.js');
   const curve = async uids => {
     // The viewer is ALWAYS the main account — that is exactly what this is about.
-    const r = await portfolioHistory(mainId, uids, 'week', db, getSetting);
-    return (r?.points || []).map(p => p.value);
+    const r = await financeOverview(mainId, uids, 'week');
+    return r.chart.points.map(p => p.value);
   };
 
   try {
@@ -95,10 +109,14 @@ test('the portfolio curve follows the selected account', { concurrency: 1 }, asy
         'with the same values as above the scope depends on the viewer again',
     );
     assert.notDeepEqual(own, fremd, 'Both accounts return the same curve — then the filter has no effect');
+    // The household: the shared set counts with both copies, once each.
+    const both = await curve([mainId, subId]);
+    assert.equal(both.at(-1), 1000 + 5000 + 2 * 100, `household curve: ${both.join(',')}`);
   } finally {
     await db.run(`DELETE FROM users WHERE username IN ($1,$2)`, [MAIN, SUB]).catch(() => {});
     await db.run(`DELETE FROM price_history WHERE set_number IN ($1,$2)`, [SN_H, SN_S]).catch(() => {});
-    await db.run(`DELETE FROM sets WHERE set_number IN ($1,$2)`, [SN_H, SN_S]).catch(() => {});
+    await db.run(`DELETE FROM price_cache WHERE set_number IN ($1,$2,$3)`, [SN_H, SN_S, SN_X]).catch(() => {});
+    await db.run(`DELETE FROM sets WHERE set_number IN ($1,$2,$3)`, [SN_H, SN_S, SN_X]).catch(() => {});
     await db.pool.end().catch(() => {});
   }
 });

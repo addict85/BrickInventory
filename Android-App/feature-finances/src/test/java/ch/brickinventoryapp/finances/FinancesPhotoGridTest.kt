@@ -57,11 +57,11 @@ class FinancesPhotoGridTest(private val design: String, private val dark: Boolea
 
     @Test
     fun finances() {
-        val vm = world.finances().also { it.loadValuation(); it.loadPortfolioHistory("week") }
+        val vm = world.finances().also { it.loadValuation(); it.loadOverview("week") }
         // loadValuation() loads parts, figures and P&L only after the valuation.
         photo("finances", { vm.financeState.value.let { it.valuation != null && it.partsValuation != null &&
-            it.figsValuation != null && it.pnl != null && it.historyPoints.isNotEmpty() &&
-            !it.valuationLoad.loading && !it.history.loading } }, { vm.financeState.value }) {
+            it.figsValuation != null && it.overview != null &&
+            !it.valuationLoad.loading && !it.overviewLoad.loading } }, { vm.financeState.value }) {
             FinanceRoute(vm = vm, imageLoader = images)
         }
     }

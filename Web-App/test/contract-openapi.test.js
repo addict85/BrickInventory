@@ -191,7 +191,7 @@ test('response fields are required where the server always delivers them: option
     inventory: { free: 10, nullable: 12 },
     settings: { free: 14, nullable: 11 },
     minifigs: { free: 21, nullable: 27 },
-    finances: { free: 62, nullable: 125 },
+    finances: { free: 61, nullable: 123 },
     shared: { free: 35, nullable: 50 },
     device: { free: 0, nullable: 0 },
     vouchers: { free: 10, nullable: 17 },

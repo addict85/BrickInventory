@@ -1,13 +1,12 @@
 package ch.brickinventoryapp.shared
 
-import ch.brickinventoryapp.model.domain.ChartAxis
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PriceChartView
 import ch.brickinventoryapp.model.domain.PricePointView
 import ch.brickinventoryapp.model.domain.PriceSeriesView
 import ch.brickinventoryapp.shared.ui.PriceChartMath
-import ch.brickinventoryapp.shared.ui.localValues
+import ch.brickinventoryapp.shared.ui.axisAmount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,11 +44,11 @@ class AxesRoundTest {
 
     @Test
     fun `large font labels the value axis briefly`() {
-        val axis = listOf(ChartAxis("CHF 1'712", Money.from(1712.4)!!, 1.0), ChartAxis("CHF 850", Money.from(850.0)!!, 0.0),
-            ChartAxis("CHF 12'400", Money.from(12_400.0)!!, 0.5))
         val de = Locale.forLanguageTag("de-CH")
-        assertEquals(listOf("1.7k", "850", "12k"), localValues(axis, CurrencyCode("CHF"), de, compact = true).map { it.label })
+        val chf = CurrencyCode("CHF")
+        assertEquals(listOf("1.7k", "850", "12k"),
+            listOf(1712.4, 850.0, 12_400.0).map { axisAmount(Money.from(it)!!, chf, de, compact = true) })
         // Without compact, the amount stays written out in full.
-        assertTrue(localValues(axis, CurrencyCode("CHF"), de).first().label.contains("CHF"))
+        assertTrue(axisAmount(Money.from(1712.4)!!, chf, de).contains("CHF"))
     }
 }

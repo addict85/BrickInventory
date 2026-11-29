@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.offline
 
-import ch.brickinventoryapp.model.domain.ChartAxis
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.FiguresValuationView
@@ -8,13 +7,10 @@ import ch.brickinventoryapp.model.domain.GainRowView
 import ch.brickinventoryapp.model.domain.GainSumsView
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartsValuationView
-import ch.brickinventoryapp.model.domain.PeriodHistory
-import ch.brickinventoryapp.model.domain.PricePoint
 import ch.brickinventoryapp.model.domain.ProfitView
 import ch.brickinventoryapp.model.domain.SumsView
 import ch.brickinventoryapp.model.domain.ValuationSetView
 import ch.brickinventoryapp.model.domain.ValuationView
-import ch.brickinventoryapp.model.domain.ValueHistoryView
 import ch.brickinventoryapp.model.util.parseInstant
 import kotlinx.serialization.Serializable
 
@@ -115,21 +111,6 @@ internal data class GainSumsRow(
     val withoutPurchasePriceMarketValue: String? = null,
 )
 
-/** One period of the collection value; the period is the row's key. */
-@Serializable
-internal data class ValueHistoryRow(
-    val period: String,
-    val currency: CurrencyCode,
-    val changePercent: Double? = null,
-    val points: List<PointRow> = emptyList(),
-    val yAxis: List<PointRow> = emptyList(),
-    val days: List<String> = emptyList(),
-)
-
-/** A chart point or an axis mark: label, amount, height 0..1. */
-@Serializable
-internal data class PointRow(val label: String, val value: Long, val fraction: Double)
-
 private fun Money?.row() = this?.tenThousandths
 
 private fun Long?.money() = this?.let(::Money)
@@ -179,13 +160,4 @@ internal object FinanceRows {
         GainRowView(g.setNumber, g.quantity, g.currentPrice.money(), g.baselinePrice.money(), g.pnlPct, g.baselinePnlPct,
             g.pnlAmount.money(), g.pnlPercent, g.baselinePnlPercent, g.tilePrice.money(), g.tilePnlPct, g.tileSource)
     })
-
-    fun history(p: PeriodHistory) = p.history.let { h ->
-        ValueHistoryRow(p.period, h.currency, h.changePercent, h.points.map { PointRow(it.xLabel, it.value.tenThousandths, it.yFrac) },
-            h.yAxis.map { PointRow(it.label, it.value.tenThousandths, it.frac) }, h.days)
-    }
-
-    fun history(z: ValueHistoryRow) = PeriodHistory(z.period, ValueHistoryView(z.currency, z.changePercent,
-        z.points.map { PricePoint(it.label, Money(it.value), it.fraction) },
-        z.yAxis.map { ChartAxis(it.label, Money(it.value), it.fraction) }, z.days))
 }

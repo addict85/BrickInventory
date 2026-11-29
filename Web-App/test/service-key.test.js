@@ -109,7 +109,7 @@ test('service keys become fewer, never more, and each has a caller', () => {
   assert.ok(key.length > 300, `only ${key.length} service keys — does the count still work?`);
   assert.ok(key.includes('account.sessions.endOther'), 'self-proof: sub-surfaces count per service');
 
-  const LIMIT_NUMBER = 537;
+  const LIMIT_NUMBER = 535;
   assert.ok(key.length <= LIMIT_NUMBER, `number of service keys: ${key.length}, allowed ${LIMIT_NUMBER}`);
   if (key.length < LIMIT_NUMBER) console.log(`  ℹ service keys: ${key.length} (limit ${LIMIT_NUMBER}) — tighten it`);
   const per = {};

@@ -14,16 +14,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.finances.ui.FinanceRow
-import ch.brickinventoryapp.finances.ui.financeHeader
-import ch.brickinventoryapp.finances.ui.financeTotals
 import ch.brickinventoryapp.finances.ui.minifigRows
 import ch.brickinventoryapp.finances.ui.partRows
 import ch.brickinventoryapp.finances.ui.setRows
 import ch.brickinventoryapp.model.domain.FiguresValuationView
+import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartsValuationView
-import ch.brickinventoryapp.model.domain.ProfitView
 import ch.brickinventoryapp.model.domain.ValuationSetView
 import ch.brickinventoryapp.model.domain.ValuationView
 import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
@@ -46,16 +44,10 @@ import coil3.ImageLoader
 // category filter and the three lists. As with SetDetailSections.kt, extensions
 // on `LazyListScope` instead of @Composable functions, because they enter items into the list.
 
-/**
- * Grand total: sets + manually entered parts + minifigures. `valuation` is not nullable here: FinanceScreen() bails out beforehand on `null`.
- * The signature demands the non-null type instead of sprinkling `?.` through the body
- * — that would mean "may be missing" instead of "is always there here".
- */
-internal fun LazyListScope.financeGrandTotal(valuation: ValuationView, partsValuation: PartsValuationView?, figsValuation: FiguresValuationView?, pnl: ProfitView?, fmtPrice: (String?) -> String) {
-        // ── Grand total: sets + manually entered parts + minifigures───────────
+/** Grand total under the rows: the sections' values and the total from the server's overview. */
+internal fun LazyListScope.financeGrandTotal(overview: FinanceOverviewView, fmtValue: (Money?) -> String) {
         item {
-            // All summands from the server; the app's own addition only for older servers (financeTotals).
-            val sums = financeTotals(valuation, partsValuation, figsValuation, pnl)
+            val s = overview.sections
             Spacer(Modifier.height(Spacing.tiny))
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -65,18 +57,18 @@ internal fun LazyListScope.financeGrandTotal(valuation: ValuationView, partsValu
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val small = MaterialTheme.typography.bodySmall
-                    LabelAndValue(stringResource(R.string.finance_total_sets), fmtPrice(sums.sets.toPlainString()),
+                    LabelAndValue(stringResource(R.string.finance_total_sets), fmtValue(s.sets.value),
                         style = small, valueWeight = FontWeight.Normal)
-                    LabelAndValue(stringResource(R.string.finance_total_manual_parts), fmtPrice(sums.parts.toPlainString()),
+                    LabelAndValue(stringResource(R.string.finance_total_manual_parts), fmtValue(s.parts.value),
                         style = small, valueWeight = FontWeight.Normal)
-                    LabelAndValue(stringResource(R.string.finance_total_manual_minifigs), fmtPrice(sums.figures.toPlainString()),
+                    LabelAndValue(stringResource(R.string.finance_total_manual_minifigs), fmtValue(s.figs.value),
                         style = small, valueWeight = FontWeight.Normal)
                     HorizontalDivider()
-                    LabelAndValue(stringResource(R.string.finance_grand_total), fmtPrice(sums.total.toPlainString()),
+                    LabelAndValue(stringResource(R.string.finance_grand_total), fmtValue(overview.cards.totalMarketValue),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                         labelColor = MaterialTheme.colorScheme.onSurface, valueWeight = FontWeight.Bold)
                     // As with the footnote on the web: without the note, the total read as the value of all positions.
-                    val withoutMarket = financeHeader(valuation, partsValuation, figsValuation, pnl).withoutMarket
+                    val withoutMarket = overview.positions.withoutMarketPrice
                     if (withoutMarket > 0) Text(
                         pluralStringResource(R.plurals.finance_total_without_market, withoutMarket, withoutMarket),
                         style = MaterialTheme.typography.bodySmall,
@@ -114,7 +106,6 @@ internal fun LazyListScope.financeFigRows(figsValuation: FiguresValuationView?, 
                 purchaseSum = row.quantity > 1,
                 condition = row.condition,
                 pnlPercent = row.pnlPercent,
-                gainStr = row.profit?.let { gainText(it, fmtValue) },
             )
         }
         item {
@@ -154,7 +145,6 @@ internal fun LazyListScope.financePartRows(partsValuation: PartsValuationView?, 
                 purchaseSum = row.quantity > 1,
                 condition = row.condition,
                 pnlPercent = row.pnlPercent,
-                gainStr = row.profit?.let { gainText(it, fmtValue) },
             )
         }
         item {
@@ -246,7 +236,7 @@ internal fun LazyListScope.financeSetRows(valuation: ValuationView, showSets: Bo
                     // Trend against the purchase price of THIS entry —
                     // from the server, nothing is recalculated here.
                     rowPnl?.let {
-                        Box(Modifier.padding(top = Spacing.hairline)) { PnlBadge(it, row.profit?.let { g -> gainText(g, fmtValue) }) }
+                        Box(Modifier.padding(top = Spacing.hairline)) { PnlBadge(it) }
                     }
                 }
             }

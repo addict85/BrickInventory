@@ -562,21 +562,6 @@ function startSource() {
   return parts.join('\n');
 }
 
-/** The portfolio curve: orchestration, reconstruction and chart data. */
-function portfolioSource() {
-  const path = require('node:path'),
-    fs = require('node:fs');
-  const ROOT = path.join(__dirname, '..', '..');
-  const dir = path.join(ROOT, 'src/finances/portfolio');
-  const parts = [serviceSource('src/finances/portfolioHistory.ts')];
-  if (fs.existsSync(dir)) {
-    for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.ts'))) {
-      parts.push(serviceSource('src/finances/portfolio/' + f));
-    }
-  }
-  return parts.join('\n');
-}
-
 /** The basic equipment of the frontend including the outsourced sections. */
 function coreSource() {
   const path = require('node:path'),
@@ -984,7 +969,6 @@ module.exports = {
   handlerSource,
   handlerModule,
   startSource,
-  portfolioSource,
   coreSource,
   functionHeader,
   functionBody,

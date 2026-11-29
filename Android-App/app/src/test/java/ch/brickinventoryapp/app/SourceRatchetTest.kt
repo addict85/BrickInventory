@@ -527,7 +527,7 @@ class SourceRatchetTest {
         // An area shows the app routes and destinations; what only it needs itself is internal.
         // Much is still public because graphs and UI tests live in app; the certificate dialog
         // in app reuses the login area's QR scanner (CertificateQrScanner).
-        val LIMIT_AREAS = 132
+        val LIMIT_AREAS = 130
         val module = Sources.module.filter { it.name.startsWith("feature-") }
         assert(module.size >= 7) { "Only ${module.size} areas — does the search still apply?" }
         ratchet("public declarations of the areas", LIMIT_AREAS, public(module, 100),
@@ -543,9 +543,9 @@ class SourceRatchetTest {
     fun `fixed numbers in padding do not increase`() {
         // Spacings have names (ui/theme/Abstaende); a bare `padding(… 14.dp)` keeps to
         // no scale, and two cards side by side are indented differently.
-        val LIMIT_AREAS = 45
+        val LIMIT_AREAS = 42
         // Likewise the spacings between siblings: spacedBy and Spacer.
-        val BETWEEN = 40
+        val BETWEEN = 37
         val fixed = Regex("""\bpadding\([^()]*?\b\d+(?:\.\d+)?\.dp""")
         val between = Regex("""\bspacedBy\(\d+(?:\.\d+)?\.dp\)|\bSpacer\(Modifier\.(?:height|width)\(\d+(?:\.\d+)?\.dp\)\)""")
         val code = mainCode()
@@ -691,7 +691,7 @@ class SourceRatchetTest {
     @Test
     fun `fully qualified names of foreign packages become fewer`() {
         // Written out only for a real name clash, and then better with `import … as`.
-        val MAIN = 153
+        val MAIN = 152
         val TESTS = 0
         val full = Regex("""(?<![\w.@])(?:androidx|android|kotlinx|kotlin|java|javax|okhttp3|okio|retrofit2|com|org|coil3|dagger)(?:\.[a-z]\w*)+\.[A-Z]\w*""")
         fun count(files: Sequence<File>) = files.sumOf { f ->

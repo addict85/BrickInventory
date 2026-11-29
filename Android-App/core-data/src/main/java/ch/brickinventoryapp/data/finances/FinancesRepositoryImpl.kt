@@ -10,14 +10,14 @@ import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.FiguresValuationView
+import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.domain.PartsValuationView
-import ch.brickinventoryapp.model.domain.PeriodHistory
+import ch.brickinventoryapp.model.domain.PeriodOverview
 import ch.brickinventoryapp.model.domain.PriceHistoryView
 import ch.brickinventoryapp.model.domain.ProfitView
 import ch.brickinventoryapp.model.domain.SetPriceView
 import ch.brickinventoryapp.model.domain.ValuationView
-import ch.brickinventoryapp.model.domain.ValueHistoryView
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.OfflineStore
@@ -28,7 +28,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Prices, valuation, history and profit/loss — via Retrofit; the common fetch logic stands in Fetch.kt.
+ * Prices, valuation, overview and profit/loss — via Retrofit; the common fetch logic stands in Fetch.kt.
  */
 @Singleton
 internal class FinancesRepositoryImpl @Inject constructor(
@@ -60,8 +60,8 @@ internal class FinancesRepositoryImpl @Inject constructor(
     override suspend fun getPnl(accounts: AccountSelection?): Outcome<ProfitView> =
         safeCall { api.getPnl(accounts?.request) }.mapData { it.asView() }
 
-    override suspend fun getPortfolioHistory(period: String, accounts: AccountSelection?): Outcome<ValueHistoryView> =
-        safeCall { api.getPortfolioHistory(period, accounts?.request) }.mapData { it.asView() }
+    override suspend fun getOverview(period: String, accounts: AccountSelection?): Outcome<FinanceOverviewView> =
+        safeCall { api.getFinanceOverview(period, accounts?.request) }.mapData { it.asView() }
 
     override suspend fun getStats(accounts: AccountSelection?): Outcome<MetricsView?> =
         safeCall { api.getStats(accounts?.request) }.mapData { it.stats?.asView() }
@@ -73,8 +73,8 @@ internal class FinancesRepositoryImpl @Inject constructor(
     override fun observeFiguresValuation(): Flow<Local<FiguresValuationView>> = store.observe(Slots.FIGURES_VALUATION)
     override fun observeProfit(): Flow<Local<ProfitView>> = store.observe(Slots.PROFIT)
 
-    override fun observeHistory(period: String): Flow<Local<ValueHistoryView>> =
-        store.observe(Slots.VALUE_HISTORY).map { l -> Local(l.list.filter { it.period == period }.map { it.history }, l.state, l.discarded) }
+    override fun observeOverview(period: String): Flow<Local<FinanceOverviewView>> =
+        store.observe(Slots.OVERVIEW).map { l -> Local(l.list.filter { it.period == period }.map { it.overview }, l.state, l.discarded) }
 
     override suspend fun refreshStats(): Outcome<Unit> = store.refreshSingle(Slots.METRICS) { getStats(null) }
     override suspend fun refreshValuation(): Outcome<Unit> = store.refreshSingle(Slots.VALUATION) { getValuation(null) }
@@ -83,9 +83,9 @@ internal class FinancesRepositoryImpl @Inject constructor(
         store.refreshSingle(Slots.FIGURES_VALUATION) { getMinifigsValuation(null) }
     override suspend fun refreshProfit(): Outcome<Unit> = store.refreshSingle(Slots.PROFIT) { getPnl(null) }
 
-    override suspend fun refreshHistory(period: String): Outcome<Unit> =
-        store.refreshSingle(Slots.VALUE_HISTORY, keepOthers = true) {
-            getPortfolioHistory(period, null).mapData { PeriodHistory(period, it) }
+    override suspend fun refreshOverview(period: String): Outcome<Unit> =
+        store.refreshSingle(Slots.OVERVIEW, keepOthers = true) {
+            getOverview(period, null).mapData { PeriodOverview(period, it) }
         }
 }
 

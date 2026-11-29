@@ -16,79 +16,58 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
-import ch.brickinventoryapp.model.domain.ChartAxis
-import ch.brickinventoryapp.model.domain.CurrencyCode
-import ch.brickinventoryapp.model.domain.PricePoint
+import ch.brickinventoryapp.model.domain.OverviewChartView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.chartSummary
+import ch.brickinventoryapp.shared.ui.PnlBadge
 import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.theme.LocalChartColors
-import ch.brickinventoryapp.ui.theme.LocalStatusColors
-import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
-import ch.brickinventoryapp.ui.util.fmtMoney
-import ch.brickinventoryapp.ui.util.fmtPercent
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/** The labels of a chart, already in the display language: the screen formats, the chart places. */
+internal class ChartTexts(
+    val marketValue: String,
+    val xTicks: List<String>,
+    val yTicks: List<String>,
+    val reference: String?,
+    val since: String?,
+    /** What TalkBack reads instead of the canvas. */
+    val summary: String,
+)
+
+/**
+ * The value of the collection over the chosen period, drawn exactly as the server placed it
+ * (/finance/overview): points, ticks on both axes and the dashed purchase price line in fractions
+ * of the area. As on the web page: area under the line, end dot, change „since“ the first day.
+ */
 @Composable
 internal fun PortfolioChart(
-    points: List<PricePoint>,
-    yAxis: List<ChartAxis>,
-    currency: CurrencyCode,
+    chart: OverviewChartView?,
+    texts: ChartTexts?,
     isLoading: Boolean,
     selectedPeriod: String,
-    periodChangePct: Double? = null,
-    onPeriodChange: (String) -> Unit
+    onPeriodChange: (String) -> Unit,
 ) {
-    // All chart colors from the theme, like `new`/`used` — hardcoded ones would
-    // stand out as foreign bodies next to another theme's colors.
-    val chart      = LocalChartColors.current
-    val lineColor  = chart.line
-    val fillStart  = chart.line.copy(alpha = 0.18f)
-    val mutedColor = chart.muted
-    val gridColor  = chart.raster
-    val measurer   = rememberTextMeasurer()
-    // Axes at the smallest role of the type scale (11 sp) instead of 8 sp; the margin
-    // on the left and bottom is set by the measured label below.
-    val axesStyle = MaterialTheme.typography.labelSmall.copy(color = mutedColor)
-
-    // The surface of the other cards: on the default gray card tone, the
-    // axis text would have less contrast than everywhere else.
+    val colors = LocalChartColors.current
+    val measurer = rememberTextMeasurer()
+    val axesStyle = MaterialTheme.typography.labelSmall.copy(color = colors.muted)
+    val referenceStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface,
+        fontWeight = FontWeight.SemiBold)
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(Spacing.large)) {
-            PortfolioHeader(selectedPeriod, periodChangePct)
-
+            ChartHeader(texts?.marketValue)
             Spacer(Modifier.height(Spacing.medium))
-
             when {
-                isLoading -> Box(Modifier.fillMaxWidth().height(160.dp), Alignment.Center) {
+                chart == null && isLoading -> Box(Modifier.fillMaxWidth().height(180.dp), Alignment.Center) {
                     CircularProgressIndicator(Modifier.size(24.dp))
                 }
-                points.size < 2 -> Box(Modifier.fillMaxWidth().heightIn(min = 80.dp), Alignment.Center) {
-                    Text(stringResource(R.string.chart_no_history),
-                        style = MaterialTheme.typography.bodySmall, color = mutedColor)
-                }
+                chart == null || texts == null || !chart.enoughHistory -> TooFewPoints()
                 else -> {
-                    // A drawing surface has no semantics; without this line
-                    // TalkBack skips the chart entirely.
-                    val description = chartSummary(points, periodChangePct)?.let { z ->
-                        val of = fmtMoney(z.begin, currency)
-                        val until = fmtMoney(z.end, currency)
-                        val percent = z.changePercent
-                        if (percent == null) stringResource(R.string.chart_summary_no_change, z.of, z.until, of, until)
-                        else stringResource(R.string.chart_summary, z.of, z.until, of, until,
-                            fmtPercent(percent))
-                    }.orEmpty()
-
-                    Canvas(Modifier.fillMaxWidth().height(160.dp).semantics { contentDescription = description }) {
-                        drawHistory(points, yAxis, measurer, axesStyle, HistoryColors(lineColor, fillStart, gridColor))
+                    Canvas(Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = texts.summary }) {
+                        drawOverview(chart, texts, measurer, axesStyle, referenceStyle, colors.line, colors.raster)
                     }
                 }
             }
-
             Spacer(Modifier.height(10.dp))
-
-            // Period: a single choice, hence segments as everywhere (SegmentChoice).
             SegmentChoice(
                 options = listOf(
                     "week" to stringResource(R.string.chart_period_week),
@@ -99,124 +78,108 @@ internal fun PortfolioChart(
                 chosen = selectedPeriod,
                 onChoice = onPeriodChange,
             )
-        }
-    }
-}
-
-/** Title and change over the period; at large font the badge moves underneath. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PortfolioHeader(selectedPeriod: String, periodChangePct: Double?) {
-    FlowRow(Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-        Text(stringResource(R.string.chart_portfolio_value),
-            fontWeight = FontWeight.SemiBold,
-            style = MaterialTheme.typography.titleSmall)
-        if (periodChangePct != null) {
-            val pos = periodChangePct >= 0
-            val bg  = if (pos) LocalStatusColors.current.success else LocalStatusColors.current.error
-            // With a period: „+1.3 %“ alone stood next to „G&V +14.2 %“ below and
-            // did not say that it was only about this week.
-            val lbl = stringResource(when (selectedPeriod) {
-                "month" -> R.string.chart_change_month
-                "year" -> R.string.chart_change_year
-                "max" -> R.string.chart_change_max
-                else -> R.string.chart_change_week
-            }, fmtPercent(periodChangePct))
-            Surface(shape = Shapes.chip, color = bg.copy(alpha = 0.12f)) {
-                Text(lbl, Modifier.padding(horizontal = Spacing.small, vertical = 3.dp),
-                    color = bg, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+            val change = chart?.change
+            if (chart?.enoughHistory == true && change != null && texts?.since != null) {
+                Spacer(Modifier.height(Spacing.small))
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+                    PnlBadge(change.percent)
+                    Text(texts.since, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterVertically))
+                }
             }
         }
     }
 }
 
-/** The history's three colors from the theme: line, area beneath, grid. */
-private class HistoryColors(val line: Color, val surface: Color, val raster: Color)
+/** „Wert der Sammlung“ with the market value beside it, as in the web page's chart header. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChartHeader(marketValue: String?) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+        Text(stringResource(R.string.chart_portfolio_value), fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleSmall)
+        if (marketValue != null)
+            Text(stringResource(R.string.finance_market_value_label, marketValue), style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold)
+    }
+}
 
-/** Grid, axes, area, line and points; the height of each point is computed by the server (y_frac). */
-private fun DrawScope.drawHistory(
-    points: List<PricePoint>,
-    yAxis: List<ChartAxis>,
+@Composable
+private fun TooFewPoints() {
+    Column(Modifier.fillMaxWidth().heightIn(min = 80.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.tiny, Alignment.CenterVertically)) {
+        Text(stringResource(R.string.chart_too_few_title), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.chart_too_few_text), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The drawing area without margins: x and y of a server fraction (0 left/bottom, 1 right/top). */
+private class Area(val left: Float, val top: Float, val width: Float, val height: Float) {
+    val bottom: Float get() = top + height
+    val right: Float get() = left + width
+    fun x(frac: Double) = left + frac.toFloat() * width
+    fun y(frac: Double) = top + height - frac.toFloat() * height
+}
+
+private fun DrawScope.drawOverview(
+    chart: OverviewChartView,
+    texts: ChartTexts,
     measurer: TextMeasurer,
     axesStyle: TextStyle,
-    colors: HistoryColors,
+    referenceStyle: TextStyle,
+    line: Color,
+    raster: Color,
 ) {
-    val yDimensions = yAxis.map { measurer.measure(it.label, axesStyle) }
-    val padL = (yDimensions.maxOfOrNull { it.size.width } ?: 0) + 8f
-    val padR = 16f
-    val padT = 14f
+    val yLabels = texts.yTicks.map { measurer.measure(it, axesStyle) }
+    val padL = (yLabels.maxOfOrNull { it.size.width } ?: 0) + 8f
     val padB = measurer.measure("0", axesStyle).size.height + 10f
-    val r = Frame(padL, padT, size.width - padL - padR, size.height - padT - padB, points.size)
-    drawYAxis(yAxis, yDimensions, r, colors.raster)
-    // The data labels under the area, never to the left of it: the first stands
-    // flush at the start, the last at the end, so that none juts into the
-    // column of amounts on the left.
-    points.forEachIndexed { i, p ->
-        if (p.xLabel.isEmpty()) return@forEachIndexed
-        val m = measurer.measure(p.xLabel, axesStyle)
-        val links = when (i) {
-            0 -> r.links
-            points.size - 1 -> r.links + r.width - m.size.width
-            else -> r.x(i) - m.size.width / 2f
-        }.coerceIn(r.links, (size.width - m.size.width).coerceAtLeast(r.links))
-        drawText(m, topLeft = Offset(links, size.height - padB + 5f))
+    val a = Area(padL, 14f, size.width - padL - 16f, size.height - 14f - padB)
+    chart.yTicks.forEachIndexed { i, t ->
+        val y = a.y(t.frac)
+        drawLine(raster, Offset(a.left, y), Offset(a.right, y), 1f)
+        val m = yLabels[i]
+        drawText(m, topLeft = Offset(a.left - m.size.width - 6f, (y - m.size.height / 2f).coerceIn(0f, a.bottom - m.size.height)))
     }
-    drawLine(points, r, colors)
-}
-
-/** The drawing surface without margins: where point i stands and how high a server y_frac lies (0 at the bottom, 1 at the top). */
-private class Frame(val links: Float, val top: Float, val width: Float, val height: Float, private val n: Int) {
-    val bottom: Float get() = top + height
-    fun x(i: Int) = links + (if (n == 1) width / 2f else i.toFloat() / (n - 1) * width)
-    fun y(yFrac: Double) = (top + height - yFrac.toFloat() * height)
-}
-
-/** Dashed grid lines and the amounts next to them on the left (the server sends five, index 0 at the bottom). */
-private fun DrawScope.drawYAxis(yAxis: List<ChartAxis>, yDimensions: List<TextLayoutResult>, r: Frame, raster: Color) {
-    yAxis.forEachIndexed { i, ya ->
-        val y = r.y(ya.frac)
-        var xd = r.links
-        while (xd < r.links + r.width) {
-            drawLine(raster, Offset(xd, y),
-                Offset((xd + 3f).coerceAtMost(r.links + r.width), y), 0.8f)
-            xd += 6f
-        }
-        // Right-aligned and never below the baseline: the bottommost
-        // label otherwise jutted into the data row below it.
-        val m = yDimensions[i]
-        val top = (y - m.size.height / 2f).coerceIn(0f, r.bottom - m.size.height)
-        drawText(m, topLeft = Offset(r.links - m.size.width - 4f, top))
-    }
-}
-
-/** The area under the line in the history, the line and the points; the last one highlighted. */
-private fun DrawScope.drawLine(points: List<PricePoint>, r: Frame, colors: HistoryColors) {
-    val n = points.size
-    val fp = Path().apply {
-        moveTo(r.x(0), r.bottom)
-        points.forEachIndexed { i, p -> lineTo(r.x(i), r.y(p.yFrac)) }
-        lineTo(r.x(n - 1), r.bottom)
+    drawLine(raster, Offset(a.left, a.top), Offset(a.left, a.bottom), 1f)
+    drawTimeTicks(chart, texts, measurer, axesStyle, a, size.height - padB + 5f)
+    val pts = chart.points.map { Offset(a.x(it.xFrac), a.y(it.yFrac)) }
+    val area = Path().apply {
+        moveTo(pts.first().x, a.bottom)
+        pts.forEach { lineTo(it.x, it.y) }
+        lineTo(pts.last().x, a.bottom)
         close()
     }
-    drawPath(fp, Brush.verticalGradient(
-        listOf(colors.surface, Color.Transparent), startY = r.top, endY = r.bottom))
-    val lp = Path().apply {
-        points.forEachIndexed { i, p ->
-            if (i == 0) moveTo(r.x(i), r.y(p.yFrac))
-            else        lineTo(r.x(i), r.y(p.yFrac))
+    drawPath(area, Brush.verticalGradient(listOf(line.copy(alpha = 0.15f), Color.Transparent), startY = a.top, endY = a.bottom))
+    val curve = Path().apply { pts.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
+    drawPath(curve, line, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    chart.referenceLine?.let { ref ->
+        val y = a.y(ref.frac)
+        drawLine(referenceStyle.color, Offset(a.left, y), Offset(a.right, y), 1.5.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
+        texts.reference?.let { label ->
+            val m = measurer.measure(label, referenceStyle)
+            // Above the line, below when the curve ends right there or there is no room above.
+            val above = y - m.size.height - 4f
+            val end = pts.last().y
+            val below = above < a.top || (end < y && y - end < m.size.height + 8f)
+            drawText(m, topLeft = Offset(a.right - m.size.width - 4f, if (below) y + 4f else above))
         }
     }
-    drawPath(lp, colors.line,
-        style = Stroke(2.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    points.forEachIndexed { i, p ->
-        val cx = r.x(i); val cy = r.y(p.yFrac)
-        if (i == n - 1) {
-            drawCircle(Color.White, 5.5f, Offset(cx, cy))
-            drawCircle(colors.line, 4f, Offset(cx, cy))
-        } else {
-            drawCircle(colors.line.copy(alpha = 0.4f), 2.5f, Offset(cx, cy))
-        }
+    drawCircle(Color.White, 5.5.dp.toPx() / 1.4f, pts.last())
+    drawCircle(line, 4.dp.toPx() / 1.4f, pts.last())
+}
+
+/** The server's ticks under the area; one that would touch its neighbour is left out. */
+private fun DrawScope.drawTimeTicks(chart: OverviewChartView, texts: ChartTexts, measurer: TextMeasurer, style: TextStyle, a: Area, top: Float) {
+    var free = Float.NEGATIVE_INFINITY
+    chart.xTicks.forEachIndexed { i, t ->
+        val m = measurer.measure(texts.xTicks.getOrElse(i) { "" }, style)
+        val left = (a.x(t.xFrac) - m.size.width / 2f).coerceIn(a.left, (size.width - m.size.width).coerceAtLeast(a.left))
+        if (left < free) return@forEachIndexed
+        drawText(m, topLeft = Offset(left, top))
+        free = left + m.size.width + 8f
     }
 }

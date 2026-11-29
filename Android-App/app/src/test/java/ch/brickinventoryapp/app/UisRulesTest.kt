@@ -29,6 +29,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -102,7 +103,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.math.BigDecimal
 import java.util.Locale
 
 /**
@@ -137,7 +137,6 @@ import java.util.Locale
  *   single-choice-chips-at-200       single choice at 200 % again as chips → red “single choice stands as
  *                                   segments …”
  *   finances-purchase-per-piece         purchase of the row again per piece → red “finances name …”
- *   finances-header-without-base        header card from all positions instead of the basis → red “finance header …”
  *   tile-source-ignored         tile shows the purchase price as „Marktpreis“ again → red “gallery tile …”
  *   tile-falls-back-to-purchase tile without market price shows the own purchase price → red “gallery tile …”
  *   more-without-comparison             comparison not under “More” → red “comparison and build list mark …”
@@ -702,9 +701,9 @@ class UisRulesTest {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
-            val vm = world.finances().also { it.loadValuation(); it.loadPortfolioHistory("week") }
+            val vm = world.finances().also { it.loadValuation(); it.loadOverview("week") }
             show { FinanceRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }
-            wait("finances") { vm.financeState.value.let { it.valuation != null && !it.history.loading } }
+            wait("finances") { vm.financeState.value.let { it.valuation != null && it.overview != null && !it.overviewLoad.loading } }
             val history = compose.onNodeWithText(ctx.getString(R.string.chart_portfolio_value), useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot
             val falcon = compose.onNodeWithText("Millennium Falcon", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -885,9 +884,9 @@ class UisRulesTest {
             kotlin.math.abs(bottom.top - top.bottom) <= 2 * density)
     }
 
-    /** Titanic ×2: market value and purchase both for two pieces, the profit as an amount too. */
+    /** Titanic ×2: market value and purchase both for two pieces, the profit as its percentage (as on the web). */
     @Test
-    fun `finances name the purchase total and the profit as an amount for two pieces`() {
+    fun `finances name the purchase total for two pieces`() {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.finances().also { it.loadValuation() }
@@ -895,13 +894,12 @@ class UisRulesTest {
             wait("finances") { vm.financeState.value.let { it.valuation != null && !it.valuationLoad.loading } }
             val row = setRows(vm.financeState.value.valuation!!.sets).map { it.second }
                 .first { it.quantity > 1 && it.purchasePrice != null && it.value != null }
-            // Computed ourselves, not from purchaseTotal/profit: otherwise the test would check the calculation with itself.
+            // Computed ourselves, not from purchaseTotal: otherwise the test would check the calculation with itself.
             val total = row.purchasePrice!! * row.quantity
             val purchase = ctx.getString(R.string.finance_purchase_total, fmtMoney(total, CurrencyCode("CHF")))
+            compose.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+                .performScrollToNode(hasText(purchase))
             compose.onNodeWithText(purchase, useUnmergedTree = true).fetchSemanticsNode()
-            val profit = row.value!! - total
-            compose.onAllNodesWithText(fmtMoney(profit, CurrencyCode("CHF")), substring = true, useUnmergedTree = true)
-                .fetchSemanticsNodes().let { assertTrue("profit as an amount is shown", it.isNotEmpty()) }
         } finally {
             world.close()
         }
@@ -911,32 +909,27 @@ class UisRulesTest {
         compose.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     /**
-     * The header card shows cost, P/L and market value from one basis so that they
-     * add up, and names below it the position without market price — like the web.
+     * The cards show cost, P/L and market value of the server's overview, in the web page's
+     * wording, and name below them the position without market price.
      */
     @Test
-    fun `finance header shows cost plus P and L equals market value and the basis row`() {
+    fun `finance cards show the overview's basis and the note`() {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.finances().also { it.loadValuation() }
             show { FinanceRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }
-            wait("finances") { vm.financeState.value.let { it.valuation != null && it.pnl != null && !it.valuationLoad.loading } }
+            wait("finances") { vm.financeState.value.let { it.valuation != null && it.overview != null && !it.overviewLoad.loading } }
             compose.waitForIdle()
-            // The numbers of the examples, not from financeHeader: otherwise the test would check the calculation with itself.
-            val cost = BigDecimal("1500.00")
-            val pnl = BigDecimal("212.40")
-            val value = BigDecimal("1712.40")
-            assertEquals(0, cost.add(pnl).compareTo(value))
-            val costText = ctx.getString(R.string.finance_cost_basis_row, fmtMoney(cost.toDouble(), CurrencyCode("CHF")))
-            assertTrue(costText, showsText(costText))
-            val pnlText = ctx.getString(R.string.finance_pnl_row, "+" + fmtMoney(pnl.toDouble(), CurrencyCode("CHF")))
-            assertTrue(pnlText, showsText(pnlText))
-            assertTrue("market value", showsText(fmtMoney(value.toDouble(), CurrencyCode("CHF"))))
-            // The cost of ALL positions (with the tree house) would stand next to a market value without it.
-            val all = ctx.getString(R.string.finance_cost_basis_row, fmtMoney(1680.0, CurrencyCode("CHF")))
-            assertTrue("no cost basis of all positions", !showsText(all))
+            // The numbers of the examples (SampleWorld's overview), not read back from the state.
+            val chf = CurrencyCode("CHF")
+            assertTrue("cost basis card", showsText(ctx.getString(R.string.finance_stat_purchase_basis)))
+            assertTrue("cost basis", showsText(fmtMoney(1500.0, chf)))
+            assertTrue("market value", showsText(fmtMoney(1712.4, chf)))
+            val pnl = ctx.getString(R.string.finance_pnl_vs_purchase, "+" + fmtMoney(212.4, chf))
+            assertTrue(pnl, showsText(pnl))
+            assertTrue("paid in total", showsText(fmtMoney(1680.0, chf)))
             val calculated = ctx.resources.getQuantityString(R.plurals.finance_basis_calculated, 3, 2, 3)
-            val without = ctx.resources.getQuantityString(R.plurals.finance_basis_without_market, 1, 1, fmtMoney(180.0, CurrencyCode("CHF")))
+            val without = ctx.resources.getQuantityString(R.plurals.finance_basis_without_market, 1, 1, fmtMoney(180.0, chf))
             assertTrue(calculated, showsText(calculated, substring = true))
             assertTrue(without, showsText(without, substring = true))
         } finally {

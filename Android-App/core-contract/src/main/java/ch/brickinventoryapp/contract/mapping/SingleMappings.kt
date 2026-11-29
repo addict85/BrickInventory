@@ -1,17 +1,13 @@
 package ch.brickinventoryapp.contract.mapping
 
 import ch.brickinventoryapp.contract.BrickColor
-import ch.brickinventoryapp.contract.ChartPoint
-import ch.brickinventoryapp.contract.ChartYAxis
 import ch.brickinventoryapp.contract.CsvKind
 import ch.brickinventoryapp.contract.PriceAlert
 import ch.brickinventoryapp.contract.StartupStatus
 import ch.brickinventoryapp.contract.Voucher
-import ch.brickinventoryapp.model.domain.ChartAxis
 import ch.brickinventoryapp.model.domain.ColorView
 import ch.brickinventoryapp.model.domain.CsvImportKind
 import ch.brickinventoryapp.model.domain.PriceAlertView
-import ch.brickinventoryapp.model.domain.PricePoint
 import ch.brickinventoryapp.model.domain.StartStateView
 import ch.brickinventoryapp.model.domain.VoucherView
 import ch.brickinventoryapp.model.domain.asMoney
@@ -30,10 +26,6 @@ fun CsvKind.asView(): CsvImportKind = CsvImportKind.valueOf(name)
 
 fun StartupStatus.asView() = StartStateView(ready = ready, step = step, undercut = sub,
     progress = progress, total = total)
-
-fun ChartPoint.asView() = PricePoint(xLabel, value.asMoneyRequired(), yFrac)
-
-fun ChartYAxis.asView() = ChartAxis(label, value.asMoneyRequired(), frac)
 
 fun BrickColor.asView() = ColorView(id, name, hex)
 

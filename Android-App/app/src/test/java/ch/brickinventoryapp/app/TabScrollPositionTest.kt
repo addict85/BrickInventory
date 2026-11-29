@@ -155,7 +155,8 @@ class TabScrollPositionTest {
     fun `the finance list is back at its row after the set`() {
         start()
         tap(text(R.string.nav_finance))
-        roundTrip("the finance list", "finance", { scrollTo(30) }) { tapFirst("Set 3"); back() }
+        // Whichever set row is in view: the overview's items above the rows shift the indices.
+        roundTrip("the finance list", "finance", { scrollTo(30) }) { tapFirst("Set "); back() }
     }
 
     /** Tapping a tab is not coming back: the bar discards the row before the gallery reads it. */

@@ -154,7 +154,7 @@ test('the account filter applies per view, is sent along and reloads only its vi
       '/v2/finance/valuation',
       '/v2/finance/parts-valuation',
       '/v2/finance/minifigs-valuation',
-      '/v2/finance/pnl',
+      '/v2/finance/overview',
     ]) {
       const hit = urls.filter(u => u.split('?')[0] === ep);
       assert.ok(hit.length, `${ep} not reloaded:\n${urls.join('\n')}`);
