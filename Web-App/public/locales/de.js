@@ -1109,6 +1109,7 @@ window.I18N_DE = {
   'page.sub.alerts': 'Du wirst benachrichtigt, sobald ein Preis die Schwelle kreuzt.',
   'page.sub.locations': 'Wo deine Sets, Teile und Minifiguren liegen.',
   'page.sub.household': 'Die Sammlung mit anderen Konten teilen.',
+  'page.sub.more': 'Was nicht in der Leiste steht: Preise, Werkzeuge, Bestand, Konto.',
   'page.sub.data': 'Daten sichern und einlesen, Gelöschtes wiederherstellen.',
   'page.sub.app': 'Die Android-App herunterladen und mit deinem Konto verbinden.',
   'finance.not_loaded': 'Preise noch nicht geladen',

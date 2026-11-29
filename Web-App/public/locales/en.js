@@ -1092,6 +1092,7 @@ window.I18N_EN = {
   'page.sub.alerts': 'You are notified as soon as a price crosses the threshold.',
   'page.sub.locations': 'Where your sets, parts and minifigures are kept.',
   'page.sub.household': 'Share the collection with other accounts.',
+  'page.sub.more': 'Everything not in the bar: prices, tools, inventory, account.',
   'page.sub.data': 'Back up and import data, restore deleted items.',
   'page.sub.app': 'Download the Android app and connect it to your account.',
   'finance.not_loaded': 'Prices not yet loaded',
