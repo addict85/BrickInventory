@@ -113,6 +113,10 @@ data class AlarmOverviewUiState(
 internal data class TrashUiState(
     val fetch: Load<Unit> = Load.Loads,
     val entries: List<TrashItemView> = emptyList(),
-    /** Id of the entry being restored: its button waits, a second tap would send twice. */
+    /** Id of the entry being restored or deleted: its buttons wait, a second tap would send twice. */
     val restoring: Int? = null,
-)
+    /** Emptying runs: every button waits until the server answers. */
+    val emptying: Boolean = false,
+) {
+    val busy: Boolean get() = restoring != null || emptying
+}

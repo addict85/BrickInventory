@@ -24,8 +24,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * The trash, as on the web: list and restore. Deleting for good stays on the web;
- * the app only offers the way back that its own delete texts promise.
+ * The trash, as on the web: list, restore, delete one entry for good and empty it.
+ * The page asks before the two irreversible actions; the ViewModel only sends.
  */
 @HiltViewModel
 internal class TrashViewModel @Inject constructor(
@@ -51,7 +51,7 @@ internal class TrashViewModel @Inject constructor(
     }
 
     fun restore(id: Int) {
-        if (_state.value.restoring != null) return
+        if (_state.value.busy) return
         _state.update { it.copy(restoring = id) }
         viewModelScope.launch {
             when (val r = sets.restoreFromTrash(id)) {
@@ -64,6 +64,37 @@ internal class TrashViewModel @Inject constructor(
                 is Outcome.Failure -> messages.show(errorMessage(r))
             }
             _state.update { it.copy(restoring = null) }
+        }
+    }
+
+    fun deleteFinally(id: Int) {
+        if (_state.value.busy) return
+        _state.update { it.copy(restoring = id) }
+        viewModelScope.launch {
+            when (val r = sets.deleteFromTrash(id)) {
+                is Outcome.Success -> {
+                    _state.update { s -> s.copy(entries = s.entries.filterNot { it.id == id }) }
+                    messages.show(Message.Resource(R.string.trash_deleted))
+                }
+                is Outcome.Failure -> messages.show(errorMessage(r))
+            }
+            _state.update { it.copy(restoring = null) }
+        }
+    }
+
+    /** Reloads afterwards instead of clearing the list: it then shows what the server really kept. */
+    fun empty() {
+        if (_state.value.busy) return
+        _state.update { it.copy(emptying = true) }
+        viewModelScope.launch {
+            when (val r = sets.emptyTrash()) {
+                is Outcome.Success -> {
+                    messages.show(Message.Resource(R.string.trash_cleared))
+                    load()
+                }
+                is Outcome.Failure -> messages.show(errorMessage(r))
+            }
+            _state.update { it.copy(emptying = false) }
         }
     }
 }

@@ -50,4 +50,10 @@ interface SetsRepository {
     suspend fun trash(): Outcome<List<TrashItemView>>
 
     suspend fun restoreFromTrash(id: Int): Outcome<Unit>
+
+    /** Gone for good; the stock is untouched, the item already left it when it was deleted. */
+    suspend fun deleteFromTrash(id: Int): Outcome<Unit>
+
+    /** Deletes every entry the caller may write; the number removed. */
+    suspend fun emptyTrash(): Outcome<Int>
 }

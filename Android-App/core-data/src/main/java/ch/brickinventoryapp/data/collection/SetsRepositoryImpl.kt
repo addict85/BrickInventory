@@ -102,4 +102,10 @@ internal class SetsRepositoryImpl @Inject constructor(
 
     override suspend fun restoreFromTrash(id: Int): Outcome<Unit> =
         safeCall { api.restoreFromTrash(id) }.promised({ it.success }) { }
+
+    override suspend fun deleteFromTrash(id: Int): Outcome<Unit> =
+        safeCall { api.deleteFromTrash(id) }.promised({ it.success }) { }
+
+    override suspend fun emptyTrash(): Outcome<Int> =
+        safeCall { api.emptyTrash() }.promised({ it.success }) { it.removed }
 }

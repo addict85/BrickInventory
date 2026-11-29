@@ -1273,4 +1273,13 @@
     <string name="trash_restored">Wiederhergestellt</string>
     <string name="trash_quantity">Menge %1$d</string>
     <string name="trash_until">wird am %1$s endgültig gelöscht</string>
+    <string name="trash_delete_final">Endgültig löschen</string>
+    <string name="trash_delete_final_was">Endgültig löschen: %1$s</string>
+    <string name="trash_delete_final_question">Endgültig löschen?</string>
+    <string name="trash_delete_final_text">%1$s wird endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.</string>
+    <string name="trash_deleted">Endgültig gelöscht</string>
+    <string name="trash_clear">Papierkorb leeren</string>
+    <string name="trash_clear_question">Papierkorb leeren?</string>
+    <string name="trash_clear_confirm">Alle Einträge im Papierkorb werden endgültig gelöscht.</string>
+    <string name="trash_cleared">Papierkorb geleert</string>
 </resources>

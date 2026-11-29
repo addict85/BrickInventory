@@ -1635,9 +1635,25 @@
       ]
     },
     {
+      "method": "DELETE",
+      "path": "/api/v2/trash",
+      "type": "TrashEmptied",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
       "method": "GET",
       "path": "/api/v2/trash",
       "type": "Trash",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v2/trash/{id}",
+      "type": "Done",
       "query": [],
       "body": null,
       "body_fields": []

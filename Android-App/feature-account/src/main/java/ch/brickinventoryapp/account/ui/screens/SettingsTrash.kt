@@ -1,22 +1,30 @@
 package ch.brickinventoryapp.account.ui.screens
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.ViewInAr
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -30,6 +38,7 @@ import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorRow
+import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.Section
 import ch.brickinventoryapp.ui.components.Subpage
 import ch.brickinventoryapp.ui.util.fmtTag
@@ -40,21 +49,53 @@ import ch.brickinventoryapp.uistate.errorMessage
 @Composable
 internal fun TrashRoute(vm: TrashViewModel, snackbarHostState: SnackbarHostState, onBack: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
-    TrashPage(state, vm::restore, snackbarHostState, onBack)
+    TrashPage(state, vm::restore, snackbarHostState, onBack, onDelete = vm::deleteFinally, onEmpty = vm::empty)
 }
 
 /** The page without its ViewModel, for the previews. */
 @Composable
-internal fun TrashPage(state: TrashUiState, onRestore: (Int) -> Unit, snackbarHostState: SnackbarHostState, onBack: () -> Unit) =
-    Subpage(stringResource(R.string.trash_title), snackbarHostState, onBack) {
-        TrashCard(state, onRestore)
-    }
+internal fun TrashPage(
+    state: TrashUiState,
+    onRestore: (Int) -> Unit,
+    snackbarHostState: SnackbarHostState,
+    onBack: () -> Unit,
+    onDelete: (Int) -> Unit = {},
+    onEmpty: () -> Unit = {},
+) = Subpage(stringResource(R.string.trash_title), snackbarHostState, onBack) {
+    TrashCard(state, onRestore, onDelete, onEmpty)
+}
 
 // The headline-first ListItem is deprecated since Material3 1.5; its successor lays rows out
 // with other paddings and alignment (photos differ). Moving is a design step of its own.
 @Suppress("DEPRECATION")
 @Composable
-internal fun TrashCard(state: TrashUiState, onRestore: (Int) -> Unit) {
+internal fun TrashCard(
+    state: TrashUiState,
+    onRestore: (Int) -> Unit,
+    onDelete: (Int) -> Unit = {},
+    onEmpty: () -> Unit = {},
+) {
+    // Saved by id, not by entry: after a rotation the question still names the same row.
+    var deleteAsks by rememberSaveable { mutableStateOf<Int?>(null) }
+    var emptyAsks by rememberSaveable { mutableStateOf(false) }
+    state.entries.firstOrNull { it.id == deleteAsks }?.let { entry ->
+        Prompt(
+            title = stringResource(R.string.trash_delete_final_question),
+            text = stringResource(R.string.trash_delete_final_text, entryName(entry)),
+            confirm = stringResource(R.string.trash_delete_final),
+            onConfirm = { deleteAsks = null; onDelete(entry.id) },
+            onCancel = { deleteAsks = null },
+            symbol = Icons.Outlined.DeleteForever,
+        )
+    }
+    if (emptyAsks) Prompt(
+        title = stringResource(R.string.trash_clear_question),
+        text = stringResource(R.string.trash_clear_confirm),
+        confirm = stringResource(R.string.trash_clear),
+        onConfirm = { emptyAsks = false; onEmpty() },
+        onCancel = { emptyAsks = false },
+        symbol = Icons.Outlined.DeleteForever,
+    )
     Text(stringResource(R.string.trash_hint), style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (state.fetch is Load.Loads) LinearProgressIndicator(Modifier.heightIn(min = 4.dp))
@@ -65,29 +106,46 @@ internal fun TrashCard(state: TrashUiState, onRestore: (Int) -> Unit) {
             colors = ListItemDefaults.colors(containerColor = Color.Transparent))
         state.entries.forEachIndexed { i, entry ->
             if (i > 0) HorizontalDivider()
-            TrashRow(entry, waiting = state.restoring != null) { onRestore(entry.id) }
+            TrashRow(entry, waiting = state.busy, onRestore = { onRestore(entry.id) }, onDelete = { deleteAsks = entry.id })
         }
     }
+    if (state.entries.isNotEmpty()) OutlinedButton(onClick = { emptyAsks = true }, enabled = !state.busy,
+        modifier = Modifier.heightIn(min = 48.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+        Text(stringResource(R.string.trash_clear))
+    }
 }
+
+private fun entryName(entry: TrashItemView) = listOfNotNull(entry.number, entry.label).joinToString(" · ")
 
 /** Number and name, quantity and deadline; the button names what comes back, as on the web. */
 @Suppress("DEPRECATION")
 @Composable
-private fun TrashRow(entry: TrashItemView, waiting: Boolean, onRestore: () -> Unit) {
+private fun TrashRow(entry: TrashItemView, waiting: Boolean, onRestore: () -> Unit, onDelete: () -> Unit) {
     val quantity = stringResource(R.string.trash_quantity, entry.count)
     val what = listOfNotNull(entry.number, entry.label, quantity).joinToString(" · ")
     val restoreWhat = stringResource(R.string.trash_restore_was, what)
+    val deleteWhat = stringResource(R.string.trash_delete_final_was, what)
     ListItem(
         leadingContent = { Icon(kindIcon(entry.kind), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-        headlineContent = { Text(listOfNotNull(entry.number, entry.label).joinToString(" · ")) },
+        headlineContent = { Text(entryName(entry)) },
+        // The actions under the text, not beside it: two buttons on the right left the name
+        // a column a few letters wide.
         supportingContent = {
-            Text(listOfNotNull(quantity, fmtTag(entry.purgeAt)?.let { stringResource(R.string.trash_until, it) })
-                .joinToString(" · "))
-        },
-        trailingContent = {
-            TextButton(onClick = onRestore, enabled = !waiting,
-                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = restoreWhat }) {
-                Text(stringResource(R.string.trash_restore))
+            Column {
+                Text(listOfNotNull(quantity, fmtTag(entry.purgeAt)?.let { stringResource(R.string.trash_until, it) })
+                    .joinToString(" · "))
+                Row {
+                    TextButton(onClick = onRestore, enabled = !waiting,
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = restoreWhat }) {
+                        Text(stringResource(R.string.trash_restore))
+                    }
+                    TextButton(onClick = onDelete, enabled = !waiting,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = deleteWhat }) {
+                        Text(stringResource(R.string.trash_delete_final))
+                    }
+                }
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),

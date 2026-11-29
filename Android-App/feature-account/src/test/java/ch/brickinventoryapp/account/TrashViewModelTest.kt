@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -25,6 +26,10 @@ import org.junit.Test
  *   trash-part-kind-unknown        "teil" missing from TRASH_KINDS → red "the list shows …"
  *   trash-restore-keeps-stock      stock.stock() removed after a restore → red "a restore removes …"
  *   trash-restore-keeps-row        the entry stays on the list after a restore → red "a restore removes …"
+ * Counter-checks for deleting for good (run locally, not security-relevant, so no patch):
+ *   deleteFinally() without dropping the row → red "deleting for good removes the row …"
+ *   empty() without load() afterwards → red "emptying sends one delete and reloads …"
+ *   a failed delete still drops the row (filterNot moved before the when) → red "a failed delete keeps …"
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrashViewModelTest {
@@ -38,6 +43,7 @@ class TrashViewModelTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         paths = PathServer(
+            "/api/v2/trash/5" to """{"success":true}""",
             "/api/v2/trash/7/restore" to """{"success":true,"type":"teil","number":"3001","user_id":1}""",
             "/api/v2/trash" to """{"success":true,"entries":[
                 {"id":5,"type":"set","number":"75192-1","color_id":null,"label":"Millennium Falcon","count":1,
@@ -73,5 +79,38 @@ class TrashViewModelTest {
         assertEquals("t${R.string.trash_restored}", t.messages.text)
         // The part is back on the server; without fetching, the app showed it only after the next pull.
         assertTrue("stock fetched", paths.requestsTo("GET /api/v2/parts?").isNotEmpty())
+    }
+
+    @Test
+    fun `deleting for good removes the row, says so and leaves the stock alone`() {
+        val vm = vm()
+        vm.deleteFinally(5)
+        assertEquals(1, paths.requestsTo("DELETE /api/v2/trash/5").size)
+        assertEquals(listOf(7), vm.state.value.entries.map { it.id })
+        assertEquals("t${R.string.trash_deleted}", t.messages.text)
+        assertTrue("nothing came back into the stock", paths.requestsTo("GET /api/v2/parts?").isEmpty())
+    }
+
+    @Test
+    fun `a failed delete keeps the row and shows the error`() {
+        paths.codes["/api/v2/trash/5"] = 500
+        val vm = vm()
+        vm.deleteFinally(5)
+        assertEquals(listOf(5, 7), vm.state.value.entries.map { it.id })
+        assertFalse(vm.state.value.busy)
+    }
+
+    @Test
+    fun `emptying sends one delete and reloads the list from the server`() {
+        paths.priority = { method, path ->
+            if (method == "DELETE" && path == "/api/v2/trash") 200 to """{"success":true,"removed":2}""" else null
+        }
+        val vm = vm()
+        paths.responses["/api/v2/trash"] = """{"success":true,"entries":[]}"""
+        vm.empty()
+        assertEquals(1, paths.requestsTo("DELETE /api/v2/trash").size)
+        assertEquals(emptyList<Int>(), vm.state.value.entries.map { it.id })
+        assertEquals("t${R.string.trash_cleared}", t.messages.text)
+        assertFalse(vm.state.value.busy)
     }
 }
