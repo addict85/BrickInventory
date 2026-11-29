@@ -22,7 +22,7 @@ import java.io.File
  *
  * Counter-checks (measured red as patches, not compilable locally, measured by CI):
  *   schedule-without-reload   loadJobs() removed after setJobSchedule → red “after setting …”
- *   cache-clear-without-numbers  loadCacheAndLimits() removed after clearCache → red “after clearing …”
+ *   cache-clear-without-numbers  MonitoringSettings.emptyCache without load() after clearCache → red “after clearing …”
  *   monitoring-log-window-not-saved  loadLog() without `saved[LOG_MINUTES]` → red “the chosen log
  *                                    window survives a process death”
  */
@@ -63,7 +63,7 @@ class MonitoringReloadTest {
 
     @Test
     fun `after clearing the cache the numbers come anew`() = runTest {
-        assertTrue(vm.emptyCache(everything = true) is Outcome.Success)
+        assertTrue(vm.settings.emptyCache(everything = true) is Outcome.Success)
         val after = paths.requests.toList().drop(1)
         assertEquals("POST /api/v2/admin/cache-clear", paths.requests.first())
         assertTrue("the cache figures are not fetched again: $after", "GET /api/v2/admin/cache-stats" in after)
