@@ -214,8 +214,8 @@ class EntryViewModelTest {
 
     /**
      * Counter-check (measured 29.11.2026): the first refreshSets() before delay() removed →
-     * red “at once” (0 instead of 1; the tile waited 70 s for its image) and “nachgezogen”
-     * in “the creation shows the server's steps …”.
+     * red “at once” (0 instead of 1; the tile waited 70 s for its image) and the follow-up
+     * fetch in “the creation shows the server's steps …”.
      */
     @Test
     fun `a new set is fetched at once for its image and again after the server's supplement`() {
