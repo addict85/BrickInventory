@@ -14,8 +14,10 @@ import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
 import ch.brickinventoryapp.account.ui.screens.SettingsRoute
+import ch.brickinventoryapp.account.ui.screens.TrashRoute
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.navigation.AreaEnvironment
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
@@ -101,6 +103,10 @@ private fun NavGraphBuilder.subpages(navigation: AccountNavigation) {
 
     composable<AccountTarget.CsvImport> {
         CsvImportRoute(hiltViewModel<SettingsViewModel>(), snackbarHostState) { navController.popBackStack() }
+    }
+
+    composable<AccountTarget.Trash> {
+        TrashRoute(hiltViewModel<TrashViewModel>(), snackbarHostState) { navController.popBackStack() }
     }
 
     composable<AccountTarget.Account> {

@@ -5,8 +5,8 @@
 
     <!-- ══════════════ Settings screen ══════════════ -->
     <string name="settings_currency">Währung</string>
-    <string name="settings_price_condition">Preise für</string>
-    <string name="settings_default_condition">Vorauswahl beim Hinzufügen</string>
+    <string name="settings_price_condition">Marktwert mit Preisen für</string>
+    <string name="settings_default_condition">Eigener Zustand beim Hinzufügen</string>
     <string name="settings_default_condition_effective">Aktuell: %1$s.</string>
     <string name="settings_default_condition_hint">Dieser Zustand ist vorgewählt, wenn du ein Set hinzufügst. „Allgemein“ übernimmt die Vorgabe für alle Konten.</string>
     <string name="settings_default_condition_global">Allgemein</string>
@@ -134,7 +134,7 @@
     <string name="gallery_card_market">Marktpreis</string>
     <string name="gallery_card_no_market">kein Marktpreis</string>
     <string name="gallery_delete_title">Set löschen?</string>
-    <string name="gallery_delete_text">%1$s und seine Teile werden gelöscht. Danach bleibt kurz Zeit für „Rückgängig“.</string>
+    <string name="gallery_delete_text">%1$s kommt mit seinen Teilen für 30 Tage in den Papierkorb und lässt sich von dort zurückholen.</string>
     <string name="common_undo">Rückgängig</string>
     <string name="gallery_pieces_suffix"> Teile</string>
     <string name="gallery_scan_barcode">Barcode scannen</string>
@@ -169,7 +169,7 @@
     <string name="minifigs_bl_hint">Rebrickable- und BrickLink-Nummern unterscheiden sich meist. Ohne BrickLink-Nr. wird der Marktpreis näherungsweise aus den einzelnen Teilen der Figur berechnet.</string>
     <string name="minifigs_add_button">Hinzufügen</string>
     <string name="minifigs_delete_title">Minifigur löschen?</string>
-    <string name="minifigs_delete_text">%1$s wird aus deiner Sammlung gelöscht.</string>
+    <string name="minifigs_delete_text">%1$s kommt für 30 Tage in den Papierkorb und lässt sich von dort zurückholen.</string>
     <string name="minifigs_manual_badge">Manuell</string>
 
     <!-- ══════════════ Parts list screen ══════════════ -->
@@ -334,7 +334,7 @@
     <string name="parts_none">Keine Teile</string>
     <string name="parts_add">Teil hinzufügen</string>
     <string name="parts_delete_title">Teil löschen?</string>
-    <string name="parts_delete_text">%1$s wird aus deiner Sammlung gelöscht.</string>
+    <string name="parts_delete_text">%1$s kommt für 30 Tage in den Papierkorb und lässt sich von dort zurückholen.</string>
     <string name="parts_add_title">Teil hinzufügen</string>
     <string name="parts_part_number">Teilenummer</string>
     <string name="parts_part_number_placeholder">z. B. 3001</string>
@@ -438,7 +438,7 @@
     <string name="vm_settings_saved">Einstellungen gespeichert</string>
 
     <!-- ══════════════ ViewModel messages ══════════════ -->
-    <string name="vm_barcode_not_found">Kein Set für „%1$s“ gefunden</string>
+    <string name="vm_barcode_not_found">Kein Set für „%1$s“ gefunden. Bitte Setnummer manuell eingeben.</string>
 
     <!-- Meldungen der Bildschirme -->
     <string name="parts_search_placeholder">Suchen…</string>
@@ -659,7 +659,7 @@
     <string name="err_timeout">Der Server hat nicht rechtzeitig geantwortet. Bitte gleich nochmals versuchen.</string>
     <string name="err_empty_response">Der Server hat keine Daten geschickt. Bitte nochmals versuchen.</string>
     <string name="err_server">Der Server konnte die Anfrage nicht erledigen. Bitte später nochmals versuchen. (Code %1$d)</string>
-    <string name="err_session_expired">Sitzung abgelaufen – bitte neu anmelden</string>
+    <string name="err_session_expired">Sitzung abgelaufen – bitte erneut anmelden</string>
     <string name="err_plaintext">Die Serveradresse ist unverschlüsselt (http). Die App verbindet sich nur über https – bitte unter „Server wechseln“ die https-Adresse eintragen oder den QR-Code neu scannen.</string>
     <string name="err_cancelled">Der Server hat die Anfrage abgelehnt.</string>
     <string name="err_unknown">Etwas ist schiefgelaufen</string>
@@ -1033,9 +1033,9 @@
     <string name="nav_group_account">Konto und App</string>
     <string name="nav_group_tools">Werkzeuge</string>
     <string name="detail_pnl_tile">Gewinn/Verlust</string>
-    <string name="finance_stat_purchase">Kaufpreis gesamt</string>
-    <string name="finance_stat_purchase_basis">Kaufpreis (bewertete Positionen)</string>
-    <string name="finance_stat_purchase_hint">Kaufsumme</string>
+    <string name="finance_stat_purchase">Kaufsumme</string>
+    <string name="finance_stat_purchase_basis">Kaufsumme (bewertete Positionen)</string>
+    <string name="finance_stat_purchase_hint">Zum erfassten Kaufpreis</string>
     <string name="finance_stat_value">Marktwert</string>
     <string name="finance_stat_value_basis">Marktwert (bewertete Positionen)</string>
     <string name="finance_stat_value_hint">Zum mittleren BrickLink-Preis</string>
@@ -1073,7 +1073,7 @@
     <string name="widget_title">Sammlung</string>
     <string name="widget_value">Wert</string>
     <string name="widget_today">Heute</string>
-    <string name="widget_total">Gesamt</string>
+    <string name="widget_total">Total</string>
     <string name="widget_empty">Öffne die App einmal, um die Zahlen zu laden.</string>
     <string name="widget_as_of">Stand %1$s</string>
     <string name="widget_description">Wert der Sammlung, Gewinn/Verlust heute und gesamt.</string>
@@ -1127,8 +1127,8 @@
     <string name="background_started">%1$s startet</string>
     <string name="background_nothing_started">%1$s: nichts zu starten</string>
     <plurals name="gallery_delete_text_copies">
-        <item quantity="one">%1$d Exemplar von %2$s und seine Teile werden gelöscht. Danach bleibt kurz Zeit für „Rückgängig“.</item>
-        <item quantity="other">Alle %1$d Exemplare von %2$s und ihre Teile werden gelöscht. Danach bleibt kurz Zeit für „Rückgängig“.</item>
+        <item quantity="one">%1$d Exemplar von %2$s kommt mit seinen Teilen für 30 Tage in den Papierkorb und lässt sich von dort zurückholen.</item>
+        <item quantity="other">Alle %1$d Exemplare von %2$s kommen mit ihren Teilen für 30 Tage in den Papierkorb und lassen sich von dort zurückholen.</item>
     </plurals>
     <plurals name="offline_wait">
         <item quantity="one">%1$d Änderung wartet und wird beim nächsten Verbinden gesendet</item>
@@ -1138,7 +1138,7 @@
         <item quantity="one">Mindestens %1$d Zeichen</item>
         <item quantity="other">Mindestens %1$d Zeichen</item>
     </plurals>
-    <string name="login_access_scope">Zugriffsumfang</string>
+    <string name="login_access_scope">Was diese App darf</string>
     <!-- UI-Prüfung 11 (Android) -->
     <string name="login_server_edit">Server ändern: %1$s</string>
     <string name="zf_codes_saved">Ich habe die Codes sicher abgelegt</string>
@@ -1265,4 +1265,12 @@
     <string name="partslist_reset_title">Bauliste zurücksetzen?</string>
     <string name="partslist_reset_text">Alle Sets und die erstellte Liste werden entfernt.</string>
     <string name="alerts_threshold">Schwelle</string>
+    <string name="trash_title">Papierkorb</string>
+    <string name="trash_hint">Gelöschte Sets, manuell erfasste Teile und Minifiguren bleiben 30 Tage hier und lassen sich zurückholen. Danach werden sie endgültig entfernt.</string>
+    <string name="trash_empty">Der Papierkorb ist leer.</string>
+    <string name="trash_restore">Wiederherstellen</string>
+    <string name="trash_restore_was">Wiederherstellen: %1$s</string>
+    <string name="trash_restored">Wiederhergestellt</string>
+    <string name="trash_quantity">Menge %1$d</string>
+    <string name="trash_until">wird am %1$s endgültig gelöscht</string>
 </resources>

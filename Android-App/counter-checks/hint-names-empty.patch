@@ -4,12 +4,11 @@ Test: ch.brickinventoryapp.app.DefaultStateTermsTest
 Rot: the hint names the choice next to New and Used
 
 diff --git a/Android-App/core-resources/src/main/res/values-de/strings.xml b/Android-App/core-resources/src/main/res/values-de/strings.xml
-index 2c4d761..47dc4a7 100644
 --- a/Android-App/core-resources/src/main/res/values-de/strings.xml
 +++ b/Android-App/core-resources/src/main/res/values-de/strings.xml
 @@ -8,7 +8,7 @@
-     <string name="settings_price_condition">Preise für</string>
-     <string name="settings_default_condition">Vorauswahl beim Hinzufügen</string>
+     <string name="settings_price_condition">Marktwert mit Preisen für</string>
+     <string name="settings_default_condition">Eigener Zustand beim Hinzufügen</string>
      <string name="settings_default_condition_effective">Aktuell: %1$s.</string>
 -    <string name="settings_default_condition_hint">Dieser Zustand ist vorgewählt, wenn du ein Set hinzufügst. „Allgemein“ übernimmt die Vorgabe für alle Konten.</string>
 +    <string name="settings_default_condition_hint">Vorbelegung beim Hinzufügen. Leer = Vorgabe für alle Konten.</string>

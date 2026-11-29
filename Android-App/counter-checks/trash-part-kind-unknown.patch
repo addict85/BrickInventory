@@ -1,0 +1,18 @@
+Gegenprobe: Die gespeicherte Art „teil“ fehlt in TRASH_KINDS
+Modul: feature-account
+Test: ch.brickinventoryapp.account.TrashViewModelTest
+Rot: the list shows
+
+diff --git a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/TrashMappings.kt b/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/TrashMappings.kt
+index 196a9fc6..c22aae29 100644
+--- a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/TrashMappings.kt
++++ b/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/TrashMappings.kt
+@@ -6,7 +6,7 @@ import ch.brickinventoryapp.model.domain.TrashItemView
+ import ch.brickinventoryapp.model.util.parseInstant
+ 
+ /** The kinds as the server stores them (src/inventory/trash.ts); renaming them there would void old entries. */
+-private val TRASH_KINDS = mapOf("set" to ItemKind.SET, "teil" to ItemKind.PART, "figur" to ItemKind.FIG)
++private val TRASH_KINDS = mapOf("set" to ItemKind.SET, "figur" to ItemKind.FIG)
+ 
+ fun TrashEntry.asView() = TrashItemView(
+     id = id,

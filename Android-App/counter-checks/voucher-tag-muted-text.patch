@@ -1,0 +1,15 @@
+Gegenprobe: Text des Guthaben-Etiketts wieder in onSurfaceVariant
+Modul: feature-finances
+Test: ch.brickinventoryapp.finances.VoucherTagContrastTest
+Rot: seven to one
+
+diff --git a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherCard.kt b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherCard.kt
+index f84acb5a..2a39c8a4 100644
+--- a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherCard.kt
++++ b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherCard.kt
+@@ -191,4 +191,4 @@ private fun VoucherAmount(g: VoucherView) {
+  * Ground and text of the balance tag. Full text color: the date is small print, and the muted
+  * tone read at only about 5:1 on the tag (Noppe, Hochglanz), where 7:1 suits small text.
+  */
+-internal fun voucherTagColors(s: ColorScheme): Pair<Color, Color> = s.surfaceContainerHigh to s.onSurface
++internal fun voucherTagColors(s: ColorScheme): Pair<Color, Color> = s.surfaceContainerHigh to s.onSurfaceVariant

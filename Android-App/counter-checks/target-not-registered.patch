@@ -6,8 +6,8 @@ Rot: every destination is in the app's graph
 diff --git a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/AccountGraph.kt b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/AccountGraph.kt
 --- a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/AccountGraph.kt
 +++ b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/AccountGraph.kt
-@@ -106,7 +106,4 @@
-         CsvImportRoute(hiltViewModel<SettingsViewModel>(), snackbarHostState) { navController.popBackStack() }
+@@ -109,7 +109,4 @@
+         TrashRoute(hiltViewModel<TrashViewModel>(), snackbarHostState) { navController.popBackStack() }
      }
  
 -    composable<AccountTarget.Account> {

@@ -1,0 +1,19 @@
+Gegenprobe: Die zwei Knöpfe des zweiten Faktors wieder in einer Row statt FlowRow
+Modul: feature-account
+Test: ch.brickinventoryapp.account.SecondFactorLargeFontTest
+Rot: disable button keeps its label
+
+diff --git a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsSecondFactor.kt b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsSecondFactor.kt
+index 13c5d9b2..0894283e 100644
+--- a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsSecondFactor.kt
++++ b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsSecondFactor.kt
+@@ -149,8 +149,7 @@ internal fun SecondFactorCard(
+                     color = MaterialTheme.colorScheme.primary)
+                 // Wrapping: in one Row at 200 % the first button took the width and squeezed
+                 // „Abschalten“ to a sliver, or pushed it off the card.
+-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+-                    verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
++                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                     OutlinedButton(onClick = { protection.confirm(codesReason) { onNewCodes() } }, enabled = !loading,
+                         modifier = Modifier.heightIn(min = 48.dp),
+                         colors = secondaryButtonColors(), border = secondaryButtonRand(!loading)) { Text(stringResource(R.string.zf_new_codes)) }
