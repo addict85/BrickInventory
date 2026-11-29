@@ -9,6 +9,7 @@ import okhttp3.Response
 import okhttp3.sse.EventSource
 import okhttp3.sse.EventSourceListener
 import okhttp3.sse.EventSources
+import java.io.IOException
 
 /** What an SSE stream delivers; everything except [Data] is the last element of the flow. */
 internal sealed interface SseEvent<out T> {
@@ -65,7 +66,7 @@ internal fun <T> sseStream(
 
         override fun onFailure(eventSource: EventSource, t: Throwable?, response: Response?) {
             // The body must be read here: after returning the response is closed.
-            val body = response?.let { runCatching { it.peekBody(4096).string() }.getOrNull() }
+            val body = response?.let { try { it.peekBody(4096).string() } catch (_: IOException) { null } }
             val neverArrived = t is java.net.UnknownHostException || t is java.net.ConnectException
             trySend(SseEvent.StreamFailed(response?.code, body, t?.message, neverArrived))
             close()

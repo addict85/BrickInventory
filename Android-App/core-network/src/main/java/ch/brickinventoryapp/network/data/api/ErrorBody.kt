@@ -1,6 +1,8 @@
 package ch.brickinventoryapp.network.data.api
 
 import ch.brickinventoryapp.model.domain.ErrorCode
+import org.json.JSONException
+import org.json.JSONObject
 /**
  * What the server puts in the body on an error: `{success:false, error, code}`.
  *
@@ -17,7 +19,7 @@ data class ErrorBody(val text: String?, val code: String?) {
         /** No JSON, an empty body or missing fields each give null. */
         fun read(raw: String?): ErrorBody {
             if (raw.isNullOrBlank()) return ErrorBody(null, null)
-            val obj = runCatching { org.json.JSONObject(raw) }.getOrNull() ?: return ErrorBody(null, null)
+            val obj = try { JSONObject(raw) } catch (_: JSONException) { return ErrorBody(null, null) }
             fun field(name: String) = obj.optString(name).takeIf { obj.has(name) && !obj.isNull(name) && it.isNotBlank() }
             return ErrorBody(field("error"), field("code"))
         }

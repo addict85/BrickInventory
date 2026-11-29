@@ -225,7 +225,10 @@ private fun prunePdfCache(cacheDir: File, keep: File) {
             used += f.length()
             if (f.absolutePath !in spared && used > PDF_CACHE_BUDGET_BYTES) f.delete()
         }
-    } catch (_: Exception) { /* Best effort — cleaning up must never prevent the download */ }
+    } catch (_: SecurityException) {
+        // Best effort — cleaning up must never prevent the download. File listing and
+        // deleting report I/O trouble as null/false; only a denied access throws.
+    }
 }
 
 private const val PDF_CACHE_BUDGET_BYTES = 500L * 1024 * 1024

@@ -8,6 +8,7 @@ import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.data.api.VouchersApi
 import ch.brickinventoryapp.data.collection.asRequest
 import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
+import ch.brickinventoryapp.data.repository.decodeOrNull
 import ch.brickinventoryapp.data.repository.done
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
@@ -35,6 +36,8 @@ import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody.Companion.toResponseBody
+import org.json.JSONException
+import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -122,7 +125,7 @@ internal class VouchersRepositoryImpl @Inject constructor(
                 (raw ?: "").toResponseBody("application/json".toMediaType()))
         }
         val parsed = raw?.let {
-            runCatching { json.decodeFromString<BalanceRefusal>(it) }.getOrNull()?.asReply()
+            decodeOrNull<BalanceRefusal>(json, it)?.asReply()
         }
         if (parsed != null) retrofit2.Response.success(parsed)
         else retrofit2.Response.error(response.code(), (raw ?: "").toResponseBody("application/json".toMediaType()))
@@ -164,7 +167,7 @@ internal class VouchersRepositoryImpl @Inject constructor(
                 // An error with sentence and code, otherwise it would say „read incompletely“.
                 val toLang = ErrorBody.read(raw).errorCode == ErrorCode.PDF_TOO_MANY_PAGES
                 val parsed = raw?.takeIf { !toLang }?.let {
-                    runCatching { json.decodeFromString<VoucherReply>(it) }.getOrNull()
+                    decodeOrNull<VoucherReply>(json, it)
                 }
                 when {
                     parsed != null -> retrofit2.Response.success(parsed)
@@ -192,10 +195,12 @@ internal class VouchersRepositoryImpl @Inject constructor(
         private val BALANCE_LOCKED = setOf(ErrorCode.BALANCE_SPACING, ErrorCode.BALANCE_BOT_GUARD)
 
         /** The limit per account shares the code with the general throttle; only `reason` distinguishes. */
-        private fun isAccountLimit(raw: String?): Boolean = runCatching {
-            val o = org.json.JSONObject(raw ?: return false)
+        private fun isAccountLimit(raw: String?): Boolean = try {
+            val o = JSONObject(raw ?: return false)
             ErrorCode.from(o.optString("code")) == ErrorCode.TOO_MANY_REQUESTS && o.optString("reason") == "konto"
-        }.getOrDefault(false)
+        } catch (_: JSONException) {
+            false
+        }
     }
 
     /** Empty means „do not send" — see the reasoning at fromPdf(). */

@@ -18,6 +18,7 @@ import ch.brickinventoryapp.contract.mapping.asDevice
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.data.api.AccountApi
 import ch.brickinventoryapp.data.redemption.classifyRedemption
+import ch.brickinventoryapp.data.repository.decodeOrNull
 import ch.brickinventoryapp.data.repository.done
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
@@ -56,7 +57,6 @@ import ch.brickinventoryapp.network.util.NetworkPolicy
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import javax.inject.Inject
@@ -95,7 +95,7 @@ internal class AccountRepositoryImpl @Inject constructor(
             else api.login(LoginRequest(username = username, password = password, code = code, scope = scope, neverExpires = https))
             if (response.code() == 401) {
                 val body = response.errorBody()?.string()
-                body?.let { runCatching { json.decodeFromString<SecondFactorRefusal>(it) }.getOrNull() }?.let { routes = it }
+                body?.let { decodeOrNull<SecondFactorRefusal>(json, it) }?.let { routes = it }
                 if (routes.secondFactor) retrofit2.Response.success(routes.asLoginResponse()) else response
             } else response
         }

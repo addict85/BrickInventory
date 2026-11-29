@@ -13,6 +13,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -212,8 +213,9 @@ class ServerGuard(
         )?.let { if (versionReported.compareAndSet(false, true)) report(it) }
     }
 
+    // Only reading the body can fail (I/O); ErrorBody.read takes any text.
     private fun errorCode(response: Response): ErrorCode? =
-        runCatching { ErrorBody.read(response.peekBody(16_384).string()).errorCode }.getOrNull()
+        try { ErrorBody.read(response.peekBody(16_384).string()).errorCode } catch (_: IOException) { null }
 
     /**
      * The current token together with its generation, if it currently belongs to
