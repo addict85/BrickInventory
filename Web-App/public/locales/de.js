@@ -88,6 +88,12 @@ window.I18N_DE = {
   'nav.minifigs': 'Minifiguren',
   'nav.finance': 'Finanzen',
   'nav.partslist': 'Bauliste',
+  'nav.more': 'Mehr',
+  'nav.group_prices': 'Preise und Gutscheine',
+  'nav.group_tools': 'Werkzeuge',
+  'nav.group_manage': 'Bestand verwalten',
+  'nav.group_account': 'Konto und App',
+  'nav.group_server': 'Server',
   'nav.settings': 'Einstellungen',
   'nav.monitoring': 'Hinter­grund­arbeiten',
 

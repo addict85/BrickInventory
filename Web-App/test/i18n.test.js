@@ -105,6 +105,8 @@ test('no text stands untranslated in both languages', () => {
     // a proper name and a file format. “BrickLink XML" is the same in both
     // languages, and a Germanized brand would be wrong.
     'wanted.pick_short',
+    // “Server” is called that in both languages, as in the Android app's More page.
+    'nav.group_server',
   ]);
 
   const { de, en } = loadTranslations();

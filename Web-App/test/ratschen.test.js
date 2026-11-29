@@ -1881,6 +1881,7 @@ const NOT_OURS_UI = {
     'minifiguren',
     'finanzen',
     'katalog',
+    'mehr',
     'hintergrund',
     'einstellungen',
     'gutscheine',

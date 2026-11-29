@@ -132,6 +132,21 @@
                         text-transform:uppercase;letter-spacing:.04em;padding:.55rem .7rem .2rem}
     .umenu-group + .umenu-group-title{border-top:1px solid var(--bdr);margin-top:4px}
     .umenu-sub{display:block;font-size:var(--fs-1);color:var(--mut)}
+    /* "More" as one list page like on Android: on wide screens the groups stand in two columns instead of one narrow
+       list in an empty area. Rows at least 48 px, like a list entry on the phone. */
+    .more-page{columns:2 22rem;column-gap:2rem;max-width:56rem}
+    .more-group{break-inside:avoid;background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad,12px);
+                padding:.35rem;margin:0 0 1rem}
+    .more-title{color:var(--mut);font-size:var(--fs-1);font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+                margin:0;padding:.55rem .7rem .3rem}
+    .more-item{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;text-align:left;white-space:normal;
+               background:var(--sur);color:var(--txt);border:0;border-radius:8px;cursor:pointer;font:inherit;
+               font-size:var(--fs-3);padding:.5rem .7rem}
+    .more-item>span{min-width:0;overflow-wrap:break-word;hyphens:auto}
+    .more-item .ico{color:var(--mut);flex:0 0 auto}
+    @media (hover:hover){.more-item:hover{background:var(--b50,var(--s100))}}
+    .more-item:focus-visible{outline:2px solid var(--focus,var(--b700));outline-offset:-2px}
+    .more-logout,.more-logout .ico{color:var(--r700,#b91c1c)}
     /* The name is the menu button. .ubadge stays the class name although a <button> is behind it: themes/brick.css
        recolours header .ubadge, and the readability test measures against exactly that background. */
     .ubadge{background:var(--b100);color:var(--b700);padding:3px 10px;border-radius:999px;font-weight:600;font-size:var(--fs-1)}

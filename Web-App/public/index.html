@@ -423,11 +423,12 @@
     <button type="button" class="ntab active" aria-current="page" data-tab="gallery" data-i18n-tab="nav.collection"><svg class="ico" aria-hidden="true"><use href="#i-collection"/></svg> <span class="tab-label">Sammlung</span></button>
     <button type="button" class="ntab ntab-collection" data-tab="parts" data-i18n-tab="nav.parts"><svg class="ico" aria-hidden="true"><use href="#i-part"/></svg> <span class="tab-label">Teile</span></button>
     <button type="button" class="ntab ntab-collection" data-tab="minifigs" data-i18n-tab="nav.minifigs"><svg class="ico" aria-hidden="true"><use href="#i-minifig"/></svg> <span class="tab-label">Minifiguren</span></button>
-    <button type="button" class="ntab" data-tab="partslist" data-i18n-tab="nav.partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span class="tab-label">Bauliste</span></button>
     <button type="button" class="ntab" data-tab="finance" data-i18n-tab="nav.finance"><svg class="ico" aria-hidden="true"><use href="#i-finances"/></svg> <span class="tab-label">Finanzen</span></button>
-    <button type="button" class="ntab" data-tab="wanted" data-i18n-tab="nav.wanted"><svg class="ico" aria-hidden="true"><use href="#i-wanted"/></svg> <span class="tab-label">Merkliste</span></button>
     <button type="button" class="ntab" data-tab="catalog" data-i18n-tab="nav.catalog"><svg class="ico" aria-hidden="true"><use href="#i-catalog"/></svg> <span class="tab-label">Katalog</span></button>
-    <!-- Admin pages: no place in the bar, opened through the user menu. -->
+    <button type="button" class="ntab" data-tab="wanted" data-i18n-tab="nav.wanted"><svg class="ico" aria-hidden="true"><use href="#i-wanted"/></svg> <span class="tab-label">Merkliste</span></button>
+    <button type="button" class="ntab" data-tab="more" data-i18n-tab="nav.more"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg> <span class="tab-label">Mehr</span></button>
+    <!-- Pages behind "More", as in the Android app: no place of their own in the bar. -->
+    <button type="button" class="ntab ntab-sub" data-tab="partslist" data-i18n-tab="nav.partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span class="tab-label">Bauliste</span></button>
     <button type="button" class="ntab ntab-sub" id="ntab-settings" data-tab="settings" data-i18n-tab="nav.settings" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> <span class="tab-label">Einstellungen</span></button>
     <button type="button" class="ntab ntab-sub" id="ntab-monitor" data-tab="monitor" data-i18n-tab="nav.monitoring" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg> <span class="tab-label">Hinter­grund­arbeiten</span></button>
   </nav>
@@ -837,6 +838,42 @@
       </details>
       <!-- Parts list table -->
       <div id="pl-result"></div>
+    </div>
+
+    <!-- ══ MORE ══ -->
+    <!-- The same groups and order as "More" in the Android app (MoreScreen.kt). -->
+    <div class="tab" id="tab-more">
+      <div class="ph"><div><h1 class="ptitle" data-tab-title="more"><span class="ptitle-icon"></span><span data-i18n="nav.more">Mehr</span></h1></div></div>
+      <div class="more-page">
+        <section class="more-group" aria-labelledby="more-gr-prices">
+          <h2 class="more-title" id="more-gr-prices" data-i18n="nav.group_prices">Preise und Gutscheine</h2>
+          <button type="button" class="more-item" data-click="openView" data-arg="vouchers"><svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span data-i18n="vouchers.group">Gutscheine</span></button>
+          <button type="button" class="more-item" data-click="openView" data-arg="alerts"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="alerts.group">Preisalarme</span></button>
+        </section>
+        <section class="more-group" aria-labelledby="more-gr-tools">
+          <h2 class="more-title" id="more-gr-tools" data-i18n="nav.group_tools">Werkzeuge</h2>
+          <button type="button" class="more-item" data-click="openTab" data-arg="partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="nav.partslist">Bauliste</span></button>
+        </section>
+        <section class="more-group" aria-labelledby="more-gr-manage">
+          <h2 class="more-title" id="more-gr-manage" data-i18n="nav.group_manage">Bestand verwalten</h2>
+          <button type="button" class="more-item" data-click="openView" data-arg="locations"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="storage.group">Lagerorte</span></button>
+          <button type="button" class="more-item" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="household.group">Haushalt</span></button>
+          <button type="button" class="more-item" data-click="openView" data-arg="data"><svg class="ico" aria-hidden="true"><use href="#i-data"/></svg><span data-i18n="settings.data_export">Daten und Papierkorb</span></button>
+        </section>
+        <section class="more-group" aria-labelledby="more-gr-account">
+          <h2 class="more-title" id="more-gr-account" data-i18n="nav.group_account">Konto und App</h2>
+          <button type="button" class="more-item" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="settings.group.profile">Konto</span></button>
+          <button type="button" class="more-item" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="menu.app">Android-App</span></button>
+        </section>
+        <section class="more-group admin-only" aria-labelledby="more-gr-server" data-style="display:none">
+          <h2 class="more-title" id="more-gr-server" data-i18n="nav.group_server">Server</h2>
+          <button type="button" class="more-item" data-click="openTab" data-arg="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="nav.settings">Einstellungen</span></button>
+          <button type="button" class="more-item" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="nav.monitoring">Hinter­grund­arbeiten</span></button>
+        </section>
+        <div class="more-group more-end">
+          <button type="button" class="more-item more-logout" data-click="requiredLogout"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span data-i18n="settings.logout">Abmelden</span></button>
+        </div>
+      </div>
     </div>
 
     <!-- ══ SETTINGS ══ -->
