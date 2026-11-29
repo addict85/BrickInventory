@@ -213,6 +213,22 @@ class EntryViewModelTest {
     }
 
     /**
+     * Counter-check (measured 29.11.2026): the first refreshSets() before delay() removed →
+     * red “at once” (0 instead of 1; the tile waited 70 s for its image) and “nachgezogen”
+     * in “the creation shows the server's steps …”.
+     */
+    @Test
+    fun `a new set is fetched at once for its image and again after the server's supplement`() {
+        val vm = vm(Creator(listOf(SetCreateStep.Done(
+            SetRecorded(number = "75192-1", created = true, supplementPending = true)))))
+        vm.addSet(EntryRequest("75192"))
+        clock.runCurrent()
+        assertEquals("at once", 1, paths.requestsTo("GET /api/v2/sets?").size)
+        clock.advanceUntilIdle()
+        assertEquals("after the supplement", 2, paths.requestsTo("GET /api/v2/sets?").size)
+    }
+
+    /**
      * Counter-check (measured 28.10.2026, kotlinc): the branch `catalogOpen`
      * removed → red, "added" is reported (vm_added).
      */

@@ -149,7 +149,7 @@ export async function acquireSet(sk: SetsContext, e: NewSet): Promise<SetRecorde
       const present = await findSetInScope(t, e.requester, sn);
       if (present) return { action: 'exists' as const, ...present };
     }
-    const catalog = await t.catalog.rememberCatalogPlaceholder(sn);
+    const catalog = await t.catalog.rememberCatalogPlaceholder(sn, rebrickableSetImage(sn));
     await t.inventory.createSet(owner, sn);
     await bookEntry(t, acquisition);
     if (location) await t.inventory.locationService.setLocation('set', [owner], [sn], location);

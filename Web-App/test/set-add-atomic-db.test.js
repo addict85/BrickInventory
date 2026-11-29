@@ -23,6 +23,10 @@
  *      no network …” (name „Testset“ already in the request) and “the job …”
  *   G  (13.11.) in setAngaben() (rebrickableCatalog.ts) again the imported holeSet
  *      instead of quellen(k) → red: “the job completes …” (no network call counted)
+ *   H  (29.11.) in rememberCatalogPlaceholder() the set_catalog row again without
+ *      image_url → red: “the new set has its image address before the job runs”
+ *   I  (29.11.) the CDN address used even where rb_sets has set_img_url → red: same
+ *      test (CDN address instead of the CSV one)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -145,6 +149,35 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
     assert.ok(a, 'no job queued');
     assert.equal(a.payload.kind, 'ergaenzen');
     assert.equal(a.dedupe_key, `rework:${main}:${SN2}`);
+  });
+
+  await t.test('the new set has its image address before the job runs', async () => {
+    const { base } = testServer(_req, { session: { userId: main }, t });
+    const list = await (await fetch(`${base}/api/v2/sets`)).json();
+    const row = list.sets.find(s => s.set_number === SN2);
+    assert.ok(row, JSON.stringify(list.sets.map(s => s.set_number)));
+    assert.equal(row.image_url, `https://cdn.rebrickable.com/media/sets/${SN2}.jpg`);
+    // A set the CSV catalog knows keeps its own image address.
+    const SN3 = `${60000 + (P % 9000)}-1`;
+    const own = `https://cdn.rebrickable.com/media/sets/csv-${SN3}.jpg`;
+    await db.run("INSERT INTO rb_sets (set_num, name, set_img_url, source) VALUES ($1, 'CSV-Set', $2, 'csv')", [
+      SN3,
+      own,
+    ]);
+    t.after(async () => {
+      await db.run('DELETE FROM set_acquisitions WHERE set_number = $1', [SN3]).catch(() => {});
+      await db.run('DELETE FROM sets WHERE set_number = $1', [SN3]).catch(() => {});
+      await db.run('DELETE FROM set_catalog WHERE set_number = $1', [SN3]).catch(() => {});
+      await db.run('DELETE FROM rb_sets WHERE set_num = $1', [SN3]).catch(() => {});
+    });
+    const r = await fetch(`${base}/api/v2/sets`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ set_number: SN3, condition: 'U' }),
+    });
+    assert.equal(r.status, 200);
+    const after = await (await fetch(`${base}/api/v2/sets`)).json();
+    assert.equal(after.sets.find(s => s.set_number === SN3)?.image_url, own);
   });
 
   await t.test('the job completes catalog and purchase price', async () => {
