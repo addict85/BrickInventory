@@ -15,6 +15,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor } = require('./helpers/ui');
+const { overview } = require('./helpers/overview');
 
 const PARTS = {
   '/v2/parts': {
@@ -86,6 +87,26 @@ test('finances: a position without a price', async () => {
         },
       ],
     },
+    '/v2/finance/overview': overview({
+      cards: {
+        cost_basis: null,
+        market_value: 0,
+        pnl_amount: null,
+        pnl_percent: null,
+        total_paid: 199,
+        total_market_value: 0,
+        cost_partial: false,
+        value_partial: false,
+      },
+      positions: {
+        total: 1,
+        valued: 0,
+        without_market_price: 1,
+        without_purchase_price: 0,
+        estimated_purchase_prices: 0,
+        foreign_currency_purchases: 0,
+      },
+    }),
   });
   try {
     await switchTab(w, 'finance');

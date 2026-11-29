@@ -1,84 +1,34 @@
 import { buildChart } from '../chartData';
-import type { CurvesPoint } from './curve';
+import type { financeOverview } from '../overview';
 
-function fmtX(point: { day?: string }) {
-  const d = (point.day || '').toString();
-  if (d.length === 10 && d[4] === '-' && d[7] === '-') {
-    return d.slice(8) + '.' + d.slice(5, 7); // DD.MM  (daily resolution)
-  }
-  if (d.length === 7 && d[4] === '-') {
-    return d.slice(5) + '/' + d.slice(2, 4); // MM/YY  (monthly resolution)
-  }
-  return d;
+type OverviewChart = Awaited<ReturnType<typeof financeOverview>>['chart'];
+
+/** DD.MM by day, MM/YY by month: the form released apps recognise (localAxis). */
+function shortDay(date: string, monthly: boolean) {
+  return monthly ? `${date.slice(5, 7)}/${date.slice(2, 4)}` : `${date.slice(8, 10)}.${date.slice(5, 7)}`;
 }
 
-/** Monthly resolution: first point with the exact date, last = today. */
-function xLabelAt(p: CurvesPoint, first: boolean, last: boolean, downsampled: boolean, todayFmt: string): string {
-  if (downsampled && first) {
-    const fd = (p.fullDay || p.day || '').slice(0, 10);
-    return fd.length === 10 ? fd.slice(8) + '.' + fd.slice(5, 7) : fmtX(p);
-  }
-  if (downsampled && last) return todayFmt;
-  return fmtX(p);
-}
-
-/** All labels are created on the server so that web app and app look the same. */
-export function buildChartData(rawPoints: CurvesPoint[], currency: string, downsampled: boolean, now: Date) {
-  const vals = rawPoints.map(p => p.total);
-  const vRawMin = Math.min(...vals);
-  const vRawMax = Math.max(...vals);
-  const spread = vRawMax - vRawMin;
-  const pad2 = spread > 0 ? spread * 0.15 : vRawMax * 0.1;
-  const vMin = Math.max(0, vRawMin - pad2);
-  const vMax = vRawMax + pad2;
-
+/** The overview's chart in the older shape of /portfolio-history, for the released Android app:
+ * the same points and heights, so both answers show the same curve. First and last label carry
+ * the exact day, as before. */
+export function legacyHistory(chart: OverviewChart, currency: string) {
+  const n = chart.points.length;
+  const step = Math.max(1, Math.ceil(n / 7));
+  const monthly = chart.resolution === 'month';
   const sym = currency === 'CHF' ? 'CHF' : currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€';
-  function fmtY(v: number) {
-    const n = Math.round(v);
-    const s = n.toLocaleString('de-CH').replace(/\./g, "'");
-    return `${sym} ${s}`;
-  }
-
-  const y_axis: { label: string; value: number; frac: number }[] = [];
-  for (let t = 0; t <= 4; t++) {
-    const frac = t / 4;
-    const value = vMin + frac * (vMax - vMin);
-    y_axis.push({ label: fmtY(value), value: parseFloat(value.toFixed(2)), frac });
-  }
-  // y_axis[0] = bottom, y_axis[4] = top.
-
-  const n = rawPoints.length;
-  const maxLabels = 7;
-  const step = Math.max(1, Math.ceil(n / maxLabels));
-  const labelIdxs = new Set();
-  for (let i = 0; i < n; i += step) labelIdxs.add(i);
-  labelIdxs.add(n - 1); // always label last point
-
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const todayFmt = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}`;
-
-  const points = rawPoints.map((p, i) => ({
-    x_label: labelIdxs.has(i) ? xLabelAt(p, i === 0, i === n - 1, downsampled, todayFmt) : '',
-    value: p.total,
-    y_frac: vMax > vMin ? (p.total - vMin) / (vMax - vMin) : 0.5,
-  }));
-
-  const firstVal = rawPoints[0]?.total ?? 0;
-  const currentVal = rawPoints.at(-1)?.total ?? 0;
-  const period_change_pct =
-    rawPoints.length >= 2 && firstVal > 0 ? parseFloat((((currentVal - firstVal) / firstVal) * 100).toFixed(2)) : null;
-
-  // One line, because this shows the TOTAL value; the split by condition belongs
-  // in the table below.
-  const chart = buildChart([
-    {
-      name: 'total',
-      rows: rawPoints.map(p => ({
-        recorded_at: String(p.fullDay || p.day || ''),
-        avg_price: p.total,
-      })),
-    },
-  ]);
-
-  return { points, y_axis, period_change_pct, chart };
+  const fmtY = (v: number) => `${sym} ${Math.round(v).toLocaleString('de-CH').replace(/\./g, "'")}`;
+  const points = chart.points.map((p, i) => {
+    const labeled = i % step === 0 || i === n - 1;
+    return {
+      x_label: labeled ? shortDay(p.date, monthly && i !== 0 && i !== n - 1) : '',
+      value: p.value,
+      y_frac: p.y_frac,
+    };
+  });
+  return {
+    points,
+    y_axis: chart.y_ticks.map(t => ({ label: fmtY(t.value), value: t.value, frac: t.frac })),
+    period_change_pct: chart.change?.percent ?? null,
+    chart: buildChart([{ name: 'total', rows: chart.points.map(p => ({ recorded_at: p.date, avg_price: p.value })) }]),
+  };
 }

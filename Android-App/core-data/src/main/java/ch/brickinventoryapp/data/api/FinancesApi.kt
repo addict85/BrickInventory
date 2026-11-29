@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.data.api
 
 import ch.brickinventoryapp.contract.FigsValuationResponse
+import ch.brickinventoryapp.contract.FinanceOverviewResponse
 import ch.brickinventoryapp.contract.PartsValuationResponse
 import ch.brickinventoryapp.contract.PnlResponse
-import ch.brickinventoryapp.contract.PortfolioHistoryResponse
 import ch.brickinventoryapp.contract.PriceHistoryResponse
 import ch.brickinventoryapp.contract.SetPriceResponse
 import ch.brickinventoryapp.contract.StatsResponse
@@ -69,11 +69,12 @@ interface FinancesApi {
         @Query("accounts") accounts: String? = null
     ): Response<ValuationResponse>
 
-    @GET("api/v2/finance/portfolio-history")
-    suspend fun getPortfolioHistory(
-        @Query("period") period: String = "week",
+    /** Cards, price range and chart of the finance page from one snapshot of the server. */
+    @GET("api/v2/finance/overview")
+    suspend fun getFinanceOverview(
+        @Query("period") period: String,
         @Query("accounts") accounts: String? = null
-    ): Response<PortfolioHistoryResponse>
+    ): Response<FinanceOverviewResponse>
 
     @GET("api/v2/stats")
     suspend fun getStats(

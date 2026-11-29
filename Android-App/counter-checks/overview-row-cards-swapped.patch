@@ -1,0 +1,17 @@
+Gegenprobe: OverviewRows.overview() legt Einstand und G und V vertauscht ab
+Modul: core-offline
+Test: ch.brickinventoryapp.offline.FinanceRowsTest
+Rot: every field of the finance compartments survives the store
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OverviewRows.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OverviewRows.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OverviewRows.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OverviewRows.kt
+@@ -82,7 +82,7 @@
+         val q = o.positions
+         val sec = o.sections
+         OverviewRow(p.period, o.asOf?.toString(), o.currency, o.pricesOldestAt?.toString(),
+-            CardsRow(c.costBasis.row(), c.marketValue.tenThousandths, c.pnlAmount.row(), c.pnlPercent,
++            CardsRow(c.pnlAmount.row(), c.marketValue.tenThousandths, c.costBasis.row(), c.pnlPercent,
+                 c.totalPaid.tenThousandths, c.totalMarketValue.tenThousandths, c.costPartial, c.valuePartial),
+             listOf(q.total, q.valued, q.withoutMarketPrice, q.withoutPurchasePrice, q.estimatedPurchasePrices, q.foreignCurrencyPurchases),
+             listOf(o.excluded.withoutMarketPriceCost.tenThousandths, o.excluded.withoutPurchasePriceValue.tenThousandths),

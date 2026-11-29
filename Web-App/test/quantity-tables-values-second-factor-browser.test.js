@@ -359,12 +359,11 @@ async function financeTerms(_t, a) {
   await geh(a, '#/finanzen', `!document.getElementById('fin-basis').hidden`, 'Finanzen');
   const m =
     await b.evaluate(`({ title: ${text('#fin-cost-basis-title')}, help: document.getElementById('fin-cost-basis-title').title,
-    sub: ${text('#fin-cost-basis-sub')}, lines: ${lines}, basis: ${text('#fin-basis')} })`);
+    paid: ${text('#fin-paid')}, lines: ${lines}, basis: ${text('#fin-basis')} })`);
   assert.equal(m.title, 'Kaufpreis (bewertete Positionen)');
   assert.match(m.help, /Kauf- und Marktpreis/, 'explanation in the tooltip is missing');
-  assert.match(m.sub, /^Insgesamt bezahlt: [\d.]+,\d\d €$/);
+  assert.match(m.paid, /^[\d.]+,\d\d €$/, 'paid in total in its own card');
   assert.ok(m.lines <= 1, `explanation row over ${m.lines} lines: ${m.basis}`);
-  assert.match(m.basis, /je Kauf und Konto/, 'test data: several rows per item, the explanation is in the tooltip');
 }
 
 /** Reloads the page (like round 24): the error should come on the first load, not over an old state. */

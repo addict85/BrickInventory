@@ -26,7 +26,7 @@ diff --git a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contra
 -    progress = progress, total = total)
 +    progress = progress.toDouble(), total = total)
  
- fun ChartPoint.asView() = PricePoint(xLabel, value.asMoneyRequired(), yFrac)
+ fun BrickColor.asView() = ColorView(id, name, hex)
  
 diff --git a/Android-App/core-contract/src/testFixtures/java/ch/brickinventoryapp/contract/testing/ContractSamples.kt b/Android-App/core-contract/src/testFixtures/java/ch/brickinventoryapp/contract/testing/ContractSamples.kt
 --- a/Android-App/core-contract/src/testFixtures/java/ch/brickinventoryapp/contract/testing/ContractSamples.kt

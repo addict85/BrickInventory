@@ -1,8 +1,7 @@
 package ch.brickinventoryapp.app.widget
 
 import ch.brickinventoryapp.model.domain.CurrencyCode
-import ch.brickinventoryapp.model.domain.ProfitView
-import ch.brickinventoryapp.model.domain.ValueHistoryView
+import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtPercent
 import kotlinx.serialization.SerialName
@@ -31,32 +30,21 @@ data class WidgetNumbers(
 )
 
 /**
- * Total P&L from the server's P&L overview. If it supplies the basis (only positions
- * with purchase and market price), value and P&L stand on it as in the finance card, because
- * pnl_prozent computes there; older servers: current value minus purchase price. For “today”
- * there is no separate fetch: the weekly history has one point per day.
+ * Value and total P&L as the server's overview states them, the same numbers as the finance
+ * cards. „Today“ is the step between the weekly chart's last two points, one per day, the last
+ * being today's market value.
  */
-fun widgetNumbers(pnl: ProfitView?, history: ValueHistoryView?, now: Long): WidgetNumbers? {
-    if (pnl == null && history == null) return null
-    val currency = pnl?.currency ?: history?.currency ?: CurrencyCode.EUR
-    val t = pnl?.totals
-    val withBase = t?.basisCostBasis != null && (t.positionsValued ?: 0) > 0
-    val value = (if (withBase) t.basisMarketValue else t?.current)?.toDoubleOrNull()
-        ?: history?.points?.lastOrNull()?.value?.asDouble()
-    val purchase = t?.purchase?.toDoubleOrNull()
-    val total = when {
-        withBase -> t.basisPnlAmount?.toDoubleOrNull()
-        t?.basisCostBasis != null -> null
-        value != null && purchase != null -> value - purchase
-        else -> null
-    }
-    val points = history?.points.orEmpty()
+fun widgetNumbers(overview: FinanceOverviewView?, now: Long): WidgetNumbers? {
+    overview ?: return null
+    val c = overview.cards
+    val points = overview.chart.points
     val (today, todayPercent) = if (points.size >= 2) {
         val before = points[points.size - 2].value.asDouble()
         val diff = points.last().value.asDouble() - before
         diff to (if (before != 0.0) diff / before * 100 else null)
     } else null to null
-    return WidgetNumbers(currency, value, total, pnl?.totals?.pnlPercent, today, todayPercent, now)
+    return WidgetNumbers(overview.currency, c.marketValue.asDouble().takeIf { it > 0 }, c.pnlAmount?.asDouble(), c.pnlPercent,
+        today, todayPercent, now)
 }
 
 /**

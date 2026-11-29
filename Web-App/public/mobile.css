@@ -123,7 +123,6 @@
   /* minmax(0, …) instead of 1fr: a column may get narrower than its longest number, which then wraps —
      otherwise the total value pushed the tile over the edge. */
   .fgrid       { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
-  .fgrid .fstat.hi { grid-column: 1 / -1; }
   .fstat       { min-width: 0; padding: .85rem .9rem; }
   /* An amount never breaks inside the number: one line, the font shrinks with the width; below 420 px one tile per row. */
   .fval        { white-space: nowrap; font-size: clamp(1.05rem, 5.4vw, var(--fs-6)); }

@@ -3,9 +3,9 @@
  *
  * Counter-checks (measured on 29.10.2026):
  *   A  fmtBig again with “k” → red: “key figures without k” (“1.3k”)
- *   B  in portfolioChartSVG again px(i) by index → red: “time axis”
- *      (spacing of a day equal to spacing of a month); niceSplit replaced by five equal
- *      parts → red: “1-2-5” (4'219 …)
+ *   B  in portfolioChartSVG the crosshair points again by index → red: “time axis” (a day as wide as
+ *      a month); in src/finances/portfolio/axes.ts niceTicks() with five equal parts
+ *      → red: “1-2-5” (4'219 …) (measured again 28.11.2026 against the overview)
  *   C  VALUE_SKELETON not set in loadFinance → red: “placeholder while
  *      loading” (“—”)
  *   D  reconcilePartsEmpty again with `_manualEmpty ? 'none' : ''` → red:
@@ -21,6 +21,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, view, waitFor, tick } = require('./helpers/ui');
+const { overview, chart } = require('./helpers/overview');
+const _req = require('./helpers/sources').buildAndRequire();
 
 test('metrics without k: 1300 parts are shown as the full number', async () => {
   const { w, d } = await openUi({
@@ -39,8 +41,10 @@ test('metrics without k: 1300 parts are shown as the full number', async () => {
   }
 });
 
-/** Twelve months, with a single day in between — as period=max delivers them. */
+/** Twelve months, with a single day in between — as period=max delivers them; axes and positions
+ * from the server's own axis functions, so this checks what the page makes of them. */
 const HISTORY = (() => {
+  const { niceTicks, timeFraction, timeTicks } = _req('src/finances/portfolio/axes.js');
   const days = [
     '2025-10-29',
     '2025-11-29',
@@ -57,26 +61,24 @@ const HISTORY = (() => {
     '2026-10-28',
     '2026-10-29',
   ];
-  const values = days.map((_, i) => 4219 + i * 63.7);
-  return {
-    success: true,
-    currency: 'EUR',
-    data_points: days.length,
-    period_change_pct: 15,
-    points: values.map((value, i) => ({ x_label: i % 3 ? '' : 'x', value, y_frac: 0.5 })),
-    y_axis: [],
-    chart: {
-      x: days,
-      values: [{ name: 'total', firstRealIndex: 0, values: days.map((x, i) => ({ x, y: values[i] })) }],
-    },
-  };
+  const values = days.map((_, i) => Math.round((4219 + i * 63.7) * 100) / 100);
+  const ticks = niceTicks(Math.min(...values), Math.max(...values));
+  const y = v => (v - ticks[0]) / (ticks.at(-1) - ticks[0]);
+  const x = timeFraction(days[0], days.at(-1));
+  return overview({
+    cards: { ...overview().cards, market_value: values.at(-1) },
+    chart: chart({
+      points: days.map((date, i) => ({ date, value: values[i], x_frac: x(date), y_frac: y(values[i]) })),
+      x_ticks: timeTicks(days[0], days.at(-1)).map(t => ({ ...t, x_frac: x(t.date) })),
+      y_ticks: ticks.map(v => ({ value: v, frac: y(v) })),
+      reference_line: null,
+      change: { percent: 15, since: days[0], from: values[0], to: values.at(-1) },
+    }),
+  });
 })();
 
 test('value chart: division by 1-2-5, real time axis, month names', async () => {
-  const { w, d } = await openUi({
-    '/v2/finance/portfolio-history': HISTORY,
-    '/v2/finance/pnl': { success: true, currency: 'EUR', sets: [], totals: { grand_total: String(4219 + 13 * 63.7) } },
-  });
+  const { w, d } = await openUi({ '/v2/finance/overview': HISTORY });
   try {
     await switchTab(w, 'finance');
     await waitFor(() => d.querySelector('#portfolio-chart svg'));

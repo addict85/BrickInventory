@@ -6,7 +6,6 @@ import ch.brickinventoryapp.contract.PartsValuationResponse
 import ch.brickinventoryapp.contract.PnlResponse
 import ch.brickinventoryapp.contract.PnlSetRow
 import ch.brickinventoryapp.contract.PnlTotals
-import ch.brickinventoryapp.contract.PortfolioHistoryResponse
 import ch.brickinventoryapp.contract.Totals
 import ch.brickinventoryapp.contract.ValuationResponse
 import ch.brickinventoryapp.contract.ValuationSet
@@ -19,7 +18,6 @@ import ch.brickinventoryapp.model.domain.ProfitView
 import ch.brickinventoryapp.model.domain.SumsView
 import ch.brickinventoryapp.model.domain.ValuationSetView
 import ch.brickinventoryapp.model.domain.ValuationView
-import ch.brickinventoryapp.model.domain.ValueHistoryView
 import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.util.parseInstant
 
@@ -121,12 +119,4 @@ fun Totals.asView() = SumsView(
     min = min,
     avg = avg,
     max = max,
-)
-
-fun PortfolioHistoryResponse.asView() = ValueHistoryView(
-    currency = currency,
-    changePercent = periodChangePct,
-    points = points.map { it.asView() },
-    yAxis = yAxis.map { it.asView() },
-    days = chart?.x.orEmpty(),
 )

@@ -1,0 +1,17 @@
+Gegenprobe: ein unlesbarer Tag eines Kurvenpunkts wird zu Instant.EPOCH statt den Punkt wegzulassen
+Modul: core-contract
+Test: ch.brickinventoryapp.contract.UiModelFigureTest
+Rot: the chart's days are points in time, an unreadable day drops its point
+
+diff --git a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/OverviewMappings.kt b/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/OverviewMappings.kt
+--- a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/OverviewMappings.kt
++++ b/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/mapping/OverviewMappings.kt
+@@ -47,7 +47,7 @@
+     period = period,
+     monthly = resolution == "month",
+     enoughHistory = enoughHistory,
+-    points = points.mapNotNull { p -> parseInstant(p.date)?.let { ChartPointView(it, p.value.asMoneyRequired(), p.xFrac, p.yFrac) } },
++    points = points.map { p -> ChartPointView(parseInstant(p.date) ?: java.time.Instant.EPOCH, p.value.asMoneyRequired(), p.xFrac, p.yFrac) },
+     xTicks = xTicks.mapNotNull { t -> parseInstant(t.date)?.let { TimeTickView(it, t.xFrac, t.labelKind == "month") } },
+     yTicks = yTicks.map { ValueTickView(it.value.asMoneyRequired(), it.frac) },
+     referenceLine = referenceLine?.let { ValueTickView(it.value.asMoneyRequired(), it.frac) },

@@ -134,6 +134,7 @@ const FIELD_TYPES = {
   'ValuationResponse.currency': 'CurrencyCode',
   'ValuationResponse.condition': 'Condition',
   'PortfolioHistoryResponse.currency': 'CurrencyCode',
+  'FinanceOverviewResponse.currency': 'CurrencyCode',
   'Voucher.currency': 'CurrencyCode',
   'ParsedVoucher.currency': 'CurrencyCode',
   'HouseholdStatusResponse.currency': 'CurrencyCode',

@@ -6,11 +6,11 @@ Rot: large font labels the value axis briefly
 diff --git a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartAxes.kt b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartAxes.kt
 --- a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartAxes.kt
 +++ b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/shared/ui/ChartAxes.kt
-@@ -48,7 +48,6 @@
-  * took up a third of the chart width at 200%; the amount sits in the header card above it.
+@@ -31,7 +31,6 @@
+  * of the chart width at 200 %; the amount stands in the cards beside it.
   */
- fun localValues(axis: List<ChartAxis>, currencyCode: CurrencyCode, locale: Locale, compact: Boolean = false): List<ChartAxis> {
--    if (compact) return axis.map { it.copy(label = compactAmount(it.value.asDouble(), locale)) }
+ fun axisAmount(value: Money, currencyCode: CurrencyCode, locale: Locale, compact: Boolean = false): String {
+-    if (compact) return compactAmount(value.asDouble(), locale)
      val nf = runCatching {
          NumberFormat.getCurrencyInstance(locale).apply {
              currency = Currency.getInstance(currencyCode.code)

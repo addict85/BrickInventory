@@ -55,13 +55,10 @@ class ColorAloneTest {
         "MonitoringQuotas.kt",
         "SetupQr.kt",
         "BarcodeScannerScreen.kt",
-        "PortfolioChart.kt",
         "SetDetailComponents.kt",
         "CsvImportBanner.kt",
         // P&L on the set card: sign and number as with the PnlBadge.
         "GalleryCard.kt",
-        // P&L badge of the finance card: fmtPercent writes the sign along.
-        "FinanceHeader.kt",
     )
 
     @Test

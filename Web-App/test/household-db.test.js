@@ -456,6 +456,7 @@ test('household against a real database', async t => {
         '/api/v2/finance/minifigs-valuation',
         '/api/v2/finance/pnl',
         '/api/v2/finance/portfolio-history?period=month',
+        '/api/v2/finance/overview?period=month',
       ]) {
         const path = ep.includes('?') ? ep + q.replace('?', '&') : ep + q;
         const r = await apiGet(U.parents, path);

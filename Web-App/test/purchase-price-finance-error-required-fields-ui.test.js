@@ -18,6 +18,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, view, waitFor, tick } = require('./helpers/ui');
+const { overview } = require('./helpers/overview');
 
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 
@@ -38,23 +39,18 @@ const VALUATION = {
   sets: [SET],
 };
 // Only part of the positions valued: the tile is then called „Kaufpreis (bewertete Positionen)“.
-const PNL = {
-  success: true,
-  totals: {
-    purchase: '829',
-    sets_purchase: '629',
+const OVERVIEW = overview({
+  cards: {
+    cost_basis: 629,
+    market_value: 700,
+    pnl_amount: 71,
     pnl_percent: 11.3,
-    positions: 2,
-    positions_valued: 1,
-    positions_without_market_price: 1,
-    positions_without_purchase_price: 0,
-    baseline_cost: '629',
-    baseline_market_value: '700',
-    baseline_pnl_amount: '71',
-    cost_without_market_price: '200',
-    market_value_without_purchase_price: '0',
+    total_paid: 829,
+    total_market_value: 700,
+    cost_partial: true,
+    value_partial: false,
   },
-};
+});
 
 test('N1 purchase price tile: neutral while loading, the addition only with data', async () => {
   /** @type {null | ((v: unknown) => void)} */
@@ -62,7 +58,7 @@ test('N1 purchase price tile: neutral while loading, the addition only with data
   let pause = false;
   const { w, d, settle } = await openUi({
     '/v2/finance/valuation': () => (pause ? new Promise(r => (release = () => r(VALUATION))) : VALUATION),
-    '/v2/finance/pnl': PNL,
+    '/v2/finance/overview': OVERVIEW,
   });
   try {
     const title = () => text(d.getElementById('fin-cost-basis-title'));
@@ -77,7 +73,8 @@ test('N1 purchase price tile: neutral while loading, the addition only with data
     release?.(null);
     await settle();
     assert.equal(title(), 'Kaufpreis (bewertete Positionen)');
-    assert.match(extra(), /^Insgesamt bezahlt: 829/);
+    assert.equal(extra(), 'Kaufsumme');
+    assert.match(text(d.getElementById('fin-paid')), /^829/);
   } finally {
     w.close();
   }
@@ -88,7 +85,7 @@ test('N2 finances error: own title, chips and search locked, free after success'
   const { w, d, settle } = await openUi({
     '/v2/finance/valuation': () =>
       broken ? { $status: 500, success: false, error: 'interner Fehler', code: 'internal_error' } : { ...VALUATION },
-    '/v2/finance/pnl': PNL,
+    '/v2/finance/overview': OVERVIEW,
   });
   try {
     const operable = () =>

@@ -737,9 +737,22 @@ export type FigsValuationResponse = {
     [feld: string]: unknown;
   }>;
   total_value: string;
-  value_total: number | null;
+  value_total: number;
   prices_pending: number;
   foreign_currency_purchases: number;
+  [feld: string]: unknown;
+};
+export type FinanceOverviewResponse = {
+  success: boolean;
+  as_of: string;
+  currency: string;
+  prices_oldest_at: string | null;
+  cards: OverviewCards;
+  positions: OverviewPositions;
+  excluded: OverviewExcluded;
+  sections: OverviewSections;
+  price_range: OverviewPriceRange | null;
+  chart: OverviewChart;
   [feld: string]: unknown;
 };
 export type ForgotPasswordResponse = {
@@ -1308,6 +1321,89 @@ export type OthersEnded = {
   accesses?: number;
   [feld: string]: unknown;
 };
+export type OverviewCards = {
+  cost_basis: number | null;
+  market_value: number;
+  pnl_amount: number | null;
+  pnl_percent: number | null;
+  total_paid: number;
+  total_market_value: number;
+  cost_partial: boolean;
+  value_partial: boolean;
+  [feld: string]: unknown;
+};
+export type OverviewChange = {
+  percent: number;
+  since: string;
+  from: number;
+  to: number;
+  [feld: string]: unknown;
+};
+export type OverviewChart = {
+  period: 'week' | 'month' | 'year' | 'max';
+  resolution: 'day' | 'month';
+  enough_history: boolean;
+  points: OverviewChartPoint[];
+  x_ticks: OverviewXTick[];
+  y_ticks: OverviewYTick[];
+  reference_line: OverviewReferenceLine | null;
+  change: OverviewChange | null;
+  [feld: string]: unknown;
+};
+export type OverviewChartPoint = {
+  date: string;
+  value: number;
+  x_frac: number;
+  y_frac: number;
+  [feld: string]: unknown;
+};
+export type OverviewExcluded = {
+  without_market_price_cost: number;
+  without_purchase_price_value: number;
+  [feld: string]: unknown;
+};
+export type OverviewPositions = {
+  total: number;
+  valued: number;
+  without_market_price: number;
+  without_purchase_price: number;
+  estimated_purchase_prices: number;
+  foreign_currency_purchases: number;
+  [feld: string]: unknown;
+};
+export type OverviewPriceRange = {
+  min: number;
+  avg: number;
+  max: number;
+  [feld: string]: unknown;
+};
+export type OverviewReferenceLine = {
+  value: number;
+  frac: number;
+  [feld: string]: unknown;
+};
+export type OverviewSection = {
+  purchase: number;
+  value: number;
+  [feld: string]: unknown;
+};
+export type OverviewSections = {
+  sets: OverviewSection;
+  parts: OverviewSection;
+  figs: OverviewSection;
+  [feld: string]: unknown;
+};
+export type OverviewXTick = {
+  date: string;
+  x_frac: number;
+  label_kind: 'day' | 'month';
+  [feld: string]: unknown;
+};
+export type OverviewYTick = {
+  value: number;
+  frac: number;
+  [feld: string]: unknown;
+};
 export type ParsedVoucher = {
   number: string | null;
   pin: string | null;
@@ -1422,7 +1518,7 @@ export type PartsValuationResponse = {
     [feld: string]: unknown;
   }>;
   total_value: string;
-  value_total: number | null;
+  value_total: number;
   prices_pending: number;
   foreign_currency_purchases: number;
   [feld: string]: unknown;
@@ -1556,8 +1652,8 @@ export type PnlSetRow = {
 };
 export type PnlTotals = {
   converted_purchase_prices: number;
-  pnl_current: string | number | null;
-  pnl_purchase: string | number | null;
+  pnl_current: string;
+  pnl_purchase: string;
   purchase: string;
   current: string;
   pnl_pct?: string | null;
@@ -1580,14 +1676,14 @@ export type PnlTotals = {
 };
 export type PortfolioHistoryResponse = {
   chart?: PriceChartData;
-  data_points: number | null;
+  data_points: number;
   success: boolean;
   currency: string;
   period: string;
   points: ChartPoint[];
   y_axis: ChartYAxis[];
   period_change_pct: number | null;
-  purchase_total?: string | null;
+  purchase_total: string;
   [feld: string]: unknown;
 };
 export type POST_api_v2_auth_confirm_email_preview = {
@@ -2223,13 +2319,13 @@ export type UserSettings = {
 export type ValuationResponse = {
   converted_purchase_prices: number;
   guide_type: string;
-  ttl_hours: string | number | null;
+  ttl_hours: string;
   success: boolean;
   total: number;
   page: number;
   page_size: number;
   total_value: string;
-  value_total: number | null;
+  value_total: number;
   prices_pending: number;
   currency: string;
   condition: string;
@@ -2260,7 +2356,7 @@ export type ValuationSet = {
   total_qty_avg: string | null;
   price_pending: boolean;
   total_avg: string | null;
-  value_total: number | null;
+  value_total: number;
   pnl_percent: number | null;
   purchase_price: number | null;
   from_cache: boolean;
@@ -2550,6 +2646,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/device/step/approval'; a: StepApproval }
   | { m: 'POST'; p: '/v2/device/step/challenge'; a: StepChallenge }
   | { m: 'GET'; p: '/v2/finance/minifigs-valuation'; a: FigsValuationResponse }
+  | { m: 'GET'; p: '/v2/finance/overview'; a: FinanceOverviewResponse }
   | { m: 'GET'; p: '/v2/finance/parts-valuation'; a: PartsValuationResponse }
   | { m: 'GET'; p: '/v2/finance/pnl'; a: PnlResponse }
   | { m: 'GET'; p: '/v2/finance/portfolio-history'; a: PortfolioHistoryResponse }

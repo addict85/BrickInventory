@@ -53,11 +53,11 @@ export function setPriceFresh(
   );
 }
 
-export function setPricesFresh(db: DbInterface, setNumbers: string[], currency: string, ttlHours: number) {
+/** Every row, however old: an aged price still counts until the refetch replaces it. */
+export function setPricesLatest(db: DbInterface, setNumbers: string[], currency: string) {
   return db.all<CachedSetPriceRow>(
-    `SELECT ${PRICE_CACHE_COLS} FROM price_cache
-       WHERE set_number = ANY($1) AND currency_code = $2 AND fetched_at > NOW() - make_interval(hours => $3)`,
-    [setNumbers, currency, ttlHours],
+    `SELECT ${PRICE_CACHE_COLS} FROM price_cache WHERE set_number = ANY($1) AND currency_code = $2`,
+    [setNumbers, currency],
   );
 }
 
@@ -97,30 +97,24 @@ export function blColors(db: DbInterface) {
   );
 }
 
-export function partsPricesFresh(
-  db: DbInterface,
-  numbers: string[],
-  colors: number[],
-  currency: string,
-  ttlHours: number,
-) {
+/** Like setPricesLatest: no age filter, the TTL only schedules the refetch. */
+export function partsPricesLatest(db: DbInterface, numbers: string[], colors: number[], currency: string) {
   return db.all<CachedPriceRow & { part_number: string; color_id: number }>(
     `SELECT c.part_number, c.color_id, c.condition, c.avg_price, c.qty_avg_price, c.fetched_at
        FROM part_price_cache c
        JOIN unnest($1::text[], $2::int[]) AS k(nr, farbe)
          ON c.part_number = k.nr AND c.color_id = k.farbe
-      WHERE c.currency_code = $3 AND c.fetched_at > NOW() - make_interval(hours => $4)`,
-    [numbers, colors, currency, ttlHours],
+      WHERE c.currency_code = $3`,
+    [numbers, colors, currency],
   );
 }
 
-/** Only real ones, no estimated ones. */
-export function minifigsPricesFresh(db: DbInterface, minifigs: string[], currency: string, ttlHours: number) {
+/** Only real ones, no estimated ones; no age filter (setPricesLatest). */
+export function minifigsPricesLatest(db: DbInterface, minifigs: string[], currency: string) {
   return db.all<CachedPriceRow & { fig_number: string }>(
     `SELECT fig_number, condition, avg_price, qty_avg_price, fetched_at FROM minifig_price_cache
-      WHERE fig_number = ANY($1) AND currency_code = $2 AND NOT estimated
-        AND fetched_at > NOW() - make_interval(hours => $3)`,
-    [minifigs, currency, ttlHours],
+      WHERE fig_number = ANY($1) AND currency_code = $2 AND NOT estimated`,
+    [minifigs, currency],
   );
 }
 

@@ -3,6 +3,7 @@ import { viewOf, guardFor } from './middleware';
 import { singleValue } from '../../src/infra/validate';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter } from '../../src/http/contractRouter';
+import { legacyPortfolioHistory, periodFrom } from '../../src/finances';
 import type { Services } from '../../src/services';
 
 /** Price errors come with a code from the valuation; the text follows the request's language, not the server's. */
@@ -53,7 +54,12 @@ export function buildFinanceRouter(d: Pick<Services, 'account' | 'finances'>) {
     // einzelwert(): ?period=a&period=b arrives as an array and would otherwise go
     // back into the response unchanged.
     const period = singleValue(req.queryArgs.period, 'week');
-    return { ...(await d.finances.portfolioHistory(uid, viewOf(req), period)) };
+    return legacyPortfolioHistory(await d.finances.financeOverview(uid, viewOf(req), periodFrom(period)), period);
+  });
+
+  router.endpoint('GET /api/v2/finance/overview', requireToken, async req => {
+    const period = periodFrom(singleValue(req.queryArgs.period, 'max'));
+    return { ...(await d.finances.financeOverview(req.apiUser.user_id, viewOf(req), period)) };
   });
   return router;
 }

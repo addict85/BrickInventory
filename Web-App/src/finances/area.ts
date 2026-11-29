@@ -3,7 +3,7 @@ import type { Db } from '../../db/database';
 import { bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as marketPrice from './marketPrice';
-import * as portfolioHistory from './portfolioHistory';
+import * as overview from './overview';
 import * as priceHistory from './priceHistory';
 import * as valuationService from './calculation/valuation';
 import * as gainLossService from './calculation/profitLoss';
@@ -45,7 +45,7 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
       marketPriceWithOrigin: bound(k)(marketPrice.marketPriceWithOrigin),
       currentMinifigMarketPrice: bound(k)(marketPrice.currentMinifigMarketPrice),
       currentPartMarketPrice: bound(k)(marketPrice.currentPartMarketPrice),
-      portfolioHistory: bound(k)(portfolioHistory.portfolioHistory),
+      financeOverview: bound(k)(overview.financeOverview),
       priceHistorySet: bound(k)(priceHistory.priceHistorySet),
       priceHistoryPart: bound(k)(priceHistory.priceHistoryPart),
       priceHistoryMinifig: bound(k)(priceHistory.priceHistoryMinifig),

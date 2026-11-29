@@ -54,19 +54,26 @@ export function partsPricesFromCache(db: DbInterface, numbers: string[], currenc
 }
 
 /** Like estimatedMinifigsPrice for many figures in one query; key `nummer|zustand`. */
-export async function estimatedMinifigsPrices(db: DbInterface, minifigs: string[], currency: string, ttlHours: number) {
-  const from = new Map<string, { price: number; abdeckung: number | null }>();
+/** No age filter: an estimate counts until the job writes a newer one (setPricesLatest). */
+export async function estimatedMinifigsPrices(db: DbInterface, minifigs: string[], currency: string) {
+  const from = new Map<string, { price: number; abdeckung: number | null; fetched_at: Date | null }>();
   if (!minifigs.length) return from;
-  const rows = await db.all<{ fig_number: string; condition: string; market_price: string; coverage: string | null }>(
-    `SELECT fig_number, condition, ${marketPriceSql()} AS market_price, coverage FROM minifig_price_cache
-      WHERE fig_number = ANY($1) AND currency_code = $2 AND estimated AND ${marketPriceSql()} IS NOT NULL
-        AND fetched_at > NOW() - make_interval(hours => $3)`,
-    [[...new Set(minifigs)], currency, ttlHours],
+  const rows = await db.all<{
+    fig_number: string;
+    condition: string;
+    market_price: string;
+    coverage: string | null;
+    fetched_at: Date | null;
+  }>(
+    `SELECT fig_number, condition, ${marketPriceSql()} AS market_price, coverage, fetched_at FROM minifig_price_cache
+      WHERE fig_number = ANY($1) AND currency_code = $2 AND estimated AND ${marketPriceSql()} IS NOT NULL`,
+    [[...new Set(minifigs)], currency],
   );
   for (const z of rows)
     from.set(`${z.fig_number}|${z.condition}`, {
       price: Number(z.market_price),
       abdeckung: z.coverage == null ? null : Number(z.coverage),
+      fetched_at: z.fetched_at,
     });
   return from;
 }

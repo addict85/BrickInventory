@@ -1,23 +1,32 @@
 package ch.brickinventoryapp.offline
 
-import ch.brickinventoryapp.model.domain.ChartAxis
+import ch.brickinventoryapp.model.domain.ChartChangeView
+import ch.brickinventoryapp.model.domain.ChartPointView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.FiguresValuationView
+import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.GainRowView
 import ch.brickinventoryapp.model.domain.GainSumsView
 import ch.brickinventoryapp.model.domain.ManualMinifigView
 import ch.brickinventoryapp.model.domain.ManualPartView
 import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.model.domain.OverviewCardsView
+import ch.brickinventoryapp.model.domain.OverviewChartView
+import ch.brickinventoryapp.model.domain.OverviewExcludedView
+import ch.brickinventoryapp.model.domain.OverviewPositionsView
+import ch.brickinventoryapp.model.domain.OverviewSectionsView
 import ch.brickinventoryapp.model.domain.PartsValuationView
-import ch.brickinventoryapp.model.domain.PeriodHistory
-import ch.brickinventoryapp.model.domain.PricePoint
+import ch.brickinventoryapp.model.domain.PeriodOverview
+import ch.brickinventoryapp.model.domain.PriceRangeView
 import ch.brickinventoryapp.model.domain.ProfitView
+import ch.brickinventoryapp.model.domain.SectionSumView
 import ch.brickinventoryapp.model.domain.SumsView
+import ch.brickinventoryapp.model.domain.TimeTickView
 import ch.brickinventoryapp.model.domain.ValuationPurchaseView
 import ch.brickinventoryapp.model.domain.ValuationSetView
 import ch.brickinventoryapp.model.domain.ValuationView
-import ch.brickinventoryapp.model.domain.ValueHistoryView
+import ch.brickinventoryapp.model.domain.ValueTickView
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
@@ -29,12 +38,13 @@ import java.time.Instant
 
 /**
  * The finance tab's read models live in the store: every field survives its row, amounts to the
- * ten-thousandth, and one period of the history replaces only itself.
+ * ten-thousandth, and one period of the overview replaces only itself.
  *
  * Counter-checks (counter-checks/, :core-offline:testDebugUnitTest):
  *   finance-row-prices-swapped   in FinanceRows.profit() current and baseline price swapped →
  *                                red „every field of the finance compartments …“
  *   history-replaces-all-periods adoptOne() writes only the new row → red „a period replaces only itself“
+ *   overview-row-cards-swapped   in OverviewRows.overview() cost basis and P&L swapped → red „every field …“
  */
 class FinanceRowsTest {
 
@@ -68,9 +78,20 @@ class FinanceRowsTest {
     private val figures = FiguresValuationView(currency = CurrencyCode.EUR, totalValue = "5.00", purchasePricesForeignCurrency = 1,
         figs = listOf(ManualMinifigView(id = 6, figNumber = "sw0002", figName = "Leia", quantity = 1, avgPrice = m(50_000))))
 
-    private fun history(period: String, change: Double) = PeriodHistory(period, ValueHistoryView(CurrencyCode.CHF, change,
-        points = listOf(PricePoint("1.1.", m(1_234_567), 0.25)), yAxis = listOf(ChartAxis("100", m(1_000_000), 0.5)),
-        days = listOf("2026-01-01")))
+    /** Every field with a value of its own, so a swapped or lost field shows. */
+    private fun overview(period: String, value: Long) = PeriodOverview(period, FinanceOverviewView(
+        asOf = Instant.parse("2026-11-28T10:00:00Z"), currency = CurrencyCode.CHF, pricesOldestAt = Instant.parse("2026-11-26T06:00:00Z"),
+        cards = OverviewCardsView(m(1_000_001), m(value), m(3_000_003), 21.8, m(4_000_004), m(5_000_005), costPartial = true, valuePartial = false),
+        positions = OverviewPositionsView(11, 4, 6, 1, 2, 3),
+        excluded = OverviewExcludedView(m(6_000_006), m(7_000_007)),
+        sections = OverviewSectionsView(SectionSumView(m(1), m(2)), SectionSumView(m(3), m(4)), SectionSumView(m(5), m(6))),
+        priceRange = PriceRangeView(m(8), m(9), m(10)),
+        chart = OverviewChartView("max", monthly = true, enoughHistory = true,
+            points = listOf(ChartPointView(Instant.parse("2026-09-04T00:00:00Z"), m(11), 0.0, 0.4), ChartPointView(Instant.parse("2026-11-28T00:00:00Z"), m(12), 1.0, 0.7)),
+            xTicks = listOf(TimeTickView(Instant.parse("2026-10-01T00:00:00Z"), 0.32, monthly = true)),
+            yTicks = listOf(ValueTickView(m(13), 0.0), ValueTickView(m(14), 1.0)),
+            referenceLine = ValueTickView(m(15), 0.06),
+            change = ChartChangeView(9.64, Instant.parse("2026-09-04T00:00:00Z"), m(16), m(17)))))
 
     @Test
     fun `every field of the finance compartments survives the store`() {
@@ -78,16 +99,16 @@ class FinanceRowsTest {
         assertEquals(profit, round(Slots.PROFIT, profit))
         assertEquals(parts, round(Slots.PARTS_VALUATION, parts))
         assertEquals(figures, round(Slots.FIGURES_VALUATION, figures))
-        assertEquals(history("week", 1.5), round(Slots.VALUE_HISTORY, history("week", 1.5)))
+        assertEquals(overview("week", 2_000_002), round(Slots.OVERVIEW, overview("week", 2_000_002)))
     }
 
     @Test
     fun `a period replaces only itself`() = runBlocking {
         val store = OfflineStore(StorageInventory(), OutboxStorage(), { "a" })
-        store.adoptOne(Slots.VALUE_HISTORY, history("week", 1.0), "a")
-        store.adoptOne(Slots.VALUE_HISTORY, history("month", 2.0), "a")
-        store.adoptOne(Slots.VALUE_HISTORY, history("week", 3.0), "a")
-        val stored = store.observe(Slots.VALUE_HISTORY).first().list.associate { it.period to it.history.changePercent }
-        assertEquals(mapOf("month" to 2.0, "week" to 3.0), stored)
+        store.adoptOne(Slots.OVERVIEW, overview("week", 1), "a")
+        store.adoptOne(Slots.OVERVIEW, overview("month", 2), "a")
+        store.adoptOne(Slots.OVERVIEW, overview("week", 3), "a")
+        val stored = store.observe(Slots.OVERVIEW).first().list.associate { it.period to it.overview.cards.marketValue }
+        assertEquals(mapOf("month" to m(2), "week" to m(3)), stored)
     }
 }

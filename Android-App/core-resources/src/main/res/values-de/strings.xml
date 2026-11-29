@@ -65,8 +65,7 @@
     <string name="csv_import_done">Import abgeschlossen</string>
 
     <!-- ══════════════ Portfolio chart ══════════════ -->
-    <string name="chart_portfolio_value">Wertentwicklung der Sammlung</string>
-    <string name="chart_no_history">Noch keine Verlaufsdaten</string>
+    <string name="chart_portfolio_value">Wert der Sammlung</string>
     <string name="chart_summary">Sammlungswert, %1$s bis %2$s: von %3$s auf %4$s, Veränderung %5$s</string>
     <string name="chart_summary_no_change">Sammlungswert, %1$s bis %2$s: von %3$s auf %4$s</string>
     <string name="price_chart_summary">Preisverlauf %1$s, %2$s bis %3$s: von %4$s auf %5$s, tiefster Wert %6$s, höchster %7$s</string>
@@ -292,11 +291,6 @@
     <string name="finance_loading">Preise werden geladen…</string>
     <string name="finance_no_data">Keine Preisdaten</string>
     <string name="finance_load_prices">Preise laden</string>
-    <string name="finance_price_error">Preis nicht verfügbar</string>
-    <string name="finance_no_sets">Keine Sets</string>
-    <string name="finance_load_prompt">→ Preise laden</string>
-    <string name="finance_total_pnl">%1$s gegenüber der Kaufsumme</string>
-    <string name="finance_parts_extra">davon Teile &amp; Minifiguren: %1$s</string>
     <plurals name="finance_foreign_currency">
         <item quantity="one">%1$d Kaufpreis in anderer Währung nicht eingerechnet</item>
         <item quantity="other">%1$d Kaufpreise in anderer Währung nicht eingerechnet</item>
@@ -317,17 +311,13 @@
     <string name="finance_total_manual_parts">Manuell erfasste Teile</string>
     <string name="finance_total_manual_minifigs">Manuell erfasste Minifiguren</string>
     <string name="finance_grand_total">Total</string>
-    <string name="finance_market_avg">Marktwert der Sammlung</string>
-    <string name="finance_cost_basis_row">Kaufsumme: %1$s</string>
-    <string name="finance_pnl_row">Gewinn/Verlust: %1$s</string>
-    <string name="finance_pnl_needs_prices">braucht Kauf- und Marktpreise</string>
     <plurals name="finance_basis_calculated">
-        <item quantity="one">Gerechnet über %1$d von %2$d Position mit Kauf- und Marktpreis.</item>
-        <item quantity="other">Gerechnet über %1$d von %2$d Positionen mit Kauf- und Marktpreis.</item>
+        <item quantity="one">Bewertet: %1$d von %2$d Position (mit Kauf- und Marktpreis).</item>
+        <item quantity="other">Bewertet: %1$d von %2$d Positionen (mit Kauf- und Marktpreis).</item>
     </plurals>
     <plurals name="finance_basis_without_market">
-        <item quantity="one">%1$d Position ohne Marktpreis nicht gerechnet (Kaufsumme %2$s)</item>
-        <item quantity="other">%1$d Positionen ohne Marktpreis nicht gerechnet (Kaufsumme %2$s)</item>
+        <item quantity="one">%1$d Position ohne Marktpreis nicht gerechnet (Kaufpreis %2$s)</item>
+        <item quantity="other">%1$d Positionen ohne Marktpreis nicht gerechnet (Kaufpreis %2$s)</item>
     </plurals>
     <plurals name="finance_basis_without_purchase">
         <item quantity="one">%1$d Position ohne Kaufpreis nicht gerechnet (Marktwert %2$s)</item>
@@ -1043,10 +1033,33 @@
     <string name="nav_group_account">Konto und App</string>
     <string name="nav_group_tools">Werkzeuge</string>
     <string name="detail_pnl_tile">Gewinn/Verlust</string>
-    <string name="chart_change_max">%1$s insgesamt</string>
-    <string name="chart_change_year">%1$s dieses Jahr</string>
-    <string name="chart_change_month">%1$s diesen Monat</string>
-    <string name="chart_change_week">%1$s diese Woche</string>
+    <string name="finance_stat_purchase">Kaufpreis gesamt</string>
+    <string name="finance_stat_purchase_basis">Kaufpreis (bewertete Positionen)</string>
+    <string name="finance_stat_purchase_hint">Kaufsumme</string>
+    <string name="finance_stat_value">Marktwert</string>
+    <string name="finance_stat_value_basis">Marktwert (bewertete Positionen)</string>
+    <string name="finance_stat_value_hint">Zum mittleren BrickLink-Preis</string>
+    <string name="finance_stat_value_of">Gesamter Marktwert: %1$s</string>
+    <string name="finance_stat_pnl">Gewinn/Verlust zum Kaufpreis</string>
+    <string name="finance_stat_pnl_needs">Braucht Kauf- und Marktpreise</string>
+    <string name="finance_pnl_vs_purchase">%1$s zum Kaufpreis</string>
+    <string name="finance_stat_paid">Insgesamt bezahlt</string>
+    <string name="finance_stat_paid_hint">Alle Kaufpreise, auch ohne Marktpreis</string>
+    <plurals name="finance_price_missing">
+        <item quantity="one">Marktpreis fehlt für %1$d Position</item>
+        <item quantity="other">Marktpreis fehlt für %1$d Positionen</item>
+    </plurals>
+    <plurals name="finance_basis_estimated">
+        <item quantity="one">%1$d geschätzter Kaufpreis</item>
+        <item quantity="other">%1$d geschätzte Kaufpreise</item>
+    </plurals>
+    <string name="finance_prices_oldest">Ältester Marktpreis vom %1$s</string>
+    <string name="finance_as_of">Stand von %1$s</string>
+    <string name="finance_market_value_label">Marktwert: %1$s</string>
+    <string name="chart_reference">Kaufpreis %1$s</string>
+    <string name="chart_change_since">Entwicklung des Marktwerts seit %1$s</string>
+    <string name="chart_too_few_title">Noch zu wenig Verlauf</string>
+    <string name="chart_too_few_text">Der Wert wird bei jedem Laden der Preise festgehalten. Ab zwei Messpunkten erscheint hier die Kurve.</string>
     <string name="finance_range_label">Heutige Preisspanne – günstigster bis teuerster Fall</string>
     <string name="wanted_add_first">Set merken</string>
     <string name="wanted_empty_hint">Merke dir Sets, die du noch kaufen willst. Die App zeigt ihren Marktpreis und meldet sich auf Wunsch, wenn er sich ändert.</string>

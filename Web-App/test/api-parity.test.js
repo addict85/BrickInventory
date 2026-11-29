@@ -144,7 +144,8 @@ async function seed() {
 const ENVELOPE = new Set(['success', 'count', 'page', 'page_size', 'total_value']);
 // rate_limit: live counter (can change between two requests) — values
 // are not deterministically comparable; a subtest checks the structure.
-const VOLATILE = new Set(['rate_limit']);
+// as_of: the snapshot's own time, a millisecond apart between two requests.
+const VOLATILE = new Set(['rate_limit', 'as_of']);
 function core(body) {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) return body;
   const out = {};
@@ -210,6 +211,7 @@ test('API parity web app ↔ Android', async t => {
     ['Bewertung Minifiguren', '/api/v2/finance/minifigs-valuation'],
     ['GuV', '/api/v2/finance/pnl'],
     ['Portfolio-Verlauf', '/api/v2/finance/portfolio-history'],
+    ['Finance overview', '/api/v2/finance/overview'],
     ['Preisverlauf Set', '/api/v2/sets/75192-1/price-history'],
     ['Preisverlauf Teil', '/api/v2/parts/3001/4/price-history'],
     ['Preisverlauf Minifigur', '/api/v2/minifigs/sw0001/price-history'],

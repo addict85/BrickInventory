@@ -40,12 +40,20 @@ export function setsWithEntries(db: DbInterface, l: FinancesReadContract, uids: 
   );
 }
 
-export function freshMarketPrices(db: DbInterface, setNumbers: string[], currency: string, ttl: number) {
-  return db.all<{ set_number: string; condition: string; avg_price: number | null; qty_avg_price: number | null }>(
-    `SELECT set_number, condition, avg_price, qty_avg_price FROM price_cache
-         WHERE set_number = ANY($1) AND condition IN ('U','N') AND currency_code=$2
-           AND fetched_at > NOW() - make_interval(hours => $3)`,
-    [setNumbers, currency, ttl],
+/** No age filter: a price counts until a newer one replaces it (setPricesLatest). */
+export function latestMarketPrices(db: DbInterface, setNumbers: string[], currency: string) {
+  return db.all<{
+    set_number: string;
+    condition: string;
+    avg_price: number | null;
+    qty_avg_price: number | null;
+    min_price: number | null;
+    max_price: number | null;
+    fetched_at: Date | null;
+  }>(
+    `SELECT set_number, condition, avg_price, qty_avg_price, min_price, max_price, fetched_at FROM price_cache
+         WHERE set_number = ANY($1) AND condition IN ('U','N') AND currency_code=$2`,
+    [setNumbers, currency],
   );
 }
 

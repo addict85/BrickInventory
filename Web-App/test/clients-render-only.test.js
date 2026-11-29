@@ -1,10 +1,10 @@
 /**
  * Neither UI recomputes money amounts.
  *
- * Counter-checks (measured 08.11.2026): in finanzen.js add up the total value
- * itself again (`const grandTotal = setsQtyAvg + extra`) → red: “the
- * web app shows the server's total value”. That the server delivers it
- * is checked by gift-guv-db.test.js (“the total value comes finished …”, C).
+ * Counter-checks (measured 08.11.2026, again 28.11.2026): in finances.js loadFinance() hand showChart()
+ * a market value summed from the rows (`allRows.reduce(… value_total …)`) → red: “the web app shows the
+ * server's total value”. That the server delivers it is checked by gift-guv-db.test.js (“the total
+ * value comes finished …”, C) and finance-overview-db.test.js.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,6 +14,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const { withoutComments } = require('./helpers/sources');
 const { openUi, switchTab, waitFor } = require('./helpers/ui');
+const { overview } = require('./helpers/overview');
 
 /** Field names whose sum would be a business rule. */
 const MONEY_FIELDS =
@@ -49,15 +50,21 @@ test('the web app sums no money amounts itself', () => {
 });
 
 test("the web app shows the server's total value", async () => {
-  // Without a market price on the items the header number carries the total value; the server says 777,
+  // The header number and the market value card carry the snapshot's market value; the server says 777,
   // the tables' own sum would be 0.
   const { w, d } = await openUi({
-    '/v2/finance/pnl': {
-      success: true,
-      currency: 'EUR',
-      sets: [],
-      totals: { purchase: '0', current: '777.00', grand_total: '777.00' },
-    },
+    '/v2/finance/overview': overview({
+      cards: {
+        cost_basis: null,
+        market_value: 777,
+        pnl_amount: null,
+        pnl_percent: null,
+        total_paid: 0,
+        total_market_value: 777,
+        cost_partial: false,
+        value_partial: false,
+      },
+    }),
   });
   try {
     await switchTab(w, 'finance');
@@ -65,6 +72,7 @@ test("the web app shows the server's total value", async () => {
       await waitFor(() => /777/.test(d.getElementById('portfolio-current')?.textContent || '')),
       `Kopfzahl: ${d.getElementById('portfolio-current')?.textContent}`,
     );
+    assert.match(d.getElementById('fin-value').textContent, /777/);
   } finally {
     w.close();
   }

@@ -28,15 +28,9 @@ export let gallerySets = [];
 export let openSet = null;
 /** Tile price and P&L per set number from /v2/finance/pnl. @type {Record<string, { price?: number | null, pnl_pct?: number | null, source?: string | null }>} */
 export let pnlBySet = {};
-/** The market value for the finance header figure: the value curve ends on it, so both show the same. */
-export let financeHeaderValue = 0;
 /** Timestamp (ms) of the last set import; the order display waits briefly after it. */
 export let lastImportAt = 0;
 
-/** @param {number} v */
-export function setFinanceHeaderValue(v) {
-  financeHeaderValue = v;
-}
 /** @param {typeof loggedInAccount} v */
 export function setAccount(v) {
   loggedInAccount = v;
