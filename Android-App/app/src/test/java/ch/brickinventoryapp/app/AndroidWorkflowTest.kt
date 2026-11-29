@@ -12,13 +12,14 @@ import java.io.File
  * counter-check against a real test class, and the release path runs with fixed tooling,
  * names the certificate and hands out no installable APK outside of a tag.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   counter-checks-job-soft     continue-on-error in the job `counter-checks` → red “the counter-checks job …”
  *   release-image-floating   job `signature` (android-signieren.yml) on ubuntu-latest → red “the release path …”
  *   workflow-image-floating  job `counter-checks` on ubuntu-latest → red “the release path …”
  *   (local) in the header of parts-store-despite-account again `Rot:` followed by a sentence instead of a test name
  *   Antwort des Servers` (a message, not a test name) → red “the counter-checks job …”
  *   (local) job `counter-checks-fit` calls the tool without `--check` → red “the counter-checks job …”
+ *   (local) eleven copies of a patch (150 patches) → red “… at most 149: security-critical only”
  */
 class AndroidWorkflowTest {
 
@@ -57,6 +58,8 @@ class AndroidWorkflowTest {
         assertFalse("the fit check runs without Gradle", "gradlew" in fit || "setup-java" in fit)
         val patches = File(Sources.project, "counter-checks").listFiles { f -> f.name.endsWith(".patch") }.orEmpty()
         assertTrue("Only ${patches.size} patches — does the search still apply?", patches.size >= 100)
+        // Only security-critical counter-checks stay patches; the others are described in the test header.
+        assertTrue("${patches.size} patches, at most 149: security-critical only (CLAUDE.md)", patches.size < 150)
         val classes = patches.map { p ->
             assertTrue("${p.name}: header without counter-check or red", header(p, "Gegenprobe") != null && header(p, "Rot") != null)
             val full = header(p, "Test").orEmpty()
@@ -69,7 +72,7 @@ class AndroidWorkflowTest {
                 names.any { header(p, "Rot").orEmpty() in it })
             full.substringAfterLast('.')
         }.toSet()
-        for (k in listOf("FlowTest", "StockMigrationTest")) assertTrue("$k needs a counter-check", k in classes)
+        for (k in listOf("CertificatePinTest", "TokenVaultTest", "StepApprovalTest")) assertTrue("$k needs a counter-check", k in classes)
     }
 
     @Test

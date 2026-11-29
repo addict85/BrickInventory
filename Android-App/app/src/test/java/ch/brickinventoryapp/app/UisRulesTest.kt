@@ -111,7 +111,7 @@ import java.util.Locale
  * wishlist offers both paths to the first entry. Tile and value tiles are checked by
  * SetTileTest and ValueTilesTest in the modules that own them.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   tablet-toggle-on-top          switcher in the app bar on the tablet too → red “tablet has the switcher …”
  *   error-hint-raw-sentence        the data layer's sentence also for OFFLINE → red “error hint …”
  *   wanted-list-empty-without-buttons     button „Set merken“ without label → red “empty wishlist …”
@@ -147,6 +147,10 @@ import java.util.Locale
  *   parts-tile-large              parts tile at 200 % too with an image across the width → red “parts at 200 percent show …”
  *   detail-column-without-max-width  set detail single-column again without common maximum width
  *                                   → red “set detail on the tablet in portrait …”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   wanted-tab-without-detail  in the detail of a wishlist item the "Wishlist" tab is no longer selected
+ *       → red “the wishlist is a tab”
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -599,7 +603,7 @@ class UisRulesTest {
      * One floating button that asks manual or scan (to add), and a scan icon next to the
      * search that fills the search field — two scanners with two different jobs.
      *
-     * Counter-checks (counter-checks/gallery-two-buttons.patch, gallery-search-scan-adds.patch):
+     * Counter-checks (patch gallery-two-buttons, gallery-search-scan-adds.patch):
      * a second floating scan button → red (two scan icons); the search row's scan wired to
      * onScanBarcode → red "the scan next to the search fills the search, it does not add".
      */

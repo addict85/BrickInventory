@@ -74,7 +74,7 @@ import java.util.Locale
  * (text, description or field); a role alone only says „Schaltfläche“, not which one.
  * Replaces the source search for small IconButtons (TouchTargetSizeTest).
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   tap-target-small         “Sign out” in settings without heightIn, Material button 40 dp → red “settings”
  *                          (a 40 dp row without its own shape stayed green: touchBoundsInRoot stretches it to 48 dp)
  *   tap-target-without-name    add button without description → red “gallery” (without name)

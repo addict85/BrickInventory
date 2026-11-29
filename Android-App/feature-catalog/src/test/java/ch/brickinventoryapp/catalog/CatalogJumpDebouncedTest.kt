@@ -55,7 +55,7 @@ import org.junit.Test
  *
  * Counter-checks:
  *   A  `collectLatest` replaced by `collect`
- *      (counter-checks/viewport-without-debounce.patch) → red "the viewport loader waits …" (every window of the drag gets loaded)
+ *      (patch viewport-without-debounce) → red "the viewport loader waits …" (every window of the drag gets loaded)
  *   B  `delay(restMs)` removed → red, the same case (loads before the stillness)
  *   C  the lead `(of - 1)..(until + 1)` shortened to `of..until` → red, the same case
  */

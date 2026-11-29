@@ -27,6 +27,12 @@ import java.util.concurrent.TimeUnit
  *   G  in check() `git apply --check` skipped → red “the check mode …” (exit 0 for the
  *      outdated patch); the test-class lookup dropped → red, the same test (exit 0 for
  *      `Test: …FehltTest`)
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   counter-checks-empty-is-error  no affected counter-check counts as an error again
+ *       → red “without an affected patch the run is green, without a base it measures all”
+ *   counter-checks-selection-all  the selection on a push measures all patches again
+ *       → red “on a push it measures only the patches whose target changed”
  */
 class CounterChecksToolTest {
 

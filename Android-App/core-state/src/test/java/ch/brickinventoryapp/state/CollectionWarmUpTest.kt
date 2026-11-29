@@ -45,7 +45,7 @@ import java.io.File
  * from the tab's own source — with an account filter, the account view — and nothing from the
  * catalog, whose roughly 25,000 sets would blow past the limit many times over.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   prewarm-without-viewport  the parts fetched without the account filter → red „vorgewärmt wird …“
  *   prewarm-without-figures    the figures no longer collected → red „vorgewärmt wird …“
  * Counter-checks (run here): `delay(RAMP_UP_MS)` removed from CollectionWarmUp.kick → red “the app start

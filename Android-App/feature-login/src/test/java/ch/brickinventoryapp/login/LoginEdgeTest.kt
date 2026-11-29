@@ -63,7 +63,7 @@ import kotlin.math.roundToInt
  * Sign-in, register and setup stand without a frame on the whole window
  * (enableEdgeToEdge). Run with reported bars (status 24 dp, gestures 48 dp)
  *
- * Counter-checks (patches under counter-checks/, measured only in the CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   login-behind-keyboard     imePadding() removed from outsideTheSystemBars → red “Registrieren stays …”
  *   login-under-bars       systemBarsPadding() removed from outsideTheSystemBars → red “Anmelden starts …”
  *   extended-without-state        semantics removed from the „Zugriffsumfang“ button → red “access scope toggle reports …”

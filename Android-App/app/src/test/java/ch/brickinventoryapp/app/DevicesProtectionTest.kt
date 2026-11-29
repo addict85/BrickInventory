@@ -44,9 +44,9 @@ import java.io.File
  *
  * Counter-checks (Robolectric, measurable only in CI; job `counter-checks`):
  *   (a) OverlayGuard() does not install the filter → red “a partially
- *       obscured window …” (counter-checks/partially-obscured-let-through.patch)
+ *       obscured window …” (patch partially-obscured-let-through)
  *   (b) hidePreview() with default true → red “a new installation
- *       allows screenshots …” (counter-checks/preview-default-on.patch)
+ *       allows screenshots …” (patch preview-default-on)
  *   (c) Schrittsperre shows the content without confirmation (`if (unlocked || reason.isNotEmpty())`) →
  *       red “the management shows itself only after the device lock”
  *       (counter-checks/management-without-device-lock.patch)
@@ -55,7 +55,7 @@ import java.io.File
  *   (e) saveServerUrl() compares only the origin for the token → red “a different
  *       path on the same host discards the token” (counter-checks/path-change-keeps-token.patch)
  *   (f) PrivacyShield() without OverlayGuard() → red “sensitive pages are
- *       protected against overlays” (counter-checks/screen-protection-without-overlay.patch)
+ *       protected against overlays” (patch screen-protection-without-overlay)
  */
 @RunWith(RobolectricTestRunner::class)
 class DevicesProtectionTest {

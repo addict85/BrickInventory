@@ -88,7 +88,7 @@ import java.util.Locale
  * Flows beyond one screen: deleting with undo, error and empty states
  * of the catalog, adding after the scan, wishlist in the catalog, household.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   wanted-item-delete-immediately         deleting again immediately at the server → red “a wishlist item can be …”
  *   catalog-error-own               own error state with hit count → red “the catalog shows the same …”
  *   catalog-empty-without-reset    empty catalog without button → red “an empty catalog with …”

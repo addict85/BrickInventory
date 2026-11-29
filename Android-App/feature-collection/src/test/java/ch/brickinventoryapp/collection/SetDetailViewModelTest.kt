@@ -57,6 +57,18 @@ import org.junit.Test
  *      → red “a new fetch cancels the running one of the same section” (2 instead of 1)
  *   H  in loadPrice() and loadHistory() the error discarded again
  *      → red “if price and history fail, the error stands in the state …”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   set-detail-does-not-load-itself  the set detail loads nothing when shown
+ *       → red “the set comes from the SavedStateHandle and everything is loaded on creation”
+ *   set-detail-every-set  the set detail reloads on every store change, also for other sets
+ *       → red “a changed purchase of another set loads nothing here, one of this set does”
+ *   set-detail-fetch-without-cancel  a new fetch of a section lets the running one continue (own launch each)
+ *       → red “a new fetch cancels the running one of the same section”
+ *   set-detail-price-error-discarded  price and price history silently drop their error
+ *       → red “if price and history fail, the error is in the state until a new fetch succeeds”
+ *   set-detail-quantity-reports-nothing  the store takes the requested quantity instead of the server one
+ *       → red “a changed quantity is shown immediately and in the store”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SetDetailViewModelTest {

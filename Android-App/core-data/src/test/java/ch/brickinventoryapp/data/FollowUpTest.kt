@@ -40,6 +40,18 @@ import org.junit.Test
  *      “a response while the account changes …”
  *   F  in caughtUp() the effect applied even without `success` → red “a
  *      rejected change does not change the store”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   refresh-location-online-only  the storage location of a set only goes to the server, the store stays old
+ *       → red “quantity, storage location and owner of a set are in the store after the response”
+ *   refresh-location-renamed  a renamed location stays under its old name on sets and parts
+ *       → red “a renamed location has the new name everywhere”
+ *   refresh-part-color  a changed part color does not reach the store
+ *       → red “storage location and color of a part and the location of a figure are in the store after the response”
+ *   refresh-wanted-item-moved  a moved wishlist item stays with its old owner in the store
+ *       → red “a moved and a taken-over wishlist item are in the store after the response”
+ *   refresh-without-success  a rejected change is applied to the store anyway
+ *       → red “a rejected change does not change the store”
  */
 class FollowUpTest {
 

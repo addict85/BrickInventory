@@ -56,12 +56,12 @@ import org.robolectric.annotation.GraphicsMode
  * accessibility check (ATF): a button without a label, a too small
  * target or too little contrast makes the test fail.
  *
- * Counter-checks (a) and (c) are measured by the CI job `counter-checks` (Android-App/
- * counter-checks/ablauf-*.patch, it requires red); (b) and (d) are not measured yet:
+ * Counter-checks; (a), (c) and (k) were measured red as patches, (b) and (d) not yet:
  *   (a) in the sign-in button `onLogin(password, username, …)` swapped → red
- *       “sign-in passes on name and password”
+ *       “sign-in passes on name and password” (patch flow-login-swapped)
  *   (b) the plus button without description → ATF red in “changing the quantity …”
  *   (c) AddSetDialog passes the quantity as a fixed 1 → red “adding a set …”
+ *       (patch flow-count-fixed)
  *   (d) voucher PIN always visible → red “a voucher shows the PIN …”
  *   (e) in VouchersCard revealing without step guard (`switchOnPin(g.id)`
  *       directly) → red “without confirming the device lock the PIN stays hidden”
@@ -69,13 +69,15 @@ import org.robolectric.annotation.GraphicsMode
  *   (f) the number copied without step guard → red “without device lock the
  *       number is not copied either” (counter-checks/voucher-number-without-device-lock.patch)
  *   (g) the voucher menu's „Löschen“ asks first again → red “deleting a voucher asks no question …”
- *       (counter-checks/voucher-asks-before-undo.patch)
+ *       (patch voucher-asks-before-undo)
  *   (h) in the set detail the trash always with confirmation → red “a set deletes
- *       immediately with undo …” (counter-checks/set-delete-double-confirmed.patch)
+ *       immediately with undo …” (patch set-delete-double-confirmed)
  *   (i) adding without a number does not mark the field → red “a set without a number says …”
- *       (counter-checks/capture-without-reason.patch)
+ *       (patch capture-without-reason)
  *   (j) VouchersCard without SecretCopyWarning() → red “below Android 13 the
- *       voucher page warns …” (counter-checks/voucher-copy-without-warning.patch)
+ *       voucher page warns …” (patch voucher-copy-without-warning)
+ *   (k) adding accepts a nonsensical number ("--") without a hint → red “a set with a
+ *       nonsensical number says what is expected …” (patch set-number-format-unchecked)
  */
 @RunWith(RobolectricTestRunner::class)
 // NATIVE as for the screenshots: ATF's contrast check reads a

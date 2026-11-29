@@ -31,10 +31,10 @@ import java.util.UUID
  * schema — like MigrationTestHelper, without room-testing as a further
  * dependency. Runs only in CI (Room needs Android).
  *
- * Counter-checks are measured by the CI job `counter-checks` (Android-App/counter-checks/, it
- * requires red): stock-migration-removed, -spalte-falsch, -ohne-schluessel,
- * -ohne-filterspalten (2 → 3 does not fill the filter columns). How 2 → 3 reads version-2 JSON
- * is checked by ColumnsVersion2Test without Android.
+ * Counter-checks, measured red as patches: stock-migration-removed, stock-migration-column-wrong
+ * (key column INTEGER), stock-migration-without-key (1 → 2 assigns no keys),
+ * stock-migration-without-filter-columns (2 → 3 does not fill the filter columns), each red
+ * “every earlier version becomes the newest …”. ColumnsVersion2Test checks how 2 → 3 reads JSON.
  * Counter-checks for 3 → 4 (Robolectric, local): the loop over KINDS_RENAMED_IN_4 left out →
  * red „version 3 becomes 4 …“ (the row keeps kind TEILE); the pair "versuche" to "attempts"
  * left out → both tests red („Migration didn't properly handle: outbox“).

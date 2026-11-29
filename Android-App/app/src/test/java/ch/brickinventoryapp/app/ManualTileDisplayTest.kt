@@ -37,7 +37,7 @@ import java.util.Locale
  * purchase price before the most recently written one. Drawn from responses of the test server
  * so that passing the fields into each of the two tiles is checked too.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   tile-part-without-owner       ManualPartTile does not pass on the owners → red “the manual part shows …”
  *   tile-figure-without-states     ManualFigTile does not pass on the conditions → red “the manual figure shows …”
  *   tile-price-last-written  unit_price before avg_purchase_price → red “the manual part shows …”

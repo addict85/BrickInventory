@@ -80,7 +80,7 @@ import java.util.Locale
  * household structures inviting and accepting; CSV import shows actions with columns;
  * the empty build list stands centered with a margin and offers no reset.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   logout-without-confirmation     „Abmelden“ under More signs out immediately → red “sign-out asks …”
  *   location-deletes-immediately      deleting in the menu without confirmation → red “storage locations stand as rows …”
  *   household-removes-immediately     „Entfernen“ unlinks immediately → red “household structures …”
@@ -98,6 +98,10 @@ import java.util.Locale
  *   account-email-without-pending  the requested address not below the field → red “account names …”
  *   logout-mid-account     sign-out again as the last entry of „Konto und App“, before the
  *                                server group → red “sign-out stands apart …”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   location-asks-before-undo  deleting a storage location asks again although the snackbar offers "Undo"
+ *       → red “storage locations stand as rows with a menu and delete without a question”
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

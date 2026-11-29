@@ -17,7 +17,7 @@ import java.util.Locale
  * Money calculates in ten-thousandths like the server (`Web-App/src/infra/geld.ts`), points in time
  * read every form the server writes, and the calendar day stays that of the server.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   money-truncates        Geld.aus truncates instead of rounding → red “an amount is rounded to four places …”
  *   money-rappen-half-even  onRappen with HALF_EVEN → red “rounding to centimes goes half away from zero”
  *   day-with-offset          Instant.kalendertag with +02:00 instead of UTC → red “the calendar day is the server's …”

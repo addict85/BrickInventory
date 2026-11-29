@@ -14,7 +14,7 @@ import java.util.Locale
  * The labels of the server's ticks in the app's language, in the web page's form: days like every
  * date in the app without the year, months with month and year, amounts whole.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   chart-tick-month-as-day   tickDate() writes a month tick like a day → red „month ticks name month and year“
  *   chart-axis-with-cents     axisAmount() with two decimals → red „y-axis whole amounts …“
  */

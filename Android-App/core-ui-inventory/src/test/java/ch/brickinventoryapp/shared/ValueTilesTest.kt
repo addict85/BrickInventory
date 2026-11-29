@@ -45,7 +45,7 @@ import java.util.Locale
  * narrow phone entirely on one line, and at 200% text size the purchase price sits
  * below its label.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   value-tiles-always-three          value tiles always three side by side → red „Wert-Kacheln … 100 Prozent“
  *   large-font-purchase-price-beside purchase price next to the label → red „Kaufpreis …“
  */

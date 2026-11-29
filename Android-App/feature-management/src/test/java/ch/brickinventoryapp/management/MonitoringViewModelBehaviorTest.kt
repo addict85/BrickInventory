@@ -32,8 +32,12 @@ import java.util.concurrent.TimeUnit
  *
  * Counter-checks: in loadJobs() `accessRevoked` not
  * set → red “a 403 only_admins ends the polling …”;
- * counter-checks/monitoring-interval-endless.patch (holdCurrent() with `while (true)`)
+ * patch monitoring-interval-endless (holdCurrent() with `while (true)`)
  * → red “the clock polls jobs and background …” (runs until the time limit).
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   monitoring-revocation-ignored  a 403 only_admins does not set the access-revoked flag
+ *       → red “a 403 only_admins ends the polling, another error does not”
  */
 class MonitoringViewModelBehaviorTest {
 

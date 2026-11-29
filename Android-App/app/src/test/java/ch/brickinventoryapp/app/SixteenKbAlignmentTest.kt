@@ -12,6 +12,10 @@ import java.io.File
  * Each of these decisions can be undone with a single line in
  * libs.versions.toml without it standing out —
  * hence this test.
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   datastore-one-artifact-allowed  one DataStore artifact is no longer pinned
+ *       → red “DataStore is pinned to ONE version”
  */
 class SixteenKbAlignmentTest {
 

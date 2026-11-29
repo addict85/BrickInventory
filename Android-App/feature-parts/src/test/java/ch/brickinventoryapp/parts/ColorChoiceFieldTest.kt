@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
  * from the stock it reads "Unbekannte Farbe", never the bare color number; with a name from
  * the stock it shows that. The font is as large as the other values (bodyMedium).
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   color-as-number        fallback back to "Farbe %1$d" with the number → red “without a name it reads …”
  *   color-field-small-font the field back in bodySmall → red “without a name it reads …” (font size)
  * Counter-check (run here): `if (c.id != current) onChoice(c)` → `onChoice(c)` → red “the current

@@ -34,7 +34,7 @@ import java.util.Collections
  * marks its requests, stops at the 80 percent limit and on leaving the
  * allowed network after the running batch, and leaves air between the batches.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   prewarm-fetches-everything          filter on isPreview/hat removed → red “it fetches only …”
  *   prewarm-without-marker          the tag Vorwaermung removed → red “it fetches only …”
  *   prewarm-beyond-the-limit    space per batch no longer asked → red “when the limit …”

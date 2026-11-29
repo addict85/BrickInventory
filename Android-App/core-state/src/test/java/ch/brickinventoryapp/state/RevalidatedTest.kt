@@ -34,7 +34,7 @@ import org.junit.Test
  * The screens' loading pattern without a ViewModel: a stored list per query, a refresh only when
  * the refresh key or a trigger says so, and observing as the only switch.
  *
- * Counter-checks (counter-checks/, :core-state:testDebugUnitTest):
+ * Counter-checks (measured red as patches, :core-state:testDebugUnitTest):
  *   revalidated-refresh-per-query  revalidated() refreshes on every query instead of per refresh key →
  *                                  red „a query with the same refresh key asks no server“
  *   revalidated-offline-as-error   a transient failure with stored rows counts as an error →

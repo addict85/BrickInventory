@@ -25,7 +25,7 @@ import org.junit.Test
  * CSV client on top of it: an unreadable event must not disappear, otherwise the
  * caller waits for a completion event that never comes.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   sse-unreadable-swallowed  onEvent silently ignores an unreadable payload again (no
  *                             trySend/close) → red “an unreadable event ends the
  *                             stream visibly” (the third event arrives) and “the

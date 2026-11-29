@@ -12,7 +12,7 @@ import java.io.File
  * A regex on the source only confirms that a line is there; counted is
  * how many test functions still do that. Counterpart to Web-App/test/ratschen.test.js.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   barrier-too-high           limit of the source-reading functions +1 → red “test functions
  *                              that read source …” (sunk, adjust)
  *   helper-does-not-count        a reading helper no longer counts → red, the same test
@@ -64,6 +64,10 @@ import java.io.File
  *   `// Lädt die Liste neu` in OutboxWorker.kt → red „German comment words …“ (expected 0, was 1)
  *   `assertEquals("Die Meldung fehlt", "broken", …)` in AbortTest → red “assertion messages are English”
  *   `val preisKonto` in Contract.kt → red „German declarations …: preisKonto“
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   german-file-name-back  a file gets its German name back (AreaHelpers.kt renamed to its old name)
+ *       → red “file names, declarations and comments are English”
  */
 class SourceRatchetTest {
 

@@ -460,8 +460,10 @@ Lauf mit Emulator sie ersetzt.
   jede Zahl steht genau auf dem gemessenen Wert und darf nur sinken.
 - `counter-checks/` enthält Patches, die etwas kaputt machen; der CI-Job
   `counter-checks` misst, dass der im Kopf genannte Test dann rot wird
-  (`tools/counter-checks.py`). Nicht jede Testklasse hat einen; wer einen Test
-  schreibt, legt seinen dazu. Ob alle Patches noch auf den Stand passen, prüft
+  (`tools/counter-checks.py`). Patches gibt es nur noch für sicherheitskritische
+  Tests (TLS und Pins, Token-Tresor und Keystore, Umgang mit dem Token, Rechte),
+  höchstens 149 (`AndroidWorkflowTest`). Jede andere Gegenprobe steht im Kopf ihres
+  Tests: was kaputt gemacht wurde und welcher Test rot war. Ob alle Patches noch auf den Stand passen, prüft
   `python3 tools/counter-checks.py --check counter-checks` ohne Gradle in Sekunden
   (in der CI der Job `counter-checks-fit` bei jedem Push); einzelne Patches misst
   `python3 tools/counter-checks.py counter-checks <name>.patch …`.

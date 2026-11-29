@@ -11,7 +11,7 @@ import org.junit.Test
  * it out, reading fails instead of showing 0, false or "" as if the server had said so.
  * Optional fields still read as their empty value.
  *
- * Counter-check (counter-checks/strict-required-field-default.patch): in ContractVouchers.kt
+ * Counter-check (patch strict-required-field-default): in ContractVouchers.kt
  * `Voucher.amount` gets `= 0.0` again → red “a voucher without amount is not read as zero”.
  */
 class StrictResponseTest {

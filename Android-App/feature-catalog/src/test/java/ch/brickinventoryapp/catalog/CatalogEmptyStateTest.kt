@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
  * „0 Sets im Katalog“ have nothing to act on. A search without hits keeps them, so the
  * filter can be changed.
  *
- * Counter-check (counter-checks/catalog-empty-with-filters.patch): filter row and count
+ * Counter-check (patch catalog-empty-with-filters): filter row and count
  * again shown in the empty catalog → red “the empty catalog shows no filters and no count”.
  */
 @RunWith(RobolectricTestRunner::class)

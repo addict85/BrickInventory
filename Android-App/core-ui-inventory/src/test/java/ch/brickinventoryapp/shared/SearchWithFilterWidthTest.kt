@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
  * The search-and-filter row above gallery, parts and figures: on the tablet the field stops
  * at about 720 dp and stands centered with its buttons; on the phone it takes the width.
  *
- * Counter-check (counter-checks/search-full-width-again.patch):
+ * Counter-check (patch search-full-width-again):
  *   search field back to `Modifier.weight(1f)` → red „on the tablet the search field …“
  *   (1170 dp wide, left-aligned)
  */

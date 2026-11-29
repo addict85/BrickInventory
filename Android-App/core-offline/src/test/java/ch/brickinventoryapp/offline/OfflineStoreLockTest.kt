@@ -28,6 +28,14 @@ import org.junit.Test
  *      count” (quantity 2 instead of 3)
  *   C  in OfflineStore `current` derived from `areaSource` instead of `areaFlow`
  *      → red “the observed area follows the session without anyone writing”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   store-adopt-without-lock  server response and buffering without the lock: a step between read and write is lost
+ *       → red “a puffere during a server response is not lost”
+ *   store-apply-without-lock  applyChange without the lock: one of two simultaneous changes is lost
+ *       → red “two simultaneous applyChange both count”
+ *   store-scope-without-flow  the observed area comes from the point query instead of the session flow
+ *       → red “the observed area follows the session without anyone writing”
  */
 class OfflineStoreLockTest {
 

@@ -31,7 +31,7 @@ import org.robolectric.RobolectricTestRunner
  * system keeps the clip out of the preview and keyboard history. Below that, sharing
  * remains; the code goes to a different device anyway.
  *
- * Counter-check (patch under counter-checks/, Robolectric, measured by CI):
+ * Counter-check (measured red as a patch, Robolectric, in CI):
  *   invite-copy-before-33  the copy button without secretCopyable() → red "unter Android 13 …"
  */
 @RunWith(RobolectricTestRunner::class)

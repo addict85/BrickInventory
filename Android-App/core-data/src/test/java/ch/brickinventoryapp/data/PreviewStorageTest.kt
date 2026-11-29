@@ -16,7 +16,7 @@ import java.io.RandomAccessFile
  * cleaning up, throws away prewarmed before really viewed images. Large usage arises as a
  * sparse file (setLength), so that the test does not write 150 MB.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   preview-takes-everything          isPreview() always true → red “only thumbnails …”
  *   preview-without-upper-limit      write() does not call cleanupIfNeeded() → red
  *                                 “above the upper limit the oldest goes …”

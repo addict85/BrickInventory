@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
  * server sends with the jobs stands at its card, and the two image buttons trigger
  * different things — reloading stock images versus queuing catalog images.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   monitoring-without-schedule          the card does not get the schedule → red “the schedule …”
  *   monitoring-image-buttons-equal   the catalog button loads stock images → red “the two image buttons …”
  */

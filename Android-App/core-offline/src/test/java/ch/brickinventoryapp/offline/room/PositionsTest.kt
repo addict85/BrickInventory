@@ -8,7 +8,7 @@ import org.junit.Test
  * Where a row stands after a local edit: rows that remain keep their
  * position, so that [InventoryDao.syncRows] writes only the changed ones.
  *
- * Counter-checks (kotlinc and JUnit against Positionen.kt, patches under counter-checks/):
+ * Counter-checks (kotlinc and JUnit against Positionen.kt, measured red as patches):
  *   positions-always-new    positions() always counts from the start
  *                           → red „ein Loeschen in der Mitte …“ and „neue Zeilen …“
  *   positions-before-wrong new rows before the first remaining one start at `after + 1`

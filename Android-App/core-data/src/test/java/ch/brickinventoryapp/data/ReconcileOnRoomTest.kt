@@ -29,6 +29,12 @@ import org.robolectric.RobolectricTestRunner
  *   C  in RoomOutbox.cleanUnreadable strike the rememberDiscarded → “an unreadable item is
  *      reported …” (no hint); in RoomOutbox.all remove again → same place (reading writes)
  *   D  in RoomOutbox.read `z.key` → `""` → “an unreadable item …” (key does not come back)
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   outbox-read-deletes  reading the outbox silently deletes an unreadable item again
+ *       → red “an unreadable item is reported, never silently deleted, and does not block”
+ *   outbox-unreadable-silently-deleted  an unreadable item is removed without leaving a hint
+ *       → red “an unreadable item is reported, never silently deleted, and does not block”
  */
 @RunWith(RobolectricTestRunner::class)
 class ReconcileOnRoomTest {

@@ -27,6 +27,10 @@ import org.junit.Test
  *   C  ImmediatelyCall does not ask staysFrom → red “a held-back response …”
  *   D  in send() `isCanceled` not checked → red “an aborted fetch …”
  *   E  RowsServer without vorrang (by path instead of order) → red “the RowsServer …”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   interval-server-does-not-read  PathServer.onTick no longer reads responses against the DTO
+ *       → red “an unsuitable response fails in the calling thread”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PathServerInTickTest {

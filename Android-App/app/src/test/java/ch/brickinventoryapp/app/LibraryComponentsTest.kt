@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
  * app knows the manifest of the whole app; in a feature module it would only see its
  * own.
  *
- * Counter-checks (Robolectric, measured by CI; job `counter-checks`):
+ * Counter-checks (Robolectric, measured by CI, measured red as patches):
  *   revocation-service-exported  tools:node="remove" removed from RevocationBoundService →
  *                               red “the revocation service of Google sign-in …”
  *   profile-receiver-exported tools:node="remove" removed from ProfileInstallReceiver →

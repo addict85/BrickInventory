@@ -102,7 +102,7 @@ import java.util.Locale
  * for part details and one word for „kein Preis“, reading width on the tablet, „Rückgängig“
  * after deleting, list rows from large font on and a year bar for all.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   purchase-prices-full-width       purchase prices without centeredUntil → red “purchase prices stand in form width on the tablet …”
  *   background-full-width      background work without centeredUntil → red “background work stands …”
  *   gallery-tile-at-130        list row again only via largeFont() → red “gallery shows list rows at 130 …”

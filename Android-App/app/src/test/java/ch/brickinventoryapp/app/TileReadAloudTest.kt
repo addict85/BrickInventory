@@ -38,7 +38,7 @@ import java.util.Locale
  * „✓“, and every quantity with a unit („12 Stück“, „4'514 Teile“, „Jahr 2022“). In addition
  * name, color and second line stand in at least 12 sp (not labelSmall).
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   part-tile-image-with-name    image of the parts tile again described with the name → red “parts tile …”
  *   quantity-as-character             readAloudAs() does nothing → red in the four read-aloud tests („×“ or „✓“)
  *   part-name-small               part name again labelSmall (11 sp) → red “name, color and second line …”

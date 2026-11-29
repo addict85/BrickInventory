@@ -34,7 +34,7 @@ import org.robolectric.annotation.Config
  * Parts and figures scroll the grid state they are given: the graph keeps it across the detail
  * page, so a grid with a state of its own would start at the top again on return.
  *
- * Counter-checks (counter-checks/, :feature-parts:testDebugUnitTest):
+ * Counter-checks (measured red as patches, :feature-parts:testDebugUnitTest):
  *   parts-own-scroll-state     PartsGrid with `state = rememberLazyGridState()` → red “parts scroll …”
  *   minifigs-own-scroll-state  MinifigsGrid likewise → red “figures scroll …”
  */

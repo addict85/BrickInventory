@@ -21,6 +21,10 @@ import org.robolectric.RobolectricTestRunner
  * Counter-checks (local, Robolectric):
  *   `clickable(onClickLabel = onClickLabel, …)` without the label → red (label null)
  *   onClick no longer passed to clickable                         → red (0 taps counted)
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   table-row-silent  TableRow does not pass onClickLabel to clickable
+ *       → red “the table row tells the screen reader what tapping does”
  */
 @RunWith(RobolectricTestRunner::class)
 class TableRowClickLabelTest {

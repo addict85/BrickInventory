@@ -125,7 +125,7 @@ import java.util.Locale
  * says what it does, the key figures wrap in collection and detail, the catalog detail uses the tablet, and the finances name the market value
  * before the history.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   fab-under-snackbar          AddFab without distance to the snackbar → red “add button rises …”
  *   offline-two-lines         outbox bar also next to the offline hint → red “offline hint names …”
  *   price-alarm-raw-number          threshold again as „750.0“ → red “price alerts show the threshold …”

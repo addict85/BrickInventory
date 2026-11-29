@@ -30,20 +30,20 @@ import java.util.Locale
  * Counter-checks:
  *   A  today from the FIRST instead of the second-to-last point → red “today is the
  *      difference of the last two days”
- *   B  counter-checks/widget-profit-loss-from-all.patch: total from total_market_value − total_paid
+ *   B  patch widget-profit-loss-from-all: total from total_market_value − total_paid
  *      → red “value and P&L stand as in the finance card“ (110.00 instead of 250.50)
  *   C  in gvText() the plus sign removed → red “a profit carries a plus”
  *   D  widgetDisplay() always returns `stored` → red
  *      “signed out the widget shows no numbers“
  *   E  widgetValues() without the query of
  *      `show` → red “without permission the amounts are hidden“;
- *      counter-checks/widget-shows-amounts.patch
+ *      patch widget-shows-amounts
  *   G  withoutToken() always LEEREN → red “without a token the worker clears only when signed out …”;
- *      counter-checks/widget-clears-on-lock.patch
+ *      patch widget-clears-on-lock
  *   H  widgetAge() never stale → red “numbers older than a day are dimmed …”;
- *      counter-checks/widget-never-stale.patch
+ *      patch widget-never-stale
  *   I  widgetAge() always the time → red “numbers from an earlier day name the date …”;
- *      counter-checks/widget-stamp-time-only.patch
+ *      patch widget-stamp-time-only
  */
 class WidgetNumbersTest {
 

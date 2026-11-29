@@ -45,7 +45,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (local, Robolectric):
  *   `resolveFullUrl` → `resolveThumbUrl` in SetDetailScreen → red (`_thumb` requested)
  *   the zoom dialog gets `set.imageUrl` instead of imageUrl   → red (CDN address requested)
- *   SetDetailScreen shows set.imageUrl unresolved (counter-checks/set-detail-straight-to-cdn.patch)
+ *   SetDetailScreen shows set.imageUrl unresolved (patch set-detail-straight-to-cdn)
  *     → red “without a stored image the set detail asks the server's proxy”
  */
 @RunWith(RobolectricTestRunner::class)

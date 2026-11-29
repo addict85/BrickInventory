@@ -33,8 +33,12 @@ import org.junit.Test
  *   E  in InitialObserver.launch the check `started` removed → red „ein zweiter Start folgt dem Ausgang nicht doppelt“ (2 instead of 1)
  *   F  in reportDiscarded the check `v.unreadable` removed → red „ein nach dem Update unlesbarer Posten wird als solcher gemeldet“ (only measurable in CI)
  *   (B, D and E measured locally with kotlinc)
- *   counter-checks/discarded-acknowledged-immediately.patch (reportDiscarded acknowledges right after
+ *   patch discarded-acknowledged-immediately (reportDiscarded acknowledges right after
  *      show) → red „ein Verworfenes bleibt, bis sein Hinweis weggeräumt ist“
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   discarded-unreadable-without-reason  an unreadable item is reported like a rejection without reason
+ *       → red “an item unreadable after the update is reported as such”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OutboxNotifierTest {

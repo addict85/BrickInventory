@@ -286,7 +286,7 @@ class StringResourceParityTest {
      * cost; English „Sign in/out“, „Profit/loss“, „administrator rights“. German typography:
      * „…“ without a space before it, the dash „ – “, no formal „Ihr“ (the app says „du“).
      *
-     * Counter-check (counter-checks/term-set-number.patch): gallery_set_number again
+     * Counter-check (patch term-set-number): gallery_set_number again
      * „Set-Nummer“ → red. Likewise capitals-in-text (PREISSPEICHER),
      * default-with-dashes („— Global default —“) and german-download
      * (pdfview_download_failed again „Download fehlgeschlagen“).
@@ -315,7 +315,7 @@ class StringResourceParityTest {
     /**
      * The roles are called as on the web „Standard“ and „Administrator“, also in compounds
      * („Administratorrechte“); „Verwalter“ and „Benutzer“ as a role are superseded.
-     * Counter-check (counter-checks/role-manager.patch): zf_required_short again „Verwalterrechte …“ → red.
+     * Counter-check (patch role-manager): zf_required_short again „Verwalterrechte …“ → red.
      */
     private fun checkRolesNames() {
         val de = texts("values-de/strings.xml")

@@ -17,7 +17,7 @@ import kotlin.coroutines.CoroutineContext
  * WorkManager.getInstance() throws; that the ViewModel reports the error is checked by
  * DevicesSettingsViewModelTest.
  *
- * Counter-checks (patches under counter-checks/, measured by CI):
+ * Counter-checks (measured red as patches in CI):
  *   schedule-throws         schedule() passes the error on (getOrThrow) → red „einplanen meldet …“
  *   scheduler-in-caller      WorkManagerAlarmPlanner without withContext(io) → red „der Planer wechselt …“
  */

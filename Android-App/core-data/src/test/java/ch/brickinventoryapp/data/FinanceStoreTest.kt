@@ -19,7 +19,7 @@ import java.time.Instant
  * The finance tab reads its own scope from the store: what a refresh brought stays visible
  * without a connection and through a server error; selected accounts never land in it.
  *
- * Counter-checks (counter-checks/, :core-data:testDebugUnitTest):
+ * Counter-checks (measured red as patches, :core-data:testDebugUnitTest):
  *   finance-history-without-period   observeOverview() without the period filter → red
  *                                    „each period of the overview …“
  *   finance-overview-not-stored      refreshOverview() fetches without storing → red

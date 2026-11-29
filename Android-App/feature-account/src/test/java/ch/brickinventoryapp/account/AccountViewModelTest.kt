@@ -39,9 +39,9 @@ import java.time.Instant
  *  - The check `list.none { it.current }` removed from redeemQuestion():
  *    "without a recognized own device, nothing is revoked" red — the
  *    confirmation went ahead.
- *  - Patch counter-checks/devices-question-stays-after-refusal.patch (prompt cleared only on
+ *  - Patch patch devices-question-stays-after-refusal (prompt cleared only on
  *    success): "a refused sign-out closes the question …" red. Patch
- *    counter-checks/devices-end-others-with-password.patch: "other devices go in one request …" red.
+ *    patch devices-end-others-with-password: "other devices go in one request …" red.
  *  - The call `sessionService.logout()` removed from changePassword(): "nach dem Passwortwechsel wird abgemeldet" red.
  *  - In secondFactor() `successText` no longer reported: "der bestätigte zweite Faktor zeigt die Codes" red on the message.
  *  - In asDevice() `.minOrNull()` → `.maxOrNull()`: "die Geräteliste zeigt Vollzugriff und die frühere Frist" red (2027 instead of 2026);
@@ -51,17 +51,17 @@ import java.time.Instant
  *    "code" in the body).
  *  - In setUpSecondFactorOne() `d.otpauth` taken unchecked:
  *    "a foreign address instead of otpauth is not opened" red.
- *  - Patch counter-checks/profile-save-returns-early.patch (saveProfile() stops before the
+ *  - Patch patch profile-save-returns-early (saveProfile() stops before the
  *    request, as it did without a password): "the profile is saved without password or code" red.
- *  - Patch counter-checks/second-factor-off-with-password.patch: "new codes and turning off
+ *  - Patch patch second-factor-off-with-password: "new codes and turning off
  *    need neither password nor code" red.
- *  - Patch counter-checks/profile-mail-not-sent-silent.patch (`emailSent` not
+ *  - Patch patch profile-mail-not-sent-silent (`emailSent` not
  *    evaluated): "eine neue E-Mail ohne gesendete Mail …" red. Patch
- *    counter-checks/profile-reload-clears-error.patch (fetchProfile() clears the
+ *    patch profile-reload-clears-error (fetchProfile() clears the
  *    error with withoutError()): same check red on "übersteht das Neuladen".
- *  - Patch counter-checks/account-does-not-load-on-observe.patch (the refresh on observing for
+ *  - Patch patch account-does-not-load-on-observe (the refresh on observing for
  *    devices and second factor removed): "devices and second factor load as soon as …" red.
- *  - Patch counter-checks/account-page-does-not-load.patch (the refresh on observing the account page
+ *  - Patch patch account-page-does-not-load (the refresh on observing the account page
  *    removed): "profile and design load with the account page …" red.
  */
 @OptIn(ExperimentalCoroutinesApi::class)

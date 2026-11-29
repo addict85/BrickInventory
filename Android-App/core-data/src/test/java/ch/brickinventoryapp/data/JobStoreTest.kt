@@ -17,9 +17,9 @@ import java.io.IOException
  *
  * Counter-checks (kotlinc and JUnit locally):
  *   A  put() returns the text unencrypted → red “the job lies in the queue only
- *      encrypted …”; counter-checks/job-in-plaintext.patch
+ *      encrypted …”; patch job-in-plaintext
  *   B  read() turns Gesperrt into Unlesbar → red “locked the job waits …”;
- *      counter-checks/job-locked-abandoned.patch
+ *      patch job-locked-abandoned
  */
 class JobStoreTest {
 

@@ -49,6 +49,10 @@ import java.io.InputStream
  *   `.zoomAnchored(…)` removed → “a zoom step holds the center …”;
  *   pagesWidth without `* zoom` (the image would only be stretched) → “… lays out the page wider …”;
  *   the finger counter consumes its events → “one finger scrolls …”, “two fingers zoom …”, “the double tap …”.
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   pdf-bitmap-at-render-width  the bitmap state of a PDF page also depends on the render width
+ *       → red “a zoom step keeps the old page”
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h700dp-mdpi")

@@ -28,7 +28,7 @@ import org.junit.Test
  * activity and decides two things itself — what gets reloaded in the foreground
  * and which set a tapped notification may open.
  *
- * Counter-checks (one patch each under counter-checks/):
+ * Counter-checks (one patch each, measured red):
  *   app-foreground-without-session   inForeground() without `if (!state.value.isLoggedIn) return`
  *                                  → red „abgemeldet laedt der Vordergrund nichts nach“
  *   app-message-target-unchecked    setFromMessageRequest() without setNumberFromMessage

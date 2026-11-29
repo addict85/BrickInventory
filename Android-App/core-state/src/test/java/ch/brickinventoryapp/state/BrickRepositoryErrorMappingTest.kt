@@ -40,6 +40,10 @@ import java.util.concurrent.TimeUnit
  *    a `Context`.
  *  - The mapping from cause to text lives in `errorTextId()` and no longer needs a
  *    `Context` (see ErrorTextsTest).
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   error-401-as-server-error  a 401 without error body counts as server error instead of expired session
+ *       → red “401 is reported as expired session and not as transient”
  */
 class BrickRepositoryErrorMappingTest {
 

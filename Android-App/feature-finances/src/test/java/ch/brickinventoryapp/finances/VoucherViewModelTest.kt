@@ -40,10 +40,14 @@ import java.io.File
  *  - In the finally of queryAllBalances() back to `load()` instead of
  *    `loadVouchers()`: "a cancelled run cleans up and reloads" red — the
  *    cancelled coroutine no longer loads (two fetches instead of three).
- *  - counter-checks/voucher-form-not-saved.patch: keepForm() no longer writes the amount →
+ *  - patch voucher-form-not-saved: keepForm() no longer writes the amount →
  *    red "amount and currency survive a process death, number and PIN do not".
- *  - counter-checks/voucher-number-saved.patch: keepForm() also writes the number → red in
+ *  - patch voucher-number-saved: keepForm() also writes the number → red in
  *    the same test (the handle holds a secret).
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   voucher-account-limit-ignored  the server account limit does not abort the balance pass
+ *       → red “the account limit aborts the pass”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoucherViewModelTest {

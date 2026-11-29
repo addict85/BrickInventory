@@ -38,7 +38,7 @@ import java.time.Instant
  * web app, and can be filtered by level and text. Filtering happens on the device: the
  * rows are already loaded, a fetch per keystroke would just be a wait.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   log-without-time          the row does not show loggedAt → red “every row names …”
  *   log-level-does-not-filter   a deselected level chip hides nothing → red “a deselected level …”
  *   log-search-does-not-filter   the search text hides nothing → red “the search …”

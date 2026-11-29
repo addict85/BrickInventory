@@ -9,6 +9,9 @@ import org.junit.Test
  *
  * Counter-check: in uebersetze() the dictionary not
  * asked (`val de = word`) → red “known categories …” („Bricks“ instead of „Steine“).
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   category-english  part categories left untranslated → red “known categories read in German”
  */
 class CategoryGermanTest {
 

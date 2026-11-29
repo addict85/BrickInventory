@@ -74,7 +74,7 @@ import java.util.Locale
  * in one line at 200 %, the gallery's search placeholder is never cut off
  * on the phone.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   tab-wraps          label again as text without line limit → red “tab bar …”
  *   tab-shrinks-to-7sp  lower bound again fixed 7 sp → red “tab bar never shrinks …”
  *   tab-floor-normal-size  lower bound again the normal size → red “tab label grows …”

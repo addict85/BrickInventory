@@ -34,7 +34,7 @@ import java.util.Collections
  * only afterwards does the file get the finished one's name. The fetch goes via the api client, thus
  * with its headers (token). Under Robolectric (context, Wi-Fi lock), in ticks.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   instruction-straight-to-target   the download writes directly into the finished file → red
  *                               “a broken download …” (the rest counts as finished)
  *   instruction-without-range        the Range header is missing when resuming → red, the same test

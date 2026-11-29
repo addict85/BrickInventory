@@ -20,7 +20,7 @@ import java.io.File
  * a set schedule is fetched anew (the server normalizes "7:5" to "07:05"),
  * and after clearing the cache the numbers come anew. Against a test server.
  *
- * Counter-checks (patches under counter-checks/, not compilable locally, measured by CI):
+ * Counter-checks (measured red as patches, not compilable locally, measured by CI):
  *   schedule-without-reload   loadJobs() removed after setJobSchedule → red “after setting …”
  *   cache-clear-without-numbers  loadCacheAndLimits() removed after clearCache → red “after clearing …”
  *   monitoring-log-window-not-saved  loadLog() without `saved[LOG_MINUTES]` → red “the chosen log

@@ -21,7 +21,7 @@ import org.robolectric.RobolectricTestRunner
  * "hide preview" is off: from Android 13 via setRecentsScreenshotEnabled(false),
  * below that via FLAG_SECURE. Without the lock both stay free.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   overview-without-lock-protection    AppOverviewProtection() does nothing → red in both tests
  *   overview-flag-from-33          only FLAG_SECURE even from Android 13 → red „ab Android 13 …“
  */

@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
  * NATIVE, because the default LEGACY Text doesn't really measure: the
  * long label never wrapped, and both counter-checks stayed green.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   segments-unequal-height       segment row without height(IntrinsicSize.Min): fillMaxHeight
  *                                stretches each segment to the full height → red „alle Segmente …“
  *   segment-checkmark-over-edge  label back with the full inner width → red „das Haekchen …“

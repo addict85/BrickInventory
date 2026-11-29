@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
  * class and offers a retry; the empty list says as a heading that there
  * are none yet, and underneath, what the page is for.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (measured red as patches, Robolectric, in CI):
  *   voucher-error-without-class  ErrorHint without failure.kind → red “a server error …”
  *   voucher-empty-sentence-only       empty state again only the gray line → red “without vouchers …”
  */

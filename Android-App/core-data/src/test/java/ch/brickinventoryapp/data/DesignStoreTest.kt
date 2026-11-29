@@ -21,7 +21,7 @@ import java.io.File
  * design. That an empty or unknown value deletes nothing is held by the type
  * (DesignOrNothing, DomainTypesTest). Under Robolectric with a real store.
  *
- * Counter-check (patch under counter-checks/, Robolectric, measured by CI):
+ * Counter-check (measured red as a patch, Robolectric, in CI):
  *   theme-without-mirror   saveAppTheme does not write the mirror → red “the remembered design …”
  */
 @RunWith(RobolectricTestRunner::class)

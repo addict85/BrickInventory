@@ -59,7 +59,7 @@ import java.util.Locale
  * the announced hint without an authenticator app, sign-out at every step, and at
  * 200% font size no text wraps mid-word.
  *
- * Counter-checks (patches under counter-checks/, measured only in CI — Robolectric):
+ * Counter-checks (measured red as patches in CI — Robolectric):
  *   factor-screen-without-password      setup also without a password → red "ohne Passwort richtet …"
  *   factor-screen-key-in-one-piece  key without groups → red "waehrend der Einrichtung …"
  *   factor-screen-without-codes         the codes never shown → red "nach der Bestaetigung …"

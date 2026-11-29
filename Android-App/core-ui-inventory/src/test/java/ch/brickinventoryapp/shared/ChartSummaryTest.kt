@@ -14,7 +14,7 @@ import org.junit.Test
  * The summary that PortfolioChart reads out as contentDescription: days, values and change as
  * the server's overview sent them.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   chart-summary-own-change     the change computed from start and end again → red
  *                                „the change is the server's“
  *   chart-summary-without-flag   enough_history ignored → red „without enough history there is no summary“

@@ -54,6 +54,10 @@ Schweizer Nutzer verständlich.
   `test/ratschen.test.js` fest: Die Zahl darf sinken, nie steigen.
 - Jeder neue Test nennt im Kopf seine **Gegenprobe**: was kaputt gemacht wurde
   und welcher Teil dann rot war. Ein Test, der nie rot war, ist unbewiesen.
+- Android: Gegenproben als Patch (`Android-App/counter-checks/`, von der CI
+  gemessen) **nur für sicherheitskritische Tests** — TLS und Pins, Token-Tresor
+  und Keystore, Umgang mit dem Token, Rechte; höchstens 149 Patches. Alle anderen
+  Gegenproben stehen im Kopf des Tests.
 - Leere Listen prüfen nichts: Testdaten so anlegen, dass die geprüften Felder
   in der Antwort vorkommen.
 

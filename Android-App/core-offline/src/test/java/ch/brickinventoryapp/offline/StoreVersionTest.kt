@@ -33,7 +33,7 @@ import org.junit.Test
  * field of the compartment type survives the store, a row as it lay on disk before its own
  * shape stays readable, and an unknown version is unreadable instead of misread.
  *
- * Counter-checks (patches under counter-checks/):
+ * Counter-checks (measured red as patches):
  *   store-figure-field-renamed     in MinifigRow `fig_number` without SerialName → red „eine alte Zeile …“
  *   store-purchase-field-swapped     in the purchase store row avgPrice and purchasePrice swapped → red "every field …"
  *   store-version-ignored        dekodiere() reads every version with today's reader → red „eine unbekannte Fassung …“

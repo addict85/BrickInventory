@@ -15,6 +15,11 @@ import org.junit.Test
  *   A  `offline` delivers `state == null` → red “data from the store is offline …”
  *   B  dataOrNull() returns a value even on error (`as? Load.Data<T>` replaced by
  *      default) → red “only data carries a value”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   load-error-with-value  dataOrNull() yields a value even without data → red “only data carries a value”
+ *   load-offline-inverted  Load.Data.offline is set for fresh data
+ *       → red “data from the store is offline, fresh data is not”
  */
 class LoadTest {
 

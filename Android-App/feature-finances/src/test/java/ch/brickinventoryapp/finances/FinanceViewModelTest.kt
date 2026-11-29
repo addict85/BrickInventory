@@ -42,6 +42,12 @@ import java.time.Instant
  *   finances-overview-error-swallowed  a failed refresh with a stored overview counts as loaded →
  *      red “a failed refresh shows the stored overview …”
  *   finances-overview-stored-unmarked  overviewStored always false → red “a failed refresh shows …”
+ *
+ * Counter-checks, measured red as patches (patch since removed):
+ *   finances-logout-keeps-state  after sign-out the chosen row kinds of the finance page remain
+ *       → red “after sign-out nothing is left”
+ *   finances-without-store  the valuation does not follow the store; a stock change does not reload it
+ *       → red “a change of the stock in the store reloads the valuation”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FinanceViewModelTest {

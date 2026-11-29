@@ -26,7 +26,7 @@ import java.util.Locale
  * The key figures of collection, parts and figures (all eleven) with 1 and with 2, in
  * German and English: at 1 the singular is shown („1 Exemplar“, „1 copy“), never „1 Sets“.
  *
- * Counter-check (patch under counter-checks/, measured only in CI — Robolectric):
+ * Counter-check (measured red as a patch in CI — Robolectric):
  *   metric-always-plural   GalleryStatChip always asks for the plural with 2 → red „bei 1 …“ (de and en)
  */
 @RunWith(RobolectricTestRunner::class)
