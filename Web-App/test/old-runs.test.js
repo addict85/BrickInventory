@@ -14,12 +14,17 @@
  *
  * Counter-check (measured 29.11.2026): the `released` line in deletable() replaced by
  *   `new Set()` → red „the security run of a tagged commit stays after main moves on“
+ * Counter-check (measured 29.11.2026): `|| tooOld(r)` removed → red „every finished run older
+ *   than seven days goes …“ (only [1] instead of [1, 2, 3])
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const { deletable } = require(path.join(__dirname, '..', '..', '.github', 'scripts', 'old-runs.js'));
+const { deletable: deletableAt } = require(path.join(__dirname, '..', '..', '.github', 'scripts', 'old-runs.js'));
+
+// The older cases are about which run stays; they are judged on a day close to their runs.
+const deletable = (runs, now = '2026-11-30T00:00:00Z') => deletableAt(runs, Date.parse(now));
 
 const run = (
   id,
@@ -49,7 +54,7 @@ test('the newest run per workflow and branch stays, older finished ones go', () 
     run(4, 20, 'main', '2026-11-01T00:00:00Z'),
     run(5, 20, 'main', '2026-11-03T00:00:00Z'),
   ];
-  assert.deepEqual(deletable(runs).sort(), [1, 4]);
+  assert.deepEqual(deletable(runs, '2026-11-05T00:00:00Z').sort(), [1, 4]);
 });
 
 test('a running or waiting run is never deleted', () => {
@@ -59,12 +64,12 @@ test('a running or waiting run is never deleted', () => {
     run(3, 10, 'main', '2026-11-03T00:00:00Z', 'waiting'),
     run(4, 10, 'main', '2026-11-04T00:00:00Z', 'queued'),
   ];
-  assert.deepEqual(deletable(runs), []);
+  assert.deepEqual(deletable(runs, '2026-11-05T00:00:00Z'), []);
 });
 
 test('the later created run stays even when its id is lower', () => {
   const runs = [run(9, 10, 'main', '2026-11-01T00:00:00Z'), run(7, 10, 'main', '2026-11-05T00:00:00Z')];
-  assert.deepEqual(deletable(runs), [9]);
+  assert.deepEqual(deletable(runs, '2026-11-06T00:00:00Z'), [9]);
 });
 
 test('a skipped run does not push out the last real one', () => {
@@ -92,4 +97,15 @@ test('the security run of a tagged commit stays after main moves on', () => {
     run(4, 40, 'main', '2026-11-29T07:00:00Z', 'completed', 'success', 'push', 'untagged'),
   ];
   assert.deepEqual(deletable(runs), [4]);
+});
+
+test('every finished run older than seven days goes, whatever it is; running ones stay', () => {
+  const runs = [
+    run(1, 10, 'main', '2026-11-20T00:00:00Z'),
+    run(2, 10, 'main', '2026-11-21T00:00:00Z'),
+    run(3, 20, 'android-v2026.11.21', '2026-11-21T00:00:00Z'),
+    run(4, 30, 'main', '2026-11-20T00:00:00Z', 'in_progress'),
+    run(5, 40, 'main', '2026-11-28T00:00:00Z'),
+  ];
+  assert.deepEqual(deletable(runs, '2026-11-29T12:00:00Z').sort(), [1, 2, 3]);
 });

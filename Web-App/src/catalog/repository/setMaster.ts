@@ -40,13 +40,20 @@ const PLACEHOLDER_SQL =
   "(rs.name = 'Set ' || rs.set_num AND rs.year IS NULL AND rs.theme_id IS NULL AND rs.num_parts IS NULL)";
 
 /** Created without network: the placeholder makes the set readable until the job fetches the catalog.
- * If rb_sets already knows the set (CSV), its row stays. */
-export async function rememberCatalogPlaceholder(dbh: DbInterface, setNumber: string) {
+ * If rb_sets already knows the set (CSV), its row stays. The image address is known without network
+ * (CSV row, else the CDN address from the set number), so the new tile shows its image at once
+ * through the proxy instead of waiting for the job. */
+export async function rememberCatalogPlaceholder(dbh: DbInterface, setNumber: string, cdnImageUrl: string) {
   await dbh.run(
     "INSERT INTO rb_sets (set_num, name, source) VALUES ($1, 'Set ' || $1, 'api') ON CONFLICT (set_num) DO NOTHING",
     [setNumber],
   );
-  await dbh.run('INSERT INTO set_catalog (set_number) VALUES ($1) ON CONFLICT (set_number) DO NOTHING', [setNumber]);
+  await dbh.run(
+    `INSERT INTO set_catalog (set_number, image_url)
+     SELECT $1, COALESCE((SELECT NULLIF(set_img_url, '') FROM rb_sets WHERE set_num = $1), $2)
+     ON CONFLICT (set_number) DO UPDATE SET image_url = COALESCE(set_catalog.image_url, EXCLUDED.image_url)`,
+    [setNumber, cdnImageUrl],
+  );
   return catalogStatus(dbh, setNumber);
 }
 

@@ -1,7 +1,8 @@
 name: Alte Läufe entfernen
 
 # Before every new run: delete all finished runs; only the newest per workflow and branch
-# stays (the release chain reads its artifacts). Running and waiting runs stay.
+# stays (the release chain reads its artifacts), and nothing older than seven days.
+# Running and waiting runs stay.
 on:
   workflow_run:
     workflows:

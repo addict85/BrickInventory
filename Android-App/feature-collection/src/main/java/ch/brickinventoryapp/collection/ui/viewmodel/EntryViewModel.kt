@@ -333,12 +333,16 @@ class EntryViewModel @Inject constructor(
 
     /**
      * In the store the set already has its number and quantity; name, image and prices
-     * are known only to the server. If a sync is still pending there, fetch only after it.
+     * are known only to the server. The server knows the image address right away, so fetch
+     * at once for the tile; if its supplement job is still pending, fetch again after it.
      */
     private fun supplementStore(response: SetRecorded) {
         viewModelScope.launch {
-            if (response.supplementPending) delay(SUPPLEMENT_AFTER_MS)
             sets.refreshSets()
+            if (response.supplementPending) {
+                delay(SUPPLEMENT_AFTER_MS)
+                sets.refreshSets()
+            }
         }
     }
 
