@@ -347,7 +347,9 @@ function observeTitle(surface) {
   if (!header || !h1 || typeof IntersectionObserver !== 'function') return;
   // Measured on the real header bar (taller than 64 px at 200 % font) and immediately, not only in the first
   // callback: until then the previous page's state applied, and the title briefly stood twice below each other.
-  const bar = document.querySelector('header')?.getBoundingClientRect().bottom ?? 64;
+  // Scrolled down, the header lies above the window and its bottom is negative; IntersectionObserver
+  // rejects the resulting "--Npx" with an exception, so the margin never goes below 0.
+  const bar = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 64);
   header.classList.toggle('title-visible', h1.getBoundingClientRect().bottom > bar);
   _titleObserver = new IntersectionObserver(([e]) => header.classList.toggle('title-visible', e.isIntersecting), {
     rootMargin: `-${Math.round(bar)}px 0px 0px 0px`,
