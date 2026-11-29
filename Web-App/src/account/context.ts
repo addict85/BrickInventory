@@ -65,6 +65,7 @@ const accountAccess = (db: Db) => ({
     accountToEmailToken: asSystem(db, ADDRESS, accounts.accountToEmailToken),
     adoptEmailNew: asSystem(db, ACCESS, accounts.adoptEmailNew),
     discardEmailNew: asSystem(db, ACCESS, accounts.discardEmailNew),
+    takeBackEmail: asSystem(db, FOREIGN_ACCOUNT, accounts.takeBackEmailRow),
     nameForEmailToken: asSystem(db, ADDRESS, accounts.nameForEmailToken),
     openRegistrations: asSystem(db, ADDRESS, accounts.openRegistrations),
     switchRegistrationFree: asSystem(db, ACCESS, accounts.switchRegistrationFree),

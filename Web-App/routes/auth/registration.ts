@@ -142,6 +142,15 @@ export function buildRegistrationRouter(d: Pick<Services, 'settings' | 'mail' | 
       return {};
     },
   );
+  // „Das war ich nicht“ from the mail to the old address: takes the change back, ends every access.
+  router.endpoint(
+    'POST /api/v2/auth/email-not-me',
+    ipThrottle(d.account, 'email-nicht-ich', 20, 60 * 60 * 1000),
+    async req => {
+      await d.account.redeemMailLink('not_me', req.input.token ?? '');
+      return {};
+    },
+  );
   router.endpoint(
     'POST /api/v2/auth/approve-login',
     ipThrottle(d.account, 'anmeldung-freigeben', 20, 60 * 60 * 1000),

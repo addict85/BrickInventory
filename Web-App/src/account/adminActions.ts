@@ -12,6 +12,7 @@ import { forgetSessionVersion } from './sessionVersion';
 import { tokenDigest } from './deviceToken';
 import { removeAccount } from './removeAccount';
 import { approveLogin } from './loginLimiter';
+import { revertEmailChange } from './changeProfile';
 import type { Takeover, TakeoverKind } from './repository/takeovers';
 import type { AccountContext } from './context';
 
@@ -194,8 +195,16 @@ export async function cancelTakeovers(
 }
 
 /** The links from mails to the owner, without login; a cancellation applies once, because it deletes the rows. */
-export async function redeemMailLink(k: AccountContext, type: 'abbrechen' | 'freigeben', token: string): Promise<void> {
+export async function redeemMailLink(
+  k: AccountContext,
+  type: 'abbrechen' | 'freigeben' | 'not_me',
+  token: string,
+): Promise<void> {
   if (type === 'freigeben') return approveLogin(k, token);
+  if (type === 'not_me') {
+    if (!(await revertEmailChange(k, token))) failDomain('conflict', 'cancel_link_invalid');
+    return;
+  }
   const target = token ? await k.takeovers.targetToAbort(tokenDigest(token)) : null;
   if (target === null) failDomain('conflict', 'cancel_link_invalid');
   await cancelTakeovers(k, target, 'link');

@@ -55,6 +55,7 @@ export const PUBLIC_ROUTES: ReadonlyArray<string> = [
   'POST /auth/rotate-token',
   'POST /auth/cancel-takeover',
   'POST /auth/approve-login',
+  'POST /auth/email-not-me',
   'POST /auth/passkey/login',
   'POST /auth/passkey/login/options',
 ];

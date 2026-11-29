@@ -56,6 +56,7 @@ const EXCEPTIONS = {
   'POST /auth/confirm-email/preview': 'web',
   'POST /auth/cancel-takeover': 'web',
   'POST /auth/approve-login': 'web',
+  'POST /auth/email-not-me': 'web',
 };
 
 test("the app's sign-in screen calls only open routes, and every open route is named", () => {

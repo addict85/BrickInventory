@@ -7,6 +7,9 @@ import { attempts, valueOr } from '../infra/result';
 import { inSystemContext } from '../infra/accountContext';
 import { tokenDigest } from './deviceToken';
 import { accountThrottled } from './targetThrottle';
+import { withAccessEnd } from './accessEnd';
+import { endAccesses } from './accounts';
+import { hintInBackground } from './accountNotice';
 import type { Account as AccountRow } from './repository/accounts';
 import type { AccountContext } from './context';
 
@@ -22,8 +25,8 @@ export function emailWillChange(user: Account, email: string | null | undefined)
   return !!email && email.toLowerCase() !== String(user.email || '').toLowerCase();
 }
 
-/** After a confirmed password. A new address only applies after the link; until
- * then the old one applies, and the new one occupies nothing. */
+/** A login is enough (owner's decision); the mail to the old address carries the way back.
+ * A new address only applies after its link; until then the old one applies, the new one occupies nothing. */
 export async function changeProfile(
   k: AccountContext,
   user: Account,
@@ -51,14 +54,43 @@ export async function changeProfile(
   }
   const email = String(e.email);
   const token = crypto.randomBytes(32).toString('hex');
-  await k.accounts.rememberEmailNew(user.id, email, tokenDigest(token), new Date(k.clock.now() + 24 * 60 * 60 * 1000));
+  const revert = crypto.randomBytes(32).toString('hex');
+  await k.accounts.rememberEmailNew(user.id, email, tokenDigest(token), new Date(k.clock.now() + DAY_MS), {
+    hash: tokenDigest(revert),
+    until: new Date(k.clock.now() + REVERT_DAYS * DAY_MS),
+  });
   await save();
-  return { emailChanged: true, emailSent: await addressMails(k, user, email, token) };
+  return { emailChanged: true, emailSent: await addressMails(k, user, email, token, revert) };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Longer than the new address's link: the owner may read the old mailbox only days later. */
+const REVERT_DAYS = 7;
+
+/** „Das war ich nicht“, without login: whoever changed the address holds a session, so every access ends. */
+export async function revertEmailChange(k: AccountContext, token: string): Promise<boolean> {
+  const uid = await withAccessEnd(
+    k,
+    (id: number | null) => id,
+    async t => {
+      const id = token ? await t.accounts.takeBackEmail(tokenDigest(token)) : null;
+      if (id) await endAccesses(t, id);
+      return id;
+    },
+  );
+  if (uid) hintInBackground(k, uid, 'accesses_ended');
+  return uid !== null;
 }
 
 /** Language of the account, not the default. Taken answers like free, otherwise
  * addresses could be probed; the owner gets a notice instead of the link. */
-async function addressMails(k: AccountContext, user: Account, email: string, token: string): Promise<boolean> {
+async function addressMails(
+  k: AccountContext,
+  user: Account,
+  email: string,
+  token: string,
+  revert: string,
+): Promise<boolean> {
   // Also that of the owner of an address, another account: in the system frame.
   const language = async (uid: number) =>
     String(
@@ -91,6 +123,15 @@ async function addressMails(k: AccountContext, user: Account, email: string, tok
   }
   // The old address learns about it — if it was not the owner, they notice that way.
   if (user.email)
-    await attempts('anmeldung:hinweis-alte-adresse', k.mail.mailEmailChanged(user.email, user.username, email, lang));
+    await attempts(
+      'anmeldung:hinweis-alte-adresse',
+      k.mail.mailEmailChanged(
+        user.email,
+        user.username,
+        email,
+        lang,
+        basis ? `${basis}/email-nicht-ich#token=${revert}` : null,
+      ),
+    );
   return sent;
 }

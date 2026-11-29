@@ -4,11 +4,11 @@ import { G } from './dom.js';
 import { formError } from './form.js';
 
 // Links from emails that work without being logged in: cancel an announced admin action
-// (server: src/account/adminActions.ts) and release a login past the daily limit
-// (src/account/loginLimiter.ts). Only the button acts (POST): a mail provider's link scanner would
-// otherwise cancel or release it by itself.
+// (server: src/account/adminActions.ts), release a login past the daily limit
+// (src/account/loginLimiter.ts) and take back an address change (src/account/changeProfile.ts).
+// Only the button acts (POST): a mail provider's link scanner would otherwise do it by itself.
 
-/** @type {{ token: string, kind: 'cancel' | 'release' } | null} */
+/** @type {{ token: string, kind: 'cancel' | 'release' | 'notMe' } | null} */
 let open = null;
 // Spelled out, so the dictionary check finds every key as a call.
 const TEXTS = {
@@ -24,6 +24,18 @@ const TEXTS = {
     button: tRaw('maillink.release.button'),
     ok: tRaw('maillink.release.ok'),
   }),
+  notMe: () => ({
+    title: tRaw('maillink.not_me.title'),
+    text: tRaw('maillink.not_me.text'),
+    button: tRaw('maillink.not_me.button'),
+    ok: tRaw('maillink.not_me.ok'),
+  }),
+};
+/** @type {Record<string, 'cancel' | 'release' | 'notMe'>} */
+const KIND_OF_PATH = {
+  '/uebernahme-abbrechen': 'cancel',
+  '/anmeldung-freigeben': 'release',
+  '/email-nicht-ich': 'notMe',
 };
 
 /**
@@ -32,7 +44,7 @@ const TEXTS = {
  * @returns {boolean}
  */
 export function acceptMailLink(token, path) {
-  const kind = path === '/uebernahme-abbrechen' ? 'cancel' : path === '/anmeldung-freigeben' ? 'release' : null;
+  const kind = KIND_OF_PATH[path] ?? null;
   if (!kind) return false;
   open = { token, kind };
   const t = TEXTS[kind]();
@@ -54,7 +66,9 @@ G('btn-maillink')?.addEventListener('click', async () => {
   const d =
     open.kind === 'cancel'
       ? await api('POST', '/v2/auth/cancel-takeover', body)
-      : await api('POST', '/v2/auth/approve-login', body);
+      : open.kind === 'release'
+        ? await api('POST', '/v2/auth/approve-login', body)
+        : await api('POST', '/v2/auth/email-not-me', body);
   btn.disabled = false;
   if (!d.success) {
     formError(err, d.error || tRaw('settings.error'));
