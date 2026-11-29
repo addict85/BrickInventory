@@ -64,7 +64,11 @@ class VouchersContractTest {
     }
 
     private val repo by lazy { code(read("data/finances/VouchersRepositoryImpl.kt")) }
-    private val feature by lazy { code(read("finances/ui/viewmodel/VoucherViewModel.kt")) }
+    // The ViewModel together with its collaborators on the same page state.
+    private val feature by lazy {
+        code(listOf("VoucherViewModel.kt", "VoucherEditing.kt", "VoucherSteps.kt", "VoucherPlaintext.kt", "VoucherBalances.kt")
+            .joinToString("\n") { read("finances/ui/viewmodel/$it") })
+    }
     // The card including its sibling files: list, form and single card.
     private val card by lazy {
         code(listOf("VouchersCard.kt", "VoucherForm.kt", "VoucherCard.kt").joinToString("\n") { read("finances/ui/screens/$it") })
