@@ -72,7 +72,7 @@ if (!files.length) {
 }
 
 const { cmd, prefix } = esbuildCmd();
-const via = cmd === 'npx' ? `npx esbuild@${ESBUILD_VERSION}` : 'lokalem esbuild';
+const via = cmd === 'npx' ? `npx esbuild@${ESBUILD_VERSION}` : 'local esbuild';
 console.log(`[build-ts] Transpiling ${files.length} file(s) with ${via}${OUTDIR ? ` → ${OUTDIR}` : ' (in-place)'}`);
 
 // ONE esbuild call for all files: every process start costs, on weak
@@ -165,4 +165,4 @@ if (OUTDIR) {
   console.log(`[build-ts] Version ${version}`);
 }
 
-console.log('[build-ts] Fertig.');
+console.log('[build-ts] Done.');

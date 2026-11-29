@@ -16,5 +16,5 @@ test('no schema statement in routes/ or the read queries', () => {
   } catch (e) {
     assert.fail((e.stdout || '') + (e.stderr || ''));
   }
-  assert.match(output, /^GRUEN/m, output);
+  assert.match(output, /^GREEN/m, output);
 });

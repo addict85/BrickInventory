@@ -69,23 +69,23 @@ test('braucht erst 8 s, dann 3 s', async () => {
 
   await t.test('too slow under load, green alone: the run is green', () => {
     const r = runner([slow]);
-    assert.match(r.out, /Nachlauf einzeln: .*langsam\.test\.js/);
-    assert.match(r.out, /Nachlauf grün/);
+    assert.match(r.out, /rerun one by one: .*langsam\.test\.js/);
+    assert.match(r.out, /rerun green/);
     assert.match(r.out, /::warning title=Frist überschritten::.*langsam\.test\.js/);
-    assert.match(r.out, /WARNUNG: 1 Datei\(en\) nur im Nachlauf grün .*langsam\.test\.js/);
+    assert.match(r.out, /WARNING: 1 file\(s\) green only in the rerun.*langsam\.test\.js/);
     assert.equal(r.code, 0, r.out.slice(-1500));
   });
 
   await t.test('with TEST_NACHLAUF=aus exceeding the deadline is red', () => {
     fs.rmSync(mark, { force: true });
     const r = runner([slow], { TEST_NACHLAUF: 'aus' });
-    assert.match(r.out, /kein Nachlauf \(TEST_NACHLAUF=aus\)/);
+    assert.match(r.out, /no rerun \(TEST_NACHLAUF=aus\)/);
     assert.notEqual(r.code, 0);
   });
 
   await t.test('still too slow alone: the run is red', () => {
     const r = runner([alwaysSlow]);
-    assert.match(r.out, /Nachlauf ROT/);
+    assert.match(r.out, /rerun RED/);
     assert.notEqual(r.code, 0);
   });
 

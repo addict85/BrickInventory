@@ -600,7 +600,7 @@ test('orphaned .sql files disappear on the next build', async t => {
   const log = build();
   assert.match(
     log,
-    /verwaiste Datei\(en\) entfernt:.*9999-verwaist-aus-anderem-zweig\.sql/,
+    /orphaned file\(s\) removed:.*9999-verwaist-aus-anderem-zweig\.sql/,
     `The build does not name the removed file in the log. Then it is unclear whether it fell victim to removeOrphaned() or is missing for another reason — and whoever later looks for why a file is gone finds no trace.\n${log}`,
   );
   assert.ok(!fs.existsSync(fremd), 'The orphaned .sql is still there.');
