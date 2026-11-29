@@ -295,7 +295,7 @@ test('wanted list: preview and writing via the real address', { concurrency: 1 }
         `${body.created} created and ${body.topped_up} topped up`,
     );
 
-    // Every line NAMES its item (Marco's finding of 21.10.)
+    // Every line NAMES its item (the owner's finding of 21.10.)
     assert.equal(results.length, 3, 'One row per item, also for the open one');
     for (const r of results) {
       assert.ok(
@@ -306,7 +306,7 @@ test('wanted list: preview and writing via the real address', { concurrency: 1 }
     assert.deepEqual(
       results.map(r => r.set_number).sort(),
       ['3001', '4162', '99999'],
-      'The BrickLink numbers from the file — those are the rows Marco ' +
+      'The BrickLink numbers from the file — those are the rows the owner ' +
         'uploaded. 4162 carries a DIFFERENT number at Rebrickable; the ' +
         'log shows the one from his file',
     );

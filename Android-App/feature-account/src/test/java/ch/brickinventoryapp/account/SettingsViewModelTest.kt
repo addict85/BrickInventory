@@ -76,9 +76,9 @@ class SettingsViewModelTest {
             "/api/v2/storage/locations/3" to """{"success":true,"location":{"id":3,"name":"Keller"}}""",
             "/api/v2/storage/locations" to """{"success":true,"locations":[{"id":3,"name":"Keller"}]}""",
             "/api/v2/settings" to """{"success":true}""",
-            "/api/v2/settings/household/redeem" to """{"success":true,"error":"Verknüpft mit marco"}""",
+            "/api/v2/settings/household/redeem" to """{"success":true,"error":"Verknüpft mit brickfan"}""",
             "/api/v2/settings/household" to """{"success":true,"is_sub":true}""",
-            "/api/v2/sets/household-members" to """{"success":true,"members":[{"id":1,"username":"marco","is_self":true},{"id":2,"username":"kind"}]}""",
+            "/api/v2/sets/household-members" to """{"success":true,"members":[{"id":1,"username":"brickfan","is_self":true},{"id":2,"username":"kind"}]}""",
         )
         t = TestServices(paths.onTick(), io = Dispatchers.Main)
     }

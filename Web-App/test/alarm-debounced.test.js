@@ -101,7 +101,7 @@ test('typing saves — and the quiet period turns it into ONE request', async ()
   await tap(schnell, 40);
   assert.deepEqual(schnell.messages, [], 'There were messages in the console');
 
-  // 1. It is saved at all — that was Marco's finding.
+  // 1. It is saved at all — that was the owner's finding.
   assert.ok(schnell.callIt.length >= 1, 'Typing triggered nothing at all — exactly the reported bug');
 
   // 2. And only once, not per character.

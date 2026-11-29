@@ -61,7 +61,7 @@ test('the image diagnostics describe every situation in plain text', { concurren
   };
 
   try {
-    // A) Exactly Marco's situation: original present, preview missing.
+    // A) Exactly the owner's situation: original present, preview missing.
     let d = await frag(WITH);
     assert.equal(d.local.original.existing, true, 'the original must be found');
     assert.equal(d.local.preview.existing, false);

@@ -233,7 +233,7 @@ test('catalog frontend: page blocks, year filter, own scroll bar', async () => {
   // The observer measures against the WINDOW again.
   check('Beobachter ohne eigene Wurzel', !/root: G\(/.test(source), null);
   // And the second path that loads independently of the observer — exactly the bug
-  // Marco reported (“no entries appear when scrolling").
+  // The owner reported (“no entries appear when scrolling").
   check('Seiten laden auch ohne Beobachter', /_loadVisiblePages/.test(source), null);
   check(
     'nach dem Füllen wird erneut nachgesehen',
@@ -279,7 +279,7 @@ test('catalog frontend: page blocks, year filter, own scroll bar', async () => {
   check('Etikett liest zuerst die sichtbare Kachel', /card\.dataset\.year/.test(source), null);
   // And where nothing is loaded, the computation uses the actual DISTRIBUTION,
   // not a linear estimate. The linear version showed “1966" at 90 %, where
-  // in truth it was 1995 — Marco's finding.
+  // in truth it was 1995 — the owner's finding.
   check(
     'Etikett rechnet über die Verteilung',
     /_catYearDistribution/.test(source) && /year-distribution/.test(source),

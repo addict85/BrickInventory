@@ -151,7 +151,7 @@ test('balance: the route and the barrier', { concurrency: 1 }, async t => {
     assert.equal(
       d.voucher.amount,
       250,
-      'What Marco asked for: „Der Zurückgemeldete Betrag soll im Feld Betrag gespeichert werden.“ ' +
+      'What the owner asked for: „Der Zurückgemeldete Betrag soll im Feld Betrag gespeichert werden.“ ' +
         '25000 centimes are 250.',
     );
     assert.equal(
@@ -192,12 +192,12 @@ test('balance: the route and the barrier', { concurrency: 1 }, async t => {
       queryList(),
       prior,
       'A call went out although the gate was closed. That is exactly ' +
-        'what Marco asked for: „maximal 1 Request pro 30sek".',
+        'what the owner asked for: „maximal 1 Request pro 30sek".',
     );
   });
 
   await t.test('3. the limit applies ACROSS ALL USERS', async () => {
-    // Marco's addendum: „(über alle Benutzer)". A counter per account or per
+    // The owner's addendum: „(über alle Benutzer)". A counter per account or per
     // worker process would be green here and in truth N times as high.
     const prior = queryList();
     const r = await query(fremdSrv.base, FOREIGN);
@@ -311,7 +311,7 @@ test('balance: the route and the barrier', { concurrency: 1 }, async t => {
     assert.ok(/Bot|bot/.test(d.error), `The sentence does not say what it is about: ${d.error}`);
 
     // The slot is still closed after 31 seconds: the LOCK applies, not the
-    // distance. Exactly that is Marco's „dass nicht mehr Aufrufe generiert werden".
+    // distance. Exactly that is the owner's „dass nicht mehr Aufrufe generiert werden".
     await lastFetchBefore(31);
     const prior = queryList();
     nextResponse = balance(25000);

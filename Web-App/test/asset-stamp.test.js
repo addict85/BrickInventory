@@ -50,7 +50,7 @@ test('a changed file gets a new address', () => {
       later,
       prior,
       'After the change the same address is there — then every browser keeps ' +
-        'its old copy for up to seven days. That was exactly Marco’s finding.',
+        'its old copy for up to seven days. That was exactly the owner’s finding.',
     );
 
     // And the case that justifies the SIZE in the stamp: same mtime,

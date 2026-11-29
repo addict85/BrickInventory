@@ -775,7 +775,7 @@ window.I18N_DE = {
   'csv.import_title': 'CSV-Import',
   // "Elemente" and not "Sets": since 20.10. the same bar also carries
   // the wanted list import, and that one creates parts and minifigures.
-  // Marco's finding from 21.10.: "it says x/y sets at the bottom instead of 'elements'".
+  // The owner's finding from 21.10.: "it says x/y sets at the bottom instead of 'elements'".
   'csv.items_progress': '{done} / {total} Elemente',
   'gallery.loading': 'Lade Sets…',
   'log.reload': '↻ Neu laden',
@@ -1007,7 +1007,7 @@ window.I18N_DE = {
   'parts.filter.color': 'Nach Farbe filtern',
   'parts.filter.category': 'Nach Kategorie filtern',
   'parts.spare_tag': 'Ersatzteil',
-  // Detail dialog for parts and figures FROM SETS (Marco's wish): no
+  // Detail dialog for parts and figures FROM SETS (the owner's wish): no
   // market price, quantity not changeable, instead the sets using them.
   'setitem.used_in': 'Verwendet in',
   'setitem.used_in_none': 'In keinem Set gefunden',

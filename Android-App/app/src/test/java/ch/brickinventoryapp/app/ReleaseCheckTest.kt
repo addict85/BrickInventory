@@ -49,7 +49,7 @@ class ReleaseCheckTest {
     }
 
     private fun apksigner(vararg sha: String): File = file(sha.mapIndexed { i, s ->
-        "Signer #${i + 1} certificate DN: CN=Marco\nSigner #${i + 1} certificate SHA-256 digest: $s\n" +
+        "Signer #${i + 1} certificate DN: CN=Brickfan\nSigner #${i + 1} certificate SHA-256 digest: $s\n" +
             "Signer #${i + 1} certificate SHA-1 digest: 00\nSigner #${i + 1} certificate MD5 digest: 00\n"
     }.joinToString(""))
 

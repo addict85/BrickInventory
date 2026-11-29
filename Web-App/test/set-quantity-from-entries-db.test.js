@@ -95,7 +95,7 @@ test('after the whole chain sets carries no quantity anymore', { concurrency: 1 
   );
 
   // And what `sets` still is: THIS account holds THIS set, since THEN, at THAT
-  // place. Marco's list.
+  // place. The owner's list.
   for (const sp of ['id', 'user_id', 'set_number', 'storage_id', 'added_at', 'updated_at']) {
     assert.ok(later.includes(sp), `sets.${sp} is missing — the column belongs to the stock`);
   }

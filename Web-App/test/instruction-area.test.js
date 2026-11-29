@@ -53,7 +53,7 @@ test('range requests to an instruction', async t => {
     assert.equal(
       r.status,
       416,
-      'Exactly Marco’s finding: the file is there, the area is not. 404 ' +
+      'Exactly the owner’s finding: the file is there, the area is not. 404 ' +
         'claims the opposite and sends every debugging session astray.',
     );
     // The length is the information with which a client can correct

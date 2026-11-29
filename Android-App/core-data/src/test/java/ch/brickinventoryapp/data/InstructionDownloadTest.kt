@@ -73,7 +73,7 @@ class InstructionDownloadTest {
     fun `a broken download is resumed at the partial file and renamed only at the end`() = runTest {
         val store = InstructionStore(StoreCipher { ByteArray(32) { 6 } })
         val api = OkHttpClient.Builder().addInterceptor { chain ->
-            chain.proceed(chain.request().newBuilder().header("Authorization", "Bearer token-marco").build())
+            chain.proceed(chain.request().newBuilder().header("Authorization", "Bearer token-brickfan").build())
         }.build()
         val address = server.url("/api/v2/instructions/42/file").toString()
         val target = pdfStore(ctx.cacheDir, address, false)!!
@@ -87,6 +87,6 @@ class InstructionDownloadTest {
             range != null && range != "bytes=0-" && range.startsWith("bytes="))
         assertArrayEquals("The finished file carries the whole instruction", pdf, store.read(target).use { it.readBytes() })
         assertFalse("The partial file stays behind", File(target.path + ".part").exists())
-        assertTrue("Without the api client's headers", posed.all { it.getHeader("Authorization") == "Bearer token-marco" })
+        assertTrue("Without the api client's headers", posed.all { it.getHeader("Authorization") == "Bearer token-brickfan" })
     }
 }

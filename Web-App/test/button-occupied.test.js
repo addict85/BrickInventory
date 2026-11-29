@@ -86,7 +86,7 @@ test('buttonBusy(): the second argument is a label, not a callback', () => {
     wrong,
     [],
     'A FUNCTION is passed as the label here. It ends up as text ' +
-      'on the button, and its body never runs — exactly the bug from Marco’s screenshot.',
+      'on the button, and its body never runs — exactly the bug from the owner’s screenshot.',
   );
   assert.deepEqual(
     unused,
@@ -138,7 +138,7 @@ test('buttonBusy(): label and width stay as long as the button is busy', () => {
   assert.equal(
     btn.textContent,
     LABEL,
-    'The label must not go away — that is exactly what Marco meant with „man ' + 'sieht ganz kurz Punkt“.',
+    'The label must not go away — that is exactly what the owner meant with „man ' + 'sieht ganz kurz Punkt“.',
   );
   assert.ok(
     btn.classList.contains('occupied'),

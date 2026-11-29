@@ -131,7 +131,7 @@ test('a newly created set is answered the same in both routes', { concurrency: 1
 
     // THE assertion. `=== true` and not `.ok()`: a missing field is
     // `undefined` and would have slipped through with a soft check — exactly
-    // the state that Marco reported.
+    // the state that the owner reported.
     assert.equal(
       done.success,
       true,

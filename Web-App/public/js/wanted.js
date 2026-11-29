@@ -371,7 +371,7 @@ export async function openWantedDetail(arg) {
 
   // ── The price, RIGHT AWAY ─────────────────────────────────────────────────
   //
-  // Marco's question: "Why aren't the prices shown right away?" Because /price-history only READS the
+  // The owner's question: "Why aren't the prices shown right away?" Because /price-history only READS the
   // cache, and until this change nothing wrote one for wanted items. This route fetches it (with a TTL, so
   // not freshly on every open) and fills the cache at the same time.
   api('GET', `/v2/wanted/${encodeURIComponent(set_number)}/prices`)

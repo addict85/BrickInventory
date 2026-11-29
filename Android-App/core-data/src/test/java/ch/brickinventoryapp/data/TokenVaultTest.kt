@@ -112,16 +112,16 @@ class TokenVaultTest {
     @Test
     fun `address and name lie only encrypted, old plaintexts are taken over at start`() {
         put()
-        runBlocking { store.edit { it[TokenStore.USERNAME] = "marco" } }
+        runBlocking { store.edit { it[TokenStore.USERNAME] = "brickfan" } }
         val prefs = start()
         val p = plate()
         assertNull("The address is still in plaintext after the start", p[TokenStore.SERVER_URL])
         assertNull("The name is still in plaintext after the start", p[TokenStore.USERNAME])
         for (secret in listOf(p[TokenStore.SERVER_URL_SECRET], p[TokenStore.USERNAME_SECRET]))
             assertTrue("Ciphertext missing or reveals the value: $secret",
-                secret != null && "brick" !in secret && "marco" !in secret)
+                secret != null && "brick" !in secret && "brickfan" !in secret)
         assertEquals("https://brick.example", runBlocking { prefs.serverUrlNow() })
-        assertEquals("marco", runBlocking { prefs.username.first() })
+        assertEquals("brickfan", runBlocking { prefs.username.first() })
 
         runBlocking { prefs.saveServerUrl("https://brick.example/neu"); prefs.saveUsername("anna") }
         val after = plate()
@@ -143,12 +143,12 @@ class TokenVaultTest {
         runBlocking {
             store.edit {
                 it[TokenStore.SERVER_URL_ENC] = testTrustCipher().encrypt("https://brick.example", "angabe:server_url_enc")!!
-                it[TokenStore.USERNAME_ENC] = testTrustCipher().encrypt("marco", "angabe:username_enc")!!
+                it[TokenStore.USERNAME_ENC] = testTrustCipher().encrypt("brickfan", "angabe:username_enc")!!
             }
         }
         val prefs = start(cipher = twoKey)
         assertEquals("https://brick.example", runBlocking { prefs.serverUrlNow() })
-        assertEquals("marco", runBlocking { prefs.username.first() })
+        assertEquals("brickfan", runBlocking { prefs.username.first() })
         val p = plate()
         assertFalse("The earlier form is gone", TokenStore.SERVER_URL_ENC in p.asMap() || TokenStore.USERNAME_ENC in p.asMap())
         assertEquals(VaultFinding.Readable("https://brick.example"),

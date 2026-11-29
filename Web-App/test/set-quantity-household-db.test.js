@@ -46,7 +46,7 @@ test('quantity: display = household, change = own account', { concurrency: 1 }, 
                 VALUES ($1,'U','EUR',3.94,3.94,3)`,
     [SN],
   );
-  // ONLY the sub-account holds a copy — Marco's starting situation.
+  // ONLY the sub-account holds a copy — the owner's starting situation.
   await holdsSet(db, subId, SN, 0); // quantity 0: the acquisition behind it carries it
   await db.run(
     `INSERT INTO set_acquisitions (user_id,set_number,purchase_price,condition,quantity)
@@ -75,7 +75,7 @@ test('quantity: display = household, change = own account', { concurrency: 1 }, 
         d.quantity,
         1,
         "The detail shows a single account's row instead of the total — that is exactly " +
-          "how Marco's „Anzahl 0“ came about",
+          "how the owner's „Anzahl 0“ came about",
       );
     });
 

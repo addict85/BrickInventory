@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 const _req = require('./helpers/sources').buildAndRequire();
 
 const DATA = {
-  username: 'marco',
+  username: 'brickfan',
   lang: 'de',
   setNumber: '10179-1',
   setName: 'Millennium Falcon',
@@ -74,7 +74,7 @@ test('price alert mail: the button and its absence', async t => {
     assert.match(m.html, /Marktpreis/, 'Without a base URL suddenly half of the mail is missing.');
     assert.match(m.subject, /10179-1/);
 
-    // Exactly that was missing: Marco saw a missing button, the operator saw
+    // Exactly that was missing: the owner saw a missing button, the operator saw
     // nothing. getBaseUrl() in routes/auth.ts closed the same gap long
     // ago — with the same means.
     assert.ok(
@@ -96,7 +96,7 @@ test('price alert mail: the button and its absence', async t => {
     assert.equal(hits, 0, `The hint repeats (${hits} times for three mails).`);
   });
 
-  // Marco's finding from 25.09.: the tiles bumped into each other
+  // The owner's finding from 25.09.: the tiles bumped into each other
   //
   // Counter-checks (performed, each red, green again afterwards):
   //   a) back to 50 / 12px / 50  -> red: “Found: 2" (the spacing is then

@@ -187,7 +187,7 @@ test('the tile "image download (CDN)" shows the catalog queue', { concurrency: 1
 });
 
 test('the job also reports pure skips', () => {
-  // Marco's finding
+  // The owner's finding
   const { message } = _req('src/images/imageDemandRun.js');
   const onlySkipped = {
     fetched: 0,
@@ -228,7 +228,7 @@ test('the job also reports pure skips', () => {
 });
 
 test('the image tables come from a MIGRATION, not from initSchema', () => {
-  // Marco's finding
+  // The owner's finding
   const mig = fs.readFileSync(path.join(ROOT, 'db/migrations/0009-bild-tabellen.sql'), 'utf8');
   assert.match(mig, /CREATE TABLE IF NOT EXISTS image_wanted/, 'image_wanted is missing in the migration');
   assert.match(mig, /CREATE TABLE IF NOT EXISTS image_misses/, 'image_misses is missing in the migration');

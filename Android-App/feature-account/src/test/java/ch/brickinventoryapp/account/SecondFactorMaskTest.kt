@@ -128,7 +128,7 @@ class SecondFactorMaskTest {
 
     private val key = "JBSWY3DPEHPK3PXP"
     private val setup = SecondFactorUiState(active = false, secret = key,
-        otpauth = "otpauth://totp/Brick:marco?secret=$key")
+        otpauth = "otpauth://totp/Brick:brickfan?secret=$key")
     private val codes = SecondFactorUiState(active = true, codes = listOf("aaaa-bbbb", "cccc-dddd"))
 
     @Test

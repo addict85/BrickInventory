@@ -379,7 +379,7 @@ export function setDetailRow(db: DbInterface, uids: number[], setNumber: string,
                 WHERE a.user_id = ANY($1) AND a.set_number = s.set_number) AS quantity,
               -- Und der Lagerortname, zusammengefasst ueber das Blickfeld
               -- (der Absatz darueber). Mit dem Wegfall von s.* muss er
-              -- ausdruecklich dastehen — genau das war Marcos Befund: Seit
+              -- ausdruecklich dastehen — genau das fehlte: Seit
               -- Migration 0031 traegt die Zeile nur noch storage_id, und die
               -- liest kein Klient.
               (SELECT NULLIF(string_agg(DISTINCT lo.name, ', '), '')

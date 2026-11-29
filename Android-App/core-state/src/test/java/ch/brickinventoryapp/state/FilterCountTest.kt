@@ -23,7 +23,7 @@ import org.junit.Test
 class FilterCountTest {
 
     private val household = listOf(
-        MemberView(id = 1, username = "marco", isSelf = true),
+        MemberView(id = 1, username = "brickfan", isSelf = true),
         MemberView(id = 2, username = "kind"),
     )
     private val locations = listOf(LocationView("Keller", sets = 3), LocationView("Estrich", parts = 2))

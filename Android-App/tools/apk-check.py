@@ -28,7 +28,7 @@ Code weg war. Er hatte recht — die Ursache lag eine Stufe davor.
    Geraet.
 
 3. Klassen, die Room ueber ihren NAMEN laedt, brauchen ihren parameterlosen
-   Konstruktor. Marcos Geraet meldete am 25.09.:
+   Konstruktor. Ein Geraet meldete am 25.09.:
 
        androidx.work.impl.WorkDatabase_Impl.<init> []
 
@@ -184,7 +184,7 @@ def main() -> int:
                 f'{name} hat kein {glied}() — R8 hat es weggeschrumpft. Room '
                 f'ruft getDeclaredConstructor(), das gibt auf dem Geraet '
                 f'"NoSuchMethodException: {name[1:-1].replace("/", ".")}.{glied} []". '
-                f'Genau diese Meldung kam am 25.09. von Marcos Telefon. '
+                f'Exactly this message came from a device on 25.09. '
                 f'Uebrig: {", ".join(methoden) or "nichts ausser der Klasse"}')
         else:
             print(f'  OK   {name}  ({glied} vorhanden)')

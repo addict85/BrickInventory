@@ -86,7 +86,7 @@ test('the parts list names the parts with both numbers', { concurrency: 1 }, asy
       nach('3070b'),
       'The response does not know `3070b`. If it shows the BrickLink number 3070, ' +
         'the stock comparison looks in `parts` for a number that does not ' +
-        "exist there — exactly Marco's „Teile fehlen“.\n" +
+        "exist there — exactly the owner's „Teile fehlen“.\n" +
         'Returned was: ' +
         d.parts.map(p => p.part_number).join(', '),
     );

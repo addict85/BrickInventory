@@ -328,8 +328,8 @@ class SubpagesTest {
 
     @Test
     fun `account changes the password only with a matching repetition and marks it otherwise`() {
-        world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"marco",
-            "email":"marco@example.org","first_name":"Marco","last_name":"Muster","email_verified":true}}"""
+        world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
+            "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true}}"""
         val account = world.t.track(AccountViewModel(
             testAccountRepository(world.t.api, world.t.io),
             world.t.messages, world.t.session, SessionFake()))
@@ -364,8 +364,8 @@ class SubpagesTest {
     /** A new address applies only after the link: the field shows the current one, below it the requested one. */
     @Test
     fun `account names the requested e-mail below the field`() {
-        world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"marco",
-            "email":"marco@example.org","first_name":"Marco","last_name":"Muster","email_verified":true,
+        world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
+            "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true,
             "new_email":"neu@example.org"}}"""
         val account = world.t.track(AccountViewModel(
             testAccountRepository(world.t.api, world.t.io),
@@ -375,7 +375,7 @@ class SubpagesTest {
                 account = account, onBack = {})
         }
         wait("profile") { account.accountState.value.profile != null }
-        compose.onNode(hasSetTextAction() and hasText("marco@example.org")).fetchSemanticsNode("Das Feld zeigt die geltende Adresse nicht")
+        compose.onNode(hasSetTextAction() and hasText("brickfan@example.org")).fetchSemanticsNode("Das Feld zeigt die geltende Adresse nicht")
         compose.onNodeWithText(ctx.getString(R.string.account_email_pending, "neu@example.org"), useUnmergedTree = true)
             .fetchSemanticsNode("Die beantragte Adresse fehlt unter dem Feld")
     }
@@ -383,8 +383,8 @@ class SubpagesTest {
     /** Changed via the text action, not by typing: no focused field. The login is enough. */
     @Test
     fun `account saves the profile right away, without a password dialog`() {
-        world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"marco",
-            "email":"marco@example.org","first_name":"Marco","last_name":"Muster","email_verified":true}}"""
+        world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
+            "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true}}"""
         val account = world.t.track(AccountViewModel(
             testAccountRepository(world.t.api, world.t.io),
             world.t.messages, world.t.session, SessionFake()))

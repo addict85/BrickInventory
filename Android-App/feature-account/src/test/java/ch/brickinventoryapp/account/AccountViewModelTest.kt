@@ -288,7 +288,7 @@ class AccountViewModelTest {
         assertNull("only otpauth:// goes to ACTION_VIEW", vm.secondFactor.value.otpauth)
         assertEquals("the key stays for typing it in", "JBSWY3DPEHPK3PXP", vm.secondFactor.value.secret)
 
-        val real = "otpauth://totp/BrickInventory%3Amarco?secret=JBSWY3DPEHPK3PXP"
+        val real = "otpauth://totp/BrickInventory%3Abrickfan?secret=JBSWY3DPEHPK3PXP"
         server.enqueue(response("""{"success":true,"secret":"JBSWY3DPEHPK3PXQ","otpauth":"$real"}"""))
         vm.setUpSecondFactorOne()
         until("second setup") { vm.secondFactor.value.secret == "JBSWY3DPEHPK3PXQ" }
@@ -313,11 +313,11 @@ class AccountViewModelTest {
     @Test
     fun `the profile is saved without password or code`() {
         server.enqueue(response("""{"success":true}"""))
-        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"marco2"}}"""))
-        vm.saveProfile("marco2", "marco@example.org", "", "")
+        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"brickfan2"}}"""))
+        vm.saveProfile("brickfan2", "brickfan@example.org", "", "")
         until("saved") { vm.accountState.value.message != null }
         val body = JSONObject(server.takeRequest().body.readUtf8())
-        assertEquals("marco2", body.getString("username"))
+        assertEquals("brickfan2", body.getString("username"))
         assertTrue("$body", body.isNull("password_current") && body.isNull("code"))
         assertEquals("t${R.string.account_saved}", vm.accountState.value.message.text)
     }
@@ -343,9 +343,9 @@ class AccountViewModelTest {
     @Test
     fun `a new e-mail reports the link and shows it as pending`() {
         server.enqueue(response("""{"success":true,"emailChanged":true,"emailSent":true}"""))
-        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"marco","email":"alt@example.org",
+        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"brickfan","email":"alt@example.org",
             "email_verified":true,"new_email":"neu@example.org"}}"""))
-        vm.saveProfile("marco", " neu@example.org ", "", "")
+        vm.saveProfile("brickfan", " neu@example.org ", "", "")
         until("neu geladen") { vm.accountState.value.profile != null }
         assertEquals(R.string.account_email_link_sent, (vm.accountState.value.message as Message.Resource).id)
         assertNull(vm.accountState.value.save.errorMessage)
@@ -356,9 +356,9 @@ class AccountViewModelTest {
     @Test
     fun `a new e-mail without a sent mail reports an error instead of saved`() {
         server.enqueue(response("""{"success":true,"emailChanged":true,"emailSent":false}"""))
-        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"marco","email":"alt@example.org",
+        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"brickfan","email":"alt@example.org",
             "email_verified":true,"new_email":"neu@example.org"}}"""))
-        vm.saveProfile("marco", "neu@example.org", "", "")
+        vm.saveProfile("brickfan", "neu@example.org", "", "")
         until("neu geladen") { vm.accountState.value.profile != null }
         assertEquals("the error survives the reload", "t${R.string.account_email_not_sent}", vm.accountState.value.save.errorMessage.text)
         assertNull("no “saved”", vm.accountState.value.message)

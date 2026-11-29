@@ -1,14 +1,14 @@
 /**
- * Marco's star applies also where no form stands.
+ * The owner's star applies also where no form stands.
  *
  * ── Counter-checks (MEASURED on 20.10., numbers copied) ──────────────────
  *
  * Starting point: `# pass 8 / # fail 0` (seven cases and their wrapper).
  *
  *   A  the three create wrappers reset to normalizeLocation()
- *      (i.e. the state of Marco's finding)
+ *      (i.e. the state of the owner's finding)
  *      → `pass 5 / fail 3`. TWO cases are red: “a part without a place
- *        gets the default” (`null instead of 'Kiste 7'` — Marco's finding in
+ *        gets the default” (`null instead of 'Kiste 7'` — the owner's finding in
  *        numbers) and “a figure without a place gets it too”.
  *
  *        “a set would get it as well” stays GREEN, and that
@@ -72,7 +72,7 @@ test('the storage location default applies to every new capture', { concurrency:
     }
   }
 
-  const UID = (await db.get(`INSERT INTO users (username,password_hash) VALUES ('marco','x') RETURNING id`)).id;
+  const UID = (await db.get(`INSERT INTO users (username,password_hash) VALUES ('brickfan','x') RETURNING id`)).id;
   await db.run(`INSERT INTO part_catalog (part_number,part_name) VALUES
                   ('3001','Brick 2 x 4'), ('3002','Brick 2 x 2'), ('3003','Brick 2 x 3'),
                   ('3004','Brick 1 x 2')`);

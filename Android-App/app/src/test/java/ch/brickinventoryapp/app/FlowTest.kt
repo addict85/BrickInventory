@@ -112,13 +112,13 @@ class FlowTest {
                 },
             )
         }
-        compose.onNodeWithText(ctx.getString(R.string.login_username)).performTextInput("marco")
+        compose.onNodeWithText(ctx.getString(R.string.login_username)).performTextInput("brickfan")
         compose.onNodeWithText(ctx.getString(R.string.login_password)).performTextInput("geheim")
         // Like a human: scroll there first, then tap. The button lies below the edge
         // on a small screen.
         compose.onNode(hasText(ctx.getString(R.string.login_button)) and hasClickAction())
             .performScrollTo().performClick()
-        assertEquals(Triple("marco", "geheim", null), sent)
+        assertEquals(Triple("brickfan", "geheim", null), sent)
     }
 
     @Test

@@ -57,6 +57,6 @@ test('no src attribute inserts an image field without imgUrl()/fullUrl()', () =>
     hits,
     [],
     'Here an image address stands unfiltered in src. If it is absolute (CDN), ' +
-      "the policy img-src 'self' blocks loading — exactly Marco’s finding.",
+      "the policy img-src 'self' blocks loading — exactly the owner’s finding.",
   );
 });

@@ -37,7 +37,7 @@ class RejectedTest {
     @Test
     fun `the observed case - a GET without a token to our server`() {
         assert(followUpMay(401, ourServer = true, hadAuthHeader = false, method = "GET")) {
-            "Exactly this case is Marco's report: the gallery loads on sign-in " +
+            "Exactly this case is the owner's report: the gallery loads on sign-in " +
                 "via GET, and the request went out without a token in the sign-in window."
         }
     }
@@ -97,7 +97,7 @@ class RejectedTest {
         assert(reportsTheSessionLayer(unauthorized = true, loggedIn = true)) {
             "The fetch talks about a 401 again that the session layer " +
                 "has already handled — either twice (real expiry) or " +
-                "wrongly (race on sign-in, Marco's finding)."
+                "wrongly (race on sign-in, the owner's finding)."
         }
     }
 

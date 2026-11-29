@@ -8,11 +8,11 @@
  * were compared against their backup).
  *
  *   A  the catalogPart() pre-pass removed when adding a part (i.e. the state
- *      of Marco's finding)
+ *      of the owner's finding)
  *      → `pass 4 / fail 5`. Red are FOUR cases: “name and color image in the
  *        catalog — no fetch", “image as file counts too", “without color
  *        the general image counts" and “the name comes from the catalog".
- *        The first reports `[ 'lookupPart 3001/4' ] instead of []` — Marco's finding
+ *        The first reports `[ 'lookupPart 3001/4' ] instead of []` — the owner's finding
  *        in numbers.
  *   B  `hatImage` in the condition replaced by `image_url` (i.e. not letting the file
  *      count as evidence)
@@ -83,7 +83,7 @@ test('the own catalog is asked before Rebrickable', { concurrency: 1 }, async t 
     }
   }
 
-  const UID = (await db.get(`INSERT INTO users (username,password_hash) VALUES ('marco','x') RETURNING id`)).id;
+  const UID = (await db.get(`INSERT INTO users (username,password_hash) VALUES ('brickfan','x') RETURNING id`)).id;
 
   // The price fetch is not the question here and should not interfere:
   // without BrickLink access fetchPartPrice aborts by itself, and
@@ -123,7 +123,7 @@ test('the own catalog is asked before Rebrickable', { concurrency: 1 }, async t 
     assert.deepEqual(
       await putPart('3001', 4),
       [],
-      'Both are available locally. Every fetch here is the one Marco measured',
+      'Both are available locally. Every fetch here is the one the owner measured',
     );
   });
 

@@ -151,7 +151,7 @@ test('the brute-force counter is only served in one place', () => {
 });
 
 test('the username rule', () => {
-  assert.ok(USERNAME_RE.test('marco_1'));
+  assert.ok(USERNAME_RE.test('brickfan_1'));
   assert.ok(!USERNAME_RE.test('ma'));
   assert.ok(!USERNAME_RE.test('a b'));
   assert.ok(!USERNAME_RE.test('a@b.c'), 'An e-mail address must not be a user name');

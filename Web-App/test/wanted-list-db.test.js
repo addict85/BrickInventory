@@ -23,7 +23,7 @@ test.after(async () => {
   await db.pool.end().catch(() => {});
 });
 
-/** An ITEM block in Marco's notation. */
+/** An ITEM block in the owner's notation. */
 function item(kind, id, color, quantity = 1, condition = 'X', price = '-1.0000') {
   return `<ITEM>
 <ITEMTYPE>${kind}</ITEMTYPE>
@@ -73,7 +73,7 @@ test('2. CONDITION=X means “any” and does not become N', () => {
 });
 
 test('3. MAXPRICE=-1 is not a price', () => {
-  // -1.0000 is in ALL 224 items of Marco's file. Taken over as a number
+  // -1.0000 is in ALL 224 items of the owner's file. Taken over as a number
   // that would give a purchase price of minus one franc.
   const r = readWantedList(list(item('P', '3001', 4, 1, 'X', '-1.0000'), item('P', '3002', 4, 1, 'X', '2.5000')));
   assert.equal(r.items[0].maxPrice, null, '-1 became a price');
@@ -248,7 +248,7 @@ test('the import invents no color and writes its name', { concurrency: 1 }, asyn
   await db.run(`INSERT INTO part_catalog (part_number, part_name) VALUES ('3001','Brick 2x4')`);
   await db.run(`INSERT INTO rb_colors (id, name, rgb, bl_color_id) VALUES (4,'Red','C91A09',5)`);
 
-  // BL color 5 can be mapped, 85 cannot — exactly Marco's situation.
+  // BL color 5 can be mapped, 85 cannot — exactly the owner's situation.
   const xml = `<INVENTORY>${item('P', '3001', 5, 10)}${item('P', '3001', 85, 7)}</INVENTORY>`;
 
   /** A creator that only records. `action` like addManualPart. */
@@ -277,14 +277,15 @@ test('the import invents no color and writes its name', { concurrency: 1 }, asyn
       `The creator got ${z1.seen.length} items instead of one. The second has ` +
         'a colour the catalogue does not know — writing it with `color_id: 0` ' +
         'means BLACK, and next to it is the same part in its ' +
-        "correct colour. That is the duplicate from Marco's screenshot.",
+        "correct colour. That is the duplicate from the owner's screenshot.",
     );
     const open = report.items.find(p => p.outcome === 'open');
     assert.ok(open, 'The item with an open colour is not listed as „offen“ in the report');
     assert.match(
       open.reason || '',
       /BrickLink-Farbe 85/,
-      `The reason does not name the colour: „${open.reason}" — then Marco does not know ` + 'what he has to fill in.',
+      `The reason does not name the colour: „${open.reason}" — then the owner does not know ` +
+        'what he has to fill in.',
     );
   });
 
@@ -301,7 +302,7 @@ test('the import invents no color and writes its name', { concurrency: 1 }, asyn
   });
 
   await t.test('MAXPRICE becomes the purchase price — and -1 stays none', async () => {
-    // Marco's decision of 21.10.
+    // The owner's decision of 21.10.
     const z = counter();
     await importWantedList(1, list(item('P', '3001', 5, 2, 'N', '0.8578'), item('P', '3001', 5, 2, 'N', '-1.0000')), {
       creator: z.creator,
@@ -312,7 +313,7 @@ test('the import invents no color and writes its name', { concurrency: 1 }, asyn
       0.8578,
       `unit_price was ${JSON.stringify(z.seen[0].unit_price)}. Without the value ` +
         'the creator fetches the market price — and the finance view then does ' +
-        'not show what Marco paid.',
+        'not show what the owner paid.',
     );
     assert.ok(
       !('unit_price' in z.seen[1]),

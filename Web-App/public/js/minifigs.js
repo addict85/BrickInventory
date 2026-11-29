@@ -188,7 +188,7 @@ function appendFigs(batch) {
 /** The parts of a figure tile that depend on its source. @param {Minifig | ManualMinifig} f */
 function figTileExtras(f) {
   // Trash at the top right, as on the set tile: .ca sets top:6px;right:6px and fades it in on
-  // hover (styles.css). Marco's requirement from 24.09., second part: "like the tiles for
+  // hover (styles.css). The owner's requirement from 24.09., second part: "like the tiles for
   // the sets. But only in the web app."
   const delBtn =
     f.source === 'manual'
@@ -262,7 +262,7 @@ export function renderFigs(list, target) {
         const imgSrc = imgUrl(thumbUrl(f.image_local || f.image_url) || f.image_local || f.image_url || '', true);
         const dateVal = /** @type {string | null} */ (f.set_added_at || null);
         const captured = dateVal ? fmtDate(dateVal) : '—';
-        // Clickable like the tile below — the same action in both views (Marco's detail dialog
+        // Clickable like the tile below — the same action in both views (the owner's detail dialog
         // for automatically captured figures).
         return html`<tr data-style="cursor:pointer" data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
           <td>${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph: 'figur' }) : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent('figur')}</span>`}</td>

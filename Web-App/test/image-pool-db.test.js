@@ -95,7 +95,7 @@ test('a tile wall costs not a single query', { concurrency: 1 }, async t => {
 });
 
 test('a failed resize is not repeated endlessly', () => {
-  // Marco's log, the same line again and again
+  // The owner's log, the same line again and again
   const px = require('./helpers/sources').proxyThumbSource();
   const q = px.slice(px.indexOf('function queueThumb('), px.indexOf('function drainThumbQueue'));
   assert.match(
@@ -138,7 +138,7 @@ test('the browser may remember a 404', () => {
 });
 
 test('the preview lock occupies NO pool connection', { concurrency: 1 }, async t => {
-  // Marco's log
+  // The owner's log
   try {
     await db.initSchemaOnce();
   } catch (e) {

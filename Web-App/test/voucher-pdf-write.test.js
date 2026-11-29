@@ -158,7 +158,7 @@ test('4. writing and reading the marker is reversible', () => {
 });
 
 test('5. three vouchers become ONE PDF and all come back', async () => {
-  // The core of Marco's specification, and three situations in one run:
+  // The core of the owner's specification, and three situations in one run:
   //   · with original, amount differing   → is replaced
   //   · with original, font unreadable    → stays unchanged, the marker carries the value
   //   · without original (captured by hand) → page is generated

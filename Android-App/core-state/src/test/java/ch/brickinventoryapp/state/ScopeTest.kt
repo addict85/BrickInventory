@@ -82,7 +82,7 @@ class ScopeTest {
         glance.setAccount(ScopeFilter.View.GALLERY, "9")
         glance.setAccount(ScopeFilter.View.PARTS, "7")
         server.enqueue(TestApi.response("""{"success":true,"members":[
-            {"id":1,"username":"marco","is_self":true},{"id":7,"username":"kind"}]}"""))
+            {"id":1,"username":"brickfan","is_self":true},{"id":7,"username":"kind"}]}"""))
         glance.loadMembers()
         assertEquals(2, glance.accounts.value.householdMembers.size)
         assertNull("account 9 no longer exists", glance.accountFor(ScopeFilter.View.GALLERY))

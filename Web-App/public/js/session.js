@@ -531,7 +531,7 @@ function showApp() {
     }
     _updateLangSelect();
   });
-  // Since 16.10. the "settings" tab only carries what an admin sets (Marco's requirement) — it
+  // Since 16.10. the "settings" tab only carries what an admin sets (the owner's requirement) — it
   // is therefore, like monitoring, only shown here. For everyone else it would be empty, and an empty
   // tab is worse than none: one clicks it and searches.
   if (loggedInAccount?.isAdmin) {

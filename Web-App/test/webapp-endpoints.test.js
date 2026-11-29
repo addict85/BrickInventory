@@ -230,13 +230,13 @@ const WEB_ONLY = new Map([
       'Tabelle zum Lesen und ein Knopf zum Bestaetigen, und dafuer braucht die ' +
       'App einen eigenen Bildschirm — die Dateiauswahl allein genuegt hier ' +
       'nicht, anders als bei den CSV-Importen, die einfach laufen und eine Zahl ' +
-      'melden. Marco weiss es und kann es anfordern; bis dahin ist dies kein ' +
+      'melden. Der Inhaber weiss es und kann es anfordern; bis dahin ist dies kein ' +
       'Versehen, sondern ein benannter Rest.',
   ],
   [
     '/api/v2/vouchers/export/pdf',
     'Alle Gutscheine als EIN PDF. Die App RUFT die Adresse sehr wohl auf — seit ' +
-      'Marcos Vorgabe vom 15.10. („Bitte auch den Button … in der Android-App ' +
+      'der Vorgabe vom 15.10. („Bitte auch den Button … in der Android-App ' +
       'einbauen. Das erzeugte PDF soll analog den andere PDFs angezeigt werden") ' +
       'steht der Knopf in GutscheineCard.kt. Sie ruft sie nur nicht ueber ' +
       'Retrofit: Der PdfViewerScreen bekommt die ADDRESS ' +
@@ -273,17 +273,17 @@ const WEB_ONLY = new Map([
     '/api/v2/sets/:X/instructions',
     'Verwirft die hinterlegten Anleitungen eines Sets und lässt die ' +
       'automatische Suche noch einmal laufen. War im Set-Detail der App und ist ' +
-      'auf Marcos ausdrücklichen Wunsch entfernt.',
+      'auf ausdrücklichen Wunsch des Inhabers entfernt.',
   ],
   [
     '/api/v2/sets/:X/parts',
     'Liest die Teileliste eines Sets neu aus dem Katalog ein. Ebenfalls im ' +
-      'Set-Detail der App gewesen, auf Marcos Wunsch entfernt.',
+      'Set-Detail der App gewesen, auf Wunsch des Inhabers entfernt.',
   ],
   [
     '/api/v2/parts/bl-color-map',
     'Rebrickable-Farbnummer → BrickLink-Farbnummer. Wurde in der App NUR vom ' +
-      'BrickLink-Export der Teileliste gebraucht; der ist auf Marcos Wunsch ' +
+      'BrickLink-Export der Teileliste gebraucht; der ist auf Wunsch des Inhabers ' +
       'entfernt, und damit hat die Karte dort keinen Leser mehr.',
   ],
   [

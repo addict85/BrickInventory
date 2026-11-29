@@ -58,8 +58,8 @@ test('parts fallback for foreign sets', async t => {
   } finally {
     c0.release();
   }
-  await db.run(`INSERT INTO users (username, password_hash) VALUES ('marco','x')`);
-  const uid = (await db.get(`SELECT id FROM users WHERE username='marco'`)).id;
+  await db.run(`INSERT INTO users (username, password_hash) VALUES ('brickfan','x')`);
+  const uid = (await db.get(`SELECT id FROM users WHERE username='brickfan'`)).id;
 
   const { partsQuery } = require('./helpers/sources').handlerModule(_req);
 

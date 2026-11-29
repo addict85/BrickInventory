@@ -102,7 +102,7 @@ test('inventory reconciliation of the parts list', { concurrency: 1 }, async t =
     assert.equal(
       holding['3001|0']?.total,
       6,
-      'Exactly what Marco reported: 3 pieces per kit, the set owned twice — ' +
+      'Exactly what the owner reported: 3 pieces per kit, the set owned twice — ' +
         `expected 6, got ${holding['3001|0']?.total}. Is sets.quantity not counted?`,
     );
     assert.equal(holding['3001|0']?.loose, 0, 'A set part is not „lose"');

@@ -17,7 +17,7 @@ class OtpauthAddressTest {
 
     @Test
     fun `only otpauth goes to the authenticator app`() {
-        val real = "otpauth://totp/BrickInventory%3Amarco?secret=JBSWY3DPEHPK3PXP&issuer=BrickInventory"
+        val real = "otpauth://totp/BrickInventory%3Abrickfan?secret=JBSWY3DPEHPK3PXP&issuer=BrickInventory"
         assertEquals(real, otpauthAddress(" $real "))
         assertEquals("OTPAUTH://hotp/x?secret=A", otpauthAddress("OTPAUTH://hotp/x?secret=A"))
         for (foreign in listOf("https://foreign.example/?secret=JBSWY3DP", "intent://totp/#Intent;scheme=otpauth;end",

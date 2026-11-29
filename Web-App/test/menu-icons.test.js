@@ -4,7 +4,7 @@
  *
  * ── Counter-checks (carried out, results copied) ────────────────────
  *
- *   A  „Daten" with #i-lagerort instead of #i-daten (the situation Marco reported,
+ *   A  „Daten" with #i-lagerort instead of #i-daten (the situation the owner reported,
  *      back then with 📦) → TWO cases red, and both rightly so:
  *        “every entry carries its icon”
  *        “no icon stands for two things”

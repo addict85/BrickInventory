@@ -5,48 +5,13 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The name of the release APK stands in exactly ONE place.
+ * The name of the release APK stands in exactly ONE place: Gradle assigns it
+ * (copyReleaseApkAsBrickInventory), the workflows only check it. Two copies of the rule in
+ * two spellings went unnoticed while they happened to agree, and the workflow's `mv`
+ * moved the original APK later steps still needed.
  *
- * ── Where this comes from ─────────────────────────────────────────────────────
- * In the log of a green run the output folder contained side by side:
- *
- *     app-release.apk        46483681
- *     Brickinventory.apk     46483681      ← from Gradle
- *     (afterwards) BrickInventory.apk      ← from the workflow
- *
- * Two versions of the same rule, in two spellings: `build.gradle.kts`
- * put a copy under „Brickinventory.apk“, the workflow then renamed
- * `app-release.apk` to „BrickInventory.apk“. On Linux these are
- * two files. Only the workflow's was uploaded — the Gradle copy
- * was dead weight, and the README named the one name in one place and
- * the other in two others.
- *
- * It never stood out because both paths worked. That is exactly
- * the hallmark of this error class: two versions of a rule do not stand
- * out as long as they happen to want the same thing. They stand out when one is changed
- * — then the other keeps working silently.
- *
- * What weighed heavier was what the second version DID: the workflow moved (`mv`) exactly
- * the original APK that the comment in `build.gradle.kts` explicitly leaves
- * in place so that downstream steps still find it. That this went well was due
- * solely to the order of the steps.
- *
- * Now Gradle assigns the name, and the workflow only checks. This test
- * records that it stays that way.
- *
- * ── Counter-check ───────────────────────────────
- * `build.gradle.kts` wrote „Brickinventory.apk“ again — i.e. the state from
- * before. Result: `354 tests completed, 1 failed`, namely
- * `ApkNameTest > Gradle and workflow mean the same file`.
- *
- * The two other rules stayed green because they were not broken. That
- * is the point: a test that fires on every breakage does not say which
- * one it was.
- *
- * The patterns here previously had two errors of their own, both found by a
- * local mirror instead of a ten-minute run:
- *   - `File(dir, "…")` found THREE „target names“, because the source names of
- *     AGP stand next to it in the same spelling. Now `val target = File(dir, …)`.
+ * Counter-check: `build.gradle.kts` writes “Brickinventory.apk” again → red
+ * “Gradle and workflow mean the same file”; the other tests stay green.
  */
 class ApkNameTest {
 

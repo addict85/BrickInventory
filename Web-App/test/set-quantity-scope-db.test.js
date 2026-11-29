@@ -90,7 +90,7 @@ test('a quantity increase on the sub-account set lands in the own account', { co
       assert.equal(r.status, 200, `${name}: the quantity change must no longer end in 404`);
 
       // (The quantities now all come from the acquisitions — migration 0036.)
-      // ── Marco's new rule ────────────────────────────────
+      // ── the owner's new rule ────────────────────────────────
       // „Die Anzahl soll immer von allen angezeigt werden. Wenn ich diese
       // erhöhe, soll es für meinen Account einen neuen Kaufpreis-Eintrag …
       const onOwner = await quantityOf(db, subId, SN);
