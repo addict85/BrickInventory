@@ -13,18 +13,25 @@
  * and a re-release by hand looks up the tag's last build. A skipped run never counts as the
  * newest: every build on main starts an Android-Release that skips, and it would push the
  * real release run out. Push and pull-request runs of one branch are kept apart, so a green
- * PR run cannot hide a red push run. Running or waiting runs are never touched.
- * @param {{ id: number, workflow_id: number, head_branch: string | null, event: string, status: string, conclusion: string | null, created_at: string }[]} runs
+ * PR run cannot hide a red push run. A release also reads the security run of the tagged
+ * commit, which ran on main and is no longer main's newest once main moves on; so for every
+ * commit that has a tag build, the newest run of each workflow on that commit stays too.
+ * Running or waiting runs are never touched.
+ * @param {{ id: number, workflow_id: number, head_branch: string | null, head_sha: string, event: string, status: string, conclusion: string | null, created_at: string }[]} runs
  * @returns {number[]}
  */
 function deletable(runs) {
+  const released = new Set(runs.filter(r => r.head_branch?.startsWith('android-v')).map(r => r.head_sha));
   const newest = new Map();
-  for (const r of runs) {
-    if (r.status !== 'completed' || r.conclusion === 'skipped') continue;
-    const key = `${r.workflow_id}\u0000${r.head_branch ?? ''}\u0000${r.event}`;
+  const remember = (key, r) => {
     const kept = newest.get(key);
     if (!kept || r.created_at > kept.created_at || (r.created_at === kept.created_at && r.id > kept.id))
       newest.set(key, r);
+  };
+  for (const r of runs) {
+    if (r.status !== 'completed' || r.conclusion === 'skipped') continue;
+    remember(`${r.workflow_id}\u0000${r.head_branch ?? ''}\u0000${r.event}`, r);
+    if (released.has(r.head_sha)) remember(`${r.workflow_id}\u0000sha\u0000${r.head_sha}`, r);
   }
   const keep = new Set([...newest.values()].map(r => r.id));
   return runs.filter(r => r.status === 'completed' && !keep.has(r.id)).map(r => r.id);
