@@ -9,10 +9,10 @@ import android.content.pm.PackageManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import ch.brickinventoryapp.data.device.AlarmStore
-import ch.brickinventoryapp.data.device.Credentials
 import ch.brickinventoryapp.data.device.StartDestination
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.util.numbersLocale
 import ch.brickinventoryapp.resources.R

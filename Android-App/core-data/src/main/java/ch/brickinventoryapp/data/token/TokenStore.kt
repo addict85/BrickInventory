@@ -6,9 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import ch.brickinventoryapp.data.cache.CacheOwner
-import ch.brickinventoryapp.data.device.Credentials
 import ch.brickinventoryapp.data.device.DevicesStore
-import ch.brickinventoryapp.data.device.LoginState
 import ch.brickinventoryapp.data.device.PlaintextRemainder
 import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.device.TokenAdoption
@@ -16,6 +14,8 @@ import ch.brickinventoryapp.data.device.TokenMirror
 import ch.brickinventoryapp.data.redemption.RedemptionJob
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
 import ch.brickinventoryapp.data.redemption.RedemptionSource
+import ch.brickinventoryapp.dataapi.session.Credentials
+import ch.brickinventoryapp.dataapi.session.LoginState
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled

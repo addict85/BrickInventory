@@ -50,7 +50,7 @@ Datei: `contract/Supplements.kt` · Test: `PurchasesViewModelTest`
 **HTTP 401.** `sicherAufrufen()` meldet ihn als `Ergebnis.Fehler.Abgewiesen`; ein `refresh…()` gibt ihn
 weiter und schreibt nichts in die Ablage, geleert wird sie beim Abmelden; der Interceptor meldet nur, wenn ein Token mitging
 und es der eigene Server war.
-Dateien: `data/repository/Fetch.kt`, `app/di/AppModule.kt`, `data/session/SessionExpiredSignal.kt`,
+Dateien: `data/repository/Fetch.kt`, `app/di/AppModule.kt`, `dataapi/session/SessionExpiredSignal.kt`,
 `session/SessionService.kt` · Test: `SessionAndLifecycleTest`
 
 **Token nur an die eigene Herkunft** (Schema, Host, Port, Basispfad). Was eine Antwort

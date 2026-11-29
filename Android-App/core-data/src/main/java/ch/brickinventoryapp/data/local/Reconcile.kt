@@ -4,8 +4,10 @@ import ch.brickinventoryapp.contract.UpdateQuantityRequest
 import ch.brickinventoryapp.data.api.MinifigsApi
 import ch.brickinventoryapp.data.api.PartsApi
 import ch.brickinventoryapp.data.api.SetsApi
-import ch.brickinventoryapp.data.local.Baseline.DiscardedChange
 import ch.brickinventoryapp.data.repository.safeCall
+import ch.brickinventoryapp.dataapi.stock.Baseline
+import ch.brickinventoryapp.dataapi.stock.Baseline.DiscardedChange
+import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing

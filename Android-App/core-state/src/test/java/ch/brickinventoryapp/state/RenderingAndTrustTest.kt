@@ -2,15 +2,15 @@ package ch.brickinventoryapp.state
 
 import android.content.Context
 import androidx.lifecycle.viewModelScope
-import ch.brickinventoryapp.data.device.AppearanceStore
-import ch.brickinventoryapp.data.device.TrustStore
 import ch.brickinventoryapp.data.testing.StorageSessionStore
 import ch.brickinventoryapp.data.testing.TestAppLanguage
+import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
 import ch.brickinventoryapp.security.CertificateUnresolved
+import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.session.StoreAccountValues
 import ch.brickinventoryapp.session.testing.testSession
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel

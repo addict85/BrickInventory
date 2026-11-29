@@ -16,8 +16,6 @@ android {
 dependencies {
     api(project(":core-model"))
     implementation(project(":core-ui-state"))
-    // Internal: the areas name core-data themselves.
-    implementation(project(":core-data"))
     implementation(project(":core-data-api"))
     implementation(project(":core-session"))
     implementation(project(":core-security"))
@@ -37,6 +35,8 @@ dependencies {
     testFixturesImplementation(project(":core-session"))
     testFixturesImplementation(project(":core-offline"))
     testImplementation(project(":core-testing"))
+    // The tests assemble real repositories and the preview store; the main code sees only core-data-api.
+    testImplementation(project(":core-data"))
     // The test servers answer in the wire format.
     testImplementation(project(":core-contract"))
     testImplementation(testFixtures(project(":core-contract")))

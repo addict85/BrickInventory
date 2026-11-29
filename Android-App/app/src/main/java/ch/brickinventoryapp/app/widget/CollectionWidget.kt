@@ -38,11 +38,11 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import ch.brickinventoryapp.app.AppLockStore
 import ch.brickinventoryapp.app.MainActivity
-import ch.brickinventoryapp.data.device.AppearanceStore
-import ch.brickinventoryapp.data.device.Credentials
 import ch.brickinventoryapp.data.device.WidgetStatusStore
+import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled

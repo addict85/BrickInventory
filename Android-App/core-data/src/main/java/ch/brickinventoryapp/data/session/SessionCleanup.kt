@@ -9,6 +9,9 @@ import ch.brickinventoryapp.data.di.ImageClient
 import ch.brickinventoryapp.data.util.cleanUpAccountFiles
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs
 import ch.brickinventoryapp.data.util.cleanUpInstructions
+import ch.brickinventoryapp.dataapi.session.PasswordRequired
+import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
+import ch.brickinventoryapp.dataapi.session.SessionCleanup
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
@@ -20,11 +23,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import javax.inject.Inject
-
-/** What stays on the device at sign-out: token, obligations, lists, files and image cache. */
-fun interface SessionCleanup {
-    suspend fun cleanUp()
-}
 
 /**
  * Clears away everything that belongs to the account, API and image caches too: otherwise

@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.data.api.AccountApi
-import ch.brickinventoryapp.data.redemption.LogoutPath
 import ch.brickinventoryapp.data.redemption.LogoutState
 import ch.brickinventoryapp.data.redemption.REDEMPTION_MAX_ATTEMPTS
 import ch.brickinventoryapp.data.redemption.Redeemer
@@ -12,6 +11,7 @@ import ch.brickinventoryapp.data.testing.completingConverter
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.RedemptionOutcome
+import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy

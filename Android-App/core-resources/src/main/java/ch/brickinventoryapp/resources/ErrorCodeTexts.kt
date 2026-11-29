@@ -1,7 +1,6 @@
-package ch.brickinventoryapp.data.repository
+package ch.brickinventoryapp.resources
 
 import ch.brickinventoryapp.model.domain.ErrorCode
-import ch.brickinventoryapp.resources.R
 
 /**
  * Server error codes with the app's own sentence, for paths without a server sentence:

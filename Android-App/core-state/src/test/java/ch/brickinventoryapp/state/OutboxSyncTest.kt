@@ -2,11 +2,11 @@ package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.data.local.EditingSender
 import ch.brickinventoryapp.data.local.Reconcile
-import ch.brickinventoryapp.data.local.ReconcileEvent
 import ch.brickinventoryapp.data.local.ReconcileOutcome
 import ch.brickinventoryapp.data.local.SendOutcome
 import ch.brickinventoryapp.data.local.classify
 import ch.brickinventoryapp.data.local.deleteClassify
+import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.OfflineStore

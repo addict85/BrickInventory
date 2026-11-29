@@ -18,7 +18,8 @@ object ModuleEdges {
         "core-ui-state" to setOf("core-model"),
         // The wire format knows domain and display types, not the other way round.
         "core-contract" to setOf("core-model"),
-        "core-resources" to emptySet(),
+        // Texts, and which text names a server error code.
+        "core-resources" to setOf("core-model"),
         "core-network" to setOf("core-model"),
         // Vault and TLS trust lie below Room and the offline store.
         "core-security" to setOf("core-model", "core-network"),
@@ -31,10 +32,11 @@ object ModuleEdges {
         "core-ui" to setOf("core-model", "core-ui-state", "core-resources"),
         // Only presentation: with data or state it would become the detour on which areas know each other after all.
         "core-ui-inventory" to setOf("core-model", "core-ui-state", "core-resources", "core-ui"),
-        // The session lies below the state: it knows neither filters nor ViewModels.
-        "core-session" to setOf("core-model", "core-resources", "core-network", "core-data-api", "core-data"),
+        // The session lies below the state: it knows neither filters nor ViewModels, and the data layer
+        // only through core-data-api; Hilt in the app brings the implementation.
+        "core-session" to setOf("core-model", "core-resources", "core-network", "core-data-api"),
         // The state lies below the UI: screens read it, it knows no Compose component.
-        "core-state" to setOf("core-model", "core-ui-state", "core-resources", "core-network", "core-data-api", "core-data", "core-security", "core-session"),
+        "core-state" to setOf("core-model", "core-ui-state", "core-resources", "core-network", "core-data-api", "core-security", "core-session"),
         // The environment of the areas (NavController, images, snackbar) above the state.
         "core-navigation" to setOf("core-model", "core-ui-state", "core-session", "core-state"),
         // Only the source reader: fixtures that need a module live in its testFixtures.
@@ -104,7 +106,13 @@ object ModuleEdges {
      * it belongs there. Areas and app are above every core module.
      */
     private fun reverseTest(k: ModuleEdge): Boolean = k.of.startsWith("core-") &&
-        (k.after.startsWith("feature-") || k.after == "app" || k.of in below(k.after))
+        (k.after.startsWith("feature-") || k.after == "app" || k.of in below(k.after) || implemented[k.of] in below(k.after))
+
+    /**
+     * An implementation lies where its interfaces lie: whoever builds on core-data-api builds on core-data
+     * through Hilt, even without a Gradle edge to it.
+     */
+    private val implemented: Map<String, String> = mapOf("core-data" to "core-data-api")
 
     /** The violations among [edges], each as a sentence; empty if all are allowed. */
     fun violations(edges: Collection<ModuleEdge>): List<String> = edges.mapNotNull { k ->
