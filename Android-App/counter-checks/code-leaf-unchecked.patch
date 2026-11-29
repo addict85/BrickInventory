@@ -1,0 +1,16 @@
+Counter-check: the server key from the QR code (leaf) is never compared; a redirected first contact gets the usual question
+Module: feature-login
+Test: ch.brickinventoryapp.login.CertificatePinTest
+Red: stops the first contact before anything goes out
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
+@@ -283,7 +283,6 @@
+     private fun check(chain: Array<X509Certificate>, key: String?, with: (X509ExtendedTrustManager) -> Unit) {
+         if (key == null) return withoutHost(chain) { with(foreignHosts) }
+         if (chain.isEmpty() || key != ownServer()) return with(foreignHosts)
+-        checkCodeLeaf(chain[0], key)
+         // Without a pin, trust is never silent; what the follow-up question is depends on the chain's status.
+         val pin = pins.pin(key) ?: throw situation(chain, with).let {
+             reported(CertificateUnresolved(key, it.fingerprint, it.kindWithoutPin, sheet = spkiFingerprint(chain[0])))

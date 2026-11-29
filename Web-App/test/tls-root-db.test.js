@@ -16,6 +16,8 @@
  *   F  (14.11.2026, HTTPS only now) in /ca.crt the refusal without req.secure
  *      deleted → red: “/ca.crt, settings and QR code …” (over HTTP 200 instead of 403);
  *      the header X-Fingerabdruck-Pruefen deleted → red: the same check
+ *   G  (29.11.2026) `leaf` left out of createQrAccess() → red: “/ca.crt, settings and QR
+ *      code …” (leaf undefined next to the https address)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL (for session and QR code).
  */
@@ -171,7 +173,25 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
     const without = await qr();
     assert.equal(without.success, true);
     assert.equal(without.fp, undefined);
+    assert.equal(without.leaf, undefined);
   } finally {
     environment({ APP_BASE_URL: 'https://lego.test' });
+  }
+
+  // `leaf`: the certificate the server shows under its own address, next to the root's `fp`.
+  const leafPem = fs.readFileSync(path.join(__dirname, 'fixtures', 'fetch-test.crt'), 'utf8');
+  const tlsServer = require('node:tls').createServer(
+    { cert: leafPem, key: fs.readFileSync(path.join(__dirname, 'fixtures', 'fetch-test.key')) },
+    s => s.end(),
+  );
+  await new Promise(r => tlsServer.listen(0, '127.0.0.1', r));
+  environment({ APP_BASE_URL: `https://127.0.0.1:${tlsServer.address().port}` });
+  try {
+    const withLeaf = await qr();
+    assert.equal(withLeaf.leaf, tlsStatusFrom(leafPem).fp, 'leaf = SPKI fingerprint of the shown certificate');
+    assert.equal(withLeaf.fp, FP2, 'the root pin stays');
+  } finally {
+    environment({ APP_BASE_URL: 'https://lego.test' });
+    await new Promise(r => tlsServer.close(r));
   }
 });

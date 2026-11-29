@@ -6,11 +6,11 @@ Red: a pin from the code applies only via a new connection
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt
 +++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/device/DeviceTrust.kt
-@@ -157,7 +157,6 @@
+@@ -158,7 +158,6 @@
      // resumed connection never checked the pin from the code.
      fun holdBefore(key: String, fingerprint: String) {
          retained[key] = fingerprint
 -        userCaListener.forEach { it() }
      }
      override fun fromCode(key: String): Boolean = retained.containsKey(key)
-     fun forgetRetained(key: String) { retained.remove(key) }
+ 

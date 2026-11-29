@@ -22647,6 +22647,9 @@
           },
           "cert_sha256": {
             "type": "string"
+          },
+          "leaf": {
+            "type": "string"
           }
         },
         "required": [

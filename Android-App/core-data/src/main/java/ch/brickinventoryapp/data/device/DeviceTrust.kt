@@ -29,6 +29,7 @@ internal class DeviceTrust(
 
     private val userCaListener = CopyOnWriteArrayList<() -> Unit>()
     private val retained = ConcurrentHashMap<String, String>()
+    private val retainedLeaf = ConcurrentHashMap<String, String>()
     private val unsecured = ConcurrentHashMap<String, String>()
 
     /** Once before the first connection setup: user CAs off, plaintext and old pin names taken over. */
@@ -160,5 +161,12 @@ internal class DeviceTrust(
         userCaListener.forEach { it() }
     }
     override fun fromCode(key: String): Boolean = retained.containsKey(key)
-    fun forgetRetained(key: String) { retained.remove(key) }
+
+    // Like holdBefore: a resumed connection would never show the leaf to the comparison.
+    fun holdLeafBefore(key: String, leaf: String) {
+        retainedLeaf[key] = leaf
+        userCaListener.forEach { it() }
+    }
+    override fun codeLeaf(key: String): String? = retainedLeaf[key]
+    fun forgetRetained(key: String) { retained.remove(key); retainedLeaf.remove(key) }
 }

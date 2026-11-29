@@ -1879,6 +1879,7 @@ export type QrToken = {
   token_days: number | null;
   fp?: string;
   cert_sha256?: string;
+  leaf?: string;
   [feld: string]: unknown;
 };
 export type QuantityChanged = {

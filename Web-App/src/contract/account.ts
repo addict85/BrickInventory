@@ -188,6 +188,7 @@ export const QrToken = z.looseObject({
   token_days: whole.nullable(),
   fp: z.string().optional(),
   cert_sha256: z.string().optional(),
+  leaf: z.string().optional(),
 });
 export const Passkey = z.looseObject({
   id: whole,

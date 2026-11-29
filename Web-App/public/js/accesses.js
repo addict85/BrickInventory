@@ -156,9 +156,14 @@ async function generateQrCode() {
     // scans to the wrong place.
     const serverUrl = d.url;
 
-    // With `fp` (the CA root's fingerprint), the app pins the certificate; the server only sends it to an
-    // https address.
-    const qrData = JSON.stringify({ url: serverUrl, token: d.token, ...(d.fp ? { fp: d.fp } : {}) });
+    // With `fp` (the CA root's fingerprint), the app pins the certificate; with `leaf` (the server's own
+    // certificate) it compares the first contact. The server only sends both to an https address.
+    const qrData = JSON.stringify({
+      url: serverUrl,
+      token: d.token,
+      ...(d.fp ? { fp: d.fp } : {}),
+      ...(d.leaf ? { leaf: d.leaf } : {}),
+    });
     drawQr(container, qrData);
     startQrCountdown(hint, container, Number(d.expires_in) || 300);
     _pairing = { id: d.pairing, timer: setInterval(checkPairing, 2000) };

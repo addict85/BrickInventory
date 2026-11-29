@@ -20,6 +20,9 @@ interface LoginStore {
      * successful sign-in shows that code and server belong together.
      */
     fun holdBefore(key: String, fingerprint: String)
+
+    /** The server certificate's key from the code (`leaf`): compared on every connection until forgotten. */
+    fun holdLeafBefore(key: String, leaf: String)
     fun forgetRetained(key: String)
 
     /**

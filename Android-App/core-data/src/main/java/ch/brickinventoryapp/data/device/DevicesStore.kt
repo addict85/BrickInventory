@@ -145,6 +145,7 @@ class DevicesStore @Inject constructor(
     override fun pin(key: String): String? = trust.pin(key)
     override fun rememberPin(key: String, fingerprint: String) = trust.rememberPin(key, fingerprint)
     override fun fromCode(key: String): Boolean = trust.fromCode(key)
+    override fun codeLeaf(key: String): String? = trust.codeLeaf(key)
 
     suspend fun saveCurrency(cur: CurrencyCode) {
         dataStore.edit { it[CURRENCY] = cur.code }

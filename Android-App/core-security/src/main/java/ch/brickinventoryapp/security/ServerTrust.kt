@@ -113,6 +113,12 @@ interface PinStore {
      * Then the server must show exactly that one, even via a public CA.
      */
     fun fromCode(key: String): Boolean = false
+
+    /**
+     * The server certificate's key a just-scanned code names (QR field `leaf`), held like
+     * [fromCode]. Null without a code or from an older web app: then nothing more is compared.
+     */
+    fun codeLeaf(key: String): String? = null
 }
 
 /**
@@ -277,6 +283,7 @@ class PinTrust(
     private fun check(chain: Array<X509Certificate>, key: String?, with: (X509ExtendedTrustManager) -> Unit) {
         if (key == null) return withoutHost(chain) { with(foreignHosts) }
         if (chain.isEmpty() || key != ownServer()) return with(foreignHosts)
+        checkCodeLeaf(chain[0], key)
         // Without a pin, trust is never silent; what the follow-up question is depends on the chain's status.
         val pin = pins.pin(key) ?: throw situation(chain, with).let {
             reported(CertificateUnresolved(key, it.fingerprint, it.kindWithoutPin, sheet = spkiFingerprint(chain[0])))
@@ -290,6 +297,17 @@ class PinTrust(
         if (carriesPin(situation, pin, publicPin, fromCode)) return if (publicPin) checkSheet(chain[0], key, fromCode) else Unit
         val kind = if (fromCode) CertificateUnresolved.Kind.CODE_MISMATCH else CertificateUnresolved.Kind.CHANGED
         throw reported(CertificateUnresolved(key, situation.fingerprint, kind, expected = pin, sheet = spkiFingerprint(chain[0])))
+    }
+
+    /**
+     * Before any pin or question: a different server key than the code names is a redirected
+     * connection or a stale code, and neither a public chain nor a confirmed root may let it through.
+     */
+    private fun checkCodeLeaf(leaf: X509Certificate, key: String) {
+        val wanted = pins.codeLeaf(key) ?: return
+        val shown = spkiFingerprint(leaf)
+        if (shown != wanted) throw reported(CertificateUnresolved(key, shown, CertificateUnresolved.Kind.CODE_MISMATCH,
+            expected = wanted))
     }
 
     /** How the chain is valid and what it is anchored to. Public means: only via the system CAs, never via a user CA. */

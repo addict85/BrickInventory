@@ -5,11 +5,13 @@ import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.security.isFingerprint
 
 /**
- * The content of a sign-in QR code: `{"url": …, "token": "bim:…", "fp": …}`.
+ * The content of a sign-in QR code: `{"url": …, "token": "bim:…", "fp": …, "leaf": …}`.
  * `fp` is optional — SHA-256 of the SubjectPublicKeyInfo, Base64. If it is there, the
- * app pins exactly this key and does not ask on first contact.
+ * app pins exactly this key and does not ask on first contact. `leaf` is optional too, in the
+ * same form, for the server's own certificate: the first contact must show exactly that key.
+ * Other fields are ignored, so a newer web app's code still reads.
  */
-data class QrLoginPayload(val url: String, val token: String, val fingerprint: String? = null)
+data class QrLoginPayload(val url: String, val token: String, val fingerprint: String? = null, val leaf: String? = null)
 
 /** http is rejected only by the dialog, with an explanation; these errors make the code invalid. */
 private val QR_REJECTED = setOf(AddressError.UNREADABLE, AddressError.USER_INPUT,
@@ -32,13 +34,14 @@ internal fun parseQrPayload(raw: String, addresses: AddressRules): QrLoginPayloa
     val url = obj.optString("url", "")
     val token = obj.optString("token", "")
     val fp = obj.optString("fp", "").trim().ifEmpty { null }
+    val leaf = obj.optString("leaf", "").trim().ifEmpty { null }
     when {
         url.isBlank() || !token.startsWith("bim:") -> null
         qrAddressInvalid(url, addresses) -> null
-        fp != null && !isFingerprint(fp) -> null
+        listOfNotNull(fp, leaf).any { !isFingerprint(it) } -> null
         // A pin over http gives nothing: there is no certificate there.
-        fp != null && !url.trim().lowercase().startsWith("https://") -> null
-        else -> QrLoginPayload(url, token, fp)
+        (fp != null || leaf != null) && !url.trim().lowercase().startsWith("https://") -> null
+        else -> QrLoginPayload(url, token, fp, leaf)
     }
 } catch (_: Exception) { null }
 

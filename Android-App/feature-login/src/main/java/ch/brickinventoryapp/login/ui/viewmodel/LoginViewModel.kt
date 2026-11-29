@@ -224,7 +224,7 @@ internal class LoginViewModel @Inject constructor(
      * a successful sign-in.
      */
     fun loginWithQrToken(
-        serverUrl: String, token: String, fingerprint: String? = null,
+        serverUrl: String, token: String, fingerprint: String? = null, leaf: String? = null,
         pinSwitchInput: String? = null, device: String = "Android App",
     ) {
         val newValue = addresses.normalize(serverUrl)
@@ -232,10 +232,11 @@ internal class LoginViewModel @Inject constructor(
             _loginState.update { it.copy(login = Operation.Failed(Message.Resource(sentence))) }
             return
         }
-        val key = if (fingerprint != null) pinKey(newValue) else null
+        val key = if (fingerprint != null || leaf != null) pinKey(newValue) else null
         viewModelScope.launch {
             _loginState.update { it.copy(login = Operation.Running) }
             if (key != null && fingerprint != null) store.holdBefore(key, fingerprint)
+            if (key != null && leaf != null) store.holdLeafBefore(key, leaf)
             // Signed in to a different server: it stays until the browser and account-yes confirm the
             // pairing (pairQr); a cancel would otherwise leave no sign-in at all.
             val switch = session.state.value.isLoggedIn && !addresses.sameServer(store.serverUrlNow(), newValue)

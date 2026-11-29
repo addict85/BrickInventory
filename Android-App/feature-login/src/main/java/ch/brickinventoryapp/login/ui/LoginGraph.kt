@@ -70,7 +70,7 @@ private fun NavGraphBuilder.setupTarget(navController: NavHostController) {
             // jumps to the gallery on success.
             onQrScanned = { qr, pinInput ->
                 // The device name appears in the browser at the question „Gerät koppeln?“.
-                loginVm.loginWithQrToken(qr.url, qr.token, fingerprint = qr.fingerprint,
+                loginVm.loginWithQrToken(qr.url, qr.token, fingerprint = qr.fingerprint, leaf = qr.leaf,
                     pinSwitchInput = pinInput, device = Build.MODEL.orEmpty().ifBlank { "Android App" })
                 navController.navigate(LoginTarget.Login) {
                     popUpTo<LoginTarget.Setup> { inclusive = true }

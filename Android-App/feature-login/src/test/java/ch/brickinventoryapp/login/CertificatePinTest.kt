@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.login
 
+import ch.brickinventoryapp.login.ui.QrLoginPayload
 import ch.brickinventoryapp.login.ui.parseQrPayload
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.network.util.RenewableTlsFactory
@@ -134,6 +135,14 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      counter-checks/key-new-one-tap.patch
  *   AH transcriptNeeded for FIRST_CONTACT back to `false` → red “on first contact a tap is
  *      not enough …”; counter-checks/first-contact-one-tap-without-ct.patch
+ * Counter-checks for the server certificate from the code (`leaf`, 29.11.2026, local JUnit):
+ *   AI in check() the call of checkCodeLeaf() removed → red “a code's server key that the
+ *      server does not show stops the first contact …” and “… even under the code's own root”;
+ *      counter-checks/code-leaf-unchecked.patch
+ *   AJ parseQrPayload() takes an unreadable leaf → red “a QR code with an unreadable
+ *      server key does not apply”
+ *   AK parseQrPayload() with `obj.keys()` checked against a fixed list (unknown fields rejected)
+ *      → red “a QR code from a newer web app still reads …”
  * That this holds on API 36 too is checked by core-data's ServerTrustApi36Test.
  */
 class CertificatePinTest {
@@ -148,6 +157,9 @@ class CertificatePinTest {
         val fromCode = mutableSetOf<String>()
         fun holdBefore(key: String, fingerprint: String) { map[key] = fingerprint; fromCode += key }
         override fun fromCode(key: String) = key in fromCode
+        /** Like DeviceTrust.holdLeafBefore: the server key the scanned code names. */
+        val leaves = mutableMapOf<String, String>()
+        override fun codeLeaf(key: String) = leaves[key]
     }
 
     @After
@@ -664,6 +676,72 @@ class CertificatePinTest {
         val p = parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc","fp":"$fp"}""", NetworkAddressRules)!!
         assertEquals(fp, p.fingerprint)
         assertNull(parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc"}""", NetworkAddressRules)!!.fingerprint)
+    }
+
+    @Test
+    fun `a code's server key that the server does not show stops the first contact before anything goes out`() {
+        launch()
+        pins.leaves[own()] = spkiFingerprint(cert(FOREIGN))
+        assertFalse(fetch(system(ROOT)))
+        assertEquals("No request may reach the server", 0, server.requestCount)
+        val f = question.open.value!!
+        assertEquals(CertificateUnresolved.Kind.CODE_MISMATCH, f.kind)
+        assertEquals(spkiFingerprint(cert(LEAF)), f.fingerprint)
+        assertEquals(spkiFingerprint(cert(FOREIGN)), f.expected)
+        assertFalse("A tap confirms no deviation from the code", question.confirm(pins))
+        assertFalse("Not typed off either", question.confirm(pins, copied()))
+        assertNull("Nothing remembered", pins.pin(own()))
+    }
+
+    @Test
+    fun `a code's server key that the server does not show stops the connection even under the code's own root`() {
+        launch()
+        pins.holdBefore(own(), spkiFingerprint(cert(INTER)))
+        pins.leaves[own()] = spkiFingerprint(cert(FOREIGN))
+        assertFalse(fetch(system(FOREIGN)))
+        assertEquals(0, server.requestCount)
+        assertEquals(CertificateUnresolved.Kind.CODE_MISMATCH, question.open.value?.kind)
+
+        question.discard()
+        pins.leaves[own()] = spkiFingerprint(cert(LEAF))
+        assertTrue("The matching server key changes nothing about the root pin", fetch(system(FOREIGN)))
+    }
+
+    @Test
+    fun `a matching server key from the code keeps the usual first contact`() {
+        launch()
+        pins.leaves[own()] = spkiFingerprint(cert(LEAF))
+        assertFalse(fetch(system(ROOT)))
+        assertEquals(0, server.requestCount)
+        assertEquals("Without fp the transcript is still asked for",
+            CertificateUnresolved.Kind.FIRST_CONTACT, question.open.value?.kind)
+    }
+
+    @Test
+    fun `a QR code carries the server key along`() {
+        val fp = spkiFingerprint(cert(ROOT))
+        val leaf = spkiFingerprint(cert(LEAF))
+        val p = parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc","fp":"$fp","leaf":"$leaf"}""",
+            NetworkAddressRules)!!
+        assertEquals(leaf, p.leaf)
+        assertEquals(fp, p.fingerprint)
+        assertNull(parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc"}""", NetworkAddressRules)!!.leaf)
+    }
+
+    @Test
+    fun `a QR code from a newer web app still reads, unknown fields are ignored`() {
+        val leaf = spkiFingerprint(cert(LEAF))
+        val p = parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc","leaf":"$leaf","v":2,"later":{"x":1}}""",
+            NetworkAddressRules)
+        assertEquals(QrLoginPayload("https://nas:8443", "bim:abc", null, leaf), p)
+    }
+
+    @Test
+    fun `a QR code with an unreadable server key does not apply`() {
+        assertNull(parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc","leaf":"kurz"}""", NetworkAddressRules))
+        val leaf = spkiFingerprint(cert(LEAF))
+        assertNull("A server key over http yields nothing",
+            parseQrPayload("""{"url":"http://nas:3000","token":"bim:abc","leaf":"$leaf"}""", NetworkAddressRules))
     }
 
     @Test
