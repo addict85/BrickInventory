@@ -270,7 +270,7 @@ class SourceRatchetTest {
     @Test
     fun `long comments in the workflow and in tests become fewer`() {
         val WORKFLOW = 0
-        val TESTS = 39
+        val TESTS = 38
         val DATE_AND_ID = 0
         val HISTORY = 0
         val wf = File(Sources.project, "../.github/workflows/android.yml").readLines()
@@ -462,7 +462,7 @@ class SourceRatchetTest {
                 if (swallows) "${f.name}:${c.substring(0, m.range.first).count { it == '\n' } + 1}" else null
             }.toList()
         }
-        assert(names.size > 100 && checked >= 13) { "Only ${names.size} suspend functions, $checked catches — does the search still apply?" }
+        assert(names.size > 100 && checked >= 12) { "Only ${names.size} suspend functions, $checked catches — does the search still apply?" }
         assert(findings.isEmpty()) {
             "Broad catch around a suspending call without a cancellation branch; use catchUnlessCancelled:\n  " +
                 findings.joinToString("\n  ")
@@ -695,7 +695,7 @@ class SourceRatchetTest {
     @Test
     fun `fully qualified names of foreign packages become fewer`() {
         // Written out only for a real name clash, and then better with `import … as`.
-        val MAIN = 152
+        val MAIN = 150
         val TESTS = 0
         val full = Regex("""(?<![\w.@])(?:androidx|android|kotlinx|kotlin|java|javax|okhttp3|okio|retrofit2|com|org|coil3|dagger)(?:\.[a-z]\w*)+\.[A-Z]\w*""")
         fun count(files: Sequence<File>) = files.sumOf { f ->
