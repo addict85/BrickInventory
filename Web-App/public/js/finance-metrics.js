@@ -4,7 +4,7 @@ import { pnlBadge } from './components.js';
 import { tRaw } from '../i18n.js';
 import { html } from './escaping.js';
 import { ico, G, setHtml } from './dom.js';
-import { fmtDate, fmtN } from './format.js';
+import { fmtDate, fmtMoney, fmtN } from './format.js';
 
 /** @typedef {import('../../frontend-types/api').ApiSuccess<'GET', '/v2/finance/overview'>} Overview */
 
@@ -24,7 +24,7 @@ function showCostCard(o) {
     tRaw(c.cost_partial ? 'finance.stat.purchase_basis' : 'finance.stat.purchase'),
     c.cost_partial,
   );
-  G('fin-cost-basis').textContent = c.cost_basis != null ? fmtN(c.cost_basis, o.currency) : '—';
+  G('fin-cost-basis').textContent = fmtMoney(c.cost_basis, o.currency);
   G('fin-cost-basis-sub').textContent = tRaw('finance.stat.purchase_hint');
 }
 
@@ -67,7 +67,8 @@ function showPnlCard(o) {
 
 /** Everything that was paid, also for positions without a market price. @param {Overview} o */
 function showPaidCard(o) {
-  G('fin-paid').textContent = o.cards.total_paid > 0 ? fmtN(o.cards.total_paid, o.currency) : '—';
+  // A sum the server computed is known even at zero: "CHF 0.00", not the dash for "unknown".
+  G('fin-paid').textContent = fmtMoney(o.cards.total_paid, o.currency);
   const foreign = o.positions.foreign_currency_purchases;
   G('fin-paid-sub').textContent =
     foreign > 0 ? tRaw('finance.foreign_currency_n', { n: foreign }) : tRaw('finance.stat.paid_hint');

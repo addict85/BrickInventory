@@ -107,6 +107,11 @@ test('no text stands untranslated in both languages', () => {
     'wanted.pick_short',
     // “Server” is called that in both languages, as in the Android app's More page.
     'nav.group_server',
+    // “Total” is the one word for a sum in Swiss German and in English (owner decision, stage 4c).
+    'finance.grand.total',
+    'finance.sum',
+    'parts.stat.total',
+    'vouchers.total',
   ]);
 
   const { de, en } = loadTranslations();

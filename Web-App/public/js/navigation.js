@@ -63,23 +63,8 @@ function syncTabTitleIcon(tab) {
  */
 const COLLECTION = ['gallery', 'parts', 'minifigs'];
 
-/**
- * Everything reached through "More", as in the Android app: while one of these pages is open, "More" stays
- * marked in the bar, otherwise no target would say where one is.
- */
-const MORE = [
-  'more',
-  'partslist',
-  'settings',
-  'monitor',
-  'profile',
-  'vouchers',
-  'alerts',
-  'locations',
-  'household',
-  'data',
-  'app',
-];
+/** Pages reached through "More" (besides the VIEWS): while one is open, "More" stays marked in the bar. */
+const MORE_TABS = ['more', 'partslist', 'settings', 'monitor'];
 
 /**
  * @param {string | null | undefined} tab
@@ -88,7 +73,9 @@ function markGroup(tab) {
   // An own class instead of .active: `.ntab.active` everywhere names the open tab.
   const collection = document.querySelector('.ntab[data-tab="gallery"]');
   collection?.classList.toggle('group-active', !!tab && COLLECTION.includes(tab));
-  document.querySelector('.ntab[data-tab="more"]')?.classList.toggle('group-active', !!tab && MORE.includes(tab));
+  document
+    .querySelector('.ntab[data-tab="more"]')
+    ?.classList.toggle('group-active', !!tab && (MORE_TABS.includes(tab) || tab in VIEWS));
   // The three buttons switch the view; the open one is the current page.
   queryAll('.collection-choice [data-arg]').forEach(b => {
     if (b.dataset.arg === tab) b.setAttribute('aria-current', 'page');

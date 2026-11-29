@@ -90,8 +90,8 @@
     .hright{display:flex;align-items:center;gap:16px}
     /* ── The controls of the header have the same height ──
        Three different heights stood in one row (31.5 / 24 / 20 px). The height is set HERE and not on .btn-sm,
-       which is used in many places; the rule belongs to the row it applies to. 32 px is the same minimum as
-       .delbtn and .acq-delete; all items are inline-flex and centre their content themselves. */
+       which is used in many places; the rule belongs to the row it applies to. 32 px is the minimum for a mouse
+       target; all items are inline-flex and centre their content themselves. */
     .umenu{display:flex;align-items:center;gap:8px;font-size:var(--fs-3);--header-height:max(32px,2rem)}
     /* Only the name button remains: the admin hint is part of the name now, so the button is the last element
        of the row and stands on the right. */
@@ -369,7 +369,8 @@
     /* Devices without a pointer have no hover — there the button is always visible, otherwise deleting by touch
        would be unreachable. */
     @media (hover: none){ .ca{opacity:1} }
-    .delbtn{width:32px;height:32px;border-radius:6px;border:1px solid var(--bdr);cursor:pointer;background:color-mix(in srgb,var(--sur) 92%,transparent);color:var(--s500);font-size:var(--fs-4);display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s,border-color .15s}
+    /* 44 px also with a mouse: a delete button is the one target where a near miss lands on the tile and opens it. */
+    .delbtn{width:44px;height:44px;border-radius:6px;border:1px solid var(--bdr);cursor:pointer;background:color-mix(in srgb,var(--sur) 92%,transparent);color:var(--s500);font-size:var(--fs-4);display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s,border-color .15s}
     /* Subdued until touched: a permanently red field drew more attention than the set itself.
        Red is kept for the confirmation; on hovering the button it shows what it does. */
     @media (hover:hover){.delbtn:hover{background:var(--s500);color:var(--sur);border-color:var(--s500)}}
@@ -423,7 +424,7 @@
     .acq-converted:empty{display:none}
     .purchase-estimated{white-space:nowrap}
     .acq-converted-inline{font-size:var(--fs-1);color:var(--mut)}
-    .acq-delete{background:none;border:none;cursor:pointer;color:var(--r700);min-width:32px;min-height:32px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+    .acq-delete{background:none;border:none;cursor:pointer;color:var(--r700);min-width:44px;min-height:44px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
     @media (hover:hover){.acq-delete:hover{background:var(--r100)}}
 
     /* DATA TABLE */

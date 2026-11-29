@@ -29,7 +29,7 @@ export function acqSummary(totals) {
 /** The sum in the account's currency; the server converted foreign purchases at the rate of the purchase day.
  * @param {AcquisitionSum | null | undefined} totals */
 export function sumsText(totals) {
-  return totals?.amount != null ? fmtN(totals.amount, totals.currency || accountCurrency) : '—';
+  return fmtMoney(totals?.amount, totals?.currency || accountCurrency);
 }
 
 /** @param {AcquisitionSum | null | undefined} totals */
