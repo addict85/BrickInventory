@@ -66,7 +66,7 @@ import kotlin.math.roundToInt
  * Counter-checks (measured red as patches in CI — Robolectric):
  *   login-behind-keyboard     imePadding() removed from outsideTheSystemBars → red “Registrieren stays …”
  *   login-under-bars       systemBarsPadding() removed from outsideTheSystemBars → red “Anmelden starts …”
- *   extended-without-state        semantics removed from the „Zugriffsumfang“ button → red “access scope toggle reports …”
+ *   extended-without-state        semantics removed from the „Was diese App darf“ button → red “access scope toggle reports …”
  *   register-tablet-single-column  two columns only from 4000 dp → red “on the tablet …”
  *   next-tonal-again           „Weiter“ back to FilledTonalButton → red “Weiter stands out …”
  *   address-long-label        setup_url_label back to „Serveradresse der BrickInventory Manager Web-App“

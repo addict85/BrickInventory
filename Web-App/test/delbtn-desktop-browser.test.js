@@ -1,9 +1,9 @@
 /**
- * The trash on the tile is at least 32 × 32 px large on the desktop too, measured in the browser
- * (with a mouse 32 px suffice; the 44 px for touch are checked by tip-targets-browser.test.js).
+ * The trash on the tile is at least 44 × 44 px large on the desktop too, measured in the browser:
+ * a near miss next to a delete button lands on the tile and opens it, with a mouse as with a finger.
  *
- * Counter-check (measured on 07.11.): in styles.css `.delbtn` back to 26 px
- *   → red: “delete button measures 26×26”.
+ * Counter-checks: in styles.css `.delbtn` back to 26 px (07.11.) → red: “delete button measures 26×26”;
+ *   back to 32 px (29.11.) → red: “delete button measures 32×32”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,7 +15,7 @@ const { chrome } = require('./helpers/app-browser');
 
 const PUBLIC = path.join(__dirname, '..', 'public');
 
-test('delete button on the tile measures at least 32 × 32 px on desktop', t => {
+test('delete button on the tile measures at least 44 × 44 px on desktop', t => {
   const bin = chrome();
   if (!bin) {
     t.skip('no Chrome found');
@@ -49,5 +49,5 @@ document.getElementById('e').textContent='ERGEBNIS'+Math.round(r.width)+'x'+Math
   const m = /ERGEBNIS(\d+)x(\d+)ENDE/.exec(dom);
   assert.ok(m, 'The test page wrote no result');
   const [b, h] = [Number(m[1]), Number(m[2])];
-  assert.ok(b >= 32 && h >= 32, `Delete button measures ${b}×${h}`);
+  assert.ok(b >= 44 && h >= 44, `Delete button measures ${b}×${h}`);
 });

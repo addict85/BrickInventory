@@ -55,7 +55,7 @@ async function runWorker(
   filename: string,
 ) {
   const report = reporter(k, csvRun);
-  report(`${stepLabel} (Download...)`, fileOverall(stepNum, 'download', 0));
+  report(`${stepLabel} (Download…)`, fileOverall(stepNum, 'download', 0));
   const tmpFile = path.join(DATA_DIR, filename.replace('.gz', '.tmp'));
   let last = 0;
   try {
@@ -66,13 +66,13 @@ async function runWorker(
         last = k.clock.now();
         const pct = total > 0 ? Math.round((bytes / total) * 100) : 0;
         report(
-          `${stepLabel} (Download...)`,
+          `${stepLabel} (Download…)`,
           fileOverall(stepNum, 'download', pct),
           total > 0 ? `${pct}%` : `${(bytes / 1048576).toFixed(1)} MB`,
         );
       },
     });
-    report(`${stepLabel} (Importiere...)`, fileOverall(stepNum, 'import', 0));
+    report(`${stepLabel} (Importiere…)`, fileOverall(stepNum, 'import', 0));
     return await importInWorker(k, csvRun, process, task, stepNum, stepLabel);
   } finally {
     // Clean up — also on abort: inventory_parts.csv.tmp is about one gigabyte.
@@ -124,14 +124,14 @@ function importInWorker(
 async function syncCatalogExtrasDaily(k: CatalogContext, csvRun: CsvRun, process: ImportProcess, today: string) {
   if ((await k.jobQueue.readState(CATALOG_EXTRAS_KEY)) === today) return;
   try {
-    await runWorker(k, csvRun, process, 'themes', TOTAL_STEPS, 'Themen laden...', 'themes.csv.gz');
+    await runWorker(k, csvRun, process, 'themes', TOTAL_STEPS, 'Themen laden…', 'themes.csv.gz');
     await runWorker(
       k,
       csvRun,
       process,
       'inventory_minifigs',
       TOTAL_STEPS,
-      'Inventar-Figuren laden...',
+      'Inventar-Figuren laden…',
       'inventory_minifigs.csv.gz',
     );
     await k.jobQueue.setState(CATALOG_EXTRAS_KEY, today);
@@ -146,15 +146,7 @@ async function syncCatalogExtrasDaily(k: CatalogContext, csvRun: CsvRun, process
 async function syncPartCategoriesDaily(k: CatalogContext, csvRun: CsvRun, process: ImportProcess, today: string) {
   if ((await k.jobQueue.readState(PART_CAT_KEY)) === today) return;
   try {
-    await runWorker(
-      k,
-      csvRun,
-      process,
-      'part_categories',
-      TOTAL_STEPS,
-      'Kategorien laden...',
-      'part_categories.csv.gz',
-    );
+    await runWorker(k, csvRun, process, 'part_categories', TOTAL_STEPS, 'Kategorien laden…', 'part_categories.csv.gz');
     await k.jobQueue.setState(PART_CAT_KEY, today);
     log('part_categories: Tagesimport erledigt');
   } catch (e) {
@@ -164,14 +156,14 @@ async function syncPartCategoriesDaily(k: CatalogContext, csvRun: CsvRun, proces
 }
 
 const FILES: [string, string, string][] = [
-  ['colors', 'Farben laden...', 'colors.csv.gz'],
-  ['part_categories', 'Kategorien laden...', 'part_categories.csv.gz'],
-  ['parts', 'Teile laden...', 'parts.csv.gz'],
-  ['sets', 'Sets laden...', 'sets.csv.gz'],
-  ['themes', 'Themen laden...', 'themes.csv.gz'],
-  ['inventories', 'Inventare laden...', 'inventories.csv.gz'],
-  ['inventory_parts', 'Inventar-Teile laden...', 'inventory_parts.csv.gz'],
-  ['inventory_minifigs', 'Inventar-Figuren laden...', 'inventory_minifigs.csv.gz'],
+  ['colors', 'Farben laden…', 'colors.csv.gz'],
+  ['part_categories', 'Kategorien laden…', 'part_categories.csv.gz'],
+  ['parts', 'Teile laden…', 'parts.csv.gz'],
+  ['sets', 'Sets laden…', 'sets.csv.gz'],
+  ['themes', 'Themen laden…', 'themes.csv.gz'],
+  ['inventories', 'Inventare laden…', 'inventories.csv.gz'],
+  ['inventory_parts', 'Inventar-Teile laden…', 'inventory_parts.csv.gz'],
+  ['inventory_minifigs', 'Inventar-Figuren laden…', 'inventory_minifigs.csv.gz'],
 ];
 
 async function loadEverything(

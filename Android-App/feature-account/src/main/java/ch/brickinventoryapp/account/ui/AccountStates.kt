@@ -7,6 +7,7 @@ import ch.brickinventoryapp.model.domain.DeviceView
 import ch.brickinventoryapp.model.domain.HouseholdStatusView
 import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.domain.ProfileView
+import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation
@@ -104,4 +105,12 @@ internal data class CsvUploadUiState(
 data class AlarmOverviewUiState(
     val alerts: List<PriceAlertView> = emptyList(),
     val loaded: Boolean = false,
+)
+
+/** The trash page: the list as the server sends it, and which entry is coming back right now. */
+internal data class TrashUiState(
+    val fetch: Load<Unit> = Load.Loads,
+    val entries: List<TrashItemView> = emptyList(),
+    /** Id of the entry being restored: its button waits, a second tap would send twice. */
+    val restoring: Int? = null,
 )

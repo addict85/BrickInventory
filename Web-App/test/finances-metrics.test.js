@@ -165,7 +165,7 @@ test('with market prices: total value and P&L', async () => {
       `Amount does not match the percentage: ${text(d.getElementById('fin-pnl-sub'))}`,
     );
     assert.match(text(d.getElementById('fin-pnl-sub')), /zum Kaufpreis/);
-    assert.equal(text(d.getElementById('fin-cost-basis-title')), 'Kaufpreis (bewertete Positionen)');
+    assert.equal(text(d.getElementById('fin-cost-basis-title')), 'Kaufsumme (bewertete Positionen)');
     assert.match(num(text(d.getElementById('fin-cost-basis'))), /629\.00/);
     assert.match(num(text(d.getElementById('fin-paid'))), /1097\.93/);
   } finally {

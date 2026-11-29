@@ -38,7 +38,7 @@ const VALUATION = {
   totals: { min: '650', avg: '700', max: '760' },
   sets: [SET],
 };
-// Only part of the positions valued: the tile is then called „Kaufpreis (bewertete Positionen)“.
+// Only part of the positions valued: the tile is then called „Kaufsumme (bewertete Positionen)“.
 const OVERVIEW = overview({
   cards: {
     cost_basis: 629,
@@ -63,17 +63,17 @@ test('N1 purchase price tile: neutral while loading, the addition only with data
   try {
     const title = () => text(d.getElementById('fin-cost-basis-title'));
     const extra = () => text(d.getElementById('fin-cost-basis-sub'));
-    assert.equal(title(), 'Kaufpreis', 'before the first load');
+    assert.equal(title(), 'Kaufsumme', 'before the first load');
     assert.equal(extra(), '');
     pause = true;
     await switchTab(w, 'finance');
     await waitFor(() => release);
-    assert.equal(title(), 'Kaufpreis', 'while loading');
+    assert.equal(title(), 'Kaufsumme', 'while loading');
     assert.equal(extra(), '', 'no addition while loading');
     release?.(null);
     await settle();
-    assert.equal(title(), 'Kaufpreis (bewertete Positionen)');
-    assert.equal(extra(), 'Kaufsumme');
+    assert.equal(title(), 'Kaufsumme (bewertete Positionen)');
+    assert.equal(extra(), 'Zum erfassten Kaufpreis');
     assert.match(text(d.getElementById('fin-paid')), /^829/);
   } finally {
     w.close();

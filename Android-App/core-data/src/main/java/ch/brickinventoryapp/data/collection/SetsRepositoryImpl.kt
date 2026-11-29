@@ -12,6 +12,7 @@ import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.local.asRequest
 import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.done
+import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.refreshPaged
 import ch.brickinventoryapp.data.repository.safeCall
@@ -26,6 +27,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.SetView
+import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
@@ -94,4 +96,10 @@ internal class SetsRepositoryImpl @Inject constructor(
         store.caughtUp({ r -> FollowUp.SetLocation(setNumber, r.storage).takeIf { r.success } }) {
             safeCall { api.setSetStorage(setNumber, StorageRequest(storage = location)) }
         }.promised({ it.success }) { }
+
+    override suspend fun trash(): Outcome<List<TrashItemView>> =
+        safeCall { api.getTrash() }.mapData { r -> r.entries.map { it.asView() } }
+
+    override suspend fun restoreFromTrash(id: Int): Outcome<Unit> =
+        safeCall { api.restoreFromTrash(id) }.promised({ it.success }) { }
 }

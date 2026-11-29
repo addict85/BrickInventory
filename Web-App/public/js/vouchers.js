@@ -2,7 +2,7 @@ import { genuine, registerActions } from './registry.js';
 import { tRaw } from '../i18n.js';
 import { api, apiRaw } from './api.js';
 import { ico, G, setHtml } from './dom.js';
-import { fmtDate, fmtN, amountForField } from './format.js';
+import { fmtDate, fmtMoney, amountForField } from './format.js';
 import { responseError, amountFromField, fieldError } from './form.js';
 import { toast } from './messages.js';
 import { openPdfViewer } from './pdfviewer.js';
@@ -116,7 +116,7 @@ function row(g) {
                   aria-label="${tRaw('vouchers.copy_number')}">${COPY_ICON_SVG}<span class="v-btn-text">${tRaw('vouchers.short_copy')}</span></button>
         </div>
         <div class="voucher-meta">
-          <span class="voucher-amount">${fmtN(g.amount, g.currency)}</span>
+          <span class="voucher-amount">${fmtMoney(g.amount, g.currency)}</span>
           ${countryCurrency() && g.currency !== countryCurrency() ? html`<span class="voucher-deviation">${tRaw('vouchers.currency_different', { w: countryCurrency() })}</span>` : ''}
           <!-- The status NEXT TO the amount, not instead of it: an amount alone says nothing
                without the date it was queried; a never queried card says so in WORDS, not by colour. -->
@@ -191,7 +191,7 @@ export async function loadVouchers() {
     /** @type {Map<string, number>} */
     const per = new Map();
     for (const g of _vouchers) per.set(g.currency, (per.get(g.currency) || 0) + g.amount);
-    sumEl.textContent = [...per].map(([w, voucherAmount]) => fmtN(voucherAmount, w)).join(' · ');
+    sumEl.textContent = [...per].map(([w, voucherAmount]) => fmtMoney(voucherAmount, w)).join(' · ');
   }
 }
 

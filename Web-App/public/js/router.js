@@ -19,6 +19,7 @@ export const PATHS = {
   finance: 'finanzen',
   wanted: 'merkliste',
   catalog: 'katalog',
+  more: 'mehr',
   monitor: 'hintergrund',
   settings: 'einstellungen',
   profile: 'konto',

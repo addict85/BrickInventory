@@ -360,7 +360,7 @@ async function financeTerms(_t, a) {
   const m =
     await b.evaluate(`({ title: ${text('#fin-cost-basis-title')}, help: document.getElementById('fin-cost-basis-title').title,
     paid: ${text('#fin-paid')}, lines: ${lines}, basis: ${text('#fin-basis')} })`);
-  assert.equal(m.title, 'Kaufpreis (bewertete Positionen)');
+  assert.equal(m.title, 'Kaufsumme (bewertete Positionen)');
   assert.match(m.help, /Kauf- und Marktpreis/, 'explanation in the tooltip is missing');
   assert.match(m.paid, /^[\d.]+,\d\d €$/, 'paid in total in its own card');
   assert.ok(m.lines <= 1, `explanation row over ${m.lines} lines: ${m.basis}`);

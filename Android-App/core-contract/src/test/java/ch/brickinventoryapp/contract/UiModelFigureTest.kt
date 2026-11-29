@@ -194,6 +194,8 @@ class UiModelFigureTest {
             "PriceAlert.getLastlyAt", "PriceAlert.getLastlyPrice-kb79XTw", "Profile.getEmailNew",
             // The amount is named in the domain type after what it is; checked above in “price alert, voucher, chart …”.
             "PriceChartPoint.getPrice-_jXMShk",
+            // The stored kind ("teil", "figur") becomes ItemKind; checked in TrashViewModelTest.
+            "TrashEntry.getKind",
         )
     }
 }

@@ -158,7 +158,7 @@ class StringResourceParityTest {
             "finance_grand_total", "finance_section_sets", "finance_total_sets",
             "gallery_quantity_badge", "gallery_sort_name", "nav_sets",
             // List footer like finance_grand_total; „Set 10305-1“ for TalkBack.
-            "vouchers_total", "cd_set_number",
+            "vouchers_total", "widget_total", "cd_set_number",
             "monitoring_theme",
             "monitoring_prewarm_roaming",
             // System and server are called so in both languages.

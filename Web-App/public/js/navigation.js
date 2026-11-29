@@ -63,6 +63,9 @@ function syncTabTitleIcon(tab) {
  */
 const COLLECTION = ['gallery', 'parts', 'minifigs'];
 
+/** Pages reached through "More" (besides the VIEWS): while one is open, "More" stays marked in the bar. */
+const MORE_TABS = ['more', 'partslist', 'settings', 'monitor'];
+
 /**
  * @param {string | null | undefined} tab
  */
@@ -70,6 +73,9 @@ function markGroup(tab) {
   // An own class instead of .active: `.ntab.active` everywhere names the open tab.
   const collection = document.querySelector('.ntab[data-tab="gallery"]');
   collection?.classList.toggle('group-active', !!tab && COLLECTION.includes(tab));
+  document
+    .querySelector('.ntab[data-tab="more"]')
+    ?.classList.toggle('group-active', !!tab && (MORE_TABS.includes(tab) || tab in VIEWS));
   // The three buttons switch the view; the open one is the current page.
   queryAll('.collection-choice [data-arg]').forEach(b => {
     if (b.dataset.arg === tab) b.setAttribute('aria-current', 'page');
@@ -112,7 +118,7 @@ function showSettingAccess() {
  * @param {string} name
  */
 export function openTab(name) {
-  const fromMenu = !!G('umenu-pop')?.contains(document.activeElement);
+  const fromMenu = fromList();
   closeMenu();
   queryOne(`.ntab[data-tab="${name}"]`)?.click();
   if (fromMenu) focusOnTitle(G('tab-' + name));
@@ -131,6 +137,12 @@ function focusOnTitle(surface) {
   }
   if (!title.hasAttribute('tabindex')) title.setAttribute('tabindex', '-1');
   title.focus({ preventScroll: true });
+}
+
+/** Chosen in the user menu or on "More": the button just used disappears with its page. */
+function fromList() {
+  const active = document.activeElement;
+  return !!(G('umenu-pop')?.contains(active) || G('tab-more')?.contains(active));
 }
 
 /** If the import was only just now, load once more after the background job. @param {() => void} load */
@@ -191,12 +203,8 @@ export function bindTabs() {
       document.querySelectorAll('.tab').forEach(x => {
         x.classList.remove('active');
       });
-      // Invisible tabs (settings, monitoring) are opened by the account menu — then the menu button marks where
-      // one is.
+      // Invisible tabs (build list, settings, monitoring) are opened through "More", which then stays marked.
       const sub = t.classList.contains('ntab-sub');
-      G('btn-umenu')?.classList.toggle('active', sub);
-      if (sub) G('btn-umenu')?.setAttribute('aria-current', 'page');
-      else G('btn-umenu')?.removeAttribute('aria-current');
       t.classList.add('active');
       G('tab-' + t.dataset.tab).classList.add('active');
       const tab = t.dataset.tab ?? '';
@@ -252,7 +260,7 @@ export function openView(name) {
   if (!VIEWS[name]) return;
   const surface = G('tab-' + name);
   if (!surface) return;
-  const fromMenu = !!G('umenu-pop')?.contains(document.activeElement);
+  const fromMenu = fromList();
   document.querySelectorAll('.ntab').forEach(x => {
     x.classList.remove('active');
   });
@@ -260,14 +268,10 @@ export function openView(name) {
     x.classList.remove('active');
   });
   surface.classList.add('active');
-  markGroup(null);
+  markGroup(name);
   showPageName(surface, true);
   closeMenu();
   reportView(name);
-  // The views live in the account menu, not in the bar: then the menu button shows where one is — otherwise
-  // no tab would be marked as active.
-  G('btn-umenu')?.classList.add('active');
-  G('btn-umenu')?.setAttribute('aria-current', 'page');
   // To the top: otherwise the view opens at the spot where the previous one was scrolled, and one sees the
   // middle of a foreign page.
   window.scrollTo({ top: 0, behavior: rollKind() });

@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -173,14 +174,21 @@ private fun VoucherAmount(g: VoucherView) {
         Text(fmtMoney(g.amount, g.currency), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         // The status of the query as a label and in words, not only as a color.
         val state = fmtTag(g.balanceCheckedAt)
-        Surface(shape = Shapes.tag, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        val (ground, ink) = voucherTagColors(MaterialTheme.colorScheme)
+        Surface(shape = Shapes.tag, color = ground) {
             Text(
                 if (state != null) stringResource(R.string.vouchers_balance_as_of, state)
                 else stringResource(R.string.vouchers_balance_never),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ink,
                 modifier = Modifier.padding(horizontal = Spacing.small, vertical = Spacing.hairline),
             )
         }
     }
 }
+
+/**
+ * Ground and text of the balance tag. Full text color: the date is small print, and the muted
+ * tone read at only about 5:1 on the tag (Noppe, Hochglanz), where 7:1 suits small text.
+ */
+internal fun voucherTagColors(s: ColorScheme): Pair<Color, Color> = s.surfaceContainerHigh to s.onSurface
