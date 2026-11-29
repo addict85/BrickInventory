@@ -11,6 +11,9 @@
  *   newest chosen by id only, created_at ignored → red „the later created run stays …“
  *   key without event → red „a pull-request run does not push out the push run of its branch“
  *   skipped runs allowed as the newest → red „a skipped run does not push out the last real one“
+ *
+ * Counter-check (measured 29.11.2026): the `released` line in deletable() replaced by
+ *   `new Set()` → red „the security run of a tagged commit stays after main moves on“
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -26,10 +29,12 @@ const run = (
   status = 'completed',
   conclusion = 'success',
   event = 'push',
+  head_sha = `sha-${id}`,
 ) => ({
   id,
   workflow_id,
   head_branch,
+  head_sha,
   event,
   created_at,
   status,
@@ -77,4 +82,14 @@ test('a pull-request run does not push out the push run of its branch', () => {
     run(2, 10, 'feature', '2026-11-28T09:01:00Z', 'completed', 'success', 'pull_request'),
   ];
   assert.deepEqual(deletable(runs), []);
+});
+
+test('the security run of a tagged commit stays after main moves on', () => {
+  const runs = [
+    run(1, 40, 'main', '2026-11-29T08:44:00Z', 'completed', 'success', 'push', 'tagged'),
+    run(2, 10, 'android-v2026.11.29', '2026-11-29T08:46:00Z', 'completed', 'success', 'push', 'tagged'),
+    run(3, 40, 'main', '2026-11-29T09:29:00Z', 'completed', 'success', 'push', 'later'),
+    run(4, 40, 'main', '2026-11-29T07:00:00Z', 'completed', 'success', 'push', 'untagged'),
+  ];
+  assert.deepEqual(deletable(runs), [4]);
 });
