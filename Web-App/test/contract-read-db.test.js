@@ -238,6 +238,7 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
   await holdsMinifig(db, uid, FIGURE, { setNumber: SET, quantity: 1 });
   await holdsMinifig(db, uid, FIGURE, { quantity: 1 });
   await db.run(`INSERT INTO wanted (user_id, set_number) VALUES ($1, $2)`, [uid, SET]);
+  await db.run(`INSERT INTO trash (user_id, type, number, rows) VALUES ($1, 'set', '10001-1', '[]')`, [uid]);
   const location = (
     await db.get(`INSERT INTO storage_locations (user_id, name) VALUES ($1, 'Regal A') RETURNING id`, [uid])
   ).id;
