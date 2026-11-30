@@ -3,7 +3,7 @@
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { fmtBig, fmtPct, isGift } from './format.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { tRaw } from '../i18n.js';
 import { registerActions, resolveAction } from './registry.js';
 import { esc, html, rawHtml } from './escaping.js';
@@ -318,7 +318,7 @@ export async function uploadCsv(o) {
   fi.value = '';
   o.show?.(false);
   if (!d.success) {
-    toast(d.error || tRaw('settings.error'), 'error');
+    showError(d);
     return null;
   }
   const extra = (o.hints?.(d) ?? []).filter(Boolean);

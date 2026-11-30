@@ -27,9 +27,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Shapes
 
 /**
@@ -46,16 +44,6 @@ fun Modifier.announce(): Modifier = semantics { liveRegion = LiveRegionMode.Poli
 fun LockReason(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
-
-/** An error line below a form, in error color and announced. */
-@Composable
-fun ErrorRow(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.announce(), color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodyMedium)
-}
-
-@Composable
-fun ErrorRow(message: Message, modifier: Modifier = Modifier) = ErrorRow(message.sentence(), modifier)
 
 /** What the field is for — this decides what the password manager offers. */
 enum class PasswordKind {

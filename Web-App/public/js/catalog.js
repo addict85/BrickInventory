@@ -3,12 +3,12 @@ import { emit } from './events.js';
 import { detailRow, tileName, loadDisplay, listLoadError } from './components.js';
 import { registerActions } from './registry.js';
 import { loadGuard } from './load-guard.js';
-import { locale, t, tRaw } from '../i18n.js';
+import { locale, tRaw } from '../i18n.js';
 import { errorMessage, api } from './api.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl, setDialogImage, PLACEHOLDER_SET } from './images.js';
 import { emptyState, reportHits, ico, G, resetButton, queryAll, queryOne, setHtml, insertHtml } from './dom.js';
 import { amountFromField, quantityFromField } from './form.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { setScrollLabel } from './scrollbar.js';
 import { setLastImportAt, loggedInAccount, settingsSnapshot } from './state.js';
 import { esc, html, joinHtml } from './escaping.js';
@@ -441,7 +441,7 @@ function catCard(s) {
 async function openCatModal(setNumber) {
   const d = await api('GET', `/v2/catalog/sets/${encodeURIComponent(setNumber)}`);
   if (!d.success) {
-    toast(d.error || t('settings.error'), 'error');
+    showError(d);
     return;
   }
   const s = d.set;

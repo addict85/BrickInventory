@@ -1,10 +1,10 @@
 // Background work for admins: job worker status, catalog and image follow-ups, Brickset queue.
 import { genuine, registerActions } from './registry.js';
-import { locale, t, tRaw } from '../i18n.js';
+import { locale, tRaw } from '../i18n.js';
 import { api } from './api.js';
 import { ico, G, setHtml, ifVisible } from './dom.js';
 import { fmtDate } from './format.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { html } from './escaping.js';
 
 // ── JOB STATUS ───────────────────────────────────────────
@@ -92,7 +92,7 @@ export async function triggerCsvSync(btn) {
       btn.textContent = tRaw('monitor.sync_now');
     }, 5000);
   } else {
-    toast(d?.error || t('settings.error'), 'error');
+    showError(d);
     btn.disabled = false;
     btn.textContent = tRaw('monitor.sync_now');
   }
@@ -134,7 +134,7 @@ export async function queueCatalogImages(btn) {
       btn.textContent = tRaw('monitor.catalog_images');
     }, 5000);
   } else {
-    toast(d?.error || t('settings.error'), 'error');
+    showError(d);
     btn.disabled = false;
     btn.textContent = tRaw('monitor.catalog_images');
   }
@@ -153,7 +153,7 @@ export async function redownloadMissingImages(btn) {
       btn.textContent = tRaw('monitor.redownload_missing');
     }, 5000);
   } else {
-    toast(d?.error || t('settings.error'), 'error');
+    showError(d);
     btn.disabled = false;
     btn.textContent = tRaw('monitor.redownload_missing');
   }
@@ -172,7 +172,7 @@ export async function reimportMissingInstructions(btn) {
       btn.textContent = tRaw('monitor.import_missing');
     }, 4000);
   } else {
-    toast(d?.error || t('settings.error'), 'error');
+    showError(d);
     btn.disabled = false;
     btn.textContent = tRaw('monitor.import_missing');
   }
@@ -301,7 +301,7 @@ G('btn-job-trigger').onclick = async () => {
     toast(tRaw('monitor.job_started'), 'info');
     setTimeout(pollJobStatus, 1000);
   } else if (d.success && !d.started) toast(tRaw('monitor.job_already'), 'info');
-  else toast(d.error || t('settings.error'), 'error');
+  else showError(d);
 };
 
 // ── Register handlers with the dispatcher (see js/registry.js) ──────────────

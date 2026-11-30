@@ -25,7 +25,7 @@ import androidx.compose.ui.res.stringResource
 import ch.brickinventoryapp.account.ui.AccountUiState
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.BrandsHeader
-import ch.brickinventoryapp.ui.components.ErrorRow
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.LoginCard
 import ch.brickinventoryapp.ui.components.LoginTitle
 import ch.brickinventoryapp.ui.components.OverlayGuard
@@ -76,7 +76,7 @@ fun StartPasswordMask(
                 Text(stringResource(R.string.start_password_text), style = MaterialTheme.typography.bodyMedium)
                 PasswordSwitchFields(pwCurrent, { pwCurrent = it }, pwNew, { pwNew = it },
                     pwRepeated, { pwRepeated = it }, check, next)
-                accountUiState.save.errorMessage?.let { ErrorRow(it) }
+                accountUiState.save.errorMessage?.let { ErrorMessage(it) }
                 if (accountUiState.codeNeeded) SecondFactorCodeField(factorCode) { factorCode = it }
                 Button(
                     onClick = {

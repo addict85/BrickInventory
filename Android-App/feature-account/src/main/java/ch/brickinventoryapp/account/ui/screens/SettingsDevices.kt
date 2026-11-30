@@ -14,12 +14,12 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.account.ui.DevicesUiState
 import ch.brickinventoryapp.model.domain.DeviceView
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
-import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
@@ -51,8 +51,7 @@ internal fun DevicesCard(
             condition.fetch.loading && condition.devices.isEmpty() ->
                 CircularProgressIndicator(Modifier.size(22.dp))
             condition.fetch is Load.Failure ->
-                Text(condition.fetch.message.sentence(), color = MaterialTheme.colorScheme.error,
-                     style = MaterialTheme.typography.bodySmall)
+                ErrorMessage(condition.fetch.message, style = MaterialTheme.typography.bodySmall)
             condition.devices.isEmpty() ->
                 Text(stringResource(R.string.tokens_none),
                      style = MaterialTheme.typography.bodySmall,

@@ -37,7 +37,7 @@ import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.ErrorRow
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.Section
 import ch.brickinventoryapp.ui.components.Subpage
@@ -99,7 +99,7 @@ internal fun TrashCard(
     Text(stringResource(R.string.trash_hint), style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (state.fetch is Load.Loads) LinearProgressIndicator(Modifier.heightIn(min = 4.dp))
-    state.fetch.errorMessage?.let { ErrorRow(it) }
+    state.fetch.errorMessage?.let { ErrorMessage(it) }
     if (state.fetch !is Load.Data) return
     Section(title = null, innerGap = false) {
         if (state.entries.isEmpty()) ListItem(headlineContent = { Text(stringResource(R.string.trash_empty)) },

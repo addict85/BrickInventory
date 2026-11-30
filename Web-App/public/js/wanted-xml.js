@@ -8,7 +8,7 @@ import { escHex, rawHex, esc, html, rawHtml, joinHtml } from './escaping.js';
 import { apiRaw } from './api.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl } from './images.js';
 import { ico, G, XML_ICON_SVG, setHtml } from './dom.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { loadManualFigsTable } from './minifigs.js';
 import { loadManualParts } from './parts.js';
 import { loadBrickColors } from './part-add.js';
@@ -259,7 +259,7 @@ async function readReally(write) {
   drawProgress(null);
   if (!d?.success) {
     if (report) report.textContent = '';
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   // success means the server sent the whole report.

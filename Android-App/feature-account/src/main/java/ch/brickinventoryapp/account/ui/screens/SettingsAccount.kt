@@ -22,7 +22,7 @@ import ch.brickinventoryapp.account.ui.DesignChoice
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.ProfileView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.ErrorRow
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.PasswordSwitchCheck
 import ch.brickinventoryapp.ui.components.PasswordSwitchFields
 import ch.brickinventoryapp.ui.components.SelectionField
@@ -133,7 +133,7 @@ private fun AccountMessages(accountUiState: AccountUiState) {
         Text(message.sentence(), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.primary, modifier = Modifier.announce())
     }
-    (accountUiState.save.errorMessage ?: accountUiState.fetch.errorMessage)?.let { ErrorRow(it) }
+    (accountUiState.save.errorMessage ?: accountUiState.fetch.errorMessage)?.let { ErrorMessage(it) }
 }
 
 /** "Save profile", tappable even without a change; then the line above says why nothing happens. */

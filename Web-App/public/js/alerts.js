@@ -5,7 +5,7 @@ import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { ico, G, setHtml } from './dom.js';
 import { fmtN, readAmount, amountForField } from './format.js';
 import { fieldError } from './form.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { uploadCsv } from './components.js';
 import { deleteRestorable } from './deletion.js';
 import { gallerySets } from './state.js';
@@ -31,7 +31,7 @@ async function createAlert() {
     condition: G('alert-new-state').value,
   });
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   G('alert-new-set').value = '';
@@ -133,7 +133,7 @@ async function changeAlertThreshold(key, value) {
   // Written via the EXISTING route on the set — the overview gets no write path of its own (see
   // routes/api/sets.ts).
   const d = await api('PUT', `/v2/sets/${encodeURIComponent(setNumber)}/alert`, { condition, threshold });
-  if (!d?.success) toast(d?.error || tRaw('settings.error'), 'error');
+  if (!d?.success) showError(d);
   await loadAlertOverview();
 }
 
@@ -157,7 +157,7 @@ async function deleteAlert(key, setNumber) {
             threshold: Number(before.threshold),
             condition,
           });
-          if (!r?.success) toast(r?.error || tRaw('settings.error'), 'error');
+          if (!r?.success) showError(r);
           return !!r?.success;
         }
       : undefined,

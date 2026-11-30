@@ -3,7 +3,7 @@ import { tRaw } from '../i18n.js';
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { fmtDate } from './format.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { loggedInAccount } from './state.js';
 import { html } from './escaping.js';
 import { confirmDelete } from './confirm-prompt.js';
@@ -71,7 +71,7 @@ async function createPasskey(o) {
 async function getAssertion(purpose) {
   const o = await api('POST', '/v2/auth/passkey/login/options', { purpose: purpose });
   if (!o?.success) {
-    toast(o?.error || tRaw('settings.error'), 'error');
+    showError(o);
     return null;
   }
   const p = /** @type {OptionsJson} */ (o.options);
@@ -187,7 +187,7 @@ export async function loadPasskeys() {
 export async function addPasskey() {
   const o = await api('POST', '/v2/auth/passkey/register/options', {});
   if (!o?.success) {
-    toast(o?.error || tRaw('settings.error'), 'error');
+    showError(o);
     return;
   }
   let answer;
@@ -201,7 +201,7 @@ export async function addPasskey() {
   }
   const d = await api('POST', '/v2/auth/passkey/register', { response: answer, name: G('pk-name')?.value || '' });
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   toast(tRaw('pk.added'), 'success');
@@ -217,7 +217,7 @@ export async function deletePasskey(id, name) {
   if (!yes) return;
   const d = await api('DELETE', `/v2/auth/passkeys/${encodeURIComponent(id)}`);
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   toast(tRaw('pk.deleted'), 'success');

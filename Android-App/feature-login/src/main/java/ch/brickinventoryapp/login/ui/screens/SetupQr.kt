@@ -41,6 +41,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.Transcript
 import ch.brickinventoryapp.security.fingerprintReadable
 import ch.brickinventoryapp.security.fingerprintStart
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.FingerprintField
 import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.OverlayGuard
@@ -101,7 +102,7 @@ internal fun QrSuggestionDialog(
                 if (type && fp != null) {
                     QrFingerprintInput(input, finding, changed = previous != null) { input = it; finding = null }
                 }
-                if (qrLocked) Text(stringResource(R.string.setup_qr_plaintext_declined), color = MaterialTheme.colorScheme.error)
+                if (qrLocked) ErrorMessage(stringResource(R.string.setup_qr_plaintext_declined), style = LocalTextStyle.current)
             }
         },
         confirmButton = {

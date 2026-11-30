@@ -29,7 +29,7 @@ import {
   atPhoneSwitch,
 } from './dom.js';
 import { fmtBig, fmtN } from './format.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { addScopeParam, addLocationParam, scopeQuery } from './account-filter.js';
 import { gallerySets, accountCurrency } from './state.js';
 import { manualQuery, manualTable, tablesView } from './minifigs.js';
@@ -678,7 +678,7 @@ export async function updateManualPart(partNumber, colorId, body, owner) {
     toast(tRaw('settings.saved'), 'success');
     loadManualParts();
     if (activeTab() === 'finance') emit('financesLoad');
-  } else toast(d.error || t('settings.error'), 'error');
+  } else showError(d);
 }
 
 /**

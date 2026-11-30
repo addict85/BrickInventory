@@ -4,7 +4,7 @@ import { asHtml, escHtmlAttr, esc, html, rawHtml } from './escaping.js';
 import { api, apiData } from './api.js';
 import { ico, G, setHtml, ifVisible } from './dom.js';
 import { fmtDate } from './format.js';
-import { reportAtField, toast } from './messages.js';
+import { reportAtField, toast, showError } from './messages.js';
 import { LANG, locale, t, tRaw } from '../i18n.js';
 import { kindName, statusName } from './job-names.js';
 import { v1Section } from './monitor-v1.js';
@@ -189,7 +189,7 @@ function translateJobSub(sub) {
 export async function saveJobSchedule(name, payload, field) {
   const d = await api('POST', '/v2/admin/job-schedule', { name, ...payload });
   if (d?.success) reportAtField(field);
-  else toast(d?.error || t('settings.error'), 'error');
+  else showError(d);
 }
 
 // The schedules are in the settings (field); here, under "background jobs", only as text with a
@@ -548,14 +548,14 @@ if (typeof document !== 'undefined')
 /** @param {string} id */
 async function cancelJob(id) {
   const d = await api('POST', `/v2/admin/job-queue/${encodeURIComponent(id)}/cancel`);
-  if (!d?.success) toast(d?.error || t('settings.error'), 'error');
+  if (!d?.success) showError(d);
   await showJobs();
 }
 
 /** @param {string} kind */
 async function runJobKindNow(kind) {
   const d = await api('POST', `/v2/admin/job-queue/kind/${encodeURIComponent(kind)}/now`);
-  if (!d?.success) toast(d?.error || t('settings.error'), 'error');
+  if (!d?.success) showError(d);
   await showJobs();
 }
 
@@ -563,7 +563,7 @@ async function runJobKindNow(kind) {
 async function emptyJobKind(kind) {
   const d = await api('DELETE', `/v2/admin/job-queue/kind/${encodeURIComponent(kind)}`);
   if (d?.success) toast(tRaw('monitor.jobs.emptied', { n: d.removed }), 'success');
-  else toast(d?.error || t('settings.error'), 'error');
+  else showError(d);
   await showJobs();
 }
 

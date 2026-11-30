@@ -4,7 +4,7 @@ import { LANG, t, tRaw } from '../i18n.js';
 import { errorMessage, api, apiData, stream } from './api.js';
 import { G } from './dom.js';
 import { fmtPct } from './format.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import {
   gibStart,
   importCounter,
@@ -37,7 +37,7 @@ async function startSetCsvImport() {
   // single set rejects the same set. Anyone who picks a file twice should find out beforehand.
   const preflight = await api('POST', '/v2/sets/import/csv?check=1', formData());
   if (!preflight.success) {
-    toast(preflight.error || tRaw('settings.error'), 'error');
+    showError(preflight);
     fi.value = '';
     return;
   }
@@ -62,7 +62,7 @@ async function startSetCsvImport() {
     const startData = await api('POST', '/v2/sets/import/csv', formData());
     if (!startData.success) {
       hideProgress();
-      toast(startData.error || t('settings.error'), 'error');
+      showError(startData);
       return;
     }
     const total = startData.total;

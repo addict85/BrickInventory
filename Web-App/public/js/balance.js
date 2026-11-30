@@ -3,7 +3,7 @@ import { tRaw } from '../i18n.js';
 import { api } from './api.js';
 import { G } from './dom.js';
 import { fmtN } from './format.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { vouchers, loadVouchers } from './vouchers.js';
 
 // Query the LEGO balance on demand. The limit (one request per 30s across all users) is set by the
@@ -106,7 +106,7 @@ export async function queryBalance(id) {
     if (status) status.textContent = '';
     // The rate limit also becomes an error message here: after four attempts, saying "it's busy" is
     // more honest than waiting further.
-    toast(('error' in r && r.error) || tRaw('settings.error'), 'error');
+    showError('error' in r ? r : null);
     return;
   }
 }
