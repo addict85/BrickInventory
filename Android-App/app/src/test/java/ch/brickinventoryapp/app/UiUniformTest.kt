@@ -65,8 +65,6 @@ import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.domain.YearCountView
-import ch.brickinventoryapp.model.file.FileReader
-import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.parts.ui.PartsListAndDetailRoute
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.parts.ui.screens.ManualItemDetailRoute
@@ -187,9 +185,8 @@ class UiUniformTest {
         testHouseholdRepository(world.t.api), testFinancesRepository(world.t.api), testPartsRepository(world.t.api),
         testMinifigsRepository(world.t.api)))
 
-    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
-        testAccountRepository(world.t.api, world.t.io), testManagementRepository(world.t.api), world.t.alerts(), testPartsRepository(world.t.api),
-        object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null }))
+    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
+        world.t.alerts(), testPartsRepository(world.t.api)))
 
     private fun entryVm() = world.t.track(EntryViewModel(world.t.area(),
         testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),

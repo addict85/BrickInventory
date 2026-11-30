@@ -23,11 +23,8 @@ import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.data.testing.testAccountRepository
-import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.model.appearance.Design
-import ch.brickinventoryapp.model.file.FileReader
-import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.model.util.resolveThumbUrl
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
@@ -91,12 +88,8 @@ class PriceAlertsDisplayTest {
         {"set_number":"10179-1","condition":"N","direction":"below","threshold":900.0,"currency_code":"CHF",
          "name":"Ultimate Falcon","owns":false,"triggered":true}]}"""
 
-    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
-        testAccountRepository(world.t.api, world.t.io), testManagementRepository(world.t.api),
-        world.t.alerts(), testPartsRepository(world.t.api),
-        object : FileReader {
-            override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null
-        }))
+    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
+        world.t.alerts(), testPartsRepository(world.t.api)))
 
     /** Shows the overview and waits until it has fetched its alerts; [opened] collects clicks on sets. */
     private fun show(

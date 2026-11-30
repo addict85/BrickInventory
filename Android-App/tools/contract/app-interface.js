@@ -28,7 +28,7 @@ function sourceRoots() {
 
 /**
  * What the sign-in screen calls before there is a token, as "METHOD /api/v2/…":
- * LoginViewModel → its `account.x(…)` → the `api.y(…)` in AccountRepositoryImpl.x → AccountApi.y.
+ * LoginViewModel and its collaborators → their `account.x(…)` → the `api.y(…)` in AccountRepositoryImpl.x → AccountApi.y.
  * The server opens exactly these at its entrance (PUBLIC_ROUTES, test/public-entrance-db).
  */
 function withoutToken() {
@@ -45,7 +45,14 @@ function withoutToken() {
       .slice(1)
       .map(t => [t.match(/^(\w+)/)?.[1] ?? '', [...t.matchAll(/\bapi\.(\w+)\(/g)].map(m => m[1])]),
   );
-  const vm = read('feature-login', ...KT, 'login', 'ui', 'viewmodel', 'LoginViewModel.kt');
+  // The sign-in ViewModel and its collaborators share the package; each calls `account` itself.
+  const dir = path.join(ANDROID, 'feature-login', ...KT, 'login', 'ui', 'viewmodel');
+  const vm = fs
+    .readdirSync(dir)
+    .filter(f => f.endsWith('.kt'))
+    .sort()
+    .map(f => fs.readFileSync(path.join(dir, f), 'utf8'))
+    .join('\n');
   const routes = new Set();
   for (const [, name] of vm.matchAll(/\baccount\.(\w+)\(/g))
     for (const a of repo.get(name ?? '') ?? []) {

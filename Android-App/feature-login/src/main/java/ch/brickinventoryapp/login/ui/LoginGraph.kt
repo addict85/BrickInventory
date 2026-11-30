@@ -70,14 +70,14 @@ private fun NavGraphBuilder.setupTarget(navController: NavHostController) {
             // jumps to the gallery on success.
             onQrScanned = { qr, pinInput ->
                 // The device name appears in the browser at the question „Gerät koppeln?“.
-                loginVm.loginWithQrToken(qr.url, qr.token, fingerprint = qr.fingerprint, leaf = qr.leaf,
+                loginVm.qr.loginWithQrToken(qr.url, qr.token, fingerprint = qr.fingerprint, leaf = qr.leaf,
                     pinSwitchInput = pinInput, device = Build.MODEL.orEmpty().ifBlank { "Android App" })
                 navController.navigate(LoginTarget.Login) {
                     popUpTo<LoginTarget.Setup> { inclusive = true }
                 }
             },
-            previousPin = loginVm::previousPin,
-            mustTypeIn = loginVm::mustTypeIn,
+            previousPin = loginVm.pins::previousPin,
+            mustTypeIn = loginVm.pins::mustTypeIn,
         )
     }
 }
@@ -95,7 +95,7 @@ private fun NavGraphBuilder.loginTarget(navigation: LoginNavigation) {
         // Reachable without signing in — the question does come before there
         // is an account. `Unit` as the key: exactly once per setup, not
         // on every state change.
-        LaunchedEffect(Unit) { loginVm.openCheckRegistration() }
+        LaunchedEffect(Unit) { loginVm.forms.openCheckRegistration() }
         LoginOrServerStart(state.startupStatus, state.isLoggedIn, navigation::loggedIn) { LoginScreen(
             state = LoginScreenState(
                 serverUrl = state.serverUrl,
@@ -112,7 +112,7 @@ private fun NavGraphBuilder.loginTarget(navigation: LoginNavigation) {
             ),
             actions = remember(loginVm, passkeys) { GraphLoginActions(loginVm, passkeys, navController) },
         ) }
-        loginUiState.qrAccount?.let { QrAccountQuestion(it, loginVm::decideQrAccount) }
+        loginUiState.qrAccount?.let { QrAccountQuestion(it, loginVm.qr::decideQrAccount) }
     }
 }
 
@@ -133,16 +133,16 @@ private class GraphLoginActions(
     private val passkeys: CredentialManagerQuery,
     private val navController: NavHostController,
 ) : LoginActions {
-    override fun login(username: String, password: String, code: String?) = loginVm.login(username, password, code)
+    override fun login(username: String, password: String, code: String?) = loginVm.password.login(username, password, code)
     override fun showForm(form: LoginForm) = loginVm.showLoginForm(form)
     override fun register(username: String, email: String, firstName: String, lastName: String, password: String) =
-        loginVm.register(username, email, firstName, lastName, password)
-    override fun forgotPassword(email: String) = loginVm.passwordForget(email)
+        loginVm.forms.register(username, email, firstName, lastName, password)
+    override fun forgotPassword(email: String) = loginVm.forms.passwordForget(email)
     override fun setFullAccess(on: Boolean) = loginVm.setFullAccess(on)
     override val offersPasskey get() = true
-    override fun loginPasskey() = loginVm.loginPasskey(passkeys)
+    override fun loginPasskey() = loginVm.password.loginPasskey(passkeys)
     override fun passkeyInsteadOfCode(username: String, password: String) =
-        loginVm.passkeyInsteadOfCode(username, password, passkeys)
+        loginVm.password.passkeyInsteadOfCode(username, password, passkeys)
     override fun changeServer() {
         navController.navigate(LoginTarget.Setup) {
             popUpTo<LoginTarget.Login> { inclusive = true }

@@ -49,7 +49,7 @@ fun SetupScreen(
     development: Boolean = LocalAddressRules.current.development,
     /** The remembered pin for the code's address and fingerprint, if it deviates. */
     previousPin: (url: String, fingerprint: String?) -> String? = { _, _ -> null },
-    /** Whether the code's fingerprint needs to be typed off (LoginViewModel.mustTypeIn); when in doubt, yes. */
+    /** Whether the code's fingerprint needs to be typed off (QrPinRules.mustTypeIn); when in doubt, yes. */
     mustTypeIn: (url: String, fingerprint: String?) -> Boolean = { _, fp -> fp != null },
 ) {
     var url          by rememberSaveable { mutableStateOf(currentUrl) }

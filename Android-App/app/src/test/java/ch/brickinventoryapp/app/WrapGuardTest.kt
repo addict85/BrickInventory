@@ -51,8 +51,6 @@ import ch.brickinventoryapp.model.domain.BrickLinkView
 import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
-import ch.brickinventoryapp.model.file.FileReader
-import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.testing.shown
@@ -236,12 +234,8 @@ class WrapGuardTest {
                                  ownerUserId: Int?, storage: String?): Flow<SetCreateStep> = emptyFlow()
         }, SavedStateHandle()))
 
-    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
-        testAccountRepository(world.t.api, world.t.io), testManagementRepository(world.t.api),
-        world.t.alerts(), testPartsRepository(world.t.api),
-        object : FileReader {
-            override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null
-        })).shown { it.storageState }.shown { it.alarmOverview }
+    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
+        world.t.alerts(), testPartsRepository(world.t.api))).shown { it.storageState }.shown { it.alarmOverview }
 
     /** One alert armed, one triggered with last price — the row that wrapped character by character. */
     private fun priceAlarms(font: Float) {

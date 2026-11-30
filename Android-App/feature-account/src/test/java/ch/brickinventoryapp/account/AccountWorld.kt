@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.account
 
 import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.data.testing.testAccountRepository
@@ -16,7 +17,9 @@ import ch.brickinventoryapp.ui.testing.driveUntil
 /** The sample world with the ViewModels of settings, account and household, as the app's photos had them. */
 internal class AccountWorld(texts: Texts) : SampleWorld(texts) {
     fun settings() = t.track(SettingsViewModel(t.area(), t.sync, testAccountRepository(t.api, t.io),
-        testManagementRepository(t.api), t.alerts(), testPartsRepository(t.api), noFiles)).shown { it.storageState }.shown { it.alarmOverview }
+        t.alerts(), testPartsRepository(t.api))).shown { it.storageState }.shown { it.alarmOverview }
+
+    fun csvUpload() = t.track(CsvUploadViewModel(t.session, t.sync, testManagementRepository(t.api), noFiles))
 
     fun household() = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api)))
 

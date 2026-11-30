@@ -3,10 +3,10 @@ Module: feature-login
 Test: ch.brickinventoryapp.login.LoginViewModelTest
 Red: an own key from the QR code applies on the first setup only when typed
 
-diff --git a/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/LoginViewModel.kt b/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/LoginViewModel.kt
---- a/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/LoginViewModel.kt
-+++ b/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/LoginViewModel.kt
-@@ -378,7 +378,7 @@ internal class LoginViewModel @Inject constructor(
+diff --git a/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/QrPinRules.kt b/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/QrPinRules.kt
+--- a/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/QrPinRules.kt
++++ b/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/QrPinRules.kt
+@@ -59,7 +59,7 @@ internal class QrPinRules @Inject constructor(
          if (fingerprint == null) return false
          val key = pinKey(addresses.normalize(serverUrl)) ?: return false
          val wanted = store.rememberedPin(key)
