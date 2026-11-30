@@ -106,11 +106,14 @@ test('second factor for admins', { concurrency: 1 }, async t => {
 
   await t.test('login and /auth/me name the obligation', async () => {
     const anonym = server(t, {});
-    const full = await anonym('POST', '/auth/login', { username: NAMES[0], password: PASS, scope: 'voll' });
-    assert.equal(full.status, 200, JSON.stringify(full.body));
-    assert.equal(full.body.user.secondFactorRequired, true);
+    const browser = await anonym('POST', '/auth/login', { username: NAMES[0], password: PASS, without_token: true });
+    assert.equal(browser.status, 200, JSON.stringify(browser.body));
+    assert.equal(browser.body.user.secondFactorRequired, true);
     const app = await anonym('POST', '/auth/login', { username: NAMES[0], password: PASS });
     assert.equal(app.body.user.secondFactorRequired, false, 'an app token carries no admin rights');
+    // A bare password mints no full scope (full-scope-token-db): the same as `app`.
+    const full = await anonym('POST', '/auth/login', { username: NAMES[0], password: PASS, scope: 'voll' });
+    assert.deepEqual([full.body.token_info?.scope, full.body.user.secondFactorRequired], ['app', false]);
     assert.equal((await asChief('GET', '/auth/me')).body.user.secondFactorRequired, true);
   });
 

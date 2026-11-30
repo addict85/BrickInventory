@@ -88,7 +88,9 @@ export interface LoginRejection {
   passkey?: boolean;
 }
 
-export type LoginResult = { ok: true; user: Record<string, unknown> } | { ok: false; refusal: LoginRejection };
+export type LoginResult =
+  | { ok: true; user: Record<string, unknown>; method: LoginMethod }
+  | { ok: false; refusal: LoginRejection };
 
 export interface Origin {
   ip?: string | null;
@@ -152,7 +154,7 @@ export async function checkCredentials(
     await k.accesses.replacePasswordHash(user.id, user.password_hash, await hashPassword(password));
   await loginSucceeded(k, ip, name);
   reportLogin({ ip, account: Number(user.id), method });
-  return { ok: true, user };
+  return { ok: true, user, method };
 }
 
 type LoginUser = Awaited<ReturnType<AccountContext['accesses']['accountToLogin']>>;

@@ -159,7 +159,9 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
     if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
     const check = await login(d.account, req, username, password, secondCode, passkey);
     if (!check.ok) loginRejections(check.refusal);
-    await signedInResponses(d, req, res, check.user as SignedIn, req.input, without_token !== true);
+    // A full-scope token carries admin rights: a password alone (phishable) mints only `app`.
+    const wish = check.method === 'passwort' ? { ...req.input, scope: 'app' } : req.input;
+    await signedInResponses(d, req, res, check.user as SignedIn, wish, without_token !== true);
   });
 
   /** End the session AND invalidate the token, so one call clears both. */

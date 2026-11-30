@@ -225,6 +225,10 @@ handelte der Prozess für jede gerade aktive Sitzung.
   „unbegrenzt“ nur über HTTPS und mit Tauschpflicht nach 60 Tagen;
   Geräteliste mit Scope, Netz und Ablauf: `src/account/deviceToken.ts` —
   `token-scope-rotation-db`, `token-gleitfrist-db`.
+- Scope `voll` prägt die Anmeldung nur mit zweitem Faktor (Code oder Passkey) oder
+  über die Passkey-Anmeldung; ein Passwort allein gibt `app`, auch wenn `voll`
+  verlangt war. Verwalterrouten verlangen mit dem Token zusätzlich die
+  Schrittfreigabe des Geräteschlüssels — `full-scope-token-db`.
 - Passkeys (WebAuthn) ohne Passwort und als zweiter Faktor; Challenge nur
   einmal gültig, Zähler, Herkunft aus `APP_BASE_URL`: `src/factors/passkeys.ts` —
   `passkeys-db`. TOTP: `src/factors/secondFactor.ts` — `second-factor-db`.
