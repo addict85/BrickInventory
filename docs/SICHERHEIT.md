@@ -260,13 +260,13 @@ handelte der Prozess für jede gerade aktive Sitzung.
   ohne Passwort — `everything-delete-household-db`.
 - Mailadressen stehen im Protokoll nur maskiert — `household-join-db`.
 - In Produktion kein Start mit Beispiel-`SESSION_SECRET` oder
-  Beispiel-Datenbankpasswort: `server.ts`, `src/infra/config.ts` (`startVerbote`) — `startverbot`.
+  Beispiel-Datenbankpasswort: `server.ts`, `src/infra/configChecks.ts` (`startBans`) — `start-bans`.
 - `/api/v2/startup-status` nennt Schritt und Unterstand nur angemeldet — `gesundheit-db`.
 
 ### Herkunft der Client-Adresse (1)
 - `TRUST_PROXY` vertraut nur ausdrücklich genannten Adressen oder kleinen
   Netzen; Vorgabe Loopback, `docker`/`true`/Hop-Zahlen verweigern den Start:
-  `src/infra/proxyTrust.ts` — `login-lock-db`, `proxy-hint`, `startverbot`.
+  `src/infra/proxyTrust.ts` — `login-lock-db`, `proxy-hint`, `start-bans`.
 - `compose.yaml`: festes Netz `172.28.73.0/24`; ein Reverse-Proxy bekommt
   darin eine feste Adresse, und genau die steht in `TRUST_PROXY` — `compose-haertung`.
 

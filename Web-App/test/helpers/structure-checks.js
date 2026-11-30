@@ -20,7 +20,7 @@ const STRUCTURE_FILES = {
   'secrets-set-up.test.js': 'the secret files compose.yaml mounts',
   'workflow-location.test.js': 'the GitHub workflows and Dependabot',
   'workflow-tag.test.js': 'how the release workflow passes its input',
-  'startverbot.test.js': 'the start script in package.json',
+  'start-bans.test.js': 'the start script in package.json',
   'version.test.js': 'package.json carries no install script',
   'pdfjs-version.test.js': 'PDF.js version in package.json, lockfile and the delivered files',
   'design-transcript.test.js': 'the generated stylesheet against shared/design-tokens.json',

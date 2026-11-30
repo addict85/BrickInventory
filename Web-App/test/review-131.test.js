@@ -7,7 +7,7 @@
  *      (ReferenceError in cleanup); the unsubscribe (subscribeCsvImportStatus) deleted in cleanup → red
  *      „kein Hörer bleibt …“ (15.11.2026: 1 subscribed, 0 unsubscribed)
  * Deleted because executed elsewhere: session keys in production →
- * startverbot.test.js K/L, compose.yaml without SESSION_SECRET → compose-
+ * start-bans.test.js K/L, compose.yaml without SESSION_SECRET → compose-
  * secrets A; path normalization → security-across-cut-db I.
  */
 const test = require('node:test');

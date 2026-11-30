@@ -2,7 +2,7 @@
  * Switches that turn off a protection layer in production (security review
  * 16, L5): MAIL_CONSOLE_WITH_TOKEN=1 prevents the start with NODE_ENV=production,
  * COOKIE_SECURE=0 results in a warning line. On the real server; a file of its own
- * because startverbot.test.js moved closer to the file's deadline with every
+ * because start-bans.test.js moved closer to the file's deadline with every
  * start.
  *
  * Counter-checks (measured 05.11.2026, each on its own):

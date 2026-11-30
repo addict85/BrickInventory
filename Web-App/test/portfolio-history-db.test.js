@@ -273,7 +273,7 @@ test('one price entry per set, condition, currency and day', { concurrency: 1 },
 });
 
 test('mail sending never switches off certificate verification', () => {
-  // Behavior: test/smtp-tls-festnageln-db.test.js. Here only the ban in the source text.
+  // Behavior: test/smtp-tls-pinning-db.test.js. Here only the ban in the source text.
   const fs = require('node:fs');
   const path = require('node:path');
   const { ROOT, withoutComments } = require('./helpers/sources');
