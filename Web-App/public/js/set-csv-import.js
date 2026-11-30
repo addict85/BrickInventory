@@ -170,7 +170,7 @@ function finishCsvImport(s, ctx, fi) {
   if (fi) fi.value = '';
 }
 
-/** @type {{ set_number?: string, error?: string }[]} */
+/** @type {{ set_number?: string, error?: string | null }[]} */
 let _failedRows = [];
 
 /** The rows that failed, as a CSV the user can fix and read in again (same first column as the template). */

@@ -40,7 +40,7 @@ fun HouseholdStatusResponse.asView() = HouseholdStatusView(
 fun LogRow.asView() = LogRowView(id, level, message, parseInstant(loggedAt))
 
 fun CsvImportResult.asView() = CsvResultView(total, newCreated, updated, errors,
-    failed = results.filter { !it.success && !it.isWarning }
+    failed = results.filter { !it.success }
         .map { CsvFailedRowView(it.row, it.setNumber, it.error ?: it.code) })
 
 fun CsvImportStatus.asView() = CsvImportStatusView(

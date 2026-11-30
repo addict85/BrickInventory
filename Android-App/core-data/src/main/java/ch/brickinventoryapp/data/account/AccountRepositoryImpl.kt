@@ -182,7 +182,7 @@ internal class AccountRepositoryImpl @Inject constructor(
         }.done()
 
     override suspend fun deleteAccount(proof: StepUpProof): Outcome<Unit> =
-        safeCall { api.deleteAccount(proof.asRequest()) }.done()
+        safeCall { api.deleteAccount(proof.asRequest()) }.promised({ it.success }) { }
 
     override suspend fun getTokens(): Outcome<List<DeviceView>> =
         safeCall { api.getTokens() }.promised({ it.success }, { it.error }) { r -> r.tokens.map { it.asDevice() } }

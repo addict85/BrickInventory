@@ -414,6 +414,7 @@ const REQUESTS = {
   'POST /api/v2/auth/second-factor/codes': 'SecondFactorRequest',
   'POST /api/v2/auth/second-factor/confirm': 'SecondFactorRequest',
   'POST /api/v2/auth/second-factor/disable': 'SecondFactorRequest',
+  'DELETE /api/v2/auth/account': 'SecondFactorRequest',
   'POST /api/v2/auth/second-factor/setup': 'SecondFactorRequest',
   'POST /api/v2/device/key': 'DeviceKeyRequest',
   'POST /api/v2/device/step/approval': 'StepApprovalRequest',

@@ -453,7 +453,8 @@ window.I18N_DE = {
   'tls.valid_until': 'Gültig bis',
   'tls.fp_sha256': 'Fingerabdruck des öffentlichen Schlüssels (SHA-256, für die App)',
   'tls.fp_base64': 'Derselbe Wert in Base64 (wie im QR-Code)',
-  'tls.qr_hint': 'Fragt die App nach dem Zertifikat, dort „QR-Code scannen“ wählen und diesen Code scannen – sie vergleicht den ganzen Fingerabdruck. Ohne Kamera geht es mit dem Prüfcode oben.',
+  'tls.qr_hint':
+    'Fragt die App nach dem Zertifikat, dort „QR-Code scannen“ wählen und diesen Code scannen – sie vergleicht den ganzen Fingerabdruck. Ohne Kamera geht es mit dem Prüfcode oben.',
   'tls.download': 'Wurzelzertifikat herunterladen',
   'tls.without_ca':
     'Der Server läuft über HTTPS mit einem Zertifikat, das nicht von der eigenen Zertifizierungsstelle stammt. Nichts zu installieren.',
@@ -1816,5 +1817,6 @@ window.I18N_DE = {
   'catalog.owned_badge_n': '{n} in Sammlung',
   'tls.check_code': 'Prüfcode für die App – fragt sie danach, diese 24 Zeichen abtippen',
   'data.import_wanted': 'Merkliste importieren',
-  'vouchers.empty_hint': 'Lege LEGO-Geschenkkarten mit Nummer und PIN ab. Das Guthaben fragt die App bei LEGO ab, das Total steht dann hier.',
+  'vouchers.empty_hint':
+    'Lege LEGO-Geschenkkarten mit Nummer und PIN ab. Das Guthaben fragt die App bei LEGO ab, das Total steht dann hier.',
 };

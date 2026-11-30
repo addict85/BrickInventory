@@ -231,7 +231,7 @@
     {
       "method": "DELETE",
       "path": "/api/v2/auth/account",
-      "type": "GenericResponse",
+      "type": "Done",
       "query": [],
       "body": "SecondFactorRequest",
       "body_fields": [

@@ -127,7 +127,7 @@ interface AccountApi {
 
     /** The own account, for good; the body carries the step-up proof (routes/auth.ts). */
     @HTTP(method = "DELETE", path = "api/v2/auth/account", hasBody = true)
-    suspend fun deleteAccount(@Body proof: SecondFactorRequest): Response<GenericResponse>
+    suspend fun deleteAccount(@Body proof: SecondFactorRequest): Response<Done>
 
     // @HTTP instead of @DELETE: Retrofit allows no body for @DELETE, and the server still
     // reads a JSON body there (password and code stay empty since the login suffices).
