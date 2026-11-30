@@ -2,7 +2,7 @@
  * The version rule of the set number stands twice: withVersion() in src/infra/setNumber.ts and
  * set_number_with_version() in the database (migration 0074, trigger on set_number/set_num).
  * Both run here over the same inputs: the candidates of the shared corpus
- * (shared/setnummer-korpus.json), the same with a version suffix, and edge cases.
+ * (shared/set-number-corpus.json), the same with a version suffix, and edge cases.
  *
  * Counter-checks (measured 15.11.2026, each on its own):
  *   A  withVersion checks `/-\d+/` without `$` → red: “both versions attach the same” ('10179-1b: SQL 10179-1b-1')
@@ -24,11 +24,11 @@ const { dataOrSkip } = require('./helpers/db');
 const { withVersion } = _req('src/infra/setNumber.js');
 const { setNumberCandidates } = _req('src/catalog/productTitle.js');
 
-const CORPUS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'setnummer-korpus.json'), 'utf8'));
+const CORPUS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'set-number-corpus.json'), 'utf8'));
 const RAND = ['10179-1', '10179-12', '10179-', '10179-1b', 'a-b', 'comcon001', 'sw0001a', '6', '-1', '--2', ''];
 
 function inputs() {
-  const candidates = CORPUS.faelle.flatMap(f => setNumberCandidates(f.text, 2026));
+  const candidates = CORPUS.cases.flatMap(f => setNumberCandidates(f.text, 2026));
   return [...new Set([...candidates, ...candidates.map(k => `${k}-2`), ...RAND])];
 }
 

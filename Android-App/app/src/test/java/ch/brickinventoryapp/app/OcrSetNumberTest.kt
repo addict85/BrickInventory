@@ -11,7 +11,7 @@ import java.io.File
  * ── What is NO longer here ───────────────────────────────────────────────────
  * The selection rule itself (which number in the text is the set number) is checked against
  * the common corpus so that web app and Android app give the same
- * answer: SetNumberCorpusTest, shared/setnummer-korpus.json.
+ * answer: SetNumberCorpusTest, shared/set-number-corpus.json.
  *
  * KNOWN LIMIT, deliberately left so: if two numbers are equally plausible,
  * the wrong one can win. Against that stands the confirmation dialog with image and
@@ -52,6 +52,6 @@ class OcrSetNumberTest {
     // element numbers, years, quantities, three-digit old sets) no longer
     // stands here: it must come out the same in BOTH apps and is therefore
     // checked against the common corpus — SetNumberCorpusTest and
-    // shared/setnummer-korpus.json. The same enumeration used to stand here a second
+    // shared/set-number-corpus.json. The same enumeration used to stand here a second
     // time, and only the app side was covered by it.
 }

@@ -3,7 +3,7 @@
 Hier liegen keine Programme, sondern **gemeinsame Wahrheiten** in zwei Formen:
 
 * **Prüfkorpora** — Eingaben mit dem Ergebnis, das die Web-App *und* die
-  Android-App liefern müssen (`setnummer-korpus.json`).
+  Android-App liefern müssen (`set-number-corpus.json`).
 * **Quellen, aus denen beide Seiten ERZEUGT werden** — Werte, die beide führen
   müssen, aber in verschiedenen Sprachen brauchen (`design-tokens.json`).
 
@@ -15,13 +15,13 @@ Auseinanderlaufen ist immer schon eines.
 ## Warum es dieses Verzeichnis gibt
 
 Manche Regeln lassen sich nicht teilen. `setNumberCandidates()` läuft in Kotlin
-in der Kameraschleife, ohne Netz; `setnummerKandidaten()` läuft in TypeScript
-auf dem Server. Derselbe Gedanke, zwei Sprachen — und genau dort ist in diesem
+in der Kameraschleife, ohne Netz; dieselbe Funktion `setNumberCandidates()` läuft
+in TypeScript auf dem Server (`Web-App/src/catalog/productTitle.ts`). Derselbe Gedanke, zwei Sprachen — und genau dort ist in diesem
 Projekt schon mehrfach etwas auseinandergelaufen, ohne dass ein Test rot wurde.
 
-Gemessen an der Setnummer-Erkennung:
+Gemessen an der Setnummer-Erkennung, bevor es den Korpus gab:
 
-| Regel | Server (`utils/produkttitel.ts`) | App (`setNumberCandidates`) |
+| Regel | Server (damals `utils/produkttitel.ts`) | App |
 |---|---|---|
 | Mengenangabe („3696 Pcs") aussortieren | ja | **nein** |
 | Jahreszahl zurückstufen | ja | **nein** |
@@ -33,15 +33,15 @@ verfehlten alte dreistellige Sets vollständig.
 
 ## Wie ein Korpus benutzt wird
 
-`setnummer-korpus.json` enthält eine Liste aus `text`, `erwartet` (der ERSTE
-Kandidat, oder `null` für „gar keiner") und `warum`. Zwei Prüfungen lesen
+`set-number-corpus.json` enthält unter `cases` eine Liste aus `text`, `expected`
+(der ERSTE Kandidat, oder `null` für „gar keiner") und `why`. Zwei Prüfungen lesen
 dieselbe Datei:
 
 * `Web-App/test/set-number-corpus.test.js`
-* `Android-App/app/src/test/java/ch/brickinventoryapp/SetnummerKorpusTest.kt`
+* `Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/SetNumberCorpusTest.kt`
 
 Ein neuer Fall wird **einmal** eingetragen und prüft ab sofort beide Apps. Läuft
-eine Fassung weg, wird genau eine Seite rot — und man sieht am `warum`, worum es
+eine Fassung weg, wird genau eine Seite rot — und man sieht am `why`, worum es
 ging. Ein Fall, der nur auf einer Seite gelten kann, gehört nicht hierher: Er
 wäre der Beweis, dass die Apps unterschiedlich antworten.
 

@@ -1779,8 +1779,8 @@ test('German identifiers: none in the server, none in the tests', () => {
       'hochglanz',
       'werkbank',
     ],
-    /** Keys of shared/setnummer-korpus.json and shared/design-tokens.json, which the Android build reads too. */
-    SHARED_FILES: ['faelle', 'erwartet', 'warum', 'steine', 'werte', 'erbt'],
+    /** Keys of shared/design-tokens.json, which the Android build reads too. */
+    SHARED_FILES: ['steine', 'werte', 'erbt'],
     /** Names of others: Node's process.getuid and Symbol.iterator, esbuild's sourcefile. */
     EXTERNAL: ['getuid', 'iterator', 'sourcefile'],
   };
