@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.app.testing.HiltTestActivity
 import ch.brickinventoryapp.app.testing.RegisterHiltTestActivity
@@ -30,7 +31,9 @@ import org.robolectric.annotation.Config
  *
  * Counter-checks (run here):
  *   the vouchers entry moved behind the price alerts in MoreScreen → red “the vouchers are the first …”;
- *   a „Lagerorte verwalten“ entry (storage_manage) added to SettingsScreen → red “the settings lead …”.
+ *   a „Lagerorte verwalten“ entry (storage_manage) added to SettingsScreen → red “the settings lead …”;
+ *   the „Konto“ entry back on More → red “the account page opens from the settings …”;
+ *   onAccount in AccountGraph without navigating → red the same check (account page not shown).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
@@ -64,9 +67,28 @@ class MorePageTest {
             compose.waitForIdle()
         }
         val sections = listOf(R.string.vouchers_title, R.string.alerts_group, R.string.storage_manage, R.string.household_title,
-            R.string.csv_upload_title, R.string.account_title).map(ctx::getString)
+            R.string.csv_upload_title).map(ctx::getString)
         assertTrue("not on the settings", compose.onAllNodesWithText(ctx.getString(R.string.settings_currency)).fetchSemanticsNodes().isNotEmpty())
         val twice = sections.filter { compose.onAllNodes(hasText(it) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         assertEquals("sections reachable a second time from the settings", emptyList<String>(), twice)
+    }
+
+    @Test
+    fun `the account page opens from the settings, and More has no second entry for it`() {
+        app.show(compose)
+        driveUntil("gallery", { app.world.paths.requests.size }) { true }
+        compose.onAllNodes(hasText(ctx.getString(R.string.nav_more)) and hasClickAction()).onFirst().performClick()
+        compose.waitForIdle()
+        val account = ctx.getString(R.string.account_title)
+        assertTrue("More still lists the account page",
+            compose.onAllNodes(hasText(account) and hasClickAction()).fetchSemanticsNodes().isEmpty())
+        compose.onAllNodes(hasText(ctx.getString(R.string.nav_settings)) and hasClickAction()).onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText(ctx.getString(R.string.settings_account_open)) and hasClickAction())
+            .performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue("the account page is not shown",
+            compose.onAllNodesWithText(ctx.getString(R.string.account_profile_title), ignoreCase = true)
+                .fetchSemanticsNodes().isNotEmpty())
     }
 }

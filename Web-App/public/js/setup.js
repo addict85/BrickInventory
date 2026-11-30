@@ -4,7 +4,7 @@ import { api } from './api.js';
 import { ico, G, queryAll, queryOne, setHtml, insertHtml } from './dom.js';
 import { passwordRuleText, formError } from './form.js';
 import { hideRbHint, showRbHint } from './account.js';
-import { toast, discardToasts } from './messages.js';
+import { toast, discardToasts, showError } from './messages.js';
 import { openCapture, clearerReason } from './components.js';
 import { html } from './escaping.js';
 
@@ -102,7 +102,7 @@ function close() {
 async function finish() {
   close();
   const d = await api('POST', '/v2/settings/setup/complete');
-  if (!d?.success) toast(d?.error || tRaw('settings.error'), 'error');
+  if (!d?.success) showError(d);
 }
 
 export function setupLater() {

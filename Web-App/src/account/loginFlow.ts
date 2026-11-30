@@ -8,6 +8,7 @@ import { hintInBackground } from './accountNotice';
 import * as QR from './qrPairing';
 import { baseUrl, hintWithoutBaseUrl, viaTls } from '../infra/baseUrl';
 import { tlsState } from '../infra/tlsRoot';
+import { leafFingerprint } from '../infra/tlsLeaf';
 import { failDomain } from '../infra/errorTexts';
 import { passwordLack } from '../infra/passwordRule';
 import { attempts, valueOr } from '../infra/result';
@@ -84,8 +85,10 @@ export async function createQrAccess(k: AccountContext, uid: number, validity: u
   const days = tokenDays(k, runtimeDays(validity));
   const { token, pairing } = await QR.create(k, uid, days);
   hintInBackground(k, uid, 'qr_access_added');
-  // `fp` only with TLS: the app pins the root of the internal CA with it.
+  // `fp` only with TLS: the app pins the root of the internal CA with it. `leaf` names the
+  // server's own certificate, which the app compares on first contact; also under a public CA.
   const ca = viaTls(basis) ? await tlsState() : null;
+  const leaf = viaTls(basis) ? await leafFingerprint(basis, ca?.pem ?? null) : null;
   return {
     token,
     pairing,
@@ -93,6 +96,7 @@ export async function createQrAccess(k: AccountContext, uid: number, validity: u
     token_days: days,
     url: basis,
     ...(ca ? { fp: ca.fp, cert_sha256: ca.cert_sha256 } : {}),
+    ...(leaf ? { leaf } : {}),
   };
 }
 

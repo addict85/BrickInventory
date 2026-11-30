@@ -16,6 +16,10 @@
  *   F  (14.11.2026, HTTPS only now) in /ca.crt the refusal without req.secure
  *      deleted → red: “/ca.crt, settings and QR code …” (over HTTP 200 instead of 403);
  *      the header X-Fingerabdruck-Pruefen deleted → red: the same check
+ *   G  (29.11.2026) `leaf` left out of createQrAccess() → red: “/ca.crt, settings and QR
+ *      code …” (leaf undefined next to the https address)
+ *   H  (30.11.2026) `rejectUnauthorized: false` again in tlsLeaf.ts → red: same test
+ *      (“leaf of a certificate nobody vouches for”)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL (for session and QR code).
  */
@@ -114,7 +118,7 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
   app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/settings.js'));
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
   const srv = app.listen(0);
-  const basis = `http://localhost:${srv.address().port}`;
+  const basis = `http://localhost:${/** @type {import('node:net').AddressInfo} */ (srv.address()).port}`;
   t.after(async () => {
     await new Promise(r => srv.close(r));
     await db.run("DELETE FROM users WHERE username = 'tls_nutzer'");
@@ -171,7 +175,32 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
     const without = await qr();
     assert.equal(without.success, true);
     assert.equal(without.fp, undefined);
+    assert.equal(without.leaf, undefined);
   } finally {
     environment({ APP_BASE_URL: 'https://lego.test' });
+  }
+
+  // `leaf`: the certificate the server shows under its own address, next to the root's `fp`.
+  const leafPem = fs.readFileSync(path.join(__dirname, 'fixtures', 'fetch-test.crt'), 'utf8');
+  const tlsServer = require('node:tls').createServer(
+    { cert: leafPem, key: fs.readFileSync(path.join(__dirname, 'fixtures', 'fetch-test.key')) },
+    s => s.end(),
+  );
+  await new Promise(r => tlsServer.listen(0, '127.0.0.1', () => r(null)));
+  environment({
+    APP_BASE_URL: `https://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (tlsServer.address()).port}`,
+  });
+  try {
+    // The internal CA (PEM2) did not sign it: an unknown certificate does not go into the code.
+    assert.equal((await qr()).leaf, undefined, 'leaf of a certificate nobody vouches for');
+    // Now the fixture is the internal root itself, so the chain check passes.
+    fs.writeFileSync(CA, leafPem);
+    fs.utimesSync(CA, new Date(), new Date(Date.now() + 10000));
+    const withLeaf = await qr();
+    assert.equal(withLeaf.leaf, tlsStatusFrom(leafPem).fp, 'leaf = SPKI fingerprint of the shown certificate');
+    assert.equal(withLeaf.fp, tlsStatusFrom(leafPem).fp, 'the root pin stays next to it');
+  } finally {
+    environment({ APP_BASE_URL: 'https://lego.test' });
+    await new Promise(r => tlsServer.close(r));
   }
 });

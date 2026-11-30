@@ -129,7 +129,7 @@ data class MeResponse(
 data class OthersEnded(
     @SerialName("success") val success: Boolean,
     @SerialName("deleted") val deleted: Int,
-    @SerialName("accesses") val accesses: Int = 0,
+    @SerialName("accesses") val accesses: Int,
 )
 
 @Serializable
@@ -293,6 +293,7 @@ data class QrToken(
     @SerialName("token_days") val tokenDays: Int?,
     @SerialName("fp") val fp: String = "",
     @SerialName("cert_sha256") val certSha256: String = "",
+    @SerialName("leaf") val leaf: String = "",
 )
 
 @Serializable

@@ -14698,7 +14698,8 @@
         },
         "required": [
           "success",
-          "deleted"
+          "deleted",
+          "zugaenge"
         ],
         "additionalProperties": {}
       },
@@ -23463,6 +23464,9 @@
             "type": "string"
           },
           "zert_sha256": {
+            "type": "string"
+          },
+          "leaf": {
             "type": "string"
           }
         },

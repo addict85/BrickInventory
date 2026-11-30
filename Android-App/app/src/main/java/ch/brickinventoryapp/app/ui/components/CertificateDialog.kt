@@ -42,9 +42,9 @@ import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.Transcript
 import ch.brickinventoryapp.security.fingerprintReadable
 import ch.brickinventoryapp.security.fingerprintStart
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.FingerprintField
 import ch.brickinventoryapp.ui.components.OverlayGuard
-import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.windowSurface
 
@@ -200,8 +200,7 @@ private fun ScanChoice(scan: ScanOffer) {
         Text(stringResource(R.string.cert_scan_qr))
     }
     scanError(scan.finding)?.let {
-        Text(stringResource(it), Modifier.announce(), color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall)
+        ErrorMessage(stringResource(it), style = MaterialTheme.typography.bodySmall)
     }
 }
 

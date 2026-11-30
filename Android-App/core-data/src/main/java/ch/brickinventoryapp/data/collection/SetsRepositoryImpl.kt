@@ -46,7 +46,7 @@ internal class SetsRepositoryImpl @Inject constructor(
     private val api: SetsApi,
     private val store: OfflineStore,
     private val retry: RetryPolicy,
-) : SetsRepository {
+) : SetsRepository, SetsRepository.Trash {
 
     override suspend fun addSet(setNumber: String, quantity: Int, purchasePrice: Money?,
                        condition: Condition?, ownerUserId: Int?,
@@ -102,4 +102,10 @@ internal class SetsRepositoryImpl @Inject constructor(
 
     override suspend fun restoreFromTrash(id: Int): Outcome<Unit> =
         safeCall { api.restoreFromTrash(id) }.promised({ it.success }) { }
+
+    override suspend fun deleteFromTrash(id: Int): Outcome<Unit> =
+        safeCall { api.deleteFromTrash(id) }.promised({ it.success }) { }
+
+    override suspend fun emptyTrash(): Outcome<Int> =
+        safeCall { api.emptyTrash() }.promised({ it.success }) { it.removed }
 }

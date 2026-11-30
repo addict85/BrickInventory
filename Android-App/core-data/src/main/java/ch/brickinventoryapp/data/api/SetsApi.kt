@@ -4,6 +4,7 @@ import ch.brickinventoryapp.contract.AddSetRequest
 import ch.brickinventoryapp.contract.AddSetResponse
 import ch.brickinventoryapp.contract.BarcodeResponse
 import ch.brickinventoryapp.contract.CsvImportStatus
+import ch.brickinventoryapp.contract.Done
 import ch.brickinventoryapp.contract.GenericAdminResponse
 import ch.brickinventoryapp.contract.GenericResponse
 import ch.brickinventoryapp.contract.MinifigsResponse
@@ -26,6 +27,7 @@ import ch.brickinventoryapp.contract.SetsResponse
 import ch.brickinventoryapp.contract.StorageRequest
 import ch.brickinventoryapp.contract.StorageResponse
 import ch.brickinventoryapp.contract.Trash
+import ch.brickinventoryapp.contract.TrashEmptied
 import ch.brickinventoryapp.contract.UpdateQuantityRequest
 import ch.brickinventoryapp.contract.WantedItemOwnerReply
 import ch.brickinventoryapp.contract.WantedItemOwnerRequest
@@ -307,4 +309,11 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
 
     @POST("api/v2/trash/{id}/restore")
     suspend fun restoreFromTrash(@Path("id") id: Int): Response<Restored>
+
+    /** Without a body: the login is enough, the app asks before deleting for good. */
+    @DELETE("api/v2/trash/{id}")
+    suspend fun deleteFromTrash(@Path("id") id: Int): Response<Done>
+
+    @DELETE("api/v2/trash")
+    suspend fun emptyTrash(): Response<TrashEmptied>
 }

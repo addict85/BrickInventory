@@ -1635,9 +1635,25 @@
       ]
     },
     {
+      "method": "DELETE",
+      "path": "/api/v2/trash",
+      "type": "TrashEmptied",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
       "method": "GET",
       "path": "/api/v2/trash",
       "type": "Trash",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v2/trash/{id}",
+      "type": "Done",
       "query": [],
       "body": null,
       "body_fields": []
@@ -2121,6 +2137,7 @@
     "last_purchase",
     "last_triggered_at",
     "last_used",
+    "leaf",
     "level",
     "levels",
     "limit",
@@ -4394,7 +4411,8 @@
       ],
       "required": [
         "success",
-        "deleted"
+        "deleted",
+        "accesses"
       ]
     },
     "OverviewCards": {
@@ -5488,7 +5506,8 @@
         "url",
         "token_days",
         "fp",
-        "cert_sha256"
+        "cert_sha256",
+        "leaf"
       ],
       "required": [
         "success",

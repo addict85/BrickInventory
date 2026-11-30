@@ -128,6 +128,14 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - Die Wurzel signiert die Blätter (`sign_with_root`) und steht in der
   ausgelieferten Kette; die App pinnt ihren SPKI-Fingerabdruck aus dem QR-Code
   (`fp`): `src/infra/tlsRoot.ts`, `routes/auth.ts` — `tls-root-db`.
+- Daneben trägt der QR-Code (optional) `leaf`, den SPKI-Fingerabdruck des
+  Zertifikats, das der Server unter seiner eigenen Adresse zeigt. Der Server
+  nimmt ihn nur auf, wenn die Kette gegen die öffentlichen Wurzeln oder die
+  interne CA hält; sonst fehlt das Feld. Die App
+  vergleicht ihn beim ersten Kontakt und bricht bei Abweichung ab
+  (`CODE_MISMATCH`, nicht bestätigbar); fehlt das Feld (ältere Server), bleibt
+  alles wie bisher: `src/infra/tlsLeaf.ts`, `ServerTrust.kt` — `tls-leaf`,
+  `tls-root-db`, `CertificatePinTest` (Gegenprobe `code-leaf-unchecked`).
 - `TRUST_PROXY` nennt genau Caddy; dahinter Cookie mit `Secure` und HSTS:
   `src/infra/config.ts` (`cookieSicher`), `server.ts` — `tls-root-db`, `hsts`.
 - Die Schlüssel der CA bleiben bei Caddy: Die App sieht den Ordner nur lesend

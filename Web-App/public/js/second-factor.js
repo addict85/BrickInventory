@@ -3,7 +3,7 @@ import { t, tRaw } from '../i18n.js';
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { formError } from './form.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { loadUsers } from './user-management.js';
 import { html, rawHtml } from './escaping.js';
 import { fmtDate } from './format.js';
@@ -88,7 +88,7 @@ export async function loadSecondFactor() {
 export async function setupSecondFactor() {
   const d = await api('POST', '/v2/auth/second-factor/setup', {});
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   showSetup(d);
@@ -168,7 +168,7 @@ export async function confirmSecondFactor() {
     if (error) {
       formError(error, d?.error || tRaw('settings.error'), ['sf-code']);
       field?.select?.();
-    } else toast(d?.error || tRaw('settings.error'), 'error');
+    } else showError(d);
     return;
   }
   toast(tRaw('sf.enabled'), 'success');
@@ -178,7 +178,7 @@ export async function confirmSecondFactor() {
 export async function newRecoveryCodes() {
   const d = await api('POST', '/v2/auth/second-factor/codes', {});
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   showCodes(d.codes ?? []);
@@ -197,7 +197,7 @@ export async function disableSecondFactor() {
   if (!yes) return;
   const d = await api('POST', '/v2/auth/second-factor/disable', {});
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   toast(tRaw('sf.disabled'), 'success');
@@ -239,7 +239,7 @@ export async function resetSecondFactor(uid, name) {
   if (!yes) return;
   const d = await api('DELETE', `/v2/auth/users/${uid}/second-factor`);
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   toast(

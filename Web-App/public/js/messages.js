@@ -163,6 +163,16 @@ export function toast(msg, type = 'info', action, details) {
 }
 
 /**
+ * The one error message for a failed request or action: the server's sentence when it sent one,
+ * otherwise the general "Fehler". In one place, so no caller shows an empty red toast or its own
+ * wording for the same case.
+ * @param {{ error?: string | null } | null | undefined} result
+ */
+export function showError(result) {
+  return toast(result?.error || tRaw('settings.error'), 'error');
+}
+
+/**
  * On switching the view: messages belong to the view in which they arose; only those with a button
  * (undo, change) stay until the deadline.
  */

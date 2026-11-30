@@ -20069,7 +20069,8 @@
         },
         "required": [
           "success",
-          "deleted"
+          "deleted",
+          "accesses"
         ],
         "additionalProperties": {}
       },
@@ -22646,6 +22647,9 @@
             "type": "string"
           },
           "cert_sha256": {
+            "type": "string"
+          },
+          "leaf": {
             "type": "string"
           }
         },

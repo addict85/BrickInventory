@@ -5,7 +5,7 @@ import { errorMessage, api, apiRaw, stream } from './api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { emptyState, ico, G, buttonBusy, queryAll, setHtml } from './dom.js';
 import { fieldError, isSetNumber } from './form.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { buildWantedXmlPieces } from './bricklink-xml.js';
 
 // Safety net for unhandled errors and the temporary parts list. The application is started by
@@ -290,7 +290,7 @@ async function plFillStock() {
   const d = await api('POST', `/v2/parts/owned${withSubs ? '' : '?accounts=own'}`, { parts: parts });
   free();
   if (!d?.success) {
-    toast(d?.error || t('settings.error'), 'error');
+    showError(d);
     return;
   }
 

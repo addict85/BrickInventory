@@ -43,7 +43,7 @@ import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.model.util.otpauthAddress
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.BrandsHeader
-import ch.brickinventoryapp.ui.components.ErrorRow
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.ExplainText
 import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.components.LoginCard
@@ -51,7 +51,6 @@ import ch.brickinventoryapp.ui.components.LoginTitle
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PasswordField
 import ch.brickinventoryapp.ui.components.PrivacyShield
-import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.charByChar
 import ch.brickinventoryapp.ui.components.forTarget
 import ch.brickinventoryapp.ui.components.readAloudAs
@@ -123,7 +122,7 @@ fun SecondFactorRequiredMask(
                 }
             }
             if (condition.fetch.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            condition.fetch.errorMessage?.let { ErrorRow(it) }
+            condition.fetch.errorMessage?.let { ErrorMessage(it) }
             // Centered, full width like "Back to sign-in": indented it stood next to nothing.
             TextButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_logout)) }
         }
@@ -182,8 +181,7 @@ private fun MaskKey(
         modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.zf_open_app)) }
     if (withoutApp) {
-        Text(stringResource(R.string.zf_no_app), style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error, modifier = Modifier.announce())
+        ErrorMessage(stringResource(R.string.zf_no_app))
     }
     Text(secret.chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace,
         style = MaterialTheme.typography.bodyLarge)

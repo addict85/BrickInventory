@@ -29,7 +29,7 @@ import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.model.util.otpauthAddress
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ButtonRow
-import ch.brickinventoryapp.ui.components.ErrorRow
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.SettingsCard
@@ -125,7 +125,7 @@ internal fun SecondFactorCard(
         Text(stringResource(R.string.zf_hint), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        secondFactorUiState.fetch.errorMessage?.let { ErrorRow(it) }
+        secondFactorUiState.fetch.errorMessage?.let { ErrorMessage(it) }
 
         when {
             // 1. Fresh codes: show once, then clear away. No screen capture of them.
@@ -227,8 +227,7 @@ private fun KeyForTheApp(secret: String, otpauth: String?) {
         modifier = Modifier.fillMaxWidth()
     ) { Text(stringResource(R.string.zf_open_app)) }
     if (withoutApp) {
-        Text(stringResource(R.string.zf_no_app), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error, modifier = Modifier.announce())
+        ErrorMessage(stringResource(R.string.zf_no_app), style = MaterialTheme.typography.bodySmall)
     }
     Text(secret.chunked(4).joinToString(" "),
         fontFamily = FontFamily.Monospace)

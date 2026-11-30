@@ -8,7 +8,7 @@ import { api } from './api.js';
 import { ico, G, buttonBusy, setHtml } from './dom.js';
 import { responseError, fieldError, passwordRuleText } from './form.js';
 import { _updateLangSelect, applyTheme, initDefaultCondition, showUsernames } from './account.js';
-import { reportAtField, toast } from './messages.js';
+import { reportAtField, toast, showError } from './messages.js';
 import { loadParts } from './parts.js';
 import { loadMinifigs } from './minifigs.js';
 import { reportSection } from './router.js';
@@ -96,7 +96,7 @@ G('btn-test-smtp')?.addEventListener('click', async () => {
   const saved = await saveSmtp();
   if (!saved?.success) {
     release();
-    toast(saved?.error || t('settings.error'), 'error');
+    showError(saved);
     return;
   }
   const to = G('smtp-test-email')?.value?.trim() || String(loggedInAccount?.email || '');
@@ -124,7 +124,7 @@ G('btn-test-smtp')?.addEventListener('click', async () => {
 G('btn-sav-smtp')?.addEventListener('click', async () => {
   const d = await saveSmtp();
   if (d.success) reportAtField(G('btn-sav-smtp'));
-  else toast(d.error || t('settings.error'), 'error');
+  else showError(d);
 });
 
 async function saveRegEnabled() {
@@ -166,14 +166,14 @@ async function saveCacheTtl() {
   const sel = G('mon-cache-ttl');
   const d = await api('POST', '/v2/admin/cache-ttl', { ttl: sel?.value || '24' });
   if (d.success) reportAtField(sel);
-  else toast(d.error || t('settings.error'), 'error');
+  else showError(d);
 }
 
 async function saveStandardState() {
   const sel = G('mon-default-condition');
   const d = await api('POST', '/v2/admin/default-condition', { condition: sel?.value || 'N' });
   if (d.success) reportAtField(sel);
-  else toast(d.error || t('settings.error'), 'error');
+  else showError(d);
 }
 
 export async function loadRateLimitStats() {
@@ -282,7 +282,7 @@ async function setOwnDesign() {
   const theme = G('design-choice').value;
   const d = await api('POST', '/v2/settings/user/theme', { theme });
   if (!d.success) {
-    toast(d.error || t('settings.error'), 'error');
+    showError(d);
     return;
   }
   applyTheme(d.theme);
@@ -310,7 +310,7 @@ async function saveCurrency() {
   }
   const d = await api('POST', '/v2/settings', { currency: value });
   if (!d.success) {
-    toast(d.error || t('settings.error'), 'error');
+    showError(d);
     return;
   }
   setAccountCurrency(value);
@@ -326,7 +326,7 @@ async function saveState() {
   const condVal = G('s-default-condition')?.value || 'N';
   const d = await api('POST', '/v2/settings/user/default-condition', { condition: condVal });
   if (!d?.success) {
-    toast(d?.error || t('settings.error'), 'error');
+    showError(d);
     return;
   }
   initDefaultCondition();
@@ -461,7 +461,7 @@ export async function loadSettings() {
 async function saveApiCredential(values, service, limitId, button) {
   const d = await api('POST', '/v2/settings', values);
   if (!d.success) {
-    toast(tRaw('settings.error'), 'error');
+    showError(null);
     return;
   }
   await api('PUT', '/v2/admin/api-limits', { [service]: parseInt(G(limitId).value, 10) });
@@ -498,7 +498,7 @@ async function saveAppDesign() {
     }
   }
   if (d.success) reportAtField(G('mon-app-theme'));
-  else toast(tRaw('settings.error'), 'error');
+  else showError(null);
 }
 G('btn-clr').onclick = async () => {
   await api('POST', '/v2/admin/cache-clear');
@@ -525,7 +525,7 @@ async function clearCache(all) {
   if (!(await confirmDelete(title, text, 'delete', { button: 'confirm.btn.empty', kind: 'bd' }))) return;
   const d = await api('POST', '/v2/admin/cache-clear', all ? { all: true } : {});
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   toast(tRaw(all ? 'settings.all_cache.cleared' : 'settings.cache_cleared'), 'success');
@@ -543,7 +543,7 @@ G('btn-dall').onclick = async () => {
   if (!yes) return;
   const d = await api('DELETE', '/v2/inventory');
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   toast(tRaw('settings.delete_all.done', { n: d.sets + d.parts + d.minifigs }), 'success');
@@ -563,7 +563,7 @@ G('btn-account-delete').onclick = async () => {
   if (!yes) return;
   const d = await api('DELETE', '/v2/auth/account');
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   location.href = '/';

@@ -4,7 +4,7 @@ import { api, apiRaw } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { fmtDate, fmtMoney, amountForField } from './format.js';
 import { responseError, amountFromField, fieldError } from './form.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { openPdfViewer } from './pdfviewer.js';
 import { accountCurrency, settingsSnapshot } from './state.js';
 import { html, joinHtml } from './escaping.js';
@@ -404,7 +404,7 @@ export async function openVoucherPdf(id) {
     signal: f.deadline,
   });
   if (!r.ok) {
-    toast((await r.json().catch(() => ({}))).error || tRaw('settings.error'), 'error');
+    showError(await r.json().catch(() => null));
     return;
   }
   const data = await r.arrayBuffer();
@@ -421,7 +421,7 @@ export async function openVoucherPdf(id) {
 async function pdfRelease(path) {
   const d = await api('POST', path, {});
   if (!d?.success) {
-    if (d) toast(d.error || tRaw('settings.error'), 'error');
+    if (d) showError(d);
     return null;
   }
   // After the deadline the ticket no longer applies; a hanging fetch then aborts.
@@ -484,7 +484,7 @@ async function exportVouchers() {
     });
     if (!r.ok) {
       const d = await r.json().catch(() => ({}));
-      toast(d.error || tRaw('settings.error'), 'error');
+      showError(d);
       return;
     }
     const blob = await r.blob();
@@ -530,7 +530,7 @@ async function exportVouchers() {
       );
     }
   } catch {
-    toast(tRaw('settings.error'), 'error');
+    showError(null);
   }
 }
 

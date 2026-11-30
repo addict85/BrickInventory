@@ -20,17 +20,16 @@ import ch.brickinventoryapp.model.domain.HouseholdStatusView
 import ch.brickinventoryapp.model.util.DateYear
 import ch.brickinventoryapp.model.util.fmtStatus
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.ExplainText
 import ch.brickinventoryapp.ui.components.LockReason
 import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.Section
-import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.description
-import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
@@ -246,8 +245,7 @@ private fun RedeemSection(
         // The server's message (currency differs, already linked) right above the button,
         // not at the page's end below every section.
         state.fetch.errorMessage?.let {
-            Text(it.sentence(), Modifier.announce(), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error)
+            ErrorMessage(it, style = MaterialTheme.typography.bodySmall)
         }
         val ready = draft.code.isNotBlank()
         // As at sign-in: a disabled button says what's missing.

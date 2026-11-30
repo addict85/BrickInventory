@@ -20,11 +20,11 @@ import ch.brickinventoryapp.management.ui.viewmodel.MonitoringActions
 import ch.brickinventoryapp.model.domain.LogRowView
 import ch.brickinventoryapp.model.util.fmtClockTime
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.SearchField
 import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.SelectionChip
 import ch.brickinventoryapp.ui.components.WithTooltip
-import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.appNumberLocale
@@ -109,8 +109,7 @@ internal fun LogSection(admin: ManagementUiState, actions: MonitoringActions) {
 private fun LogErrorOrEmpty(admin: ManagementUiState) {
     val error = admin.fetch.errorMessage
     if (error != null) {
-        Text(error.sentence(), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error)
+        ErrorMessage(error, style = MaterialTheme.typography.bodySmall)
     } else if (admin.log.isEmpty() && !admin.fetch.loading) {
         Text(stringResource(R.string.admin_log_empty),
             style = MaterialTheme.typography.bodySmall,
