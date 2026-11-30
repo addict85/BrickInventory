@@ -25,8 +25,21 @@ jobs:
     defaults:
       run:
         working-directory: Android-App
-    outputs:
-      signed-in: ${{ steps.profile.outputs.signed-in }}
+    # The test server's database, only for this run; it holds nothing but a throwaway account.
+    services:
+      postgres:
+        image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+        env:
+          POSTGRES_USER: profile
+          POSTGRES_PASSWORD: profile
+          POSTGRES_DB: profile
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U profile -d profile"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -40,32 +53,100 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
           cache-read-only: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: Web-App/package-lock.json
+      - name: Testserver bauen
+        working-directory: Web-App
+        run: npm ci --ignore-scripts && npm rebuild esbuild && npm run build
+      # Caddy from the same build as in operation (Dockerfile.caddy), as in web-ci.yml.
+      - name: Caddy bereitstellen
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          docker build -q -f Web-App/Dockerfile.caddy -t brickinventory-caddy:ci Web-App >/dev/null
+          id=$(docker create brickinventory-caddy:ci)
+          docker cp "$id:/usr/bin/caddy" "$RUNNER_TEMP/caddy"
+          docker rm "$id" >/dev/null
+          "$RUNNER_TEMP/caddy" version
+          echo "CADDY_BIN=$RUNNER_TEMP/caddy" >> "$GITHUB_ENV"
+      # The emulator reaches this runner's loopback as 10.0.2.2. The release build speaks only
+      # https, so Caddy serves the server with an own CA for that one address (scripts/setup-ca.sh)
+      # and the generator confirms the root's fingerprint as a user would. Account, password and
+      # keys are new in every run and never leave the runner.
+      - name: Testserver starten
+        working-directory: Web-App
+        env:
+          DATABASE_URL: postgres://profile:profile@localhost:5432/profile
+          PROFILE_HOST: 10.0.2.2
+        run: |
+          set -euo pipefail
+          user="profile-$(openssl rand -hex 6)"
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          server="https://$PROFILE_HOST:8443"
+          DATA_KEY=$(openssl rand -base64 32)
+          export DATA_KEY
+          PROFILE_USER="$user" PROFILE_PASSWORD="$password" node scripts/profile-account.js
+          CA_ORDNER="$RUNNER_TEMP/ca" sh scripts/setup-ca.sh "$PROFILE_HOST"
+          fingerprint=$(openssl x509 -in "$RUNNER_TEMP/ca/root.crt" -pubkey -noout \
+            | openssl pkey -pubin -outform der | openssl dgst -sha256 -r | cut -d' ' -f1)
+          SESSION_SECRET=$(openssl rand -hex 32) PORT=3000 APP_BASE_URL="$server" DB_SUPERUSER_ALLOWED=1 \
+            nohup node dist/server.js > "$RUNNER_TEMP/server.log" 2>&1 &
+          cat > "$RUNNER_TEMP/Caddyfile" <<EOF
+          {
+            admin off
+            auto_https disable_redirects
+            skip_install_trust
+            default_sni $PROFILE_HOST
+            pki {
+              ca local {
+                root {
+                  cert $RUNNER_TEMP/ca/root.crt
+                }
+                intermediate {
+                  cert $RUNNER_TEMP/ca/zwischen-kette.crt
+                  key $RUNNER_TEMP/ca/zwischen.key
+                }
+              }
+            }
+          }
+          $server {
+            tls {
+              issuer internal {
+                ca local
+              }
+            }
+            reverse_proxy 127.0.0.1:3000
+          }
+          EOF
+          XDG_DATA_HOME="$RUNNER_TEMP/caddy-state" XDG_CONFIG_HOME="$RUNNER_TEMP/caddy-state" "$CADDY_BIN" start --config "$RUNNER_TEMP/Caddyfile" --adapter caddyfile
+          # One real sign-in through the CA: a broken seed fails here in seconds, not after the emulator.
+          api() { curl -fsS --connect-to "$PROFILE_HOST:8443:127.0.0.1:8443" --cacert "$RUNNER_TEMP/ca/root.crt" "$@"; }
+          api --retry 30 --retry-all-errors --retry-delay 2 "$server/api/v2/health/live" >/dev/null
+          token=$(api -H 'content-type: application/json' \
+            -d "{\"username\":\"$user\",\"password\":\"$password\"}" "$server/api/v2/auth/login" | jq -er .token)
+          sets=$(api -H "Authorization: Bearer $token" "$server/api/v2/sets" | jq -e '.sets | length')
+          if [ "$sets" -lt 1 ]; then echo "::error::the profile account sees no sets"; exit 1; fi
+          { echo "PROFILE_SERVER=$server"; echo "PROFILE_USER=$user"; echo "PROFILE_PASSWORD=$password"
+            echo "PROFILE_FINGERPRINT=$fingerprint"; } >> "$GITHUB_ENV"
       - name: KVM freigeben
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      # Without a test server only start-up is recorded; such a profile would drop the rules
-      # for the main tabs, so it stays an artifact and is not proposed (output signed-in).
+      # A profile without the main tabs would drop their rules from the release: the generator
+      # fails a sign-in that does not reach them, and the profile must name their packages.
       - name: Baseline Profile erzeugen
-        id: profile
-        env:
-          PROFILE_SERVER: ${{ vars.BASELINE_PROFILE_SERVER }}
-          PROFILE_USER: ${{ secrets.BASELINE_PROFILE_USER }}
-          PROFILE_PASSWORD: ${{ secrets.BASELINE_PROFILE_PASSWORD }}
         run: |
           set -o pipefail
           chmod +x gradlew
-          args=()
-          if [ -n "$PROFILE_SERVER" ]; then
-            args=("-Pandroid.testInstrumentationRunnerArguments.server=$PROFILE_SERVER"
-              "-Pandroid.testInstrumentationRunnerArguments.user=$PROFILE_USER"
-              "-Pandroid.testInstrumentationRunnerArguments.password=$PROFILE_PASSWORD")
-            echo "signed-in=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice title=Nur Start::No BASELINE_PROFILE_SERVER variable: only start-up is recorded, nothing is proposed."
-            echo "signed-in=false" >> "$GITHUB_OUTPUT"
-          fi
+          args=("-Pandroid.testInstrumentationRunnerArguments.server=$PROFILE_SERVER"
+            "-Pandroid.testInstrumentationRunnerArguments.user=$PROFILE_USER"
+            "-Pandroid.testInstrumentationRunnerArguments.password=$PROFILE_PASSWORD"
+            "-Pandroid.testInstrumentationRunnerArguments.fingerprint=$PROFILE_FINGERPRINT")
           run_profile() { ./gradlew --no-daemon :app:generateBaselineProfile \
             -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect "${args[@]}" "$@" 2>&1 | tee "$RUNNER_TEMP/profile.log"; }
           if ! run_profile; then
@@ -76,7 +157,13 @@ jobs:
               exit 1
             fi
           fi
-          test -s app/src/release/generated/baselineProfiles/baseline-prof.txt
+          profile=app/src/release/generated/baselineProfiles/baseline-prof.txt
+          for area in catalog finances; do
+            grep -q "^[HSP]*Lch/brickinventoryapp/$area/" "$profile" || { echo "::error::no rules for the $area tab"; exit 1; }
+          done
+      - name: Testserver-Protokoll
+        if: failure()
+        run: tail -n 200 "$RUNNER_TEMP/server.log" || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: baseline-profile
@@ -88,7 +175,6 @@ jobs:
   propose:
     name: profil-vorschlagen
     needs: generate
-    if: needs.generate.outputs.signed-in == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
