@@ -3,30 +3,22 @@ package ch.brickinventoryapp.account.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.account.ui.AlarmOverviewUiState
-import ch.brickinventoryapp.account.ui.CsvUploadUiState
 import ch.brickinventoryapp.dataapi.account.AccountSettingsRepository
-import ch.brickinventoryapp.dataapi.account.ManagementRepository
 import ch.brickinventoryapp.dataapi.alarm.AlarmInput
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.parts.StorageLocationsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
-import ch.brickinventoryapp.model.domain.CsvImportKind
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.LocationEntryView
 import ch.brickinventoryapp.model.domain.Money
-import ch.brickinventoryapp.model.file.FileReader
-import ch.brickinventoryapp.model.file.FileRef
-import ch.brickinventoryapp.model.file.Read
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.loadSettings
 import ch.brickinventoryapp.state.ui.StorageUiState
-import ch.brickinventoryapp.state.ui.failed
 import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
@@ -35,13 +27,11 @@ import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.state.ui.viewmodel.servers
-import ch.brickinventoryapp.uistate.Operation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -50,29 +40,19 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * How large a CSV file may be — the same value as CSV_MAX_BYTES in
- * `utils/dateiEmpfang.ts`. The app must know the limit before sending 20 MB over
- * a mobile network only to get a rejection.
- */
-internal const val CSV_MAX_BYTES = 15L * 1024 * 1024
-
-/**
- * Settings and management: currency and condition, CSV import, overview
- * of price alerts, own storage locations.
+ * Settings and management: currency and condition, overview of price alerts,
+ * own storage locations. The CSV import is its own destination (CsvUploadViewModel).
  *
  * What's tied to the device (language, design in the dark, notifications, prewarming)
  * lives in AppViewModel; this ViewModel only talks to the server.
  */
-@Suppress("LongParameterList") // One source per section of the page; app UI tests build it, so a holder would add public API to the area.
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     area: AreaContext,
     private val sync: StockReconciliation,
     private val account: AccountSettingsRepository,
-    private val admin: ManagementRepository,
     private val alerts: AlarmRepository,
     private val parts: StorageLocationsRepository,
-    private val reader: FileReader,
 ) : ViewModel(), FilterChoice by area.filter, SettingsActions {
     private val session: Session = area.session
     private val filter: FilterChoice = area.filter
@@ -95,9 +75,6 @@ class SettingsViewModel @Inject constructor(
     init {
         logoutSequence(session) { reset() }
     }
-
-    private val _csvUploadState = MutableStateFlow(CsvUploadUiState())
-    internal val csvUploadState: StateFlow<CsvUploadUiState> = _csvUploadState.asStateFlow()
 
     private val _alarmOverview = MutableStateFlow(AlarmOverviewUiState())
     val alarmOverview: StateFlow<AlarmOverviewUiState> = _alarmOverview.refreshingOn(flowOf(Unit)) { loadAlarmOverview() }
@@ -131,44 +108,6 @@ class SettingsViewModel @Inject constructor(
                 is Outcome.Failure -> messages.show(messages.messageForSnackbar(r)?.let { messages.text(R.string.vm_error, it) })
             }
         }
-    }
-
-    // ── CSV-Import ───────────────────────────────────────────────────────────
-
-    fun loadCsvHigh(kind: CsvImportKind, file: FileRef) {
-        viewModelScope.launch {
-            _csvUploadState.value = CsvUploadUiState(upload = Operation.Running, kind = kind)
-            val bytes = when (val g = reader.readAtMost(file, CSV_MAX_BYTES)) {
-                null -> {
-                    _csvUploadState.value = CsvUploadUiState(upload = Operation.Failed(Message.Resource(R.string.csv_upload_unreadable)))
-                    return@launch
-                }
-                Read.ToLarge -> {
-                    _csvUploadState.value = CsvUploadUiState(upload = Operation.Failed(
-                        Message.Resource(R.string.csv_upload_too_big, listOf(CSV_MAX_BYTES / 1024 / 1024))))
-                    return@launch
-                }
-                is Read.Content -> g.bytes
-            }
-            val name = reader.name(file) ?: "import.csv"
-            when (val r = admin.importCsv(kind, name, bytes)) {
-                is Outcome.Success -> {
-                    _csvUploadState.value = CsvUploadUiState(outcome = r.data)
-                    when (kind) {
-                        CsvImportKind.WANTED_LIST -> sync.wantedList()
-                        CsvImportKind.PRICE_ALARMS -> alertsNew()
-                        CsvImportKind.PARTS -> sync.parts()
-                        CsvImportKind.MINIFIGS -> sync.figures()
-                        CsvImportKind.SETS -> sync.sets()
-                    }
-                }
-                is Outcome.Failure -> _csvUploadState.value = CsvUploadUiState(upload = failed(r))
-            }
-        }
-    }
-
-    fun csvUploadRoute() {
-        _csvUploadState.value = CsvUploadUiState()
     }
 
     // ── Preisalarme ──────────────────────────────────────────────────────────
@@ -268,7 +207,6 @@ class SettingsViewModel @Inject constructor(
     }
 
     private fun reset() {
-        _csvUploadState.value = CsvUploadUiState()
         _alarmOverview.value = AlarmOverviewUiState()
     }
 }

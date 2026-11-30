@@ -7,7 +7,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -35,7 +34,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
-import ch.brickinventoryapp.account.ui.screens.CsvImportRoute
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
@@ -45,11 +43,8 @@ import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
-import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.model.appearance.Design
-import ch.brickinventoryapp.model.file.FileReader
-import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.parts.ui.PartListUiState
 import ch.brickinventoryapp.parts.ui.screens.PartsListRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsListScreen
@@ -77,14 +72,13 @@ import java.util.Locale
  * The subpages under “More” and the confirmations before actions without a way back:
  * sign-out, deleting a storage location and removing a sub-account ask first; storage locations are
  * rows with a menu instead of permanent text fields; every subpage names its title once;
- * household structures inviting and accepting; CSV import shows actions with columns;
+ * household structures inviting and accepting;
  * the empty build list stands centered with a margin and offers no reset.
  *
  * Counter-checks (measured red as patches in CI — Robolectric):
  *   logout-without-confirmation     „Abmelden“ under More signs out immediately → red “sign-out asks …”
  *   location-deletes-immediately      deleting in the menu without confirmation → red “storage locations stand as rows …”
  *   household-removes-immediately     „Entfernen“ unlinks immediately → red “household structures …”
- *   subpage-double-title   CSV import again with card header → red “CSV import shows …”
  *   build-list-empty-reset  „Zurücksetzen“ visible even without sets → red “empty build list …”
  *   location-star-as-button     star again IconButton without location → red “the default star …”
  *   household-remove-without-name „Entfernen“ without account name → red “removing names …”
@@ -148,12 +142,8 @@ class SubpagesTest {
 
     private fun inDialog(text: String) = compose.onNode(hasText(text) and hasClickAction() and hasAnyAncestor(isDialog()))
 
-    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
-        testAccountRepository(world.t.api, world.t.io), testManagementRepository(world.t.api),
-        world.t.alerts(), testPartsRepository(world.t.api),
-        object : FileReader {
-            override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null
-        }))
+    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
+        world.t.alerts(), testPartsRepository(world.t.api)))
 
     @Test
     fun `sign-out asks first`() {
@@ -239,16 +229,6 @@ class SubpagesTest {
         compose.onNodeWithText(ctx.getString(R.string.household_remove_text, "lena")).fetchSemanticsNode()
         inDialog(ctx.getString(R.string.household_remove)).performClick()
         wait("unlink") { world.paths.requests.any { "household/unlink" in it } }
-    }
-
-    @Test
-    fun `CSV import shows one action per kind with its columns and the title once`() {
-        val vm = settings()
-        show { CsvImportRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
-        compose.onAllNodesWithText(ctx.getString(R.string.csv_upload_title), ignoreCase = true).assertCountEquals(1)
-        compose.onNode(hasText(ctx.getString(R.string.csv_upload_sets)) and hasClickAction() and
-            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).fetchSemanticsNode()
-        compose.onNodeWithText(ctx.getString(R.string.csv_format_parts), useUnmergedTree = true).fetchSemanticsNode()
     }
 
     /** Counter-check (run here): `onAcknowledged()` removed from FocusOnManualEntry → red “acknowledged once”. */

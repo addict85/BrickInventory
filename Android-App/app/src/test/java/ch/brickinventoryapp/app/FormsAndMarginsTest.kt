@@ -86,8 +86,6 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.Money
-import ch.brickinventoryapp.model.file.FileReader
-import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.PartListUiState
 import ch.brickinventoryapp.parts.ui.PlSet
@@ -410,11 +408,8 @@ class FormsAndMarginsTest {
     fun `price alerts name the direction once and end at the edge of the card`() {
         world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[
             {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF"}]}"""
-        val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
-            testAccountRepository(world.t.api, world.t.io), testManagementRepository(world.t.api), world.t.alerts(), testPartsRepository(world.t.api),
-            object : FileReader {
-                override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null
-            })).also { it.loadAlarmOverview() }
+        val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
+            world.t.alerts(), testPartsRepository(world.t.api))).also { it.loadAlarmOverview() }
         show {
             PriceAlarmsRoute(vm = vm, imageLoader = SampleImages.loader(ctx), serverUrl = "",
                 snackbarHostState = remember { SnackbarHostState() }, onSetClick = {}, onBack = {}, reportToggle = {})
