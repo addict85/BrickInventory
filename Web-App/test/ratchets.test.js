@@ -1774,16 +1774,14 @@ test('German identifiers: none in the server, none in the tests', () => {
   );
 
   // Keys of compartments and process events: in-memory names of the code, not stored values, yet
-  // the search above skips strings. A ratchet, the rest lives in src/images and src/account (other work).
-  // Counter-check: `slot('themenbaum'` back in src/catalog/service.ts → red (14 of 13).
-  const KEYS_LIMIT = 13;
+  // the search above skips strings. Counter-check: `slot('blickfeld'` back in
+  // src/images/imageScope.ts → red (src/images/imageScope.ts: blickfeld).
   const KEY = /\b(?:slot|processEvent)\(\s*'([^']+)'/g;
   const keys = sources()
     .flatMap(f => [...fs.readFileSync(f, 'utf8').matchAll(KEY)].map(m => `${path.relative(WEB, f)}: ${m[1]}`))
     .filter(k => k.split(': ')[1].split(/[:_]/).some(isGerman));
   assert.ok(isGerman('haushaltStand') && !isGerman('themeTree'), 'self-proof: the word list applies to keys');
-  assert.ok(keys.length <= KEYS_LIMIT, `German keys: ${keys.length}, allowed ${KEYS_LIMIT}:\n${keys.join('\n')}`);
-  if (keys.length < KEYS_LIMIT) console.log(`  ℹ German keys: ${keys.length} (limit ${KEYS_LIMIT}) — lower the limit`);
+  assert.deepEqual(keys, [], 'keys of compartments and process events in English');
 });
 
 test('no German assertion messages', () => {

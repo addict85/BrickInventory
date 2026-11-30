@@ -12,7 +12,7 @@ const REFRESH_MS = 5 * 60 * 1000;
 /** Per set of services. `reasons` separate, because isKnownMissing() is the hottest path;
  * `writeTo` buffers the table, otherwise a burst of 404s would be a burst of INSERTs. */
 const state = (k: ImagesContext) =>
-  k.compartments.slot('fehlanzeige', () => ({
+  k.compartments.slot('imageMisses', () => ({
     front: new Map<string, number>(),
     reasons: new Map<string, string>(),
     writeTo: new Map<string, string>(),

@@ -282,7 +282,7 @@ export async function rotateToken(kx: AccountContext, alt: string, ip?: string |
         copy = { user_id: z.user_id, label: z.label };
         return null;
       }
-      if (open && open.alter_s < SWAP_LOCK_S) return 'laeuft' as const;
+      if (open && open.age_s < SWAP_LOCK_S) return 'running' as const;
       if (z.replaced_by) await repo.deleteUnusedSuccessor(t.db, z.replaced_by, altHash);
       const row = await repo.createSuccessor(t.db, newHash, altHash, z, t.config.tokenIdleDays, ipArea(ip));
       const before = await repo.limitTimePredecessor(t.db, altHash, newHash, OVERLAP_MS / 1000);
@@ -303,7 +303,7 @@ export async function rotateToken(kx: AccountContext, alt: string, ip?: string |
     console.warn(`[tokens] zweiter Tausch aus einem anderen Netz — Familie von Konto ${k.user_id} gesperrt`);
     hintInBackground(kx, k.user_id, 'token_reused', k.label ?? undefined);
   }
-  if (result === 'laeuft') failDomain('conflict', 'token_swap_running');
+  if (result === 'running') failDomain('conflict', 'token_swap_running');
   return result;
 }
 

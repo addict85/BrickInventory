@@ -153,7 +153,7 @@ function areaPage(area) {
  *  itself, so that every path there counts. `ende()` stops again. */
 /** @param {any} [context] @returns {{ notes: [string, string][], end: () => void }} */
 function imageNotes(context = testContext('images')) {
-  const buffer = context.compartments.slot('image_demand:puffer', () => new Map());
+  const buffer = context.compartments.slot('image_demand:buffer', () => new Map());
   /** @type {[string, string][]} */
   const notes = [];
   buffer.set = (/** @type {string} */ url, /** @type {string} */ sn) => {

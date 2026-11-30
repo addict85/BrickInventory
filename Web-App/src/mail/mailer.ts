@@ -77,7 +77,7 @@ type NoticeDetails = {
   account?: string | undefined;
   actor?: string | undefined;
   was?: string | undefined;
-  bis?: string | undefined;
+  until?: string | undefined;
   /** Plain text of a link (cancelling an announcement, releasing a sign-in); only to the target. */
   cancelToken?: string | undefined;
   releaseToken?: string | undefined;
@@ -87,7 +87,7 @@ type NoticeDetails = {
 };
 
 /** What an administrator wants to change on another account, and from when (UTC, without the server's locale). */
-function takeover(o: NoticeDetails, en: boolean): { was: string; bis: string } {
+function takeover(o: NoticeDetails, en: boolean): { was: string; until: string } {
   const kinds = (o.was ?? '').split(', ');
   const sentence: Record<string, [string, string]> = {
     password: ['ein neues Passwort setzen', 'set a new password'],
@@ -97,7 +97,7 @@ function takeover(o: NoticeDetails, en: boolean): { was: string; bis: string } {
     delete: ['das Konto löschen', 'delete the account'],
   };
   const was = kinds.map(a => (sentence[a] ?? ['', ''])[en ? 1 : 0]).join(en ? ' and ' : ' und ');
-  return { was, bis: o.bis ? `${o.bis.slice(0, 16).replace('T', ' ')} UTC` : '' };
+  return { was, until: o.until ? `${o.until.slice(0, 16).replace('T', ' ')} UTC` : '' };
 }
 
 /** The owner should see what an intruder might have created and what was removed. */
@@ -129,11 +129,11 @@ function takeoverSentences(o: NoticeDetails, en: boolean) {
   const u = takeover(o, en);
   return {
     takeover_announced: en
-      ? `the administrator “${actor}” wants to ${u.was} for your account. This takes effect on ${u.bis}. If you do not want this, sign in before then (signing out and in again is enough) or open the link below; the change is then dropped. If you asked for it yourself, you need not do anything.`
-      : `der Administrator „${actor}“ will für dein Konto ${u.was}. Das gilt ab ${u.bis}. Willst du das nicht, melde dich vorher an (ab- und wieder anmelden genügt) oder öffne den Link unten; dann entfällt die Änderung. Hast du selbst darum gebeten, musst du nichts tun.`,
+      ? `the administrator “${actor}” wants to ${u.was} for your account. This takes effect on ${u.until}. If you do not want this, sign in before then (signing out and in again is enough) or open the link below; the change is then dropped. If you asked for it yourself, you need not do anything.`
+      : `der Administrator „${actor}“ will für dein Konto ${u.was}. Das gilt ab ${u.until}. Willst du das nicht, melde dich vorher an (ab- und wieder anmelden genügt) oder öffne den Link unten; dann entfällt die Änderung. Hast du selbst darum gebeten, musst du nichts tun.`,
     admin_takeover_announced: en
-      ? `“${actor}” wants to ${u.was} for the account “${account}”, effective ${u.bis} unless “${account}” signs in before then.`
-      : `„${actor}“ will für das Konto „${account}“ ${u.was}, wirksam ab ${u.bis}, wenn sich „${account}“ bis dahin nicht anmeldet.`,
+      ? `“${actor}” wants to ${u.was} for the account “${account}”, effective ${u.until} unless “${account}” signs in before then.`
+      : `„${actor}“ will für das Konto „${account}“ ${u.was}, wirksam ab ${u.until}, wenn sich „${account}“ bis dahin nicht anmeldet.`,
     admin_takeover_cancelled: en
       ? `“${account}” signed in or cancelled by the link in the email; the announced change (${u.was}) is dropped.`
       : `„${account}“ hat sich angemeldet oder über den Link in der Mail abgebrochen; die angekündigte Änderung (${u.was}) entfällt.`,
@@ -147,8 +147,8 @@ function takeoverSentences(o: NoticeDetails, en: boolean) {
       ? `your account reached the limit of failed sign-in attempts. Signing in with the password from a new place (address ${addressOr}) is blocked for now. If that was you, open the link below: it allows signing in from that address again. If not, ignore this email.`
       : `für dein Konto ist die Grenze der Fehlversuche erreicht. Mit dem Passwort ist die Anmeldung von einem neuen Ort (Adresse ${addressOr}) vorerst gesperrt. Warst du das, öffne den Link unten: Er schaltet die Anmeldung von dieser Adresse wieder frei. Sonst ignoriere diese Mail.`,
     old_codes_expiry: en
-      ? `you signed in with a recovery code from before 1 November 2026. Codes of that kind are only accepted until ${u.bis}. Create new recovery codes under Menu → Account → Two-factor authentication.`
-      : `du hast dich mit einem Wiederherstellungscode von vor dem 01.11.2026 angemeldet. Codes dieser Art gelten nur noch bis ${u.bis}. Erzeuge unter Menü → Konto → Zweiter Faktor neue Wiederherstellungscodes.`,
+      ? `you signed in with a recovery code from before 1 November 2026. Codes of that kind are only accepted until ${u.until}. Create new recovery codes under Menu → Account → Two-factor authentication.`
+      : `du hast dich mit einem Wiederherstellungscode von vor dem 01.11.2026 angemeldet. Codes dieser Art gelten nur noch bis ${u.until}. Erzeuge unter Menü → Konto → Zweiter Faktor neue Wiederherstellungscodes.`,
   };
 }
 

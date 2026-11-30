@@ -33,7 +33,7 @@ const sent = [];
 S.replaceServices('mail', {
   mailConfigured: async () => true,
   mailAccountNotice: async (_an, _name, type, o) => {
-    sent.push({ type, until: o.bis });
+    sent.push({ type, until: o.until });
     return { success: true };
   },
 });

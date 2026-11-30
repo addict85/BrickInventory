@@ -136,8 +136,8 @@ export function lockSwapSource(tx: DbInterface, hash: string) {
 
 /** The still unused successor of a swap: when and from which network it was created. */
 export function unusedSuccessor(tx: DbInterface, successor: string, alt: string) {
-  return tx.get<{ alter_s: number; ip_range: string | null }>(
-    `SELECT EXTRACT(EPOCH FROM NOW() - rotated_at)::float AS alter_s, ip_range
+  return tx.get<{ age_s: number; ip_range: string | null }>(
+    `SELECT EXTRACT(EPOCH FROM NOW() - rotated_at)::float AS age_s, ip_range
        FROM api_tokens WHERE token = $1 AND previous_token = $2`,
     [successor, alt],
   );

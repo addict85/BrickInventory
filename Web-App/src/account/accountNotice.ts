@@ -14,7 +14,7 @@ type Details = {
   account?: string | undefined;
   actor?: string | undefined;
   was?: string | undefined;
-  bis?: string | undefined;
+  until?: string | undefined;
   resolved?: ResetSideEffects | undefined;
   cancelToken?: string | undefined;
   releaseToken?: string | undefined;
@@ -50,7 +50,7 @@ async function reportAccountChangeFor(
     account: details.account,
     actor: details.actor,
     was: details.was,
-    bis: details.bis,
+    until: details.until,
     resolved: details.resolved,
     cancelToken: details.cancelToken,
     releaseToken: details.releaseToken,
@@ -86,13 +86,13 @@ export function adminHintInBackground(k: AccountContext, kind: AccountNotice, de
  * so the response does not wait for the mail server. */
 export async function joinHousehold(k: AccountContext, uid: number, code: string) {
   const r = await k.household.redeemInvitation(uid, code);
-  const ich = await k.accounts.profileRow(uid);
-  if (ich?.email) {
+  const me = await k.accounts.profileRow(uid);
+  if (me?.email) {
     const language = await k.settings
       .userValue(uid, 'language', 'de')
       .catch(reportAndDeliver('einstellungen:sprache', 'de'));
     void k.mail
-      .mailHouseholdLinked(ich.email, ich.username, r.linked_to.username, String(language ?? 'de'))
+      .mailHouseholdLinked(me.email, me.username, r.linked_to.username, String(language ?? 'de'))
       .catch(logAndContinue('haushalt:hinweismail'));
   }
   return r;

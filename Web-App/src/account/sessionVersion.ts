@@ -7,8 +7,8 @@ import type { AccountContext } from './context';
 const CACHE_MS = 5_000;
 /** Per access; `stand` counts every clearing so that an older read state does not get back in. */
 const store = (k: AccountContext) =>
-  k.compartments.slot('sitzungsVersion', () => ({
-    entries: new Map<number, { version: number | null; bis: number }>(),
+  k.compartments.slot('sessionVersion', () => ({
+    entries: new Map<number, { version: number | null; until: number }>(),
     state: 0,
     distributed: false,
   }));
@@ -18,8 +18,8 @@ const remembered = (k: AccountContext) => store(k).entries;
  * is announced via NOTIFY. Without a standing listen connection only the database counts (fail closed). */
 const CHANNEL = 'sitzung_version';
 const increased = (k: AccountContext) =>
-  k.compartments.slot('sitzungsVersionSignal', () => {
-    const e = processEvent('sitzungsVersion', CHANNEL);
+  k.compartments.slot('sessionVersionSignal', () => {
+    const e = processEvent('sessionVersion', CHANNEL);
     e.listen(() => forgetAllSessionVersions(k));
     return e;
   });
@@ -49,10 +49,10 @@ export function sessionVersionFromDb(k: AccountContext, uid: number): Promise<nu
 export async function currentSessionVersion(k: AccountContext, uid: number): Promise<number | null> {
   if (!usable(k)) return k.accesses.sessionVersion(uid);
   const g = remembered(k).get(uid);
-  if (g && g.bis > k.clock.now()) return g.version;
+  if (g && g.until > k.clock.now()) return g.version;
   const before = store(k).state;
   const version = await k.accesses.sessionVersion(uid);
-  if (store(k).state === before) remembered(k).set(uid, { version, bis: k.clock.now() + CACHE_MS });
+  if (store(k).state === before) remembered(k).set(uid, { version, until: k.clock.now() + CACHE_MS });
   return version;
 }
 

@@ -70,7 +70,7 @@ async function newAccount(k: AccountContext, r: Registration): Promise<boolean> 
     last_name: r.last_name,
     password: r.password,
     tokenHash: tokenDigest(token),
-    bis: new Date(k.clock.now() + 24 * HOUR_MS),
+    until: new Date(k.clock.now() + 24 * HOUR_MS),
   }).catch(asDuplicate('username_or_email_taken'));
   if (newId)
     await inSystemContext('registrierung', () => k.settings.setUserSetting(newId, 'language', r.lang)).catch(

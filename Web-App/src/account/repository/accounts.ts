@@ -90,14 +90,14 @@ export async function rememberEmailNew(
   id: number,
   email: string,
   tokenHash: string,
-  bis: Date,
+  until: Date,
   revert: { hash: string; until: Date } | null = null,
 ): Promise<void> {
   // The address to go back to is the one the change mail goes to: the current one.
   await db.run(
     `UPDATE users SET new_email = $2, new_email_token = $3, new_email_until = $4,
        email_revert_token = $5, email_revert_until = $6, email_revert_to = email WHERE id = $1`,
-    [id, email, tokenHash, bis, revert?.hash ?? null, revert?.until ?? null],
+    [id, email, tokenHash, until, revert?.hash ?? null, revert?.until ?? null],
   );
 }
 
@@ -383,13 +383,13 @@ export async function registerAccount(
     last_name?: string | null | undefined;
     hash: string;
     tokenHash: string;
-    bis: Date;
+    until: Date;
   },
 ): Promise<number | null> {
   await db.run(
     `INSERT INTO users (username, new_email, new_email_token, new_email_until, first_name, last_name, password_hash,
                         is_admin, is_active, email_verified, registration_pending) VALUES ($1,$2,$3,$4,$5,$6,$7,false,true,false,true)`,
-    [k.username, k.email, k.tokenHash, k.bis, k.first_name || null, k.last_name || null, k.hash],
+    [k.username, k.email, k.tokenHash, k.until, k.first_name || null, k.last_name || null, k.hash],
   );
   const fresh = await db.get<{ id: number }>('SELECT id FROM users WHERE LOWER(username) = LOWER($1)', [k.username]);
   return fresh?.id ?? null;

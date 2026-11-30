@@ -29,12 +29,12 @@ export function rebrickableSetImage(setNumber: string): string {
 /** If image and preview already lie in images/sets, the image job needs nothing more. */
 export async function setImageComplete(setNumber: string): Promise<boolean> {
   const safe = setNumber.replace(/[^a-z0-9-]/gi, '_');
-  const da = (file: string) =>
+  const present = (file: string) =>
     fs.promises.access(path.join(SET_IMAGES_DIR, file)).then(
       () => true,
       () => false,
     );
-  return (await da(`${safe}.jpg`)) && (await da(`${safe}_thumb.jpg`));
+  return (await present(`${safe}.jpg`)) && (await present(`${safe}_thumb.jpg`));
 }
 
 export async function downloadSetImage(

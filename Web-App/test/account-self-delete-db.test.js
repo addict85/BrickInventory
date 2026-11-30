@@ -122,7 +122,7 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
       email: `${name}@example.org`,
       password: PASS,
       tokenHash: tokenDigest(raw),
-      bis: new Date(Date.now() + 86_400_000),
+      until: new Date(Date.now() + 86_400_000),
     });
     await db.run(`UPDATE users SET created_at = NOW() - make_interval(days => $2) WHERE id = $1`, [id, daysAlt]);
     return { id, raw };

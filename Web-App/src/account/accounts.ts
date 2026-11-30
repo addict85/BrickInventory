@@ -201,7 +201,7 @@ export async function register(
     last_name?: string | null | undefined;
     password: string;
     tokenHash: string;
-    bis: Date;
+    until: Date;
   },
 ): Promise<number | null> {
   return k.accounts.registerAccount({
@@ -211,7 +211,7 @@ export async function register(
     last_name: d.last_name,
     hash: await hashOf(d.password),
     tokenHash: d.tokenHash,
-    bis: d.bis,
+    until: d.until,
   });
 }
 

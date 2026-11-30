@@ -232,7 +232,7 @@ function unpacked(raw: Readable, enc: string, res: Response, url: string, expect
   return body;
 }
 
-const readDa = (file: string) =>
+const readable = (file: string) =>
   fs.promises.access(file).then(
     () => true,
     () => false,
@@ -296,7 +296,7 @@ async function setImagePlan(d: ImageServices, uid: number, url: string, cacheFil
   const setNumber = setNumberFromImageAddress(String(url || ''));
   const setMissing = setNumber ? await setImageMissing(d, setNumber, url) : false;
   const store = setMissing && !!setNumber && (await d.images.setNumberInScope(uid, setNumber));
-  const originalMissing = store && !(await readDa(cacheFile));
+  const originalMissing = store && !(await readable(cacheFile));
   if (store && setNumber && !originalMissing) await setImageFromCache(d, url, setNumber, cacheFile);
   return { setNumber, setMissing, store, originalMissing };
 }

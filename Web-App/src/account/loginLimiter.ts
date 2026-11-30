@@ -129,20 +129,20 @@ async function _tagKey(k: AccountContext, ip: string, key: string): Promise<stri
 /** Above the daily limit a stranger would lock the owner out at every new place: a signed, single-use
  * link lets the address of the locked login count like a known one for a day. */
 const _releaseKey = (key: string, fingerprint: string) => `login-freigabe|${key}|${fingerprint}`;
-const releaseSignature = (uid: number, fingerprint: string, bis: number) =>
-  searchValue('anmeldefreigabe', `${uid}|${fingerprint}|${bis}`);
+const releaseSignature = (uid: number, fingerprint: string, until: number) =>
+  searchValue('anmeldefreigabe', `${uid}|${fingerprint}|${until}`);
 export function releaseToken(k: AccountContext, ip: string, uid: number): string {
   const fingerprint = addressDigest(ip);
-  const bis = Math.floor(k.clock.now() / 1000) + ACCOUNT_WINDOW_MIN * 60;
-  return `${uid}.${fingerprint}.${bis}.${releaseSignature(uid, fingerprint, bis)}`;
+  const until = Math.floor(k.clock.now() / 1000) + ACCOUNT_WINDOW_MIN * 60;
+  return `${uid}.${fingerprint}.${until}.${releaseSignature(uid, fingerprint, until)}`;
 }
 export async function approveLogin(k: AccountContext, token: string): Promise<void> {
   const [u, fingerprint = '', b, sig = ''] = String(token).split('.');
   const uid = Number(u),
-    bis = Number(b);
-  const expected = Number.isInteger(uid) && Number.isInteger(bis) ? releaseSignature(uid, fingerprint, bis) : '';
+    until = Number(b);
+  const expected = Number.isInteger(uid) && Number.isInteger(until) ? releaseSignature(uid, fingerprint, until) : '';
   const real = expected.length === sig.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig));
-  if (!real || bis * 1000 <= k.clock.now()) failDomain('conflict', 'approval_link_invalid');
+  if (!real || until * 1000 <= k.clock.now()) failDomain('conflict', 'approval_link_invalid');
   if ((await k.throttle.countAttempt(`login-freigabe-benutzt|${sig}`, ACCOUNT_WINDOW_MIN)) > 1)
     failDomain('conflict', 'approval_link_invalid');
   await k.throttle.countAttempt(_releaseKey(`konto:${uid}`, fingerprint), ACCOUNT_WINDOW_MIN);

@@ -21,7 +21,7 @@ const THUMB_MAX_PARALLEL = 1;
 const THUMB_MAX_QUEUE = 40;
 /** Queue and lock connection per set of services; the lock itself applies to the server. */
 const state = (k: ImagesContext) =>
-  k.compartments.slot('vorschauen', () => ({
+  k.compartments.slot('thumbnails', () => ({
     running: 0,
     _thumbQueue: [] as [string, string][],
     _thumbInFlight: new Set<string>(),
