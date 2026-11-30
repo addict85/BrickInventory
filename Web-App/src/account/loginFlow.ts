@@ -87,7 +87,8 @@ export async function createQrAccess(k: AccountContext, uid: number, validity: u
   hintInBackground(k, uid, 'qr_access_added');
   // `fp` only with TLS: the app pins the root of the internal CA with it. `leaf` names the
   // server's own certificate, which the app compares on first contact; also under a public CA.
-  const [ca, leaf] = viaTls(basis) ? await Promise.all([tlsState(), leafFingerprint(basis)]) : [null, null];
+  const ca = viaTls(basis) ? await tlsState() : null;
+  const leaf = viaTls(basis) ? await leafFingerprint(basis, ca?.pem ?? null) : null;
   return {
     token,
     pairing,

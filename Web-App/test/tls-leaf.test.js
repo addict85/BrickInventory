@@ -40,9 +40,18 @@ test('the fingerprint is the SPKI hash of the certificate the server shows', asy
     tls.createServer({ cert: CERT, key: KEY }, s => s.end()),
     t,
   );
-  const fp = await leafFingerprint(`https://127.0.0.1:${port}/`);
+  const fp = await leafFingerprint(`https://127.0.0.1:${port}/`, CERT);
   assert.equal(fp, EXPECTED);
   assert.equal(Buffer.from(fp, 'base64').length, 32);
+});
+
+test('a certificate nobody vouches for yields no fingerprint', async t => {
+  // Neither a public root nor the internal CA signed it: whoever answers the hairpin is unknown.
+  const port = await listening(
+    tls.createServer({ cert: CERT, key: KEY }, s => s.end()),
+    t,
+  );
+  assert.equal(await leafFingerprint(`https://127.0.0.1:${port}/`), null);
 });
 
 test('only an https address is asked', async t => {
@@ -50,7 +59,7 @@ test('only an https address is asked', async t => {
     tls.createServer({ cert: CERT, key: KEY }, s => s.end()),
     t,
   );
-  assert.equal(await leafFingerprint(`http://127.0.0.1:${port}`), null);
+  assert.equal(await leafFingerprint(`http://127.0.0.1:${port}`, CERT), null);
   assert.equal(await leafFingerprint(null), null);
   assert.equal(await leafFingerprint('kein url'), null);
 });
@@ -77,6 +86,6 @@ test('a server that never answers the handshake yields no fingerprint, after the
     t,
   );
   const start = Date.now();
-  assert.equal(await leafFingerprint(`https://127.0.0.1:${port}`, 300), null);
+  assert.equal(await leafFingerprint(`https://127.0.0.1:${port}`, null, 300), null);
   assert.ok(Date.now() - start < 3000);
 });

@@ -18,6 +18,8 @@
  *      the header X-Fingerabdruck-Pruefen deleted → red: the same check
  *   G  (29.11.2026) `leaf` left out of createQrAccess() → red: “/ca.crt, settings and QR
  *      code …” (leaf undefined next to the https address)
+ *   H  (30.11.2026) `rejectUnauthorized: false` again in tlsLeaf.ts → red: same test
+ *      (“leaf of a certificate nobody vouches for”)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL (for session and QR code).
  */
@@ -189,9 +191,14 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
     APP_BASE_URL: `https://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (tlsServer.address()).port}`,
   });
   try {
+    // The internal CA (PEM2) did not sign it: an unknown certificate does not go into the code.
+    assert.equal((await qr()).leaf, undefined, 'leaf of a certificate nobody vouches for');
+    // Now the fixture is the internal root itself, so the chain check passes.
+    fs.writeFileSync(CA, leafPem);
+    fs.utimesSync(CA, new Date(), new Date(Date.now() + 10000));
     const withLeaf = await qr();
     assert.equal(withLeaf.leaf, tlsStatusFrom(leafPem).fp, 'leaf = SPKI fingerprint of the shown certificate');
-    assert.equal(withLeaf.fp, FP2, 'the root pin stays');
+    assert.equal(withLeaf.fp, tlsStatusFrom(leafPem).fp, 'the root pin stays next to it');
   } finally {
     environment({ APP_BASE_URL: 'https://lego.test' });
     await new Promise(r => tlsServer.close(r));

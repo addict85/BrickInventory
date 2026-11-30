@@ -7,10 +7,15 @@ const PROBE_MS = 1500;
 
 /**
  * SHA-256 of the SubjectPublicKeyInfo (Base64, like `fp`) of the certificate the server shows under
- * [basis]. The app compares it on first contact; nothing is trusted here, hence no chain check.
- * Null when the address is not https or not reachable from inside: the field is optional.
+ * [basis]. The chain is checked against the public roots plus the internal CA [caPem]: the app pins
+ * this value, so a hairpin someone else answers must not end up in the QR code. Null when the
+ * address is not https, not reachable from inside or not trusted: the field is optional.
  */
-export function leafFingerprint(basis: string | null, timeoutMs = PROBE_MS): Promise<string | null> {
+export function leafFingerprint(
+  basis: string | null,
+  caPem: string | null = null,
+  timeoutMs = PROBE_MS,
+): Promise<string | null> {
   let url: URL;
   try {
     url = new URL(basis ?? '');
@@ -25,7 +30,7 @@ export function leafFingerprint(basis: string | null, timeoutMs = PROBE_MS): Pro
       port: Number(url.port) || 443,
       // SNI picks the certificate, as for the app; an IP address must not be sent as a name.
       ...(net.isIP(host) ? {} : { servername: host }),
-      rejectUnauthorized: false,
+      ca: caPem ? [...tls.rootCertificates, caPem] : [...tls.rootCertificates],
     });
     // A timer of its own: the socket timeout only counts once there is a connection, not during DNS.
     const timer = setTimeout(() => end(null), timeoutMs);
