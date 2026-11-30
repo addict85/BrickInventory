@@ -25,7 +25,7 @@ function forOuter(z: VoucherRow) {
   };
 }
 
-/** `wartenSek` goes along, after that the frontend paces itself. */
+/** `waitSeconds` goes along, after that the frontend paces itself. */
 function locked(reason: string, waitSeconds: number): never {
   const min = Math.ceil(waitSeconds / 60);
   const [code, vars]: [ErrorCode, Record<string, number>] =

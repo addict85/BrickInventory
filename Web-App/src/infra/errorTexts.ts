@@ -665,7 +665,7 @@ export type ErrorKind =
 /** Kind and code travel along; the sentence is only created in the response in the
  * requester's language. */
 export class DomainError extends Error {
-  /** `zusatz`: fields the response carries next to code and error (e.g. `wartenSek`). */
+  /** `zusatz`: fields the response carries next to code and error (e.g. `waitSeconds`). */
   constructor(
     readonly kind: ErrorKind,
     readonly code: ErrorCode,

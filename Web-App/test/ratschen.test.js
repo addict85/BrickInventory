@@ -459,15 +459,15 @@ test('any in all forms, unknown parameters and success in services become fewer,
 });
 
 test('direct clock calls in domain areas become fewer, never more', () => {
-  // Time comes via k.uhr (src/infra/clock.ts): a test sets it instead of waiting.
+  // Time comes via k.clock (src/infra/clock.ts): a test sets it instead of waiting.
   // Left are throttles with real timers, the session middleware (cookie deadlines) and
   // timestamps without context.
   // Counter-check (14.11.2026): `const x = Date.now();` in src/sets/service.ts → red.
-  // (15.11.2026) throttles, attestation, portfolio take k.uhr; `Date.now()` back in
+  // (15.11.2026) throttles, attestation, portfolio take k.clock; `Date.now()` back in
   // rateLimiter.ts (_schedule) → red (21 of 20).
   const LIMIT = 20;
   const CLOCK = /\bDate\.now\(\)|\bnew Date\(\)/g;
-  assert.equal('Date.now(); new Date(); new Date(x); k.uhr.jetzt()'.match(CLOCK)?.length, 2, 'Selbstbeweis');
+  assert.equal('Date.now(); new Date(); new Date(x); k.clock.now()'.match(CLOCK)?.length, 2, 'self-proof');
   const domainArea = (/** @type {string} */ f) =>
     /^(src[\\/](?!infra|http|contract)\w+|jobs)[\\/]/.test(path.relative(WEB, f));
   const actual = count([CLOCK], domainArea);
@@ -1214,7 +1214,7 @@ function uiCode() {
   return result;
 }
 
-test('markup only gets into the page via setHtml()/fuegeHtmlEin()', () => {
+test('markup only gets into the page via setHtml()/insertHtml()', () => {
   // Only the two helpers in dom.js write markup; the log window (monitor.js) builds its own
   // document via document.write. Counter-check: in sammlung.js `grid.innerHTML = ''` → red with location.
   const ALLOWED = ['dom.js', 'dom.js', 'monitor.js'];

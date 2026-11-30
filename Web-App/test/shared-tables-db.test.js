@@ -36,7 +36,7 @@
  *      (rate_limit_attempts without owner)
  *   K  setWert.ts again reads `FROM set_acquisitions` instead of setErfassungen() → red: the same
  *      check, upwards ['src/finances → set_acquisitions'] (15.11.2026)
- *   L  'src/sets → parts_version_user' deleted from TRIGGER_FREMDZIELE → red: “triggers only write
+ *   L  'src/sets → parts_version_user' deleted from TRIGGER_FOREIGN_TARGETS → red: “triggers only write
  *      into tables of their owner …” (15.11.2026)
  *
  * A read building block in db/ counts for the scope that imports it; what it reads is shown by its result.
@@ -750,7 +750,7 @@ test('shared tables', { concurrency: 1, timeout: 120_000 }, async t => {
     assert.deepEqual(
       [...fremd].sort(),
       Object.keys(TRIGGER_FOREIGN_TARGETS).sort(),
-      'A trigger writes into the table of another area: assign it to the owner or justify it in TRIGGER_FREMDZIELE.',
+      'A trigger writes into the table of another area: assign it to the owner or justify it in TRIGGER_FOREIGN_TARGETS.',
     );
   });
 

@@ -83,7 +83,7 @@ Absicht, solange es nur von unten gebraucht wird:
   `JobLost`, `JobInterrupted`) kommen aus `src/jobQueue`.
 - Jeder Bereich hat eine Fabrik (`createX` in `area.ts`) und einen Kontext
   (`context.ts`): gebundene Repositories, die Dienste tieferer Bereiche, die
-  Konfiguration (`k.konfig`) und die Arbeitseinheit. Ein Dienst nimmt den Kontext
+  Konfiguration (`k.config`) und die Arbeitseinheit. Ein Dienst nimmt den Kontext
   als ersten Parameter (`k`) und holt alles daraus, nichts vom Prozess. Die Fabrik
   ist eine Closure über `k` (`buildArea`, `src/infra/area.ts`): Jeder Dienst
   steht ausgeschrieben da (`releasePdf: bound(k)(service.releasePdf)`),
@@ -111,7 +111,7 @@ Absicht, solange es nur von unten gebraucht wird:
   Transaktion. Ein Wechsel mitten in ihr liefe über den Pool der anderen Rolle,
   also neben ihr; `db/database.ts` wirft dann `BesideTheTransaction`.
 - Zustand im Speicher gehört einem Zugang: Ein Bereich hält ihn in seinen Fächern
-  (`k.faecher`, `src/infra/cache.ts`). Bewusst prozessweiter Zustand steht mit
+  (`k.compartments`, `src/infra/cache.ts`). Bewusst prozessweiter Zustand steht mit
   Grund in `REASONS` (`src/infra/processWide.ts`); modulweite `let` und leer
   angelegte `Map`/`Set` zählt `test/ratschen.test.js`.
 - Routen importieren nichts aus `db/`, `jobs/` oder `clients/`. Sie umhüllen
@@ -137,12 +137,12 @@ Absicht, solange es nur von unten gebraucht wird:
   statt `t`), wirft die Datenbankschicht `UnboundQuery`: Sie liefe sonst über
   eine zweite Verbindung neben der Transaktion. Erkannt wird das am
   Aufrufrahmen; ein Weg in die Transaktion ist er nicht.
-- Die Zeit kommt über `k.uhr` (`src/infra/clock.ts`, `buildServices(db, { uhr })`),
-  nicht über `Date.now()`: Tests stellen sie (`testClock().vor(ms)`), statt eine
+- Die Zeit kommt über `k.clock` (`src/infra/clock.ts`, `buildServices(db, { clock })`),
+  nicht über `Date.now()`: Tests stellen sie (`testClock().ago(ms)`), statt eine
   Frist abzuwarten. Drosseln mit echten Zeitgebern bleiben bei der Systemzeit;
   den Rest zählt `test/ratschen.test.js`.
-- `konfig()` liest nur der Start (`startup/`, `server.ts`); Fachbereiche, Routen
-  und Jobs bekommen die Konfiguration gereicht (`buildServices` → `k.konfig`,
+- `config()` liest nur der Start (`startup/`, `server.ts`); Fachbereiche, Routen
+  und Jobs bekommen die Konfiguration gereicht (`buildServices` → `k.config`,
   sonst als Parameter). Übrig sind Helfer des Prozesses in `src/infra`,
   `src/http`, `db/` und der beim Laden gebaute bcrypt-Pool; ihre Zahl hält
   `test/ratschen.test.js`.
@@ -167,7 +167,7 @@ Transaktion), den Commit-Begleiter der Idempotenz (`withCommitCompanion`) und di
 Kennung der Anfrage fürs Protokoll (`requestContext`). Die Transaktion selbst
 reist über `t`.
 
-Dienste bekommen den Anfragenden weiter als `uid` (oder in einer `Sicht`). Damit
+Dienste bekommen den Anfragenden weiter als `uid` (oder in einem Sichtobjekt). Damit
 es trotzdem nur eine Quelle gibt, prüft der Haushalt, der „wer fragt“ auslegt
 (`householdOf`, `writeScope`, `mayWriteFor`, `seesAccount`), dass dieses Konto
 das des Rahmens ist (`checkRequester`). Ein anderes wirft `ForeignAccount`, statt
@@ -182,15 +182,15 @@ Eine Regel je Weg, damit ein Fehler nie wie ein Ergebnis aussieht:
 - **Ein Fehlerweg.** Eine Absage ist ein `DomainError` mit `ErrorKind`
   (`failDomain()`, für einen Lesepfad ohne Treffer `notFound()`); den Status
   wählt nur `src/http/errorKind.ts`, die Antwort schreibt nur `errorResponse`
-  (über `handleRouteError`). Felder neben `code` und `error` (etwa `wartenSek`)
+  (über `handleRouteError`). Felder neben `code` und `error` (etwa `waitSeconds`)
   trägt der Fehler als `extra`; jede Fehlerantwort nennt dazu die Kennung der
   Anfrage (`request_id`, gleich dem Kopf `X-Request-Id`). Dienste geben keine
-  Absage als Ergebnis zurück (`{ fehler }`, `{ ok: false }`), Routen rufen kein
+  Absage als Ergebnis zurück (`{ error }`, `{ ok: false }`), Routen rufen kein
   `sendError` (`test/layers.test.js`; die eine Ausnahme ist die Uhr in
   `bodyDeadline`, die nach `next()` läuft). Alles andere fliegt weiter bis zum
   Fehlerweg der App oder des Auftrags.
 - **Lesepfade** mit Teilen, die ausfallen dürfen, nehmen `attempts()` oder
-  `Degradations` (`src/infra/result.ts`): Die Antwort nennt sie in `degradiert`.
+  `Degradations` (`src/infra/result.ts`): Die Antwort nennt sie in `degraded`.
 - **`logAndContinue`** nur für Nebenwirkungen ohne Folgen für das Ergebnis: Mail
   und Signal nebenher, Fortschritt und Stand, Aufräumen nach dem eigentlichen
   Fehler, Herunterfahren. Einen Ersatzwert liefert `reportAndDeliver` und nennt
@@ -254,11 +254,11 @@ Er ist **keine Grenze gegen eingeschleustes SQL**:
   Konto, Aufträge, Verwaltung über Konten, Haushaltswährung), prüft die
   Berechtigung selbst.
 - Die Laufzeitrolle hat `SELECT, INSERT, UPDATE, DELETE` auf alle Tabellen
-  (`postgres/app-role.sh`) mit diesen Ausnahmen: `users.password_hash` liest sie
+  (`postgres/app-role.sh`) mit diesen Ausnahmen: die Spalte `password_hash` in `users` liest sie
   nicht, `user_sessions` gar nicht; in `users` schreibt sie nur `first_name` und
   `last_name`, `global_settings` liest sie nur (Migration 0117). Anmeldung,
   Sitzungsspeicher, Passwort, Rechte, Adresse, Sitzungsversion und globale
-  Einstellungen laufen über die Systemrolle (`imSystem(…)` im Kontext des
+  Einstellungen laufen über die Systemrolle (`asSystem(…)` im Kontext des
   Bereichs). `admin_log` ist für beide Rollen nur anfügbar; aufgeräumt wird über
   `admin_log_cleanup()` (feste Frist, Eigentümerin).
 - Gutscheine, Idempotenzeinträge, Budget und PDF-Tickets sieht wie die
@@ -338,7 +338,7 @@ weder direkt noch über `db/` (was ein Baustein liest, zeigt sein Ergebnis); Les
 des Katalogs und direkt abwärts zählen je eine Ratsche, die nur sinken darf. Ein
 Trigger schreibt nur in Tabellen seines Besitzers; die Ausnahmen (Teilezähler,
 Vormerkung für die Teile-Zusammenfassung) stehen begründet in
-`TRIGGER_FREMDZIELE` desselben Tests. Einzige schreibende Ausnahme: Der
+`TRIGGER_FOREIGN_TARGETS` desselben Tests. Einzige schreibende Ausnahme: Der
 Schemastart (`db/schemaStart.ts`) setzt die Zeitzone in `global_settings`, bevor
 es Dienste gibt. Die Tabelle hier ist die Quelle für den Test.
 
@@ -378,7 +378,7 @@ schreibende Route, die Eingabe. Daraus entstehen die Routentypen (tsc),
 `docs/openapi-v2.json` (`npm run contract:openapi`), die Typen der Oberfläche
 (`frontend-types/contract.d.ts`) und die Kotlin-Antworttypen der App (aus `docs/openapi-v2.json`). Der
 Vertrag ist die einzige Eingabeprüfung und liefert das Fachformat: Was eine
-Route liest, hat der Vertrag schon umgeformt (`z.transform`); eine Route wandelt
+Route liest, hat der Vertrag schon umgeformt (`.transform()` im Schema); eine Route wandelt
 ihre geprüfte Eingabe nicht nach (`test/layers.test.js`).
 
 Was die App vom Server braucht (Routen, Abfrage, Rumpffelder, die Felder ihrer

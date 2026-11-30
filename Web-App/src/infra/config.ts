@@ -141,7 +141,7 @@ export class ConfigError extends Error {
   }
 }
 
-/** Every variable ladeKonfig reads; .env.example names them all (test/konfig.test.js). */
+/** Every variable loadConfig reads; .env.example names them all. */
 export const VARIABLES = [
   'NODE_ENV',
   'PORT',
@@ -486,7 +486,7 @@ export function cookieSafe(k: AppConfig): boolean {
 
 const K = processWide('config', () => ({ v: null as Readonly<AppConfig> | null }));
 
-/** Read on the first call and frozen: konfig() is on the hot path
+/** Read on the first call and frozen: config() is on the hot path
  * of every request, and production does not change its environment at runtime.
  * Whoever does (tests) says so explicitly with setKonfig/readKonfigNew. */
 export function config(): Readonly<AppConfig> {

@@ -1091,10 +1091,9 @@ function pathExists(p) {
 }
 
 test('docs/architecture.md names only what exists', () => {
-  // Counter-checks (22.11.2026): `fehlerAntwort` (the German name before round 30) back in the
-  // chapter “Fehler” → red ['fehlerAntwort']; the German name of db/catalogView.ts instead of it
-  // → red; in the chapter “Oberfläche” `state.js` renamed to `00-staat.js` → red (was its own
-  // case in frontend-architektur.test.js).
+  // Counter-checks: `fehlerAntwort` back in the chapter “Fehler” → red ['fehlerAntwort'];
+  // `state.js` renamed to `00-staat.js` → red; `k.config` back to `k.konfig` → red ['k.konfig']
+  // (word by word it had passed, since `konfig` survived in a test string).
   require('./helpers/bundle').placeBundleSafe(); // the chapter “Oberfläche” names the bundle, a product
   const doc = fs.readFileSync(path.join(ROOT, 'docs', 'architecture.md'), 'utf8').replace(/```[\s\S]*?```/g, '');
   const spans = [...doc.matchAll(/`([^`\n]+)`/g)].map(m => m[1]);
@@ -1109,15 +1108,23 @@ test('docs/architecture.md names only what exists', () => {
     .filter(d => /\.(ts|js|sql|grit|json|sh|yaml)$|Caddyfile$/.test(d))
     .map(d => withoutComments(fs.readFileSync(path.join(ROOT, d), 'utf8')).replace(/^\s*(--|#).*$/gm, ''))
     .join('\n');
-  const woerter = new Set(code.match(/[A-Za-z_$][\w$]*/g));
+  const words = new Set(code.match(/[A-Za-z_$][\w$]*/g));
   const names = new Set(files.map(d => path.posix.basename(d)));
   const upper = new Set([...fs.readdirSync(ROOT), ...fs.readdirSync(path.join(ROOT, '..'))]);
   // Spelling conventions, not names; `createX` stands for createVouchers, createRebrickable …
-  const KONVENTIONEN = new Set(['snake_case', 'camelCase']);
+  const CONVENTIONS = new Set(['snake_case', 'camelCase']);
   const present = w =>
-    woerter.has(w) ||
-    KONVENTIONEN.has(w) ||
-    (/[a-z]X[A-Z]|[a-z]X$/.test(w) && [...woerter].some(v => new RegExp(`^${w.replace('X', '[A-Z]\\w*')}$`).test(v)));
+    words.has(w) ||
+    CONVENTIONS.has(w) ||
+    (/[a-z]X[A-Z]|[a-z]X$/.test(w) && [...words].some(v => new RegExp(`^${w.replace('X', '[A-Z]\\w*')}$`).test(v)));
+  // A dotted name counts only as a whole: `k.config` must be written so in the code. Word by word,
+  // `k.konfig` passed as long as any `konfig` survived somewhere.
+  const DOTTED = /[A-Za-z_$][\w$]*(?:\([^()]*\))?(?:\??\.[A-Za-z_$][\w$]*(?:\([^()]*\))?)+/g;
+  const chainInCode = chain => {
+    const parts = chain.split(/\??\./).map(p => p.replace(/\(.*\)$/, ''));
+    const call = '(?:\\([^()]*\\))?';
+    return new RegExp(`(?<![\\w$])${parts.map(p => p.replace(/\$/g, '\\$')).join(`${call}\\s*\\??\\.\\s*`)}(?![\\w$])`).test(code);
+  };
   const missing = [];
   for (const s of spans) {
     if (/^\/[\w/:-]*$/.test(s)) {
@@ -1127,10 +1134,13 @@ test('docs/architecture.md names only what exists', () => {
       (/^[\w.<>*-]+\/[\w./<>*-]*$/.test(s) && (upper.has(s.split('/')[0]) || /^[<*]/.test(s)))
     ) {
       if (s.includes('/') ? !pathExists(s) : !names.has(s)) missing.push(s);
-    } else for (const w of s.match(/[A-Za-z_$][\w$]*/g) ?? []) if (!present(w)) missing.push(w);
+    } else {
+      for (const chain of s.match(DOTTED) ?? []) if (!chainInCode(chain)) missing.push(chain);
+      for (const w of s.replace(DOTTED, ' ').match(/[A-Za-z_$][\w$]*/g) ?? []) if (!present(w)) missing.push(w);
+    }
   }
   assert.ok(spans.length > 300, `only ${spans.length} names in backticks — does the search still match?`);
-  assert.ok(names.has('jobWorker.ts') && woerter.has('buildServices'), 'Self-proof: files and code found');
+  assert.ok(names.has('jobWorker.ts') && words.has('buildServices') && chainInCode('k.transact'), 'Self-proof: files and code found');
   assert.deepEqual([...new Set(missing)], [], 'named in docs/architecture.md, not present in the code');
 });
 
