@@ -82,6 +82,9 @@ export function dataKey(): Buffer {
     S.loaded = altK;
     return altK;
   }
+  // A missing Docker secret is a deployment error: a fresh key would lock away every stored secret.
+  if (file.startsWith('/run/secrets/'))
+    throw new Error(`Docker secret ${file} missing: compose.data-key-secret.yaml expects ./geheimnisse/data_key`);
   const fresh = crypto.randomBytes(32);
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   // Write completely first, then link: link() fails if a

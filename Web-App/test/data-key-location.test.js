@@ -11,6 +11,8 @@
  *   B  fallback to data/.datenschluessel removed → red: “an old
  *      installation …" (new key, the old secrets would be lost)
  *   C  comparison of the two files removed → red: “two different …"
+ *   D  (30.11.2026) the /run/secrets/ check in dataKey() removed → red: “a missing Docker
+ *      secret stops the start …” (a fresh key appears)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -88,4 +90,23 @@ test('two different keys stop the startup', t => {
   const r = load(root);
   assert.equal(r.key, null);
   assert.match(r.error, /Zwei verschiedene Datenschlüssel/);
+});
+
+test('a missing Docker secret stops the start instead of creating a key', t => {
+  const root = installation(t);
+  const file = `/run/secrets/brickinventory-test-${process.pid}`;
+  t.after(() => fs.rmSync(file, { force: true }));
+  const r = load(root, { DATA_KEY_FILE: file });
+  assert.equal(r.key, null, 'a key was created');
+  assert.match(r.error, /Docker secret .* missing/);
+  assert.equal(fs.existsSync(file), false);
+});
+
+test('the key from a Docker secret file, with its line break', t => {
+  const root = installation(t),
+    file = path.join(root, 'run-secrets', 'data_key'),
+    k = randomValue();
+  fs.mkdirSync(path.dirname(file));
+  fs.writeFileSync(file, `${k}\n`, { mode: 0o400 });
+  assert.equal(load(root, { DATA_KEY_FILE: file }).key, k);
 });

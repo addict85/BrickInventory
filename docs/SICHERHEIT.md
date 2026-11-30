@@ -15,7 +15,7 @@ den Commits, nicht hier.
 | Gutschein-PDFs (Kartennummer, PIN) | `data/vouchers/<konto>/`, AES-256-GCM |
 | Eigene Anleitungen | `data/uploads/<konto>/` |
 | Gemeinsamer Bildcache, geteilte Anleitungen | `data/images/`, `data/instructions/` |
-| Datenschlüssel | `schluessel/datenschluessel` (0400, für app und jobs nur lesend) oder `DATA_KEY` |
+| Datenschlüssel | `schluessel/datenschluessel` (0400, für app und jobs nur lesend), Docker-Secret `data_key` oder `DATA_KEY` |
 | Kontingent bei Rebrickable, Brickset, BrickLink | Server-Schlüssel |
 
 ## Angreifer
@@ -787,7 +787,10 @@ Einzelheiten: `Android-App/README.md`, Abschnitte „Manipulationsschutz“ und
   sie verbraucht oder neu erzeugt sind.
 - **Datenschlüssel auf demselben Rechner**: `schluessel/` liegt neben `data/`.
   Wer den ganzen Rechner hat, hat auch die Geheimnisse; nur eine Sicherung von
-  `data/` allein gibt sie nicht preis.
+  `data/` allein gibt sie nicht preis. Wahlweise kommt der Schlüssel als Docker-Secret
+  (`compose.data-key-secret.yaml`, `DATA_KEY_FILE=/run/secrets/data_key`); fehlt es,
+  startet der Server nicht, statt einen neuen anzulegen (UPGRADE.md §83) —
+  `data-key-location`, `compose-secrets`.
 - **Eine erbeutete Sitzung ist fast das ganze Konto**: Wer eine offene Sitzung oder
   einen App-Token hat, liest und ändert die Sammlung, legt Tokens und QR-Zugänge an,
   beendet andere Zugänge und nutzt Verwalterrouten (Token nur mit Scope `voll` und

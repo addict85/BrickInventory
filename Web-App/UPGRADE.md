@@ -2731,3 +2731,27 @@ Daten, keine Bezeichner, und bleiben unverändert.
   Er beendet alle Anmeldungen, App-Zugänge und Passkeys, verwirft eine offene Adressänderung und
   macht das Passwort unbrauchbar; danach hilft nur „Passwort vergessen“. Der Link gilt 7 Tage und
   einmal. Sonst nichts zu tun.
+
+## 83. Datenschlüssel wahlweise als Docker-Secret
+
+Bisher liegt der Datenschlüssel in `./schluessel/datenschluessel` (Dienst `schluessel` legt ihn an).
+Das bleibt die Vorgabe und braucht keine Änderung. Wer den Schlüssel lieber wie die Passwörter
+als Docker-Secret führt (z. B. weil `./geheimnisse/` schon gesichert und verwaltet wird):
+
+1. Server anhalten: `docker compose down`.
+2. Den **bisherigen** Schlüssel übernehmen, nicht neu erzeugen — sonst sind alle gespeicherten
+   Geheimnisse (Gutscheine, TOTP, SMTP-Passwort) unlesbar:
+   `install -m 0400 ./schluessel/datenschluessel ./geheimnisse/data_key`
+   (Eigentümer wie die übrigen Dateien in `./geheimnisse/`).
+3. Starten mit der Zusatzdatei:
+   `docker compose -f compose.yaml -f compose.data-key-secret.yaml up -d`.
+   Sie setzt für `app` und `jobs` `DATA_KEY_FILE=/run/secrets/data_key` und hängt das Secret ein.
+4. Prüfen: Das Protokoll von `app` meldet keinen neuen Schlüssel, Gutscheine lassen sich öffnen.
+   Danach kann `./schluessel/datenschluessel` aus den Sicherungen neben `data/` verschwinden;
+   aufbewahren gehört er wie `./geheimnisse/` getrennt von `data/`.
+
+Fehlt `./geheimnisse/data_key`, verweigert der Server den Start („Docker secret … missing“),
+statt einen neuen Schlüssel anzulegen. Ein Schlüsselwechsel (`scripts/rotate-data-key.sh`) liest
+weiter `./schluessel/datenschluessel.alt` für den alten Schlüssel; den neuen danach wieder nach
+`./geheimnisse/data_key` kopieren. `DATA_KEY` als Umgebungsvariable bleibt möglich, ist aber in
+`docker inspect` sichtbar.
