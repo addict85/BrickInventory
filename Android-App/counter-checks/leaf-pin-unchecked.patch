@@ -3,10 +3,10 @@ Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
 Red: a new server key under the same public root deliberately asks
 
-diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
---- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
-+++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
-@@ -276,7 +276,7 @@
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+@@ -54,7 +54,7 @@
          val publicPin = pin in systemRoots
          if (!publicPin && fitsToPin(chain, pin)) return
          val situation = situation(chain, with)

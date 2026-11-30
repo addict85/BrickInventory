@@ -6,7 +6,7 @@ Red: a transcript with colons is too short, not wrong
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
 +++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
-@@ -477,7 +477,7 @@
+@@ -272,7 +272,7 @@
              return when {
                  typed.isEmpty() -> EMPTY
                  typed.any { it !in "0123456789ABCDEF" } -> FITS_NOT

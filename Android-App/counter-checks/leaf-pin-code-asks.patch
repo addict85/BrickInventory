@@ -3,10 +3,10 @@ Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
 Red: a code from the signed-in screen swaps the server key without a question
 
-diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
---- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
-+++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
-@@ -323,7 +323,7 @@
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+@@ -101,7 +101,7 @@
          val newValue = spkiFingerprint(sheet)
          val wanted = pins.pin(sheetPinKey(key))
          if (wanted == newValue) return
