@@ -336,6 +336,7 @@
     <div class="prog-footer" id="prog-footer" role="status" data-i18n="common.please_wait">Bitte warten…</div>
     <div id="csv-log" class="csv-log" data-style="display:none"></div>
     <div class="button-row-center">
+      <button class="btn bs btn-sm" id="btn-failed-rows" hidden data-click="downloadFailedRows" data-i18n="csv.failed_rows" data-ico="export">Fehlerhafte Zeilen herunterladen</button>
       <button class="btn bd btn-sm" id="btn-cancel-import" data-writing data-style="display:none" data-i18n="csv.cancel" data-ico="close">Abbrechen</button>
       <button class="btn bp btn-sm" id="btn-close-import" data-style="display:none" data-click="closeImportProgress" data-i18n="csv.close" data-ico="ok">Schliessen</button>
     </div>
@@ -1761,7 +1762,7 @@
       <!-- Camera preview for the barcode; only shown while a scan runs (barcode-scan.js). -->
       <div class="add-scan-box" id="add-scan-box" hidden><video id="add-scan-video" muted playsinline aria-label="Kamerabild für den Barcode" data-i18n="gallery.add.scan_video" data-i18n-attr="aria-label"></video><button type="button" class="btn bs btn-sm" id="btn-add-scan-stop" data-i18n="gallery.add.scan_stop">Scannen beenden</button></div>
       <div class="fg"><label for="add-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="add-qty" value="1" min="1" /></div>
-      <div class="fg"><label for="add-price"><span data-i18n="gallery.add.price">Kaufpreis (optional)</span> <span class="text-small" data-i18n="gallery.add.price_hint">(leer = Marktpreis)</span></label>
+      <div class="fg"><label for="add-price"><span data-i18n="gallery.add.price">Kaufpreis (optional)</span> <span class="text-small" data-i18n="gallery.add.price_hint">(leer = heutiger Marktpreis, Gewinn startet bei 0)</span></label>
         <span class="price-with-currency"><input inputmode="decimal" type="text" autocomplete="off" id="add-price" placeholder="z. B. 79,99" data-i18n="gallery.add.price_ph" data-i18n-attr="placeholder" data-i18n-amount="79.99" />
         <select id="add-currency" class="selection-compact" aria-label="Währung des Kaufpreises" data-i18n="capture.currency" data-i18n-attr="aria-label"><option value="EUR">EUR</option><option value="CHF">CHF</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="SEK">SEK</option><option value="NOK">NOK</option><option value="AUD">AUD</option><option value="CAD">CAD</option></select></span></div>
       <div class="fg"><label for="add-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="add-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>

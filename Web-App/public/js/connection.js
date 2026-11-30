@@ -205,6 +205,7 @@ export const READING_ACTIONS = new Set([
   'cancelVoucher',
   'voucherFileSelected',
   'exportVouchers',
+  'downloadFailedRows',
   'copyVoucher',
   'openVoucherPdf',
   'toggleVoucherPin',

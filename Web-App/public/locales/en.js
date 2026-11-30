@@ -119,7 +119,7 @@ window.I18N_EN = {
   'gallery.add.price_ph': 'e.g. {amount}',
   'gallery.add.qty': 'Quantity',
   'gallery.add.price': 'Purchase price (optional)',
-  'gallery.add.price_hint': '(empty = market price)',
+  'gallery.add.price_hint': '(empty = today’s market price, profit starts at 0)',
   'gallery.add.submit': 'Add',
 
   // Set detail
@@ -1789,4 +1789,5 @@ window.I18N_EN = {
     '“Paid for valued items” only counts purchases with a market price – the profit is computed from it. “Paid in total” is every purchase price.',
   'startup.session_open_text': 'Your data is safe.',
   'startup.error_code': '(error code {code})',
+  'csv.failed_rows': 'Download failed rows',
 };

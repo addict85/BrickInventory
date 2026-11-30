@@ -121,7 +121,7 @@ window.I18N_DE = {
   'gallery.add.price_ph': 'z. B. {amount}',
   'gallery.add.qty': 'Anzahl',
   'gallery.add.price': 'Kaufpreis (optional)',
-  'gallery.add.price_hint': '(leer = Marktpreis)',
+  'gallery.add.price_hint': '(leer = heutiger Marktpreis, Gewinn startet bei 0)',
   'gallery.add.submit': 'Hinzufügen',
 
   // Set detail
@@ -1813,4 +1813,5 @@ window.I18N_DE = {
     '„Bezahlt für bewertete Teile“ zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. „Insgesamt bezahlt“ sind alle Kaufpreise.',
   'startup.session_open_text': 'Deine Daten sind sicher.',
   'startup.error_code': '(Fehlercode {code})',
+  'csv.failed_rows': 'Fehlerhafte Zeilen herunterladen',
 };
