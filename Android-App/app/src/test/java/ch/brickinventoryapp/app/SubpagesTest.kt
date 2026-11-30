@@ -175,7 +175,7 @@ class SubpagesTest {
         show { MoreScreen({}, isAdmin = true, onLogout = {}) }
         fun situation(id: Int) = compose.onNodeWithText(ctx.getString(id)).fetchSemanticsNode().boundsInRoot
         val logout = situation(R.string.main_menu_logout)
-        for (id in listOf(R.string.nav_settings, R.string.main_menu_monitoring, R.string.account_title, R.string.vouchers_title)) {
+        for (id in listOf(R.string.nav_settings, R.string.main_menu_monitoring, R.string.vouchers_title)) {
             assertTrue("“${ctx.getString(id)}” stands below sign out", situation(id).bottom <= logout.top)
         }
     }

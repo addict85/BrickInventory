@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Group
@@ -139,8 +138,8 @@ private fun MoreGroupContent(number: Int, separator: Boolean, onTarget: (Any) ->
         }
         3 -> {
             MoreGroup(R.string.nav_group_account, separator)
-            MoreItem(R.string.account_title, Icons.Outlined.AccountCircle) { onTarget(AccountTarget.Account) }
-            // The dot alone did not say what it stands for: below it says so in words.
+            // One entry: the account page (profile, password, devices) opens from the settings, so
+            // "Konto" next to "Einstellungen" no longer reads like two places for the same thing.
             MoreItem(R.string.nav_settings, Icons.Outlined.Settings) { onTarget(AccountTarget.Settings) }
         }
         else -> {

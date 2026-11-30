@@ -229,9 +229,10 @@ class AccessibilityTest {
                         condition = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
                             "system", Design.CLASSIC, false, false, false, false),
                         actions = vm, appearance = appearance, exits = object : SettingsExits {
-                            override fun logout() = Unit
                             override fun switchServer() = Unit
                             override fun setUserCa(on: Boolean) { ca = on }
+                            override fun openAccount() = Unit
+                            override fun chooseDesign(own: Design?) = Unit
                         },
                         scrollState = androidx.compose.foundation.rememberScrollState(),
                     )

@@ -68,10 +68,14 @@ class AccountViewModel @Inject constructor(
         .stateIn(viewModelScope, WHILE_SHOWN, _secondFactorState.value)
 
     /**
-     * The account state, as the account page reads it: only whoever opens it loads profile and
-     * design. The start-password mask reads [accountState] and loads nothing.
+     * The account state, as the account page reads it: only whoever opens it loads the profile.
+     * The start-password mask reads [accountState] and loads nothing.
      */
-    val accountPage: StateFlow<AccountUiState> = accountState.refreshingOn(flowOf(Unit)) { loadProfile(); loadDesign() }
+    val accountPage: StateFlow<AccountUiState> = accountState.refreshingOn(flowOf(Unit)) { loadProfile() }
+        .stateIn(viewModelScope, WHILE_SHOWN, accountState.value)
+
+    /** Only the design, for the settings page: profile and devices stay with the account page. */
+    val designPage: StateFlow<AccountUiState> = accountState.refreshingOn(flowOf(Unit)) { loadDesign() }
         .stateIn(viewModelScope, WHILE_SHOWN, accountState.value)
 
     // ── Profile and password ──────────────────────────────────────────────────
