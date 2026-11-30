@@ -5,6 +5,7 @@
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
+    alias(libs.plugins.brickinventory.mutation)
     alias(libs.plugins.brickinventory.android.hilt)
 }
 
@@ -31,4 +32,11 @@ dependencies {
     testImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+}
+
+// pitest (build-logic, Mutation.kt): test strength measured 30.11.2026, rounded down; raise it with the score.
+mutation {
+    targetClasses.add("ch.brickinventoryapp.security.*")
+    excludedTests.add("ch.brickinventoryapp.security.KeystoreVaultTest")
+    threshold.set(85)
 }

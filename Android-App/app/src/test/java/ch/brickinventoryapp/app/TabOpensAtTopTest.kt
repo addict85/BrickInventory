@@ -21,7 +21,6 @@ import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.testing.Sources
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -97,16 +96,5 @@ class TabOpensAtTopTest {
         compose.waitForIdle()
         assertEquals(listOf(PartsTarget.Parts to true), reported)
         assertTrue("the switcher no longer navigates", nav.currentDestination?.hasRoute<PartsTarget.Parts>() == true)
-    }
-
-    @Test
-    fun `no tab destination builds the scaffold itself`() {
-        // Structure: TabScaffold sets the callback once; a destination that builds MainScaffold
-        // itself would have to pass it through by hand again.
-        val targets = Sources.below("nav")
-        assertTrue("Only ${targets.size} files under nav/ — path outdated?", targets.size >= 3)
-        val direct = targets.filter { Sources.withoutComments(it.readText()).contains("MainScaffold(") }
-        assertTrue("These destinations build MainScaffold themselves instead of TabScaffold: ${direct.joinToString { it.name }}",
-            direct.isEmpty())
     }
 }

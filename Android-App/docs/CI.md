@@ -17,6 +17,15 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
    und Lint-Befunde zählen (`tools/lint-limit.txt`)
 6. `detekt` gegen `config/detekt/baseline.xml`
 7. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
+8. Mutationstests der Sicherheitsmodule: `:core-security:pitest :core-network:pitest`
+   (`build-logic/…/Mutation.kt`); rot unter der Schwelle im Build-Skript des
+   Moduls, die Punktzahl steht in der Zusammenfassung des Laufs
+   (`tools/mutation-score.py`)
+
+Der Job `changes` (dorny/paths-filter) entscheidet mit einer Pfadliste für Push
+und Pull-Request, ob der Lauf etwas zu tun hat; Etiketten, die Nacht und Läufe
+von Hand bauen immer. Gemeinsame Schritte (JDK, Gradle-Wrapper, Gradle mit nur
+lesendem Cache) stehen in `.github/actions/android-setup`.
 
 Daneben misst der Job `counter-checks` die Patches unter `counter-checks/`: auf einem
 Push nur die betroffenen, nachts und von Hand alle. Die Test- und Lint-Berichte
@@ -112,9 +121,10 @@ legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf 
   jede Zahl steht genau auf dem gemessenen Wert und darf nur sinken.
 - `counter-checks/` enthält Patches, die etwas kaputt machen; der CI-Job
   `counter-checks` misst, dass der im Kopf genannte Test dann rot wird
-  (`tools/counter-checks.py`). Patches gibt es nur noch für sicherheitskritische
-  Tests (TLS und Pins, Token-Tresor und Keystore, Umgang mit dem Token, Rechte),
-  höchstens 149 (`AndroidWorkflowTest`). Jede andere Gegenprobe steht im Kopf ihres
+  (`tools/counter-checks.py`). Patches gibt es nur für den Sicherheitskern
+  (TLS und Pins, Keystore und Token-Tresor, Umgang mit dem Token, Step-up),
+  höchstens 20 (`AndroidWorkflowTest`); den Rest der Sicherheitsmodule prüft pitest.
+  Jede andere Gegenprobe steht im Kopf ihres
   Tests: was kaputt gemacht wurde und welcher Test rot war. Ob alle Patches noch auf den Stand passen, prüft
   `python3 tools/counter-checks.py --check counter-checks` ohne Gradle in Sekunden
   (in der CI der Job `counter-checks-fit` bei jedem Push); einzelne Patches misst

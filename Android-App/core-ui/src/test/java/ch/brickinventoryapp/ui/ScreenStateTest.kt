@@ -104,20 +104,9 @@ class ScreenStateTest {
     // something a person entered.
 
     /**
-     * Markers for scroll-position restoration — must survive EVEN LESS.
-     *
-     * ── Why this is its own category ──────────────────────
-     *
-     * In the first pass of this conversion, only an exception for the
-     * FILE ScrollMemory.kt stood here. But CatalogScreen.kt has its own,
-     * identically-named marker — the same mechanism, a different file. It got
-     * caught too, and ListScrollPositionTest failed over it.
-     *
-     * Rightly so: if such a marker survives the trip to the detail page, the
-     * list counts as restored forever after the very first visit, and
-     * returning never scrolls back again.
-     *
-     * That's why the KIND of state is now checked, not its location.
+     * Markers for scroll-position restoration must not survive the trip to the detail page: the list
+     * would count as restored forever and returning would never scroll back. Checked by the KIND of
+     * state, not its file, since several screens carry such a marker.
      */
     private val rollMarker = Regex("""(?i)restored|userGesture|hadSaved""")
 

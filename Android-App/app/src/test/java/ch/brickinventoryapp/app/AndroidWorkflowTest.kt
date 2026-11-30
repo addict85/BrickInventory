@@ -18,7 +18,8 @@ import java.io.File
  *   workflow-image-floating  job `counter-checks` on ubuntu-latest → red “the release path …”
  *   (local) in the header of a patch `Red:` followed by a message instead of a test name → red “the counter-checks job …”
  *   (local) job `counter-checks-fit` calls the tool without `--check` → red “the counter-checks job …”
- *   (local) eleven copies of a patch (150 patches) → red “… at most 149: security-critical only”
+ *   (local) `- '.github/workflows/android-signing.yml'` removed from the filter of `changes` → red “the release path …”
+ *   (local) a copy of a patch (21 patches) → red “… at most 20: security core only”
  */
 class AndroidWorkflowTest {
 
@@ -56,9 +57,10 @@ class AndroidWorkflowTest {
         assertTrue("every push checks that all patches still apply", "python3 tools/counter-checks.py --check counter-checks" in fit)
         assertFalse("the fit check runs without Gradle", "gradlew" in fit || "setup-java" in fit)
         val patches = File(Sources.project, "counter-checks").listFiles { f -> f.name.endsWith(".patch") }.orEmpty()
-        assertTrue("Only ${patches.size} patches — does the search still apply?", patches.size >= 100)
-        // Only security-critical counter-checks stay patches; the others are described in the test header.
-        assertTrue("${patches.size} patches, at most 149: security-critical only (CLAUDE.md)", patches.size < 150)
+        assertTrue("Only ${patches.size} patches — does the search still apply?", patches.size >= 15)
+        // Patches only for the security core (TLS, Keystore, token, step-up); pitest covers the
+        // rest of the security modules, every other counter-check stands in its test header.
+        assertTrue("${patches.size} patches, at most 20: security core only (CLAUDE.md)", patches.size <= 20)
         val classes = patches.map { p ->
             assertTrue("${p.name}: header without counter-check or red", header(p, "Counter-check") != null && header(p, "Red") != null)
             val full = header(p, "Test").orEmpty()
@@ -94,8 +96,10 @@ class AndroidWorkflowTest {
         val provide = step("BrickInventory.apk als Release bereitstellen", approval)
         for (s in listOf("tools/release-certificate.sha256", "Signierzertifikat SHA-256: \\`\$CERT\\`", "apksigner verify --print-certs"))
             assertTrue("release step without “$s”", s in provide)
-        val pr = workflow.substringAfter("\n  pull_request:\n").substringBefore("\n  workflow_dispatch:")
-        assertTrue("pull_request without a workflow path", "- '.github/workflows/android.yml'" in pr && "- '.github/workflows/android-signing.yml'" in pr)
+        // One path list (job `changes`) for push and pull request: a workflow change must build too.
+        val paths = job("changes")
+        assertTrue("the path filter misses a workflow", "- '.github/workflows/android.yml'" in paths && "- '.github/workflows/android-signing.yml'" in paths)
+        assertTrue("tags must build whatever changed", "startsWith(github.ref, 'refs/tags/')" in paths)
         assertTrue("an installable APK outside a tag",
             Regex("""if \[ "\${'$'}REAL" != "true" \]; then\n\s+mv "\${'$'}APK_OUT" "\${'$'}OUT_DIR/apk/release/BrickInventory\.apk\.probe-nicht-installieren"""")
                 .containsMatchIn(sign))

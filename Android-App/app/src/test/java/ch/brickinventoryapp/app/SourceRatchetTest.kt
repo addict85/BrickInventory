@@ -296,7 +296,7 @@ class SourceRatchetTest {
                 (t.startsWith("//") || t.startsWith("*") || t.startsWith("/*")) && narrative.containsMatchIn(t)
             }.map { "${f.name}: ${it.trim()}" }
         }
-        assertTrue("Only ${wf.size} workflow lines — path outdated?", wf.size > 500)
+        assertTrue("Only ${wf.size} workflow lines — path outdated?", wf.size > 300)
         ratchet("workflow comments over five lines", WORKFLOW, wfLang.size, wfLang.joinToString())
         ratchet("paragraphs over five lines in tests without counter-checks", TESTS, testLang.size, testLang.take(20).joinToString())
         ratchet("date or check id in test comments outside the counter-checks", DATE_AND_ID, history.size,

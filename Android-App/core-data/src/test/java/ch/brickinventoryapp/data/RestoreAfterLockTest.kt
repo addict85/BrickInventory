@@ -32,6 +32,10 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
+// A guard against a hang, not a measurement: each wait polls for its condition. Under a loaded
+// runner (Robolectric forks, the mirror's retries on Dispatchers.IO) 10–15 s ran out once.
+private const val PATIENCE_MS = 120_000L
+
 /**
  * Screen off wipes the token from the interceptor's mirror (TOKEN_WIPED). While the keystore stays
  * locked longer than readToken's start-up attempts, readToken reports "" once: "not yet", not
@@ -102,7 +106,7 @@ class RestoreAfterLockTest {
     }
 
     private fun waitFor(p: TokenStore, value: String) =
-        runBlocking { withTimeout(10_000) { while (p.authTokenState.value != value) delay(10) } }
+        runBlocking { withTimeout(PATIENCE_MS) { while (p.authTokenState.value != value) delay(10) } }
 
     private fun lockAndWipe(p: TokenStore) {
         vault.locked = true
@@ -127,7 +131,7 @@ class RestoreAfterLockTest {
         // reports "", the sixth is the restore's own check; then it has decided without writing.
         p.restoreAfterLock()
         runBlocking {
-            withTimeout(15_000) {
+            withTimeout(PATIENCE_MS) {
                 while (vault.lockedCount("ENC(tok-a)") < 6 && p.authTokenState.value != "") delay(10)
             }
         }
@@ -149,7 +153,7 @@ class RestoreAfterLockTest {
         // The fifth LockedState answer makes readToken report; the mirror then reads the disk under
         // its lock before it sets. Once that read has started, swapping waits for the same lock.
         runBlocking {
-            withTimeout(15_000) {
+            withTimeout(PATIENCE_MS) {
                 while (vault.lockedCount("ENC(tok-b)") < 5) delay(10)
                 val before = vault.readsAtLocked.getValue("ENC(tok-b)" to 5)
                 while (store.reads.get() <= before) delay(10)
