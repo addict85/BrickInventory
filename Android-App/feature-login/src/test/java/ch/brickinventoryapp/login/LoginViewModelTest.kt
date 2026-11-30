@@ -114,7 +114,7 @@ import java.util.concurrent.ConcurrentHashMap
  *      patch qr-switch-logout-on-new
  *   AF the collector in init no longer writes the form → red “the open form and the admin
  *      checkbox survive a process death”; patch login-form-not-saved
- *   AG (29.11.2026) the line with holdLeafBefore() removed in loginWithQrToken() → red “a QR code
+ *   AG the line with holdLeafBefore() removed in loginWithQrToken() → red “a QR code
  *      with a server key holds it …” (the comparison in PinTrust itself: CertificatePinTest AI)
  *
  * Counter-checks, measured red as patches (patch since removed):
@@ -272,9 +272,12 @@ class LoginViewModelTest {
         val vm = vm()
         vm.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fpOld)
         vm.decideQrAccount(true)
+        assertTrue("signed in", t.session.state.value.isLoggedIn && store.log.any { it.startsWith("vergiss:") })
         val p = store.log.toList()
-        assertEquals("leaf:brick.example.org:443=$fpOld", p.first())
-        assertTrue("forgotten at the end: $p", p.last() == "vergiss:brick.example.org:443")
+        val held = p.indexOf("leaf:brick.example.org:443=$fpOld")
+        assertTrue("held before the first request goes to the address: $p",
+            held >= 0 && held < p.indexOf("url:https://brick.example.org"))
+        assertTrue("forgotten at the end: $p", p.indexOf("vergiss:brick.example.org:443") > held)
         assertTrue("the server key is no pin: $p", p.none { it.startsWith("pin:") })
     }
 

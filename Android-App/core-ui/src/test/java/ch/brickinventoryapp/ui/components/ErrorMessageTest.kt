@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.ui.components
 
-import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -10,10 +9,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.text.Message
-import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -40,7 +37,6 @@ class ErrorMessageTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val ctx: Context = ApplicationProvider.getApplicationContext()
     private var errorColour = Color.Unspecified
 
     private fun show(content: @androidx.compose.runtime.Composable () -> Unit) {
@@ -79,8 +75,9 @@ class ErrorMessageTest {
 
     @Test
     fun `a message reads like its sentence`() {
-        show { ErrorMessage(Message.Resource(R.string.common_load_failed)) }
-        val text = ctx.getString(R.string.common_load_failed)
+        // A text message: a resource would depend on the app language other tests in this JVM set.
+        show { ErrorMessage(Message.Text("Server antwortet nicht")) }
+        val text = "Server antwortet nicht"
         assertEquals(LiveRegionMode.Polite, liveRegion(text))
         assertEquals(errorColour, colourOf(text))
     }

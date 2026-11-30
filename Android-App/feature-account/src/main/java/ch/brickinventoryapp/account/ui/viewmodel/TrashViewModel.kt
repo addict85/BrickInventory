@@ -14,6 +14,7 @@ import ch.brickinventoryapp.state.ui.loadError
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.Operation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -85,7 +86,7 @@ internal class TrashViewModel @Inject constructor(
     /** Reloads afterwards instead of clearing the list: it then shows what the server really kept. */
     fun empty() {
         if (_state.value.busy) return
-        _state.update { it.copy(emptying = true) }
+        _state.update { it.copy(clear = Operation.Running) }
         viewModelScope.launch {
             when (val r = sets.emptyTrash()) {
                 is Outcome.Success -> {
@@ -94,7 +95,7 @@ internal class TrashViewModel @Inject constructor(
                 }
                 is Outcome.Failure -> messages.show(errorMessage(r))
             }
-            _state.update { it.copy(emptying = false) }
+            _state.update { it.copy(clear = Operation.Done) }
         }
     }
 }

@@ -116,7 +116,7 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
   app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/settings.js'));
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
   const srv = app.listen(0);
-  const basis = `http://localhost:${srv.address().port}`;
+  const basis = `http://localhost:${/** @type {import('node:net').AddressInfo} */ (srv.address()).port}`;
   t.after(async () => {
     await new Promise(r => srv.close(r));
     await db.run("DELETE FROM users WHERE username = 'tls_nutzer'");
@@ -184,8 +184,10 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
     { cert: leafPem, key: fs.readFileSync(path.join(__dirname, 'fixtures', 'fetch-test.key')) },
     s => s.end(),
   );
-  await new Promise(r => tlsServer.listen(0, '127.0.0.1', r));
-  environment({ APP_BASE_URL: `https://127.0.0.1:${tlsServer.address().port}` });
+  await new Promise(r => tlsServer.listen(0, '127.0.0.1', () => r(null)));
+  environment({
+    APP_BASE_URL: `https://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (tlsServer.address()).port}`,
+  });
   try {
     const withLeaf = await qr();
     assert.equal(withLeaf.leaf, tlsStatusFrom(leafPem).fp, 'leaf = SPKI fingerprint of the shown certificate');

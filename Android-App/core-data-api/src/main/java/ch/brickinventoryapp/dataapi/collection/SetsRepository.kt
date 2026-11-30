@@ -5,7 +5,6 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.SetView
-import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
  * price alerts, catalog information and files each have their own repository —
  * a screen depends only on what it needs.
  */
-interface SetsRepository {
+interface SetsRepository : TrashRepository {
     suspend fun addSet(setNumber: String, quantity: Int = 1, purchasePrice: Money? = null,
                        condition: Condition? = null, ownerUserId: Int? = null,
                        storage: String? = null): Outcome<SetRecorded>
@@ -42,18 +41,4 @@ interface SetsRepository {
 
     /** Set the storage location of a set. Empty text deletes it. */
     suspend fun setSetStorage(setNumber: String, location: String): Outcome<Unit>
-
-    /**
-     * What the server's trash holds (sets, manual parts and figures, 30 days); only online,
-     * the store never had the snapshots. Restoring changes the stock: the caller fetches it.
-     */
-    suspend fun trash(): Outcome<List<TrashItemView>>
-
-    suspend fun restoreFromTrash(id: Int): Outcome<Unit>
-
-    /** Gone for good; the stock is untouched, the item already left it when it was deleted. */
-    suspend fun deleteFromTrash(id: Int): Outcome<Unit>
-
-    /** Deletes every entry the caller may write; the number removed. */
-    suspend fun emptyTrash(): Outcome<Int>
 }

@@ -30,9 +30,9 @@ const EXPECTED = crypto
 
 /** @param {import('node:net').Server} server */
 async function listening(server, t) {
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  await new Promise(r => server.listen(0, '127.0.0.1', () => r(null)));
   t.after(() => new Promise(r => server.close(r)));
-  return server.address().port;
+  return /** @type {import('node:net').AddressInfo} */ (server.address()).port;
 }
 
 test('the fingerprint is the SPKI hash of the certificate the server shows', async t => {
@@ -58,8 +58,8 @@ test('only an https address is asked', async t => {
 test('a closed port yields no fingerprint', async () => {
   // A port that was just free: nobody listens there any more.
   const server = net.createServer();
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const free = server.address().port;
+  await new Promise(r => server.listen(0, '127.0.0.1', () => r(null)));
+  const free = /** @type {import('node:net').AddressInfo} */ (server.address()).port;
   await new Promise(r => server.close(r));
   assert.equal(await leafFingerprint(`https://127.0.0.1:${free}`), null);
 });
