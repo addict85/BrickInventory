@@ -480,6 +480,12 @@ handelte der Prozess für jede gerade aktive Sitzung.
   `Dockerfile.caddy`) und die Dienste in `compose.yaml` (`docker-compose`), npm und Gradle
   (`.github/dependabot.yml`), npm und Gradle frühestens drei Tage nach
   Erscheinen (`cooldown`).
+- Die Workflows selbst prüft zizmor (Job `zizmor` in `security.yml`, per Hash von PyPI,
+  offline, rot ab „low“): Einschleusen über `${{ }}`, Zugangsdaten im Checkout,
+  gefährliche Auslöser, `secrets: inherit`. Ausnahmen stehen mit Grund auf ihrer Zeile
+  (`# zizmor: ignore[…]`) oder in `.github/zizmor.yml`; der Signierer bekommt keine
+  Secrets mehr durchgereicht, er liest seine Schlüssel nur aus den Environments —
+  `workflow-location`, `release-paths`.
 - `npm ci --ignore-scripts` aus dem Lockfile (Dockerfile, CI); Install-Skripte
   nur gezielt für die Pakete, die eines haben (`npm rebuild esbuild`) —
   `dockerfile`. `npm audit --omit=dev` ist rot ab `moderate` (web-ci.yml) —

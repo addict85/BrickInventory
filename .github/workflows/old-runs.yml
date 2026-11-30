@@ -4,7 +4,8 @@ name: Alte Läufe entfernen
 # stays (the release chain reads its artifacts), and nothing older than seven days.
 # Running and waiting runs stay.
 on:
-  workflow_run:
+  # Reads nothing of the triggering run: it only deletes finished runs with its own script.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows:
       - Android-App
       - Android-Baseline-Profil

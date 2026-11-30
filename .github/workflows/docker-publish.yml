@@ -9,7 +9,7 @@ name: Web-App
 # main, also when started by hand. Upload and signing run in the environment
 # `docker-hub` (docs/SICHERHEIT.md).
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] only push runs on main of this repository (if: below)
     workflows: ["CI"]
     types: [completed]
     branches: ["main"]

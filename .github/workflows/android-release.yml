@@ -5,7 +5,7 @@ name: Android-Release
 # a data source (artifacts by checksum); its own workflow never reaches an environment
 # (docs/ANDROID-RELEASE.md).
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] only push runs of android-v tags of this repository (if: below)
     workflows: [Android-App]
     types: [completed]
   workflow_dispatch:
@@ -243,7 +243,7 @@ jobs:
       actions: read
       contents: read
     uses: ./.github/workflows/android-signing.yml
-    secrets: inherit
+    # No secrets passed: the signer reads its keys from the environments only.
     with:
       real: true
       run: ${{ needs.tag.outputs.run }}
