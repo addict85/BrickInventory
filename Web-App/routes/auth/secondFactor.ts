@@ -30,8 +30,9 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>
   // could just as well change the password; requiring a session would protect nothing.
   router.endpoint('POST /api/v2/auth/second-factor/confirm', requireLogin, async req => {
     const uid = signedInUserId(req);
-    const codes = await d.account.confirmSetupThrottled(uid, accessOf(req), req.input.code);
-    if (!Array.isArray(codes)) failDomain(codes.kind, codes.code, codes.vars);
+    const r = await d.account.confirmThrottled(uid, accessOf(req), { kind: 'setup', code: req.input.code });
+    if (!r.ok) failDomain(r.refusal.kind, r.refusal.code, r.refusal.vars);
+    const codes = r.codes;
     const header = String(req.headers.authorization || '');
     const { version } = await d.account.sessions.endOther(uid, {
       session: req.session?.userId ? req.sessionID : null,
@@ -48,7 +49,7 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>
     if (!(await d.factors.isActive(uid))) failDomain('conflict', 'second_factor_not_active');
     await requireStepUp(d.account, req, res);
     await d.factors.disable(uid);
-    d.account.hintInBackground(uid, 'second_factor_disabled', undefined, { lockToken: d.account.lockToken(uid) });
+    d.account.hintInBackground(uid, 'second_factor_disabled');
     return {};
   });
 

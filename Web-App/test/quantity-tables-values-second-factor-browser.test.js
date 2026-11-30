@@ -15,14 +15,16 @@
  *   F  clearerReason() without the branch for admins → red: „Serverfehler für Verwalter“
  *   G  bar again for every service with total > 0 → red: „Aufträge und Fortschritt“ (also „idle“, „done“);
  *      .mon-extra without display:block → red: same place (number 123 px left of the edge, addition next to it)
- *   H  (26.11.2026) newRecoveryCodes() behind confirmDelete() → red: “second factor: no code asked” (no new codes)
+ *   H  (30.11.2026) newRecoveryCodes() without withStepUp() → red: “second factor: the code in the step-up
+ *      dialog” (no dialog, the server's refusal as a toast)
  *   I  refreshPageName() without observeSetDetail() → red: „Seitentitel im Set-Detail“
  *   K  .pl-bar without align-self:stretch → red: „Bauliste: breites Feld“ (1280 px: 205 px);
  *      mobile.css without .pl-setnr { flex-basis: 100% } → red: same place (390 px: 209 of 358 px)
  *   L  .wanted-box-header without display:flex/align-items:center → red: „Merkliste zugeklappt“ (top 9, bottom 32 px)
  *   M  thumbs.ts again fit: 'cover' (dist rebuilt) → red: „Bilder verschiedener Form“ (r25breit-1: preview 1:1
  *      instead of 8:1)
- *   N  (26.11.2026) a password input back into #confirm-modal → red: “second factor: no code asked” (pw true)
+ *   N  (26.11.2026) a password input back into #confirm-modal → red: “second factor: the code in the step-up
+ *      dialog” (pw true)
  *
  * B3: the native date field formats by the language of the browser, not by `lang` (round 24, N16);
  * what is checked is that the page carries `lang="en"` after the language switch and the field inherits it.
@@ -433,8 +435,15 @@ async function secondFactor(_t, a) {
   const dialog = `({ isOpen: document.getElementById('confirm-modal').style.display === 'flex', title: ${text('#cd-title')},
     code: !!document.querySelector('#confirm-modal [autocomplete="one-time-code"]'),
     pw: !!document.querySelector('#confirm-modal input[type="password"]') })`;
-  // New codes: right away, without a code (a login is enough, docs/SICHERHEIT.md).
+  // New codes: the step-up dialog asks for a code only, no password (docs/SICHERHEIT.md).
   await b.evaluate(`document.querySelector('#sf-surface [data-click="newRecoveryCodes"]').click(); true`);
+  await until(`document.getElementById('stepup-modal').style.display === 'flex'`, 'Step-up');
+  assert.deepEqual(
+    await b.evaluate(`[document.getElementById('su-code-wrap').hidden, document.getElementById('su-pw-wrap').hidden]`),
+    [false, true],
+  );
+  await b.evaluate(`document.getElementById('su-code').value = ${JSON.stringify(a.furtherCodes[0])};
+    document.getElementById('su-confirm').click(); true`);
   await until(`!!document.getElementById('sf-codes')`, 'neue Codes');
   await b.evaluate(`document.getElementById('sf-saved').click(); true`);
   await until(`!!document.querySelector('#sf-surface [data-click="disableSecondFactor"]')`, 'zurück');
@@ -527,7 +536,7 @@ test('quantity, table values, second factor, build list', { concurrency: 1, time
     // Reloads the page.
     ['Serverfehler für Verwalter', serverErrorAdmin],
     // Replaces the recovery codes: last.
-    ['second factor: no code asked', secondFactor],
+    ['second factor: the code in the step-up dialog', secondFactor],
   ];
   for (const [title, fn] of pruefungen) await t.test(title, () => fn(t, a));
 });

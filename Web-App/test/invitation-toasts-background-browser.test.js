@@ -10,8 +10,8 @@
  *   B  createInvitation again with randomBytes(24).base64url → red: “invitation code
  *      in groups of four” (format) and “invitation names the main account”
  *      (entered in lower case without dashes: expired)
- *   C  (26.11.2026) btn-sav-prof behind a password dialog again → red: “e-mail change
- *      without a dialog, the new address waits for its link”
+ *   C  (30.11.2026) btn-sav-prof without withStepUp() → red: “e-mail change with the code
+ *      in the step-up dialog, the new address waits for its link”
  *   D  discardToasts again “all with a button stay” → red: “toast of the view
  *      closes on switching”
  *   E  Delete branch removed in aktionen.js → red: “delete cross: Delete on the card”
@@ -112,12 +112,15 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
     assert.doesNotMatch(await fremd.text(), new RegExp(OTHERS));
   });
 
-  await t.test('email change without a dialog, the new address waits for its link', async () => {
+  await t.test('email change with the code in the step-up dialog, the new address waits for its link', async () => {
     await b.evaluate(klick('.umenu-item[data-arg="profile"]'));
     await until(`!!document.getElementById('prof-email').value`, 'Profile');
     await b.evaluate(
       `document.getElementById('prof-email').value = 'neu-${process.pid}@example.org'; document.getElementById('btn-sav-prof').click(); true`,
     );
+    await until(`document.getElementById('stepup-modal').style.display === 'flex'`, 'Step-up');
+    await b.evaluate(`document.getElementById('su-code').value = ${JSON.stringify(app.furtherCodes[0])};
+      document.getElementById('su-confirm').click(); true`);
     const fresh = async () => (await db.get('SELECT new_email FROM users WHERE id = $1', [app.uid]))?.new_email;
     for (let i = 0; i < 50 && (await fresh()) !== `neu-${process.pid}@example.org`; i++) await sleep(100);
     assert.equal(await fresh(), `neu-${process.pid}@example.org`, 'the new address waits for its link');

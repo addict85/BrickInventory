@@ -121,3 +121,21 @@ export async function checkStepUp(
   });
   return r && { ...r, stepUp: 'password' };
 }
+
+/** Both braked confirmations behind one service: the setup code and the step-up proof. */
+export type ConfirmationAsk =
+  | { kind: 'setup'; code: string | number | null | undefined }
+  | { kind: 'step_up'; proof: StepUpProof };
+export async function confirmThrottled(
+  k: AccountContext,
+  uid: number,
+  method: string,
+  ask: ConfirmationAsk,
+): Promise<{ ok: true; codes: string[] } | { ok: false; refusal: ConfirmationRejection }> {
+  if (ask.kind === 'step_up') {
+    const refusal = await checkStepUp(k, uid, method, ask.proof);
+    return refusal ? { ok: false, refusal } : { ok: true, codes: [] };
+  }
+  const r = await confirmSetupThrottled(k, uid, method, ask.code);
+  return Array.isArray(r) ? { ok: true, codes: r } : { ok: false, refusal: r };
+}

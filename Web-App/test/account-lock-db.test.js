@@ -4,13 +4,13 @@
  * and passkey and makes the password unknown, so only "forgot password" opens the account.
  *
  * Counter-checks (measured 30.11.2026, each alone):
- *   A  in lockAccount() endAccesses() left out → red: “the link locks the account” (the token
- *      from before still answers /auth/me)
- *   B  setPasswordHash() left out → red: “the link locks the account” (the new password still signs in)
- *   C  the countAttempt() check left out → red: “… applies once” (second redeem 200)
+ *   A  in lockByLink() (src/account/adminActions.ts) endAccesses() left out → red: “the link
+ *      locks the account and applies once” (the token from before still answers /auth/me)
+ *   B  setPasswordHash() left out there → red: the same (the new password still signs in)
+ *   C  the countAttempt() check in lockTokenAccount() left out → red: the same (second redeem 200)
  *   D  the signature check replaced by `sig.length > 0` → red: “a forged link locks nothing”
- *   E  in routes/auth/secondFactor.ts the lockToken not passed → red: “the mail after turning
- *      off the second factor carries the link”
+ *   E  LOCK_LINK in src/account/accountNotice.ts only for password_changed → red: “the mail
+ *      after turning off the second factor carries the link”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

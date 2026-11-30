@@ -795,7 +795,7 @@ Einzelheiten: `Android-App/README.md`, Abschnitte „Manipulationsschutz“ und
   Wer den ganzen Rechner hat, hat auch die Geheimnisse; nur eine Sicherung von
   `data/` allein gibt sie nicht preis. Wahlweise kommt der Schlüssel als Docker-Secret
   (`compose.data-key-secret.yaml`, `DATA_KEY_FILE=/run/secrets/data_key`); fehlt es,
-  startet der Server nicht, statt einen neuen anzulegen (UPGRADE.md §83) —
+  startet der Server nicht, statt einen neuen anzulegen (UPGRADE.md#datenschluessel-secret) —
   `data-key-location`, `compose-secrets`.
 - **Eine erbeutete Sitzung ist fast das ganze Konto**: Wer eine offene Sitzung oder
   einen App-Token hat, liest und ändert die Sammlung, legt Tokens und QR-Zugänge an,

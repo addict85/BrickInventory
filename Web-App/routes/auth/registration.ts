@@ -156,7 +156,7 @@ export function buildRegistrationRouter(d: Pick<Services, 'settings' | 'mail' | 
     'POST /api/v2/auth/lock-account',
     ipThrottle(d.account, 'konto-sperren', 20, 60 * 60 * 1000),
     async req => {
-      await d.account.lockAccount(req.input.token ?? '');
+      await d.account.redeemMailLink('lock', req.input.token ?? '');
       return {};
     },
   );

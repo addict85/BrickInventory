@@ -2730,8 +2730,10 @@ Daten, keine Bezeichner, und bleiben unverändert.
   **„Das war ich nicht – Konto sperren“** (Seite `/konto-sperren`, `POST /api/v2/auth/lock-account`).
   Er beendet alle Anmeldungen, App-Zugänge und Passkeys, verwirft eine offene Adressänderung und
   macht das Passwort unbrauchbar; danach hilft nur „Passwort vergessen“. Der Link gilt 7 Tage und
-  einmal. Sonst nichts zu tun.
+  einmal. Wer eine eigene Caddyfile pflegt, nimmt `/api/v2/auth/lock-account` wie
+  `/api/v2/auth/email-not-me` unter `@anmeldung` auf.
 
+<a id="datenschluessel-secret"></a>
 ## 83. Datenschlüssel wahlweise als Docker-Secret
 
 Bisher liegt der Datenschlüssel in `./schluessel/datenschluessel` (Dienst `schluessel` legt ihn an).

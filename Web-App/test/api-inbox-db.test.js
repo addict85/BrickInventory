@@ -45,6 +45,10 @@ const EXPECTED_OPEN = new Map([
   ['POST /api/v2/auth/cancel-takeover', 'Der Link aus der Mail: Das Ziel ist deaktiviert oder abgemeldet'],
   ['POST /api/v2/auth/approve-login', 'Der Link aus der Mail: Die Anmeldung ist gerade gesperrt'],
   ['POST /api/v2/auth/email-not-me', 'Der Link aus der Mail an die alte Adresse: Wer ihn öffnet, ist abgemeldet'],
+  [
+    'POST /api/v2/auth/lock-account',
+    'Der Link aus der Hinweis-Mail sperrt ein Konto, dessen Zugang schon fremd sein kann',
+  ],
   ['POST /api/v2/auth/confirm-email', 'Wer seine Adresse bestätigt, ist noch nicht angemeldet'],
   ['POST /api/v2/auth/confirm-email/preview', 'Dasselbe, vor dem Bestätigen'],
   ['POST /api/v2/auth/passkey/login/options', 'Die Anmeldung mit Passkey beginnt vor jedem Konto'],

@@ -12,6 +12,7 @@ import { tokenDigest } from './deviceToken';
 import { removeAccount } from './removeAccount';
 import { approveLogin } from './loginLimiter';
 import { revertEmailChange } from './changeProfile';
+import { lockTokenAccount } from './accountLock';
 import type { Takeover, TakeoverKind } from './repository/takeovers';
 import type { AccountContext } from './context';
 
@@ -196,10 +197,11 @@ export async function cancelTakeovers(
 /** The links from mails to the owner, without login; a cancellation applies once, because it deletes the rows. */
 export async function redeemMailLink(
   k: AccountContext,
-  type: 'abbrechen' | 'freigeben' | 'not_me',
+  type: 'abbrechen' | 'freigeben' | 'not_me' | 'lock',
   token: string,
 ): Promise<void> {
   if (type === 'freigeben') return approveLogin(k, token);
+  if (type === 'lock') return lockByLink(k, token);
   if (type === 'not_me') {
     if (!(await revertEmailChange(k, token))) failDomain('conflict', 'cancel_link_invalid');
     return;
@@ -207,4 +209,21 @@ export async function redeemMailLink(
   const target = token ? await k.takeovers.targetToAbort(tokenDigest(token)) : null;
   if (target === null) failDomain('conflict', 'cancel_link_invalid');
   await cancelTakeovers(k, target, 'link');
+}
+
+/** Whoever changed the password knows it: it becomes unknown to everyone, so only "forgot
+ * password" (the owner's mailbox) opens the account again. */
+async function lockByLink(k: AccountContext, token: string): Promise<void> {
+  const uid = await lockTokenAccount(k, token);
+  const unknown = await hashPassword(crypto.randomBytes(32).toString('base64url'));
+  const locked = await withAccessEnd(k, uid, async t => {
+    if (!(await t.accounts.setPasswordHash(uid, unknown))) return false;
+    await endAccesses(t, uid);
+    await t.factors.revokePasskeys(uid);
+    await t.accounts.discardPendingAddress(uid);
+    await rememberAdminAction(t, uid, uid, 'account_locked');
+    return true;
+  });
+  if (!locked) failDomain('conflict', 'cancel_link_invalid');
+  hintInBackground(k, uid, 'account_locked');
 }
