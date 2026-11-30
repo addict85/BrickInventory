@@ -485,7 +485,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   gefährliche Auslöser, `secrets: inherit`. Ausnahmen stehen mit Grund auf ihrer Zeile
   (`# zizmor: ignore[…]`) oder in `.github/zizmor.yml`; der Signierer bekommt keine
   Secrets mehr durchgereicht, er liest seine Schlüssel nur aus den Environments —
-  `workflow-location`, `release-paths`.
+  `workflow-location`, `tools/release-paths.test.js` (App).
 - `npm ci --ignore-scripts` aus dem Lockfile (Dockerfile, CI); Install-Skripte
   nur gezielt für die Pakete, die eines haben (`npm rebuild esbuild`) —
   `dockerfile`. `npm audit --omit=dev` ist rot ab `moderate` (web-ci.yml) —
@@ -843,3 +843,34 @@ Einzelheiten: `Android-App/README.md`, Abschnitte „Manipulationsschutz“ und
   APK (`tools/manifest-permissions.txt`) ist rot, sobald die Berechtigung wieder
   auftaucht. Restrisiko: Wer das Play-Konto oder den Upload-Schlüssel erbeutet,
   kann Updates veröffentlichen.
+- **Step-up ohne zweiten Faktor ist das Passwort**: Wer Sitzung und Passwort zusammen
+  abgreift (Phishing-Seite, Schadsoftware im Browser), besteht den Step-up. Mit TOTP oder
+  Passkey nicht. Ausgleich: Hinweis-Mail mit „Das war ich nicht – Konto sperren“ nach
+  Passwortwechsel und abgeschaltetem Faktor, die Mail an die alte Adresse mit „Das war ich
+  nicht“, Bestätigungsbremse je Zugang und Konto mit Mail an den Inhaber.
+- **Step-up in der App nur mit Code oder Passwort**: Die App bietet für den Step-up keinen
+  Passkey an (Credential Manager nur bei der Anmeldung); wer nur Passkeys nutzt, bestätigt
+  mit einem Wiederherstellungscode oder im Browser. Konto löschen gibt es in der App nicht.
+- **Passkey anlegen ohne TOTP fragt nichts**: Ein Eindringling mit Sitzung kann einen
+  Passkey hinzufügen und sich damit später wieder anmelden; als Step-up-Beweis zählt er
+  ohne aktiven zweiten Faktor nicht. Ausgleich: Hinweis-Mail „neuer Passkey“, Passkey-Liste
+  in Menü → Konto, „Passwort vergessen“ widerruft alle Passkeys.
+- **Der Verwalter-Notausgang** (zweiten Faktor eines Kontos entfernen) bleibt eine
+  Übernahme durch einen Verwalter: wirksam erst nach 24 Stunden, mit Mail und Abbruchlink an
+  das Konto, Mail an alle Verwalter und Eintrag im Verwaltungsprotokoll.
+- **Signierter Sperrlink**: „Konto sperren“ gilt 7 Tage und einmal; wer das Postfach des
+  Inhabers liest, kann das Konto sperren (nicht übernehmen: zurück geht es nur über „Passwort
+  vergessen“ an dasselbe Postfach).
+
+### Ausgleichende Kontrollen im Überblick
+
+| Restrisiko | Kontrolle, die es begrenzt | Wo geprüft |
+| --- | --- | --- |
+| Erbeutete Sitzung oder App-Token | Step-up für E-Mail, Passwort, 2FA, Konto löschen; Leerlauf- und Höchstdauer; „andere beenden“; Sitzungsversion | `step-up-db`, `session-version-db`, `session-idle-db` |
+| Erbeutetes Passwort | zweiter Faktor (Pflicht für Verwalter), Tages- und Kontobremse, kein `voll`-Token aus dem Passwort allein | `second-factor-db`, `login-daily-limit-db`, `full-scope-token-db` |
+| Unbemerkte Kontoänderung | Hinweis-Mails mit „Das war ich nicht“ (Adresse) und „Konto sperren“ (Passwort, 2FA) | `email-not-me-db`, `account-lock-db`, `access-hint-db` |
+| Verwalter als Angreifer | 24-Stunden-Ankündigung, Mail an Ziel und alle Verwalter, anfügbares Verwaltungsprotokoll | `admin-takeover-db` |
+| Bösartige Bilder | Kopfprüfung, sharp `limitInputPixels`, Jimp nur nach der Kopfprüfung | `image-pixel-limit` |
+| Workflow-Angriffe (Lieferkette) | Actions per SHA, zizmor, Environments mit Freigabe nur von `main` | `workflow-location`, `tools/release-paths.test.js` (App) |
+| Schlüssel auf dem Rechner | Datenschlüssel ausserhalb von `data/`, wahlweise als Docker-Secret; Secrets nur als Dateien | `data-key-location`, `compose-secrets` |
+| Netzprotokoll der App | nur im Debug-Build, ohne Rumpf, Abfrageteil und Token | `LogTest` |
