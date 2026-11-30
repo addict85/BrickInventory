@@ -1378,6 +1378,16 @@ window.I18N_EN = {
   'login.code_now': 'Password correct – now enter the code.',
   'login.code': 'Code from your authenticator app',
   'login.code_hint': 'Or one of your recovery codes.',
+  'stepup.title': 'Please confirm',
+  'stepup.confirm': 'Confirm',
+  'stepup.password': 'Current password',
+  'stepup.password_text': 'This change concerns access to your account. Please confirm with your current password.',
+  'stepup.code_text':
+    'This change concerns access to your account. Please confirm with a code from your authenticator app or a recovery code.',
+  'stepup.code_or_passkey':
+    'This change concerns access to your account. Please confirm with a code from your authenticator app, a recovery code or a passkey.',
+  'stepup.code': 'Code from your authenticator app or recovery code',
+  'stepup.with_passkey': 'Use a passkey instead',
   'sf.title': 'Two-factor authentication',
   'sf.hint':
     'A code from an authenticator app (e.g. Aegis, Google Authenticator, 1Password) in addition to your password. Protects you if someone knows your password.',

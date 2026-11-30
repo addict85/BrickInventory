@@ -1,7 +1,8 @@
-/** The own second factor (src/factors/secondFactor.ts). It protects the login; inside a signed-in session setting up,
- * turning off and new recovery codes need no password or code again, as the owner decided. */
+/** The own second factor (src/factors/secondFactor.ts). Setting up, turning off and new recovery
+ * codes are takeover steps: each needs a fresh step-up proof (src/account/http/stepUp.ts). */
 import { guardFor } from '../api/middleware';
 import { signedInUserId, accessOf } from '../../src/account/http/login';
+import { requireStepUp } from '../../src/account/http/stepUp';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
@@ -15,8 +16,10 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>
     return { ...(await d.factors.status(signedInUserId(req))) };
   });
 
-  router.endpoint('POST /api/v2/auth/second-factor/setup', requireLogin, async req => {
+  router.endpoint('POST /api/v2/auth/second-factor/setup', requireLogin, async (req, res) => {
     const uid = signedInUserId(req);
+    if (await d.factors.isActive(uid)) failDomain('conflict', 'second_factor_already_active');
+    await requireStepUp(d.account, req, res);
     const secret = await d.factors.beginSetup(uid);
     if (!secret) failDomain('conflict', 'second_factor_already_active');
     const u = await d.account.accountShortOf(uid);
@@ -40,18 +43,19 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>
     return { codes };
   });
 
-  router.endpoint('POST /api/v2/auth/second-factor/disable', requireLogin, async req => {
+  router.endpoint('POST /api/v2/auth/second-factor/disable', requireLogin, async (req, res) => {
     const uid = signedInUserId(req);
     if (!(await d.factors.isActive(uid))) failDomain('conflict', 'second_factor_not_active');
+    await requireStepUp(d.account, req, res);
     await d.factors.disable(uid);
     d.account.hintInBackground(uid, 'second_factor_disabled');
     return {};
   });
 
-  // `code` is still accepted from older clients but no longer checked.
-  router.endpoint('POST /api/v2/auth/second-factor/codes', requireLogin, async req => {
+  router.endpoint('POST /api/v2/auth/second-factor/codes', requireLogin, async (req, res) => {
     const uid = signedInUserId(req);
     if (!(await d.factors.isActive(uid))) failDomain('conflict', 'second_factor_not_active');
+    await requireStepUp(d.account, req, res);
     return { codes: await d.factors.renewCodes(uid) };
   });
   return router;

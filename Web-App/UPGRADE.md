@@ -2697,3 +2697,19 @@ Daten, keine Bezeichner, und bleiben unverändert.
   `/api/img-proxy` nennen, auf `/api/v2/…` umstellen. Wer eine eigene Caddyfile pflegt,
   streicht die `/api/v1/…`-Pfade unter `@anmeldung`.
 - Sonst nichts von Hand zu tun; `docker compose up -d` spielt die Migration ein.
+
+## 80. Step-up für vier Kontoschritte
+
+- **E-Mail ändern, Passwort ändern, zweiten Faktor einrichten/abschalten/neue Codes und Konto
+  löschen** verlangen wieder einen frischen Beweis, im Browser wie in der App: mit aktivem
+  zweitem Faktor einen TOTP-Code, einen Wiederherstellungscode oder einen Passkey, sonst das
+  aktuelle Passwort. Bei aktivem TOTP gilt das auch für Passkey anlegen und löschen. Jeder
+  Schritt fragt einzeln, es gibt kein Zeitfenster. Alles andere bleibt ohne Rückfrage
+  (Abschnitt 76).
+- **Server und App zusammen aktualisieren.** Eine ältere App sendet bei diesen Schritten keinen
+  Beweis und bekommt 400 (`current_password_required`/`second_factor_required`).
+- **Zweiter Faktor verloren:** Ein Verwalter entfernt ihn unter Benutzerverwaltung (wirksam nach
+  24 Stunden, Mail an das Konto); danach gilt wieder das Passwort.
+- **Eigene Skripte** gegen diese Routen senden den Beweis mit: `password` (Profil:
+  `password_current`, Passwortwechsel: `current`) oder `code` bzw. `passkey`. OpenAPI nennt die
+  Routen mit `x-step-up`.

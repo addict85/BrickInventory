@@ -114,6 +114,7 @@ function operation(
   if (body) op.requestBody = body;
   if (r.secret) op['x-secret'] = true;
   if (r.small) op['x-small'] = true;
+  if (r.stepUp) op['x-step-up'] = r.stepUp;
   return op;
 }
 

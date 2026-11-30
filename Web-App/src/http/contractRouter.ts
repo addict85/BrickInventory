@@ -229,6 +229,18 @@ export class WrongMounted extends Error {
   }
 }
 
+/** A `stepUp` route that answers success without deciding forgot its guard: 500 instead. */
+function refuseUndecidedStepUp(key: string, res: Response): void {
+  res.locals.stepUp = null;
+  const send = res.json.bind(res);
+  res.json = (body: unknown) => {
+    if (res.statusCode >= 400 || res.locals.stepUp) return send(body);
+    console.error(`[step-up] ${key} answered without deciding the step-up`);
+    res.status(500);
+    return send({ success: false, error: `step-up undecided: ${key}`, code: 'contract_violated' });
+  };
+}
+
 /** Checks inputs in production and responses in tests, even without being mounted in routes/api/index.ts. */
 export function contractRouter<P extends string>(prefix: P, o: { largeIds?: boolean } = {}): ContractRouter<P> {
   // As in the contract: a different spelling is a different route (404), not the same one without an entry.
@@ -265,6 +277,7 @@ export function contractRouter<P extends string>(prefix: P, o: { largeIds?: bool
           // brand than Express did, its approval does not apply: closed instead of open.
           if (route.step && res.locals.step !== undefined && res.locals.step !== route.step)
             return sendError(req, res, 'forbidden', 'step_approval_required');
+          if (route.stepUp) refuseUndecidedStepUp(key, res);
           validateInput(route, req, res, next);
         },
         async (req: Request, res: Response) => {

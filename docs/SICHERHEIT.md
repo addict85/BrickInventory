@@ -144,17 +144,38 @@ handelte der Prozess für jede gerade aktive Sitzung.
 ### Anmeldung und Sitzung (2, 3)
 - „Passwort ≠ Benutzername“ gilt auch beim Ändern mit App-Token und beim
   Setzen durch den Verwalter (Name aus der Tabelle) — `password-rule-db`.
-- **Keine erneute Bestätigung im angemeldeten Bereich** (Entscheid des
-  Inhabers, 26.11.2026): Wer angemeldet ist, darf alles, ohne Passwort oder
-  zweiten Faktor ein zweites Mal einzugeben — Passwort und E-Mail ändern, 2FA
-  ein- und ausschalten, Passkeys, App-Tokens und QR-Codes anlegen oder
-  widerrufen, „andere beenden“, Konto löschen, Verwalterrouten, globale
-  Einstellungen, Papierkorb, Gutscheine. Ältere Apps dürfen die Felder
-  (`password`, `admin_password`, `code`, …) weiter senden; der Server
-  übergeht sie (`legacyConfirmation()` in `src/contract/base.ts`). Ohne
-  gültige Sitzung bzw. Token bleibt es bei 401 — `login-is-enough-db`.
-  Geschützt bleiben die Anmeldung selbst (Passwort, TOTP, Passkey, QR mit
-  Gerätecode), das Rücksetzen per Mail und der Schrittschutz der App.
+- **Schrittweise Bestätigung (Step-up) nur für vier Kontoschritte** (Entscheid des
+  Inhabers, 30.11.2026; ersetzt für diese vier den Entscheid vom 26.11.2026):
+  E-Mail ändern (`PUT /auth/profile` mit neuer Adresse), Passwort ändern
+  (`POST /auth/change-password`), zweiten Faktor einrichten, abschalten oder neue
+  Wiederherstellungscodes (`/auth/second-factor/setup|disable|codes`), bei aktivem
+  TOTP auch Passkey anlegen oder löschen (dann ist er Teil des zweiten Faktors), und
+  Konto löschen (`DELETE /auth/account`). Für Sitzung **und** App-Token gleich.
+  - Beweis: Mit aktivem zweitem Faktor nur dieser — TOTP-Code, Wiederherstellungscode
+    oder Passkey mit Nutzerprüfung (UV); das Passwort allein genügt dann nicht. Ohne
+    zweiten Faktor das aktuelle Passwort. Jeder Schritt braucht seinen eigenen Beweis;
+    es gibt kein Zeitfenster: Ein TOTP-Schritt, ein Wiederherstellungscode und eine
+    Passkey-Challenge gelten je einmal.
+  - Ein Mechanismus: Die Route trägt im Vertrag `stepUp` (`stepUpProof()` in
+    `src/contract/base.ts`, OpenAPI `x-step-up`), prüft mit `requireStepUp()`
+    (`src/account/http/stepUp.ts`, Regel `checkStepUp()` in
+    `src/account/passwordConfirmation.ts`) oder entscheidet ausdrücklich
+    `stepUpNotNeeded()`. Antwortet eine so markierte Route mit Erfolg, ohne entschieden
+    zu haben, macht `contractRouter` daraus 500. Idempotenz wiederholt solche Antworten
+    nie. Ohne Beweis 400 `current_password_required` bzw. `second_factor_required` mit
+    `step_up` (`password`/`second_factor`) und `passkey`; falsch zählt in die
+    Bestätigungsbremse je Zugang und Konto (`passwort`/`faktor`), der Inhaber erfährt es
+    per Mail. Die Web-Oberfläche fragt im Dialog `stepup-modal`
+    (`withStepUp()` in `js/confirm-prompt.js`), die App vor dem Aufruf.
+  - Alle übrigen Schritte (Gutscheine, Einstellungen, Tokens, QR, „andere beenden“,
+    Papierkorb, Verwalterrouten) fragen weiter nichts nach; ältere Apps dürfen die Felder
+    dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
+  - Wer den zweiten Faktor verloren hat: Der Verwalter entfernt ihn
+    (`DELETE /auth/users/:id/second-factor`, nach 24 Stunden mit Mail und Abbruchlink,
+    Eintrag `second_factor_removed` im Verwaltungsprotokoll); danach gilt wieder das
+    Passwort als Beweis — `step-up-db`, `admin-takeover-db`.
+  - Tests: `step-up-db` (jede markierte Route ohne Beweis abgelehnt, mit Beweis
+    angenommen, Sitzung und Token), `step-up-ui`, `second-factor-sensitive-db`.
   Die Mail an die alte Adresse trägt „Das war ich nicht“: ein Einmal-Link,
   der die Adressänderung zurücknimmt und alle Zugänge beendet — `email-not-me-db`.
 - Der Code beim Einrichten des zweiten Faktors hat eine Bremse je Konto
@@ -752,14 +773,17 @@ Einzelheiten: `Android-App/README.md`, Abschnitte „Manipulationsschutz“ und
 - **Datenschlüssel auf demselben Rechner**: `schluessel/` liegt neben `data/`.
   Wer den ganzen Rechner hat, hat auch die Geheimnisse; nur eine Sicherung von
   `data/` allein gibt sie nicht preis.
-- **Eine erbeutete Sitzung ist das ganze Konto** (bewusst, Entscheid des
-  Inhabers): Ohne erneute Bestätigung kann, wer eine offene Sitzung oder einen
-  App-Token mit vollem Scope hat, Passwort und E-Mail ändern, den zweiten
-  Faktor abschalten, neue Zugänge prägen und das Konto löschen. Was bleibt:
-  die Hinweis-Mails (neuer Zugang, Passwortwechsel, 2FA, neue Adresse an die
-  alte mit „Das war ich nicht“), Leerlauf- und Höchstdauer der Sitzung, das Verwaltungsprotokoll und
-  „Passwort vergessen“. Bei der Anmeldung zählen falsche Codes weiter in die
-  Anmeldebremse je Adresse und Konto.
+- **Eine erbeutete Sitzung ist fast das ganze Konto**: Wer eine offene Sitzung oder
+  einen App-Token hat, liest und ändert die Sammlung, legt Tokens und QR-Zugänge an,
+  beendet andere Zugänge und nutzt Verwalterrouten (Token nur mit Scope `voll` und
+  Schrittfreigabe des Geräts). Übernehmen kann er das Konto nicht mehr: E-Mail, Passwort,
+  zweiter Faktor und Löschen verlangen den Step-up. Ohne zweiten Faktor ist der Beweis
+  das Passwort — wer es mit der Sitzung zusammen abgreift (Phishing), kommt weiter;
+  deshalb empfiehlt die Oberfläche den zweiten Faktor. Ohne TOTP darf ein Eindringling
+  einen Passkey anlegen; er meldet sich damit an, ersetzt aber keinen Step-up-Beweis.
+  Ausgleich: Hinweis-Mails (neuer Zugang, Passkey, Passwortwechsel, 2FA, neue Adresse an
+  die alte mit „Das war ich nicht“), Leerlauf- und Höchstdauer der Sitzung, das
+  Verwaltungsprotokoll und „Passwort vergessen“.
 - **Geheimnisse auf demselben Rechner**: `./geheimnisse/` ist nur für seinen
   Besitzer offen; wer root auf dem Server ist, liest sie trotzdem.
 - **Anfrage-Raten am Rand**: Caddy begrenzt bei den Anmeldewegen nur Grösse

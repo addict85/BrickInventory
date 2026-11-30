@@ -1,3 +1,5 @@
+import { BcryptOverload } from './bcryptLimit';
+import { passwordFits } from './passwordHash';
 import {
   confirmationLocked,
   confirmationFailed,
@@ -16,7 +18,12 @@ export type ConfirmationRejection = {
   code: ErrorCode;
   vars?: Record<string, string | number>;
   passkey?: boolean;
+  stepUp?: 'password' | 'second_factor';
 };
+type Field = string | number | object | null | undefined;
+export type StepUpProof = { password?: Field; code?: Field; passkey?: Field };
+
+const blank = (w: Field) => w === undefined || w === null || String(w).trim() === '';
 
 async function braked(
   k: AccountContext,
@@ -67,4 +74,50 @@ export async function confirmSetupThrottled(
     'second_factor_wrong',
   );
   return refusal ?? codes ?? { kind: 'invalid', code: 'second_factor_wrong' };
+}
+
+/** With an active factor only the factor: a phished login already gave the password away.
+ * Each proof is consumed (TOTP step, recovery code, challenge), so no window stays open. */
+export async function checkStepUp(
+  k: AccountContext,
+  uid: number,
+  method: string,
+  proof: StepUpProof,
+): Promise<ConfirmationRejection | null> {
+  if (await k.factors.isActive(uid)) {
+    const passkey = (await k.factors.hasPasskeys(uid)) ? { passkey: true } : {};
+    const tagged = (r: ConfirmationRejection | null) => r && { ...r, stepUp: 'second_factor' as const, ...passkey };
+    if (blank(proof.code) && blank(proof.passkey)) return tagged({ kind: 'invalid', code: 'second_factor_required' });
+    const viaPasskey = !blank(proof.passkey);
+    return tagged(
+      await braked(
+        k,
+        'faktor',
+        uid,
+        method,
+        async () =>
+          viaPasskey
+            ? (await k.factors.verifyAuthentication(proof.passkey, 'second_factor', uid)) === uid
+            : !!(await k.factors.checkCode(uid, proof.code as string)),
+        viaPasskey ? 'passkey_invalid' : 'second_factor_wrong',
+      ),
+    );
+  }
+  const password = typeof proof.password === 'string' ? proof.password : '';
+  if (!password) return { kind: 'invalid', code: 'current_password_required', stepUp: 'password' };
+  const r = await braked(
+    k,
+    'passwort',
+    uid,
+    method,
+    async () => {
+      const u = await k.accesses.passwordHash(uid);
+      return !!u && (await passwordFits(password, u.password_hash));
+    },
+    'current_password_wrong',
+  ).catch((e: unknown) => {
+    if (e instanceof BcryptOverload) return { kind: 'unavailable', code: 'server_busy' } as ConfirmationRejection;
+    throw e;
+  });
+  return r && { ...r, stepUp: 'password' };
 }

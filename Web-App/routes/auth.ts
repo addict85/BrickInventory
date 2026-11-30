@@ -12,6 +12,7 @@ import {
 } from '../src/account/http/login';
 import type { Request, Response } from 'express';
 import { reportAccessChange } from '../src/account/http/accessWatch';
+import { requireStepUp, stepUpNotNeeded } from '../src/account/http/stepUp';
 import { errorText, responseLanguage, failDomain, notFound, DomainError } from '../src/infra/errorTexts';
 import { buildUserRouter } from './auth/users';
 import { buildSecondFactorRouter } from './auth/secondFactor';
@@ -233,7 +234,7 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
     return { user };
   });
 
-  router.endpoint('PUT /api/v2/auth/profile', requireLogin, async req => {
+  router.endpoint('PUT /api/v2/auth/profile', requireLogin, async (req, res) => {
     const { username, email, first_name, last_name, password } = req.input;
     const user = await d.account.accountFullOf(userId(req)!);
     if (!user) notFound('user_not_found');
@@ -242,25 +243,30 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
     if (password) failDomain('invalid', 'password_via_change_password');
 
     checkProfileInput(user, { username, email, first_name, last_name });
+    // A new address takes over "forgot password"; names do not.
+    if (emailBecomesChanged(user, email)) await requireStepUp(d.account, req, res);
+    else stepUpNotNeeded(res);
     const r = await d.account.changeProfile(user, { username, email, first_name, last_name });
     if (r.emailChanged) return { emailChanged: true, emailSent: r.emailSent ?? false };
     return {};
   });
 
-  // The own account, permanently; the client asks "are you sure?", the server only the login.
+  // The own account, permanently, with a fresh proof of the owner.
   router.endpoint('DELETE /api/v2/auth/account', requireLogin, async (req, res) => {
     const uid = signedInUserId(req);
+    await requireStepUp(d.account, req, res);
     await d.account.removeAccount(uid, null);
     console.log(`[konto] Konto ${uid} hat sich selbst gelöscht`);
     req.session.destroy(() => res.clearCookie(sessionCookieName(), sessionCookieOptions()).json({ success: true }));
   });
 
-  // `current` is still accepted from older clients but no longer checked: a login is enough.
-  router.endpoint('POST /api/v2/auth/change-password', requireLogin, async req => {
+  // `current` (or the code with an active factor) is the step-up proof.
+  router.endpoint('POST /api/v2/auth/change-password', requireLogin, async (req, res) => {
     const { newPassword } = req.input;
     if (!newPassword) failDomain('invalid', 'all_fields_required');
     const uid = userId(req);
     if (uid == null) failDomain('not_signed_in', 'not_signed_in');
+    await requireStepUp(d.account, req, res);
     // Ends all accesses, including the own; the session is rebuilt afterwards.
     const account = await d.account.changeOwnPassword(uid, newPassword, req.input.passkeys_revoked === true);
     if (req.session?.userId && account) {

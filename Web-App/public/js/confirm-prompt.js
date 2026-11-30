@@ -1,5 +1,5 @@
-// Questions before destructive steps: confirm, or choose. No password: a login is enough
-// (docs/SICHERHEIT.md). One level above the core, so that every view can use them.
+// Questions before destructive steps: confirm, choose, and the step-up proof of the four
+// account-takeover steps (docs/SICHERHEIT.md). One level above the core, so every view can use them.
 import { G, ico, setHtml } from './dom.js';
 import { html } from './escaping.js';
 import { tRaw } from '../i18n.js';
@@ -78,6 +78,69 @@ function openDialog(title, msg, icon, button = null) {
     btnNo.onclick = () => cleanup(null);
     modal.onclick = e => {
       if (e.target === modal) cleanup(null);
+    };
+  });
+}
+
+/** passkeys.js registers here when the browser can do passkeys: an import the other way
+ * round would make this core module load a view.
+ * @type {(() => Promise<object | null>) | null} */
+let fetchPasskey = null;
+/** @param {() => Promise<object | null>} fn */
+export function setPasskeyFetch(fn) {
+  fetchPasskey = fn;
+}
+
+/**
+ * The four account-takeover steps (e-mail, password, second factor, delete account): the
+ * server names the proof it wants (`step_up`), the dialog asks for exactly that and repeats.
+ * @template T
+ * @param {(proof: Record<string, unknown>) => Promise<T>} call
+ * @param {string} [passwordField] the route's name for the password
+ * @returns {Promise<T | null>} the response, or null when cancelled
+ */
+export async function withStepUp(call, passwordField = 'password') {
+  let d = await call({});
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const a = /** @type {{ step_up?: string, passkey?: boolean, code?: string, error?: string } | null} */ (d);
+    if (!a?.step_up || a.code === 'too_many_failed_attempts') return d;
+    const proof = await askProof(a.step_up === 'password', !!a.passkey && !!fetchPasskey, attempt ? a.error : '');
+    if (!proof) return null;
+    d = await call('password' in proof ? { [passwordField]: proof.password } : proof);
+  }
+  return d;
+}
+
+/**
+ * @param {boolean} password @param {boolean} passkey @param {string | undefined} error
+ * @returns {Promise<{ password: string } | { code: string } | { passkey: object } | null>}
+ */
+function askProof(password, passkey, error) {
+  return new Promise(resolve => {
+    const modal = G('stepup-modal');
+    const pw = /** @type {HTMLInputElement} */ (G('su-pw')),
+      code = /** @type {HTMLInputElement} */ (G('su-code'));
+    G('su-pw-wrap').hidden = !password;
+    G('su-code-wrap').hidden = password;
+    G('su-passkey').hidden = !passkey;
+    pw.value = code.value = '';
+    const text = password ? 'stepup.password_text' : passkey ? 'stepup.code_or_passkey' : 'stepup.code_text';
+    G('su-msg').textContent = error || tRaw(text);
+    G('su-msg').classList.toggle('text-danger', !!error);
+    modal.style.display = 'flex';
+    setTimeout(() => (password ? pw : code).focus(), 0);
+    /** @param {{ password: string } | { code: string } | { passkey: object } | null} result */
+    const done = result => {
+      pw.value = code.value = '';
+      modal.style.display = 'none';
+      for (const id of ['su-confirm', 'su-cancel', 'su-passkey']) G(id).onclick = null;
+      resolve(result);
+    };
+    G('su-confirm').onclick = () => done(password ? { password: pw.value } : { code: code.value.trim() });
+    G('su-cancel').onclick = () => done(null);
+    G('su-passkey').onclick = async () => {
+      const assertion = await fetchPasskey?.();
+      if (assertion) done({ passkey: assertion });
     };
   });
 }

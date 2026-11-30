@@ -1396,6 +1396,16 @@ window.I18N_DE = {
   'login.code_now': 'Passwort stimmt – jetzt den Code eingeben.',
   'login.code': 'Code aus der Authenticator-App',
   'login.code_hint': 'Oder einer deiner Wiederherstellungscodes.',
+  'stepup.title': 'Bitte bestätigen',
+  'stepup.confirm': 'Bestätigen',
+  'stepup.password': 'Aktuelles Passwort',
+  'stepup.password_text': 'Diese Änderung betrifft den Zugang zum Konto. Bitte mit dem aktuellen Passwort bestätigen.',
+  'stepup.code_text':
+    'Diese Änderung betrifft den Zugang zum Konto. Bitte mit einem Code aus der Authenticator-App oder einem Wiederherstellungscode bestätigen.',
+  'stepup.code_or_passkey':
+    'Diese Änderung betrifft den Zugang zum Konto. Bitte mit einem Code aus der Authenticator-App, einem Wiederherstellungscode oder einem Passkey bestätigen.',
+  'stepup.code': 'Code aus der Authenticator-App oder Wiederherstellungscode',
+  'stepup.with_passkey': 'Stattdessen Passkey verwenden',
   'sf.title': 'Zweiter Faktor',
   'sf.hint':
     'Zusätzlich zum Passwort ein Code aus einer Authenticator-App (z. B. Aegis, Google Authenticator, 1Password). Schützt, falls jemand dein Passwort kennt.',

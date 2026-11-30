@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { input } from '../infra/validate';
-import { type Route, time, Success, whole, legacyConfirmation, WITHOUT_BODY, TEXT } from './base';
+import { type Route, time, Success, whole, legacyConfirmation, stepUpProof, WITHOUT_BODY, TEXT } from './base';
 import { GenericResponse } from './shared';
 
 export const AppToken = z.looseObject({
@@ -335,25 +335,25 @@ export const routes = {
     response: z.looseObject({ success: z.literal(true), username: z.string() }),
     input: z.strictObject({ token: txt(200) }),
   },
-  'PUT /api/v2/auth/profile': { response: ProfileSaved, ...legacyConfirmation(ProfileChange, 'password_current') },
+  'PUT /api/v2/auth/profile': { response: ProfileSaved, ...stepUpProof(ProfileChange, 'password_current') },
   'POST /api/v2/auth/change-password': {
     response: GenericResponse,
-    ...legacyConfirmation(
+    ...stepUpProof(
       { newPassword: z.string().max(PASSWORD).optional(), passkeys_revoked: z.boolean().optional() },
       'current',
     ),
   },
   'POST /api/v2/auth/second-factor/setup': {
     response: SecondFactorSetup,
-    ...legacyConfirmation(),
+    ...stepUpProof(),
     secret: true,
     step: 'second_factor',
   },
   'POST /api/v2/auth/second-factor/confirm': { response: SecondFactorCodes, input: CodeOnly, secret: true },
-  'POST /api/v2/auth/second-factor/disable': { response: GenericResponse, ...legacyConfirmation() },
+  'POST /api/v2/auth/second-factor/disable': { response: GenericResponse, ...stepUpProof() },
   'POST /api/v2/auth/second-factor/codes': {
     response: SecondFactorCodes,
-    input: CodeOnly,
+    ...stepUpProof(),
     secret: true,
     step: 'second_factor',
   },
@@ -383,7 +383,7 @@ export const routes = {
     ...adminLegacyConfirmation({ password: z.string().max(PASSWORD).optional() }),
   },
   'DELETE /api/v2/auth/users/:id': { response: AdminRoute, ...adminLegacyConfirmation() },
-  'DELETE /api/v2/auth/account': { response: Success, ...legacyConfirmation() },
+  'DELETE /api/v2/auth/account': { response: Success, ...stepUpProof() },
   'DELETE /api/v2/auth/users/:id/second-factor': { response: AdminRoute, ...adminLegacyConfirmation() },
   'POST /api/v2/auth/token-create': { response: TokenCreated, ...legacyConfirmation(tokenRequest), secret: true },
   'POST /api/v2/auth/qr-token': {
@@ -413,8 +413,8 @@ export const routes = {
     input: z.strictObject({ token: txt(200), password: txt(PASSWORD) }),
   },
   'GET /api/v2/auth/passkeys': { small: true, response: PasskeyList },
-  'DELETE /api/v2/auth/passkeys/:id': { response: Deleted, ...legacyConfirmation() },
-  'POST /api/v2/auth/passkey/register/options': { response: PasskeyOptions, ...legacyConfirmation() },
+  'DELETE /api/v2/auth/passkeys/:id': { response: Deleted, ...stepUpProof() },
+  'POST /api/v2/auth/passkey/register/options': { response: PasskeyOptions, ...stepUpProof() },
   'POST /api/v2/auth/passkey/register': {
     response: PasskeyCreated,
     input: z.strictObject({

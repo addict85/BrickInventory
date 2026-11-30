@@ -99,6 +99,7 @@ function accounts(k: AccountContext) {
     targetThrottled: bound(k)(targetThrottle.targetThrottled),
     accountThrottled: bound(k)(targetThrottle.accountThrottled),
     confirmSetupThrottled: bound(k)(passwordConfirmation.confirmSetupThrottled),
+    checkStepUp: bound(k)(passwordConfirmation.checkStepUp),
   };
 }
 

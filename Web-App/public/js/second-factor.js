@@ -9,7 +9,7 @@ import { html, rawHtml } from './escaping.js';
 import { fmtDate } from './format.js';
 import { emit } from './events.js';
 import { loggedInAccount } from './state.js';
-import { confirmDelete } from './confirm-prompt.js';
+import { confirmDelete, withStepUp } from './confirm-prompt.js';
 
 // ═══ Second factor in the profile (server: src/factors/secondFactor.ts) ══════════════
 // Flow: QR code and key → confirm code → show the ten recovery codes once. After that: disable
@@ -86,7 +86,8 @@ export async function loadSecondFactor() {
 }
 
 export async function setupSecondFactor() {
-  const d = await api('POST', '/v2/auth/second-factor/setup', {});
+  const d = await withStepUp(proof => api('POST', '/v2/auth/second-factor/setup', proof));
+  if (!d) return;
   if (!d?.success) {
     showError(d);
     return;
@@ -176,7 +177,8 @@ export async function confirmSecondFactor() {
 }
 
 export async function newRecoveryCodes() {
-  const d = await api('POST', '/v2/auth/second-factor/codes', {});
+  const d = await withStepUp(proof => api('POST', '/v2/auth/second-factor/codes', proof));
+  if (!d) return;
   if (!d?.success) {
     showError(d);
     return;
@@ -195,14 +197,15 @@ export async function disableSecondFactor() {
     { button: isAdmin ? 'sf.new_setup' : 'confirm.btn.disable', kind: 'bd' },
   );
   if (!yes) return;
-  const d = await api('POST', '/v2/auth/second-factor/disable', {});
+  const d = await withStepUp(proof => api('POST', '/v2/auth/second-factor/disable', proof));
+  if (!d) return;
   if (!d?.success) {
     showError(d);
     return;
   }
   toast(tRaw('sf.disabled'), 'success');
   if (!isAdmin) return loadSecondFactor();
-  const started_ = await api('POST', '/v2/auth/second-factor/setup', {});
+  const started_ = await withStepUp(proof => api('POST', '/v2/auth/second-factor/setup', proof));
   started = started_?.success ? started_ : null;
   emit('secondFactorRequired');
 }

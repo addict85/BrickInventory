@@ -1587,6 +1587,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password"
         }
       }
     },
@@ -1768,6 +1771,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "current"
         }
       }
     },
@@ -2372,6 +2378,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password"
         }
       }
     },
@@ -2497,6 +2506,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password"
         }
       }
     },
@@ -2649,6 +2661,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password_current"
         }
       }
     },
@@ -3351,6 +3366,17 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "password": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1024
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "code": {
                     "anyOf": [
                       {
@@ -3369,8 +3395,19 @@
                       }
                     ]
                   },
-                  "password": {
-                    "type": "null"
+                  "passkey": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -3378,7 +3415,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-step-up": {
+          "password": "password"
+        }
       }
     },
     "/api/v2/auth/second-factor/confirm": {
@@ -3525,6 +3565,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password"
         }
       }
     },
@@ -3610,7 +3653,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-step-up": {
+          "password": "password"
+        }
       }
     },
     "/api/v2/auth/token-create": {

@@ -11,6 +11,7 @@ import { G, buttonBusy, queryAll, setHtml } from './dom.js';
 import { fieldError, formError, passwordRuleText } from './form.js';
 import { applyTheme, initDefaultCondition, showUsernames, showRbHint, _updateLangSelect } from './account.js';
 import { toast } from './messages.js';
+import { withStepUp } from './confirm-prompt.js';
 import { acceptMailLink, openMailLink } from './mail-link.js';
 import { setGallerySets, setAccount, setSettingsSnapshot, setAccountCurrency, loggedInAccount } from './state.js';
 import { routeOnStart } from './router.js';
@@ -138,7 +139,11 @@ G('btn-required')?.addEventListener('click', async () => {
     formError(err, tRaw('settings.password.mismatch'), ['required-repeat']);
     return;
   }
-  const d = await api('POST', '/v2/auth/change-password', { newPassword: newValue });
+  const d = await withStepUp(
+    proof => api('POST', '/v2/auth/change-password', { newPassword: newValue, ...proof }),
+    'current',
+  );
+  if (!d) return;
   if (!d.success) {
     formError(err, d.error || tRaw('settings.error'), ['required-new']);
     return;

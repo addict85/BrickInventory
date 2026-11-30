@@ -21,7 +21,7 @@ import {
   setSettingsSnapshot,
 } from './state.js';
 import { html } from './escaping.js';
-import { confirmDelete } from './confirm-prompt.js';
+import { confirmDelete, withStepUp } from './confirm-prompt.js';
 import { COUNTRY_TO_CURRENCY } from './vouchers.js';
 // Settings: profile, theme, source credentials, mail, cache, QR login and config
 // import/export. Household, user management, alerts and storage locations have their own files.
@@ -345,7 +345,11 @@ G('btn-sav-prof').onclick = async () => {
   const btn = G('btn-sav-prof');
   btn.disabled = true;
   try {
-    const d = await api('PUT', '/v2/auth/profile', { username, email, first_name, last_name });
+    const d = await withStepUp(
+      proof => api('PUT', '/v2/auth/profile', { username, email, first_name, last_name, ...proof }),
+      'password_current',
+    );
+    if (!d) return;
     if (!d.success) {
       toast(d.error || t('profile.save_error'), 'error');
       return;
@@ -379,10 +383,16 @@ G('btn-sav-pw').onclick = async () => {
   const btn = G('btn-sav-pw');
   btn.disabled = true;
   try {
-    const dPw = await api('POST', '/v2/auth/change-password', {
-      newPassword: pwN,
-      passkeys_revoked: !!G('pw-pk')?.checked,
-    });
+    const dPw = await withStepUp(
+      proof =>
+        api('POST', '/v2/auth/change-password', {
+          newPassword: pwN,
+          passkeys_revoked: !!G('pw-pk')?.checked,
+          ...proof,
+        }),
+      'current',
+    );
+    if (!dPw) return;
     if (!dPw.success) {
       responseError(
         dPw,
@@ -553,7 +563,7 @@ G('btn-dall').onclick = async () => {
   emit('metricsLoad');
 };
 G('btn-account-delete').onclick = async () => {
-  // Final and without a trash, hence the question; the login is enough for the server.
+  // Final and without a trash, hence the question; the server then wants the step-up proof.
   const yes = await confirmDelete(
     tRaw('settings.delete_account.title'),
     tRaw('settings.delete_account.text'),
@@ -561,7 +571,8 @@ G('btn-account-delete').onclick = async () => {
     { button: 'confirm.btn.account_delete', kind: 'bd' },
   );
   if (!yes) return;
-  const d = await api('DELETE', '/v2/auth/account');
+  const d = await withStepUp(proof => api('DELETE', '/v2/auth/account', proof));
+  if (!d) return;
   if (!d?.success) {
     showError(d);
     return;

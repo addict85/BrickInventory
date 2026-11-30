@@ -21,8 +21,8 @@
  *   G  (31.10.2026) in /passkey/anmelden `mit_token` ignored (always false) →
  *      red: “the registered app logs in …” (no token)
  * Counter-checks (measured 01.11.2026):
- *   H  (26.11.2026) a password check back into /passkey/register/options → red:
- *      “with a second factor a new passkey needs no code either” (400 instead of 200)
+ *   H  (30.11.2026) /passkey/register/options drops the step-up proof → red:
+ *      “with a second factor a new passkey needs the code” (200 without a code)
  *   I  setPasswordBack() without loescheAlleDesKontos → red: “resetting via mail …”
  *   J  hintInBackground() removed in /reset-password → red: „kein Hinweis verschickt“
  *   K  passkeys_widerrufen ignored → red: “a password change revokes passkeys only on request”
@@ -66,89 +66,14 @@ const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
 const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
-const { isoCBOR } = require(
-  path.join(ROOT, 'node_modules', '@simplewebauthn', 'server', 'script', 'helpers', 'index.js'),
-);
+const { authenticator: webauthnAuthenticator } = require('./helpers/webauthn');
 
 const PASS = 'richtigesPasswort1';
 const ORIGIN = 'https://lego.test',
   RP = 'lego.test';
 const b64u = b => Buffer.from(b).toString('base64url');
-const sha = b => crypto.createHash('sha256').update(b).digest();
 
-/** An authenticator from a key pair: produces attestation and assertions. */
-function authenticator() {
-  const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
-  const jwk = publicKey.export({ format: 'jwk' });
-  const id = crypto.randomBytes(16);
-  let counter = 0;
-  const cose = isoCBOR.encode(
-    new Map(
-      /** @type {[number, unknown][]} */ ([
-        [1, 2],
-        [3, -7],
-        [-1, 1],
-        [-2, Buffer.from(jwk.x, 'base64url')],
-        [-3, Buffer.from(jwk.y, 'base64url')],
-      ]),
-    ),
-  );
-  const num = n => {
-    const b = Buffer.alloc(4);
-    b.writeUInt32BE(n);
-    return b;
-  };
-  return {
-    id: b64u(id),
-    /** @param {string} challenge @param {string} [origin] @param {boolean} [uv] user verification set */
-    register(challenge, origin = ORIGIN, uv = true) {
-      const client = Buffer.from(JSON.stringify({ type: 'webauthn.create', challenge, origin, crossOrigin: false }));
-      const len = Buffer.alloc(2);
-      len.writeUInt16BE(id.length);
-      const authData = Buffer.concat([
-        sha(RP),
-        Buffer.from([uv ? 0x45 : 0x41]),
-        num(0),
-        Buffer.alloc(16),
-        len,
-        id,
-        Buffer.from(cose),
-      ]);
-      const att = isoCBOR.encode(
-        new Map(
-          /** @type {[string, unknown][]} */ ([
-            ['fmt', 'none'],
-            ['attStmt', new Map()],
-            ['authData', authData],
-          ]),
-        ),
-      );
-      return {
-        id: b64u(id),
-        rawId: b64u(id),
-        type: 'public-key',
-        clientExtensionResults: {},
-        response: { clientDataJSON: b64u(client), attestationObject: b64u(att), transports: ['internal'] },
-      };
-    },
-    /** @param challenge @param {object} [o] @param [o.uv] user verification set @param [o.counter] fixed counter value
-     *  @param {string} [o.origin] origin of the login */
-    signIn(challenge, o = {}) {
-      const origin = o.origin ?? ORIGIN;
-      const state = o.counter ?? ++counter;
-      const client = Buffer.from(JSON.stringify({ type: 'webauthn.get', challenge, origin, crossOrigin: false }));
-      const authData = Buffer.concat([sha(RP), Buffer.from([o.uv === false ? 0x01 : 0x05]), num(state)]);
-      const sig = crypto.sign('sha256', Buffer.concat([authData, sha(client)]), privateKey);
-      return {
-        id: b64u(id),
-        rawId: b64u(id),
-        type: 'public-key',
-        clientExtensionResults: {},
-        response: { clientDataJSON: b64u(client), authenticatorData: b64u(authData), signature: b64u(sig) },
-      };
-    },
-  };
-}
+const authenticator = () => webauthnAuthenticator(RP, ORIGIN);
 
 test('Passkeys', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
@@ -395,10 +320,12 @@ test('Passkeys', { concurrency: 1 }, async t => {
 
   const count = async uid => (await db.get('SELECT COUNT(*)::int n FROM passkeys WHERE user_id = $1', [uid])).n;
 
-  await t.test('with a second factor a new passkey needs no code either', async () => {
+  await t.test('with a second factor a new passkey needs the code', async () => {
     const c = (await callFn('/login', { username: 'pk_anna', password: PASS, without_token: true, code: annaCodes[0] }))
       .cookie;
-    const withIt = await callFn('/passkey/register/options', {}, c);
+    const without = await callFn('/passkey/register/options', {}, c);
+    assert.equal(without.body.code, 'second_factor_required', JSON.stringify(without.body));
+    const withIt = await callFn('/passkey/register/options', { code: annaCodes[1] }, c);
     assert.equal(withIt.status, 200, JSON.stringify(withIt.body));
     const r = await callFn(
       '/passkey/register',
