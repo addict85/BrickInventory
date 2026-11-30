@@ -2137,6 +2137,7 @@
     "last_purchase",
     "last_triggered_at",
     "last_used",
+    "leaf",
     "level",
     "levels",
     "limit",
@@ -5504,7 +5505,8 @@
         "url",
         "token_days",
         "fp",
-        "cert_sha256"
+        "cert_sha256",
+        "leaf"
       ],
       "required": [
         "success",
