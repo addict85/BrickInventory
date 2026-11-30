@@ -78,12 +78,15 @@ class AccountViewModel @Inject constructor(
         .stateIn(viewModelScope, WHILE_SHOWN, accountState.value)
 
     private val gate = StepUpGate(viewModelScope) {
-        val active = _secondFactorState.value.active
-            ?: (account.secondFactorStatus() as? Outcome.Success)?.data?.active
-        if (active == true) StepUpKind.CODE else StepUpKind.PASSWORD
+        // Unknown status: the password; if the server wants the code instead, the dialog switches.
+        val active = _secondFactorState.value.active ?: when (val r = account.secondFactorStatus()) {
+            is Outcome.Success -> r.data.active
+            is Outcome.Failure -> false
+        }
+        if (active) StepUpKind.CODE else StepUpKind.PASSWORD
     }
     /** The open step-up dialog; null = none. */
-    val stepUp: StateFlow<StepUpPrompt?> = gate.prompt
+    internal val stepUp: StateFlow<StepUpPrompt?> = gate.prompt
 
     /** Only the design, for the settings page: profile and devices stay with the account page. */
     val designPage: StateFlow<AccountUiState> = accountState.refreshingOn(flowOf(Unit)) { loadDesign() }
