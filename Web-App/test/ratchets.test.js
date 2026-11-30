@@ -1458,24 +1458,21 @@ test('the comment share of the tests sinks, never rises', () => {
 
 test('no reference to the former rationale archive', () => {
   // Long rationales do not stand in the tree (CLAUDE.md); the archive is reachable via git. Ratchet 0:
-  // a reference to it pointed into nothing. The script finds the same references that it removes.
-  // Counter-check (10.11.2026): `// Ausführlich: docs/…/x.md#a` (full path) in src/infra/appPaths.ts → red
-  // with „src/infra/appPaths.ts“; the folder docs/begruendungen/ created again → red.
+  // a reference to it pointed into nothing.
+  // Counter-check: `// Ausführlich: docs/begruendungen/x.md#a` in src/infra/appPaths.ts → red with
+  // „src/infra/appPaths.ts“; the folder docs/begruendungen/ created again → red.
   assert.equal(
     fs.existsSync(path.join(WEB, 'docs', 'begruendungen')),
     false,
     'docs/begruendungen/ does not belong in the tree',
   );
-  const r = require('node:child_process').spawnSync(
-    process.execPath,
-    [path.join(WEB, 'scripts', 'remove-rationales.js'), '--check'],
-    { encoding: 'utf8' },
-  );
-  assert.equal(
-    r.status,
-    0,
-    `references into the former archive — \`node scripts/remove-rationales.js\` removes them:\n${r.stdout}${r.stderr}`,
-  );
+  // The script that removed the references once is gone; what it searched for stays banned.
+  const REFERENCE = new RegExp(`Ausführlich:\\s*(?:\\/\\/\\s*)?${['docs', 'begruendungen'].join('\\/')}\\/`);
+  const found = sources()
+    .concat(fs.readdirSync(path.join(WEB, 'public', 'js')).map(n => path.join(WEB, 'public', 'js', n)))
+    .filter(f => /\.(ts|js)$/.test(f) && REFERENCE.test(fs.readFileSync(f, 'utf8')))
+    .map(f => path.relative(WEB, f));
+  assert.deepEqual(found, [], 'references into the former archive: delete them, the rationale is in git');
 });
 
 test('the comment share of the operations files sinks, never rises', () => {
