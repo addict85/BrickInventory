@@ -106,7 +106,8 @@ fun AccountRoute(
     val accountUiState by account.accountPage.collectAsStateWithLifecycle()
     val devicesUiState by account.devicesState.collectAsStateWithLifecycle()
     val secondFactorUiState by account.secondFactorState.collectAsStateWithLifecycle()
-    // Profile, design, devices and second factor load while observing their state (AccountViewModel).
+    // Profile, devices and second factor load while observing their state (AccountViewModel);
+    // the design moved to the settings, next to the other choices that follow the account.
     // Password, second factor, devices: a slipped-in tap turned off protection here.
     OverlayGuard()
     Subpage(stringResource(R.string.account_title), snackbarHostState, onBack,
@@ -117,7 +118,6 @@ fun AccountRoute(
             onPassword = { newValue -> account.changePassword(current = "", newValue = newValue) },
             onMessageRoute = { account.accountMessageRoute() },
         )
-        DesignCard(design = accountUiState.design, onChoice = { account.chooseDesign(it) })
         SecondFactorCard(
             secondFactorUiState = secondFactorUiState,
             onSetUp = { account.setUpSecondFactorOne() },

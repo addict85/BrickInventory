@@ -2,9 +2,12 @@ package ch.brickinventoryapp.account
 
 import android.content.Context
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.account.ui.DesignChoice
 import ch.brickinventoryapp.account.ui.screens.SettingsExits
 import ch.brickinventoryapp.account.ui.screens.SettingsScreen
 import ch.brickinventoryapp.account.ui.screens.SettingsState
@@ -14,6 +17,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +32,10 @@ import java.lang.reflect.Proxy
  *
  * Counter-check (patch settings-one-card): price settings back in the
  * device card, no account card → red “device and account settings …”
+ * Counter-checks for the merged settings (30.11.2026, run locally):
+ *   the design choice in the device card → red “the design and the way to the account …”
+ *   AccountLink without onClick → red the same check (openAccount not called)
+ *   the logout button back at the end → red “signing out is not offered here …”
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w411dp-h2400dp-port-xxhdpi")
@@ -49,19 +57,49 @@ class SettingsGroupsTest {
         return nodes.first().boundsInRoot.top
     }
 
-    @Test
-    fun `device and account settings stand in two cards`() {
+    private val opened = mutableListOf<String>()
+
+    private val exits = object : SettingsExits {
+        override fun switchServer() { opened += "server" }
+        override fun setUserCa(on: Boolean) = Unit
+        override fun openAccount() { opened += "account" }
+        override fun chooseDesign(own: Design?) { opened += "design:$own" }
+    }
+
+    private fun show() {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 SettingsScreen(
                     condition = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
-                        "system", Design.CLASSIC, false, false, false, false),
+                        "system", Design.CLASSIC, false, false, false, false,
+                        accountDesign = DesignChoice(Design.CLASSIC, Design.CLASSIC, null)),
                     actions = none<SettingsActions>(), appearance = none<AppearanceActions>(),
-                    exits = none<SettingsExits>(), scrollState = rememberScrollState(),
+                    exits = exits, scrollState = rememberScrollState(),
                 )
             }
         }
         compose.waitForIdle()
+    }
+
+    @Test
+    fun `the design and the way to the account stand in the account card`() {
+        show()
+        val account = top(R.string.settings_group_account)
+        assertTrue("design in the account card", account < top(R.string.monitoring_theme))
+        assertTrue("account link in the account card", account < top(R.string.settings_account_open))
+        compose.onNode(hasText(ctx.getString(R.string.settings_account_open)) and hasClickAction()).performClick()
+        assertEquals(listOf("account"), opened)
+    }
+
+    @Test
+    fun `signing out is not offered here, it stands once on More`() {
+        show()
+        assertTrue(compose.onAllNodes(hasText(ctx.getString(R.string.settings_logout))).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `device and account settings stand in two cards`() {
+        show()
         val device = top(R.string.settings_group_device)
         val account = top(R.string.settings_group_account)
         assertTrue("language in the device card", device < top(R.string.settings_language))

@@ -5,7 +5,7 @@ import { escHex, escJs, esc, html, joinHtml } from './escaping.js';
 import { api } from './api.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl, setDialogImage } from './images.js';
 import { ico, G, setHtml } from './dom.js';
-import { toast } from './messages.js';
+import { showError } from './messages.js';
 import { scopeQuery } from './account-filter.js';
 import { loadLocations, locationBlock, loadLocationSelection } from './detail-fields.js';
 import { jumpTo } from './targets.js';
@@ -153,7 +153,7 @@ async function savePartLocation() {
       : `/v2/parts/${encodeURIComponent(number)}/${color}/storage`;
   const d = await api('PUT', url, { storage: el.value });
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   await loadLocations();

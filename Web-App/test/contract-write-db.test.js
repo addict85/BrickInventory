@@ -16,6 +16,8 @@
  *   E  (09.11.2026) in deleteOtherAccesses() without `$2::text IS NULL OR`
  *      (NULL IS DISTINCT FROM NULL is false) → red: “the write responses …”
  *      (zugaenge 0 instead of 1 from a browser session)
+ *   F  (29.11.2026) emptyTrash() in src/inventory/trash.ts returns 0 without deleting → red:
+ *      “deleting for good and emptying really remove trash rows”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -423,6 +425,18 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     },
     // Later steps start without the set, as before the restore.
     { m: 'DELETE', p: '/api/v2/sets/{setNumber}' },
+    {
+      m: 'DELETE',
+      p: '/api/v2/trash/{id}',
+      before: async () => {
+        w.id = (
+          await erst(`SELECT id FROM trash WHERE user_id = $1 AND number = $2 ORDER BY id DESC LIMIT 1`, [uid, SET])
+        ).id;
+      },
+      afterwards: async () => {
+        w.trashRowLeft = !!(await erst(`SELECT 1 FROM trash WHERE id = $1`, [w.id]));
+      },
+    },
 
     // ── Parts ─────────────────────────────────────────────────────────────
     {
@@ -493,6 +507,14 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     { m: 'POST', p: '/api/v2/minifigs', body: { fig_number: FIGURE, quantity: 1, condition: 'N' } },
     { m: 'PUT', p: '/api/v2/minifigs/{figNumber}/storage', body: { storage: 'Kiste' } },
     { m: 'DELETE', p: '/api/v2/minifigs/{figNumber}' },
+    // The part and the figure just deleted lie in the trash: emptying must have something to remove.
+    {
+      m: 'DELETE',
+      p: '/api/v2/trash',
+      afterwards: async json => {
+        w.emptied = json.removed;
+      },
+    },
 
     // ── Wishlist ──────────────────────────────────────────────────────────
     { m: 'POST', p: '/api/v2/wanted', body: { set_number: SET2, condition: 'N' } },
@@ -751,6 +773,10 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     assert.deepEqual(open, []);
   });
   await t.test('a unit price with decimal places is kept when changing', () => assert.equal(w.partPrice, 0.25));
+  await t.test('deleting for good and emptying really remove trash rows', () => {
+    assert.equal(w.trashRowLeft, false);
+    assert.ok(w.emptied >= 2, `emptying removed ${w.emptied}`);
+  });
   await t.test('no dead exception', () => {
     const known = new Set(routes.map(r => `${r.method} ${r.path}`));
     assert.deepEqual(

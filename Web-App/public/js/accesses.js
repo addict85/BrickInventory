@@ -3,7 +3,7 @@ import { t, tRaw } from '../i18n.js';
 import { fmtDate } from './format.js';
 import { errorMessage, api } from './api.js';
 import { ico, G, buttonBusy, setHtml } from './dom.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { html, safeUrl } from './escaping.js';
 import { confirmDelete } from './confirm-prompt.js';
 
@@ -60,7 +60,7 @@ async function confirmQrPairing() {
   if (!k || !field) return;
   const d = await api('POST', `/v2/auth/qr-pairing/${k.id}/confirm`, { code: field.value.trim() });
   field.value = '';
-  if (!d.success) toast(d.error || t('settings.error'), 'error');
+  if (!d.success) showError(d);
   checkPairing();
 }
 
@@ -156,9 +156,14 @@ async function generateQrCode() {
     // scans to the wrong place.
     const serverUrl = d.url;
 
-    // With `fp` (the CA root's fingerprint), the app pins the certificate; the server only sends it to an
-    // https address.
-    const qrData = JSON.stringify({ url: serverUrl, token: d.token, ...(d.fp ? { fp: d.fp } : {}) });
+    // With `fp` (the CA root's fingerprint), the app pins the certificate; with `leaf` (the server's own
+    // certificate) it compares the first contact. The server only sends both to an https address.
+    const qrData = JSON.stringify({
+      url: serverUrl,
+      token: d.token,
+      ...(d.fp ? { fp: d.fp } : {}),
+      ...(d.leaf ? { leaf: d.leaf } : {}),
+    });
     drawQr(container, qrData);
     startQrCountdown(hint, container, Number(d.expires_in) || 300);
     _pairing = { id: d.pairing, timer: setInterval(checkPairing, 2000) };
@@ -284,14 +289,14 @@ async function revokeToken(tokenId, label) {
   if (d.success) {
     toast(tRaw('tokens.revoked'), 'success');
     loadTokens();
-  } else toast(d.error || t('settings.error'), 'error');
+  } else showError(d);
 }
 
 /** All remaining browser and app access in ONE request, after one question. */
 async function revokeOtherTokens() {
   const d = await api('GET', '/v2/settings/tokens');
   if (!d.success) {
-    toast(d.error || t('settings.error'), 'error');
+    showError(d);
     return;
   }
   const others = d.tokens.filter(tk => !tk.current);
@@ -304,7 +309,7 @@ async function revokeOtherTokens() {
   if (!yes) return;
   const s = await api('POST', '/v2/settings/sessions/end-others', { accesses: true });
   if (!s.success) {
-    toast(s.error || t('settings.error'), 'error');
+    showError(s);
     return;
   }
   toast(tRaw('tokens.revoked_n', { n: (s.accesses || 0) + (s.deleted || 0) }), 'success');

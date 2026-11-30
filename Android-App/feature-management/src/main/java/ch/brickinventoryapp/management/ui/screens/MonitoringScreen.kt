@@ -34,6 +34,7 @@ import ch.brickinventoryapp.model.domain.RunStatus
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.DevicesSettingsViewModel
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
@@ -278,8 +279,7 @@ private fun Queue(queue: Load<List<BricksetEntryView>>, actions: MonitoringActio
         Load.Loads -> Box(Modifier.fillMaxWidth().padding(Spacing.small), Alignment.Center) {
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         }
-        is Load.Failure -> Text(queue.message.sentence(), color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall)
+        is Load.Failure -> ErrorMessage(queue.message, style = MaterialTheme.typography.bodySmall)
         is Load.Data -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Spacer(Modifier.height(Spacing.tiny))
             queue.value.forEach { entry ->

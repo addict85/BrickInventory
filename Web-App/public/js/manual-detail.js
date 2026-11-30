@@ -8,7 +8,7 @@ import { fullUrl, imgUrl } from './images.js';
 import { ico, G, activeTab, setHtml, insertHtml } from './dom.js';
 import { amountForField } from './format.js';
 import { amountFromField, quantityFromField, purchaseDateValid } from './form.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { deleteManualFig, loadManualFigsTable, manualMinifigs, updateManualFig } from './minifigs.js';
 import { loggedInAccount } from './state.js';
 import { locationBlock, loadLocationSelection } from './detail-fields.js';
@@ -292,7 +292,7 @@ async function savePartColor() {
     { color_id: newValue, color_name: choice?.dataset.name || null, color_hex: choice?.dataset.hex || null },
   );
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   // `image` says where the new color's image comes from (src/parts/changeColor.ts).
@@ -531,7 +531,7 @@ async function manAcqWrite(type, id, colorId, acqId, field, value) {
       : `/v2/parts/${encodeURIComponent(id)}/${colorId}/acquisitions/${acqId}`;
   const d = await api('PUT', url, body);
   if (!d?.success) {
-    toast(d?.error || t('settings.error'), 'error');
+    showError(d);
     if (field === 'date' || field === 'owner') await loadManAcqModal(type, id, colorId);
     return false;
   }
@@ -567,7 +567,7 @@ async function manAcqSave(type, id, colorId, acqId, field, value) {
     if (!(await manAcqWrite(type, id, colorId, acqId, field, value))) return;
   } catch (e) {
     console.error('[manAcqSave]', e);
-    toast(tRaw('settings.error'), 'error');
+    showError(null);
   }
   reloadManMarketRows();
 }

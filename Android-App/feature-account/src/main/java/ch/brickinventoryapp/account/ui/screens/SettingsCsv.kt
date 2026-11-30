@@ -18,8 +18,8 @@ import ch.brickinventoryapp.account.ui.CsvUploadUiState
 import ch.brickinventoryapp.account.ui.viewmodel.CSV_MAX_BYTES
 import ch.brickinventoryapp.model.domain.CsvImportKind
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Section
-import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.running
@@ -118,8 +118,7 @@ private fun CsvFeedback(csvState: CsvUploadUiState, onClose: () -> Unit) {
         TextButton(onClick = onClose) { Text(stringResource(R.string.csv_upload_close)) }
     }
     csvState.upload.errorMessage?.let { error ->
-        Text(error.sentence(), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error)
+        ErrorMessage(error, style = MaterialTheme.typography.bodySmall)
         TextButton(onClick = onClose) { Text(stringResource(R.string.csv_upload_close)) }
     }
 }

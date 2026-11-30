@@ -30,9 +30,9 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.management.ui.viewmodel.BackgroundUiState
 import ch.brickinventoryapp.model.domain.JobView
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SectionTitle
-import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtTag
@@ -60,7 +60,7 @@ internal fun BackgroundSection(
                 SectionTitle(stringResource(R.string.background_jobs))
                 if (condition.fetch.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             }
-            condition.fetch.errorMessage?.let { Text(it.sentence(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            condition.fetch.errorMessage?.let { ErrorMessage(it, style = MaterialTheme.typography.bodySmall) }
             if (view != null && !view.jobProcessRunning) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
@@ -144,7 +144,7 @@ private fun JobRow(a: JobView, kindName: String, onCancel: () -> Unit, retryOn: 
                     fmtTag(time) ?: time), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            a.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            a.error?.let { ErrorMessage(it, style = MaterialTheme.typography.bodySmall, announce = false) }
         }
         val who = listOfNotNull(kindName, a.setNumber).joinToString(" ")
         if (a.cancellable) JobButton(stringResource(R.string.background_cancel), who, onCancel)

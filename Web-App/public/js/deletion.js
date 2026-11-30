@@ -3,7 +3,7 @@
 // protects the few deletes where it matters.
 import { tRaw } from '../i18n.js';
 import { confirmDelete } from './confirm-prompt.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { deletedWithUndo } from './trash.js';
 
 /** @typedef {{ success?: boolean, error?: string, trash?: number[] }} DeleteResponse */
@@ -24,7 +24,7 @@ export async function deleteRestorable(o) {
   if (res === null) return null;
   const d = asResponse(res);
   if (!d.success) {
-    toast(d.error || tRaw('settings.error'), 'error');
+    showError(d);
     return null;
   }
   const undo = o.undo;
@@ -53,7 +53,7 @@ export async function deleteFinal(o) {
   const res = await o.request();
   const d = asResponse(res);
   if (!d.success) {
-    toast(d.error || tRaw('settings.error'), 'error');
+    showError(d);
     return null;
   }
   return res;

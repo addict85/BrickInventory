@@ -6,7 +6,7 @@ import { html, rawHtml } from './escaping.js';
 import { api } from './api.js';
 import { G, setHtml } from './dom.js';
 import { amountForField, fmtN, readAmount } from './format.js';
-import { reportAtField, toast } from './messages.js';
+import { reportAtField, toast, showError } from './messages.js';
 import { fieldError } from './form.js';
 import { accountCurrency, loggedInAccount, gallerySets, openSet, setOpenSet } from './state.js';
 import { scopeQuery, LOCATION_VIEWS, locationMode, setLocationMode } from './account-filter.js';
@@ -26,7 +26,7 @@ export async function saveSetLocation(sn) {
   if (!el) return;
   const d = await api('PUT', `/v2/sets/${encodeURIComponent(sn)}/storage`, { storage: el.value });
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   // The list in the background carries the place as well — without updating it the tile showed the old one until
@@ -316,7 +316,7 @@ async function sendAlert(sn, direction, raw) {
         condition: cond,
       });
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   // Only the flag, not the field — the reasoning is at showAlertMarker().

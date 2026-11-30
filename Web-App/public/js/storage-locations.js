@@ -4,7 +4,7 @@ import { tRaw } from '../i18n.js';
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { responseError, fieldError } from './form.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { html } from './escaping.js';
 import { deleteFinal } from './deletion.js';
 import { loadLocationDefault } from './account-locations.js';
@@ -127,7 +127,7 @@ async function renameLocation(id, value) {
   }
   const d = await api('PUT', `/v2/storage/locations/${encodeURIComponent(id)}`, { name });
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
   } else toast(tRaw('storage.renamed', { name }), 'success');
   await loadLocationManagement();
   // The assignments moved along with it (renamed on the server) — the gallery would otherwise keep
@@ -144,7 +144,7 @@ async function renameLocation(id, value) {
 async function toggleLocationDefault(id, was) {
   const d = await api('PUT', '/v2/storage/default', { id: String(was) === '1' ? null : parseInt(id, 10) });
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   await loadLocationManagement();

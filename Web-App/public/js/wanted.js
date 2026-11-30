@@ -7,7 +7,7 @@ import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl, setDialogImage
 import { emptyState, reportHits, ico, G, TRASH_ICON_SVG, buttonBusy, resetButton, setHtml } from './dom.js';
 import { fmtDate, fmtN, readAmount } from './format.js';
 import { setNumberFieldValid, amountFromField, quantityFromField } from './form.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { deleteRestorable } from './deletion.js';
 import { detailRow, tileName, listLoadError, skeletonRows, uploadCsv } from './components.js';
 import { addScopeParam } from './account-filter.js';
@@ -187,7 +187,7 @@ export async function addWantedItem() {
       owner_user_id: selectedOwner('mk-owner'),
     });
     if (!d?.success) {
-      toast(d?.error || tRaw('settings.error'), 'error');
+      showError(d);
       return;
     }
     // "was already on it" is not an error message, but not a new addition either — anyone who clicks the
@@ -213,7 +213,7 @@ export async function catalogToWanted() {
   try {
     const d = await api('POST', '/v2/wanted', { set_number: sn, condition, owner_user_id: owner });
     if (!d.success) {
-      toast(d.error || tRaw('settings.error'), 'error');
+      showError(d);
       return;
     }
 
@@ -229,7 +229,7 @@ export async function catalogToWanted() {
         : null;
     await wantedAddedToast(d.was_new, sn);
     // The set is remembered; if the alert failed, that should show (after the toast, which would otherwise sit above it).
-    if (alert && !alert.success) toast(alert.error || tRaw('settings.error'), 'error');
+    if (alert && !alert.success) showError(alert);
   } finally {
     release();
   }
@@ -270,7 +270,7 @@ export async function deleteWantedItem(arg) {
     message: tRaw('wanted.deleted'),
     undo: async () => {
       const r = await api('POST', '/v2/wanted', { set_number, condition, owner_user_id });
-      if (!r?.success) toast(r?.error || tRaw('settings.error'), 'error');
+      if (!r?.success) showError(r);
       return !!r?.success;
     },
     after: loadWanted,
@@ -492,7 +492,7 @@ export async function wantedOwnerSelected(arg) {
     new_owner: next,
   });
   if (!d?.success) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   // "was already there" is not an error, but not a move either — as with adding, the message tells the two

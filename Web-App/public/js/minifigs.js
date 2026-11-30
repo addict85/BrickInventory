@@ -20,7 +20,7 @@ import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl } from './image
 import { emptyState, reportHits, G, TRASH_ICON_SVG, resetButton, activeTab, ico, setHtml, phoneWidth } from './dom.js';
 import { fmtDate, fmtMoney, fmtN } from './format.js';
 import { amountFromField, quantityFromField, purchaseDateValid } from './form.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { addLocationParam, addScopeParam, scopeQuery } from './account-filter.js';
 import { deleteRestorable } from './deletion.js';
 import { accountCurrency } from './state.js';
@@ -446,7 +446,7 @@ export async function updateManualFig(figNumber, body, owner) {
     loadManualFigsTable();
     loadMinifigs();
     if (activeTab() === 'finance') emit('financesLoad');
-  } else toast(d.error || t('settings.error'), 'error');
+  } else showError(d);
 }
 
 /**

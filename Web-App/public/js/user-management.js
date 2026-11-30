@@ -1,10 +1,10 @@
 import { genuine, registerActions } from './registry.js';
-import { t, tRaw } from '../i18n.js';
+import { tRaw } from '../i18n.js';
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { fmtDate } from './format.js';
 import { fieldError, passwordRuleText } from './form.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { loggedInAccount } from './state.js';
 import { html, rawHtml } from './escaping.js';
 import { confirmDelete } from './confirm-prompt.js';
@@ -194,7 +194,7 @@ G('btn-cu').onclick = async () => {
     G('nu-n').value = G('nu-p').value = '';
     G('nu-a').checked = false;
     loadUsers();
-  } else toast(d.error || t('settings.error'), 'error');
+  } else showError(d);
 };
 /**
  * @param {string} uid
@@ -223,7 +223,7 @@ G('btn-rpw').onclick = async () => {
       'success',
     );
     G('pw-modal').classList.remove('open');
-  } else toast(d.error || t('settings.error'), 'error');
+  } else showError(d);
 };
 /**
  * @param {string} uid
@@ -244,7 +244,7 @@ async function toggleAdmin(uid, isAdmin, name) {
   if (d.success) {
     reportResult(d, tRaw('users.role_changed'));
     loadUsers();
-  } else toast(d.error || t('settings.error'), 'error');
+  } else showError(d);
 }
 /**
  * Deactivating signs the account out on every device; the data stays.
@@ -265,7 +265,7 @@ async function toggleActive(uid, active, name) {
   if (d.success) {
     reportResult(d, tRaw(isActive ? 'users.deactivated' : 'users.activated'));
     loadUsers();
-  } else toast(d.error || t('settings.error'), 'error');
+  } else showError(d);
 }
 /**
  * @param {string} uid
@@ -281,7 +281,7 @@ async function unlockAccount(uid, name) {
   if (d.success) {
     toast(tRaw('users.unlocked', { name }), 'success');
     loadUsers();
-  } else toast(d.error || t('settings.error'), 'error');
+  } else showError(d);
 }
 /**
  * @param {string} uid
@@ -298,7 +298,7 @@ async function delUser(uid, name) {
   if (d.success) {
     reportResult(d, tRaw('users.deleted', { name }));
     loadUsers();
-  } else toast(d.error || t('settings.error'), 'error');
+  } else showError(d);
 }
 
 registerActions({

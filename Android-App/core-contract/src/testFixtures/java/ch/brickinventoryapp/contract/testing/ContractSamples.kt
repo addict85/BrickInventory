@@ -2784,6 +2784,7 @@ fun testQrToken(
     tokenDays: Int? = null,
     fp: String = "",
     certSha256: String = "",
+    leaf: String = "",
 ): QrToken = QrToken(
     success = success,
     token = token,
@@ -2793,6 +2794,7 @@ fun testQrToken(
     tokenDays = tokenDays,
     fp = fp,
     certSha256 = certSha256,
+    leaf = leaf,
 )
 
 fun testQuantityChanged(

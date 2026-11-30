@@ -26,10 +26,10 @@ import ch.brickinventoryapp.shared.ui.quantityFromSet
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.BackButton
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
 import ch.brickinventoryapp.ui.components.categoryTranslator
 import ch.brickinventoryapp.ui.components.colorTranslator
-import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.rememberTileImageWithFallback
 import ch.brickinventoryapp.uistate.Load
@@ -101,10 +101,7 @@ private fun SetItemDetail(
                     condition.fetch.loading -> Box(Modifier.fillMaxWidth().padding(Spacing.veryLarge), Alignment.Center) {
                         CircularProgressIndicator(Modifier.size(28.dp))
                     }
-                    condition.fetch is Load.Failure -> Text(
-                        condition.fetch.message.sentence(),
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                    condition.fetch is Load.Failure -> ErrorMessage(condition.fetch.message, style = LocalTextStyle.current)
                     else -> SetItemBody(condition, storageUiState, actions, imageLoader, serverUrl, onOpenSet) { showZoom = true }
                 }
             }

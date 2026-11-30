@@ -72,7 +72,8 @@ class TargetEnvironment(
         popUpTo<LoginTarget.Login> { inclusive = true }
     }
 
-    override fun loggedOut() = navController.navigate(LoginTarget.Login) { popUpTo(0) { inclusive = true } }
+    /** Signed out from "More": back to sign-in, with no way back into the app. */
+    fun loggedOut() = navController.navigate(LoginTarget.Login) { popUpTo(0) { inclusive = true } }
 
     override fun openSetup() = navController.navigate(LoginTarget.Setup)
 

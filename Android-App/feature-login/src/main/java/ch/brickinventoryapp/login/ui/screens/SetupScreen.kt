@@ -27,10 +27,10 @@ import ch.brickinventoryapp.model.address.AddressError
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.AppLockChoice
 import ch.brickinventoryapp.ui.components.BrandsHeader
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.LocalAppLock
 import ch.brickinventoryapp.ui.components.LocalAppVersion
-import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.Shapes
@@ -182,8 +182,7 @@ private fun ScanChoice(main: Boolean, scanInvalid: Boolean, onScan: () -> Unit) 
 
     if (scanInvalid) {
         Spacer(Modifier.height(Spacing.small))
-        Text(stringResource(R.string.setup_invalid_qr), Modifier.announce(), color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall)
+        ErrorMessage(stringResource(R.string.setup_invalid_qr), style = MaterialTheme.typography.bodySmall)
     }
 
     Spacer(Modifier.height(Spacing.large))

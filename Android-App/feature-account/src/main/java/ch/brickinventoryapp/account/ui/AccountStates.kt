@@ -11,6 +11,7 @@ import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation
+import ch.brickinventoryapp.uistate.running
 
 /**
  * One's own account in the settings — its own state, because only one screen
@@ -113,6 +114,10 @@ data class AlarmOverviewUiState(
 internal data class TrashUiState(
     val fetch: Load<Unit> = Load.Loads,
     val entries: List<TrashItemView> = emptyList(),
-    /** Id of the entry being restored: its button waits, a second tap would send twice. */
+    /** Id of the entry being restored or deleted: its buttons wait, a second tap would send twice. */
     val restoring: Int? = null,
-)
+    /** Emptying the trash: while it runs, every button waits until the server answers. */
+    val clear: Operation = Operation.Done,
+) {
+    val busy: Boolean get() = restoring != null || clear.running
+}

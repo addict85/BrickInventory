@@ -105,10 +105,6 @@ test('every address of the web app exists on the server', () => {
 /**
  * And the opposite direction: what can only the web app do?
  */
-const TRASH =
-  'Papierkorb: endgültig löschen und leeren nur in der Webapp; die App ' +
-  'zeigt den Papierkorb und holt Einträge zurück.';
-
 const SECOND_FACTOR =
   'Den zweiten Faktor eines ANDEREN Kontos zurücksetzen gehört zur ' +
   'Nutzerverwaltung, und die steht absichtlich nur in der Webapp ' +
@@ -291,7 +287,6 @@ const WEB_ONLY = new Map([
       'fehlende Figuren in ihre Teile auf, weil man die Figur oft nicht als ' +
       'Ganzes kaufen kann. Mit dem Export entfiel der einzige Aufrufer.',
   ],
-  ['/api/v2/trash/:X', TRASH],
   ['/api/v2/auth/users/:X/second-factor', SECOND_FACTOR],
   ['/api/v2/settings/setup', SETUP],
   ['/api/v2/settings/setup/complete', SETUP],

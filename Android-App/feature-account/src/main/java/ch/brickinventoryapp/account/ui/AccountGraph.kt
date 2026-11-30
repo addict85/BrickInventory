@@ -15,6 +15,7 @@ import ch.brickinventoryapp.account.ui.screens.LocationsRoute
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
 import ch.brickinventoryapp.account.ui.screens.SettingsRoute
 import ch.brickinventoryapp.account.ui.screens.TrashRoute
+import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
@@ -33,9 +34,6 @@ interface AccountNavigation : AreaEnvironment {
     val appearance: AppearanceViewModel
     val trust: TrustViewModel
 
-    /** Signed out: back to sign-in, with no way back into the app. */
-    fun loggedOut()
-
     /** Entering a different server; that belongs to sign-in. */
     fun openSetup()
 
@@ -52,17 +50,17 @@ private fun NavGraphBuilder.settingsTarget(navigation: AccountNavigation) {
     composable<AccountTarget.Settings> {
         // One state per visit; only ScrollMemory (the keeper below) remembers the position.
         val settingsScrollState = remember { ScrollState(0) }
-        // SettingsViewModel loads the settings while observing; household,
-        // vouchers, profile and devices are each fetched by their own subpage when opened.
+        // SettingsViewModel loads the settings while observing, AccountViewModel only the design;
+        // household, vouchers, profile and devices are each fetched by their own subpage when opened.
         navigation.Tab(stringResource(R.string.nav_settings)) {
             ScrollPositionKeeper(
                 AccountTarget.Settings.rollKey, settingsScrollState, navigation.scrollMemory)
             SettingsRoute(
                 vm = hiltViewModel<SettingsViewModel>(),
-                onLogout = { navigation.logout(); navigation.loggedOut() },
+                account = hiltViewModel<AccountViewModel>(),
                 onServerSwitch = navigation::openSetup,
-                // The categories don't navigate further from here; they sit on "More"
-                // (MoreScreen.kt).
+                // The one way to the account page; the other categories sit on "More" (MoreScreen.kt).
+                onAccount = { navigation.navController.navigate(AccountTarget.Account) },
                 scrollState = settingsScrollState,
                 appearance = navigation.appearance,
                 trust = navigation.trust,

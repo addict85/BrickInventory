@@ -113,7 +113,9 @@ class ReachableRoutesTest {
         assertTrue("the settings are on “More”", AccountTarget.Settings in ofMore)
         assertFalse("the server switch belongs in the settings, not on “More”", LoginTarget.Setup in ofMore)
 
-        val reached = (ofMore + bar.map { it.target } + COLLECTION_TARGETS +
+        // The account page opens from the settings; MorePageTest walks that way in the real app.
+        val ofSettings = listOf(AccountTarget.Account)
+        val reached = (ofMore + ofSettings + bar.map { it.target } + COLLECTION_TARGETS +
             StartTarget.entries.map(::startRoute)).map(::name).toSet()
         // Destinations with values are only opened by whoever has the values (a tile, a row).
         val withoutValues = targets.filterValues { it == StructureKind.OBJECT }.keys

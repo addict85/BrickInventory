@@ -18,18 +18,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.account.ui.AccountUiState
-import ch.brickinventoryapp.account.ui.DesignChoice
-import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.ProfileView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.ErrorRow
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.PasswordSwitchCheck
 import ch.brickinventoryapp.ui.components.PasswordSwitchFields
-import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.rememberPasswordSwitchCheck
-import ch.brickinventoryapp.ui.description
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.mainButtonColors
@@ -133,7 +129,7 @@ private fun AccountMessages(accountUiState: AccountUiState) {
         Text(message.sentence(), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.primary, modifier = Modifier.announce())
     }
-    (accountUiState.save.errorMessage ?: accountUiState.fetch.errorMessage)?.let { ErrorRow(it) }
+    (accountUiState.save.errorMessage ?: accountUiState.fetch.errorMessage)?.let { ErrorMessage(it) }
 }
 
 /** "Save profile", tappable even without a change; then the line above says why nothing happens. */
@@ -239,37 +235,5 @@ private fun PasswordCard(
             colors = toneButtonColors(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) { Text(stringResource(R.string.account_password_button), fontWeight = FontWeight.SemiBold) }
-    }
-}
-
-/**
- * This account's design: the admin's default or one of its own. It applies
- * on all of the account's devices, because the server stores it; without [design]
- * (older server) the card stays off.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun DesignCard(design: DesignChoice?, onChoice: (Design?) -> Unit) {
-    if (design == null) return
-    SettingsCard(title = stringResource(R.string.monitoring_theme), icon = Icons.Default.Palette) {
-        Text(stringResource(R.string.account_design_hint), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        // A choice of seven: a field with a menu like language and currency; null stands for
-        // "the server's default".
-        val default = stringResource(design.default.title())
-        SelectionField(
-            label = stringResource(R.string.monitoring_theme),
-            modifier = Modifier.fillMaxWidth(),
-            options = listOf<Pair<Design?, String>>(null to stringResource(R.string.account_design_default, default)) +
-                Design.entries.map { it to stringResource(it.title()) },
-            chosen = design.own,
-            onChoice = { value -> if (value != design.own) onChoice(value) },
-        )
-        // What defines the chosen design — telling `werkbank` apart from the dark classic
-        // image alone was hardly possible.
-        (design.own ?: design.default).description().let {
-            Text(stringResource(it), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }

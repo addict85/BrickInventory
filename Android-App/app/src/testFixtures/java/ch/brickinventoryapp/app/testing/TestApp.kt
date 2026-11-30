@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.app.BrickInventoryRoute
 import ch.brickinventoryapp.app.csv.CsvImportCoordinator
@@ -12,6 +13,7 @@ import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.data.stream.CsvImportRepository
 import ch.brickinventoryapp.data.testing.TestAppLanguage
+import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
@@ -87,6 +89,7 @@ class TestApp(
             put { world.finances(it) }
             put<VoucherViewModel> { world.vouchers(it) }
             put<SettingsViewModel> { world.settings() }
+            put<AccountViewModel> { t.track(AccountViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, NoSession)) }
             put<PurchasesViewModel> { world.purchases() }
         }
     }

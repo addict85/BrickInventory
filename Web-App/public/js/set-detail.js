@@ -9,7 +9,7 @@ import { api } from './api.js';
 import { fullUrl, setDialogImage, PLACEHOLDER_SET } from './images.js';
 import { G, ico, activeTab, setHtml, newTabHint } from './dom.js';
 import { fmtDate, fmtMoney } from './format.js';
-import { reportAtField, toast, discardToasts } from './messages.js';
+import { reportAtField, toast, discardToasts, showError } from './messages.js';
 import { deletedWithUndo } from './trash.js';
 import {
   alertBlock,
@@ -210,7 +210,7 @@ function loadSetFollowups(sn, acqs) {
  * @param {import('../../frontend-types/api').ApiResponse<'GET', `/v2/sets/${string}`>} d @param {string} sn */
 function detailFailed(d, sn) {
   if (d?.status !== 404) {
-    toast(d?.error || tRaw('settings.error'), 'error');
+    showError(d);
     return;
   }
   discardToasts();
@@ -460,7 +460,7 @@ async function changeQuantity(body, step, field, set = openSet) {
   const sn = set.set_number;
   const d = await api('PUT', `/v2/sets/${esc(sn)}`, body);
   if (!d.success) {
-    toast(d.error || t('settings.error'), 'error');
+    showError(d);
     return;
   }
   // Saved, but without a market price for the new acquisition: it follows with the price job.

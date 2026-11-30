@@ -1329,7 +1329,7 @@ export type MoveSetResponse = {
 export type OthersEnded = {
   success: true;
   deleted: number;
-  accesses?: number;
+  accesses: number;
   [feld: string]: unknown;
 };
 export type OverviewCards = {
@@ -1879,6 +1879,7 @@ export type QrToken = {
   token_days: number | null;
   fp?: string;
   cert_sha256?: string;
+  leaf?: string;
   [feld: string]: unknown;
 };
 export type QuantityChanged = {

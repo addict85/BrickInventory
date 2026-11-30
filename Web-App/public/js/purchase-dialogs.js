@@ -1,12 +1,12 @@
 import { emit } from './events.js';
 import { genuine, registerActions } from './registry.js';
-import { t, tRaw } from '../i18n.js';
+import { tRaw } from '../i18n.js';
 import { esc, html } from './escaping.js';
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { amountForField } from './format.js';
 import { amountFromField, quantityFromField, purchaseDateValid } from './form.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { accountCurrency, loggedInAccount, openSet } from './state.js';
 import { closeModal, setQuantitiesField } from './detail-fields.js';
 import { deleteFinal } from './deletion.js';
@@ -72,7 +72,7 @@ async function loadAcqModal(sn) {
   const ad = await api('GET', `/v2/sets/${sn}/acquisitions`);
   // A read error is not an empty list: otherwise "—" would state there as if there were no acquisition.
   if (!ad.success) {
-    toast(ad.error || tRaw('settings.error'), 'error');
+    showError(ad);
     return;
   }
   const acqs = ad.acquisitions || [];
@@ -190,7 +190,7 @@ function acqBody(id, field, value) {
  * @param {import('../../frontend-types/api').ApiResponse<'PUT', `/v2/sets/${string}/acquisitions/${string}`>} d */
 function afterOwnerChange(sn, d) {
   if (!d.success) {
-    toast(d.error || t('settings.error'), 'error');
+    showError(d);
     loadAcqModal(sn);
     return;
   }
@@ -235,7 +235,7 @@ async function acqSave(sn, id, field, value) {
   // so that the tile is right without reloading.
   emit('setAggregate', d.set);
   if (!d.success) {
-    toast(d.error || t('settings.error'), 'error');
+    showError(d);
     if (field === 'date') loadAcqModal(sn); // reset rejected input to the stored value
     return;
   }
@@ -285,7 +285,7 @@ async function acqDelete(sn, id) {
   const ad = await api('GET', `/v2/sets/${sn}/acquisitions`);
   // Only an empty list closes the dialog, not an error while reloading.
   if (!ad.success) {
-    toast(ad.error || tRaw('settings.error'), 'error');
+    showError(ad);
     return;
   }
   if (!ad.acquisitions?.length) {

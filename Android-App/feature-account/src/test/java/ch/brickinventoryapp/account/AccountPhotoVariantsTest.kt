@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.AccountUiState
+import ch.brickinventoryapp.account.ui.DesignChoice
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
 import ch.brickinventoryapp.account.ui.screens.CsvImportRoute
@@ -200,9 +201,10 @@ class AccountPhotoVariantsTest {
     }
 
     private val noExits = object : SettingsExits {
-        override fun logout() = Unit
         override fun switchServer() = Unit
         override fun setUserCa(on: Boolean) = Unit
+        override fun openAccount() = Unit
+        override fun chooseDesign(own: Design?) = Unit
     }
 
     private fun settingsPhoto(name: String, dark: Boolean, device: String, font: Float = 1f,
@@ -211,7 +213,8 @@ class AccountPhotoVariantsTest {
         studio.show(name, dark = dark, device = device, font = font, language = language) {
             SettingsScreen(
                 condition = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
-                    "system", Design.CLASSIC, false, false, false, false),
+                    "system", Design.CLASSIC, false, false, false, false,
+                    accountDesign = DesignChoice(Design.CLASSIC, Design.CLASSIC, null)),
                 actions = vm, appearance = noRendering, exits = noExits, scrollState = rememberScrollState(),
             )
         }

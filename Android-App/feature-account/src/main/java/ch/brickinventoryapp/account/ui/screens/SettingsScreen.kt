@@ -1,16 +1,15 @@
 package ch.brickinventoryapp.account.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -20,20 +19,23 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ch.brickinventoryapp.account.ui.DesignChoice
+import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsActions
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.model.appearance.Brightness
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import ch.brickinventoryapp.ui.components.AppLockChoice
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.LocalAppLock
-import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.components.SettingsCard
@@ -41,12 +43,14 @@ import ch.brickinventoryapp.ui.components.ToggleRow
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
+import ch.brickinventoryapp.ui.description
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.SYSTEM_COLORS_AB_SDK
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.brightnessSelectable
 import ch.brickinventoryapp.ui.theme.centeredUntil
 import ch.brickinventoryapp.ui.title
+import ch.brickinventoryapp.uistate.errorMessage
 
 /** What settings shows; the route gathers it from the flows of three ViewModels. */
 data class SettingsState(
@@ -57,26 +61,34 @@ data class SettingsState(
     val hidePreview: Boolean,
     val widgetValues: Boolean,
     val userCa: Boolean,
+    /** This account's design; null on an older server without one, or until it has loaded. */
+    val accountDesign: DesignChoice? = null,
+    /** Why the last design choice failed. */
+    val designError: Message? = null,
 )
 
 /** Where settings lead out of the page; only the graph knows the NavController and the trust dialog. */
 interface SettingsExits {
-    /** Sign out. */
-    fun logout()
-
     /** Switch to server setup. No default, so a forgotten pass-through fails to compile. */
     fun switchServer()
 
     /** User CAs on or off; turning on asks first (UserCaDialog in MainActivity). */
     fun setUserCa(on: Boolean)
+
+    /** Profile, password, second factor and devices: the account page. */
+    fun openAccount()
+
+    /** One's own design; null means the admin's default. */
+    fun chooseDesign(own: Design?)
 }
 
 /** Settings at the navigation destination; display and trust live on the Activity. */
 @Composable
 internal fun SettingsRoute(
     vm: SettingsViewModel,
-    onLogout: () -> Unit,
+    account: AccountViewModel,
     onServerSwitch: () -> Unit,
+    onAccount: () -> Unit,
     scrollState: ScrollState,
     appearance: AppearanceViewModel,
     trust: TrustViewModel,
@@ -88,22 +100,25 @@ internal fun SettingsRoute(
     val hidePreview by appearance.hidePreview.collectAsStateWithLifecycle()
     val widgetValues by appearance.widgetValues.collectAsStateWithLifecycle()
     val userCa by trust.userCa.an.collectAsStateWithLifecycle()
+    val accountDesign by account.designPage.collectAsStateWithLifecycle()
     val exits = object : SettingsExits {
-        override fun logout() = onLogout()
         override fun switchServer() = onServerSwitch()
         override fun setUserCa(on: Boolean) { if (on) trust.userCa.requests() else trust.userCa.turnOff() }
+        override fun openAccount() = onAccount()
+        override fun chooseDesign(own: Design?) = account.chooseDesign(own)
     }
     SettingsScreen(
         condition = SettingsState(appState, brightness, design, systemColors,
-            hidePreview, widgetValues, userCa),
+            hidePreview, widgetValues, userCa, accountDesign.design, accountDesign.save.errorMessage),
         actions = vm, appearance = appearance, exits = exits, scrollState = scrollState,
     )
 }
 
 /**
- * Settings — a few cards instead of a stack: this device, account (every
- * choice applies right away), server and privacy. The categories with their own page sit on "More"
- * (MoreScreen.kt) and in SettingsSubpages.kt.
+ * Settings — the one place for what can be set: this device, the account (the way to
+ * profile and security, the design and the price choices; every choice applies right away),
+ * server and privacy. The categories with their own page sit on "More" (MoreScreen.kt);
+ * signing out too, so it is not offered twice.
  */
 @Composable
 fun SettingsScreen(
@@ -137,8 +152,12 @@ fun SettingsScreen(
         }
         SettingsCard(title = stringResource(R.string.settings_group_account),
                      icon = Icons.Default.Person) {
+            AccountLink(exits::openAccount)
             Text(stringResource(R.string.settings_group_account_hint), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // The design follows the account like the currency; under "Konto" it stood apart from
+            // brightness and language, on a page about passwords.
+            DesignChoiceFields(condition.accountDesign, condition.designError, exits::chooseDesign)
             PriceSettings(condition.appState, actions)
         }
 
@@ -152,11 +171,47 @@ fun SettingsScreen(
         )
 
         PrivacyCard()
-
-        Spacer(Modifier.height(Spacing.small))
-
-        LogoutButton(exits::logout)
     }
+}
+
+/** The way to profile, password, second factor and devices; the whole row opens the page. */
+@Composable
+private fun AccountLink(onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+    ) {
+        Icon(Icons.Default.AccountCircle, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.settings_account_open), Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * This account's design: the admin's default or one of its own. Without [design] (older server)
+ * the choice stays off.
+ */
+@Composable
+private fun DesignChoiceFields(design: DesignChoice?, error: Message?, onChoice: (Design?) -> Unit) {
+    if (design == null) return
+    // A choice of seven: a field with a menu like language and currency; null stands for
+    // "the server's default".
+    val default = stringResource(design.default.title())
+    SelectionField(
+        label = stringResource(R.string.monitoring_theme),
+        modifier = Modifier.fillMaxWidth(),
+        options = listOf<Pair<Design?, String>>(null to stringResource(R.string.account_design_default, default)) +
+            Design.entries.map { it to stringResource(it.title()) },
+        chosen = design.own,
+        onChoice = { value -> if (value != design.own) onChoice(value) },
+    )
+    // What defines the chosen design: telling `werkbank` apart from the dark classic by the
+    // picture alone was hardly possible. "Applies on all devices" already heads the card.
+    Text(stringResource((design.own ?: design.default).description()), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    error?.let { ErrorMessage(it, style = MaterialTheme.typography.bodySmall) }
 }
 
 /** Language, brightness and the per-device switches. */
@@ -265,30 +320,6 @@ private fun PriceSettings(appState: AppUiState, actions: SettingsActions) {
                Condition.USED to stringResource(R.string.condition_used)),
         chosen = ownDefault, onChoice = { actions.saveUserDefaultCondition(it) },
     )
-}
-
-/** The same confirmation as under "More": signing out is equally hard from either place. */
-@Composable
-private fun LogoutButton(onLogout: () -> Unit) {
-    var logoutAsks by rememberSaveable { mutableStateOf(false) }
-    if (logoutAsks) Prompt(
-        title = stringResource(R.string.logout_confirm_title),
-        text = stringResource(R.string.logout_confirm_text),
-        confirm = stringResource(R.string.settings_logout),
-        onConfirm = { logoutAsks = false; onLogout() },
-        onCancel = { logoutAsks = false },
-        symbol = Icons.AutoMirrored.Filled.Logout,
-    )
-    OutlinedButton(
-        onClick = { logoutAsks = true },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
-    ) {
-        Icon(Icons.AutoMirrored.Filled.Logout, null, Modifier.size(withFont(18.dp)))
-        Spacer(Modifier.width(Spacing.small))
-        Text(stringResource(R.string.settings_logout), fontWeight = FontWeight.SemiBold)
-    }
 }
 
 /** The caption of a setting within a card. */

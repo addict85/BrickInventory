@@ -62,7 +62,9 @@ import java.time.Instant
  *  - Patch patch account-does-not-load-on-observe (the refresh on observing for
  *    devices and second factor removed): "devices and second factor load as soon as …" red.
  *  - Patch patch account-page-does-not-load (the refresh on observing the account page
- *    removed): "profile and design load with the account page …" red.
+ *    removed): "profile loads with the account page …" red.
+ *  - designPage without loadDesign() → "… the design with the settings …" red
+ *    ("design fetched").
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountViewModelTest {
@@ -119,16 +121,21 @@ class AccountViewModelTest {
     }
 
     @Test
-    fun `profile and design load with the account page, not with the start password form`() {
+    fun `profile loads with the account page, the design with the settings, not with the start password form`() {
         val mask = CoroutineScope(tick).launch { vm.accountState.collect {} }
         clock.runCurrent()
         assertEquals("the mask loads nothing", 0, server.requestCount)
         server.enqueue(response("""{"success":false,"error":"aus"}""", 500))
         server.enqueue(response("""{"success":false,"error":"aus"}""", 500))
         val page = CoroutineScope(tick).launch { vm.accountPage.collect {} }
-        until("profile and design fetched") { server.requestCount == 2 }
+        until("profile fetched") { server.requestCount == 1 }
+        assertEquals("/api/v2/auth/profile", server.takeRequest().path)
+        val settings = CoroutineScope(tick).launch { vm.designPage.collect {} }
+        until("design fetched") { server.requestCount == 2 }
+        assertEquals("/api/v2/settings/theme", server.takeRequest().path)
         mask.cancel()
         page.cancel()
+        settings.cancel()
     }
 
     private fun devices(currentAlong: Boolean) = """{"success":true,"tokens":[

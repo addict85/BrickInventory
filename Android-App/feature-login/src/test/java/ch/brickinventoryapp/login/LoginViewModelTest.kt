@@ -114,6 +114,8 @@ import java.util.concurrent.ConcurrentHashMap
  *      patch qr-switch-logout-on-new
  *   AF the collector in init no longer writes the form → red “the open form and the admin
  *      checkbox survive a process death”; patch login-form-not-saved
+ *   AG the line with holdLeafBefore() removed in loginWithQrToken() → red “a QR code
+ *      with a server key holds it …” (the comparison in PinTrust itself: CertificatePinTest AI)
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   qr-first-contact-without-retry  after the yes to the first contact the QR sign-in is not repeated
@@ -135,6 +137,7 @@ class LoginViewModelTest {
         }
         override fun rememberedPin(key: String): String? = pins[key]
         override fun holdBefore(key: String, fingerprint: String) { log += "vor:$key=$fingerprint" }
+        override fun holdLeafBefore(key: String, leaf: String) { log += "leaf:$key=$leaf" }
         override fun forgetRetained(key: String) { log += "vergiss:$key" }
         override fun pairingTarget(url: String?) { log += "ziel:$url" }
     }
@@ -260,6 +263,22 @@ class LoginViewModelTest {
             p.indexOf("url:https://brick.example.org") < p.indexOf("pin:brick.example.org:443=$fp") &&
                 p.indexOf("pin:brick.example.org:443=$fp") < p.indexOf("token:abc"))
         assertEquals(fp, store.pins["brick.example.org:443"])
+    }
+
+    @Test
+    fun `a QR code with a server key holds it for the pairing and forgets it afterwards, without a pin`() {
+        paths.responses["/api/v2/auth/qr-login"] = """{"success":true,"waiting":true,"pickup":"h","code":"123456","expires_in":300}"""
+        paths.responses["/api/v2/auth/qr-login/collect"] = """{"success":true,"waiting":false,"token":"abc","user":{"id":1,"username":"brickfan"}}"""
+        val vm = vm()
+        vm.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fpOld)
+        vm.decideQrAccount(true)
+        assertTrue("signed in", t.session.state.value.isLoggedIn && store.log.any { it.startsWith("vergiss:") })
+        val p = store.log.toList()
+        val held = p.indexOf("leaf:brick.example.org:443=$fpOld")
+        assertTrue("held before the first request goes to the address: $p",
+            held >= 0 && held < p.indexOf("url:https://brick.example.org"))
+        assertTrue("forgotten at the end: $p", p.indexOf("vergiss:brick.example.org:443") > held)
+        assertTrue("the server key is no pin: $p", p.none { it.startsWith("pin:") })
     }
 
     /** The first qr-login's handshake asks for the certificate and aborts (503 instead of TLS). */

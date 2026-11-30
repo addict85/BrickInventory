@@ -31,6 +31,7 @@
     <string name="settings_group_device">This device</string>
     <string name="settings_group_account">Account</string>
     <string name="settings_group_account_hint">Applies to your account on all devices.</string>
+    <string name="settings_account_open">Profile, password and devices</string>
     <string name="settings_condition_new">New</string>
     <string name="settings_condition_used">Used</string>
     <string name="settings_save">Save</string>
@@ -768,7 +769,6 @@
     <string name="start_password_title">Replace the initial password</string>
     <string name="start_password_text">This account still uses the initial password it was created with. Choose your own password before you continue. Afterwards you sign in again with the new one.</string>
     <string name="start_password_different">The two entries differ.</string>
-    <string name="account_design_hint">Applies to this account on every device.</string>
     <string name="design_text_classic">Light and plain, blue accents.</string>
     <string name="design_text_brick">Strong blue, cards like bricks with a stud edge.</string>
     <string name="design_text_workbench">Always dark, regardless of light or dark mode. Similar to Classic in dark mode, with brass in hints and badges.</string>
@@ -1291,4 +1291,13 @@
     <string name="trash_restored">Restored</string>
     <string name="trash_quantity">Quantity %1$d</string>
     <string name="trash_until">deleted permanently on %1$s</string>
+    <string name="trash_delete_final">Delete permanently</string>
+    <string name="trash_delete_final_was">Delete permanently: %1$s</string>
+    <string name="trash_delete_final_question">Delete permanently?</string>
+    <string name="trash_delete_final_text">%1$s will be deleted permanently. This cannot be undone.</string>
+    <string name="trash_deleted">Deleted permanently</string>
+    <string name="trash_clear">Empty trash</string>
+    <string name="trash_clear_question">Empty the trash?</string>
+    <string name="trash_clear_confirm">All entries in the trash will be deleted permanently.</string>
+    <string name="trash_cleared">Trash emptied</string>
 </resources>

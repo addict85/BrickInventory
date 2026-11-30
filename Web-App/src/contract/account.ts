@@ -188,6 +188,7 @@ export const QrToken = z.looseObject({
   token_days: whole.nullable(),
   fp: z.string().optional(),
   cert_sha256: z.string().optional(),
+  leaf: z.string().optional(),
 });
 export const Passkey = z.looseObject({
   id: whole,
@@ -221,7 +222,7 @@ export const PasskeyLogin = LoginResponse.extend({
 /** Number of deleted rows, as when revoking a token. */
 export const Deleted = z.looseObject({ success: z.literal(true), deleted: whole });
 /** `deleted` counts the browser sessions, `zugaenge` the app accesses. */
-export const OthersEnded = Deleted.extend({ accesses: whole.optional() });
+export const OthersEnded = Deleted.extend({ accesses: whole });
 
 /** The scan registers the device; the code is shown by the app and typed in the browser. */
 export const QrMessage = z.looseObject({

@@ -37,9 +37,9 @@ import ch.brickinventoryapp.shared.ui.StorageLocationEntry
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.AddDialog
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.QuantityStepper
-import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.movementReduced
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -214,8 +214,7 @@ private fun ScanComparison(barcodeState: BarcodeUiState) {
     val url = setComparisonUrl(barcodeState.result.orEmpty(), barcodeState.setName) ?: return
     var noBrowser by remember(url) { mutableStateOf(false) }
     PriceComparisonButton(url, onNoApp = { noBrowser = true }, modifier = Modifier.fillMaxWidth())
-    if (noBrowser) Text(stringResource(R.string.common_no_app_to_open), Modifier.announce(),
-        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+    if (noBrowser) ErrorMessage(stringResource(R.string.common_no_app_to_open), style = MaterialTheme.typography.bodySmall)
 }
 
 /**

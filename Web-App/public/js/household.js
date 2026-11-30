@@ -2,7 +2,7 @@ import { genuine, registerActions } from './registry.js';
 import { t, tRaw } from '../i18n.js';
 import { api } from './api.js';
 import { G, setHtml } from './dom.js';
-import { toast } from './messages.js';
+import { toast, showError } from './messages.js';
 import { esc, html, rawHtml, joinHtml } from './escaping.js';
 import { confirmDelete } from './confirm-prompt.js';
 // Settings, section household: invite, join, unlink. An account then sees the inventories of the
@@ -84,7 +84,7 @@ function renderHousehold(d) {
 export async function createHouseholdInvite() {
   const d = await api('POST', '/v2/settings/household/invite', {});
   if (!d.success) {
-    toast(d.error || t('settings.error'), 'error');
+    showError(d);
     return;
   }
   const out = G('household-invite-out');
@@ -115,7 +115,7 @@ export async function redeemHouseholdInvite() {
   // Resolve the code first: whoever agrees should know whom they are giving access.
   const p = await api('POST', '/v2/settings/household/redeem/check', { code });
   if (!p.success) {
-    toast(p.error || t('settings.error'), 'error');
+    showError(p);
     return;
   }
   const name = p.inviter.username;
@@ -129,7 +129,7 @@ export async function redeemHouseholdInvite() {
   if (!yes) return;
   const d = await api('POST', '/v2/settings/household/redeem', { code });
   if (!d.success) {
-    toast(d.error || t('settings.error'), 'error');
+    showError(d);
     return;
   }
   G('household-redeem-code').value = '';
@@ -155,7 +155,7 @@ export async function unlinkFromParent(mainUserId, name) {
     return;
   const d = await api('POST', '/v2/settings/household/unlink', { main_user_id: parseInt(mainUserId, 10) });
   if (!d.success) {
-    toast(d.error || t('settings.error'), 'error');
+    showError(d);
     return;
   }
   toast(tRaw('household.unlink_ok'), 'success');
@@ -168,7 +168,7 @@ export async function unlinkFromParent(mainUserId, name) {
 export async function dismissFormerLink(subUserId) {
   const d = await api('POST', '/v2/settings/household/former/dismiss', { sub_user_id: parseInt(subUserId, 10) });
   if (!d.success) {
-    toast(d.error || t('settings.error'), 'error');
+    showError(d);
     return;
   }
   loadHousehold();
@@ -194,7 +194,7 @@ export async function unlinkHousehold(subUserId, name) {
     subUserId ? { sub_user_id: parseInt(subUserId, 10) } : {},
   );
   if (!d.success) {
-    toast(d.error || t('settings.error'), 'error');
+    showError(d);
     return;
   }
   toast(tRaw('household.unlink_ok'), 'success');
