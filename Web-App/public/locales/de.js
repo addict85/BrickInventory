@@ -1813,10 +1813,11 @@ window.I18N_DE = {
     '„Bezahlt für bewertete Teile“ zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. „Insgesamt bezahlt“ sind alle Kaufpreise.',
   'startup.session_open_text': 'Deine Daten sind sicher.',
   'startup.error_code': '(Fehlercode {code})',
-  'csv.failed_rows': 'Fehlerhafte Zeilen herunterladen',
+  'csv.failed_rows': 'Fehler als CSV',
   'catalog.owned_badge_n': '{n} in Sammlung',
   'tls.check_code': 'Prüfcode für die App – fragt sie danach, diese 24 Zeichen abtippen',
   'data.import_wanted': 'Merkliste importieren',
   'vouchers.empty_hint':
     'Lege LEGO-Geschenkkarten mit Nummer und PIN ab. Das Guthaben fragt die App bei LEGO ab, das Total steht dann hier.',
+  'comparison.unknown': 'Dieses Set ist im Katalog nicht zu finden.',
 };

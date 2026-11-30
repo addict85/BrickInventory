@@ -1789,10 +1789,11 @@ window.I18N_EN = {
     '“Paid for valued items” only counts purchases with a market price – the profit is computed from it. “Paid in total” is every purchase price.',
   'startup.session_open_text': 'Your data is safe.',
   'startup.error_code': '(error code {code})',
-  'csv.failed_rows': 'Download failed rows',
+  'csv.failed_rows': 'Errors as CSV',
   'catalog.owned_badge_n': '{n} in collection',
   'tls.check_code': 'Check code for the app – if it asks, type these 24 characters',
   'data.import_wanted': 'Import wishlist',
   'vouchers.empty_hint':
     'Store LEGO gift cards with number and PIN. The app asks LEGO for the balance, and the total then appears here.',
+  'comparison.unknown': 'This set is not in the catalog.',
 };

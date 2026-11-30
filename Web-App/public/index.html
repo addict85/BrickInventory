@@ -336,7 +336,7 @@
     <div class="prog-footer" id="prog-footer" role="status" data-i18n="common.please_wait">Bitte warten…</div>
     <div id="csv-log" class="csv-log" data-style="display:none"></div>
     <div class="button-row-center">
-      <button class="btn bs btn-sm" id="btn-failed-rows" hidden data-click="downloadFailedRows" data-i18n="csv.failed_rows" data-ico="export">Fehlerhafte Zeilen herunterladen</button>
+      <button class="btn bs btn-sm" id="btn-failed-rows" hidden data-click="downloadFailedRows" data-i18n="csv.failed_rows" data-ico="export">Fehler als CSV</button>
       <button class="btn bd btn-sm" id="btn-cancel-import" data-writing data-style="display:none" data-i18n="csv.cancel" data-ico="close">Abbrechen</button>
       <button class="btn bp btn-sm" id="btn-close-import" data-style="display:none" data-click="closeImportProgress" data-i18n="csv.close" data-ico="ok">Schliessen</button>
     </div>
@@ -750,7 +750,7 @@
       <details class="fin-more" id="fin-more">
         <summary data-i18n="finance.more">Kaufpreise und Preisspanne</summary>
         <p class="hint-paragraph" data-i18n="finance.more_hint">„Bezahlt für bewertete Teile“ zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. „Insgesamt bezahlt“ sind alle Kaufpreise.</p>
-        <div class="fgrid fin-cost">
+        <div class="fgrid">
           <div class="fstat"><div class="flbl" id="fin-cost-basis-title" data-i18n="finance.stat.purchase">Kaufsumme</div><div class="fval" id="fin-cost-basis">—</div><div class="fsub" id="fin-cost-basis-sub"></div></div>
           <div class="fstat"><div class="flbl" data-i18n="finance.stat.paid">Insgesamt bezahlt</div><div class="fval" id="fin-paid">—</div><div class="fsub" id="fin-paid-sub"></div></div>
         </div>
@@ -854,7 +854,7 @@
     <!-- The same groups and order as "More" in the Android app (MoreScreen.kt). -->
     <div class="tab" id="tab-more">
       <div class="ph"><div><h1 class="ptitle" data-tab-title="more"><span class="ptitle-icon"></span><span data-i18n="nav.more">Mehr</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.more">Was nicht in der Leiste steht: Preise, Werkzeuge, Bestand, Konto.</p></div></div>
+        <p class="ptitle-sub" data-i18n="page.sub.more">Was nicht in der Leiste steht: Preise, Werkzeuge, Bestand und Konto.</p></div></div>
       <div class="more-page">
         <section class="more-group" aria-labelledby="more-gr-prices">
           <h2 class="more-title" id="more-gr-prices" data-i18n="more.group_prices">Preise und Gutscheine</h2>
@@ -914,7 +914,7 @@
         <div class="ssec" id="settings-design">
           <h2 class="stit" data-i18n="settings.general_title" data-ico="settings">Erscheinungsbild</h2>
           <div class="sform">
-            <div class="fg"><label for="mon-app-theme" data-i18n="settings.app_theme">App-Design</label>
+            <div class="fg"><label for="mon-app-theme" data-i18n="settings.app_theme">Farbschema für alle</label>
               <select id="mon-app-theme" data-change="saveAppDesign">
                 <option value="classic" data-i18n="settings.theme_classic">Klassisch</option>
                 <option value="brick" data-i18n="settings.theme_brick">Stein (Blau)</option>
@@ -924,7 +924,7 @@
                 <option value="hochglanz" data-i18n="settings.theme_hochglanz">Hochglanz</option>
               </select>
             </div>
-            <div class="text-small space-top-minus4" data-i18n="settings.app_theme_hint">Vorgabe für alle Konten (Web &amp; App). Jedes Konto kann unter „Konto“ ein eigenes Design wählen.</div>
+            <div class="text-small space-top-minus4" data-i18n="settings.app_theme_hint">Vorgabe für alle Konten (Web &amp; App). Jedes Konto kann unter „Konto &amp; Einstellungen“ ein eigenes Farbschema wählen.</div>
           </div>
         </div>
         <div class="ssec" id="settings-bl">
@@ -1008,7 +1008,7 @@
         <div class="ssec full" id="settings-smtp">
           <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> E-Mail / SMTP <span class="ao" data-style="display:none" data-i18n="settings.admins_only" data-ico="warning">Nur Administratoren</span></h2>
           <div class="sform">
-            <div class="ibox space-bottom-075" data-i18n="settings.smtp.hint">Für Registrierungsbestätigungen und Passwort-Rücksetzungen. Ohne SMTP-Konfiguration werden Links in der Server-Konsole ausgegeben.</div>
+            <div class="ibox space-bottom-075" data-i18n="settings.smtp.hint">Für Registrierungsbestätigungen und Passwort-Rücksetzungen. Ohne Mailserver stehen die Links im Protokoll des Servers.</div>
             <div class="host-port">
               <div class="fg"><label for="smtp-host" data-i18n="settings.smtp.host">Mailserver (SMTP-Host)</label><input type="text" id="smtp-host" placeholder="mail.example.com" /></div>
               <div class="fg"><label for="smtp-port">Port</label><input inputmode="numeric" type="number" id="smtp-port" placeholder="587" /></div>
@@ -1073,7 +1073,7 @@
     <!-- ══ PROFILE (menu) ══ -->
     <div class="tab" id="tab-profile">
       <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg></span><span data-i18n="more.profile">Konto &amp; Einstellungen</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.profile">Darstellung, Profil und Anmeldung deines Kontos.</p></div></div>
+        <p class="ptitle-sub" data-i18n="page.sub.profile">Hell/Dunkel, Farbschema, Profil und Anmeldung deines Kontos.</p></div></div>
 
       <!-- ── ACCOUNT (profile) ───────────────────────────────────────────────── -->
       <div class="account-nav" role="navigation" aria-label="Abschnitte" data-i18n="settings.sections" data-i18n-attr="aria-label">
@@ -1089,7 +1089,7 @@
         <h2 class="stit" id="account-t-appearance" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg> <span data-i18n="account.appearance">Darstellung</span></h2>
         <p class="hint-paragraph space-bottom-075" data-i18n="account.appearance_hint">Jede Änderung gilt sofort.</p>
         <div class="profile-grid">
-          <div class="fg"><label for="design-choice" data-i18n="settings.own_theme">Design</label>
+          <div class="fg"><label for="design-choice" data-i18n="settings.own_theme">Farbschema</label>
             <select id="design-choice" data-change="setOwnDesign" aria-describedby="design-hint">
               <option value="" data-i18n="settings.own_theme_default_short">Vorgabe</option>
               <option value="classic" data-i18n="settings.theme_classic">Klassisch</option>
@@ -1101,13 +1101,13 @@
             </select>
             <div class="text-small" id="design-hint"></div>
           </div>
-          <div class="fg"><label for="dark-choice" data-i18n="settings.dark.label">Darstellung auf diesem Gerät</label>
+          <div class="fg"><label for="dark-choice" data-i18n="settings.dark.label">Hell/Dunkel (dieses Gerät)</label>
             <select id="dark-choice" data-change="setDark" aria-describedby="dark-hint">
-              <option value="system" data-i18n="settings.dark.system">Wie das System (hell/dunkel)</option>
-              <option value="server" data-i18n="settings.dark.server">Ohne Dunkelmodus</option>
-              <option value="always" data-i18n="settings.dark.always">Immer dunkel</option>
+              <option value="system" data-i18n="settings.dark.system">Wie System</option>
+              <option value="server" data-i18n="settings.dark.server">Hell</option>
+              <option value="always" data-i18n="settings.dark.always">Dunkel</option>
             </select>
-            <div class="text-small" id="dark-hint" hidden data-i18n="settings.werkbank_hint">Werkbank gibt es nur dunkel — die Darstellung hell/dunkel wirkt bei diesem Design nicht.</div>
+            <div class="text-small" id="dark-hint" hidden data-i18n="settings.werkbank_hint">Werkbank gibt es nur dunkel — Hell/Dunkel wirkt bei diesem Farbschema nicht.</div>
           </div>
           <div class="fg"><label for="lang-select" data-i18n="settings.language">Sprache</label>
             <select id="lang-select" data-change="setLangFromEl">
@@ -1185,7 +1185,7 @@
       <!-- Danger zone — visible to all users -->
       <div class="sgroup-label text-danger" id="account-t-danger" tabindex="-1" data-i18n="settings.danger_zone" data-ico="warning">Gefahrenzone</div>
       <div class="ssec danger-zone">
-        <p class="text-medium space-bottom-075" data-i18n="settings.danger.hint">Gelöschtes liegt 30 Tage im Papierkorb (Menü → Daten und Papierkorb) und wird danach endgültig entfernt.</p>
+        <p class="text-medium space-bottom-075" data-i18n="settings.danger.hint">Gelöschtes liegt 30 Tage im Papierkorb (Mehr → Papierkorb) und wird danach endgültig entfernt.</p>
         <button class="btn bd" id="btn-dall" data-writing data-i18n="settings.delete_all_btn" data-ico="delete">Alle meine Daten löschen</button>
         <p class="text-medium space-top-125 space-bottom-075" data-i18n="settings.delete_account.hint">Das Konto selbst löschen: endgültig, ohne Papierkorb.</p>
         <button class="btn bd" id="btn-account-delete" data-writing data-i18n="settings.delete_account.btn" data-ico="delete">Konto endgültig löschen</button>
@@ -1239,7 +1239,7 @@
             <label class="row items-center gap-8 cursor-pointer space-top-075">
               <input class="w-auto" type="checkbox" id="vouchers-remove-empty" data-change="saveRemoveEmpty" />
               <span data-i18n="vouchers.remove_empty">Leere Gutscheine entfernen</span></label>
-            <p class="text-small" data-i18n="vouchers.remove_empty_hint">Karten mit 0.00 Guthaben verschwinden nach der Abfrage, auch nach der nächtlichen.</p>
+            <p class="text-small" data-i18n="vouchers.remove_empty_hint">Gutscheine ohne Restguthaben werden nach jeder Abfrage entfernt (auch nachts).</p>
           </div>
 
 
@@ -1409,7 +1409,7 @@
       <div class="ssec space-bottom-125 sform" id="household-invite-box" data-style="display:none">
             <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span data-i18n="household.invite_title">Konto einladen</span></h2>
             <div class="text-medium space-bottom-075" data-i18n="household.invite_hint">
-              Erzeuge einen Einladungscode. Im anderen Konto unter Menü → Haushalt → „Einladung annehmen“ eingeben. Der Code gilt 24 Stunden und nur einmal.
+              Erzeuge einen Einladungscode. Im anderen Konto unter Mehr → Haushalt → „Einladung annehmen“ eingeben. Der Code gilt 24 Stunden und nur einmal.
             </div>
             <button class="btn bp top-aligned" data-click="createHouseholdInvite">
               <svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> <span data-i18n="household.invite_create">Einladungscode erzeugen</span>
@@ -1444,7 +1444,7 @@
     <!-- ══ DATA (menu) ══ -->
     <div class="tab" id="tab-data">
       <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg></span><span data-i18n="more.data">Import und Export</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.data">Daten sichern und einlesen, Gelöschtes wiederherstellen.</p></div></div>
+        <p class="ptitle-sub" data-i18n="page.sub.data">Daten als CSV sichern oder aus einer CSV-Datei einlesen.</p></div></div>
 
       <!-- Export data: visible to all users -->
 
@@ -1508,7 +1508,7 @@
         <p class="ptitle-sub" data-i18n="page.sub.comparison">Ladenpreise eines Sets bei Schweizer Händlern vergleichen.</p></div></div>
         <div class="ssec full">
           <form id="comparison-form" class="row gap-10 flex-wrap items-end" data-submit="btn-comparison">
-            <div class="fg grow">
+            <div class="fg comparison-field">
               <label for="comparison-query" data-i18n="comparison.label">Setnummer oder Name</label>
               <input id="comparison-query" type="search" autocomplete="off" placeholder="z. B. 75192 oder Millennium Falcon" data-i18n="comparison.placeholder" data-i18n-attr="placeholder">
             </div>

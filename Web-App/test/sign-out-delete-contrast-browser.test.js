@@ -453,16 +453,14 @@ async function signOut(_t, a, name) {
   assert.equal(dom.theme, 'All themes');
   assert.equal(dom.zoom, '100% – reset zoom (key 0)');
 
-  // Empty collection: the hint names the menu only on the phone, also after changing the width.
-  const hint = () => b.evaluate(text('#gallery .empty p'));
-  assert.doesNotMatch(await hint(), /•••/);
+  // Empty collection: one way to the import on every width, in the language of the new account.
+  await until(`/More → Import and export/.test(${text('#gallery .empty p')})`, 'Hinweis am Rechner');
   await size(b, 390, true);
   try {
-    await until(`/•••/.test(${text('#gallery .empty p')})`, 'Hinweis am Telefon');
+    await until(`/More → Import and export/.test(${text('#gallery .empty p')})`, 'Hinweis am Telefon');
   } finally {
     await size(b, 1280, false);
   }
-  await until(`!/•••/.test(${text('#gallery .empty p')})`, 'Hinweis am Rechner');
 }
 
 test('logout, deleting in the household, offline banner, contrast mode', {

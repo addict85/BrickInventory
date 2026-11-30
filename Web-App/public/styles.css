@@ -467,7 +467,7 @@
     /* Today's price range of the same positions as the cards: three amounts side by side, wrapping when narrow. */
     /* One leading figure: value and profit side by side, larger than the folded purchase sums. */
     .fin-hero{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-bottom:.75rem}
-    .fin-hero .fval{font-size:var(--fs-7,2rem)}
+    .fin-hero .fval{font-size:min(var(--fs-7,2rem),11vw)}
     .fin-more{margin:0 0 1.5rem;background:var(--sur);border:1.5px solid var(--bdr);border-radius:var(--rad);padding:0 1.1rem}
     .fin-more>summary{cursor:pointer;font-weight:600;color:var(--s700);min-height:48px;display:flex;align-items:center;gap:.5rem;list-style:none}
     .fin-more>summary::-webkit-details-marker{display:none}
@@ -1391,6 +1391,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .pl-field{display:flex;flex-direction:column;gap:.3rem;width:min(100%,40rem)}
 .pl-field label,.pl-state label{font-size:var(--fs-2);font-weight:600}
 .pl-setnr{width:auto;min-width:0;flex:1 1 12em}
+.comparison-field{flex:1 1 14rem}
 /* Build list: set chips (name in text colour: --mut on --b50 only reached 4.4:1) and options. */
 .pl-chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem;min-height:32px}
 .pl-chip{display:inline-flex;align-items:center;gap:6px;background:var(--b50);border:1px solid var(--b200);border-radius:20px;padding:3px 10px 3px 8px;font-size:var(--fs-3);max-width:100%}

@@ -35,6 +35,7 @@ import { tRaw } from '../i18n.js';
 import { subscribe, emit } from './events.js';
 import { esc } from './escaping.js';
 import { toast } from './messages.js';
+import { api } from './api.js';
 
 /** The nav tab's icon also before the page title, copied from the tab so both stay alike. @param {string | undefined} tab */
 function syncTabTitleIcon(tab) {
@@ -537,22 +538,16 @@ subscribe('languageChanged', ({ realSwitch }) => {
   if (active === 'gallery') emit('collectionDraw');
 });
 
-/**
- * From a dialog to a menu page (set detail → price alerts). First the dialog closes via its own
- * close button, so that it cleans up as usual; only then the page.
- * @this {HTMLElement} @param {string} name
- */
+/** From a dialog to a page; the dialog's own close button runs first, so it cleans up as usual.
+ * @this {HTMLElement} @param {string} name */
 function viewFromDialog(name) {
   const close = this.closest('.ovl')?.querySelector('[data-dialog-close]');
   if (close instanceof HTMLElement) close.click();
   openView(name);
 }
 
-/**
- * "Import and export" leads to the page a file belongs to and opens its import menu there: the
- * template and the column help stand next to the list the rows end up in.
- * @param {string} tab
- */
+/** Opens the import menu on the page the rows end up in, next to its template and column help.
+ * @param {string} tab */
 export function importInto(tab) {
   openTab(tab);
   const menu = /** @type {HTMLDetailsElement | null} */ (G('tab-' + tab)?.querySelector('details.import-menu') ?? null);
@@ -564,8 +559,9 @@ export function importInto(tab) {
   });
 }
 
-/** The same search the app opens (PriceComparison.kt): Swiss shop prices on Toppreise.ch. */
-export function openComparison() {
+/** Shop prices for one set; the address comes from the server's catalog entry, the one place
+ * that knows the provider. A name finds its set through the catalog search first. */
+export async function openComparison() {
   const field = /** @type {HTMLInputElement | null} */ (G('comparison-query'));
   const query = field?.value.trim() ?? '';
   if (!query) {
@@ -573,9 +569,17 @@ export function openComparison() {
     toast(tRaw('comparison.empty'), 'error');
     return;
   }
-  const url =
-    'https://www.toppreise.ch/produktsuche?q=' +
-    encodeURIComponent(/^\d{3,7}(-\d+)?$/.test(query) ? `LEGO ${query.replace(/-\d+$/, '')}` : query);
+  let number = /^\d{3,7}(-\d+)?$/.test(query) ? (query.includes('-') ? query : `${query}-1`) : '';
+  if (!number) {
+    const found = await api('GET', `/v2/catalog/sets?q=${encodeURIComponent(query)}&page_size=1`);
+    number = found?.sets?.[0]?.set_number ?? '';
+  }
+  const d = number ? await api('GET', `/v2/catalog/sets/${encodeURIComponent(number)}`) : null;
+  const url = d?.set?.price_comparison_url;
+  if (!url) {
+    toast(tRaw('comparison.unknown'), 'error');
+    return;
+  }
   window.open(url, '_blank', 'noopener');
 }
 

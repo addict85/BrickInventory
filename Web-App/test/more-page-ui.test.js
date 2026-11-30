@@ -10,7 +10,7 @@
  *      (“More” not marked)
  *   C  `more: 'mehr'` removed from PATHS (router.js) → red: “#/mehr opens …”
  *   D  the admin group without admin-only → red: “the server group only for admins”
- *   E  (30.11.2026) in openComparison the "LEGO " prefix dropped → red: “price comparison and import …”;
+ *   E  in openComparison the "-1" variant no longer added → red: “price comparison and import …”;
  *      in importInto `menu.open = true` removed → red: same (import menu closed)
  */
 const test = require('node:test');
@@ -37,6 +37,14 @@ const VIEW_DATA = {
     ].map(p => [p, { success: true }]),
   ),
   '/v2/admin/job-status': { success: true, job: { running: false } },
+  '/v2/catalog/sets': { success: true, sets: [{ set_number: '75192-1' }] },
+  '/v2/catalog/sets/75192-1': {
+    success: true,
+    set: {
+      set_number: '75192-1',
+      price_comparison_url: 'https://prices.example/?q=LEGO%2075192%20Millennium%20Falcon',
+    },
+  },
   '/v2/admin/jobs': { success: true, jobs: {}, schedules: {}, db: { csvCache: {}, blMapping: {} } },
   '/v2/admin/job-queue': {
     success: true,
@@ -134,9 +142,14 @@ test('price comparison and import lead where the app leads', async () => {
     o.w.open = url => opened.push(url);
     o.d.querySelector('#tab-more [data-arg="comparison"]').click();
     await o.settle();
-    o.d.getElementById('comparison-query').value = '75192-1';
-    o.d.getElementById('btn-comparison').click();
-    assert.deepEqual(opened, ['https://www.toppreise.ch/produktsuche?q=LEGO%2075192']);
+    // The server's address, by number as printed on the box and by name through the catalog.
+    for (const query of ['75192', 'Falcon']) {
+      o.d.getElementById('comparison-query').value = query;
+      o.d.getElementById('btn-comparison').click();
+      await o.settle();
+    }
+    const want = 'https://prices.example/?q=LEGO%2075192%20Millennium%20Falcon';
+    assert.deepEqual(opened, [want, want]);
     o.d.querySelector('#tab-more [data-arg="data"]').click();
     o.d.querySelector('#tab-data [data-click="importInto"][data-arg="parts"]').click();
     await o.settle();

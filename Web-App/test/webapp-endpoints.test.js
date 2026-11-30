@@ -297,11 +297,6 @@ const WEB_ONLY = new Map([
   ['/api/v2/settings/test-source', SETUP],
   ['/api/v2/inventory', EVERYTHING_DELETE],
   [
-    '/api/v2/auth/account',
-    'Das eigene Konto endgültig löschen (Sicherheitsprüfung Runde 9, H4): mit Passwort und ' +
-      'zweitem Faktor in der Webapp; in der App wäre ein Fehlgriff auf dem Telefon zu teuer.',
-  ],
-  [
     '/api/v2/settings/household/redeem/check',
     'Nennt vor dem Annehmen einer Haushaltseinladung das einladende Konto (UI-Prüfung 13, M2). ' +
       'Die App fragt beim Annehmen nur das Passwort ab; sie bekommt die Prüfung mit ihrem eigenen Befund.',

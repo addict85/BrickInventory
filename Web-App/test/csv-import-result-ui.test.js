@@ -28,7 +28,7 @@
  *   H  (16.11.2026) showImportCompletion() without hiding “minimize” → red: “result list with
  *      lines” (after completion still “minimize”)
  *   I  (30.11.2026) finishCsvImport without setting `failedButton.hidden` → red: “result list with lines”
- *      (no „Fehlerhafte Zeilen herunterladen“)
+ *      (no „Fehler als CSV“)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -137,7 +137,7 @@ test('result list with rows, colors and read rows', async () => {
     assert.notEqual(d.getElementById('btn-close-import').style.display, 'none', 'no „Schliessen“');
     // The failed rows as a file to fix and read in again.
     const failed = d.getElementById('btn-failed-rows');
-    assert.equal(failed.hidden, false, 'no „Fehlerhafte Zeilen herunterladen“');
+    assert.equal(failed.hidden, false, 'no „Fehler als CSV“');
     const files = [];
     w.URL.createObjectURL = blob => {
       files.push(blob);
