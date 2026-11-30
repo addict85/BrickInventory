@@ -1348,7 +1348,7 @@ window.I18N_EN = {
   'vouchers.export_done_one': '{n} voucher in the PDF',
   'vouchers.export_open': 'for {n} the amount could not be replaced — see below',
   'vouchers.total': 'Total',
-  'vouchers.empty': 'No vouchers saved yet.',
+  'vouchers.empty': 'No vouchers yet',
   'vouchers.pdf_choose': 'Choose PDF',
   'vouchers.pdf_none': 'No file chosen',
   'vouchers.pdf_label': 'Voucher PDF (optional)',
@@ -1791,4 +1791,6 @@ window.I18N_EN = {
   'csv.failed_rows': 'Download failed rows',
   'catalog.owned_badge_n': '{n} in collection',
   'tls.check_code': 'Check code for the app – if it asks, type these 24 characters',
+  'data.import_wanted': 'Import wishlist',
+  'vouchers.empty_hint': 'Store LEGO gift cards with number and PIN. The app asks LEGO for the balance, and the total then appears here.',
 };

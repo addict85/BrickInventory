@@ -1366,7 +1366,7 @@ window.I18N_DE = {
   'vouchers.export_done_one': '{n} Gutschein im PDF',
   'vouchers.export_open': 'bei {n} konnte der Betrag nicht ersetzt werden — siehe unten',
   'vouchers.total': 'Total',
-  'vouchers.empty': 'Noch keine Gutscheine hinterlegt.',
+  'vouchers.empty': 'Noch keine Gutscheine',
   'vouchers.pdf_choose': 'PDF wählen',
   'vouchers.pdf_none': 'Keine Datei gewählt',
   'vouchers.pdf_label': 'PDF des Gutscheins (optional)',
@@ -1815,4 +1815,6 @@ window.I18N_DE = {
   'csv.failed_rows': 'Fehlerhafte Zeilen herunterladen',
   'catalog.owned_badge_n': '{n} in Sammlung',
   'tls.check_code': 'Prüfcode für die App – fragt sie danach, diese 24 Zeichen abtippen',
+  'data.import_wanted': 'Merkliste importieren',
+  'vouchers.empty_hint': 'Lege LEGO-Geschenkkarten mit Nummer und PIN ab. Das Guthaben fragt die App bei LEGO ab, das Total steht dann hier.',
 };

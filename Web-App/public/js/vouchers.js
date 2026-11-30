@@ -180,6 +180,7 @@ export async function loadVouchers() {
       : emptyState({
           ico: 'voucher',
           title: tRaw('vouchers.empty'),
+          text: tRaw('vouchers.empty_hint'),
           button: { text: tRaw('vouchers.first'), click: 'focusField', arg: 'v-number', kind: 'bs' },
         }),
   );
