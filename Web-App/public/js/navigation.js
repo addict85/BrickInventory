@@ -245,7 +245,9 @@ const VIEWS = {
   alerts: () => loadAlertOverview(),
   locations: () => loadLocationManagement(),
   household: () => loadHousehold(),
-  data: () => loadTrash(),
+  data: () => {},
+  trash: () => loadTrash(),
+  comparison: () => {},
   app: () => {
     loadTokens();
     loadTls();
