@@ -7,7 +7,7 @@ diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 +++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token/TokenStore.kt
 @@ -313,7 +313,6 @@
-                 orphanedToken(plate, oldAddress)?.let { runCatching { redemption.get().plane(it) } }
+                 orphanedToken(plate, oldAddress)?.let { runCatching { redemption.get().scheduleWork(it) } }
                  _authTokenState.value = ""; _tokenOriginState.value = null
              }
 -            _serverUrlState.value = normalized

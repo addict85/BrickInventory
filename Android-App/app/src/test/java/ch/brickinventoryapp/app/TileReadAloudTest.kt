@@ -120,7 +120,7 @@ class TileReadAloudTest {
         }
         compose.waitForIdle()
         listOf("1 Teil", "${fmtInt(4514)} Teile").forEach { text ->
-            compose.onNode(androidx.compose.ui.test.hasText(text), useUnmergedTree = true).fetchSemanticsNode("„$text“ steht nicht sichtbar da")
+            compose.onNode(androidx.compose.ui.test.hasText(text), useUnmergedTree = true).fetchSemanticsNode("„$text“ is not visible")
         }
     }
 

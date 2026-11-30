@@ -792,6 +792,7 @@ passwort
 pausen
 pflicht
 plakette
+plane
 platte
 platz
 platzhalter

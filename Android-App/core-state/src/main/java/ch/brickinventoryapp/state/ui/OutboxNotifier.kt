@@ -55,7 +55,7 @@ class InitialObserver @Inject constructor(
         scope.launch { situation.events.collect { report(it) } }
         scope.launch { situation.discarded().collect { l -> l.firstOrNull()?.let { reportDiscarded(it) } } }
         // Whatever is still waiting from last time goes out at startup.
-        scope.launch { situation.planeLeftover() }
+        scope.launch { situation.scheduleLeftover() }
     }
 
     private suspend fun report(e: ReconcileEvent) {

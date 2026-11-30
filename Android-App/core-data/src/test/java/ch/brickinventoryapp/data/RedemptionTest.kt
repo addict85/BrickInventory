@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit
  * checked are sign-out, canceller and the decision per run.
  *
  * Counter-checks:
- *   A  Abmeldung.atServer() without planer.plane() → red “if the attempt fails, a
+ *   A  Abmeldung.atServer() without planner.scheduleWork() → red “if the attempt fails, a
  *      job goes into the queue”
  *   B  classifyRedemption(): 401 as LATER → red “a token that is already no
  *      longer valid needs no job” and “the canceller …” (401 case)

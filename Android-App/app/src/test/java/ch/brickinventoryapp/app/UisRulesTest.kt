@@ -507,7 +507,7 @@ class UisRulesTest {
             compose.waitForIdle()
             compose.onNodeWithText(content).fetchSemanticsNode()
             compose.onNode(hasText(more) and androidx.compose.ui.test.isSelected())
-                .fetchSemanticsNode("„Mehr“ ist auf ${ctx.getString(entry)} nicht gewählt")
+                .fetchSemanticsNode("„Mehr“ is not selected on ${ctx.getString(entry)}")
             compose.onNodeWithContentDescription(back).performClick()
             compose.waitForIdle()
             // Back on “More”: its entries are there again.
@@ -557,7 +557,7 @@ class UisRulesTest {
         compose.onNodeWithText("Baulistenseite").fetchSemanticsNode()
         compose.onNodeWithContentDescription(ctx.getString(R.string.common_back)).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Galerieseite").fetchSemanticsNode("Der Pfeil führte nicht dorthin, wohin Zurück führt")
+        compose.onNodeWithText("Galerieseite").fetchSemanticsNode("the arrow did not lead where Back leads")
         compose.onAllNodesWithText(ctx.getString(R.string.vouchers_title)).assertCountEquals(0)
     }
 
@@ -763,7 +763,7 @@ class UisRulesTest {
             val chips = listOf(R.string.filter_condition_all, R.string.condition_new, R.string.condition_used).map {
                 compose.onNode(hasText(ctx.getString(it)) and
                     SemanticsMatcher.expectValue(SemanticsProperties.Role,
-                        Role.Checkbox)).fetchSemanticsNode("${ctx.getString(it)} ist kein Filterchip").boundsInRoot
+                        Role.Checkbox)).fetchSemanticsNode("${ctx.getString(it)} is not a filter chip").boundsInRoot
             }
             val density = ctx.resources.displayMetrics.density
             chips.zipWithNext().forEach { (a, b) ->

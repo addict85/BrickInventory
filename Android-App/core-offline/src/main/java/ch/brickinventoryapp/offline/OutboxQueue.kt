@@ -24,25 +24,25 @@ class OutboxQueue internal constructor(
     /** What the server rejected and has not been reported yet, for the current area. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun discarded(): Flow<List<DiscardedItem>> =
-        current.flatMapLatest { b -> if (b == null) flowOf(emptyList()) else outbox.discarded(b) }
+        current.flatMapLatest { areaId -> if (areaId == null) flowOf(emptyList()) else outbox.discarded(areaId) }
 
     /** The hint for [id] has been shown; the item may go. */
     suspend fun acknowledgeDiscarded(id: String) {
-        val b = area() ?: return
-        outbox.acknowledgeDiscarded(b, id)
+        val areaId = area() ?: return
+        outbox.acknowledgeDiscarded(areaId, id)
     }
 
     /** How many edits are still waiting for the server. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun pending(): Flow<Int> = current.flatMapLatest { b -> if (b == null) flowOf(0) else outbox.count(b) }
+    fun pending(): Flow<Int> = current.flatMapLatest { areaId -> if (areaId == null) flowOf(0) else outbox.count(areaId) }
 
     /**
      * Is something still waiting for the current area (for [kind] or at all)?
      * Then new things must go behind it, otherwise the order tips over.
      */
     suspend fun waiting(kind: StockKind? = null): Boolean {
-        val b = area() ?: return false
-        return if (kind == null) outbox.first(b) != null else outbox.all(b).any { it.editing.kind == kind }
+        val areaId = area() ?: return false
+        return if (kind == null) outbox.first(areaId) != null else outbox.all(areaId).any { it.editing.kind == kind }
     }
 
     /**
@@ -56,16 +56,16 @@ class OutboxQueue internal constructor(
      * is signed in — then there is no place it belongs to.
      */
     suspend fun buffer(editing: Editing, key: String = newKey()): Boolean {
-        val b = area() ?: return false
-        // Enqueue and apply in one go: uebernimm() sees both or neither.
-        lists.lock(b, editing.kind).withLock {
-            outbox.enqueue(b, editing, lists.clock(), key)
-            lists.applyLocked(editing.kind, editing, b)
+        val areaId = area() ?: return false
+        // Enqueue and apply under one lock: a reader of the list sees both or neither.
+        lists.lock(areaId, editing.kind).withLock {
+            outbox.enqueue(areaId, editing, lists.clock(), key)
+            lists.applyLocked(editing.kind, editing, areaId)
         }
-        runCatching { planner.plane() }
+        runCatching { planner.scheduleWork() }
         return true
     }
 
     /** Trigger sending, e.g. at start, in case something is still waiting from last time. */
-    fun sendPlane() = runCatching { planner.plane() }
+    fun scheduleSend() = runCatching { planner.scheduleWork() }
 }

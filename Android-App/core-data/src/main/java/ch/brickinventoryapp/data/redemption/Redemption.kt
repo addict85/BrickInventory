@@ -22,7 +22,7 @@ import javax.net.ssl.X509ExtendedTrustManager
 
 /** Puts a job into the persistent queue (data/local/RedemptionWorker). */
 fun interface RedemptionPlanner {
-    fun plane(job: RedemptionJob)
+    fun scheduleWork(job: RedemptionJob)
 }
 
 /** The job for the current token, or null without a token (TokenStore). */
@@ -47,7 +47,7 @@ class LogoutState @Inject constructor(
             RedemptionOutcome.REDEEMED -> LogoutPath.IMMEDIATE
             RedemptionOutcome.GIVE_UP -> LogoutPath.WITHOUT_JOB
             RedemptionOutcome.LATER -> if (job == null) LogoutPath.WITHOUT_JOB
-                else LogoutPath.CAUGHT_UP.also { planner.plane(job) }
+                else LogoutPath.CAUGHT_UP.also { planner.scheduleWork(job) }
         }
     }
 }

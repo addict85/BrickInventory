@@ -296,7 +296,7 @@ class ScaffoldAndFormTest {
         error.forEachIndexed { i, text ->
             fall.intValue = i
             compose.waitForIdle()
-            compose.onNode(hasText(text) and announced, useUnmergedTree = true).fetchSemanticsNode("„$text“ wird nicht angesagt")
+            compose.onNode(hasText(text) and announced, useUnmergedTree = true).fetchSemanticsNode("„$text“ is not announced")
         }
     }
 

@@ -79,8 +79,8 @@ class ErrorHintsTest {
                     override fun load(setNumber: String) { loaded += setNumber }
                 })
         }
-        compose.onNodeWithText(ctx.getString(R.string.error_server_title)).fetchSemanticsNode("Keine Überschrift der Fehlerklasse")
-        compose.onNodeWithText("Server antwortet mit 503").fetchSemanticsNode("Der Grund fehlt")
+        compose.onNodeWithText(ctx.getString(R.string.error_server_title)).fetchSemanticsNode("no heading of the error class")
+        compose.onNodeWithText("Server antwortet mit 503").fetchSemanticsNode("the reason is missing")
         compose.onAllNodesWithContentDescription(ctx.getString(R.string.common_loading)).fetchSemanticsNodes()
             .let { assertEquals("the spinner is still shown", 0, it.size) }
         compose.onNodeWithText(ctx.getString(R.string.common_retry)).performClick()
@@ -96,7 +96,7 @@ class ErrorHintsTest {
                 CameraPermissionHint("Zweck", "Eintippen", typeInOn = {}, denied = true) { typed++ }
             }
         }
-        compose.onNodeWithText(ctx.getString(R.string.scanner_camera_locked)).fetchSemanticsNode("Die Erklärung fehlt")
+        compose.onNodeWithText(ctx.getString(R.string.scanner_camera_locked)).fetchSemanticsNode("the explanation is missing")
         compose.onAllNodesWithText(ctx.getString(R.string.scanner_allow)).fetchSemanticsNodes()
             .let { assertEquals("the dead button is still shown", 0, it.size) }
         compose.onNodeWithText(ctx.getString(R.string.scanner_camera_settings)).performClick()
@@ -113,7 +113,7 @@ class ErrorHintsTest {
                 CameraPermissionHint(purpose, typeIn, typeInOn = { typed++ }) {}
             }
         }
-        compose.onNodeWithText(purpose).fetchSemanticsNode("Der Zweck fehlt")
+        compose.onNodeWithText(purpose).fetchSemanticsNode("the purpose is missing")
         compose.onNodeWithText(typeIn).performClick()
         assertEquals("typing does not lead on", 1, typed)
     }

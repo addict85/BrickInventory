@@ -75,7 +75,7 @@ class BackgroundButtonsTest {
     private fun inDialog(text: String) = compose.onNode(hasText(text) and hasClickAction() and hasAnyAncestor(isDialog()))
 
     private fun button(name: String) =
-        compose.onNode(hasContentDescription(name) and hasClickAction()).also { it.fetchSemanticsNode("Kein Knopf „$name“") }
+        compose.onNode(hasContentDescription(name) and hasClickAction()).also { it.fetchSemanticsNode("no button „$name“") }
 
     @Test
     fun `clearing asks first and then clears the one job kind`() {

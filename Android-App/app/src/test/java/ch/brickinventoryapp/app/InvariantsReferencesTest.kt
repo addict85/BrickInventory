@@ -19,13 +19,13 @@ import java.io.File
  * only encrypted on disk.
  *
  * Counter-checks:
- *   invariants-dangling-reference  a reference to `ui/GalleryFeature.kt` → red “every source file and
- *                                  test class named in INVARIANTEN …”
+ *   invariants-dangling-reference  a reference to `ui/GalleryFeature.kt` → red “every source file,
+ *                                  test class and identifier named in INVARIANTEN …”
  *   invariants-fileprovider-back  „FileProvider nur `pdf/`“ again in INVARIANTEN → red, the same test
  *   invariants-part-list-plaintext  PartListVault's write stores the plaintext → red “the
  *                                  parts list lies on disk only encrypted”
  *   (run here) `StoreShape.version` → `StoreShape.fassung` and a made-up `Teilezaehler` in
- *                                  INVARIANTEN → red “every identifier named …” with both names
+ *                                  INVARIANTEN → red “every identifier named in INVARIANTEN.md …” with both names
  */
 class InvariantsReferencesTest {
 
@@ -36,7 +36,7 @@ class InvariantsReferencesTest {
         .map { it.relativeTo(root).invariantSeparatorsPath }.toList()
 
     @Test
-    fun `every source file and test class named in INVARIANTEN exists`() {
+    fun `every source file, test class and identifier named in INVARIANTEN exists`() {
         val docs = File(Sources.project, "INVARIANTEN.md").readText()
         val sources = files(Sources.root)
         val tests = files(Sources.tests).map { it.substringAfterLast('/') }.toSet()
@@ -50,6 +50,9 @@ class InvariantsReferencesTest {
         } + classes.filter { "$it.kt" !in tests }.map { "$it (Testklasse)" }
         assertTrue("every file and test class named in INVARIANTEN.md must exist; missing:\n  " +
             missing.joinToString("\n  "), missing.isEmpty())
+        val identifiers = missingIdentifiers(docs)
+        assertTrue("every identifier named in INVARIANTEN.md must exist in the code; missing:\n  " +
+            identifiers.joinToString("\n  "), identifiers.isEmpty())
 
         // Statements the code once refuted, and the structure behind „Kein FileProvider“.
         val outdated = listOf("FileProvider nur", "Klartext für die Ziel-App", "Unsignierte `version.json`")
@@ -80,9 +83,8 @@ class InvariantsReferencesTest {
      * A dotted name counts as a whole: the first part is declared, the rest stands in its declaring
      * file or follows it in the code. `…Row` stands for a suffix, `test…` for a prefix.
      */
-    @Test
-    fun `every identifier named in INVARIANTEN exists in the code`() {
-        val docs = File(Sources.project, "INVARIANTEN.md").readText().replace(Regex("```[\\s\\S]*?```"), "")
+    private fun missingIdentifiers(text: String): List<String> {
+        val docs = text.replace(Regex("```[\\s\\S]*?```"), "")
         val identifier = Regex("""^…?[A-Za-z_][A-Za-z0-9_]*…?(\.[A-Za-z_][A-Za-z0-9_]*)*(\(…?\)|<T>)?$""")
         val spans = Regex("`([^`]+)`").findAll(docs).map { it.groupValues[1] }
             .filter { identifier.matches(it) && !it.endsWith(".kt") && !it.endsWith(".db") }.toSet()
@@ -103,8 +105,7 @@ class InvariantsReferencesTest {
             !parts.all(::known) || (parts.size > 1 && !chainKnown(parts))
         }
         assertTrue("Only ${spans.size} identifiers found — does the search still apply?", spans.size >= 60)
-        assertTrue("every identifier named in INVARIANTEN.md must exist in the code; missing:\n  " +
-            missing.sorted().joinToString("\n  "), missing.isEmpty())
+        return missing.sorted()
     }
 
     @Test

@@ -102,8 +102,8 @@ class Reconcile @Inject constructor(
 
     override suspend fun acknowledge(v: DiscardedChange) = store.queue.acknowledgeDiscarded(v.id)
 
-    override suspend fun planeLeftover() {
-        if (store.queue.waiting()) store.queue.sendPlane()
+    override suspend fun scheduleLeftover() {
+        if (store.queue.waiting()) store.queue.scheduleSend()
     }
 
     suspend fun send(): ReconcileOutcome = lock.withLock {

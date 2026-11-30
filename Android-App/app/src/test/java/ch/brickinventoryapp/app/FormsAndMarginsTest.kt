@@ -341,7 +341,7 @@ class FormsAndMarginsTest {
         compose.onNodeWithContentDescription(text(R.string.vouchers_menu_cd)).performClick()
         compose.waitForIdle()
         for (id in listOf(R.string.vouchers_balance_all, R.string.vouchers_export))
-            compose.onNodeWithText(text(id)).fetchSemanticsNode("„${text(id)}“ fehlt im Menü")
+            compose.onNodeWithText(text(id)).fetchSemanticsNode("„${text(id)}“ missing in the menu")
     }
 
     // ── Tablet with list and detail ──
@@ -480,7 +480,7 @@ class FormsAndMarginsTest {
         val width = ctx.resources.displayMetrics.widthPixels
         val too = compose.onNodeWithContentDescription(text(R.string.scanner_close)).fetchSemanticsNode().boundsInRoot
         assertTrue("close not on the left (${too.left} of $width)", too.right < width / 2f)
-        compose.onNode(hasText(text(R.string.scanner_torch_on)) and hasClickAction()).fetchSemanticsNode("Licht ist kein Knopf")
+        compose.onNode(hasText(text(R.string.scanner_torch_on)) and hasClickAction()).fetchSemanticsNode("the light is not a button")
     }
 
     // ── Dialogs with margin ──

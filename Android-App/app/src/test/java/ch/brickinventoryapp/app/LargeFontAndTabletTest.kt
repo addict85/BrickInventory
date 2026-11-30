@@ -144,7 +144,7 @@ class LargeFontAndTabletTest {
         val visible = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
             .any { it.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }
         if (!visible) compose.onNode(androidx.compose.ui.test.hasContentDescription(text) and androidx.compose.ui.test.hasClickAction())
-            .fetchSemanticsNode("„$text“ hat weder Beschriftung noch Namen")
+            .fetchSemanticsNode("„$text“ has neither label nor name")
         visible
     }
 
@@ -364,7 +364,7 @@ class LargeFontAndTabletTest {
                 androidx.compose.ui.test.isHeading()).fetchSemanticsNode().boundsInRoot
             assertTrue("tablet shows the part with close left of the title ($too / $title)", too.right <= title.left)
             compose.onNode(tile and SemanticsMatcher.expectValue(
-                SemanticsProperties.Selected, true)).fetchSemanticsNode("Kachel nicht markiert")
+                SemanticsProperties.Selected, true)).fetchSemanticsNode("tile not marked")
         } finally {
             world.close()
         }

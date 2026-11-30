@@ -14,5 +14,5 @@ diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/token
 -                    !NetworkPolicy.sameServer(oldAddress, normalized))
 +                !NetworkPolicy.sameOrigin(origin, normalized)
              if (other) {
-                 orphanedToken(plate, oldAddress)?.let { runCatching { redemption.get().plane(it) } }
+                 orphanedToken(plate, oldAddress)?.let { runCatching { redemption.get().scheduleWork(it) } }
                  _authTokenState.value = ""; _tokenOriginState.value = null
