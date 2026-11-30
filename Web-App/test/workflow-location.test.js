@@ -220,6 +220,12 @@ test('the security run checks code, dependencies, image and the running server',
   assert.match(zap, /NODE_ENV: production/, 'ZAP does not check the server as it runs in production');
   assert.match(zap, /docker_name: \S+@sha256:[0-9a-f]{64}/, 'the ZAP image is not pinned by digest');
   assert.ok(fs.existsSync(path.join(ROOT_CERT, '.github', 'zap-rules.tsv')), 'the ZAP rules are missing');
+  // Counter-check (30.11.2026): security.yml waiting on /api/v1/health again → red
+  // (ZAP waited for a 404 until its timeout, v1 is gone).
+  const stale = fs
+    .readdirSync(REAL_LOCATION)
+    .filter(f => /\.ya?ml$/.test(f) && fs.readFileSync(path.join(REAL_LOCATION, f), 'utf8').includes('/api/v1'));
+  assert.deepEqual(stale, [], 'workflows asking a removed /api/v1 address');
 });
 
 /** The entries of .github/dependabot.yml, one block per `- package-ecosystem:`. */
