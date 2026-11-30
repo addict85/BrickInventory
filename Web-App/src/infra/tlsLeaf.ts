@@ -5,12 +5,8 @@ import tls from 'node:tls';
 /** Long enough for a hairpin through the router, short enough that the QR code does not wait noticeably. */
 const PROBE_MS = 1500;
 
-/**
- * SHA-256 of the SubjectPublicKeyInfo (Base64, like `fp`) of the certificate the server shows under
- * [basis]. The chain is checked against the public roots plus the internal CA [caPem]: the app pins
- * this value, so a hairpin someone else answers must not end up in the QR code. Null when the
- * address is not https, not reachable from inside or not trusted: the field is optional.
- */
+/** SPKI SHA-256 (Base64, like `fp`) of the certificate under [basis], only over a chain the public
+ * roots or the internal CA vouch for: the app pins it. Null otherwise; the field is optional. */
 export function leafFingerprint(
   basis: string | null,
   caPem: string | null = null,
