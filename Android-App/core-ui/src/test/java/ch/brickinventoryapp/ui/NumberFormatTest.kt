@@ -23,7 +23,7 @@ import java.util.Locale
  *      (de with device en-US gave de-US)
  *   C  isGroupingUsed not turned off in fmtInput() → red „ein Eingabefeld bekommt den Betrag ohne Tausendertrennung zurück“
  *   D  "%.2f".format back in AcquisitionManagementScreen.kt → red „keine Ansicht setzt Betrag und Währung selbst zusammen“
- *   E  (30.11.2026) amountExamples() with the fixed strings "12,50" and "1.299,00" → red „the input example is
+ *   E  amountExamples() with the fixed strings "12,50" and "1.299,00" → red „the input example is
  *      written like every other amount“ (de-CH and en-GB)
  */
 class NumberFormatTest {

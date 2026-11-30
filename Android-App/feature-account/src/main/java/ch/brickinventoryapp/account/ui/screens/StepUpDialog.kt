@@ -1,6 +1,8 @@
 package ch.brickinventoryapp.account.ui.screens
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -35,6 +37,8 @@ import ch.brickinventoryapp.state.ui.PasskeyAsk
 import ch.brickinventoryapp.ui.components.AddDialog
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.PasswordField
+import ch.brickinventoryapp.ui.components.secondaryButtonColors
+import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.theme.Shapes
 
 /**
@@ -80,6 +84,7 @@ internal fun StepUpDialog(
             if (passkey != null) OutlinedButton(
                 onClick = { passkey(CredentialManagerAsk(ctx)) },
                 enabled = !prompt.running,
+                colors = secondaryButtonColors(), border = secondaryButtonRand(!prompt.running),
                 modifier = Modifier.fillMaxWidth().testTag(STEP_UP_PASSKEY),
             ) {
                 Icon(Icons.Default.Fingerprint, null)
@@ -97,8 +102,8 @@ internal fun StepUpDialog(
  */
 private class CredentialManagerAsk(context: Context) : PasskeyAsk {
     // The app's language choice puts a ContextWrapper around the Activity.
-    private val activity: Context = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
-        .firstOrNull { it is android.app.Activity } ?: context
+    private val activity: Context = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+        .firstOrNull { it is Activity } ?: context
 
     override suspend fun ask(optionsJson: String): PasskeyAnswer = try {
         val response = CredentialManager.create(activity).getCredential(

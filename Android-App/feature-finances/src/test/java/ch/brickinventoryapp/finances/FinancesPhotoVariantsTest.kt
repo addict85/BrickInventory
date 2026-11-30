@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
@@ -79,18 +80,20 @@ class FinancesPhotoVariantsTest {
         studio.photo("finances-error")
     }
 
-    @Test
-    fun voucherForm() {
+    @Test fun voucherForm() = voucherFormPhoto(false)
+    @Test fun voucherFormDark() = voucherFormPhoto(true)
+
+    private fun voucherFormPhoto(dark: Boolean) {
         world.paths.responses["/api/v2/vouchers"] = """{"success":true,"vouchers":[]}"""
         val vm = world.vouchers()
-        studio.show("voucher-form") {
+        studio.show("voucher-form", dark = dark) {
             VouchersRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }
-        compose.onNode(hasText(ctx.getString(R.string.vouchers_add)) and hasClickAction()).performClick()
+        compose.onAllNodes(hasText(ctx.getString(R.string.vouchers_add)) and hasClickAction()).onFirst().performClick()
         compose.waitForIdle()
         studio.sheetRaise()
         // Recognized by the PIN field: the sheet's title also stands on the button below.
-        studio.sheetPhoto(ctx.getString(R.string.vouchers_pin), "voucher-form", "classic", false, "phone")
+        studio.sheetPhoto(ctx.getString(R.string.vouchers_pin), "voucher-form", "classic", dark, "phone")
     }
 
     private fun financesEmptyPhoto(dark: Boolean, font: Float) {

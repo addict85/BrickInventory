@@ -38,6 +38,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -322,6 +323,21 @@ class UisRulesTest {
         show { ErrorHint("Serverfehler (500)", {}, ErrorClass.SERVER) }
         compose.onNodeWithText(ctx.getString(R.string.error_server_title)).fetchSemanticsNode()
         compose.onNodeWithText("Serverfehler (500)").fetchSemanticsNode()
+    }
+
+    /**
+     * The data layer's generic sentence only repeated heading and advice: one sentence, the
+     * button, and the code small below. Counter-check: `generic` always false in ErrorHint →
+     * red here (the sentence twice, no code line).
+     */
+    @Test
+    fun `a generic server error says it once and names only the code`() {
+        val generic = ctx.getString(R.string.err_server, 500)
+        show { ErrorHint(generic, {}, ErrorClass.SERVER) }
+        compose.onNodeWithText(ctx.getString(R.string.error_server_text)).fetchSemanticsNode()
+        assertTrue("the generic sentence repeats the heading",
+            compose.onAllNodesWithText(generic).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText(ctx.getString(R.string.error_code_detail, "500")).fetchSemanticsNode()
     }
 
     /** The world responds in ticks; drive the main looper until [done] holds. */
@@ -923,6 +939,9 @@ class UisRulesTest {
             val vm = world.finances().also { it.loadValuation() }
             show { FinanceRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }
             wait("finances") { vm.financeState.value.let { it.valuation != null && it.overview != null && !it.overviewLoad.loading } }
+            compose.waitForIdle()
+            // The purchase sums and the note stand folded below the leading pair.
+            compose.onNodeWithText(ctx.getString(R.string.finance_details)).performScrollTo().performClick()
             compose.waitForIdle()
             // The numbers of the examples (SampleWorld's overview), not read back from the state.
             val chf = CurrencyCode("CHF")

@@ -33,6 +33,7 @@ import ch.brickinventoryapp.collection.ui.viewmodel.ComparisonActions
 import ch.brickinventoryapp.collection.ui.viewmodel.ComparisonUiState
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
@@ -183,9 +184,9 @@ class CollectionPhotoVariantsTest {
     @Test fun deleteDialogSet() = dialogSetDeletePhoto("dialog-set-delete", 1f)
     @Test fun dialogSetDeleteFont200() = dialogSetDeletePhoto("dialog-set-delete-font200", 2f)
 
-    private fun dialogWantedItemPhoto(name: String, dark: Boolean, font: Float) {
+    private fun dialogWantedItemPhoto(name: String, dark: Boolean, font: Float, device: String = "phone") {
         val vm = world.wantedList().also { it.loadWanted() }
-        studio.show(name, dark = dark, font = font, ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
+        studio.show(name, dark = dark, font = font, device = device, ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
             condition = { vm.wantedState.value }) {
             WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> })
         }
@@ -193,10 +194,11 @@ class CollectionPhotoVariantsTest {
         compose.mainClock.autoAdvance = false
         compose.onNodeWithContentDescription(ctx.getString(R.string.wanted_add_title)).performClick()
         studio.dialogOpening()
-        studio.dialogPhoto(name, "classic", dark, "phone", font)
+        studio.dialogPhoto(name, "classic", dark, device, font)
     }
 
     @Test fun createDialogWantedItem() = dialogWantedItemPhoto("dialog-wanted-item", true, 1f)
+    @Test fun dialogWantedItemTablet() = dialogWantedItemPhoto("dialog-wanted-item", false, 1f, "tablet")
     @Test fun dialogWantedItemFont200() = dialogWantedItemPhoto("dialog-wanted-item-font200", false, 2f)
 
     // ── List and detail side by side (tablet) ──
@@ -252,7 +254,8 @@ class CollectionPhotoVariantsTest {
 
     private fun dialogSetAddPhoto(name: String, font: Float, device: String = "phone") {
         studio.showDialog(name, device = device, font = font) {
-            AddSetDialog(onDismiss = {}, onAdd = {}, storageLocations = listOf("Keller", "Estrich"), immediatelyFocus = false)
+            AddSetDialog(onDismiss = {}, onAdd = {}, storageLocations = listOf("Keller", "Estrich"), immediatelyFocus = false,
+                currency = CurrencyCode.CHF, onScan = {})
         }
         studio.dialogPhoto(name, "classic", false, device, font)
         if (font == 1f && device == "phone") {
@@ -307,12 +310,13 @@ class CollectionPhotoVariantsTest {
     }
 
     @Test fun comparison() = comparisonPhoto("comparison", 1f)
+    @Test fun comparisonDark() = comparisonPhoto("comparison", 1f, dark = true)
     @Test fun comparisonFont200() = comparisonPhoto("comparison-font200", 2f)
 
-    private fun comparisonPhoto(name: String, font: Float) {
-        studio.show(name, font = font) { ComparisonScreen(ComparisonUiState(), NoComparison) }
+    private fun comparisonPhoto(name: String, font: Float, dark: Boolean = false) {
+        studio.show(name, dark = dark, font = font) { ComparisonScreen(ComparisonUiState(), NoComparison) }
         studio.pause()
-        studio.photo(name)
+        studio.photo(name, dark = dark)
     }
 
     /** The filter sheet with storage location and theme; the sample data alone had neither. */
@@ -386,7 +390,8 @@ class CollectionPhotoVariantsTest {
     }
 
     private fun barcodePhoto(dark: Boolean) {
-        val condition = BarcodeDialogState(AppUiState(), ScopeUiState(),
+        // The account's currency as on every other card (CHF), not the state's default.
+        val condition = BarcodeDialogState(AppUiState(currency = CurrencyCode.CHF), ScopeUiState(),
             BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 1), StorageUiState())
         studio.showDialog("dialog-barcode-result", dark = dark) { BarcodeResultDialog(condition, world.entry(), images) }
         studio.dialogPhoto("dialog-barcode-result", "classic", dark, "phone", 1f)

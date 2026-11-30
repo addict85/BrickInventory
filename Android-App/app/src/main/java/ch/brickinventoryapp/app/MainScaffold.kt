@@ -124,7 +124,7 @@ fun MainScaffold(
     // The snackbar lies above the content; its height lifts the add button above it.
     var snackbarHeight by remember { mutableIntStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val kind = navigationMode(maxWidth.value)
+        val kind = navigationMode(maxWidth.value, LocalDensity.current.fontScale)
         // On wide windows the side bar stands at full height on the left, app bar
         // and content to the right of it — the same destinations as below, “More” included.
         Row(Modifier.fillMaxSize()) {
@@ -283,7 +283,7 @@ internal fun TabTarget(
             // Bold and in the primary color: the selected destination also differs in shape.
             fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
             color = if (chosen) colors.chosen else colors.unselected,
-            maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+            maxLines = 1, overflow = TextOverflow.Clip,
         )
     }
 }

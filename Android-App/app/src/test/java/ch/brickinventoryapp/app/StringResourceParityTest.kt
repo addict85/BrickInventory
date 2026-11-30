@@ -161,8 +161,8 @@ class StringResourceParityTest {
             "vouchers_total", "widget_total", "cd_set_number",
             "monitoring_theme",
             "monitoring_prewarm_roaming",
-            // System and server are called so in both languages.
-            "nav_group_server", "settings_light_system",
+            // The column names of a CSV file are wire names, the same in both languages.
+            "csv_format_sets", "csv_format_parts", "csv_format_figs", "csv_format_wanted", "csv_format_alerts",
             "common_ok", "common_pdf", "common_hours_short", "common_times",
             "partslist_rb_prefix",
             "setup_build",

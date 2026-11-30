@@ -11,6 +11,7 @@ import org.junit.Test
  *   B  threshold set to 840 → red: the same check and „ein kleines Tablet“
  *   C  LARGE_WIDTH_DP at 600 → red „two columns only from 840 dp“
  *   D  `>` instead of `>=` in listAndDetail() → red „Liste und Detail nebeneinander ab 840 dp“
+ *   E  the fontScale condition dropped from navigationMode() → red „at 150 % font a phone …“
  */
 class NavigationModeTest {
 
@@ -18,6 +19,13 @@ class NavigationModeTest {
     fun `a phone in portrait has the bar at the bottom`() {
         assertEquals(NavigationMode.BAR_BOTTOM, navigationMode(360f))
         assertEquals(NavigationMode.BAR_BOTTOM, navigationMode(599.5f))
+    }
+
+    @Test
+    fun `at 150 % font a phone gets the side bar, so every destination keeps its name`() {
+        assertEquals(NavigationMode.BAR_BOTTOM, navigationMode(411f, 1.3f))
+        assertEquals(NavigationMode.SIDEBAR, navigationMode(411f, 1.5f))
+        assertEquals(NavigationMode.SIDEBAR, navigationMode(411f, 2f))
     }
 
     @Test

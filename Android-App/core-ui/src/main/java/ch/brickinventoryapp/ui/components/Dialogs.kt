@@ -28,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -68,6 +70,7 @@ fun Prompt(
     onCancel: () -> Unit,
     symbol: ImageVector? = null,
 ) {
+    ReturnFocus()
     // Title as heading and name of the window: TalkBack names what it's about on opening.
     AlertDialog(
         onDismissRequest = onCancel,
@@ -83,6 +86,17 @@ fun Prompt(
         },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
     )
+}
+
+/**
+ * The dialog's window takes the focus from the page; once it closes, the page's view asks for it
+ * back and Compose hands it to the control that had it, so a keyboard or switch user goes on
+ * from the button that opened the question instead of from the top.
+ */
+@Composable
+private fun ReturnFocus() {
+    val view = LocalView.current
+    DisposableEffect(view) { onDispose { view.post { view.requestFocus() } } }
 }
 
 /**

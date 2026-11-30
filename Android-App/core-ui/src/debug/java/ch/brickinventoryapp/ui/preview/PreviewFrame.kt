@@ -5,6 +5,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import ch.brickinventoryapp.model.address.AddressError
 import ch.brickinventoryapp.model.address.AddressRules
@@ -15,6 +16,7 @@ import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import coil3.ImageLoader
 import java.lang.reflect.Proxy
 import java.net.URI
+import java.util.Locale
 
 /**
  * The frame of every @Preview: the app's theme on its background and the composition
@@ -23,6 +25,9 @@ import java.net.URI
  */
 @Composable
 fun PreviewFrame(dark: Boolean = false, design: Design = Design.CLASSIC, content: @Composable () -> Unit) {
+    // Numbers and dates follow the device locale (appNumberLocale), which a preview's `locale = "de-rCH"`
+    // does not set: the trash showed „Dec 20, 2026“ in a Swiss preview. The app sets it at start.
+    Locale.setDefault(LocalConfiguration.current.locales[0])
     CompositionLocalProvider(LocalAddressRules provides PreviewAddressRules) {
         BrickInventoryManagerTheme(theme = design, dark = dark) {
             Surface(color = MaterialTheme.colorScheme.background) { content() }

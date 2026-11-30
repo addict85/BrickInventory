@@ -87,18 +87,19 @@ class LoginPhotoVariantsTest {
     @Test fun loginCodeFont200() = loginPasskeyPhoto(true, false, 2f)
 
     /** The QR scanner during setup without a camera: Robolectric grants no permission, the hint stands there. */
-    private fun setUpQrPhoto(dark: Boolean, font: Float) {
+    private fun setUpQrPhoto(dark: Boolean, font: Float, device: String = "phone") {
         val name = level("setup-qr", font)
-        studio.show(name, dark = dark, font = font) {
+        studio.show(name, dark = dark, font = font, device = device) {
             SetupScreen(currentUrl = "", onSave = {}, development = false)
         }
         compose.onNodeWithText(ctx.getString(R.string.setup_scan_qr)).performScrollTo().performClick()
         compose.waitForIdle()
         studio.pause()
-        studio.photo(name, dark = dark)
+        studio.photo(name, dark = dark, device = device)
     }
 
     @Test fun setUpQrLight() = setUpQrPhoto(false, 1f)
+    @Test fun setUpQrTablet() = setUpQrPhoto(false, 1f, "tablet")
     @Test fun setUpQrDark() = setUpQrPhoto(true, 1f)
     @Test fun setUpQrFont200() = setUpQrPhoto(false, 2f)
 }

@@ -18,7 +18,6 @@ import ch.brickinventoryapp.app.testing.RegisterHiltTestActivity
 import ch.brickinventoryapp.app.testing.TestApp
 import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.testing.Sources
 import ch.brickinventoryapp.ui.testing.driveUntil
 import org.json.JSONObject
 import org.junit.After
@@ -30,7 +29,6 @@ import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 import java.util.Locale
 
 /**
@@ -42,7 +40,7 @@ import java.util.Locale
  *   a „Lagerorte verwalten“ entry (storage_manage) added to SettingsScreen → red “the settings lead …”;
  *   the „Konto“ entry back on More → red “the account page opens from the settings …”;
  *   onAccount in AccountGraph without navigating → red the same check (account page not shown);
- *   (30.11.2026) Lagerorte and Haushalt swapped in MORE_SECTIONS → red “More shows the groups of
+ *   Lagerorte and Haushalt swapped in MORE_SECTIONS → red “More shows the groups of
  *   shared/more-menu.json”; nav_group_manage (de) back to „Bestand verwalten“ → red the same check.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -104,7 +102,8 @@ class MorePageTest {
 
     @Test
     fun `More shows the groups of shared-more-menu json, in order and with its names`() {
-        val spec = JSONObject(File(Sources.project.parentFile, "shared/more-menu.json").readText()).getJSONArray("groups")
+        val spec = JSONObject(checkNotNull(javaClass.getResourceAsStream("/more-menu.json")).bufferedReader().readText())
+            .getJSONArray("groups")
         val groups = (0 until spec.length()).map { spec.getJSONObject(it) }
         val forApp = { item: JSONObject -> item.optJSONArray("platforms")?.let { p -> (0 until p.length()).any { p.getString(it) == "android" } } ?: true }
         val expected = groups.flatMap { g -> g.getJSONArray("items").let { a -> (0 until a.length()).map(a::getJSONObject) }.filter(forApp) }

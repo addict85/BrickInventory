@@ -2,6 +2,7 @@ package ch.brickinventoryapp.app.widget
 
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.FinanceOverviewView
+import ch.brickinventoryapp.model.util.fmtDatum
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtPercent
 import kotlinx.serialization.SerialName
@@ -105,6 +106,8 @@ fun widgetAge(state: Long, now: Long, zone: ZoneId, locale: Locale): WidgetAge {
     if (state <= 0) return WidgetAge(null, stale = true)
     val fetched = Instant.ofEpochMilli(state).atZone(zone)
     val today = fetched.toLocalDate() == Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-    val format = if (today) DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT) else DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
-    return WidgetAge(format.withLocale(locale).format(fetched), stale = now - state > WIDGET_STALE_AFTER_MS)
+    // The date in the app's one form with the full year; the short style wrote „27.11.26“.
+    val stamp = if (today) DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(fetched)
+        else fmtDatum(fetched.toLocalDate().toString(), locale)
+    return WidgetAge(stamp, stale = now - state > WIDGET_STALE_AFTER_MS)
 }

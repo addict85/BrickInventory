@@ -1,5 +1,8 @@
 package ch.brickinventoryapp.account.ui.screens
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -8,6 +11,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
@@ -17,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.account.ui.CsvUploadUiState
 import ch.brickinventoryapp.account.ui.viewmodel.CSV_MAX_BYTES
@@ -25,6 +30,8 @@ import ch.brickinventoryapp.model.domain.CsvImportKind
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Section
+import ch.brickinventoryapp.ui.components.secondaryButtonColors
+import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.running
@@ -109,7 +116,7 @@ private fun TechnicalColumns() {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .toggleable(value = open, role = Role.Switch, onValueChange = { open = it }),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.csv_columns_show), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
         Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null,
@@ -123,7 +130,7 @@ private fun TechnicalColumns() {
         R.string.csv_upload_wanted to R.string.csv_format_wanted, R.string.csv_upload_alerts to R.string.csv_format_alerts)) {
         Text(stringResource(title).trimEnd('…'), style = MaterialTheme.typography.labelLarge)
         Text(stringResource(columns), style = MaterialTheme.typography.bodySmall,
-            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            fontFamily = FontFamily.Monospace,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -167,14 +174,14 @@ private data class CsvKind(
 private fun FailedRows(rows: List<CsvFailedRowView>) {
     val ctx = LocalContext.current
     val saved = stringResource(R.string.csv_failed_rows_saved)
-    val save = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv")
+    val save = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val written = runCatching {
             ctx.contentResolver.openOutputStream(uri)?.use { it.write(failedRowsCsv(rows).toByteArray()) }
         }.isSuccess
-        if (written) android.widget.Toast.makeText(ctx, saved, android.widget.Toast.LENGTH_SHORT).show()
+        if (written) Toast.makeText(ctx, saved, Toast.LENGTH_SHORT).show()
     }
     Text(stringResource(R.string.csv_failed_rows_title), style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.semantics { heading() })
@@ -184,7 +191,7 @@ private fun FailedRows(rows: List<CsvFailedRowView>) {
     }
     if (rows.size > FAILED_ROWS_SHOWN)
         Text(stringResource(R.string.csv_failed_rows_more, rows.size - FAILED_ROWS_SHOWN), style = MaterialTheme.typography.bodySmall)
-    OutlinedButton(onClick = { save.launch("failed-rows.csv") }) { Text(stringResource(R.string.csv_failed_rows_save)) }
+    OutlinedButton(onClick = { save.launch("failed-rows.csv") }, colors = secondaryButtonColors(), border = secondaryButtonRand()) { Text(stringResource(R.string.csv_failed_rows_save)) }
 }
 
 /** The same columns as the web's download: row, what it named, why it failed. */

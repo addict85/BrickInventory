@@ -110,10 +110,12 @@ fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?) {
         ErrorClass.LOGIN -> Triple(Icons.Default.Lock, R.string.error_login_title, R.string.error_login_text)
         ErrorClass.UNKNOWN, null -> Triple(Icons.Default.ErrorOutline, R.string.common_load_failed, null)
     }
-    // A server error already has its sentence in the heading and advice; the data layer's sentence would
-    // say it a second time. Only its status code stays, small, for whoever reports the problem.
-    val code = if (kind == ErrorClass.SERVER) error?.let { STATUS_CODE.findAll(it).lastOrNull()?.value } else null
-    val showSet = kind == null || kind == ErrorClass.UNKNOWN
+    // The data layer's generic server sentence only repeats heading and advice: then only its status
+    // code stays, small, for whoever reports the problem. A sentence of the server's own still stands.
+    val status = if (kind == ErrorClass.SERVER) error?.let { STATUS_CODE.findAll(it).lastOrNull()?.value } else null
+    val generic = status?.let { stringResource(R.string.err_server, it.toInt()) } == error
+    val code = status.takeIf { generic }
+    val showSet = (kind == null || kind == ErrorClass.SERVER || kind == ErrorClass.UNKNOWN) && !generic
     Column(
         Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,

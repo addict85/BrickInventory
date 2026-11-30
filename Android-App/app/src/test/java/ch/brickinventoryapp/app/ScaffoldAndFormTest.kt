@@ -48,6 +48,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -134,7 +135,7 @@ import java.util.Locale
  *   offline-in-error-red        banner again in tertiaryContainer (Classic: red) → red “offline hint reports …”
  *   server-chip-without-role    chip without description → red “server chip names …”
  *   catalog-single-column          catalog detail single-column on the tablet too → red “catalog detail stands …”
- *   finances-history-first     the cards again before the chart → red “finances show the chart before the cards …”
+ *   finances-history-first     the purchase sums unfolded above the chart → red “finances lead with …”
  *   catalog-image-without-limit    catalog image again without maximum width → red “catalog detail stands …”
  *   alarms-full-width         price alerts again in list width → red “account and price alerts …”
  *   alarm-field-tablet-wide     fields of an alert also fill the tablet card → red “account and price alerts …”
@@ -588,7 +589,7 @@ class ScaffoldAndFormTest {
     }
 
     @Test
-    fun `finances show the chart before the cards, as on the web`() {
+    fun `finances lead with market value and profit, the purchase sums fold below the chart, as on the web`() {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.finances().also { it.loadValuation(); it.loadOverview("week") }
@@ -596,9 +597,16 @@ class ScaffoldAndFormTest {
             wait("finances") { vm.financeState.value.let { it.valuation != null && it.overview != null && !it.overviewLoad.loading } }
             val history = compose.onNodeWithText(ctx.getString(R.string.chart_portfolio_value), useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot
+            val pnl = compose.onNodeWithText(ctx.getString(R.string.finance_stat_pnl), useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue("profit ($pnl) before the chart ($history)", pnl.bottom <= history.top)
+            assertTrue("the purchase sums stand unfolded", compose.onAllNodesWithText(ctx.getString(R.string.finance_stat_paid),
+                useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            compose.onNodeWithText(ctx.getString(R.string.finance_details)).performScrollTo().performClick()
+            compose.waitForIdle()
             val card = compose.onNodeWithText(ctx.getString(R.string.finance_stat_paid), useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot
-            assertTrue("the chart ($history) before the cards ($card)", history.bottom <= card.top)
+            assertTrue("the chart ($history) before the purchase sums ($card)", history.bottom <= card.top)
         } finally {
             world.close()
         }

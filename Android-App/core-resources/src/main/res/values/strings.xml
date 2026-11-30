@@ -672,7 +672,7 @@
     <string name="err_network">No connection to the server</string>
     <string name="err_timeout">The server did not answer in time. Please try again in a moment.</string>
     <string name="err_empty_response">The server sent no data. Please try again.</string>
-    <string name="err_server">The server could not handle the request. Please try again later. (Code %1$d)</string>
+    <string name="err_server">The server has a problem right now. Please try again shortly. (Error code %1$d)</string>
     <string name="err_session_expired">Session expired — please sign in again</string>
     <string name="err_plaintext">The server address is unencrypted (http). The app only connects via https – please enter the https address under “Change server” or scan the QR code again.</string>
     <string name="err_cancelled">The server declined the request.</string>
@@ -779,11 +779,11 @@
 
     <!-- ══════════════ CSV upload ══════════════ -->
     <string name="csv_upload_title">Import and export</string>
-    <string name="csv_format_sets" translatable="false">set_number, quantity, purchase_price, condition, acquired_at</string>
-    <string name="csv_format_parts" translatable="false">part_number, quantity, color_id, color_name, unit_price, condition, acquired_at</string>
-    <string name="csv_format_figs" translatable="false">fig_number, bl_fig_number, quantity, unit_price, condition, acquired_at</string>
-    <string name="csv_format_wanted" translatable="false">set_number, condition, created_at</string>
-    <string name="csv_format_alerts" translatable="false">set_number, condition, direction, threshold, currency_code</string>
+    <string name="csv_format_sets">set_number, quantity, purchase_price, condition, acquired_at</string>
+    <string name="csv_format_parts">part_number, quantity, color_id, color_name, unit_price, condition, acquired_at</string>
+    <string name="csv_format_figs">fig_number, bl_fig_number, quantity, unit_price, condition, acquired_at</string>
+    <string name="csv_format_wanted">set_number, condition, created_at</string>
+    <string name="csv_format_alerts">set_number, condition, direction, threshold, currency_code</string>
     <string name="csv_desc_sets">Set number, quantity, purchase price, condition and purchase date</string>
     <string name="csv_desc_parts">Part number, quantity, colour, unit price, condition and purchase date</string>
     <string name="csv_desc_figs">Figure number (Rebrickable or BrickLink), quantity, unit price, condition and purchase date</string>
@@ -852,7 +852,7 @@
     <string name="wanted_add_submit">Add to wishlist</string>
     <string name="wanted_search">Search…</string>
     <string name="wanted_no_results">No saved set found</string>
-    <string name="wanted_empty">Your wishlist is empty</string>
+    <string name="wanted_empty">Nothing on the wishlist yet</string>
     <string name="wanted_owned">Already owned</string>
     <string name="wanted_alert_below">Alert below %1$s</string>
     <string name="wanted_alert_above">Alert above %1$s</string>
@@ -880,7 +880,7 @@
     <!-- Vouchers (LEGO gift cards in your own profile) -->
     <string name="vouchers_title">Vouchers</string>
     <string name="secret_copy_warning">On this Android version, the keyboard and the copy preview see what you copy, including number and PIN. The app clears the clipboard again after one minute.</string>
-    <string name="vouchers_empty">No vouchers stored yet.</string>
+    <string name="vouchers_empty">No vouchers yet</string>
     <string name="vouchers_empty_hint">Store LEGO gift cards with number and PIN. The app asks LEGO for the balance, and the total then appears here.</string>
     <string name="vouchers_total">Total</string>
     <string name="vouchers_add">Add voucher</string>
@@ -1010,7 +1010,7 @@
     <string name="cert_title_key_new">The server has a new key</string>
     <string name="cert_text_key_new">%1$s shows a certificate from the same authority, but with a new key; nothing has been sent. That is normal after a renewal – otherwise it may be a certificate issued to someone else.</string>
     <string name="cert_user_ca">Use an authority installed on this device instead</string>
-    <string name="cert_changed_input">In the web app under More → Android app → Server certificate you find the check code (24 characters, e.g. 3FA2 81C0 …). Type it here; spaces don\'t matter.</string>
+    <string name="cert_changed_input">In the web app under More → Android app → Server certificate you find the check code (24 characters, e.g. 3FA2 81C0…). Type it here; spaces don’t matter.</string>
     <string name="cert_key_new_input">In the browser on your computer: certificate details → topmost certificate → “Public key, SHA-256”. Type the last 24 characters of the new value; colons don\'t matter.</string>
     <string name="cert_changed_qr">Alternatively, scan a new QR code from the web app.</string>
     <string name="cert_scan_qr">Scan QR code</string>
@@ -1021,7 +1021,7 @@
     <string name="cert_scan_mismatch">The QR code names a different fingerprint than the server. The certificate is not trusted. If the code comes from this server\'s web app, someone may be redirecting the connection.</string>
     <string name="cert_scan_not_code">This is not a certificate code. Scan the QR code under More → Android app → Server certificate in the web app.</string>
     <string name="cert_scan_unknown_version">This app version does not know this certificate code. Update the app or compare the fingerprint by hand.</string>
-    <string name="cert_unknown_input">In the web app under More → Android app → Server certificate you find the check code (24 characters, e.g. 3FA2 81C0 …). Type it here; spaces don\'t matter.</string>
+    <string name="cert_unknown_input">In the web app under More → Android app → Server certificate you find the check code (24 characters, e.g. 3FA2 81C0…). Type it here; spaces don’t matter.</string>
     <string name="cert_input_wrong">That does not match this server\'s fingerprint.</string>
     <string name="cert_input_too_short">Too short so far: %1$d of %2$d characters.</string>
     <string name="cert_input_counter">%1$d/%2$d</string>
@@ -1307,7 +1307,6 @@
     <string name="trash_cleared">Trash emptied</string>
     <string name="more_server_admin">Server administration</string>
     <string name="more_server_admin_hint">Opens the web app in the browser</string>
-    <string name="more_continues">More entries below</string>
     <string name="settings_color_scheme">Colour scheme</string>
     <string name="finance_details">Purchase prices and price range</string>
     <string name="finance_details_hint">“Paid for valued items” only counts purchases with a market price – the profit is computed from it. “Paid in total” is every purchase price.</string>
@@ -1328,7 +1327,7 @@
     <string name="account_deleted">Your account has been deleted.</string>
     <string name="account_delete_title">Delete account</string>
     <string name="account_delete_text">Deletes your account with all sets, parts, minifigures, the wishlist, price alerts and vouchers. No trash: this cannot be undone.</string>
-    <string name="account_delete_button">Delete account for good …</string>
+    <string name="account_delete_button">Delete account for good…</string>
     <string name="account_delete_confirm_title">Delete your account for good?</string>
     <string name="account_delete_confirm_text">All data of this account is deleted at once, also on every other device and in the web app. The app then signs out. In the next step you confirm with your password, your code or a passkey.</string>
     <string name="account_delete_confirm">Continue to confirm</string>

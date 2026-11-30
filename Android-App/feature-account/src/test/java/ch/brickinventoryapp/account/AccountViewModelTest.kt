@@ -9,6 +9,7 @@ import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.session.testing.testSession
 import ch.brickinventoryapp.state.ui.PasskeyAnswer
@@ -68,7 +69,7 @@ import java.time.Instant
  *    removed): "profile loads with the account page …" red.
  *  - designPage without loadDesign() → "… the design with the settings …" red
  *    ("design fetched").
- *  - (30.11.2026) deleteAccount() with `asked = false` → "deleting the account asks for the proof first …" red
+ *  - deleteAccount() with `asked = false` → "deleting the account asks for the proof first …" red
  *    (a DELETE before the dialog); its `sessionService.logout()` removed → same check red (not signed out).
  *  - Patch step-up-passkey-any-rpid (no rpId check in passkeyStepUp): "a passkey for another server …" red.
  *    StepUpGate.confirmWithPasskey() sending the code field instead of `passkey` → "with the second factor a
@@ -83,7 +84,7 @@ class AccountViewModelTest {
     private lateinit var cacheDir: File
     private lateinit var channel: MessageChannel
     private lateinit var vm: AccountViewModel
-    private lateinit var session: ch.brickinventoryapp.session.Session
+    private lateinit var session: Session
 
     @Volatile private var loggedOut = false
 

@@ -1,18 +1,26 @@
 package ch.brickinventoryapp.account
 
 import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.AccountUiState
+import ch.brickinventoryapp.account.ui.CsvUploadUiState
 import ch.brickinventoryapp.account.ui.DesignChoice
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
+import ch.brickinventoryapp.account.ui.TrashUiState
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
+import ch.brickinventoryapp.account.ui.screens.CsvImportCard
 import ch.brickinventoryapp.account.ui.screens.CsvImportRoute
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
@@ -22,7 +30,13 @@ import ch.brickinventoryapp.account.ui.screens.SettingsExits
 import ch.brickinventoryapp.account.ui.screens.SettingsScreen
 import ch.brickinventoryapp.account.ui.screens.SettingsState
 import ch.brickinventoryapp.account.ui.screens.StartPasswordMask
+import ch.brickinventoryapp.account.ui.screens.TrashPage
 import ch.brickinventoryapp.model.appearance.Design
+import ch.brickinventoryapp.model.domain.CsvFailedRowView
+import ch.brickinventoryapp.model.domain.CsvImportKind
+import ch.brickinventoryapp.model.domain.CsvResultView
+import ch.brickinventoryapp.model.domain.ItemKind
+import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.testing.ContextTexts
@@ -32,12 +46,15 @@ import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.ENGLISH
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level
 import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uistate.Load
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
 import java.util.Locale
 
 /**
@@ -67,29 +84,69 @@ class AccountPhotoVariantsTest {
     }
 
     @Test fun storageLocations() = locationsPhoto("storage-locations", 1f)
+    @Test fun storageLocationsDark() = locationsPhoto("storage-locations", 1f, dark = true)
     @Test fun locationsFont200() = locationsPhoto("storage-locations-font200", 2f)
 
-    private fun locationsPhoto(name: String, font: Float) {
+    private fun locationsPhoto(name: String, font: Float, dark: Boolean = false) {
         world.paths.responses["/api/v2/storage/locations"] = """{"success":true,"locations":[
             {"id":3,"name":"Keller"},{"id":4,"name":"Estrich"},{"id":5,"name":"Regal Wohnzimmer"}]}"""
         // Load before showing: show() waits for the data before setContent.
         val vm = world.settings().also { it.loadOwnLocations() }
-        studio.show(name, font = font, ready = { vm.storageState.value.own.size == 3 }, condition = { vm.storageState.value }) {
+        studio.show(name, dark = dark, font = font, ready = { vm.storageState.value.own.size == 3 }, condition = { vm.storageState.value }) {
             LocationsRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }
         studio.pause()
-        studio.photo(name)
+        studio.photo(name, dark = dark)
     }
 
-    @Test
-    fun csvImport() {
+    private fun csvImportPhoto(dark: Boolean, device: String) {
         val vm = world.csvUpload()
-        studio.show("csv-import") {
+        studio.show("csv-import", dark = dark, device = device) {
             CsvImportRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }
         studio.pause()
-        studio.photo("csv-import")
+        studio.photo("csv-import", dark = dark, device = device)
     }
+
+    @Test fun csvImport() = csvImportPhoto(false, "phone")
+    @Test fun csvImportDark() = csvImportPhoto(true, "phone")
+    @Test fun csvImportTablet() = csvImportPhoto(false, "tablet")
+
+    /** After an import: the counts, the refused rows by number and reason, and the file to fix them. */
+    @Test
+    fun csvImportResult() {
+        val failed = listOf(
+            CsvFailedRowView(4, "abc", "Das ist keine Setnummer"),
+            CsvFailedRowView(5, "10312-1", "Menge „x“ ungültig"),
+            CsvFailedRowView(7, "", "Keine Setnummer"),
+        )
+        val state = CsvUploadUiState(kind = CsvImportKind.SETS, outcome = CsvResultView(8, 4, 1, 3, failed))
+        studio.show("csv-import-result") {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.large),
+                verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+                CsvImportCard(state, onFile = { _, _ -> }, onClose = {})
+            }
+        }
+        studio.pause()
+        studio.photo("csv-import-result")
+    }
+
+    private fun trashPhoto(device: String) {
+        val entries = listOf(
+            TrashItemView(5, ItemKind.SET, "75192-1", "Millennium Falcon", 1, Instant.parse("2026-12-20T10:00:00Z")),
+            TrashItemView(7, ItemKind.PART, "3001", "Brick 2 x 4", 12, Instant.parse("2026-12-21T10:00:00Z")),
+            TrashItemView(9, ItemKind.FIG, "sw0001a", "Battle Droid", 2, Instant.parse("2026-12-28T10:00:00Z")),
+        )
+        studio.show("trash", device = device) {
+            TrashPage(TrashUiState(fetch = Load.Data(Unit), entries = entries), {}, remember { SnackbarHostState() }, {})
+        }
+        studio.pause()
+        studio.photo("trash", device = device)
+    }
+
+    /** de-CH: the deadline in the Swiss date form, not the English one the preview drew. */
+    @Test fun trashPhone() = trashPhoto("phone")
+    @Test fun trashTablet() = trashPhoto("tablet")
 
     @Test
     fun household() {
@@ -103,20 +160,22 @@ class AccountPhotoVariantsTest {
         studio.photo("household")
     }
 
-    @Test
-    fun householdCode() {
+    @Test fun householdCode() = householdCodePhoto(false)
+    @Test fun householdCodeDark() = householdCodePhoto(true)
+
+    private fun householdCodePhoto(dark: Boolean) {
         world.paths.responses["/api/v2/settings/household"] = """{"success":true,"is_main":true,"currency":"CHF",
             "sub_accounts":[{"id":2,"username":"lena"}],"open_invites":0}"""
         world.paths.responses["/api/v2/settings/household/invite"] = """{"success":true,"code":"K7QF-2M9X","expires_in":86400}"""
         val vm = world.household().also { it.now = { FIXED_TIME } }.shown { it.householdState }
-        studio.show("household-code", ready = { vm.householdState.value.status != null }, condition = { vm.householdState.value }) {
+        studio.show("household-code", dark = dark, ready = { vm.householdState.value.status != null }, condition = { vm.householdState.value }) {
             HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }
         compose.onNodeWithText(ctx.getString(R.string.household_invite_create)).performScrollTo().performClick()
         world.settle("haushalt-code (Code)", { vm.householdState.value.inviteCode != null }, { vm.householdState.value })
         compose.onNodeWithText(ctx.getString(R.string.household_invite_share)).performScrollTo()
         studio.pause()
-        studio.photo("household-code")
+        studio.photo("household-code", dark = dark)
     }
 
     /** Account: profile, design, second factor and two signed-in devices; on request with a requested address. */
