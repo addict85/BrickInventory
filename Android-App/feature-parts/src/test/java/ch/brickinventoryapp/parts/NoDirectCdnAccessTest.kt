@@ -22,7 +22,7 @@ class NoDirectCdnAccessTest {
         // come directly from one's own server and take priority.
         val cdn = "https://cdn.rebrickable.com/media/sets/75192-1.jpg"
         for (address in listOf(resolveThumbUrl("http://nas", null, cdn), resolveFullUrl("http://nas", null, cdn))) {
-            assertTrue(address, address!!.startsWith("http://nas/api/v1/img-proxy?url="))
+            assertTrue(address, address!!.startsWith("http://nas/api/v2/img-proxy?url="))
         }
         assertEquals("http://nas/images/sets/75192-1.jpg", resolveThumbUrl("http://nas", "/images/sets/75192-1.jpg", cdn))
         assertEquals("http://nas/images/sets/75192-1.jpg", resolveFullUrl("http://nas", "/images/sets/75192-1.jpg", cdn))

@@ -56,8 +56,8 @@ function restore(tar) {
 
 test('a good archive gets as far as the confirmation prompt', () => {
   const r = restore(archive('gut', o => fs.mkdirSync(path.join(o, 'data', 'anleitungen'))));
-  assert.match(r.out, /Archiv geprüft/, r.out);
-  assert.match(r.out, /Abgebrochen/, r.out);
+  assert.match(r.out, /archive checked/, r.out);
+  assert.match(r.out, /Aborted/, r.out);
 });
 
 const EVIL = {
@@ -93,7 +93,7 @@ test('after restoring db-rolle adjusts the roles, migration runs, then app and j
   });
   const r = spawnSync('sh', [RESTORE, DUMP], {
     cwd: run,
-    input: 'ja\n',
+    input: 'yes\n',
     encoding: 'utf8',
     env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` },
   });
@@ -119,9 +119,9 @@ for (const [fall, build] of Object.entries(EVIL)) {
     assert.notEqual(r.status, 0);
     assert.match(
       r.out,
-      /FEHLER: .*Abbruch, nichts verändert/,
+      /ERROR: .*aborted, nothing changed/,
       `${fall}: does not reach the confirmation prompt — output: ${r.out}`,
     );
-    assert.doesNotMatch(r.out, /Fortfahren\?/, `${fall}: does not reach the confirmation prompt`);
+    assert.doesNotMatch(r.out, /Continue\?/, `${fall}: does not reach the confirmation prompt`);
   });
 }

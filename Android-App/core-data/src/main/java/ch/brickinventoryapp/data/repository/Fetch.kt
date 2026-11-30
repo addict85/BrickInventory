@@ -127,6 +127,14 @@ internal suspend fun <T : Any> OfflineStore.refreshSingle(
     return fresh.withoutContent()
 }
 
+/** Like [refreshSingle] for a list fetched in one response: only a success replaces the stored rows. */
+internal suspend fun <T : Any> OfflineStore.refreshList(domain: Domain<T>, call: suspend () -> Outcome<List<T>>): Outcome<Unit> {
+    val before = area() ?: return Outcome.Success(Unit)
+    val fresh = call()
+    if (fresh is Outcome.Success && area() == before) adopt(domain, fresh.data, before)
+    return fresh.withoutContent()
+}
+
 /**
  * A Retrofit response as Outcome: server message and code are kept,
  * transport errors are marked as temporary. Top-level because the

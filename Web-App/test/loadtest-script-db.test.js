@@ -34,5 +34,5 @@ test('the load script runs through without errors at a small load', async t => {
   assert.match(r.stdout, /sets 20, parts 1500, minifigs 80, price_history 900/, out);
   for (const name of ['Galerie (Seite 1)', 'Teile-Liste', 'Minifiguren', 'Bewertung Sets', 'Portfolio-Verlauf'])
     assert.match(r.stdout, new RegExp(`^  ${name.replace(/[()]/g, '\\$&')}\\s+\\d+ ms$`, 'm'), name);
-  assert.match(r.stdout, /Keine Fehler — alle Antworten HTTP 200/);
+  assert.match(r.stdout, /No errors; every response HTTP 200/);
 });

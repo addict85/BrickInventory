@@ -114,7 +114,7 @@ function check(
   const toLittle = Object.entries(limits).filter(([k, s]) => !((actual[k] ?? -1) >= s));
   for (const [k, s] of Object.entries(limits))
     console.log(
-      `[coverage] ${k.padEnd(12)} ${String(actual[k]).padStart(5)} % (Schranke ${s} %)${(actual[k] ?? -1) >= s + 1 ? ' — nachziehen' : ''}`,
+      `[coverage] ${k.padEnd(12)} ${String(actual[k]).padStart(5)} % (limit ${s} %)${(actual[k] ?? -1) >= s + 1 ? ' — raise the limit' : ''}`,
     );
   return toLittle.map(([k, s]) => `${k}: ${actual[k]} % < ${s} %`);
 }
@@ -128,15 +128,15 @@ if (require.main === module) {
       console.log(JSON.stringify(await report()));
       return;
     }
-    if (kind === 'check') {
+    if (kind === 'check' || kind === 'pruefen') {
       const file = path.join(TARGET, 'areas.json');
       if (!fs.existsSync(file)) {
-        console.error('[coverage] coverage/areas.json fehlt — erst npm test -- --coverage');
+        console.error('[coverage] coverage/areas.json is missing; run npm test -- --coverage first');
         process.exit(2);
       }
       const error = check(JSON.parse(fs.readFileSync(file, 'utf8')));
       if (error.length) {
-        console.error(`[coverage] unter der Schranke: ${error.join(', ')}`);
+        console.error(`[coverage] below the limit: ${error.join(', ')}`);
         process.exit(1);
       }
       return;

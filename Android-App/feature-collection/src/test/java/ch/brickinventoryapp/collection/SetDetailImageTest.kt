@@ -112,6 +112,6 @@ class SetDetailImageTest {
             imageUrl = "https://cdn.rebrickable.com/media/sets/75192-1.jpg"))
         assertTrue("no image requested", recorder.requests.isNotEmpty())
         assertEquals("straight to the CDN", emptyList<String>(),
-            recorder.requests.filterNot { it.startsWith("$server/api/v1/img-proxy?url=") })
+            recorder.requests.filterNot { it.startsWith("$server/api/v2/img-proxy?url=") })
     }
 }

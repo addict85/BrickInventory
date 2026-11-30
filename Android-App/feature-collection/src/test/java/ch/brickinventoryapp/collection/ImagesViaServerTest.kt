@@ -34,7 +34,7 @@ class ImagesViaServerTest {
         compose.waitForIdle()
         assertTrue("no image requested", images.addresses.isNotEmpty())
         assertEquals("straight to the CDN: ${images.addresses}", emptyList<String>(),
-            images.addresses.filterNot { it.startsWith("$SERVER/api/v1/img-proxy?url=") })
+            images.addresses.filterNot { it.startsWith("$SERVER/api/v2/img-proxy?url=") })
     }
 
     private companion object {

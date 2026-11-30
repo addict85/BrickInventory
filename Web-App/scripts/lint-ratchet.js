@@ -40,18 +40,18 @@ const findings = report.diagnostics.filter(d => (kind === 'lint' ? isLint(d) : d
 const fremd = report.diagnostics.filter(d => !isLint(d) && d.category !== 'format');
 if (fremd.length) {
   console.error(
-    `[${kind}] Biome meldet Fehler ausserhalb der Regeln:\n${fremd.map(d => `${d.category}: ${d.location?.path ?? ''}`).join('\n')}`,
+    `[${kind}] Biome reports errors outside the rules:\n${fremd.map(d => `${d.category}: ${d.location?.path ?? ''}`).join('\n')}`,
   );
   process.exit(2);
 }
 const actual = findings.length;
 const byKind = new Map();
 for (const d of findings) byKind.set(d.category, (byKind.get(d.category) || 0) + 1);
-const was = kind === 'lint' ? 'Lint-Funde' : 'nicht formatierte Dateien';
+const was = kind === 'lint' ? 'lint findings' : 'unformatted files';
 if (actual > limit) {
   console.error(
-    `[${kind}] ${actual} ${was}, erlaubt sind ${limit}. Neue Funde mit \`npx biome ${kind} <datei>\` ansehen` +
-      (kind === 'format' ? ' und mit `npx biome format --write <datei>` beheben.' : '.'),
+    `[${kind}] ${actual} ${was}, allowed are ${limit}. Look at new findings with \`npx biome ${kind} <file>\`` +
+      (kind === 'format' ? ' and fix them with `npx biome format --write <file>`.' : '.'),
   );
   if (kind === 'lint')
     console.error(
@@ -64,5 +64,5 @@ if (actual > limit) {
   process.exit(1);
 }
 console.log(
-  `[${kind}] ${actual} ${was} (Schranke ${limit})${actual < limit ? ' — Schranke in scripts/lint-limits.json nachziehen' : ''}`,
+  `[${kind}] ${actual} ${was} (limit ${limit})${actual < limit ? ' — lower the limit in scripts/lint-limits.json' : ''}`,
 );

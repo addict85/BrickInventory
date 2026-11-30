@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.state.ui
 
-import ch.brickinventoryapp.data.session.PasswordRequired
-import ch.brickinventoryapp.data.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.message.MessageChannel
+import ch.brickinventoryapp.dataapi.session.PasswordRequired
+import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.session.SessionRepository
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject

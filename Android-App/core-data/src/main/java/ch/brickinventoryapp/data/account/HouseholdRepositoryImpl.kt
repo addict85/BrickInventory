@@ -10,6 +10,8 @@ import ch.brickinventoryapp.data.local.asSummary
 import ch.brickinventoryapp.data.repository.done
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
+import ch.brickinventoryapp.data.repository.refreshList
+import ch.brickinventoryapp.data.repository.refreshSingle
 import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
 import ch.brickinventoryapp.model.domain.Condition
@@ -19,9 +21,12 @@ import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.model.domain.PurchaseChange
 import ch.brickinventoryapp.model.domain.PurchaseCorrection
 import ch.brickinventoryapp.model.domain.PurchasesView
+import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
+import ch.brickinventoryapp.offline.Slots
+import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,13 +39,17 @@ internal class HouseholdRepositoryImpl @Inject constructor(
     private val store: OfflineStore,
 ) : HouseholdRepository {
 
-    // Parts acquisitions
-    // ── Haushalt ──────────────────────────────────────────────────────────────
     override suspend fun getHousehold(): Outcome<HouseholdStatusView> =
         safeCall { api.getHousehold() }.mapData { it.asView() }
 
     override suspend fun getHouseholdMembers(): Outcome<List<MemberView>> =
         safeCall { api.getHouseholdMembers() }.mapData { r -> r.members.map { it.asView() } }
+
+    override fun observeHousehold(): Flow<Local<HouseholdStatusView>> = store.observe(Slots.HOUSEHOLD)
+    override fun observeMembers(): Flow<Local<MemberView>> = store.observe(Slots.HOUSEHOLD_MEMBERS)
+
+    override suspend fun refreshHousehold(): Outcome<Unit> = store.refreshSingle(Slots.HOUSEHOLD) { getHousehold() }
+    override suspend fun refreshMembers(): Outcome<Unit> = store.refreshList(Slots.HOUSEHOLD_MEMBERS) { getHouseholdMembers() }
 
     override suspend fun createHouseholdInvite(): Outcome<InvitationView> =
         safeCall { api.createHouseholdInvite() }.promised({ it.success }) { InvitationView(it.code.orEmpty(), it.expiresIn) }

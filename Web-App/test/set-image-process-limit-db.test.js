@@ -1,6 +1,6 @@
 /**
  * Set images across the process boundary as in compose.yaml: the web process stores
- * the image fetched via /api/v1/img-proxy under images/sets and notes it,
+ * the image fetched via /api/v2/img-proxy under images/sets and notes it,
  * the separate job process creates preview and image_local. The CDN is a
  * local server (helpers/cdn-redirect.js) that, like the real one, rejects fetches without
  * a browser identifier with 403.
@@ -204,7 +204,7 @@ test('set image via web and job process', { concurrency: 1, timeout: 180_000 }, 
   const web = start('web', webPort);
   assert.ok(await until(() => /localhost:\d+/.test(web.log), 60_000), web.log.slice(-1500));
   const proxy = (/** @type {string} */ sn) =>
-    hole(webPort, `/api/v1/img-proxy?url=${encodeURIComponent(imageAddress(sn))}&thumb=1&gen=0`, TOKEN);
+    hole(webPort, `/api/v2/img-proxy?url=${encodeURIComponent(imageAddress(sn))}&thumb=1&gen=0`, TOKEN);
   const located = (/** @type {string} */ file) => fs.existsSync(path.join(sets, file));
   const noted = async (/** @type {string} */ sn) =>
     !!(await db.get('SELECT 1 AS ja FROM image_wanted WHERE url = $1 AND set_number = $2', [imageAddress(sn), sn]));

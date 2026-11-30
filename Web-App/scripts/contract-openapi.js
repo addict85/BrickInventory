@@ -35,7 +35,7 @@ if (require.main === module) {
   const write = (/** @type {string} */ file, /** @type {string} */ text) => {
     if (current(file) === text) return;
     fs.writeFileSync(file, text);
-    console.log(`geschrieben: ${path.relative(ROOT, file)}`);
+    console.log(`written: ${path.relative(ROOT, file)}`);
   };
   write(OUT_FILE, asText(openapi(1)));
   write(OUT_FILE_V2, asText(openapi(2)));

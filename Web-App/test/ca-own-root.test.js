@@ -22,7 +22,7 @@
  *   G  in the Caddyfile `issuer {$BRICK_TLS_AUSSTELLER}` replaced by
  *      `issuer {$BRICK_TLS_AUSSTELLER:internal}` → red: “without
  *      issuer the Caddyfile is invalid” (only with Caddy)
- *   I  in setup-ca.sh the line “SHA-256 des Zertifikats …” deleted →
+ *   I  in setup-ca.sh the line “SHA-256 of the certificate …” deleted →
  *      red: “a root for a name …”
  *   J  with acme `rm -f /ca-wurzel/root.crt` deleted → red: “public
  *      name with acme …” (the old root stays for /ca.crt)
@@ -122,7 +122,7 @@ test('a root for a name: only this name, no IP addresses', async t => {
   assert.equal(r.status, 0, r.stderr);
   // The same value the device shows on installation and Caddy in the log.
   const fp = new crypto.X509Certificate(fs.readFileSync(path.join(dir, 'root.crt'))).fingerprint256;
-  assert.match(r.stdout, new RegExp(`SHA-256 des Zertifikats zum Abgleich auf jedem Gerät: ${fp}$`, 'm'));
+  assert.match(r.stdout, new RegExp(`SHA-256 of the certificate to compare on every device: ${fp}$`, 'm'));
   assert.deepEqual(fs.readdirSync(dir).sort(), ['root.crt', 'zwischen-kette.crt', 'zwischen.crt', 'zwischen.key']);
   assert.equal(
     fs.statSync(path.join(dir, 'zwischen.key')).mode & 0o077,

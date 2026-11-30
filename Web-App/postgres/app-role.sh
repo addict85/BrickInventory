@@ -78,6 +78,7 @@ export LESEN_SPALTEN='
 account_links: main_user_id, sub_user_id, created_at
 api_calls: day, api, account_id, count
 api_cadence: api, next_at
+api_v1_calls: day, route, client, count
 app_logs: id, level, message, logged_at
 jobs: id, type, user_id, dedupe_key, status, attempts, max_attempts, due_at, locked_by, error_message, created_at, updated_at, deadline_at, started_at, progress
 job_pauses: type, until_at, reason, level

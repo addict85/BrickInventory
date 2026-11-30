@@ -1,27 +1,26 @@
-package ch.brickinventoryapp.data.session
+package ch.brickinventoryapp.dataapi.session
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The account still signs in with its start password: until it is replaced,
- * the server rejects every fetch with 403 `password_switch_needed`. The
- * ServerGuard sets the state, the app then shows the form „Startpasswort
- * ersetzen“ instead of a chain of error messages.
+ * Admin rights without a set-up second factor: until it is confirmed, the server
+ * rejects almost every fetch with 403 `second_factor_required`. Set by the
+ * ServerGuard and from /auth/me; the app then shows only the setup form.
  */
-interface PasswordRequired {
+interface SecondFactorRequired {
     val needed: StateFlow<Boolean>
     fun report()
     fun done()
 
     /** The one way to build it, for Hilt and tests alike; the implementation stays internal. */
     companion object {
-        operator fun invoke(): PasswordRequired = PasswordRequiredState()
+        operator fun invoke(): SecondFactorRequired = SecondFactorState()
     }
 }
 
-internal class PasswordRequiredState : PasswordRequired {
+internal class SecondFactorState : SecondFactorRequired {
     private val _needed = MutableStateFlow(false)
     override val needed: StateFlow<Boolean> = _needed.asStateFlow()
 

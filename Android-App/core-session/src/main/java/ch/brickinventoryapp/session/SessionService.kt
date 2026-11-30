@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.session
 
-import ch.brickinventoryapp.data.session.SessionStore
+import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import kotlinx.coroutines.CoroutineScope

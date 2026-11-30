@@ -126,8 +126,9 @@ export async function registrationOptions(k: FactorsContext, uid: number, name: 
     userName: name,
     userID: userHandle(uid),
     attestationType: 'none',
-    // Discoverable, so these same passkeys can also log in without a username.
-    authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
+    // Discoverable, so these same passkeys can also log in without a username;
+    // verified, so a stolen unlocked key alone cannot enrol or later sign in.
+    authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
     excludeCredentials: present.map(v => ({ id: v.credential_id, ...transports(v.transports) })),
   });
   await rememberChallenge(k, options.challenge, 'register', uid);
@@ -150,7 +151,7 @@ export async function verifyRegistration(
     expectedChallenge: challenge,
     expectedOrigin: rp.origin,
     expectedRPID: rp.rpID,
-    requireUserVerification: false,
+    requireUserVerification: true,
   }).catch(rejected);
   if (!v?.verified) return null;
   const c = v.registrationInfo.credential;
@@ -171,13 +172,14 @@ export async function authenticationOptions(k: FactorsContext, purpose: 'login' 
   // the server revealing which account has which.
   return generateAuthenticationOptions({
     rpID: rp.rpID,
-    userVerification: purpose === 'login' ? 'required' : 'preferred',
+    userVerification: 'required',
     challenge: signedChallenge(purpose, k.clock.now() + CHALLENGE_MS),
   });
 }
 
-/** Without a password it requires user verification (PIN, biometrics) — otherwise
- * the passkey alone would be a single factor.
+/** Always requires user verification (PIN, biometrics): without a password the
+ * passkey would otherwise be a single factor, and as second factor a bare touch
+ * of a found key would stand in for the person.
  * @param uid for the second factor, the account whose password already matched. */
 export async function verifyAuthentication(
   kx: FactorsContext,
@@ -210,7 +212,7 @@ export async function verifyAuthentication(
       counter: Number(k.sign_count),
       ...transports(k.transports),
     },
-    requireUserVerification: purpose === 'login',
+    requireUserVerification: true,
   }).catch(rejected);
   if (!v?.verified) return null;
   // Only recorded after a valid signature: a repeat of the same response finds it.

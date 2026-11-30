@@ -352,7 +352,7 @@ was sie liest und schreibt (`DYNAMIC`); dafür gelten dieselben Regeln.
 | Besitzer | Tabellen |
 |---|---|
 | `db` | `schema_migrations` |
-| `src/infra` | `app_logs` |
+| `src/infra` | `app_logs`, `api_v1_calls` |
 | `src/throttle` | `rate_limit_attempts`, `api_budget` |
 | `src/settings` | `global_settings`, `user_settings` |
 | `src/jobQueue` | `jobs`, `job_exclusive_locks`, `job_pauses`, `job_types`, `import_status`, `run_state` |

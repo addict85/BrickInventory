@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.state.ui
 
-import ch.brickinventoryapp.data.session.ScopeFilterStorage
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
 import ch.brickinventoryapp.dataapi.parts.StorageLocationsRepository
 import ch.brickinventoryapp.model.data.ScopeFilter
@@ -99,15 +98,16 @@ class ScopeService @Inject constructor(
      * without a visible filter explaining it.
      */
     override suspend fun loadMembers() {
-        val members = when (val r = household.getHouseholdMembers()) {
-            is Outcome.Success -> r.data
-            is Outcome.Failure -> return _accounts.update { it.copy(membersFetch = loadError(r)) }
-        }
+        // Offline the stored members stand in, so that the filter keeps its choices.
+        val r = household.refreshMembers()
+        val stored = household.observeMembers().first()
+        if (r is Outcome.Failure && !(r.transient && stored.state != null)) return _accounts.update { it.copy(membersFetch = loadError(r)) }
+        val members = stored.list
         val allowed = accountOptions(members, "", "").map { it.first }
         _accounts.update { st ->
             st.copy(
                 householdMembers = members,
-                membersFetch = Load.Data(Unit),
+                membersFetch = Load.Data(Unit, stored.state.takeIf { r is Outcome.Failure }),
                 scopeModes = st.scopeModes.mapValues { (_, v) ->
                     if (allowed.isEmpty() || v in allowed) v else ScopeFilter.ALL
                 },

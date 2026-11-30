@@ -1,26 +1,25 @@
 #!/bin/sh
-# Prüft ein data-Archiv von backup.sh, bevor restore.sh es entpackt: nur
-# Dateien und Ordner unter data/, kein absoluter Pfad, kein "..", keine
-# Verknüpfung. Ein untergeschobenes Archiv schriebe sonst über data/ hinaus,
-# etwa über eine Verknüpfung data/x -> /etc und danach data/x/… .
+# Checks a data archive of backup.sh before restore.sh unpacks it: only files and folders
+# under data/, no absolute path, no "..", no link. A planted archive would otherwise write
+# beyond data/, for example through a link data/x -> /etc followed by data/x/… .
 set -eu
 
-ARCHIV="${1:-}"
-fehler() { echo "[restore] FEHLER: $ARCHIV $1 — Abbruch, nichts verändert." >&2; exit 1; }
+ARCHIVE="${1:-}"
+fail() { echo "[restore] ERROR: $ARCHIVE $1; aborted, nothing changed." >&2; exit 1; }
 
-[ -f "$ARCHIV" ] || fehler "existiert nicht"
-tar tzf "$ARCHIV" >/dev/null 2>&1 || fehler "ist kein lesbares tar.gz"
+[ -f "$ARCHIVE" ] || fail "does not exist"
+tar tzf "$ARCHIVE" >/dev/null 2>&1 || fail "is not a readable tar.gz"
 
-namen=$(tar tzf "$ARCHIV")
-[ -n "$namen" ] || fehler "ist leer"
-if printf '%s\n' "$namen" | grep -Ev '^data(/|$)' >/dev/null; then
-  fehler "enthält Einträge ausserhalb von data/"
+names=$(tar tzf "$ARCHIVE")
+[ -n "$names" ] || fail "is empty"
+if printf '%s\n' "$names" | grep -Ev '^data(/|$)' >/dev/null; then
+  fail "contains entries outside data/"
 fi
-if printf '%s\n' "$namen" | grep -E '(^|/)\.\.(/|$)' >/dev/null; then
-  fehler "enthält Pfade mit .."
+if printf '%s\n' "$names" | grep -E '(^|/)\.\.(/|$)' >/dev/null; then
+  fail "contains paths with .."
 fi
-# Erstes Zeichen der ausführlichen Liste: - Datei, d Ordner; alles andere
-# (l Verknüpfung, h harter Link, Geräte, FIFOs) hat in data/ nichts zu suchen.
-if tar tzvf "$ARCHIV" | cut -c1 | grep -Ev '^[-d]$' >/dev/null; then
-  fehler "enthält Verknüpfungen oder Sonderdateien"
+# First character of the long listing: - file, d folder; anything else (l link, h hard
+# link, devices, FIFOs) has no business in data/.
+if tar tzvf "$ARCHIVE" | cut -c1 | grep -Ev '^[-d]$' >/dev/null; then
+  fail "contains links or special files"
 fi

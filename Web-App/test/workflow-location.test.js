@@ -349,6 +349,29 @@ test('checkouts keep no credentials, except where the job writes', () => {
   assert.deepEqual(without.sort(), ['android.yml:checksums-propose', 'android.yml:screenshots-commit']);
 });
 
+// Counter-checks (measured 29.11.2026, each individually): the top-level `permissions: {}` of
+// android.yml deleted → red, the list names „android.yml: (top)“; the `permissions:` of the
+// handover job deleted → red „android.yml:handover“ is in the list of jobs without own rights;
+// `pull-requests: write` added to the contract job → red, writing rights list names „contract“.
+test('the token starts read-only or empty at the top, and android.yml names every job’s rights', () => {
+  const loose = [];
+  for (const file of fs.readdirSync(REAL_LOCATION).filter(n => n.endsWith('.yml'))) {
+    const yml = fs.readFileSync(path.join(REAL_LOCATION, file), 'utf8');
+    const upper = yml.slice(0, yml.indexOf('\njobs:'));
+    if (!/\npermissions: \{\}\n|\npermissions:\n {2}contents: read\n(?! )/.test(upper)) loose.push(`${file}: (top)`);
+  }
+  const android = fs.readFileSync(path.join(REAL_LOCATION, 'android.yml'), 'utf8');
+  if (!/\npermissions: \{\}\n/.test(android.slice(0, android.indexOf('\njobs:')))) loose.push('android.yml: not {}');
+  assert.deepEqual(loose, [], 'Top-level rights wider than contents: read:');
+
+  const jobs = [...android.slice(android.indexOf('\njobs:')).matchAll(/\n {2}([\w-]+):\n/g)].map(m => m[1]);
+  assert.ok(jobs.length > 10, `jobs not found: ${jobs}`);
+  const withoutOwn = jobs.filter(j => !/\n {4}permissions:/.test(`\n${jobOf(android, j)}`));
+  assert.deepEqual(withoutOwn, [], 'Jobs of android.yml without their own permissions:');
+  const writing = jobs.filter(j => /^ {6}[\w-]+: write$|permissions: write-all/m.test(jobOf(android, j)));
+  assert.deepEqual(writing, ['checksums-propose', 'screenshots-commit'], 'Jobs of android.yml with writing rights:');
+});
+
 // Counter-checks (measured 03.11.2026, each individually): `provenance: mode=max`
 // deleted → red „… Herkunft beim Bau“; the step „Herkunft bescheinigen“
 // deleted → red „… attest-build-provenance“; `attestations: write` deleted

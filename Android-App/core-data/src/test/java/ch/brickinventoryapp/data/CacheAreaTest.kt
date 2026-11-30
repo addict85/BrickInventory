@@ -46,7 +46,7 @@ class CacheAreaTest {
     fun `the offline store knows exactly the classified compartments`() {
         assertEquals(setOf("SETS", "WANTED_LIST", "PARTS", "FIGURES", "MANUAL_PARTS", "MANUAL_FIGURES", "VOUCHERS",
             "PRICE_ALARMS", "STORAGE_LOCATIONS", "METRICS", "CATALOG_META", "VALUATION", "PARTS_VALUATION",
-            "FIGURES_VALUATION", "PROFIT", "VALUE_HISTORY"),
+            "FIGURES_VALUATION", "PROFIT", "VALUE_HISTORY", "HOUSEHOLD", "HOUSEHOLD_MEMBERS"),
             StockKind.entries.map { it.name }.toSet())
     }
 

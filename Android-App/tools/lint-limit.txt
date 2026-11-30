@@ -1,5 +1,5 @@
-# Obergrenze fuer die Lint-Warnungen.
+# Upper limit for the lint warnings.
 0
-# Alle gemeldeten Gruppen sind behoben oder mit Grund unterdrueckt (app/lint.xml,
-# @Suppress, tools:ignore). Ein neuer Fund wird behoben, nicht die Grenze gehoben.
-# Herleitung und Messlaeufe: git log -p -- Android-App/tools/lint-limit.txt
+# Every reported group is fixed or suppressed with a reason (app/lint.xml,
+# @Suppress, tools:ignore). A new finding gets fixed, the limit is not raised.
+# How it was measured: git log -p -- Android-App/tools/lint-limit.txt

@@ -1476,7 +1476,7 @@ test('no reference to the former rationale archive', () => {
   );
   const r = require('node:child_process').spawnSync(
     process.execPath,
-    [path.join(WEB, 'scripts', 'remove-rationales.js'), '--pruefen'],
+    [path.join(WEB, 'scripts', 'remove-rationales.js'), '--check'],
     { encoding: 'utf8' },
   );
   assert.equal(

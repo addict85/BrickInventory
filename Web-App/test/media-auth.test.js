@@ -172,7 +172,7 @@ test('addresses to the own server do not go through the proxy', () => {
   // switch and must not get lost through this fix.
   assert.match(
     fullUrl('https://cdn.rebrickable.com/media/sets/9396-1.jpg'),
-    /^\/api\/v1\/img-proxy\?url=/,
+    /^\/api\/v2\/img-proxy\?url=/,
     'CDN addresses must still go through the backend',
   );
 });

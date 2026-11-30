@@ -1,30 +1,21 @@
 #!/bin/sh
-# ── Wiederherstellen aus einer Sicherung von scripts/backup.sh ───────────────
+# ── Restore from a backup of scripts/backup.sh ───────────────────────────────
 #
-# Aufruf:
-#   ./scripts/restore.sh backups/db_JJJJ-MM-TT_HHMM.sql.gz [backups/data_JJJJ-MM-TT_HHMM.tar.gz]
+# Usage:
+#   ./scripts/restore.sh backups/db_YYYY-MM-DD_HHMM.sql.gz [backups/data_YYYY-MM-DD_HHMM.tar.gz]
 #
-# Verschlüsselte Sicherungen (*.age, backup.sh mit BACKUP_AGE_EMPFAENGER):
-#   BACKUP_AGE_IDENTITAET=/pfad/zum/privaten/schluessel ./scripts/restore.sh backups/db_….sql.gz.age …
-# Entschlüsselt wird in ein Verzeichnis nur für den Besitzer, das am Ende verschwindet.
+# Encrypted backups (*.age, backup.sh with BACKUP_AGE_EMPFAENGER):
+#   BACKUP_AGE_IDENTITAET=/path/to/private/key ./scripts/restore.sh backups/db_….sql.gz.age …
+# Decrypted into a folder for the owner only, which disappears at the end.
 #
-# Der Weg stand bisher nur als Kommentar am Ende von backup.sh — und der dort
-# gezeigte psql-Aufruf hatte eine Falle: OHNE ON_ERROR_STOP meldet psql auch
-# bei einem halben, kaputten Dump Exit 0 (empirisch nachgestellt: abgeschnittener
-# Dump → Exit 0; mit ON_ERROR_STOP=1 → Exit 3). Man glaubt, wiederhergestellt
-# zu haben, und merkt erst beim Benutzen, dass die Hälfte fehlt.
-#
-# Dieses Skript:
-#   1. prüft die Endmarke des Dumps, BEVOR es irgendetwas anfasst
-#   2. fragt einmal nach (der Restore ÜBERSCHREIBT den aktuellen Stand)
-#   3. spielt den Dump als Migrationsrolle in einer Transaktion ein (ON_ERROR_STOP=1)
-#   4. entpackt optional data/ (Bilder, Anleitungen — die liegen NICHT in der DB)
-#   5. lässt den Dienst migration laufen und startet app und jobs neu
-#
-# Getestet wurde der Ablauf gegen Postgres 16, beide Richtungen: Restore in
-# eine bestehende Datenbank (der --clean-Dump räumt selbst auf) und in eine
-# komplett frische (inkl. Trigramm-Indizes); die App-Schema-Initialisierung
-# lief danach durch und die Daten waren vollständig sichtbar.
+# Without ON_ERROR_STOP psql reports exit 0 even for half a broken dump, and one
+# believes to have restored. This script:
+#   1. checks the dump's end marker BEFORE touching anything
+#   2. asks once (the restore OVERWRITES the current state)
+#   3. restores the dump as migration role in one transaction (ON_ERROR_STOP=1)
+#   4. optionally unpacks data/ (images, instructions; they are NOT in the database)
+#   5. runs the migration service and restarts app and jobs
+# The confirmation takes "yes"; "ja" stays accepted for the owner's habit and older docs.
 set -eu
 
 DB_SERVICE="${DB_SERVICE:-postgres}"
@@ -36,117 +27,115 @@ DUMP="${1:-}"
 DATA_TAR="${2:-}"
 
 if [ -z "$DUMP" ] || [ ! -f "$DUMP" ]; then
-  echo "Aufruf: $0 backups/db_….sql.gz[.age] [backups/data_….tar.gz[.age]]" >&2
+  echo "Usage: $0 backups/db_….sql.gz[.age] [backups/data_….tar.gz[.age]]" >&2
   exit 1
 fi
+
+confirmed() {
+  read -r answer
+  [ "$answer" = "yes" ] || [ "$answer" = "ja" ]
+}
 
 case "$DUMP$DATA_TAR" in
   *.age*)
-    [ -n "${BACKUP_AGE_IDENTITAET:-}" ] || { echo "[restore] FEHLER: *.age braucht BACKUP_AGE_IDENTITAET (privater Schlüssel)." >&2; exit 1; }
+    [ -n "${BACKUP_AGE_IDENTITAET:-}" ] || { echo "[restore] ERROR: *.age needs BACKUP_AGE_IDENTITAET (private key)." >&2; exit 1; }
     umask 077
-    KLAR=$(mktemp -d)
-    trap 'rm -rf "$KLAR"' EXIT
-    entschluessele() {
+    WORK=$(mktemp -d)
+    trap 'rm -rf "$WORK"' EXIT
+    decrypt() {
       case "$1" in
-        *.age) ziel="$KLAR/$(basename "$1" .age)"
-               "${AGE:-age}" -d -i "$BACKUP_AGE_IDENTITAET" -o "$ziel" "$1" \
-                 || { echo "[restore] FEHLER: $1 liess sich nicht entschlüsseln — nichts verändert." >&2; exit 1; }
-               echo "$ziel" ;;
+        *.age) out="$WORK/$(basename "$1" .age)"
+               "${AGE:-age}" -d -i "$BACKUP_AGE_IDENTITAET" -o "$out" "$1" \
+                 || { echo "[restore] ERROR: $1 could not be decrypted; nothing changed." >&2; exit 1; }
+               echo "$out" ;;
         *) echo "$1" ;;
       esac
     }
-    DUMP=$(entschluessele "$DUMP")
-    [ -z "$DATA_TAR" ] || DATA_TAR=$(entschluessele "$DATA_TAR")
+    DUMP=$(decrypt "$DUMP")
+    [ -z "$DATA_TAR" ] || DATA_TAR=$(decrypt "$DATA_TAR")
     ;;
 esac
 
-# 1. Dump auf Vollständigkeit prüfen, bevor irgendetwas überschrieben wird.
+# 1. Check the dump for completeness before anything is overwritten.
 if ! gunzip -c "$DUMP" | tail -n 5 | grep -q 'PostgreSQL database dump complete'; then
-  echo "[restore] FEHLER: $DUMP ist unvollständig (Endmarke fehlt) — Abbruch, nichts verändert." >&2
+  echo "[restore] ERROR: $DUMP is incomplete (end marker missing); aborted, nothing changed." >&2
   exit 1
 fi
-echo "[restore] Dump-Endmarke vorhanden: $DUMP"
+echo "[restore] dump end marker present: $DUMP"
 
-# age verschlüsselt, prüft aber nicht, wer schrieb: Ein untergeschobener Dump
-# könnte psql-Befehle wie \! (Shell im Postgres-Container) tragen. Zeilen mit
-# Backslash ausserhalb der COPY-Daten weist dieser Vorlauf ab, den Rest psql
-# selbst (\restrict mit eigenem Schlüssel, siehe unten).
+# age encrypts but does not check who wrote: a planted dump could carry psql commands
+# such as \! (shell in the Postgres container). Lines with a backslash outside the COPY
+# data are refused here, the rest by psql itself (\restrict with its own key, below).
 if gunzip -c "$DUMP" | awk '
-  daten { if ($0 == "\\.") daten = 0; next }
-  /^COPY .* FROM stdin;$/ { daten = 1; next }
+  data { if ($0 == "\\.") data = 0; next }
+  /^COPY .* FROM stdin;$/ { data = 1; next }
   /^\\(un)?restrict [A-Za-z0-9]+$/ { next }
   /^[ \t]*\\/ { print NR; exit }' | grep -q .; then
-  echo "[restore] FEHLER: $DUMP enthält psql-Befehle (Zeilen mit \\) — kein Dump von backup.sh, nichts verändert." >&2
+  echo "[restore] ERROR: $DUMP contains psql commands (lines with \\); not a dump of backup.sh, nothing changed." >&2
   exit 1
 fi
 
-# Das Archiv vor jeder Änderung prüfen; entpackt wird später nur data/.
+# Check the archive before any change; only data/ is unpacked later.
 if [ -n "$DATA_TAR" ]; then
   sh "$(dirname "$0")/check-archive.sh" "$DATA_TAR"
-  echo "[restore] Archiv geprüft: $DATA_TAR"
+  echo "[restore] archive checked: $DATA_TAR"
 fi
 
-# 2. Einmal nachfragen — das hier überschreibt den aktuellen Stand.
-printf '[restore] Datenbank %s wird mit dem Stand aus %s ÜBERSCHRIEBEN. Fortfahren? [ja/N] ' "$DB_NAME" "$DUMP"
-read -r antwort
-[ "$antwort" = "ja" ] || { echo "[restore] Abgebrochen."; exit 1; }
+# 2. Ask once: this overwrites the current state.
+printf '[restore] Database %s will be OVERWRITTEN with the state from %s. Continue? [yes/N] ' "$DB_NAME" "$DUMP"
+confirmed || { echo "[restore] Aborted."; exit 1; }
 
-# 3. Als Migrationsrolle einspielen: Funktionen, Prüfregeln und Trigger im
-#    Dump gehören ihr und liefen als Superuser mit dessen Rechten. Die
-#    Laufzeitrolle darf keine Tabellen anlegen; ihre Zeilenrechte an den neuen
-#    Tabellen kommen aus den Default Privileges der Migrationsrolle. Besitzerangaben
-#    und DROP/COMMENT der Erweiterung (gehört evtl. dem Superuser) fallen weg,
-#    ausserhalb der COPY-Daten. -1 mit ON_ERROR_STOP: ganz oder gar nicht.
-#    \restrict mit einem Schlüssel, den der Dump nicht kennt: psql führt dann
-#    keinen Backslash-Befehl aus, auch nicht mitten in einer Zeile.
-echo "[restore] Rollen werden vorbereitet …"
+# 3. Restore as migration role: functions, checks and triggers in the dump belong to it
+#    and would run with superuser rights otherwise. Owner statements and DROP/COMMENT of
+#    the extension (maybe the superuser's) are dropped outside the COPY data. -1 with
+#    ON_ERROR_STOP: all or nothing. \restrict with a key the dump does not know: psql
+#    then runs no backslash command, not even in the middle of a line.
+echo "[restore] preparing roles …"
 docker compose run --rm "${ROLLEN_SERVICE:-db-rolle}"
-echo "[restore] Datenbank wird eingespielt …"
+echo "[restore] restoring the database …"
 RESTRICT=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
-gunzip -c "$DUMP" | awk -v schluessel="$RESTRICT" '
-  BEGIN { print "\\restrict " schluessel }
-  daten { if ($0 == "\\.") daten = 0; print; next }
-  /^COPY .* FROM stdin;$/ { daten = 1; print; next }
+gunzip -c "$DUMP" | awk -v key="$RESTRICT" '
+  BEGIN { print "\\restrict " key }
+  data { if ($0 == "\\.") data = 0; print; next }
+  /^COPY .* FROM stdin;$/ { data = 1; print; next }
   /^\\(un)?restrict [A-Za-z0-9]+$/ { next }
   /^ALTER [A-Z ]+ [^\047;]+ OWNER TO [^\047;]+;$/ { next }
   /^DROP EXTENSION IF EXISTS [a-z_"]+;$/ { next }
   /^COMMENT ON EXTENSION [a-z_"]+ IS \047[^\047]*\047;$/ { next }
   { print }' | docker compose exec -T "$DB_SERVICE" \
   psql -X -v ON_ERROR_STOP=1 -q -1 -U "$DB_MIGRATION_USER" "$DB_NAME"
-echo "[restore] Datenbank eingespielt."
+echo "[restore] database restored."
 
-# 4. Laufzeitdaten (Bilder, Anleitungen) — optional, aber ohne sie zeigen
-#    Galerie und Anleitungsliste ins Leere, bis alles neu geladen ist.
+# 4. Runtime data (images, instructions): optional, but without it gallery and
+#    instruction list point nowhere until everything is loaded again.
 if [ -n "$DATA_TAR" ]; then
-  echo "[restore] Laufzeitdaten aus $DATA_TAR …"
+  echo "[restore] runtime data from $DATA_TAR …"
   tar xzf "$DATA_TAR" --no-same-owner data
-  echo "[restore] data/ wiederhergestellt."
+  echo "[restore] data/ restored."
 else
-  echo "[restore] Hinweis: kein data-Archiv angegeben — Bilder/Anleitungen bleiben wie sie sind."
+  echo "[restore] Note: no data archive given; images/instructions stay as they are."
 fi
 
-# Der Datenschlüssel liegt nicht im Archiv (siehe backup.sh). Fehlt er, legt
-# der Server beim Neustart einen neuen an, und die verschlüsselten Werte des
-# Dumps lassen sich nicht mehr lesen.
+# The data key is not in the archive (see backup.sh). Without it the server creates a
+# new one on restart, and the encrypted values of the dump can no longer be read.
 if [ ! -f schluessel/datenschluessel ] && [ ! -f data/.datenschluessel ]; then
-  echo "[restore] ACHTUNG: schluessel/datenschluessel fehlt. Vor dem Neustart die getrennt gesicherte" >&2
-  echo "[restore]   Datei dorthin legen (oder DATA_KEY setzen); sonst sind API-Schlüssel," >&2
-  echo "[restore]   SMTP-Passwort, Gutschein-PINs und der zweite Faktor nicht mehr lesbar." >&2
-  printf '[restore] Trotzdem neu starten? [ja/N] '
-  read -r antwort
-  [ "$antwort" = "ja" ] || { echo "[restore] Ohne Neustart beendet."; exit 1; }
+  echo "[restore] ATTENTION: schluessel/datenschluessel is missing. Before the restart put the" >&2
+  echo "[restore]   separately saved file there (or set DATA_KEY); otherwise API keys," >&2
+  echo "[restore]   SMTP password, voucher PINs and the second factor can no longer be read." >&2
+  printf '[restore] Restart anyway? [yes/N] '
+  confirmed || { echo "[restore] Finished without restart."; exit 1; }
 fi
 
-# 5. db-rolle noch einmal: Die eingespielten Tabellen bekommen die Rechte der
-#    Laufzeit- und der Leserolle (brickinventory_lesen).
-echo "[restore] Rollen werden nachgerichtet …"
+# 5. db-rolle once more: the restored tables get the rights of the runtime and the
+#    reading role (brickinventory_lesen).
+echo "[restore] adjusting roles …"
 docker compose run --rm "${ROLLEN_SERVICE:-db-rolle}"
 
-# 6. Ein älterer Dump braucht Migrationen; die darf nur die Migrationsrolle.
-#    Danach app und jobs neu, damit sie gegen den neuen Stand starten.
-echo "[restore] Migrationen …"
+# 6. An older dump needs migrations, which only the migration role may run. Then app
+#    and jobs restart against the new state.
+echo "[restore] migrations …"
 docker compose run --rm "${MIGRATIONS_SERVICE:-migration}"
-echo "[restore] app und jobs werden neu gestartet …"
-# shellcheck disable=SC2086 # mehrere Dienste, getrennt an Leerzeichen
+echo "[restore] restarting app and jobs …"
+# shellcheck disable=SC2086 # several services, split at spaces
 docker compose restart $APP_SERVICE
-echo "[restore] fertig."
+echo "[restore] done."

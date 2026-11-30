@@ -104,14 +104,14 @@ class MonitoringViewModelBehaviorTest {
     fun `a deleted entry disappears immediately and stays gone if the server agrees`() = runTest {
         server.enqueue(response("""{"success":true,"count":2,"entries":[
             {"set_number":"75192","attempts":1},{"set_number":"10294","attempts":3}]}"""))
-        vm.loadQueue()
+        vm.queue.load()
         assert(vm.current.value.queue.dataOrNull()?.size == 2) { "precondition: two entries expected" }
 
         // Only ONE answer: on success it is deliberately NOT reloaded — the
         // anticipated state is then already the correct one, and a second
         // fetch per deletion would be pure load.
         server.enqueue(response("""{"success":true}"""))
-        val ok = vm.removeEntry("75192") is Outcome.Success
+        val ok = vm.queue.removeEntry("75192") is Outcome.Success
 
         assert(ok) { "the server agreed, the result should be true" }
         assert(server.requestCount == 2) {
@@ -127,14 +127,14 @@ class MonitoringViewModelBehaviorTest {
     fun `if deleting fails, the list is RESTORED`() = runTest {
         server.enqueue(response("""{"success":true,"count":2,"entries":[
             {"set_number":"75192","attempts":1},{"set_number":"10294","attempts":3}]}"""))
-        vm.loadQueue()
+        vm.queue.load()
 
         // The delete attempt fails. After that the ViewModel asks again — and
         // gets both entries back, because nothing was deleted.
         server.enqueue(response("""{"error":"kaputt"}""", 500))
         server.enqueue(response("""{"success":true,"count":2,"entries":[
             {"set_number":"75192","attempts":1},{"set_number":"10294","attempts":3}]}"""))
-        val ok = vm.removeEntry("75192") is Outcome.Success
+        val ok = vm.queue.removeEntry("75192") is Outcome.Success
 
         assert(!ok) { "a 500 must not come back as success" }
         // THIS is the proof: the anticipated state was rolled back.
@@ -147,14 +147,14 @@ class MonitoringViewModelBehaviorTest {
     @Test
     fun `after the failure it RELOADS, it does not write back the old copy`() = runTest {
         server.enqueue(response("""{"success":true,"count":1,"entries":[{"set_number":"75192","attempts":1}]}"""))
-        vm.loadQueue()
+        vm.queue.load()
 
         // Failure — and in the meantime a DIFFERENT entry has been
         // added on the server. A written-back copy would not show it.
         server.enqueue(response("""{"error":"kaputt"}""", 500))
         server.enqueue(response("""{"success":true,"count":2,"entries":[
             {"set_number":"75192","attempts":1},{"set_number":"42100","attempts":1}]}"""))
-        vm.removeEntry("75192")
+        vm.queue.removeEntry("75192")
 
         assert(vm.current.value.queue.dataOrNull()?.map { it.setNumber } == listOf("75192", "42100")) {
             "The entry added in the meantime is missing — an " +
@@ -174,7 +174,7 @@ class MonitoringViewModelBehaviorTest {
     @Test
     fun `the selection shows the default, not the own design`() = runTest {
         server.enqueue(response("""{"success":true,"theme":"werkbank","preset":"noppe","own":"werkbank"}"""))
-        vm.loadDesignDefault()
+        vm.defaults.loadDesignDefault()
         assert(vm.current.value.defaultDesign == Design.STUD) { "shows: ${vm.current.value.defaultDesign}" }
         assert(server.takeRequest().path == "/api/v2/settings/theme")
     }
@@ -182,12 +182,12 @@ class MonitoringViewModelBehaviorTest {
     @Test
     fun `a set design is immediately the default, a rejected one is not`() = runTest {
         server.enqueue(response("""{"success":true,"theme":"noppe","preset":"noppe"}"""))
-        vm.loadDesignDefault()
+        vm.defaults.loadDesignDefault()
         server.enqueue(response("""{"success":true}"""))
-        assert(vm.setDesign(Design.BRICK) is Outcome.Success)
+        assert(vm.defaults.setDesign(Design.BRICK) is Outcome.Success)
         assert(vm.current.value.defaultDesign == Design.BRICK) { "shows: ${vm.current.value.defaultDesign}" }
         server.enqueue(response("""{"error":"kaputt"}""", 500))
-        assert(vm.setDesign(Design.GLOSSY) is Outcome.Failure)
+        assert(vm.defaults.setDesign(Design.GLOSSY) is Outcome.Failure)
         assert(vm.current.value.defaultDesign == Design.BRICK) { "shows: ${vm.current.value.defaultDesign}" }
     }
 
@@ -196,7 +196,7 @@ class MonitoringViewModelBehaviorTest {
     @Test
     fun `the default state switches immediately and stays if the server agrees`() = runTest {
         server.enqueue(response("""{"success":true}"""))
-        val ok = vm.setDefaultState(Condition.USED) is Outcome.Success
+        val ok = vm.defaults.setDefaultState(Condition.USED) is Outcome.Success
         assert(ok)
         assert(vm.current.value.defaultState == Condition.USED) { "shows: ${vm.current.value.defaultState}" }
     }
@@ -205,7 +205,7 @@ class MonitoringViewModelBehaviorTest {
     fun `if setting fails, the default state falls BACK`() = runTest {
         val before = vm.current.value.defaultState
         server.enqueue(response("""{"error":"kaputt"}""", 500))
-        val ok = vm.setDefaultState(Condition.USED) is Outcome.Success
+        val ok = vm.defaults.setDefaultState(Condition.USED) is Outcome.Success
 
         assert(!ok) { "a 500 must not come back as success" }
         assert(vm.current.value.defaultState == before) {
@@ -241,7 +241,7 @@ class MonitoringViewModelBehaviorTest {
         server.enqueue(response("""{"success":true,"ttl":"48"}"""))
         server.enqueue(response("""{"success":true,"condition":"U"}"""))
 
-        vm.loadCacheAndLimits()
+        vm.settings.load()
 
         val s = vm.current.value
         assert(s.cacheStats?.prices == 7) { "cache figures missing: ${s.cacheStats}" }

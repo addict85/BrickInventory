@@ -9,7 +9,7 @@
  *      column type arrives …” (numeric(12,4): expected string, came number)
  *   B  the NUMERIC reader deleted in db/database.ts → red: the same place, reversed
  *   C  a column of price_cache deleted in db/rows.ts → red: “db/rows.ts is generated”
- *      (the call `scripts/row-types.js --pruefen` ends with 1)
+ *      (the call `scripts/row-types.js --check` ends with 1)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -53,7 +53,7 @@ function kind(v) {
 }
 
 test('db/rows.ts is generated and matches the schema', () => {
-  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'row-types.js'), '--pruefen'], {
+  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'row-types.js'), '--check'], {
     encoding: 'utf8',
   });
   assert.equal(r.status, 0, r.stderr + r.stdout);

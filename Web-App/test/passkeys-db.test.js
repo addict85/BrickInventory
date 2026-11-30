@@ -36,6 +36,13 @@
  *      (registering 503 with full login pots)
  *   Q  anmeldeOptionen() additionally with merkeChallenge() → red among others “login options store
  *      nothing …” (rows created) and every login (the note hits the stored row)
+ * Counter-checks (measured 29.11.2026, user verification always required):
+ *   R  verifyRegistration() with requireUserVerification: false → red: “every option set asks
+ *      for user verification …” (200 instead of 400 for an attestation without UV flag; the later
+ *      tests that count Bert's passkeys follow)
+ *   S  verifyAuthentication() with requireUserVerification: purpose === 'login' → red: “passkey
+ *      as second factor …” (a second-factor assertion without UV flag 200 instead of 401)
+ *   T  registration options back to userVerification 'preferred' → red: “every option set …”
  *
  * Prerequisite: test DB (contents are touched!) via TEST_DATABASE_URL.
  */
@@ -93,13 +100,14 @@ function authenticator() {
   };
   return {
     id: b64u(id),
-    register(challenge, origin = ORIGIN) {
+    /** @param {string} challenge @param {string} [origin] @param {boolean} [uv] user verification set */
+    register(challenge, origin = ORIGIN, uv = true) {
       const client = Buffer.from(JSON.stringify({ type: 'webauthn.create', challenge, origin, crossOrigin: false }));
       const len = Buffer.alloc(2);
       len.writeUInt16BE(id.length);
       const authData = Buffer.concat([
         sha(RP),
-        Buffer.from([0x45]),
+        Buffer.from([uv ? 0x45 : 0x41]),
         num(0),
         Buffer.alloc(16),
         len,
@@ -266,6 +274,25 @@ test('Passkeys', { concurrency: 1 }, async t => {
     assert.equal((await callFn('/passkey/login', { response: withoutUv })).status, 401);
   });
 
+  await t.test('every option set asks for user verification, and registering without it fails', async () => {
+    const login = await callFn('/passkey/login/options', { purpose: 'login' });
+    const second = await callFn('/passkey/login/options', { purpose: 'second_factor' });
+    assert.equal(login.body.options.userVerification, 'required');
+    assert.equal(second.body.options.userVerification, 'required');
+    const c = await sess('pk_bert');
+    const o = await callFn('/passkey/register/options', {}, c);
+    assert.equal(o.body.options.authenticatorSelection.userVerification, 'required');
+    const before = await db.get('SELECT count(*)::int AS n FROM passkeys WHERE user_id = $1', [ids.pk_bert]);
+    const r = await callFn(
+      '/passkey/register',
+      { response: authenticator().register(o.body.options.challenge, ORIGIN, false), name: 'Kein UV' },
+      c,
+    );
+    assert.equal(r.status, 400, 'an attestation without UV flag is rejected');
+    const after = await db.get('SELECT count(*)::int AS n FROM passkeys WHERE user_id = $1', [ids.pk_bert]);
+    assert.equal(after.n, before.n, 'no passkey row was stored');
+  });
+
   await t.test('passkey as second factor instead of the TOTP code, only for the own account', async () => {
     const secret = await zf.beginSetup(ids.pk_anna);
     annaCodes = await zf.confirmSetup(ids.pk_anna, zf.hotp(zf.fromBase32(secret), zf.timeStep()));
@@ -284,11 +311,19 @@ test('Passkeys', { concurrency: 1 }, async t => {
     });
     assert.equal(fremd.status, 401, "Another account's passkey opens nothing");
 
-    const ok = await callFn('/login', {
+    const withoutUv = await callFn('/login', {
       username: 'pk_anna',
       password: PASS,
       without_token: true,
       passkey: anna.signIn(await options('second_factor'), { uv: false }),
+    });
+    assert.equal(withoutUv.status, 401, 'as second factor, too, a touch without verification is not enough');
+
+    const ok = await callFn('/login', {
+      username: 'pk_anna',
+      password: PASS,
+      without_token: true,
+      passkey: anna.signIn(await options('second_factor')),
     });
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
   });

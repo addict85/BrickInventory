@@ -2,9 +2,9 @@ package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.contract.LoginResponse
 import ch.brickinventoryapp.contract.testing.decodeCompleted
-import ch.brickinventoryapp.data.session.SecondFactorRequired
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
+import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.session.adoptAccount
 import ch.brickinventoryapp.state.testing.TestServices

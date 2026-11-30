@@ -1,113 +1,113 @@
 #!/bin/sh
-# Legt ./geheimnisse/ an: je Geheimnis eine Datei, die compose.yaml als
-# Docker-Secret einhängt. Umgebungsvariablen zeigt `docker inspect` jedem mit
-# Zugang zu Docker; Dateien unter /run/secrets/ nicht. UPGRADE.md#geheimnisse.
+# Creates ./geheimnisse/: one file per secret, mounted by compose.yaml as a Docker secret.
+# `docker inspect` shows environment variables to anyone with Docker access; files under
+# /run/secrets/ it does not. UPGRADE.md#geheimnisse.
 #
-#   sh scripts/setup-secrets.sh            (im Ordner mit compose.yaml)
-#   PGWEB=ja sh scripts/setup-secrets.sh   auch ein Passwort für die Leserolle
+#   sh scripts/setup-secrets.sh            (in the folder with compose.yaml)
+#   PGWEB=ja sh scripts/setup-secrets.sh   also a password for the reading role (yes works too)
 #
-# Vorhandene Dateien bleiben. Fehlende kommen aus einer alten .env
-# (SESSION_SECRET, DB_PASSWORD, DB_APP_PASSWORD) oder werden
-# zufällig erzeugt. DB_PASSWORD einer bestehenden Datenbank lässt sich nicht
-# erzeugen: Ohne Wert in .env bricht das Skript dann ab.
+# Existing files stay. Missing ones come from an old .env (SESSION_SECRET, DB_PASSWORD,
+# DB_APP_PASSWORD) or are generated. DB_PASSWORD of an existing database cannot be
+# generated: without a value in .env the script then aborts.
 set -eu
 
-ORDNER="${GEHEIMNIS_ORDNER:-./geheimnisse}"
+FOLDER="${GEHEIMNIS_ORDNER:-./geheimnisse}"
 ENV_DATEI="${ENV_DATEI:-.env}"
-PGDATEN="${PGDATEN_ORDNER:-./pgdata18}"
+PGDATA="${PGDATEN_ORDNER:-./pgdata18}"
 
-# Letzte Zeile NAME=… aus .env, ohne umschliessende Anführungszeichen.
-aus_env() {
+# Last line NAME=… from .env, without surrounding quotes.
+from_env() {
   [ -f "$ENV_DATEI" ] || return 0
   sed -n "s/^$1=//p" "$ENV_DATEI" | tail -n 1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
 }
-# Hex aus /dev/urandom: nur [0-9a-f], passt so auch in eine Verbindungsadresse.
-zufall() { od -An -tx1 -N"$1" /dev/urandom | tr -d ' \n'; }
+# Hex from /dev/urandom: only [0-9a-f], so it also fits into a connection URL.
+random_hex() { od -An -tx1 -N"$1" /dev/urandom | tr -d ' \n'; }
 
-schreibe() {
-  printf '%s' "$2" > "$ORDNER/$1.neu"
-  chmod 444 "$ORDNER/$1.neu"
-  mv "$ORDNER/$1.neu" "$ORDNER/$1"
+write_secret() {
+  printf '%s' "$2" > "$FOLDER/$1.new"
+  chmod 444 "$FOLDER/$1.new"
+  mv "$FOLDER/$1.new" "$FOLDER/$1"
 }
 
-# name, Variable in .env (oder leer), Byte für einen neuen Wert (0: nicht erzeugen)
-richte_ein() {
-  if [ -s "$ORDNER/$1" ]; then
-    echo "[geheimnisse] $1 vorhanden."
+# name, variable in .env (or empty), bytes for a new value (0: do not generate)
+set_up() {
+  if [ -s "$FOLDER/$1" ]; then
+    echo "[secrets] $1 present."
     return 0
   fi
-  wert=""
-  [ -z "$2" ] || wert=$(aus_env "$2")
-  if [ -n "$wert" ]; then
-    schreibe "$1" "$wert"
-    echo "[geheimnisse] $1 aus $ENV_DATEI ($2) übernommen."
+  value=""
+  [ -z "$2" ] || value=$(from_env "$2")
+  if [ -n "$value" ]; then
+    write_secret "$1" "$value"
+    echo "[secrets] $1 taken over from $ENV_DATEI ($2)."
   elif [ "$3" -gt 0 ]; then
-    schreibe "$1" "$(zufall "$3")"
-    echo "[geheimnisse] $1 neu erzeugt."
+    write_secret "$1" "$(random_hex "$3")"
+    echo "[secrets] $1 newly generated."
   else
-    schreibe "$1" ""
-    echo "[geheimnisse] $1 leer angelegt."
+    write_secret "$1" ""
+    echo "[secrets] $1 created empty."
   fi
 }
 
 umask 077
-mkdir -p "$ORDNER"
-chmod 700 "$ORDNER"
+mkdir -p "$FOLDER"
+chmod 700 "$FOLDER"
 
-if [ ! -s "$ORDNER/db_password" ] && [ -z "$(aus_env DB_PASSWORD)" ] && [ -d "$PGDATEN" ]; then
-  echo "[geheimnisse] FEHLER: $PGDATEN gibt es schon, aber kein DB_PASSWORD in $ENV_DATEI." >&2
-  echo "[geheimnisse]   Das Passwort des Superusers steht in der Datenbank; ein neues passte nicht." >&2
-  echo "[geheimnisse]   Den bisherigen Wert als DB_PASSWORD=… in $ENV_DATEI eintragen und erneut aufrufen." >&2
+if [ ! -s "$FOLDER/db_password" ] && [ -z "$(from_env DB_PASSWORD)" ] && [ -d "$PGDATA" ]; then
+  echo "[secrets] ERROR: $PGDATA already exists, but there is no DB_PASSWORD in $ENV_DATEI." >&2
+  echo "[secrets]   The superuser's password is stored in the database; a new one would not fit." >&2
+  echo "[secrets]   Put the current value as DB_PASSWORD=… into $ENV_DATEI and call again." >&2
   exit 1
 fi
 
-richte_ein session_secret SESSION_SECRET 48
-richte_ein db_password DB_PASSWORD 24
-richte_ein db_app_password DB_APP_PASSWORD 24
-# Die Migrationsrolle bekommt ihr Passwort bei jedem Lauf von db-rolle neu; ein
-# neu erzeugtes passt also auch zu einer bestehenden Datenbank (UPGRADE.md#migrationsrolle).
-richte_ein db_migration_password "" 24
-# Ebenso die Systemrolle (BYPASSRLS) für app und jobs (UPGRADE.md#systemrolle).
-richte_ein db_system_password "" 24
-# Und die Web-Systemrolle, die nur die Zugangstabellen erreicht, für app (UPGRADE.md#systemrolle-web).
-richte_ein db_system_web_password "" 24
-# Die Leserolle bekommt ihr Passwort bei jedem Lauf von db-rolle neu; leer
-# heisst: sie meldet sich gar nicht an. Der Dateiname stammt aus der Zeit von pgweb.
-if [ "${PGWEB:-nein}" = ja ]; then
-  richte_ein pgweb_db_password "" 24
-  echo "[geheimnisse] Leserolle brickinventory_lesen: Passwort in $ORDNER/pgweb_db_password (README, „Datenbank ansehen“)."
-else
-  [ -e "$ORDNER/pgweb_db_password" ] || richte_ein pgweb_db_password "" 0
-fi
+set_up session_secret SESSION_SECRET 48
+set_up db_password DB_PASSWORD 24
+set_up db_app_password DB_APP_PASSWORD 24
+# db-rolle sets the migration role's password on every run, so a newly generated one also
+# fits an existing database (UPGRADE.md#migrationsrolle).
+set_up db_migration_password "" 24
+# Likewise the system role (BYPASSRLS) for app and jobs (UPGRADE.md#systemrolle).
+set_up db_system_password "" 24
+# And the web system role, which only reaches the access tables, for app (UPGRADE.md#systemrolle-web).
+set_up db_system_web_password "" 24
+# db-rolle sets the reading role's password on every run; empty means it does not log in
+# at all. The file name dates from pgweb.
+case "${PGWEB:-no}" in
+  ja | yes)
+    set_up pgweb_db_password "" 24
+    echo "[secrets] reading role brickinventory_lesen: password in $FOLDER/pgweb_db_password (README, „Datenbank ansehen“)."
+    ;;
+  *) [ -e "$FOLDER/pgweb_db_password" ] || set_up pgweb_db_password "" 0 ;;
+esac
 
-if [ "$(cat "$ORDNER/db_password")" = "$(cat "$ORDNER/db_app_password")" ]; then
-  echo "[geheimnisse] FEHLER: db_password und db_app_password sind gleich; db_app_password löschen und erneut aufrufen." >&2
+if [ "$(cat "$FOLDER/db_password")" = "$(cat "$FOLDER/db_app_password")" ]; then
+  echo "[secrets] ERROR: db_password and db_app_password are equal; delete db_app_password and call again." >&2
   exit 1
 fi
-for anderes in db_password db_app_password; do
-  if [ "$(cat "$ORDNER/db_migration_password")" = "$(cat "$ORDNER/$anderes")" ]; then
-    echo "[geheimnisse] FEHLER: db_migration_password und $anderes sind gleich; db_migration_password löschen und erneut aufrufen." >&2
+for other in db_password db_app_password; do
+  if [ "$(cat "$FOLDER/db_migration_password")" = "$(cat "$FOLDER/$other")" ]; then
+    echo "[secrets] ERROR: db_migration_password and $other are equal; delete db_migration_password and call again." >&2
     exit 1
   fi
 done
-for anderes in db_password db_app_password db_migration_password; do
-  if [ "$(cat "$ORDNER/db_system_password")" = "$(cat "$ORDNER/$anderes")" ]; then
-    echo "[geheimnisse] FEHLER: db_system_password und $anderes sind gleich; db_system_password löschen und erneut aufrufen." >&2
+for other in db_password db_app_password db_migration_password; do
+  if [ "$(cat "$FOLDER/db_system_password")" = "$(cat "$FOLDER/$other")" ]; then
+    echo "[secrets] ERROR: db_system_password and $other are equal; delete db_system_password and call again." >&2
     exit 1
   fi
 done
-for anderes in db_password db_app_password db_migration_password db_system_password; do
-  if [ "$(cat "$ORDNER/db_system_web_password")" = "$(cat "$ORDNER/$anderes")" ]; then
-    echo "[geheimnisse] FEHLER: db_system_web_password und $anderes sind gleich; db_system_web_password löschen und erneut aufrufen." >&2
+for other in db_password db_app_password db_migration_password db_system_password; do
+  if [ "$(cat "$FOLDER/db_system_web_password")" = "$(cat "$FOLDER/$other")" ]; then
+    echo "[secrets] ERROR: db_system_web_password and $other are equal; delete db_system_web_password and call again." >&2
     exit 1
   fi
 done
 
-alt=""
+old=""
 for v in SESSION_SECRET DB_PASSWORD DB_APP_PASSWORD PGWEB_PASSWORD PGWEB_DB_PASSWORD; do
-  [ -z "$(aus_env "$v")" ] || alt="$alt $v"
+  [ -z "$(from_env "$v")" ] || old="$old $v"
 done
-if [ -n "$alt" ]; then
-  echo "[geheimnisse] Jetzt aus $ENV_DATEI löschen (compose.yaml liest sie nicht mehr):$alt" >&2
+if [ -n "$old" ]; then
+  echo "[secrets] Now delete from $ENV_DATEI (compose.yaml no longer reads them):$old" >&2
 fi
-echo "[geheimnisse] fertig: $ORDNER (Ordner 700, Dateien 444). Nicht ins Repository, nicht in Sicherungen neben dem Dump."
+echo "[secrets] done: $FOLDER (folder 700, files 444). Not into the repository, not into backups next to the dump."

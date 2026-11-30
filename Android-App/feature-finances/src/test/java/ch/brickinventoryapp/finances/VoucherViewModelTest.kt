@@ -35,9 +35,9 @@ import java.io.File
  * texts through an interface instead of through the Context.
  *
  * Counter-checks:
- *  - In persist() the 422 takeover removed (message only): "what was read from the PDF ends up in the form" red — number empty.
+ *  - In VoucherEditing.persist() the 422 takeover removed (message only): "what was read from the PDF ends up in the form" red — number empty.
  *  - The PDF check `type != "application/pdf"` removed: "a non-PDF file does not go to the server" red — one fetch instead of none.
- *  - In the finally of queryAllBalances() back to `load()` instead of
+ *  - In the finally of VoucherBalances.queryAll() back to `load()` instead of
  *    `loadVouchers()`: "a cancelled run cleans up and reloads" red — the
  *    cancelled coroutine no longer loads (two fetches instead of three).
  *  - patch voucher-form-not-saved: keepForm() no longer writes the amount →
@@ -99,7 +99,7 @@ class VoucherViewModelTest {
 
     @Test
     fun `amount and currency survive a process death, number and PIN do not`() {
-        vm.setVoucherField(number = "6000111122223333", pin = "1234", amount = "12,5", currency = "EUR")
+        vm.form.setField(number = "6000111122223333", pin = "1234", amount = "12,5", currency = "EUR")
         clock.runCurrent()
         val values = saved.keys().map { saved.get<Any?>(it) }
         assertTrue("no secret in the saved state: $values", values.none { it == "6000111122223333" || it == "1234" })
@@ -115,13 +115,13 @@ class VoucherViewModelTest {
         vm.shown(server, twoCards)
         until("list") { vm.state.value.vouchers.size == 2 && !vm.state.value.fetch.loading }
 
-        vm.editVoucher(1)
+        vm.form.edit(1)
         val s = vm.state.value
         assertEquals(1, s.edited)
         assertEquals("6000111122223333", s.number)
         // Whole amounts without ".0" — what stands in the field is what the user keeps typing.
         assertEquals("50", s.amount)
-        vm.editVoucher(2)
+        vm.form.edit(2)
         assertEquals("25.5", vm.state.value.amount)
         assertEquals("EUR", vm.state.value.currency)
     }
@@ -131,7 +131,7 @@ class VoucherViewModelTest {
         vm.shown(server)
         server.enqueue(response("""{"success":false,"error":"Betrag fehlt",
             "parsed":{"number":"6000999988887777","pin":"4321","currency":"EUR"}}""", 422))
-        vm.persist { "application/pdf" to byteArrayOf(37, 80, 68, 70) }
+        vm.form.persist { "application/pdf" to byteArrayOf(37, 80, 68, 70) }
         until("form") { !vm.state.value.save.running && server.requestCount == 3 && channel.text != null }
 
         val s = vm.state.value
@@ -145,7 +145,7 @@ class VoucherViewModelTest {
 
     @Test
     fun `a non-PDF file does not go to the server`() {
-        vm.shown(server).persist { "image/png" to byteArrayOf(1, 2, 3) }
+        vm.shown(server).form.persist { "image/png" to byteArrayOf(1, 2, 3) }
         until("message") { channel.text != null && !vm.state.value.save.running }
         assertEquals("t${R.string.vouchers_only_pdf}", channel.text)
         assertEquals("only switch and list", 2, server.requestCount)
@@ -159,11 +159,11 @@ class VoucherViewModelTest {
         // The limit reports `abstand`: the ViewModel visibly waits.
         server.enqueue(response("""{"success":false,"code":"balance_interval","reason":"abstand","waitSeconds":30}""", 429))
         server.enqueue(response(twoCards))
-        vm.queryAllBalances()
+        vm.balances.queryAll()
         until("waiting time") { (vm.state.value.balanceRun?.waitSec ?: 0) > 0 }
         assertEquals(2, vm.state.value.balanceRun?.total)
 
-        vm.cancelBalanceRun()
+        vm.balances.cancelRun()
         until("neu geladen") { server.requestCount == 4 }
         assertNull(vm.state.value.balanceRun)
         assertNull(vm.state.value.balanceRunning)
@@ -179,7 +179,7 @@ class VoucherViewModelTest {
 
         server.enqueue(response("""{"success":false,"code":"too_many_requests","error":"Zu viele Abfragen","reason":"konto","waitSeconds":1800}""", 429))
         server.enqueue(response(twoCards))
-        vm.queryAllBalances()
+        vm.balances.queryAll()
         // List, one query, then the reload in the finally — no second card.
         clock.advanceUntilIdle()
         until("neu geladen") { server.requestCount >= 4 }

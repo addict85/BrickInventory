@@ -1,10 +1,10 @@
 package ch.brickinventoryapp.state.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
-import ch.brickinventoryapp.data.device.ConnectionDrop
-import ch.brickinventoryapp.data.device.TrustStore
+import ch.brickinventoryapp.dataapi.device.ConnectionDrop
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
+import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.state.ui.UserCaToggle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject

@@ -37,6 +37,6 @@ if (require.main === module) {
   console.log(
     version
       ? `[pdfjs] ${version} → public/vendor/pdfjs/`
-      : '[pdfjs] pdfjs-dist nicht installiert — die eingecheckten Dateien bleiben',
+      : '[pdfjs] pdfjs-dist not installed; the checked-in files stay',
   );
 }

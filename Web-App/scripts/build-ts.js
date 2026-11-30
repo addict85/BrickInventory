@@ -67,13 +67,13 @@ function esbuildCmd() {
 
 const files = collectTsFiles();
 if (!files.length) {
-  console.error('[build-ts] Keine .ts-Dateien gefunden.');
+  console.error('[build-ts] No .ts files found.');
   process.exit(1);
 }
 
 const { cmd, prefix } = esbuildCmd();
-const via = cmd === 'npx' ? `npx esbuild@${ESBUILD_VERSION}` : 'lokalem esbuild';
-console.log(`[build-ts] Transpiliere ${files.length} Datei(en) mit ${via}${OUTDIR ? ` → ${OUTDIR}` : ' (in-place)'}`);
+const via = cmd === 'npx' ? `npx esbuild@${ESBUILD_VERSION}` : 'local esbuild';
+console.log(`[build-ts] Transpiling ${files.length} file(s) with ${via}${OUTDIR ? ` → ${OUTDIR}` : ' (in-place)'}`);
 
 // ONE esbuild call for all files: every process start costs, on weak
 // hardware enough for the tests' time limit. --outbase keeps the folders,
@@ -155,9 +155,9 @@ if (OUTDIR) {
   // tsconfig also checks the scripts (noImplicitAny).
   /** @type {string[]} */
   const route = removeOrphaned(OUTDIR);
-  console.log(`[build-ts] ${assets} Nicht-TS-Datei(en) mitkopiert (${ASSET_EXT.join(', ')})`);
+  console.log(`[build-ts] ${assets} non-TS file(s) copied along (${ASSET_EXT.join(', ')})`);
   // By name into the build log, so that nothing disappears silently.
-  if (route.length) console.log(`[build-ts] ${route.length} verwaiste Datei(en) entfernt: ${route.join(', ')}`);
+  if (route.length) console.log(`[build-ts] ${route.length} orphaned file(s) removed: ${route.join(', ')}`);
   // The version belongs to the build, not into the working tree (scripts/version.js).
   const { buildVersion, writeVersion } = require('./version');
   const version = buildVersion();
@@ -165,4 +165,4 @@ if (OUTDIR) {
   console.log(`[build-ts] Version ${version}`);
 }
 
-console.log('[build-ts] Fertig.');
+console.log('[build-ts] Done.');

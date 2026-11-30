@@ -8,10 +8,10 @@ diff --git a/Android-App/tools/manifest-check.py b/Android-App/tools/manifest-ch
 +++ b/Android-App/tools/manifest-check.py
 @@ -97,7 +97,7 @@
                  continue
-             name, recht = a.get('name', '?'), a.get('permission')
-             if name not in erlaubt:
--                fehler.append(f'{art} {name} ist exportiert und steht nicht in der Positivliste (Berechtigung {recht})')
+             name, permission = a.get('name', '?'), a.get('permission')
+             if name not in allowed:
+-                errors.append(f'{kind} {name} is exported and not in the allowlist (permission {permission})')
 +                pass
-             elif erlaubt[name] != recht:
-                 fehler.append(f'{art} {name}: verlangt {recht}, erwartet {erlaubt[name]}')
-     if gesehen == 0:
+             elif allowed[name] != permission:
+                 errors.append(f'{kind} {name}: demands {permission}, expected {allowed[name]}')
+     if seen == 0:

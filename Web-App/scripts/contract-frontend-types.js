@@ -122,7 +122,7 @@ function formatted(text) {
 
 if (require.main === module) {
   fs.writeFileSync(TARGET_FILE, formatted(create(JSON.parse(fs.readFileSync(SOURCE_FILE, 'utf8')))));
-  console.log(`geschrieben: ${path.relative(ROOT, TARGET_FILE)}`);
+  console.log(`written: ${path.relative(ROOT, TARGET_FILE)}`);
 }
 
 module.exports = { SOURCE_FILE, TARGET_FILE, create, formatted };

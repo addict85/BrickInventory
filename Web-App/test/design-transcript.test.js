@@ -20,7 +20,7 @@ const INDEX = path.join(TREE, 'Web-App', 'public', 'index.html');
 const DATA = JSON.parse(fs.readFileSync(SOURCE, 'utf8'));
 
 // The Kotlin products (DesignTokens.kt, DunkelTokens.kt) are checked by the Android run with
-// `node scripts/generate-design-tokens.js --pruefen`.
+// `node scripts/generate-design-tokens.js --check`.
 test('the generated stylesheet matches shared/design-tokens.json', () => {
   // Counter-check (30.10., measured): "txt" set to #e6e9ee by hand there → red.
   assert.equal(

@@ -67,7 +67,7 @@ class VoucherUndoTest {
     }
 
     private fun delete() {
-        vm.deleteVoucher(1)
+        vm.steps.delete(1)
     }
 
     @Test

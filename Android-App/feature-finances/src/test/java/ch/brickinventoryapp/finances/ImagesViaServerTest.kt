@@ -59,7 +59,7 @@ class ImagesViaServerTest {
         compose.waitForIdle()
         assertEquals("not every row asked for its image: ${images.addresses}", 3, images.addresses.distinct().size)
         assertEquals("straight to the CDN", emptyList<String>(),
-            images.addresses.filterNot { it.startsWith("$SERVER/api/v1/img-proxy?url=") })
+            images.addresses.filterNot { it.startsWith("$SERVER/api/v2/img-proxy?url=") })
     }
 
     private companion object {

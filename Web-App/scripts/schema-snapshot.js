@@ -25,7 +25,7 @@ async function schemaText(db) {
   const limits = await db.all(`
     SELECT conrelid::regclass::text AS table_name, conname AS name, pg_get_constraintdef(oid) AS def
       FROM pg_constraint WHERE connamespace = 'public'::regnamespace AND conrelid <> 0
-       AND contype <> 'n'  -- ab PG 18 stehen NOT NULL auch hier; die Spalte zeigt sie schon
+       AND contype <> 'n'  -- from PG 18 NOT NULL appears here too; the column already shows it
      ORDER BY 1, 2`);
   const indexes = await db.all(`
     SELECT i.tablename AS table_name, i.indexdef AS def FROM pg_indexes i
@@ -146,13 +146,13 @@ function basisText(url) {
 /** Write db/base.sql from a fully migrated database. @param {string} url */
 function writeBase(url) {
   fs.writeFileSync(BASIS, basisText(url));
-  console.log(`geschrieben: ${path.relative(process.cwd(), BASIS)}`);
+  console.log(`written: ${path.relative(process.cwd(), BASIS)}`);
 }
 
 /** Create a fresh database, build it, describe it, delete it again. */
 async function main() {
   const basis = process.env.DATABASE_URL;
-  if (!basis) throw new Error('DATABASE_URL fehlt (eine Datenbank, deren Benutzer Datenbanken anlegen darf)');
+  if (!basis) throw new Error('DATABASE_URL is missing (a database whose user may create databases)');
   const { Client } = require('pg');
   const name = `schema_stand_${process.pid}`;
   const admin = new Client({ connectionString: basis });
@@ -167,7 +167,7 @@ async function main() {
   try {
     await db.initSchemaOnce();
     fs.writeFileSync(OUT_FILE, await schemaText(db));
-    console.log(`geschrieben: ${path.relative(process.cwd(), OUT_FILE)}`);
+    console.log(`written: ${path.relative(process.cwd(), OUT_FILE)}`);
     // The server creates the first account; it does not belong in the base.
     await db.run('DELETE FROM users');
     writeBase(target.toString());

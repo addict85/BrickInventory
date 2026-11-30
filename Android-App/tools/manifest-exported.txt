@@ -1,15 +1,15 @@
-# Exportierte Komponenten des Release-APK, je Zeile: Klasse [Berechtigung, die der Aufrufer braucht].
-# Geprueft von tools/manifest-check.py im Job apk-pruefen. Eine neue Zeile nur mit Grund;
-# ohne Berechtigung darf nur der Einstieg der App stehen.
+# Exported components of the release APK, per line: class [permission the caller needs].
+# Checked by tools/manifest-check.py in the apk-check job. A new line only with a reason;
+# without a permission only the app's entry point may stand here.
 
-# Der Launcher-Einstieg; NurLauncherStart entfernt alles, was von aussen mitkommt.
+# The launcher entry; OnlyLauncherStart removes whatever comes along from outside.
 ch.brickinventoryapp.app.MainActivity
-# Nur das System bindet Widgets.
+# Only the system binds widgets.
 ch.brickinventoryapp.app.widget.CollectionWidgetReceiver android.permission.BIND_APPWIDGET
-# WorkManager: Der JobScheduler des Systems startet den Dienst, adb liest die Diagnose.
+# WorkManager: the system's JobScheduler starts the service, adb reads the diagnostics.
 androidx.work.impl.background.systemjob.SystemJobService android.permission.BIND_JOB_SERVICE
 androidx.work.impl.diagnostics.DiagnosticsReceiver android.permission.DUMP
-# Profileinstaller (ProfileInstallReceiver) und RevocationBoundService von Google-Sign-in
-# nimmt das Manifest heraus (tools:node="remove"); sie stehen bewusst nicht hier.
-# Glance: Der Launcher holt die Listen des Widgets.
+# Profileinstaller (ProfileInstallReceiver) and RevocationBoundService of Google sign-in
+# are removed by the manifest (tools:node="remove"); they are deliberately not listed.
+# Glance: the launcher fetches the widget's lists.
 androidx.glance.appwidget.GlanceRemoteViewsService android.permission.BIND_REMOTEVIEWS

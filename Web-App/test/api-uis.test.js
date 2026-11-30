@@ -134,17 +134,13 @@ test('the directly registered routes are under /api/v1 too', () => {
   const WITHOUT_VERSION = new Map([
     [
       'GET /api/v1/img-proxy',
-      'Bleibt unter v1, waehrend die API nach v2 zieht: gespeicherte Bildadressen (image_url) und ' +
-        'installierte App-Fassungen zeigen dorthin; der v1-Alias rechnet sie nicht um.',
+      'Phase-out address: installed app versions build it and rows from before migration 0141 carry it; ' +
+        'the v1 alias marks it deprecated but does not rewrite it. Built is only /api/v2/img-proxy ' +
+        '(test/img-proxy-v2.test.js).',
     ],
     [
       'GET /api/img-proxy',
-      'Auslauf-Adresse. Die kanonische ist /api/v1/img-proxy; alles, was der ' +
-        'Server heute baut, beide Oberflaechen und die gespeicherten Zeilen ' +
-        '(Migration 0014) benutzen sie. Bedient bleibt die alte, weil ' +
-        'INSTALLIERTE App-Fassungen sie selbst zusammenbauen (ImageUrls.kt) — ' +
-        'wer nicht aktualisiert, bekaeme sonst gar keine Teilebilder mehr. Dass ' +
-        'nur noch die neue GEBAUT wird, haelt test/img-proxy-v1.test.js fest.',
+      'Phase-out address from before /api/v1, for the same installed apps and rows; it ends with /api/v1.',
     ],
   ]);
 

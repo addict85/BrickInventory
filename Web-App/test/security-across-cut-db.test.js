@@ -168,7 +168,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     for (const path of [
       '//api/v2/health/live',
       '/api//v1/health/live?x=1',
-      '//api/v1/img-proxy?url=https%3A%2F%2Fcdn.rebrickable.com%2Fa.jpg',
+      '//api/v2/img-proxy?url=https%3A%2F%2Fcdn.rebrickable.com%2Fa.jpg',
     ]) {
       const r = await fetch(basis + path);
       await r.arrayBuffer();

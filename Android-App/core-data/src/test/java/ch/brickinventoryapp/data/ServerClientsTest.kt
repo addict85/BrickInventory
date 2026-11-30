@@ -11,11 +11,11 @@ import ch.brickinventoryapp.data.di.NetworkStores
 import ch.brickinventoryapp.data.di.buildInterceptorClient
 import ch.brickinventoryapp.data.di.buildRedemptionBase
 import ch.brickinventoryapp.data.di.serverConnectionSpecs
-import ch.brickinventoryapp.data.session.SessionExpiredSignal
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.token.TokenSwap
 import ch.brickinventoryapp.data.util.AppCompatLanguage
+import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.ImageHostGuard
 import ch.brickinventoryapp.security.CertificateQuestion

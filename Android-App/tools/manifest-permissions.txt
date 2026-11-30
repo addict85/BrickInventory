@@ -1,24 +1,24 @@
-# Berechtigungen, die das fertige Release-APK verlangen darf (sec17 B-N12), je Zeile eine.
-# Geprüft von tools/manifest-check.py im Job apk-pruefen am zusammengeführten Manifest:
-# Bibliotheken bringen eigene mit. Eine neue Zeile nur mit Grund darüber.
+# Permissions the finished release APK may ask for (sec17 B-N12), one per line.
+# Checked by tools/manifest-check.py in the apk-check job on the merged manifest:
+# libraries bring their own. A new line only with a reason above it.
 
-# Eigene (app/src/main/AndroidManifest.xml): Server, NetworkState, Scannen, Meldungen
-# (Preisalarm, CSV-Import, PDF-Export), WLAN wachhalten beim Download.
-# Kein FOREGROUND_SERVICE: Import und Export laufen als gewöhnliche Worker.
-# Kein REQUEST_INSTALL_PACKAGES: Die App kommt über Google Play und installiert nichts selbst.
+# Own (app/src/main/AndroidManifest.xml): server, network state, scanning, notifications
+# (price alert, CSV import, PDF export), keeping Wi-Fi awake during downloads.
+# No FOREGROUND_SERVICE: import and export run as ordinary workers.
+# No REQUEST_INSTALL_PACKAGES: the app comes through Google Play and installs nothing itself.
 android.permission.INTERNET
 android.permission.ACCESS_NETWORK_STATE
 android.permission.CAMERA
 android.permission.POST_NOTIFICATIONS
 android.permission.WAKE_LOCK
 
-# WorkManager: Aufträge nach einem Neustart wieder einplanen.
+# WorkManager: schedules jobs again after a reboot.
 android.permission.RECEIVE_BOOT_COMPLETED
 
-# androidx.biometric: Gerätesperre für heikle Schritte (Schrittfreigabe).
+# androidx.biometric: device lock for sensitive steps (step approval).
 android.permission.USE_BIOMETRIC
 android.permission.USE_FINGERPRINT
 
-# androidx.core: Signatur-Berechtigung, mit der nicht exportierte dynamische Empfänger
-# geschützt werden; nur Apps mit demselben Schlüssel halten sie.
+# androidx.core: signature permission that protects non-exported dynamic receivers;
+# only apps with the same key hold it.
 ch.brickinventoryapp.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

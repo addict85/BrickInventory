@@ -1593,7 +1593,7 @@ Bei Verdacht, dass `./schluessel/datenschluessel` abgeflossen ist:
 ```bash
 sudo sh scripts/rotate-data-key.sh            # alter Schlüssel → datenschluessel.alt, neuer entsteht
 docker compose logs app | grep Schlüsselwechsel        # wie viele Werte neu geschrieben sind
-sudo sh scripts/rotate-data-key.sh abschliessen
+sudo sh scripts/rotate-data-key.sh finish      # früher „abschliessen“, geht weiterhin
 ```
 
 Der Start schreibt alles, was nur der alte Schlüssel öffnet, mit dem neuen neu
@@ -2528,6 +2528,9 @@ Daten, keine Bezeichner, und bleiben unverändert.
 
 ## 72. API v2 auf Englisch, /api/v1 als Alias bis 30.06.2027 (Migration 0136)
 
+> **Überholt durch Abschnitt 78:** Der Bild-Proxy liegt unter `/api/v2/img-proxy`; die
+> v1-Adresse trägt jetzt den Deprecation-Kopf.
+
 - **Neue Adresse `/api/v2`:** Felder, Enum-Werte, Pfade und Fehlercodes sind englisch
   (`/admin/auftraege/:id/abbrechen` → `/admin/job-queue/:id/cancel`,
   `/catalog/year-verteilung` → `/catalog/year-distribution`, `code: "nicht_gefunden"` →
@@ -2580,6 +2583,9 @@ Daten, keine Bezeichner, und bleiben unverändert.
 - Sonst nichts von Hand zu tun.
 
 ## 74. Android-App spricht API v2
+
+> **Überholt durch Abschnitt 78:** Der Bild-Proxy liegt unter `/api/v2/img-proxy`; die
+> v1-Adresse trägt jetzt den Deprecation-Kopf.
 
 - **Die App ruft `/api/v2`** mit den englischen Feldern, Werten und Fehlercodes; nur der
   Bild-Proxy bleibt `/api/v1/img-proxy` (gespeicherte Bildadressen zeigen dorthin). Ältere
@@ -2639,3 +2645,29 @@ Daten, keine Bezeichner, und bleiben unverändert.
 - Caddy führt den Pfad unter `@anmeldung`; wer eine eigene Caddyfile pflegt, ergänzt
   `/api/v1/auth/email-not-me` und `/api/v2/auth/email-not-me` dort.
 - Sonst nichts von Hand zu tun; `docker compose up -d` spielt die Migration ein.
+
+## 78. Passkeys mit Benutzerprüfung, Bild-Proxy unter v2, v1-Aufrufe sichtbar (Migrationen 0141, 0142)
+
+- **Passkeys verlangen immer eine Benutzerprüfung** (PIN, Fingerabdruck, Displaysperre):
+  beim Registrieren, bei der Anmeldung ohne Passwort und als zweiter Faktor. Ein
+  Sicherheitsschlüssel ohne PIN lässt sich nicht mehr registrieren und gilt auch als zweiter
+  Faktor nicht mehr; wer so einen nutzt, richtet am Schlüssel eine PIN ein oder meldet sich
+  mit dem Code-Generator an. Passkeys auf Telefonen und in Passwortmanagern prüfen ohnehin.
+- **Bild-Proxy unter `/api/v2/img-proxy`.** Migration 0141 schreibt gespeicherte
+  Bildadressen (`/api/v1/img-proxy?…`, `/api/img-proxy?…`) auf die neue Form um. Die beiden
+  alten Adressen bleiben bedient, weil installierte App-Fassungen sie selbst bauen; sie tragen
+  jetzt wie jede v1-Antwort `Deprecation`, `Sunset` und `Link: </api/v2/img-proxy>`. Die
+  neue App-Fassung ruft nur noch v2 auf — Server zuerst aktualisieren, dann die App.
+- **„v1-Aufrufe der letzten 30 Tage“** unter Hintergrundarbeiten zeigt je Adresse und
+  Geräteart, was noch die alte Schnittstelle nutzt. Gezählt wird ohne Konto, Adresse oder
+  Gerätekennung (Tabelle `api_v1_calls`, Migration 0142, nach 90 Tagen gelöscht). Steht dort
+  „Keine“, kann `/api/v1` gefahrlos wegfallen.
+- **Betriebsskripte melden sich auf Englisch** (`scripts/backup.sh`, `restore.sh`,
+  `check-image.sh`, `setup-secrets.sh`, `setup-ca.sh`, `rotate-data-key.sh`,
+  `separate-roles.sh`). Umgebungsvariablen und Dateinamen bleiben gleich. Neue
+  Schreibweisen, die alten gelten weiter: `--check` statt `--pruefen`
+  (`remove-rationales.js`, `row-types.js`, `contract-kotlin-dtos.js`,
+  `Android-App/tools/contract/app-interface.js`), `rotate-data-key.sh start|finish` statt
+  `beginnen|abschliessen`, die Rückfrage von `restore.sh` nimmt `yes` (und weiter `ja`).
+  Wer die Ausgabe der Skripte mit eigenen Werkzeugen auswertet, passt die Muster an.
+- Sonst nichts von Hand zu tun; `docker compose up -d` spielt die Migrationen ein.

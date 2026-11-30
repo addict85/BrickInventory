@@ -270,10 +270,10 @@ test('minifigures and finances request preview images', async () => {
   try {
     await switchTab(w, 'minifigs');
     assert.ok(await waitFor(() => d.querySelector('#figs-list img')), 'no minifig tile');
-    assert.match(d.querySelector('#figs-list img').getAttribute('src'), /^\/api\/v1\/img-proxy\?.*&thumb=1/);
+    assert.match(d.querySelector('#figs-list img').getAttribute('src'), /^\/api\/v2\/img-proxy\?.*&thumb=1/);
     await switchTab(w, 'finance');
     assert.ok(await waitFor(() => d.querySelector('#fin-tbl .fin-image img')), 'no image in the finance table');
-    assert.match(d.querySelector('#fin-tbl .fin-image img').getAttribute('src'), /^\/api\/v1\/img-proxy\?.*&thumb=1/);
+    assert.match(d.querySelector('#fin-tbl .fin-image img').getAttribute('src'), /^\/api\/v2\/img-proxy\?.*&thumb=1/);
   } finally {
     w.close();
   }

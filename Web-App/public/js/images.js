@@ -83,19 +83,19 @@ export function imagePlaceholder(img, provisional = false) {
 }
 
 /**
- * The image proxy stays under /api/v1 (stored image_url values point there). Older values still carry
- * both are recognized, only the new one is built.
+ * Only the v2 address is built. Rows from before the move and older apps still carry the v1 and the
+ * unversioned form; both are recognised so that thumbnails and zoom treat them as proxy addresses.
  */
-const IMG_PROXY = '/api/v1/img-proxy';
+const IMG_PROXY = '/api/v2/img-proxy';
 
-const IMG_PROXY_LEGACY = '/api/img-proxy';
+const IMG_PROXY_LEGACY = ['/api/v1/img-proxy', '/api/img-proxy'];
 
 /**
- * Does this address carry one of the two proxy forms?
+ * Does this address carry one of the proxy forms?
  * @param {string} src
  */
 function isProxyPath(src) {
-  return src.startsWith(IMG_PROXY) || src.startsWith(IMG_PROXY_LEGACY);
+  return src.startsWith(IMG_PROXY) || IMG_PROXY_LEGACY.some(p => src.startsWith(p));
 }
 
 /**

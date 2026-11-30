@@ -1,128 +1,128 @@
 #!/usr/bin/env python3
-"""Prueft das zusammengefuehrte Manifest des fertigen Release-APK.
+"""Checks the merged manifest of the finished release APK.
 
-Gelesen wird die Ausgabe von `aapt2 dump xmltree --file AndroidManifest.xml <apk>`:
-Bibliotheken bringen eigene Komponenten mit (WorkManager, Profileinstaller, Glance),
-und eine neue Fassung mit einer exportierten Komponente faellt im Quelltext nicht auf.
+Reads the output of `aapt2 dump xmltree --file AndroidManifest.xml <apk>`: libraries
+bring their own components (WorkManager, Profileinstaller, Glance), and a new version
+with an exported component does not show in the source.
 
-Rot (Rueckgabe 1), wenn
-  - die Anwendung debuggable oder testOnly ist, allowBackup nicht false oder Klartext erlaubt,
-  - eine exportierte Komponente nicht in tools/manifest-exported.txt steht oder
-    dort eine andere Berechtigung verlangt als im APK,
-  - das APK eine Berechtigung verlangt, die nicht in tools/manifest-permissions.txt
-    steht (etwa READ_PHONE_STATE aus einer neuen Bibliotheksfassung),
-  - Googles datatransport ein Backend findet (meta-data `backend:` an
-    TransportBackendDiscovery): Darüber meldet ML Kit Nutzungsdaten an Google.
+Red (exit 1) if
+  - the application is debuggable or testOnly, allowBackup is not false or cleartext is allowed,
+  - an exported component is not in tools/manifest-exported.txt or demands a different
+    permission there than in the APK,
+  - the APK asks for a permission not in tools/manifest-permissions.txt
+    (such as READ_PHONE_STATE from a new library version),
+  - Google's datatransport finds a backend (meta-data `backend:` on
+    TransportBackendDiscovery): through it ML Kit reports usage data to Google.
 
-Aufruf: manifest-check.py <xmltree.txt> <positivliste.txt> <berechtigungen.txt>
+Usage: manifest-check.py <xmltree.txt> <allowlist.txt> <permissions.txt>
 """
 import re
 import sys
 
 ANDROID = 'http://schemas.android.com/apk/res/android:'
-KOMPONENTEN = ('activity', 'activity-alias', 'service', 'receiver', 'provider')
-TELEMETRIE = 'com.google.android.datatransport.runtime.backends.TransportBackendDiscovery'
-WAHR = ('true', '0xffffffff', '(type 0x12)0xffffffff')
+COMPONENTS = ('activity', 'activity-alias', 'service', 'receiver', 'provider')
+TELEMETRY = 'com.google.android.datatransport.runtime.backends.TransportBackendDiscovery'
+TRUE = ('true', '0xffffffff', '(type 0x12)0xffffffff')
 
 
-def baum(text):
-    """Elemente als (name, attribute, kinder), aus den Einrueckungen von aapt2."""
-    wurzel = ('', {}, [])
-    stapel = [(-1, wurzel)]
-    for zeile in text.splitlines():
-        tiefe = len(zeile) - len(zeile.lstrip(' '))
-        z = zeile.strip()
+def tree(text):
+    """Elements as (name, attributes, children), from the indentation of aapt2."""
+    root = ('', {}, [])
+    stack = [(-1, root)]
+    for line in text.splitlines():
+        depth = len(line) - len(line.lstrip(' '))
+        z = line.strip()
         if z.startswith('E: '):
             el = (z[3:].split(' ')[0], {}, [])
-            while stapel[-1][0] >= tiefe:
-                stapel.pop()
-            stapel[-1][1][2].append(el)
-            stapel.append((tiefe, el))
+            while stack[-1][0] >= depth:
+                stack.pop()
+            stack[-1][1][2].append(el)
+            stack.append((depth, el))
         elif z.startswith('A: '):
             m = re.match(r'A: (?:[^=]*:)?([\w]+)(?:\(0x[0-9a-f]+\))?=(.*)$', z)
             if m:
-                wert = m.group(2)
-                s = re.match(r'"([^"]*)"', wert)
-                stapel[-1][1][1][m.group(1)] = s.group(1) if s else wert.strip()
-    return wurzel
+                value = m.group(2)
+                s = re.match(r'"([^"]*)"', value)
+                stack[-1][1][1][m.group(1)] = s.group(1) if s else value.strip()
+    return root
 
 
-def alle(el, name):
+def every(el, name):
     for k in el[2]:
         if k[0] == name:
             yield k
-        yield from alle(k, name)
+        yield from every(k, name)
 
 
-def positivliste(pfad):
-    erlaubt = {}
-    for zeile in open(pfad, encoding='utf-8'):
-        zeile = zeile.split('#', 1)[0].strip()
-        if zeile:
-            name, _, recht = zeile.partition(' ')
-            erlaubt[name] = recht.strip() or None
-    return erlaubt
+def allowlist(path):
+    allowed = {}
+    for line in open(path, encoding='utf-8'):
+        line = line.split('#', 1)[0].strip()
+        if line:
+            name, _, permission = line.partition(' ')
+            allowed[name] = permission.strip() or None
+    return allowed
 
 
-def berechtigungen(pfad):
-    return {z.split('#', 1)[0].strip() for z in open(pfad, encoding='utf-8')} - {''}
+def permissions(path):
+    return {z.split('#', 1)[0].strip() for z in open(path, encoding='utf-8')} - {''}
 
 
-def pruefe(xmltree, erlaubt, rechte=frozenset()):
-    w = baum(xmltree)
-    apps = list(alle(w, 'application'))
+def check(xmltree, allowed, granted=frozenset()):
+    w = tree(xmltree)
+    apps = list(every(w, 'application'))
     if len(apps) != 1:
-        return ['kein <application> im Manifest gefunden — Format von aapt2 geaendert?']
+        return ['no <application> found in the manifest; did the aapt2 format change?']
     app = apps[0][1]
-    fehler = []
-    if app.get('debuggable') in WAHR:
-        fehler.append('android:debuggable ist gesetzt')
-    if app.get('testOnly') in WAHR:
-        fehler.append('android:testOnly ist gesetzt')
-    for art in ('uses-permission', 'uses-permission-sdk-23'):
-        for el in alle(w, art):
+    errors = []
+    if app.get('debuggable') in TRUE:
+        errors.append('android:debuggable is set')
+    if app.get('testOnly') in TRUE:
+        errors.append('android:testOnly is set')
+    for kind in ('uses-permission', 'uses-permission-sdk-23'):
+        for el in every(w, kind):
             name = el[1].get('name', '?')
-            if name not in rechte:
-                fehler.append(f'{art} {name} steht nicht in tools/manifest-permissions.txt')
+            if name not in granted:
+                errors.append(f'{kind} {name} is not in tools/manifest-permissions.txt')
     if app.get('allowBackup') not in ('false', '0x0', '(type 0x12)0x0'):
-        fehler.append(f'android:allowBackup ist nicht false ({app.get("allowBackup")})')
-    if app.get('usesCleartextTraffic') in WAHR:
-        fehler.append('android:usesCleartextTraffic ist an')
-    gesehen = 0
-    for art in KOMPONENTEN:
-        for el in alle(apps[0], art):
-            gesehen += 1
+        errors.append(f'android:allowBackup is not false ({app.get("allowBackup")})')
+    if app.get('usesCleartextTraffic') in TRUE:
+        errors.append('android:usesCleartextTraffic is on')
+    seen = 0
+    for kind in COMPONENTS:
+        for el in every(apps[0], kind):
+            seen += 1
             a = el[1]
-            if a.get('exported') not in WAHR:
+            if a.get('exported') not in TRUE:
                 continue
-            name, recht = a.get('name', '?'), a.get('permission')
-            if name not in erlaubt:
-                fehler.append(f'{art} {name} ist exportiert und steht nicht in der Positivliste (Berechtigung {recht})')
-            elif erlaubt[name] != recht:
-                fehler.append(f'{art} {name}: verlangt {recht}, erwartet {erlaubt[name]}')
-    if gesehen == 0:
-        fehler.append('keine Komponente gefunden — Format von aapt2 geaendert?')
-    for dienst in alle(apps[0], 'service'):
-        if dienst[1].get('name') != TELEMETRIE:
+            name, permission = a.get('name', '?'), a.get('permission')
+            if name not in allowed:
+                errors.append(f'{kind} {name} is exported and not in the allowlist (permission {permission})')
+            elif allowed[name] != permission:
+                errors.append(f'{kind} {name}: demands {permission}, expected {allowed[name]}')
+    if seen == 0:
+        errors.append('no component found; did the aapt2 format change?')
+    for service in every(apps[0], 'service'):
+        if service[1].get('name') != TELEMETRY:
             continue
-        for eintrag in alle(dienst, 'meta-data'):
-            name = eintrag[1].get('name', '')
+        for entry in every(service, 'meta-data'):
+            name = entry[1].get('name', '')
             if name.startswith('backend:'):
-                fehler.append(f'datatransport hat ein Backend ({name[8:]}): ML Kit sendet damit Nutzungsdaten '
-                              f'an Google. Im App-Manifest mit tools:node="remove" herausnehmen.')
-    return fehler
+                errors.append(f'datatransport has a backend ({name[8:]}): ML Kit sends usage data '
+                              f'to Google through it. Remove it in the app manifest with tools:node="remove".')
+    return errors
 
 
 def main():
     if len(sys.argv) != 4:
         print(__doc__)
         return 2
-    fehler = pruefe(open(sys.argv[1], encoding='utf-8').read(), positivliste(sys.argv[2]),
-                    berechtigungen(sys.argv[3]))
-    for f in fehler:
+    errors = check(open(sys.argv[1], encoding='utf-8').read(), allowlist(sys.argv[2]),
+                   permissions(sys.argv[3]))
+    for f in errors:
         print(f'::error title=Manifest::{f}')
-    print('Manifest in Ordnung' if not fehler else f'{len(fehler)} Befund(e) im Manifest')
-    return 1 if fehler else 0
+    print('Manifest in order' if not errors else f'{len(errors)} finding(s) in the manifest')
+    return 1 if errors else 0
 
 
 if __name__ == '__main__':

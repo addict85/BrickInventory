@@ -62,6 +62,10 @@ concurrency:
   group: android-${{ github.ref }}${{ inputs.checksums && '-checksums' || '' }}${{ inputs.screenshots && '-screenshots' || '' }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
   cancel-in-progress: true
 
+# Nothing by default: each job names what its steps use, so a new job starts with a
+# token that can do nothing instead of inheriting the repository default.
+permissions: {}
+
 jobs:
   build:
     # A run only for the checksums, the reference images or the nightly counter-checks
@@ -426,8 +430,8 @@ jobs:
     name: Übergabe an das Signieren
     needs: build
     runs-on: ubuntu-24.04
-    permissions:
-      contents: read
+    # No checkout; an artifact of the same run comes with the runner's own token.
+    permissions: {}
     steps:
       - name: Unsigniertes APK holen
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8

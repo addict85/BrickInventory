@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Vergleicht zwei verification-metadata.xml und schreibt eine Markdown-Übersicht:
-neue, entfernte und Komponenten mit geänderter Prüfsumme oder geändertem Schlüssel,
-dazu neue Gruppen und neu vertraute PGP-Schlüssel (Gruppen-Regex zuerst), beide hervorgehoben.
+"""Compares two verification-metadata.xml and writes a Markdown overview: new, removed
+and components with a changed checksum or key, plus new groups and newly trusted PGP
+keys (group regex first), both highlighted.
 
-Aufruf: checksum-compare.py <alt.xml> <neu.xml>
+Usage: checksum-compare.py <old.xml> <new.xml>
 
-Eine geänderte Prüfsumme bei gleicher Fassung ist der Fall, den jemand ansehen
-muss: Dasselbe Artefakt dürfte nie andere Bytes haben.
+A changed checksum for the same version is the case someone has to look at: the same
+artifact should never have different bytes.
 """
 import sys
 import xml.etree.ElementTree as ET
@@ -14,87 +14,87 @@ import xml.etree.ElementTree as ET
 NS = "{https://schema.gradle.org/dependency-verification}"
 
 
-def lies(pfad):
-    """{"gruppe:name:fassung": {artefakt: (sha256, pgp-schlüssel)}}; fehlt die Datei, leer."""
+def read(path):
+    """{"group:name:version": {artifact: (sha256, pgp keys)}}; empty if the file is missing."""
     try:
-        wurzel = ET.parse(pfad).getroot()
+        root = ET.parse(path).getroot()
     except (OSError, ET.ParseError):
         return {}
-    ergebnis = {}
-    for k in wurzel.iter(f"{NS}component"):
-        teile = {}
+    result = {}
+    for k in root.iter(f"{NS}component"):
+        parts = {}
         for a in k.findall(f"{NS}artifact"):
             sha = a.find(f"{NS}sha256")
-            schluessel = sorted(p.get("value", "") for p in a.findall(f"{NS}pgp"))
-            teile[a.get("name")] = (sha.get("value") if sha is not None else None, tuple(schluessel))
-        ergebnis[f"{k.get('group')}:{k.get('name')}:{k.get('version')}"] = teile
-    return ergebnis
+            keys = sorted(p.get("value", "") for p in a.findall(f"{NS}pgp"))
+            parts[a.get("name")] = (sha.get("value") if sha is not None else None, tuple(keys))
+        result[f"{k.get('group')}:{k.get('name')}:{k.get('version')}"] = parts
+    return result
 
 
-def vertrauen(pfad):
-    """{(schlüssel, gruppe, name, fassung, regex)} aus <trusted-keys>; fehlt die Datei, leer.
-    Ein Schlüssel mit Gruppen-Regex deckt jedes künftige Paket der Gruppe ab."""
+def trust(path):
+    """{(key, group, name, version, regex)} from <trusted-keys>; empty if the file is missing.
+    A key with a group regex covers every future package of the group."""
     try:
-        wurzel = ET.parse(pfad).getroot()
+        root = ET.parse(path).getroot()
     except (OSError, ET.ParseError):
         return set()
-    eintraege = set()
-    for k in wurzel.iter(f"{NS}trusted-key"):
+    entries = set()
+    for k in root.iter(f"{NS}trusted-key"):
         for t in [k] + k.findall(f"{NS}trusting"):
             if t.get("group") is not None:
-                eintraege.add((k.get("id"), t.get("group"), t.get("name") or "", t.get("version") or "",
-                               t.get("regex") == "true"))
-    return eintraege
+                entries.add((k.get("id"), t.get("group"), t.get("name") or "", t.get("version") or "",
+                             t.get("regex") == "true"))
+    return entries
 
 
-def vertrauen_markdown(alt, neu):
-    dazu = sorted(neu - alt)
-    if not dazu:
+def trust_markdown(old, new):
+    added = sorted(new - old)
+    if not added:
         return ""
-    z = [f"### Neu vertraute Schlüssel ({len(dazu)}) — bitte ansehen", "",
-         "| Schlüssel | Gruppe | Name | Fassung | Gruppen-Regex |", "|---|---|---|---|---|"]
-    z += [f"| `{s}` | `{g.replace('|', chr(92) + '|')}` | {n or '*'} | {v or '*'} | {'**JA — gilt für jedes Paket der Gruppe**' if r else 'nein'} |"
-          for s, g, n, v, r in sorted(dazu, key=lambda e: (not e[4], e[1], e[0]))]
+    z = [f"### Newly trusted keys ({len(added)}) — please review", "",
+         "| Key | Group | Name | Version | Group regex |", "|---|---|---|---|---|"]
+    z += [f"| `{s}` | `{g.replace('|', chr(92) + '|')}` | {n or '*'} | {v or '*'} | {'**YES — applies to every package of the group**' if r else 'no'} |"
+          for s, g, n, v, r in sorted(added, key=lambda e: (not e[4], e[1], e[0]))]
     return "\n".join(z + [""])
 
 
-def vergleiche(alt, neu):
-    neu_k = sorted(set(neu) - set(alt))
-    weg_k = sorted(set(alt) - set(neu))
-    geaendert = []
-    for k in sorted(set(alt) & set(neu)):
-        for art in sorted(set(alt[k]) & set(neu[k])):
-            (sa, pa), (sn, pn) = alt[k][art], neu[k][art]
+def compare(old, new):
+    new_k = sorted(set(new) - set(old))
+    gone_k = sorted(set(old) - set(new))
+    changed = []
+    for k in sorted(set(old) & set(new)):
+        for artifact in sorted(set(old[k]) & set(new[k])):
+            (sa, pa), (sn, pn) = old[k][artifact], new[k][artifact]
             if sa and sn and sa != sn:
-                geaendert.append((k, art, "Prüfsumme", sa, sn))
+                changed.append((k, artifact, "checksum", sa, sn))
             elif pa and pn and pa != pn:
-                geaendert.append((k, art, "Schlüssel", ",".join(pa), ",".join(pn)))
-    return neu_k, weg_k, geaendert
+                changed.append((k, artifact, "key", ",".join(pa), ",".join(pn)))
+    return new_k, gone_k, changed
 
 
-def markdown(neu_k, weg_k, geaendert, alt_k=()):
-    z = ["## Prüfsummen: was sich geändert hat", ""]
-    z.append(f"| neu | entfernt | geänderte Prüfsumme/Schlüssel |\n|---|---|---|\n| {len(neu_k)} | {len(weg_k)} | {len(geaendert)} |")
+def markdown(new_k, gone_k, changed, old_k=()):
+    z = ["## Checksums: what changed", ""]
+    z.append(f"| new | removed | changed checksum/key |\n|---|---|---|\n| {len(new_k)} | {len(gone_k)} | {len(changed)} |")
     z.append("")
-    if geaendert:
-        z += ["### Geändert bei gleicher Fassung — bitte ansehen", "", "| Komponente | Datei | Art | alt | neu |", "|---|---|---|---|---|"]
-        z += [f"| `{k}` | `{a}` | {art} | `{x[:16]}…` | `{y[:16]}…` |" for k, a, art, x, y in geaendert]
+    if changed:
+        z += ["### Changed for the same version — please review", "", "| Component | File | Kind | old | new |", "|---|---|---|---|---|"]
+        z += [f"| `{k}` | `{a}` | {kind} | `{x[:16]}…` | `{y[:16]}…` |" for k, a, kind, x, y in changed]
         z.append("")
-    # Eine Gruppe, die es bisher nicht gab, ist ein neuer Herausgeber: offen statt eingeklappt.
-    neue_gruppen = sorted({k.split(":")[0] for k in neu_k} - {k.split(":")[0] for k in alt_k})
-    if neue_gruppen:
-        z += [f"### Neue Gruppen ({len(neue_gruppen)}) — bitte ansehen", ""]
-        z += [f"- `{g}`" for g in neue_gruppen]
+    # A group that did not exist before is a new publisher: open instead of folded.
+    new_groups = sorted({k.split(":")[0] for k in new_k} - {k.split(":")[0] for k in old_k})
+    if new_groups:
+        z += [f"### New groups ({len(new_groups)}) — please review", ""]
+        z += [f"- `{g}`" for g in new_groups]
         z.append("")
-    for titel, liste in (("Neu", neu_k), ("Entfernt", weg_k)):
-        if liste:
-            z += [f"<details><summary>{titel} ({len(liste)})</summary>", ""]
-            z += [f"- `{k}`" for k in liste]
+    for title, entries in (("New", new_k), ("Removed", gone_k)):
+        if entries:
+            z += [f"<details><summary>{title} ({len(entries)})</summary>", ""]
+            z += [f"- `{k}`" for k in entries]
             z += ["", "</details>", ""]
     return "\n".join(z)
 
 
 if __name__ == "__main__":
-    alt, neu = lies(sys.argv[1]), lies(sys.argv[2])
-    print(markdown(*vergleiche(alt, neu), alt_k=alt.keys()))
-    print(vertrauen_markdown(vertrauen(sys.argv[1]), vertrauen(sys.argv[2])))
+    old, new = read(sys.argv[1]), read(sys.argv[2])
+    print(markdown(*compare(old, new), old_k=old.keys()))
+    print(trust_markdown(trust(sys.argv[1]), trust(sys.argv[2])))

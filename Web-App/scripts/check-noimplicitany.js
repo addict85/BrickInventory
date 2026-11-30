@@ -57,8 +57,8 @@ function messagesPerFile() {
 function isSwitchOn() {
   const raw = require('node:fs').readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8');
   const m = raw.match(/"noImplicitAny"\s*:\s*(true|false)/);
-  if (!m) return { an: false, reason: 'Der Eintrag "noImplicitAny" fehlt in tsconfig.json.' };
-  if (m[1] !== 'true') return { an: false, reason: 'tsconfig.json hat "noImplicitAny": false.' };
+  if (!m) return { an: false, reason: 'The entry "noImplicitAny" is missing in tsconfig.json.' };
+  if (m[1] !== 'true') return { an: false, reason: 'tsconfig.json has "noImplicitAny": false.' };
   return { an: true, reason: '' };
 }
 
@@ -66,9 +66,8 @@ function main() {
   const flag = isSwitchOn();
   if (!flag.an) {
     console.error('\n❌ ' + flag.reason + '\n');
-    console.error('Der Schalter war einmal aus, und der Abbau von 454 Meldungen hat');
-    console.error('ihn scharf gemacht. Ihn wieder auszuschalten macht `tsc` GRUENER —');
-    console.error('genau deshalb steht diese Pruefung hier und nicht im Uebersetzer.');
+    console.error('Switching it off again would make `tsc` GREENER; that is why this');
+    console.error('check lives here and not in the compiler.');
     process.exit(1);
   }
 
@@ -78,21 +77,21 @@ function main() {
   const orphaned = [...OPEN].filter(d => !perFile.has(d)).sort();
 
   if (fresh.length) {
-    console.error('\n❌ noImplicitAny: Meldungen aus Dateien, die sauber sein sollten:\n');
+    console.error('\n❌ noImplicitAny: messages from files that should be clean:\n');
     for (const d of fresh) {
       for (const z of perFile.get(d).slice(0, 5)) console.error('   ' + z);
       const rest = perFile.get(d).length - 5;
-      if (rest > 0) console.error(`   … und ${rest} weitere in ${d}`);
+      if (rest > 0) console.error(`   … and ${rest} more in ${d}`);
     }
-    console.error('\nEntweder die Typen ergänzen — oder, wenn die Datei wirklich noch');
-    console.error('nicht dran ist, bewusst in OFFEN aufnehmen (scripts/check-noimplicitany.js).');
+    console.error('\nEither add the types or, if the file really is not due yet,');
+    console.error('list it deliberately in OPEN (scripts/check-noimplicitany.js).');
   }
 
   if (orphaned.length) {
-    console.error('\n❌ Verwaiste Einträge in OFFEN — diese Dateien sind sauber (oder weg):\n');
+    console.error('\n❌ Orphaned entries in OPEN; these files are clean (or gone):\n');
     for (const d of orphaned) console.error('   ' + d);
-    console.error('\nBitte aus der Liste streichen. Eine Ausnahmeliste, die nicht');
-    console.error('mitschrumpft, verliert genau den Zweck, für den es sie gibt.');
+    console.error('\nPlease remove them from the list. An exception list that does not');
+    console.error('shrink along loses the purpose it exists for.');
   }
 
   const openMessages = [...perFile.entries()].filter(([d]) => OPEN.has(d)).reduce((n, [, z]) => n + z.length, 0);
@@ -100,12 +99,12 @@ function main() {
   if (fresh.length || orphaned.length) process.exit(1);
 
   if (OPEN.size === 0) {
-    console.log('✅ noImplicitAny: in tsconfig.json scharf, Ausnahmeliste leer — der ganze Baum ist sauber.');
+    console.log('✅ noImplicitAny: on in tsconfig.json, exception list empty; the whole tree is clean.');
     return;
   }
   console.log(
-    `✅ noImplicitAny: alle Dateien ausser den ${OPEN.size} bekannten sind sauber ` +
-      `(${openMessages} Meldungen stehen dort noch offen).`,
+    `✅ noImplicitAny: all files except the ${OPEN.size} known ones are clean ` +
+      `(${openMessages} messages still open there).`,
   );
 }
 

@@ -278,7 +278,7 @@ test('the purchase price detail dialog loads the part image in full size via the
     assert.ok(await waitFor(() => d.getElementById('man-detail-img').getAttribute('src')));
     assert.equal(
       d.getElementById('man-detail-img').getAttribute('src'),
-      `/api/v1/img-proxy?url=${encodeURIComponent(CDN)}`,
+      `/api/v2/img-proxy?url=${encodeURIComponent(CDN)}`,
     );
     assert.match(d.getElementById('man-detail-sub').textContent, /Dunkelbläulichgrau/);
   } finally {

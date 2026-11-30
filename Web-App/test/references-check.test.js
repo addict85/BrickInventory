@@ -58,7 +58,7 @@ test('in the sample tree the script reports exactly the dead references in comme
 
 test('the codebase has no dead references', () => {
   const r = run(path.join(__dirname, '..'));
-  const seen = Number(/(\d+) Pfadverweise/.exec(r.stderr)?.[1]);
+  const seen = Number(/(\d+) path references/.exec(r.stderr)?.[1]);
   assert.ok(seen > 200, `only ${seen} references found — does the search still work?\n${r.stderr}`);
   assert.equal(r.stdout, '', 'Change the path to the current file; history belongs in the commit');
   assert.equal(r.status, 0);

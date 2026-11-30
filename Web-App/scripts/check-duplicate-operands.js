@@ -9,7 +9,7 @@ const ROOT = path.join(__dirname, '..');
 
 /** Places where the repetition is intended. Each with a reason. */
 const ALLOWED = new Map([
-  ['test/rate-limit.test.js:l.tryConsume()', 'Der Aufruf ZÄHLT hoch — dreimal hintereinander ist genau der Punkt'],
+  ['test/rate-limit.test.js:l.tryConsume()', 'the call COUNTS up; three times in a row is exactly the point'],
 ]);
 
 /** Remove whitespace, but not in strings or regex literals. */
@@ -99,8 +99,8 @@ function files(root, extensions, from) {
 const sources = files(ROOT, ['.ts', '.js'], ['node_modules', `${path.sep}dist`, 'app.bundle', 'vendor', '.d.ts']);
 if (sources.length < 300) {
   console.error(
-    `❌ Nur ${sources.length} Quelldateien gefunden — Pfad veraltet? ` +
-      'Eine leere Suche wäre still grün, und genau davor warnt der Kopf dieser Datei.',
+    `❌ Only ${sources.length} source files found; path outdated? ` +
+      'An empty search would be silently green, which is what the head of this file warns about.',
   );
   process.exit(1);
 }
@@ -136,22 +136,22 @@ for (const p of sources) {
         .map(x => (x.trim().split(/\s+/).pop() ?? '').split('.').pop() ?? '')
         .filter(x => x !== '');
       const duplicate = sp.filter((x, k) => sp.indexOf(x) !== k);
-      if (duplicate.length) error.push(`${rel}:${i + 1}  SELECT … ${duplicate.join(', ')} zweimal`);
+      if (duplicate.length) error.push(`${rel}:${i + 1}  SELECT … ${duplicate.join(', ')} twice`);
     }
   }
 }
 
 if (error.length) {
-  console.error('❌ Doppelte Operanden:');
+  console.error('❌ Duplicate operands:');
   for (const f of error) {
     console.error(
-      `  ${f}\n     Derselbe Ausdruck zweimal ist entweder folgenlos — dann ist er ` +
-        'irreführend — oder es war ein anderer gemeint. Beides gehört angesehen.',
+      `  ${f}\n     The same expression twice either has no effect (then it ` +
+        'misleads) or another one was meant. Both deserve a look.',
     );
   }
   process.exit(1);
 }
 console.log(
-  `✅ Doppelte Operanden: ${sources.length} Dateien, ${checked} Stellen geprüft, ` +
-    `${ALLOWED.size} begründete Ausnahme(n).`,
+  `✅ Duplicate operands: ${sources.length} files, ${checked} places checked, ` +
+    `${ALLOWED.size} justified exception(s).`,
 );

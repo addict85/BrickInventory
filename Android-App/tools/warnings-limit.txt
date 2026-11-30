@@ -1,5 +1,5 @@
-# Obergrenze fuer die Warnungen des Uebersetzungslaufs (Kotlin, KSP, Java, Gradle).
+# Upper limit for the warnings of the compilation (Kotlin, KSP, Java, Gradle).
 1
-# Die eine ist Configuration.setVisible(boolean) aus einem Plugin (AGP, Hilt oder
-# KSP); kein Buildskript hier ruft es auf. Faellt sie weg, auf 0 senken.
-# Herleitung und Messlaeufe: git log -p -- Android-App/tools/warnings-limit.txt
+# The one is Configuration.setVisible(boolean) from a plugin (AGP, Hilt or
+# KSP); no build script here calls it. When it goes away, lower to 0.
+# How it was measured: git log -p -- Android-App/tools/warnings-limit.txt

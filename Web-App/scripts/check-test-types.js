@@ -28,9 +28,9 @@ if (messages.some(z => /^tsconfig\.test\.json/.test(z))) {
 }
 if (messages.length > limit) {
   console.error(messages.slice(0, 30).join('\n'));
-  console.error(`[typecheck:tests] ${messages.length} Meldungen, erlaubt sind ${limit}`);
+  console.error(`[typecheck:tests] ${messages.length} messages, allowed are ${limit}`);
   process.exit(1);
 }
 console.log(
-  `[typecheck:tests] ${messages.length} Meldungen (Schranke ${limit})${messages.length < limit ? ' — Schranke nachziehen' : ''}`,
+  `[typecheck:tests] ${messages.length} messages (limit ${limit})${messages.length < limit ? ' — lower the limit' : ''}`,
 );

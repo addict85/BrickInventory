@@ -2,7 +2,6 @@ package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.cache.PreviewPrewarmer
-import ch.brickinventoryapp.data.device.Credentials
 import ch.brickinventoryapp.data.device.NetworkState
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.TestApi
@@ -13,7 +12,9 @@ import ch.brickinventoryapp.data.testing.testNetworkState
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.testSetsRepository
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
+import ch.brickinventoryapp.dataapi.device.PreviewWarming
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
+import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.state.testing.StorageStore
@@ -118,7 +119,7 @@ class CollectionWarmUpTest {
         val paths = PathServer(*responses)
         try {
             warmUp(paths, NetworkState.Kind.WIFI).kick()
-            advanceTimeBy(PreviewPrewarmer.RAMP_UP_MS - 1)
+            advanceTimeBy(PreviewWarming.RAMP_UP_MS - 1)
             assertEquals("collected during sign-in and the first tiles", emptyList<String>(), paths.requests.toList())
             advanceTimeBy(2)
             runCurrent()
@@ -126,7 +127,7 @@ class CollectionWarmUpTest {
 
             paths.requests.clear()
             warmUp(paths, NetworkState.Kind.NO_NETWORK).kick()
-            advanceTimeBy(PreviewPrewarmer.RAMP_UP_MS * 2)
+            advanceTimeBy(PreviewWarming.RAMP_UP_MS * 2)
             runCurrent()
             assertEquals("collected without being allowed to warm", emptyList<String>(), paths.requests.toList())
         } finally {
