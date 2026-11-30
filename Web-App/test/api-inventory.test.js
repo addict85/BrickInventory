@@ -72,7 +72,7 @@ const C = {
   'DELETE /api/v2/minifigs/:figNumber/acquisitions/:acqId': 'paar-extern',
   'DELETE /api/v2/sets/:setNumber/acquisitions/:acqId': 'paar-extern',
 
-  // Only /api/v1 — used by both clients (or only Android)
+  // Only /api/v2 — used by both clients (or only Android)
   // Stage 6: merged — only the v1 address remains, both clients call
   // it. The condition resolution itself is in src/settings/settings.ts.
   'GET /api/v2/stats': 'nur-v1',

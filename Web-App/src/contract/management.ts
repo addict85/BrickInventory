@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { v1Keys, v1Values } from './v1';
-import { V1_JOB_KINDS, V1_JOB_STATUS, V1_MONITOR_CODES, V1_PROXY_HINTS, V1_ADMIN_ACTIONS } from './v1Names';
 import { type Route, time, whole, WITHOUT_BODY, TEXT, YES_NO, query, Q, PAGE, PAGES_DETAIL } from './base';
 import { GenericAdminResponse, ImportRow } from './shared';
 
@@ -24,14 +22,10 @@ export const JobProgress = z.looseObject({
   text: z.string().nullable().optional(),
 });
 
-/** Stored job kinds and status are English since migration 0136; v1 shows the former values. */
-const jobKind = () => v1Values(z.string(), V1_JOB_KINDS);
-const jobStatus = () => v1Values(z.string(), V1_JOB_STATUS);
-
 export const Job = z.looseObject({
   id: z.string(),
-  type: jobKind(),
-  status: jobStatus(),
+  type: z.string(),
+  status: z.string(),
   attempts: z.number().int(),
   max_attempts: z.number().int(),
   due_at: time.nullable(),
@@ -48,13 +42,13 @@ export const Job = z.looseObject({
 });
 
 export const JobCounter = z.looseObject({
-  type: jobKind(),
-  status: jobStatus(),
+  type: z.string(),
+  status: z.string(),
   count: z.number().int(),
 });
 
 export const JobPause = z.looseObject({
-  type: jobKind(),
+  type: z.string(),
   until_at: time.nullable(),
   reason: z.string().nullable(),
 });
@@ -77,18 +71,18 @@ export const JobQueueResponse = z.looseObject({
 export const JobChange = z.looseObject({
   success: z.boolean(),
   id: z.string(),
-  status: jobStatus(),
+  status: z.string(),
 });
 
 export const JobKindDrain = z.looseObject({
   success: z.boolean(),
-  kind: jobKind(),
+  kind: z.string(),
   removed: z.number().int(),
 });
 
 export const JobKindStart = z.looseObject({
   success: z.boolean(),
-  kind: jobKind(),
+  kind: z.string(),
   started: z.boolean(),
 });
 
@@ -172,9 +166,9 @@ export const JobStatus = z.looseObject({
   sub_parts: z
     .array(
       z.object({
-        code: v1Values(z.string(), V1_MONITOR_CODES),
+        code: z.string(),
         values: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
-        ago: v1Values(z.literal('holding'), V1_MONITOR_CODES).optional(),
+        ago: z.literal('holding').optional(),
       }),
     )
     .optional(),
@@ -186,16 +180,9 @@ export const JobsResponse = z.looseObject({
   jobs: z.record(z.string(), JobStatus),
   schedules: z.record(z.string(), JobSchedule),
   degraded: z.array(z.string()).optional(),
-  /** Calls to /api/v1 and the old image proxy addresses, so the admin sees when v1 can go. */
-  v1_calls: z.object({
-    days: whole,
-    sunset: z.string(),
-    total: whole,
-    rows: z.array(z.object({ route: z.string(), client: z.string(), calls: whole, last_day: z.string() })),
-  }),
   proxy_hint: z
     .object({
-      kind: v1Values(z.enum(['gateway', 'docker_network', 'single_address']), V1_PROXY_HINTS),
+      kind: z.enum(['gateway', 'docker_network', 'single_address']),
       vars: z.object({ ip: z.string(), minutes: whole.optional(), count: whole.optional() }),
     })
     .nullable()
@@ -233,7 +220,7 @@ export const PriceJobState = z.looseObject({
 /** The admin shows the entries raw; their fields are the columns of app_logs. */
 export const LogEntries = z.looseObject({
   success: z.literal(true),
-  entries: z.array(z.record(z.string(), v1Values(z.unknown(), V1_ADMIN_ACTIONS))),
+  entries: z.array(z.record(z.string(), z.unknown())),
 });
 export const ImageDiagnosis = z.looseObject({
   success: z.literal(true),
@@ -280,28 +267,13 @@ export const AdminTtl = GenericAdminResponse.extend({ ttl: z.union([z.string(), 
 export const AdminCondition = GenericAdminResponse.extend({ condition: z.string().nullable() });
 export const AdminTheme = GenericAdminResponse.extend({ theme: z.string() });
 
-// v1 names of fields whose v2 name also exists unchanged elsewhere (v1.ts).
-v1Keys(JobProgress, { done: 'erledigt', total: 'gesamt' });
-v1Keys(JobCounter, { count: 'anzahl' });
-v1Keys(JobProcess, { running: 'laeuft' });
-v1Keys(JobQueueResponse, { jobs: 'auftraege' });
-v1Keys(JobKindDrain, { removed: 'entfernt' });
-v1Keys(JobKindStart, { started: 'gestartet' });
-v1Keys(JobStatus.shape.sub_parts.unwrap().element, { values: 'werte' });
-v1Keys(JobsResponse.shape.proxy_hint.unwrap().unwrap().shape.vars, { minutes: 'minuten', count: 'anzahl' });
-v1Keys(LogEntries, { entries: 'eintraege' });
-v1Keys(ImageDiagnosis.shape.local.shape.original, { changed: 'geaendert' });
-v1Keys(ImageDiagnosis.shape.local.shape.preview, { changed: 'geaendert' });
-v1Keys(ImageDiagnosis.shape.marker.unwrap(), { since: 'seit', reason: 'grund' });
-v1Keys(ImageMarkerForgotten, { removed: 'entfernt' });
-
 export const routes = {
   // The rows of a running import: as many as the one file has.
   'GET /api/v2/sets/import/csv/status': { small: true, response: CsvImportStatus },
   'GET /api/v2/sets/import/csv/stream': {
     kind: 'stream',
     event: CsvImportStatus,
-    query: v1Keys(query({ language: Q.text(2) }), { language: 'sprache' }),
+    query: query({ language: Q.text(2) }),
   },
   'GET /api/v2/admin/logs': { small: true, response: LogResponse, query: query({ minutes: Q.number() }) },
   'GET /api/v2/admin/jobs': { response: JobsResponse, small: true },
@@ -312,7 +284,7 @@ export const routes = {
   'GET /api/v2/admin/job-queue': {
     small: true,
     response: JobQueueResponse,
-    query: query({ status: v1Values(Q.text(20), V1_JOB_STATUS), kind: v1Values(Q.text(40), V1_JOB_KINDS) }),
+    query: query({ status: Q.text(20), kind: Q.text(40) }),
   },
   'POST /api/v2/sets/import/csv/cancel': { input: WITHOUT_BODY, response: GenericAdminResponse },
   'POST /api/v2/admin/job-schedule': {

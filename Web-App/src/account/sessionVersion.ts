@@ -1,6 +1,5 @@
-/** Deleting session rows is not enough: a running request writes its
- * session back at the end via upsert. Hence every session carries the version
- * of the account; whoever ends accesses increments it, and every request compares. */
+/** Deleting session rows is not enough: a running request writes its session back at the end via upsert. Hence every
+ * session carries the version of the account; whoever ends accesses increments it, and every request compares. */
 import { reportAccessChange } from './accessChange';
 import { processEvent } from '../infra/event';
 import type { AccountContext } from './context';

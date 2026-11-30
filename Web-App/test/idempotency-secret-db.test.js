@@ -85,7 +85,6 @@ test('Idempotency-Key without secrets in plaintext', { concurrency: 1 }, async t
     if (!req.originalUrl.startsWith('/api/v2/auth')) req.apiUser = { user_id: uid, is_admin: 0 };
     next();
   });
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use('/api/v2', idempotency(require('./helpers/sources').testServices().idempotency));
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
   app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));

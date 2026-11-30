@@ -1,5 +1,4 @@
-/** Every path that changes a password ends all accesses afterwards — in one
- * place, so no path forgets the step. */
+/** Every path that changes a password ends all accesses afterwards — in one place, so no path forgets the step. */
 import { hashPassword } from './passwordHash';
 import * as repo from './repository/accounts';
 import { emptyTokenCache } from './tokenCache';
@@ -172,9 +171,8 @@ export function cleanOpenRegistrationsOn(k: AccountContext): Promise<number> {
   return accessTransaction(k, t => t.accounts.deleteOpenRegistrations(REGISTRATION_DEADLINE_DAYS));
 }
 
-/** Account and log entry in one transaction: an account without an entry
- * would conceal who created it. Hashing happens before, so bcrypt holds no
- * connection. @returns the new id, or null if the name is taken */
+/** Account and log entry in one transaction: an account without an entry would conceal who created it. Hashing happens
+ * before, so bcrypt holds no connection. @returns the new id, or null if the name is taken */
 export async function addAccount(
   k: AccountContext,
   admin: number,
@@ -227,9 +225,8 @@ export async function setActiveFlag(k: AccountContext, uid: number, expected: bo
   return { changed: r.before !== expected };
 }
 
-/** If the role changes, the browser sessions end: they carry the role
- * since login. The token cache is only cleared — the app should see the new
- * role, not be signed out. */
+/** If the role changes, the browser sessions end: they carry the role since login. The token cache is only cleared —
+ * the app should see the new role, not be signed out. */
 export async function setAdminFlag(k: AccountContext, uid: number, expected: boolean): Promise<{ changed: boolean }> {
   const before = await accessTransaction(k, t => t.accounts.setAdmin(uid, expected));
   if (!before) notFound('user_not_found');

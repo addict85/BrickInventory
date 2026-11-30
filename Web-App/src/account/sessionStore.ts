@@ -1,6 +1,5 @@
-/** The session id is a bearer secret like an app token: user_sessions only holds its
- * SHA-256 (migration 0125), the cookie the plaintext. A read of the table (backup,
- * injection) then yields no usable cookie. */
+/** The session id is a bearer secret like an app token: user_sessions only holds its SHA-256 (migration 0125), the
+ * cookie the plaintext. A read of the table (backup, injection) then yields no usable cookie. */
 import { createHash } from 'node:crypto';
 
 export function sessionDigest(sid: string): string {

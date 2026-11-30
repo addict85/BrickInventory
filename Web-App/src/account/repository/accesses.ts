@@ -1,6 +1,5 @@
 import type { Row, DbInterface } from '../../../db/database';
-/** Tokens are only stored as SHA-256 in the table; every function takes the hash,
- * never the plaintext. */
+/** Tokens are only stored as SHA-256 in the table; every function takes the hash, never the plaintext. */
 
 export type TokenScope = 'app' | 'voll';
 
@@ -23,8 +22,7 @@ export type TokenRow = {
   must_change_password: boolean;
 };
 
-/** Deadlines and account state in the query: an expired token or one
- * of a deactivated account is never returned. */
+/** Deadlines and account state in the query: an expired token or one of a deactivated account is never returned. */
 export function validToken(db: DbInterface, hash: string) {
   return db.get<TokenRow>(
     `
@@ -52,8 +50,7 @@ export async function endOverlap(db: DbInterface, previous_token: string, hash: 
   await db.run('UPDATE api_tokens SET previous_token = NULL WHERE token = $1', [hash]);
 }
 
-/** The WHERE clause lets at most one write per day through, even
- * across several processes. */
+/** The WHERE clause lets at most one write per day through, even across several processes. */
 export async function touchToken(db: DbInterface, hash: string, idleDays: number, area: string | null): Promise<void> {
   await db.run(
     `UPDATE api_tokens

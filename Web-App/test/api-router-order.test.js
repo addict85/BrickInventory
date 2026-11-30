@@ -1,5 +1,5 @@
 /**
- * The routers under /api/v1 (routes/api/index.ts) may hang in any order:
+ * The routers under /api/v2 (routes/api/index.ts) may hang in any order:
  * no path pattern and no middleware with a path of one router hits a route
  * of another. Checked on the built routers, not on the source text.
  *
@@ -36,7 +36,7 @@ function holding() {
 /** A path as a client sends it: every placeholder a fixed value. @param {string} p */
 const example = p => p.replace(/:\w+/g, 'x1');
 
-test('the routers under /api/v1 do not hit each other', () => {
+test('the routers under /api/v2 do not hit each other', () => {
   const router = holding();
   assert.ok(router.length >= 15, `only ${router.length} routers — does the search still match?`);
   assert.ok(router.flatMap(r => r.prefilters).length >= 1, 'no middleware with a path found');

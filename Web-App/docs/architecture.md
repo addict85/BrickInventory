@@ -10,7 +10,7 @@ vorkommen bzw. existieren; das prüft `test/layers.test.js` ebenfalls
 
 | Rolle (`ROLE`) | Aufgabe |
 |---|---|
-| `web` | HTTP: Oberfläche (`public/`), API unter `/api/v1`, Bild-Proxy, `/metrics` |
+| `web` | HTTP: Oberfläche (`public/`), API unter `/api/v2`, Bild-Proxy, `/metrics` |
 | `jobs` | Hintergrundarbeit aus der Auftragstabelle (`jobs`), Zeitpläne |
 | `beides` | beides in einem Prozess (Entwicklung, kleine Installationen) |
 
@@ -352,7 +352,7 @@ was sie liest und schreibt (`DYNAMIC`); dafür gelten dieselben Regeln.
 | Besitzer | Tabellen |
 |---|---|
 | `db` | `schema_migrations` |
-| `src/infra` | `app_logs`, `api_v1_calls` |
+| `src/infra` | `app_logs` |
 | `src/throttle` | `rate_limit_attempts`, `api_budget` |
 | `src/settings` | `global_settings`, `user_settings` |
 | `src/jobQueue` | `jobs`, `job_exclusive_locks`, `job_pauses`, `job_types`, `import_status`, `run_state` |
@@ -375,7 +375,7 @@ was sie liest und schreibt (`DYNAMIC`); dafür gelten dieselben Regeln.
 
 `src/contract/` beschreibt jede Route mit zod: Antwort und, für jede
 schreibende Route, die Eingabe. Daraus entstehen die Routentypen (tsc),
-`docs/openapi.json` (`npm run contract:openapi`), die Typen der Oberfläche
+`docs/openapi-v2.json` (`npm run contract:openapi`), die Typen der Oberfläche
 (`frontend-types/contract.d.ts`) und die Kotlin-Antworttypen der App (aus `docs/openapi-v2.json`). Der
 Vertrag ist die einzige Eingabeprüfung und liefert das Fachformat: Was eine
 Route liest, hat der Vertrag schon umgeformt (`z.transform`); eine Route wandelt
@@ -389,9 +389,9 @@ Web-Suite prüft den Server gegen sie (`test/app-interface.test.js`,
 Kotlin-Quelltext liest die Web-Suite nicht (`test/ratschen.test.js`).
 
 Eine Route registriert sich über ihren Schlüssel:
-`router.endpoint('GET /api/v1/sets/:setNumber', requireToken, async req => …)`.
+`router.endpoint('GET /api/v2/sets/:setNumber', requireToken, async req => …)`.
 Methode, Pfad und die Typen von `req`/`res` kommen aus ihm; der Router kennt sein
-Präfix (`contractRouter('/api/v1')`), ein Schlüssel ausserhalb kompiliert nicht,
+Präfix (`contractRouter('/api/v2')`), ein Schlüssel ausserhalb kompiliert nicht,
 und unter fremdem Präfix eingehängt antwortet er 500. Die Route gibt ihr Ergebnis
 zurück, der Router setzt `{ success: true, … }` davor (die App liest `success`);
 eine Route, deren Vertrag kein `success` nennt, antwortet selbst. Die Typprobe
@@ -400,9 +400,9 @@ steht in `test/types/contractRouter.typprobe.ts`.
 ### Namen
 
 Pfade und Feldnamen der API sind Vertrag: App und Webapp hängen daran. Unter
-`/api/v2` sind Pfade, Felder, Werte und Fehlercodes englisch; `/api/v1` ist bis
-zum 30.06.2027 ein Alias mit den früheren, teils deutschen Namen
-(`src/contract/v1Names.ts`, `src/contract/v1Routes.ts`, `src/http/apiV1Alias.ts`).
+`/api/v2` sind Pfade, Felder, Werte und Fehlercodes englisch. `/api/v1` mit den
+früheren, teils deutschen Namen ist entfernt (UPGRADE.md): Server und App werden
+immer zusammen aktualisiert.
 Neue Routen und Felder folgen der Mehrheit: Pfade englisch im Plural mit
 Bindestrich, Pfadparameter `:setNumber`, `:partNumber`, `:figNumber`, `:id`;
 Felder `snake_case`. Verbliebene Abweichungen unter v2 (Stand 22.11.2026):

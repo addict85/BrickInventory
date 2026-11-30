@@ -1,7 +1,6 @@
-/** A stream (SSE, NDJSON) lives for minutes, but its access was only checked at the
- * start. Without a watch, a signed-out device or a revoked token would keep
- * watching. It is checked on each tick and on every access change in the process,
- * without cache and without side effects (no last_used, no failed attempt). */
+/** A stream (SSE, NDJSON) lives for minutes, but its access was only checked at the start. Without a watch, a
+ * signed-out device or a revoked token would keep watching. It is checked on each tick and on every access change in
+ * the process, without cache and without side effects (no last_used, no failed attempt). */
 import type { Request } from 'express';
 import { reportError } from '../../infra/error';
 import type { AccountServices } from '../area';
@@ -70,8 +69,5 @@ export function watchViaAccess(
   return deregister;
 }
 
-/** The last event of an SSE stream whose access ended; v1 clients get the former German name. */
-export const sseAccessEnded = (v1: boolean): string =>
-  v1
-    ? 'event: zugang_beendet\ndata: {"reason":"zugang_beendet"}\n\n'
-    : 'event: access_ended\ndata: {"reason":"access_ended"}\n\n';
+/** The last event of an SSE stream whose access ended. */
+export const SSE_ACCESS_ENDED = 'event: access_ended\ndata: {"reason":"access_ended"}\n\n';

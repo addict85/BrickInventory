@@ -261,7 +261,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - Mailadressen stehen im Protokoll nur maskiert — `household-join-db`.
 - In Produktion kein Start mit Beispiel-`SESSION_SECRET` oder
   Beispiel-Datenbankpasswort: `server.ts`, `src/infra/config.ts` (`startVerbote`) — `startverbot`.
-- `/api/v1/startup-status` nennt Schritt und Unterstand nur angemeldet — `gesundheit-db`.
+- `/api/v2/startup-status` nennt Schritt und Unterstand nur angemeldet — `gesundheit-db`.
 
 ### Herkunft der Client-Adresse (1)
 - `TRUST_PROXY` vertraut nur ausdrücklich genannten Adressen oder kleinen
@@ -405,7 +405,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   `zu_viele_anfragen` mit `Retry-After`: `src/http/apiThrottle.ts` —
   `api-quota` (Prozessspeicher, wie die Schranken in
   `src/http/accountLimit.ts`).
-- `GET /api/v1/einrichtung/stand` ist ohne Anmeldung erreichbar und nennt nur
+- `GET /api/v2/setup/state` ist ohne Anmeldung erreichbar und nennt nur
   Schalter (Datenbank, APP_BASE_URL, TLS, CA, Konto, Rebrickable), den
   Fingerabdruck der CA und den Download; Konten und Schlüssel stehen nicht
   darin, nach `einrichtung_erledigt` nur noch „erledigt“. Ohne Verwaltersitzung

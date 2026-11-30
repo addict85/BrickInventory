@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { V1_ALERT_DIRECTIONS, V1_SUPPLEMENT, V1_SET_SORTS } from './v1Names';
-import { v1Keys, v1Values } from './v1';
 import { input, LARGEST_ID } from '../infra/validate';
 import { AccountName, type Route, time, whole, WITHOUT_BODY, IDENTIFIER, CONDITION, TEXT, query, Q } from './base';
 import {
@@ -22,7 +20,7 @@ export const AddSetResponse = z.looseObject({
   name: z.string().nullable().optional(),
   catalog_pending: z.boolean().optional(),
   /** pending: created, a job is still fetching catalog, image or market price. */
-  supplement: v1Values(z.enum(['pending', 'done']), V1_SUPPLEMENT).optional(),
+  supplement: z.enum(['pending', 'done']).optional(),
   owner_user_id: z.number().int().optional(),
   is_self: z.boolean().optional(),
 });
@@ -70,7 +68,7 @@ export const MoveSetResponse = z.looseObject({
 export const PriceAlert = z.looseObject({
   set_number: z.string(),
   condition: z.string(),
-  direction: v1Values(z.string(), V1_ALERT_DIRECTIONS),
+  direction: z.string(),
   threshold: z.number(),
   currency_code: z.string(),
   triggered: z.boolean(),
@@ -273,9 +271,6 @@ const NewSet = z.strictObject({
     .optional(),
 });
 
-// v1 names of fields whose v2 name also exists unchanged elsewhere (v1.ts).
-v1Keys(SetCsvImportStarted, { started: 'gestartet' });
-
 export const routes = {
   'GET /api/v2/sets/info/:setNumber': { response: SetInfoResponse },
   'GET /api/v2/sets': {
@@ -284,7 +279,7 @@ export const routes = {
       accounts: Q.accounts,
       search: Q.text(),
       theme: Q.text(),
-      sort: v1Values(Q.text(40), V1_SET_SORTS),
+      sort: Q.text(40),
       page: Q.number(),
       page_size: Q.number(),
       storage: Q.text(),
@@ -326,7 +321,7 @@ export const routes = {
   },
   'PUT /api/v2/sets/:setNumber/alert': {
     input: z.strictObject({
-      direction: v1Values(z.enum(['below', 'above']), V1_ALERT_DIRECTIONS),
+      direction: z.enum(['below', 'above']),
       threshold: input.money('Schwelle', { nullable: false }),
       condition: CONDITION.optional(),
     }),

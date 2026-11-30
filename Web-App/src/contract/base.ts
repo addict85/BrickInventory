@@ -4,8 +4,6 @@
  * a mistyped field name is a 400 instead of silently ignored. */
 import { z } from 'zod';
 import { ERRORS, type ErrorCode as Code } from '../infra/errorTexts';
-import { successorOf, v1Values } from './v1';
-import { V1_ERROR_CODES, V1_JOB_KINDS } from './v1Names';
 
 export interface Route {
   /** The body of a 2xx response. If missing, the response is not JSON (`kind`). */
@@ -38,10 +36,7 @@ export const whole = z.number().int();
 
 /** A duplicate field from the time before unified money: stays for older apps, dropped with API version 3. */
 export const outdated = <T extends z.ZodType>(s: T, insteadOf: string) =>
-  successorOf(
-    s.meta({ deprecated: true, description: `deprecated, dropped with API version 3; use ${insteadOf} instead` }),
-    insteadOf,
-  );
+  s.meta({ deprecated: true, description: `deprecated, dropped with API version 3; use ${insteadOf} instead` });
 /** Percent as text ("12.3"); the number is in pnl_percent. */
 export const PERCENT_TEXT = outdated(z.string().nullable().optional(), 'pnl_percent');
 
@@ -64,7 +59,7 @@ export const PATH = {
   instrId: idInPath,
   jobId: inPath(/^\d{10,16}-[a-z0-9]{4,12}$/),
   condition: inPath(/^[NUnu]$/).transform(v => v.toUpperCase() as 'N' | 'U'),
-  kind: v1Values(inPath(/^[a-z_]{1,40}$/), V1_JOB_KINDS),
+  kind: inPath(/^[a-z_]{1,40}$/),
   // Exactly the identifier from GET /settings/tokens: a prefix would match several accesses.
   tokenId: inPath(/^[0-9a-f]{16}$/),
   barcode: inPath(/^[A-Za-z0-9-]{1,64}$/),
@@ -101,7 +96,7 @@ export const ErrorBody = z.looseObject({
  * (Fehlercode.kt), and Android-App/tools/contract/contract-kotlin.test.js keeps both lists together. The
  * runtime check above stays with the pattern because codes outside the table are
  * sent as well (vertrag_verletzt). */
-export const ErrorCode = v1Values(z.enum(Object.keys(ERRORS) as [Code, ...Code[]]), V1_ERROR_CODES);
+export const ErrorCode = z.enum(Object.keys(ERRORS) as [Code, ...Code[]]);
 
 export const Success = z.looseObject({ success: z.literal(true) });
 

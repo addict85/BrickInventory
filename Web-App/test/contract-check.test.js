@@ -36,7 +36,6 @@ function server(t, answers) {
   router.endpoint('PUT /api/v2/auth/users/:id/admin', (_req, res) => res.json({ success: true }));
   const app = express();
   app.use(express.json());
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use('/api/v2/auth', router);
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));

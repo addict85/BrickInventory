@@ -1,15 +1,9 @@
-/** docs/openapi-v2.json and docs/openapi.json (v1) from the contract. Every named schema of an
- * area becomes a component; that way a set appears once in the file, not in every route. v1 is
- * the same contract through the v1 dictionary (v1.ts), so both documents cannot drift apart. */
+/** docs/openapi-v2.json from the contract. Every named schema of an area becomes a component;
+ * that way a set appears once in the file, not in every route. */
 import { z } from 'zod';
 import { type Route, ErrorBody, ErrorCode, PATH } from './base';
 import { AREAS } from './index';
-import { API_VERSION, SUNSET_DAY } from './version';
-import { v1SchemaName, V1_AREAS } from './v1Names';
-import { v1Key } from './v1Routes';
-import { toV1Schema } from './v1';
-
-export type ApiPath = 1 | 2;
+import { API_VERSION } from './version';
 
 const MIME: Record<NonNullable<Route['kind']>, string> = {
   pdf: 'application/pdf',
@@ -36,36 +30,7 @@ export function namedSchemas(): Map<string, z.ZodType> {
   return from;
 }
 
-/** What differs between the two documents; v2 is the contract as written. */
-interface Version {
-  schema: <T extends z.ZodType | undefined>(s: T) => T;
-  name: (schemaName: string) => string;
-  key: (contractKey: string) => string;
-  area: (area: string) => string;
-  eventSuffix: string;
-  errorSchema: string;
-  x: { secret: string; small: string };
-}
-const V2: Version = {
-  schema: s => s,
-  name: n => n,
-  key: k => k,
-  area: a => a,
-  eventSuffix: '_event',
-  errorSchema: 'ErrorBody',
-  x: { secret: 'x-secret', small: 'x-small' },
-};
-const V1: Version = {
-  schema: toV1Schema,
-  name: v1SchemaName,
-  key: v1Key,
-  area: a => V1_AREAS[a] ?? a,
-  eventSuffix: '_ereignis',
-  errorSchema: 'Fehler',
-  x: { secret: 'x-geheim', small: 'x-klein' },
-};
-
-function components(v: Version) {
+function components() {
   const register = z.registry<{ id: string }>();
   const named = new Map<z.ZodType, string>();
   const take = (schema: z.ZodType | undefined, id: string) => {
@@ -73,29 +38,25 @@ function components(v: Version) {
     register.add(schema, { id });
     named.set(schema, id);
   };
-  for (const [name, schema] of namedSchemas()) take(v.schema(schema), v.name(name));
+  for (const [name, schema] of namedSchemas()) take(schema, name);
   for (const mod of Object.values(AREAS))
     for (const [key, r] of Object.entries(mod.routes as Record<string, Route>)) {
-      const id = v
-        .key(key)
-        .replace(/[^A-Za-z0-9]+/g, '_')
-        .replace(/_+$/, '');
-      take(v.schema(r.response), id);
-      take(v.schema(r.event), `${id}${v.eventSuffix}`);
+      const id = key.replace(/[^A-Za-z0-9]+/g, '_').replace(/_+$/, '');
+      take(r.response, id);
+      take(r.event, `${id}_event`);
     }
   return { register, named };
 }
 
-function success(r: Route, v: Version, named: Map<z.ZodType, string>) {
-  const ref = (s: z.ZodType) => ({ schema: { $ref: URI(named.get(v.schema(s)) ?? '') } });
+function success(r: Route, named: Map<z.ZodType, string>) {
+  const ref = (s: z.ZodType) => ({ schema: { $ref: URI(named.get(s) ?? '') } });
   if (r.response) return { description: 'Success', content: { 'application/json': ref(r.response) } };
   return { description: 'Success', content: { [MIME[r.kind ?? 'file']]: r.event ? ref(r.event) : {} } };
 }
 
-function pathParameters(v2Path: string, path: string) {
-  const v2Names = [...v2Path.matchAll(/:(\w+)/g)].map(m => m[1] ?? '');
-  return [...path.matchAll(/:(\w+)/g)].map((m, i) => {
-    const p = z.toJSONSchema((PATH as Record<string, z.ZodType>)[v2Names[i] ?? ''] ?? z.never(), {
+function pathParameters(path: string) {
+  return [...path.matchAll(/:(\w+)/g)].map(m => {
+    const p = z.toJSONSchema((PATH as Record<string, z.ZodType>)[m[1] ?? ''] ?? z.never(), {
       io: 'input',
       unrepresentable: 'any',
     });
@@ -104,10 +65,9 @@ function pathParameters(v2Path: string, path: string) {
   });
 }
 
-function queryParameters(r: Route, v: Version): Record<string, unknown>[] {
-  const query = v.schema(r.query);
-  if (!query) return [];
-  const s = z.toJSONSchema(query, { io: 'input', unrepresentable: 'any' });
+function queryParameters(r: Route): Record<string, unknown>[] {
+  if (!r.query) return [];
+  const s = z.toJSONSchema(r.query, { io: 'input', unrepresentable: 'any' });
   const mandatory = new Set(s.required ?? []);
   return Object.entries(s.properties ?? {}).map(([name, schema]) => ({
     name,
@@ -118,9 +78,8 @@ function queryParameters(r: Route, v: Version): Record<string, unknown>[] {
   }));
 }
 
-function requestBody(r: Route, v: Version): Record<string, unknown> | undefined {
-  const input = v.schema(r.input);
-  const body = input ? z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' }) : undefined;
+function requestBody(r: Route): Record<string, unknown> | undefined {
+  const body = r.input ? z.toJSONSchema(r.input, { io: 'input', unrepresentable: 'any' }) : undefined;
   delete body?.$schema;
   if (r.form)
     return {
@@ -139,7 +98,6 @@ function requestBody(r: Route, v: Version): Record<string, unknown> | undefined 
 
 function operation(
   r: Route,
-  v: Version,
   named: Map<z.ZodType, string>,
   tag: string,
   parameters: Record<string, unknown>[],
@@ -148,20 +106,19 @@ function operation(
     tags: [tag],
     ...(parameters.length ? { parameters } : {}),
     responses: {
-      200: success(r, v, named),
-      default: { description: 'Error', content: { 'application/json': { schema: { $ref: URI(v.errorSchema) } } } },
+      200: success(r, named),
+      default: { description: 'Error', content: { 'application/json': { schema: { $ref: URI('ErrorBody') } } } },
     },
   };
-  const body = requestBody(r, v);
+  const body = requestBody(r);
   if (body) op.requestBody = body;
-  if (r.secret) op[v.x.secret] = true;
-  if (r.small) op[v.x.small] = true;
+  if (r.secret) op['x-secret'] = true;
+  if (r.small) op['x-small'] = true;
   return op;
 }
 
-export function openapi(version: ApiPath = 1): Record<string, unknown> {
-  const v = version === 1 ? V1 : V2;
-  const { register, named } = components(v);
+export function openapi(): Record<string, unknown> {
+  const { register, named } = components();
   const { schemas } = z.toJSONSchema(register, { uri: URI, unrepresentable: 'any' });
   for (const s of Object.values(schemas)) {
     delete s.$schema;
@@ -171,11 +128,11 @@ export function openapi(version: ApiPath = 1): Record<string, unknown> {
   const paths: Record<string, Record<string, unknown>> = {};
   for (const [area, mod] of Object.entries(AREAS)) {
     for (const [contractKey, r] of Object.entries(mod.routes as Record<string, Route>)) {
-      const [method = '', path = ''] = v.key(contractKey).split(' ');
-      const parameters = [...pathParameters(contractKey.split(' ')[1] ?? '', path), ...queryParameters(r, v)];
+      const [method = '', path = ''] = contractKey.split(' ');
+      const parameters = [...pathParameters(path), ...queryParameters(r)];
       const oaPath = path.replace(/:(\w+)/g, '{$1}');
       paths[oaPath] ??= {};
-      paths[oaPath][method.toLowerCase()] = operation(r, v, named, v.area(area), parameters);
+      paths[oaPath][method.toLowerCase()] = operation(r, named, area, parameters);
     }
   }
   const sorted = <T>(o: Record<string, T>) =>
@@ -185,10 +142,7 @@ export function openapi(version: ApiPath = 1): Record<string, unknown> {
     info: {
       title: 'BrickInventory API',
       version: String(API_VERSION),
-      description:
-        version === 1
-          ? 'Generated from src/contract/ (npm run contract:openapi). Do not edit by hand.'
-          : `API v2, generated from src/contract/ (npm run contract:openapi). Do not edit by hand. /api/v1 is a deprecated alias until ${SUNSET_DAY}.`,
+      description: 'API v2, generated from src/contract/ (npm run contract:openapi). Do not edit by hand.',
     },
     paths: sorted(paths),
     components: { schemas: sorted(schemas) },

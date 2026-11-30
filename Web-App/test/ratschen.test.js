@@ -1681,7 +1681,7 @@ test('German identifiers: none in the server, none in the tests', () => {
   const SERVER = ['src', 'routes', 'db', 'clients', 'startup', 'jobs', 'scripts'].filter(d =>
     fs.existsSync(path.join(WEB, d)),
   );
-  /** Dictionaries of names that are not ours: v1 and the Kotlin types (Android), and the keys of
+  /** Dictionaries of names that are not ours: the Kotlin types (Android), and the keys of
    * shared/design-tokens.json, which the Android build reads as well. */
   const NOT_OUR_FILES = new Set(['scripts/contract-kotlin-mapping.js', 'scripts/generate-design-tokens.js']);
   /** German names the server does not own, per group; each one is a value that lives outside the code. */
@@ -1785,15 +1785,7 @@ test('German identifiers: none in the server, none in the tests', () => {
     EXTERNAL: ['getuid', 'iterator', 'sourcefile'],
   };
   const ownExempt = Object.values(NOT_OURS_IN_TESTS).flat();
-  // The published v1 contract keeps its German field names (src/contract/*.ts); the v1 tests read them.
-  const contractDir = path.join(WEB, 'src', 'contract');
-  const v1Names = fs
-    .readdirSync(contractDir)
-    .filter(n => n.endsWith('.ts'))
-    .flatMap(n =>
-      [...fs.readFileSync(path.join(contractDir, n), 'utf8').matchAll(/:\s*'([A-Za-z_]\w*)'/g)].map(m => m[1]),
-    );
-  const testExempt = new Set([...exempt, ...Object.values(NOT_OURS_UI).flat(), ...v1Names, ...ownExempt]);
+  const testExempt = new Set([...exempt, ...Object.values(NOT_OURS_UI).flat(), ...ownExempt]);
   /** @type {Map<string, string>} */
   const inTests = new Map();
   const seenInTests = new Set();

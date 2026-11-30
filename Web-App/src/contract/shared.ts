@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { v1Keys } from './v1';
 import { AccountName, time, outdated, PERCENT_TEXT } from './base';
 
 export const ComponentHeader = z.looseObject({
@@ -293,7 +292,3 @@ export const UsingSetsResponse = z.looseObject({
 
 /** Deleting moves into the trash; the identifiers bring it back. */
 export const MovedToTrash = GenericResponse.extend({ trash: z.array(z.number().int()) });
-
-// v1 names of fields whose v2 name also exists unchanged elsewhere (v1.ts).
-v1Keys(ImportRow, { quantity: 'menge' });
-v1Keys(ComponentHeader, { number: 'nummer' });

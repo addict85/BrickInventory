@@ -79,14 +79,14 @@ test('a real currency change triggers the price job, a no-op save does not', { c
     await new Promise(res => setTimeout(res, 700));
     assert.equal(await due(), false, 'saving WITHOUT a currency change must not cost a run');
 
-    // 3) Parity: the same rule on the v1 route.
+    // 3) Parity: the same rule on the API route.
     r = await fetch(`${base}/api/v2/settings`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ currency: 'EUR' }),
     });
-    assert.equal(r.status, 200, `v1-Settings-Route antwortete ${r.status}`);
-    assert.ok(await waitOnRun(), 'CHF → EUR via /api/v1 must trigger the price job too');
+    assert.equal(r.status, 200, `the settings route answered ${r.status}`);
+    assert.ok(await waitOnRun(), 'CHF → EUR via /api/v2 must trigger the price job too');
   } finally {
     await db.run(`DELETE FROM jobs WHERE type = 'prices'`);
     await db.run(`DELETE FROM users WHERE username = $1`, [USERNAME]);

@@ -16,8 +16,8 @@ export const ERRORS = {
   token_invalid: { de: 'Ungültiger oder abgelaufener Token', en: 'Invalid or expired token' },
   token_id_missing: { de: 'Token-ID fehlt', en: 'Token ID missing' },
   token_rotation_required: {
-    de: 'Dieser Zugang muss zuerst getauscht werden (POST /api/v1/auth/token-rotieren).',
-    en: 'This access token must be rotated first (POST /api/v1/auth/token-rotieren).',
+    de: 'Dieser Zugang muss zuerst getauscht werden (POST /api/v2/auth/rotate-token).',
+    en: 'This access token must be rotated first (POST /api/v2/auth/rotate-token).',
   },
   passkey_invalid: { de: 'Der Passkey wurde nicht angenommen.', en: 'The passkey was not accepted.' },
   cancel_link_invalid: {

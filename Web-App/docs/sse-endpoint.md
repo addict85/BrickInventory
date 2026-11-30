@@ -7,7 +7,7 @@ genutzt. Diese Datei dokumentiert das Zusammenspiel.
 ## Endpoint
 
 ```
-GET /api/v1/sets/import/csv/stream
+GET /api/v2/sets/import/csv/stream
 Authorization: Bearer <token>      # Android (OkHttp)
 # ODER  ?token=<token>             # Webapp (EventSource kann keine Header setzen)
 Accept: text/event-stream

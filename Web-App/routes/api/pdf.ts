@@ -42,9 +42,8 @@ function runningInflection(count: number, language: string) {
 
 const finished = (s: string | undefined) => s === 'done' || s === 'error';
 
-/** NOTIFY reports the state, no matter in which process the job runs; without a
- * payload (on reconnect) and in the fallback tick it also checks,
- * in case a signal got lost during a connection outage. */
+/** NOTIFY reports the state, no matter in which process the job runs; without a payload (on reconnect) and in the
+ * fallback tick it also checks, in case a signal got lost during a connection outage. */
 function sequenceJob(
   d: Pick<Services, 'jobQueue' | 'catalog' | 'account'>,
   stream: Stream,
@@ -62,9 +61,8 @@ function sequenceJob(
   stream.atEnd(() => clearInterval(fallback));
 }
 
-/** streamFileToResponse instead of pipe(): the cleanup can remove the file between check
- * and open, and a read stream error without a listener ends the process.
- * Cleanup only happens after complete delivery. */
+/** streamFileToResponse instead of pipe(): the cleanup can remove the file between check and open, and a read stream
+ * error without a listener ends the process. Cleanup only happens after complete delivery. */
 function deliverAndCleanOn(
   d: Pick<Services, 'jobQueue' | 'catalog' | 'account'>,
   req: Request,

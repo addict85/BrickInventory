@@ -2,16 +2,14 @@
 'use strict';
 
 /**
- * Writes docs/openapi-v2.json (API v2) and docs/openapi.json (the v1 alias, kept for app
- * versions before the move to v2) from the contract in src/contract/. Both are checked in; test/contract-openapi.test.js
- * checks that they match the code. Call: npm run contract:openapi
+ * Writes docs/openapi-v2.json from the contract in src/contract/, then the UI and app types from it.
+ * All are checked in; test/contract-openapi.test.js checks that they match the code. Call: npm run contract:openapi
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const OUT_FILE = path.join(ROOT, 'docs', 'openapi.json');
 const OUT_FILE_V2 = path.join(ROOT, 'docs', 'openapi-v2.json');
 
 /** The text as it should stand in the file. @param {Record<string, unknown>} doc */
@@ -37,14 +35,11 @@ if (require.main === module) {
     fs.writeFileSync(file, text);
     console.log(`written: ${path.relative(ROOT, file)}`);
   };
-  write(OUT_FILE, asText(openapi(1)));
-  write(OUT_FILE_V2, asText(openapi(2)));
-  // The UI speaks v2; its types follow in the same step.
+  write(OUT_FILE_V2, asText(openapi()));
   const types = require('./contract-frontend-types.js');
   write(types.TARGET_FILE, types.create(JSON.parse(fs.readFileSync(OUT_FILE_V2, 'utf8'))));
-  // The app speaks v2 as well; the v1 document stays for older app versions until the sunset.
   const kotlin = require('./contract-kotlin-dtos.js');
   kotlin.write(kotlin.files(JSON.parse(fs.readFileSync(OUT_FILE_V2, 'utf8'))));
 }
 
-module.exports = { OUT_FILE, OUT_FILE_V2, asText };
+module.exports = { OUT_FILE_V2, asText };

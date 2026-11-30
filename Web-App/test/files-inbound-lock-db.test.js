@@ -1,5 +1,5 @@
 /**
- * Files, images and image proxy stand before the /api/v1 entrance; the locks
+ * Files, images and image proxy stand before the /api/v2 entrance; the locks
  * “password change needed” and “2nd factor mandatory for administrators” apply anyway.
  *
  * Counter-checks (measured on 08.11.2026):
@@ -81,8 +81,6 @@ test('files and image proxy: entrance locks', { concurrency: 1 }, async t => {
     `/data/uploads/${uid}/a.pdf`,
     `/data/instructions/${SN}_1.pdf`,
     `/api/v2/img-proxy?${image}`,
-    `/api/v1/img-proxy?${image}`,
-    `/api/img-proxy?${image}`,
     '/images/parts/probe.png',
   ];
 
@@ -114,6 +112,6 @@ test('files and image proxy: entrance locks', { concurrency: 1 }, async t => {
     assert.equal((await hole(normal, '/images/parts/probe.png')).status, 200);
     assert.equal((await hole(boss2fa, `/data/uploads/${boss2fa}/a.pdf`)).status, 200);
     // 400 only comes from the proxy itself: the lock let the administrator through.
-    assert.equal((await hole(boss2fa, '/api/v1/img-proxy?url=http%3A%2F%2Fnein')).status, 400);
+    assert.equal((await hole(boss2fa, '/api/v2/img-proxy?url=http%3A%2F%2Fnein')).status, 400);
   });
 });

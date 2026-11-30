@@ -189,7 +189,6 @@ const SHARED = {
   schema_migrations: { type: OPERATIONS, eingabe: false },
   global_settings: { type: OPERATIONS, eingabe: 'nur Verwalter (requireAdmin)' },
   app_logs: { type: OPERATIONS, eingabe: 'Protokollzeilen nennen Eingaben, steuern aber nichts' },
-  api_v1_calls: { type: OPERATIONS, eingabe: false },
   rate_limit_attempts: { type: OPERATIONS, eingabe: 'Schlüssel aus Benutzername und Adresse der Anmeldebremse' },
   users: { type: ACCOUNT, eingabe: 'Zeile des Kontos (id)' },
   user_sessions: { type: ACCOUNT, eingabe: 'Sitzung eines Kontos (sess.userId)' },

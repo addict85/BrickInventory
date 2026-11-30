@@ -1,6 +1,5 @@
-/** Remove an account permanently — the same flow for the administrator and for the own
- * account. Log, row and sessions fall in one transaction:
- * if a session were left over, the deleted account would still be signed in. */
+/** Remove an account permanently — the same flow for the administrator and for the own account. Log, row and sessions
+ * fall in one transaction: if a session were left over, the deleted account would still be signed in. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR } from '../infra/appPaths';

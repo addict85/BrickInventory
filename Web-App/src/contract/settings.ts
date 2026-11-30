@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { V1_SETTING_KEYS } from './v1Names';
-import { v1Keys, v1Values } from './v1';
 import { AdminCondition, AdminTheme } from './management';
 import {
   type Route,
@@ -101,7 +99,7 @@ export const SetupState = z.looseObject({
   configured: z.boolean(),
   steps: z.array(
     z.looseObject({
-      id: v1Values(z.string(), { database: 'datenbank', base_url: 'basis_url', account: 'konto', source: 'quelle' }),
+      id: z.string(),
       ok: z.boolean(),
       required: z.boolean(),
     }),
@@ -120,7 +118,7 @@ export const SetupState = z.looseObject({
 /** The settings as text, as they are stored; secrets masked. */
 export const RawSettings = z.looseObject({
   success: z.literal(true),
-  settings: z.record(v1Values(z.string(), V1_SETTING_KEYS), z.string()),
+  settings: z.record(z.string(), z.string()),
 });
 export const TlsState = z.looseObject({
   success: z.literal(true),
@@ -136,7 +134,7 @@ export const Backup = z.looseObject({
   version: z.string(),
   exported_at: time,
   exported_by: z.string().nullable(),
-  global: z.record(v1Values(z.string(), V1_SETTING_KEYS), z.string()),
+  global: z.record(z.string(), z.string()),
   user_settings: z.record(z.string(), z.string()),
 });
 /** The import file: what the export writes, older versions included. Values are checked by GLOBAL_RULES. */
@@ -170,10 +168,6 @@ export const SmtpProbe = z.looseObject({
 });
 
 export const SettingsSaved = GenericResponse.extend({ updated: whole });
-
-// v1 names of fields whose v2 name also exists unchanged elsewhere (v1.ts).
-v1Keys(StartupStatus, { error: 'fehler' });
-v1Keys(SetupState, { done: 'erledigt' });
 
 export const routes = {
   'GET /api/v2/settings/theme': { response: AppThemeResponse },
@@ -209,7 +203,7 @@ export const routes = {
   'GET /api/v2/settings/export/data': { kind: 'zip' },
   'POST /api/v2/settings/smtp-test': { response: SmtpProbe, ...legacyConfirmation({ to: TEXT(320).optional() }) },
   'POST /api/v2/settings/test-source': {
-    input: v1Keys(z.strictObject({ source: TEXT(40) }), { source: 'quelle' }),
+    input: z.strictObject({ source: TEXT(40) }),
     response: Success,
   },
 } satisfies Record<string, Route>;

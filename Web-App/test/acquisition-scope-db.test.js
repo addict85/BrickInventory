@@ -54,7 +54,6 @@ test('the main account can change the purchase price of a sub-account acquisitio
       req.apiUser = { user_id: userId, is_admin: 0 };
       next();
     });
-    app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
     app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));
     return app;
   };

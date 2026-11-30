@@ -29,15 +29,6 @@ export function resolveImageLocal(localPath: string | null | undefined) {
 }
 
 export const IMG_PROXY_PATH = '/api/v2/img-proxy';
-/** Still served and recognised: installed older apps build the v1 form, rows from before
- * migration 0141 may carry either. Both phase out with /api/v1 (SUNSET_DAY). */
-export const IMG_PROXY_PATH_V1 = '/api/v1/img-proxy';
-export const IMG_PROXY_PATH_LEGACY = '/api/img-proxy';
-const OLD_PROXY_PATHS = [IMG_PROXY_PATH_V1, IMG_PROXY_PATH_LEGACY];
-
-export function isProxyPath(src: string): boolean {
-  return src.startsWith(IMG_PROXY_PATH) || OLD_PROXY_PATHS.some(p => src.startsWith(p));
-}
 
 /** Only images from Rebrickable go via the proxy; a substring would also match foreign hosts. */
 function isRebrickableImage(url: string): boolean {
@@ -51,9 +42,6 @@ function isRebrickableImage(url: string): boolean {
 
 export function proxyImageUrl(url: string | null | undefined) {
   if (!url) return null;
-  // A row the migration missed (written by a process on the old code) still leaves as v2.
-  const old = OLD_PROXY_PATHS.find(p => url.startsWith(`${p}?`));
-  if (old) return IMG_PROXY_PATH + url.slice(old.length);
   if (url.startsWith('/')) return url;
   if (isRebrickableImage(url)) return `${IMG_PROXY_PATH}?url=${encodeURIComponent(url)}`;
   return url;

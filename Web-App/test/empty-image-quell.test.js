@@ -111,7 +111,7 @@ test('closing the zoom removes the image instead of clearing src', async () => {
   const { w, d, empty } = await withObserver();
   try {
     const image = d.getElementById('lightbox-img');
-    image.setAttribute('src', '/api/v1/img-proxy?url=x');
+    image.setAttribute('src', '/api/v2/img-proxy?url=x');
     d.getElementById('img-lightbox').classList.add('open');
     d.querySelector('#img-lightbox [data-click="closeImageLightbox"]').click();
     assert.equal(d.getElementById('img-lightbox').classList.contains('open'), false);

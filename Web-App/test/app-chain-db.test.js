@@ -1,5 +1,5 @@
 /**
- * The real chain in front of /api/v1 (startup/app.ts, apiInbox) in one process:
+ * The real chain in front of /api/v2 (startup/app.ts, apiInbox) in one process:
  * login requirement and body limit depend on each other — unauthenticated there are
  * only 16 KB, authenticated 256 KB, and a rejected request does not read its body.
  *

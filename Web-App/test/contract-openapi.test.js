@@ -1,12 +1,12 @@
 /**
- * The contract (src/contract/) covers every route under /api/v1 that
- * Express really knows, and docs/openapi.json is its current state.
+ * The contract (src/contract/) covers every route under /api/v2 that
+ * Express really knows, and docs/openapi-v2.json is its current state.
  * The routes come from the built routers (their stack), not from the
  * source text: whatever hangs there answers requests.
  *
  * Counter-checks (measured 31.10.2026):
- *   A  in docs/openapi.json a field name (used_count) changed → red: “the
- *      checked-in openapi.json is generated”
+ *   A  in docs/openapi-v2.json a field name (used_count) changed → red: “the
+ *      checked-in openapi-v2.json is generated”
  *   B  the entry 'GET /api/v2/parts/stats' in src/contract/parts.ts
  *      renamed → red: “every route has a contract” names it
  *   C  an entry 'GET /api/v2/gibt-es-nicht' added → red: “no contract
@@ -26,7 +26,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const _req = require('./helpers/sources').buildAndRequire();
-const { OUT_FILE, OUT_FILE_V2, asText } = require('../scripts/contract-openapi.js');
+const { OUT_FILE_V2, asText } = require('../scripts/contract-openapi.js');
 const { CONTRACT, AREAS } = _req('src/contract/index.js');
 const { openapi } = _req('src/contract/openapi.js');
 
@@ -70,23 +70,16 @@ test('no key twice', () => {
   assert.equal(Object.keys(CONTRACT).length, sum);
 });
 
-test('the checked-in openapi.json is generated', () => {
-  assert.ok(
-    fs.readFileSync(OUT_FILE, 'utf8') === asText(openapi()),
-    'docs/openapi.json differs from the contract — run `npm run contract:openapi` and check it in',
-  );
-});
-
-test('the checked-in openapi-v2.json is generated from the same contract', () => {
+test('the checked-in openapi-v2.json is generated', () => {
   // Counter-check (22.11.2026): in docs/openapi-v2.json the first `"heartbeat"` renamed to `lebenszeichen` → red.
   assert.ok(
-    fs.readFileSync(OUT_FILE_V2, 'utf8') === asText(openapi(2)),
+    fs.readFileSync(OUT_FILE_V2, 'utf8') === asText(openapi()),
     'docs/openapi-v2.json differs from the contract — run `npm run contract:openapi` and check it in',
   );
 });
 
 test('every long list takes pages', () => {
-  // A list without pages grows with the stock; `klein` says that it does not.
+  // A list without pages grows with the stock; `small` says that it does not.
   const o = openapi();
   const schema = s => (s?.$ref ? o.components.schemas[s.$ref.split('/').pop()] : s);
   const without = [],
@@ -97,14 +90,14 @@ test('every long list takes pages', () => {
     const response = schema(get.responses[200].content['application/json']?.schema);
     const listen = Object.values(response?.properties ?? {}).filter(v => schema(v)?.type === 'array');
     const names = (get.parameters ?? []).map(x => x.name);
-    if (listen.length && !get['x-klein'] && !names.includes('page_size')) without.push(p);
+    if (listen.length && !get['x-small'] && !names.includes('page_size')) without.push(p);
     if ((get.parameters ?? []).some(x => x.name === 'limit' && !x.deprecated)) limit.push(p);
   }
   assert.deepEqual(without, []);
   assert.deepEqual(limit, [], 'The page size is called page_size; limit is only deprecated');
 });
 
-/** The contract file of each area key (the keys are tags in openapi.json and stay). */
+/** The contract file of each area key (the keys are tags in openapi-v2.json). */
 const CONTRACT_FILE = {
   base: 'base',
   shared: 'shared',
@@ -125,21 +118,12 @@ const CONTRACT_FILE = {
 
 /** The contract file of a schema: where its object is exported, otherwise the scope of the route that names it. */
 function filePerSchema() {
-  // The documents carry the v1 names of the schemas (src/contract/v1Names.ts).
-  const { v1SchemaName } = _req('src/contract/v1Names.js');
-  const { v1Key } = _req('src/contract/v1Routes.js');
   const file = new Map();
   for (const f of ['base', 'shared', ...Object.keys(AREAS)])
     for (const [n, w] of Object.entries(_req(`src/contract/${CONTRACT_FILE[f]}.js`)))
-      if (!file.has(v1SchemaName(n)) && w?._zod) file.set(v1SchemaName(n), f);
+      if (!file.has(n) && w?._zod) file.set(n, f);
   for (const [b, m] of Object.entries(AREAS))
-    for (const k of Object.keys(m.routes))
-      file.set(
-        v1Key(k)
-          .replace(/[^A-Za-z0-9]+/g, '_')
-          .replace(/_+$/, ''),
-        b,
-      );
+    for (const k of Object.keys(m.routes)) file.set(k.replace(/[^A-Za-z0-9]+/g, '_').replace(/_+$/, ''), b);
   return file;
 }
 

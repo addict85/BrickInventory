@@ -83,12 +83,7 @@ test('Caddy buffers every open POST as a sign-in path', () => {
   const block = caddy.match(/@anmeldung \{([\s\S]*?)\n\t\}/)?.[1] ?? '';
   const paths = (block.match(/^\s*path (.+)$/m)?.[1] ?? '').trim().split(/\s+/);
   assert.ok(/method POST/.test(block) && paths.length > 5, 'Caddy block „@anmeldung“ not found');
-  // App versions before v2 still post to the v1 alias until the sunset, so Caddy buffers both.
-  const { v1Key } = _req('src/contract/v1Routes.js');
-  const open = PUBLIC_ROUTES.filter(r => r.startsWith('POST ')).flatMap(r => [
-    `/api/v2${r.slice(5)}`,
-    v1Key(`POST /api/v2${r.slice(5)}`).slice(5),
-  ]);
+  const open = PUBLIC_ROUTES.filter(r => r.startsWith('POST ')).map(r => `/api/v2${r.slice(5)}`);
   assert.deepEqual([...paths].sort(), [...open].sort());
 });
 

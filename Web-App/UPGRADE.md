@@ -2530,6 +2530,8 @@ Daten, keine Bezeichner, und bleiben unverändert.
 
 > **Überholt durch Abschnitt 78:** Der Bild-Proxy liegt unter `/api/v2/img-proxy`; die
 > v1-Adresse trägt jetzt den Deprecation-Kopf.
+>
+> **Überholt durch Abschnitt 79:** `/api/v1` und die alten Bild-Proxy-Adressen sind entfernt.
 
 - **Neue Adresse `/api/v2`:** Felder, Enum-Werte, Pfade und Fehlercodes sind englisch
   (`/admin/auftraege/:id/abbrechen` → `/admin/job-queue/:id/cancel`,
@@ -2586,6 +2588,8 @@ Daten, keine Bezeichner, und bleiben unverändert.
 
 > **Überholt durch Abschnitt 78:** Der Bild-Proxy liegt unter `/api/v2/img-proxy`; die
 > v1-Adresse trägt jetzt den Deprecation-Kopf.
+>
+> **Überholt durch Abschnitt 79:** `/api/v1` und die alten Bild-Proxy-Adressen sind entfernt.
 
 - **Die App ruft `/api/v2`** mit den englischen Feldern, Werten und Fehlercodes; nur der
   Bild-Proxy bleibt `/api/v1/img-proxy` (gespeicherte Bildadressen zeigen dorthin). Ältere
@@ -2648,6 +2652,9 @@ Daten, keine Bezeichner, und bleiben unverändert.
 
 ## 78. Passkeys mit Benutzerprüfung, Bild-Proxy unter v2, v1-Aufrufe sichtbar (Migrationen 0141, 0142)
 
+> **Überholt durch Abschnitt 79:** Die alten Bild-Proxy-Adressen und die Zählung der
+> v1-Aufrufe sind entfernt.
+
 - **Passkeys verlangen immer eine Benutzerprüfung** (PIN, Fingerabdruck, Displaysperre):
   beim Registrieren, bei der Anmeldung ohne Passwort und als zweiter Faktor. Ein
   Sicherheitsschlüssel ohne PIN lässt sich nicht mehr registrieren und gilt auch als zweiter
@@ -2671,3 +2678,22 @@ Daten, keine Bezeichner, und bleiben unverändert.
   `beginnen|abschliessen`, die Rückfrage von `restore.sh` nimmt `yes` (und weiter `ja`).
   Wer die Ausgabe der Skripte mit eigenen Werkzeugen auswertet, passt die Muster an.
 - Sonst nichts von Hand zu tun; `docker compose up -d` spielt die Migrationen ein.
+
+## 79. API v1 entfernt; Server und App nur zusammen aktualisieren (Migration 0143)
+
+- **`/api/v1` gibt es nicht mehr**, ohne Übergangsfrist: Jede Adresse darunter antwortet 404
+  (`code: "not_found"`) wie jede unbekannte API-Adresse. Es bleibt nur `/api/v2`. Auch die
+  alten Bild-Proxy-Adressen `/api/v1/img-proxy` und `/api/img-proxy` sind weg; Migration 0141
+  hat die gespeicherten Bildadressen schon auf `/api/v2/img-proxy` umgeschrieben.
+- **Server und App immer zusammen aktualisieren.** Eine App-Fassung vor Abschnitt 74 (spricht
+  v1) oder vor Abschnitt 78 (baut den Bild-Proxy unter v1) findet nach dem Update ihre
+  Adressen nicht mehr. Zuerst den Server, dann gleich die App aus demselben Stand installieren.
+- **Kein `Deprecation`-, `Sunset`- und `Link: …; rel="successor-version"`-Kopf** mehr; der
+  Abschnitt „v1-Aufrufe der letzten 30 Tage“ unter Hintergrundarbeiten und das Feld
+  `v1_calls` in `GET /api/v2/admin/jobs` sind entfallen. Migration 0143 löscht die Tabelle
+  `api_v1_calls`.
+- **`docs/openapi.json` (v1) ist entfernt**; der Vertrag steht allein in `docs/openapi-v2.json`.
+- **Eigene Skripte, Überwachung und Reverse-Proxy-Regeln**, die noch `/api/v1/…` oder
+  `/api/img-proxy` nennen, auf `/api/v2/…` umstellen. Wer eine eigene Caddyfile pflegt,
+  streicht die `/api/v1/…`-Pfade unter `@anmeldung`.
+- Sonst nichts von Hand zu tun; `docker compose up -d` spielt die Migration ein.

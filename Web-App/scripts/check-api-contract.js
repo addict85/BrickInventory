@@ -18,7 +18,7 @@ async function token() {
     console.error('Please set TOKEN or USERNAME+PASSWORD.');
     process.exit(2);
   }
-  const r = await fetch(`${BASE}/api/v1/auth/login`, {
+  const r = await fetch(`${BASE}/api/v2/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username: USERNAME, password: PASSWORD, label: 'contract-check' }),

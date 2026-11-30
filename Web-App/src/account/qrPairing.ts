@@ -1,7 +1,6 @@
-/** QR login in three steps: the web session creates the code, the app logs
- * in with it and shows a confirmation code, the web session types it in.
- * Only then does the app pick up its token: a photographed QR code alone
- * opens no account, and the owner sees every device before it gets access. */
+/** QR login in three steps: the web session creates the code, the app logs in with it and shows a confirmation code,
+ * the web session types it in. Only then does the app pick up its token: a photographed QR code alone opens no account,
+ * and the owner sees every device before it gets access. */
 import crypto from 'node:crypto';
 import { createToken, tokenDigest, ipArea } from './deviceToken';
 import { tokenLabel } from './tokenRequest';
