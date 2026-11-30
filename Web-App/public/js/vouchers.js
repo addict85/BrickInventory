@@ -1,7 +1,7 @@
 import { genuine, registerActions } from './registry.js';
 import { tRaw } from '../i18n.js';
 import { api, apiRaw } from './api.js';
-import { ico, G, setHtml } from './dom.js';
+import { ico, G, setHtml, emptyState } from './dom.js';
 import { fmtDate, fmtMoney, amountForField } from './format.js';
 import { responseError, amountFromField, fieldError } from './form.js';
 import { toast, showError } from './messages.js';
@@ -177,7 +177,11 @@ export async function loadVouchers() {
     list,
     _vouchers.length
       ? joinHtml(_vouchers.map(row))
-      : html`<div class="voucher-empty" data-i18n="vouchers.empty">${tRaw('vouchers.empty')}</div>`,
+      : emptyState({
+          ico: 'voucher',
+          title: tRaw('vouchers.empty'),
+          button: { text: tRaw('vouchers.first'), click: 'focusField', arg: 'v-number', kind: 'bs' },
+        }),
   );
   // Sum, "query all" and export have nothing to do without vouchers.
   document.querySelectorAll('[data-only-with-vouchers]').forEach(e => {

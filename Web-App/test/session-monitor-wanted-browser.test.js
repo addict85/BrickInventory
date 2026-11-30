@@ -142,7 +142,7 @@ async function schrift200(_t, a) {
   await b.evaluate(
     `window.__ro = 0; addEventListener('error', e => { if (/ResizeObserver/.test(e.message)) window.__ro++; }); true`,
   );
-  const errorToasts = `[...document.querySelectorAll('#toasts .toast.error')].filter(t => /Unerwarteter Fehler/.test(t.textContent)).length`;
+  const errorToasts = `[...document.querySelectorAll('#toasts .toast.error')].filter(t => /Etwas ist schiefgelaufen/.test(t.textContent)).length`;
   // The event as Chrome sends it: without an error object.
   await b.evaluate(
     `dispatchEvent(new ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.' })); true`,

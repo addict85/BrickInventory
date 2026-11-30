@@ -503,7 +503,7 @@ function renderFinanceTables() {
       purchase: st.purchase.figs,
       value: st.value.figs,
       cur: st.cur,
-    })}${more}${totalsTable(st.purchase, st.value, st.cur, st.basis)}`,
+    })}${more}${parts.length || figs.length || st.basis.withoutMarket > 0 ? totalsTable(st.purchase, st.value, st.cur, st.basis) : ''}`,
   );
   if (q) reportHits(tRaw('match.entries', { n: sets.length + parts.length + figs.length }));
   // The filter survives the redraw; otherwise the chips would show a selection the table no longer has.

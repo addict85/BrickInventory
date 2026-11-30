@@ -226,6 +226,8 @@ export const READING_ACTIONS = new Set([
   'openWantedDetail',
   'openTab',
   'openView',
+  'importInto',
+  'openComparison',
   'onScopeChange',
   'onStorageChange',
   'openAcqModal',

@@ -741,6 +741,21 @@
         <!-- margin-left:auto: … -->
         <select id="scope-finance" class="scope-select right-aligned" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="finance" data-style="display:none"></select>
       </div>
+      <!-- One leading figure: market value and profit; the purchase sums stand folded below. -->
+      <div class="fgrid fin-hero" id="fin-sum">
+        <div class="fstat hi"><div class="flbl" id="fin-value-title" data-i18n="finance.stat.value">Marktwert</div><div class="fval" id="fin-value">—</div><div class="fsub" id="fin-value-sub"></div></div>
+        <div class="fstat" id="fin-stat-pnl"><div class="flbl" data-i18n="finance.stat.pnl">Gewinn / Verlust</div><div class="fval" id="fin-total-pnl">—</div><div class="fsub" id="fin-pnl-sub"></div></div>
+      </div>
+      <details class="fin-more" id="fin-more">
+        <summary data-i18n="finance.more">Kaufpreise und Preisspanne</summary>
+        <p class="hint-paragraph" data-i18n="finance.more_hint">„Bezahlt für bewertete Teile“ zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. „Insgesamt bezahlt“ sind alle Kaufpreise.</p>
+        <div class="fgrid fin-cost">
+          <div class="fstat"><div class="flbl" id="fin-cost-basis-title" data-i18n="finance.stat.purchase">Kaufsumme</div><div class="fval" id="fin-cost-basis">—</div><div class="fsub" id="fin-cost-basis-sub"></div></div>
+          <div class="fstat"><div class="flbl" data-i18n="finance.stat.paid">Insgesamt bezahlt</div><div class="fval" id="fin-paid">—</div><div class="fsub" id="fin-paid-sub"></div></div>
+        </div>
+        <p id="fin-basis" class="fin-basis" role="note" hidden></p>
+        <section id="fin-range" class="fin-range" aria-labelledby="fin-range-title" hidden></section>
+      </details>
       <!-- Portfolio Chart -->
       <div id="portfolio-chart-section" class="chart-card">
         <div class="chart-header">
@@ -773,15 +788,6 @@
         <span class="text-3-mut" data-i18n="parts.single_parts" data-ico="part">Einzel-Teile</span>
         <span class="value-primary" id="fin-parts-val">—</span>
       </div>
-      <!-- Key figures: the cost basis is always shown, total value and P&L only with market prices. -->
-      <div class="fgrid" id="fin-sum">
-        <div class="fstat"><div class="flbl" id="fin-cost-basis-title" data-i18n="finance.stat.purchase">Kaufsumme</div><div class="fval" id="fin-cost-basis">—</div><div class="fsub" id="fin-cost-basis-sub"></div></div>
-        <div class="fstat hi"><div class="flbl" id="fin-value-title" data-i18n="finance.stat.value">Marktwert</div><div class="fval" id="fin-value">—</div><div class="fsub" id="fin-value-sub"></div></div>
-        <div class="fstat" id="fin-stat-pnl"><div class="flbl" data-i18n="finance.stat.pnl">Gewinn/Verlust zum Kaufpreis</div><div class="fval" id="fin-total-pnl">—</div><div class="fsub" id="fin-pnl-sub"></div></div>
-        <div class="fstat"><div class="flbl" data-i18n="finance.stat.paid">Insgesamt bezahlt</div><div class="fval" id="fin-paid">—</div><div class="fsub" id="fin-paid-sub"></div></div>
-      </div>
-      <p id="fin-basis" class="fin-basis" role="note" hidden></p>
-      <section id="fin-range" class="fin-range" aria-labelledby="fin-range-title" hidden></section>
       <!-- Category filter — the same four chips as in the finances tab of the … -->
       <div id="fin-filter" class="chip-row" role="group" aria-label="Anzeigen" data-i18n="finance.filter.label" data-i18n-attr="aria-label">
         <button class="period-btn active" aria-pressed="true" data-kind=""      data-click="finFilter" data-arg="all"  data-i18n="finance.filter.all">Alle</button>
@@ -1478,7 +1484,7 @@
 
     </div>
 
-    <!-- ══ TRASH (menu) ══ -->
+
     <div class="tab" id="tab-trash">
       <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg></span><span data-i18n="more.trash">Papierkorb</span></h1>
         <p class="ptitle-sub" data-i18n="page.sub.trash">Gelöschtes 30 Tage lang zurückholen.</p></div></div>
@@ -1494,7 +1500,7 @@
         </div>
     </div>
 
-    <!-- ══ PRICE COMPARISON (menu) ══ -->
+
     <div class="tab" id="tab-comparison">
       <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></span><span data-i18n="more.comparison">Preisvergleich</span></h1>
         <p class="ptitle-sub" data-i18n="page.sub.comparison">Ladenpreise eines Sets bei Schweizer Händlern vergleichen.</p></div></div>

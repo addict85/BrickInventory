@@ -34,6 +34,7 @@ import { setScrollLabel } from './scrollbar.js';
 import { tRaw } from '../i18n.js';
 import { subscribe, emit } from './events.js';
 import { esc } from './escaping.js';
+import { toast } from './messages.js';
 
 // Mirror the tab's icon into the page title (left of the text), so that the same icon as in the nav tab appears
 // at the top. The source is the nav tab itself — emoji OR inline SVG —, that way both stay in sync automatically.
@@ -525,24 +526,16 @@ export function onScopeChange(view) {
   setScopeMode(view, el.value);
   collectionSubtitle(view);
   if (view === 'gallery') emit('collectionLoad');
-  // The parts and minifigures tabs each have TWO lists: the one from sets and the manually captured one. Only
-  // reloading loadParts() left the manual area unfiltered — it loads via an endpoint of its
-  // own.
+  // Parts and minifigures each have TWO lists (from sets, captured by hand) with their own endpoints.
   if (view === 'parts') {
     loadParts();
     loadManualParts();
   }
-  // The minifigures tab has the same two lists — yet only loadMinifigs() stood here. The manual
-  // cards thus depended on the account filter of the LAST load: loadManualFigsTable() sends the filter along,
-  // but was never called when switching. Exactly the gap the sentence above describes for both
-  // tabs.
   if (view === 'minifigs') {
     loadMinifigs();
     loadManualFigsTable();
   }
   if (view === 'finance') emit('financesLoad');
-  // The wishlist loads ONE list and has no metrics above it — unlike the gallery, where loadStats()
-  // mitmuss.
   if (view === 'wanted') loadWanted();
 }
 
@@ -579,6 +572,37 @@ function viewFromDialog(name) {
   openView(name);
 }
 
+/**
+ * "Import and export" leads to the page a file belongs to and opens its import menu there: the
+ * template and the column help stand next to the list the rows end up in.
+ * @param {string} tab
+ */
+export function importInto(tab) {
+  openTab(tab);
+  const menu = /** @type {HTMLDetailsElement | null} */ (G('tab-' + tab)?.querySelector('details.import-menu') ?? null);
+  if (!menu) return;
+  // After the click has bubbled: the document listener closes every import menu the click is outside of.
+  setTimeout(() => {
+    menu.open = true;
+    menu.querySelector('summary')?.focus();
+  });
+}
+
+/** The same search the app opens (PriceComparison.kt): Swiss shop prices on Toppreise.ch. */
+export function openComparison() {
+  const field = /** @type {HTMLInputElement | null} */ (G('comparison-query'));
+  const query = field?.value.trim() ?? '';
+  if (!query) {
+    field?.focus();
+    toast(tRaw('comparison.empty'), 'error');
+    return;
+  }
+  const url =
+    'https://www.toppreise.ch/produktsuche?q=' +
+    encodeURIComponent(/^\d{3,7}(-\d+)?$/.test(query) ? `LEGO ${query.replace(/-\d+$/, '')}` : query);
+  window.open(url, '_blank', 'noopener');
+}
+
 registerTarget({ view: openView });
 
 registerActions({
@@ -587,6 +611,8 @@ registerActions({
   userMenu,
   openView,
   openTab,
+  importInto,
+  openComparison,
   viewFromDialog,
   onScopeChange,
   onStorageChange,

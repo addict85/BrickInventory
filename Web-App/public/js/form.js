@@ -1,7 +1,7 @@
 import { tRaw, locale } from '../i18n.js';
 import { G } from './dom.js';
 import { toast } from './messages.js';
-import { readAmount } from './format.js';
+import { readAmount, amountExample } from './format.js';
 import { todayIso } from './components.js';
 
 // Forms: messages at the field, password rules, amounts from inputs. One version for all dialogs, so that
@@ -256,7 +256,12 @@ export function amountFromField(field, negative = 'common.amount_negative') {
   if (value !== null && !(value >= 0)) {
     // "-5" is readable, just not allowed: "is not an amount" was misleading there.
     const minus = /^[-−]/.test(raw) && Number.isFinite(readAmount(raw.slice(1)));
-    const message = minus ? tRaw(negative) : tRaw('common.amount_invalid', { value: raw });
+    const message = minus
+      ? tRaw(negative)
+      : tRaw('common.amount_invalid', {
+          value: raw,
+          example: tRaw('common.amount_example', { a: amountExample(149.95), b: amountExample(1299) }),
+        });
     if (el.id) fieldError(el.id, message);
     else toast(message, 'error');
     return { ok: false, value: null };

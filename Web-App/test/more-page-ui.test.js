@@ -10,6 +10,8 @@
  *      (“More” not marked)
  *   C  `more: 'mehr'` removed from PATHS (router.js) → red: “#/mehr opens …”
  *   D  the admin group without admin-only → red: “the server group only for admins”
+ *   E  (30.11.2026) in openComparison the "LEGO " prefix dropped → red: “price comparison and import …”;
+ *      in importInto `menu.open = true` removed → red: same (import menu closed)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -76,7 +78,7 @@ test('every entry on More opens its page, and More stays marked', async () => {
     await switchTab(o.w, 'more');
     assert.ok(o.d.getElementById('tab-more').classList.contains('active'), 'More does not open');
     const items = [...o.d.querySelectorAll('#tab-more .more-item[data-arg]')];
-    assert.equal(items.length, 10, `${items.length} entries instead of ten`);
+    assert.equal(items.length, 12, `${items.length} entries instead of twelve`);
     const more = o.d.querySelector('.ntab[data-tab="more"]');
     const error = [];
     for (const item of items) {
@@ -116,10 +118,31 @@ test('the server group only for admins', async () => {
     const o = await openUi(ACCOUNT(admin));
     try {
       await o.settle();
-      const group = o.d.getElementById('more-gr-server').closest('section');
+      const group = o.d.getElementById('more-gr-admin').closest('section');
       assert.equal(group.style.display !== 'none', admin, `admin=${admin}`);
     } finally {
       o.w.close();
     }
+  }
+});
+
+test('price comparison and import lead where the app leads', async () => {
+  const o = await openUi(VIEW_DATA);
+  try {
+    await o.settle();
+    const opened = [];
+    o.w.open = url => opened.push(url);
+    o.d.querySelector('#tab-more [data-arg="comparison"]').click();
+    await o.settle();
+    o.d.getElementById('comparison-query').value = '75192-1';
+    o.d.getElementById('btn-comparison').click();
+    assert.deepEqual(opened, ['https://www.toppreise.ch/produktsuche?q=LEGO%2075192']);
+    o.d.querySelector('#tab-more [data-arg="data"]').click();
+    o.d.querySelector('#tab-data [data-click="importInto"][data-arg="parts"]').click();
+    await o.settle();
+    assert.ok(o.d.getElementById('tab-parts').classList.contains('active'), 'parts page not open');
+    assert.equal(o.d.querySelector('#tab-parts details.import-menu').open, true, 'import menu closed');
+  } finally {
+    o.w.close();
   }
 });

@@ -273,8 +273,8 @@ function galleryEmpty(filtered, q) {
   return emptyState({
     ico: 'set',
     title: tRaw('gallery.empty'),
-    text: tRaw(phoneWidth() ? 'gallery.empty_hint_phone' : 'gallery.empty_hint'),
-    button: { text: tRaw('gallery.add.title'), click: 'openCapture', arg: 'set' },
+    text: tRaw('gallery.empty_hint'),
+    button: { text: tRaw('gallery.empty_first'), click: 'openCapture', arg: 'set' },
   });
 }
 

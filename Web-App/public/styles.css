@@ -465,6 +465,13 @@
     .fin-basis .ico{flex:none;width:16px;height:16px;margin-top:2px}
     .fin-basis strong{color:var(--txt);font-weight:600}
     /* Today's price range of the same positions as the cards: three amounts side by side, wrapping when narrow. */
+    /* One leading figure: value and profit side by side, larger than the folded purchase sums. */
+    .fin-hero{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-bottom:.75rem}
+    .fin-hero .fval{font-size:var(--fs-7,2rem)}
+    .fin-more{margin:0 0 1.5rem}
+    .fin-more>summary{cursor:pointer;font-weight:600;color:var(--s700);padding:.6rem 0;min-height:44px;display:flex;align-items:center}
+    .fin-more .fgrid,.fin-more .fin-basis,.fin-more .fin-range{margin:0 0 .75rem}
+    .period-choice[hidden]{display:none}
     .fin-range{background:var(--sur);border:1.5px solid var(--bdr);border-radius:var(--rad);padding:.9rem 1.35rem;margin:-0.5rem 0 1.5rem}
     .fin-range[hidden]{display:none}
     .fin-range-title{font-size:var(--fs-2);font-weight:600;color:var(--mut);margin:0 0 .5rem}
