@@ -1,5 +1,6 @@
 /** The owner learns by mail when something about their accesses changes:
  * an intruder who sets a password or passkey would otherwise go unnoticed. */
+import { log } from '../infra/log';
 import type { ResetSideEffects, AccountNotice } from '../mail';
 import { logAndContinue, reportAndDeliver } from '../infra/error';
 import { inSystemContext } from '../infra/accountContext';
@@ -70,7 +71,7 @@ export function hintInBackground(
 ): void {
   // A trace in the log even without a mail address; without name and label, which are typed freely.
   // Keys as in the login events, which monitoring reads.
-  console.info(`[konto] ${kind}`, { ereignis: kind, konto: uid });
+  log.info(`[konto] ${kind}`, { ereignis: kind, konto: uid });
   reportAccountChange(k, uid, kind, { ...details, name }).catch(logAndContinue(`konto:hinweismail ${kind}`));
 }
 

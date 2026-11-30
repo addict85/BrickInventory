@@ -12,7 +12,7 @@ export const REASONS = {
   config: 'die Umgebung des Prozesses, einmal gelesen; konfig() steht im heissen Pfad jeder Anfrage',
   appVersion: 'version.json des Baus, aus dem dieser Prozess läuft',
   dataKey: 'der Datenschlüssel kommt aus Umgebung oder Datei des Rechners, nicht aus einem Zugang',
-  log: 'stdout und der Puffer nach app_logs gehören dem Prozess; jede console-Zeile läuft hindurch',
+  log: 'stdout und der Puffer nach app_logs gehören dem Prozess; jede Zeile von log läuft hindurch',
   requestId: 'laufende Kennung je Anfrage dieses Prozesses, nur für das Protokoll',
   tlsState: 'das Zertifikat liegt als Datei auf diesem Rechner; neu gelesen, wenn sie sich ändert',
   assetStamp: 'Stempel der Dateien unter public/, gleich für jeden Zugang',

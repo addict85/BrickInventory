@@ -1,3 +1,4 @@
+import { log } from '../infra/log';
 import type { Client } from 'pg';
 import { errorMessage, reportError } from '../infra/error';
 import fs from 'node:fs';
@@ -109,7 +110,7 @@ export async function createProxyPreview(k: ImagesContext, srcFile: string, thum
       return true;
     } catch (e) {
       // No silent false: a permanently failing generator would stay invisible.
-      console.error(`[img-proxy] Vorschau fehlgeschlagen für ${srcFile}: ${errorMessage(e)}`);
+      log.error(`[img-proxy] Vorschau fehlgeschlagen für ${srcFile}: ${errorMessage(e)}`);
       rememberMissing(k, 'thumb:' + thumbFile);
       imgProxyFailures.other++;
       imgProxyFailures.lastError = `Vorschau fehlgeschlagen: ${errorMessage(e)}`;

@@ -1,3 +1,4 @@
+import { log } from '../infra/log';
 import fs from 'node:fs';
 import path from 'node:path';
 import { reportError } from '../infra/error';
@@ -173,7 +174,7 @@ async function afterFailure(
   if (status === 403 || status === 429) {
     const until = new Date(k.clock.now() + THROTTLE_PAUSE_MS);
     await k.jobQueue.pauseKind('image_demand', until, `CDN drosselt (HTTP ${status})`);
-    console.error(`[image-queue] CDN drosselt (HTTP ${status}) — Pause bis ${until.toLocaleTimeString()}`);
+    log.error(`[image-queue] CDN drosselt (HTTP ${status}) — Pause bis ${until.toLocaleTimeString()}`);
     return true;
   }
   // ONLY a 404/410 means "the image does not exist"; timeouts and network dropouts must not
@@ -266,7 +267,7 @@ async function workStack(k: ImagesContext): Promise<StackResult> {
   // With few cases by name: with the set number, GET /api/v2/admin/image-diag/:setNumber answers the
   // question in one response.
   if (reasons.length && reasons.length <= 5) {
-    (somethingToDo ? console.error : console.warn)(`[image-queue] ${reasons.join(' · ')}`);
+    (somethingToDo ? log.error : log.warn)(`[image-queue] ${reasons.join(' · ')}`);
   }
   // Record it here: whoever executes the batch has worked, no matter where it was called from. Only the tick
   // writes to the database.
@@ -303,7 +304,7 @@ export async function processImageDemand(kx: ImagesContext, k: JobContext): Prom
   for (;;) {
     if (k.ended) throw new JobInterrupted();
     const e = await tickPass(kx);
-    if (e.total || e.setAside) console.log(`[image-queue] ${message(e)}`);
+    if (e.total || e.setAside) log.info(`[image-queue] ${message(e)}`);
     const pause = await kx.jobQueue.readPause('image_demand');
     if (pause && new Date(pause.until_at).getTime() > kx.clock.now())
       throw new JobMove(new Date(pause.until_at), pause.reason ?? 'CDN drosselt');

@@ -1,3 +1,4 @@
+import { log } from '../infra/log';
 import { Worker } from 'node:worker_threads';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -103,7 +104,7 @@ export function newPool(size: number, file = path.join(__dirname, 'bcryptWorker.
       // If a worker does not start at all, the next one will not start either.
       if (!answered) {
         mainThread = true;
-        console.warn(NO_WORKER, reason?.message ?? 'beendet');
+        log.warn(NO_WORKER, reason?.message ?? 'beendet');
       }
       if (l)
         void (mainThread ? inMainThread(l.o.job) : Promise.reject(reason ?? new Error('bcrypt-Arbeiter beendet'))).then(

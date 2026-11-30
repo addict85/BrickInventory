@@ -1,4 +1,5 @@
 /** The address comes as a value; which one a request has is decided by the HTTP layer. */
+import { log } from '../infra/log';
 import crypto from 'node:crypto';
 import { singleValue } from '../infra/validate';
 import { reportAndDeliver } from '../infra/error';
@@ -171,7 +172,7 @@ export function reportLoginEvent(
 ): void {
   const { ip, account, kind, method } = details;
   // The keys are the fields of the security events that monitoring reads; they stay as they are.
-  console.warn(`[anmeldung] ${event}`, {
+  log.warn(`[anmeldung] ${event}`, {
     ereignis: event,
     ...(ip ? { address: throttleAddress(ip) } : {}),
     konto: account ?? 'unbekannt',
@@ -184,7 +185,7 @@ export function reportLoginEvent(
 export type LoginMethod = 'passwort' | 'passwort+code' | 'passwort+passkey' | 'passkey' | 'qr';
 export function reportLogin(details: { ip?: string | undefined; account: number; method: LoginMethod }): void {
   const { ip, account, method } = details;
-  console.info('[anmeldung] anmeldung_erfolgreich', {
+  log.info('[anmeldung] anmeldung_erfolgreich', {
     ereignis: 'anmeldung_erfolgreich',
     ...(ip ? { address: throttleAddress(ip) } : {}),
     konto: account,

@@ -1,5 +1,6 @@
 /** Once per installation: refit previews from the time of the square crop. Otherwise they are
  * never recreated, because an existing preview counts as finished. */
+import { log } from '../infra/log';
 import fs from 'node:fs';
 import path from 'node:path';
 import { previewFrom } from './thumbs';
@@ -62,6 +63,6 @@ export async function fitTailoredPreviews(
     replaced++;
   }
   await k.jobQueue.setState(FITTED_MARKER, k.clock.date().toISOString());
-  if (replaced) console.log(`  🖼️  ${replaced} zugeschnittene Vorschauen neu eingepasst`);
+  if (replaced) log.info(`  🖼️  ${replaced} zugeschnittene Vorschauen neu eingepasst`);
   return replaced;
 }

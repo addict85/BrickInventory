@@ -1,4 +1,5 @@
 /** Every path that changes a password ends all accesses afterwards — in one place, so no path forgets the step. */
+import { log } from '../infra/log';
 import { hashPassword } from './passwordHash';
 import * as repo from './repository/accounts';
 import { emptyTokenCache } from './tokenCache';
@@ -18,7 +19,7 @@ import type { TakeoverKind } from './repository/takeovers';
 export async function reportInvalidAddresses(k: AccountContext): Promise<number[]> {
   const ids = (await k.accounts.allAddresses()).filter(z => !emailValid(z.email)).map(z => z.id);
   if (ids.length)
-    console.warn(
+    log.warn(
       `⚠️  [konto] ${ids.length} Konto/Konten mit einer E-Mail-Adresse, die keine einzelne reine Adresse ist ` +
         `(IDs ${ids.join(', ')}). An sie geht keine Mail; Adresse im Konto neu eintragen oder das Konto löschen (UPGRADE.md).`,
     );
@@ -29,7 +30,7 @@ export async function reportInvalidAddresses(k: AccountContext): Promise<number[
 export async function reportPendingAddresses(k: AccountContext): Promise<number[]> {
   const ids = await k.accounts.pendingWithoutLink();
   if (ids.length)
-    console.warn(
+    log.warn(
       `⚠️  [konto] ${ids.length} Konto/Konten mit einer nie bestätigten Adresse (IDs ${ids.join(', ')}). ` +
         'Sie gilt erst nach Bestätigung; im Profil neu eintragen, dann kommt der Link (UPGRADE.md).',
     );
