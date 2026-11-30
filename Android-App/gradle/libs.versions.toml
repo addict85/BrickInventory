@@ -45,7 +45,7 @@ datastore                   = "1.3.0"
 # fixed in 33.7.2). Set in build-logic, Shared.kt.
 guavaAtLeast                = "33.7.2-android"
 # Minimum versions on the unit-test classpath only (CVE-2024-7254, CVE-2026-75140). Shared.kt.
-protobufJavaliteAtLeast     = "3.25.5"
+protobufJavaliteAtLeast     = "4.36.2"
 jsoupAtLeast                = "1.23.2"
 wireRuntimeAtLeast          = "6.4.5"
 appcompat                   = "1.8.0"
