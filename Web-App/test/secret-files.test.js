@@ -51,7 +51,7 @@ test('both set is an error, a missing file too', () => {
   assert.throws(
     () => loadConfig({ SESSION_SECRET: 'x'.repeat(40), SESSION_SECRET_FILE: file('s2', 'y'.repeat(40)) }),
     (/** @type {any} */ e) =>
-      e instanceof ConfigError && e.error.some(f => /SESSION_SECRET und SESSION_SECRET_FILE/.test(f)),
+      e instanceof ConfigError && e.error.some(f => /SESSION_SECRET and SESSION_SECRET_FILE/.test(f)),
   );
   assert.throws(
     () => loadConfig({ PGPASSWORD_FILE: path.join(dir, 'gibt-es-nicht') }),

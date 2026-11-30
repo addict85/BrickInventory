@@ -89,8 +89,8 @@ class AndroidWorkflowTest {
                 .containsMatchIn(sign))
         val should = File(Sources.project, "tools/release-certificate.sha256").readLines()
             .map { it.substringBefore('#').trim() }.firstOrNull { Regex("^[0-9a-f]{64}$").matches(it) }
-        assertTrue("the README does not name the stored certificate",
-            should != null && "SHA-256 $should" in File(Sources.project, "README.md").readText())
+        assertTrue("docs/RELEASE.md does not name the stored certificate",
+            should != null && "SHA-256 $should" in File(Sources.project, "docs/RELEASE.md").readText())
         val provide = step("BrickInventory.apk als Release bereitstellen", approval)
         for (s in listOf("tools/release-certificate.sha256", "Signierzertifikat SHA-256: \\`\$CERT\\`", "apksigner verify --print-certs"))
             assertTrue("release step without “$s”", s in provide)

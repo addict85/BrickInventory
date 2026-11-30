@@ -1,13 +1,13 @@
 /**
- * konfig() reads the environment once and freezes the result; whoever switches it
+ * config() reads the environment once and freezes the result; whoever switches it
  * afterwards says so with readConfigNew() or setConfig().
  *
  * Counter-checks (measured 10.11.2026):
- *   A  in konfig() `_konfig ??=` replaced by `_konfig =` (every call rereads)
+ *   A  in config() `_config ??=` replaced by `_config =` (every call rereads)
  *      → red: “after the first read the environment no longer changes anything” (4102 instead of 4101)
  *   B  setConfig() without `...teil` → red: “setConfig puts values on top,
  *      null removes them” (3000 instead of 5)
- *   C  Object.freeze omitted in konfig() → red: “the configuration is frozen”
+ *   C  Object.freeze omitted in config() → red: “the configuration is frozen”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

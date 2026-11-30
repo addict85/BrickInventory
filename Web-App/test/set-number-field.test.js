@@ -17,8 +17,8 @@ const path = require('node:path');
 const { openUi, tick } = require('./helpers/ui');
 
 const CORPUS = JSON.parse(
-  fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'setnummer-korpus.json'), 'utf8'),
-).faelle;
+  fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'set-number-corpus.json'), 'utf8'),
+).cases;
 
 async function attempts(o, number) {
   const { d, w, calls } = o;
@@ -72,7 +72,7 @@ test('wrong forms are rejected', async () => {
 test('valid numbers pass', async () => {
   const o = await openUi({});
   try {
-    const corpus = CORPUS.map(f => f.erwartet).filter(Boolean);
+    const corpus = CORPUS.map(f => f.expected).filter(Boolean);
     assert.ok(corpus.length >= 10, 'corpus not read');
     for (const n of [...corpus, '10294', '10294-1', ' 42143-1 ', 'llca30-1', 'comcon001', '6284070-1', '71000-12']) {
       const r = await attempts(o, n);

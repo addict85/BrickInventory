@@ -150,8 +150,8 @@ test('the price rule applies the same everywhere', { concurrency: 1 }, async t =
       assert.doesNotMatch(
         src,
         /(?:parseFloat\([^)]*avg_price[^)]*\)|[\w?.]*\.avg_price)\s*(?:>|<|===|==)\s*0/,
-        `${rel} prüft den Preis wieder selbst statt über hatPrice() — und dann ` +
-          'können die Fassungen erneut auseinanderlaufen',
+        `${rel} checks the price itself again instead of via hasPrice() — and then ` +
+          'the versions can drift apart again',
       );
       // And the second operand of such a check must not be the same
       // as the first. Exactly that stood here eight times (`avg > 0 || avg > 0`) and
@@ -159,7 +159,7 @@ test('the price rule applies the same everywhere', { concurrency: 1 }, async t =
       assert.doesNotMatch(
         src,
         /(\w+)\.avg_price\)?[^\n]{0,20}\|\|[^\n]{0,20}\1\.avg_price/,
-        `${rel} prüft zweimal denselben Wert — gemeint war sicher qty_avg_price`,
+        `${rel} checks the same value twice — qty_avg_price was surely meant`,
       );
       assert.doesNotMatch(
         src,

@@ -27,6 +27,7 @@ import {
 import { initSchema, initSchemaOnce, MAY_SCHEMA_CHANGE, type FirstStart } from './schemaStart';
 import { lockInventories } from './txLock';
 import type { HoldingLock, TxOptions, Access } from '../src/infra/access';
+import { log } from '../src/infra/log';
 
 export { queryWithRetry, isReading } from './retry';
 export {
@@ -145,13 +146,13 @@ function createPools(k: DbConfig): { pool: Pool; systemPool: Pool; systemWebPool
   const pool = new Pool({ ...k.connection, ...k.pool, pipeline: true });
   // Without a listener, the drop of an idle connection would bring down the process.
   pool.on('error', err => {
-    console.error('[db-pool] idle client error:', err.message);
+    log.error('[db-pool] idle client error:', err.message);
   });
   const others: Pool[] = [];
   const beside = (c: PoolConfig | null | undefined, name: string, otherwise: Pool): Pool => {
     if (!c) return otherwise;
     const p = new Pool({ ...k.pool, ...c });
-    p.on('error', err => console.error(`[db-pool] idle client error (${name}):`, err.message));
+    p.on('error', err => log.error(`[db-pool] idle client error (${name}):`, err.message));
     others.push(p);
     return p;
   };

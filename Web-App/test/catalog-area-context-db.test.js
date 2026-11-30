@@ -2,7 +2,7 @@
  * The catalog scope gets its database access passed in (src/catalog/area.ts,
  * built by buildServices in startup/wiring.ts): reading, writing and
  * transactions of the services go through this access. A process store
- * they could fall back to no longer exists (ban in test/ratschen.test.js).
+ * they could fall back to no longer exists (ban in test/ratchets.test.js).
  *
  * Counter-checks (A, B measured on 10.11.2026, each alone; C on 14.11.2026):
  *   A  in src/catalog/rbInventory.ts newestInventory() via the repository with

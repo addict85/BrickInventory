@@ -494,8 +494,8 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
         !JSON.stringify(list).includes('5045076374450011166') && !JSON.stringify(list).includes('5225'),
         'number or PIN in plain text in the list',
       );
-      const fremd = await jsonTo(`/api/v2/vouchers/${grandparentsVoucher}/plaintext`, cookieGrandchild, 'POST', {});
-      assert.equal(fremd.status, 404, 'a foreign account reads the plain text');
+      const foreign = await jsonTo(`/api/v2/vouchers/${grandparentsVoucher}/plaintext`, cookieGrandchild, 'POST', {});
+      assert.equal(foreign.status, 404, 'a foreign account reads the plain text');
       await db.run("DELETE FROM admin_log WHERE action = 'voucher_plaintext'");
       const k = await jsonTo(`/api/v2/vouchers/${grandparentsVoucher}/plaintext`, cookieGrandparent, 'POST', {});
       assert.deepEqual(await k.json(), {

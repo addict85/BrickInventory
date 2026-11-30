@@ -24,7 +24,8 @@ const path = require('node:path');
 const { ROOT, withoutComments } = require('./helpers/sources');
 
 const read = rel => withoutComments(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
-const MAILER = read('src/mail/mailer.ts');
+// The mail functions live in mailer.ts and the topic files it re-exports.
+const MAILER = ['mailer', 'accountMails', 'alertMail'].map(n => read(`src/mail/${n}.ts`)).join('\n');
 
 test('1. every mail function accepts the language', () => {
   // Found via the NAME, not via a list: a fourth mail

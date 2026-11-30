@@ -96,11 +96,11 @@ async function pass(server, head) {
   const ich = async () => (await fetch(`${server.basis}/api/v2/auth/me`, { headers: { cookie, ...head } })).json();
   const signedIn = await ich();
   // A bearer header next to it must not switch off the origin check.
-  const fremd = await fetch(`${server.basis}/api/v2/auth/logout`, {
+  const foreign = await fetch(`${server.basis}/api/v2/auth/logout`, {
     method: 'POST',
     headers: { cookie, ...head, authorization: 'Bearer x', 'sec-fetch-site': 'cross-site' },
   });
-  await fremd.arrayBuffer();
+  await foreign.arrayBuffer();
   const ab = await fetch(`${server.basis}/api/v2/auth/logout`, {
     method: 'POST',
     headers: { cookie, ...head, 'sec-fetch-site': 'same-origin' },
@@ -111,7 +111,7 @@ async function pass(server, head) {
     put,
     cookie,
     signedIn,
-    fremd: fremd.status,
+    foreign: foreign.status,
     remove: ab.headers.get('set-cookie'),
     afterwards: await ich(),
   };
@@ -140,7 +140,7 @@ test('session cookie with and without TLS', { concurrency: 1, timeout: 240_000 }
     assert.doesNotMatch(d.put, /Domain=/i, d.put);
     assert.equal(d.signedIn.loggedIn, true, 'the login carries');
     assert.equal(d.signedIn.user.username, NAME);
-    assert.equal(d.fremd, 403, 'the origin check recognises the cookie');
+    assert.equal(d.foreign, 403, 'the origin check recognises the cookie');
     assert.match(d.remove ?? '', /^__Host-bim\.sid=;.*Path=\/.*Expires=Thu, 01 Jan 1970/, `sign-out: ${d.remove}`);
     assert.match(d.remove, /; Secure(;|$)/, 'without Secure the browser discards the delete command');
     assert.equal(d.afterwards.loggedIn, false);
@@ -163,7 +163,7 @@ test('session cookie with and without TLS', { concurrency: 1, timeout: 240_000 }
     assert.match(d.put, /^bim\.sid=/, d.put);
     assert.doesNotMatch(d.put, /Secure/i, d.put);
     assert.equal(d.signedIn.loggedIn, true, 'the login carries');
-    assert.equal(d.fremd, 403, 'the origin check recognises the cookie');
+    assert.equal(d.foreign, 403, 'the origin check recognises the cookie');
     assert.match(d.remove ?? '', /^bim\.sid=;/, `logout: ${d.remove}`);
     assert.equal(d.afterwards.loggedIn, false);
     assert.equal(d.response.cookie_missing, false, 'COOKIE_SECURE=0: the cookie went out over http');

@@ -29,7 +29,7 @@ import org.junit.Test
  *      „offline Gespeichertes wird gemeldet“
  *   B  for MANUAL_PARTS `null` instead of Liste.TEILE → red „gesendet holt die betroffenen Listen in die Ablage“
  *   C  `e.message` instead of `e.message.ifBlank { … }` → red „ohne Grund vom Server steht ein eigener Satz da“
- *   D  `situation.planeLeftover()` left out at startup → red „was vom letzten Mal wartet, wird beim Start eingeplant“
+ *   D  `situation.scheduleLeftover()` left out at startup → red „was vom letzten Mal wartet, wird beim Start eingeplant“
  *   E  in InitialObserver.launch the check `started` removed → red „ein zweiter Start folgt dem Ausgang nicht doppelt“ (2 instead of 1)
  *   F  in reportDiscarded the check `v.unreadable` removed → red „ein nach dem Update unlesbarer Posten wird als solcher gemeldet“ (only measurable in CI)
  *   (B, D and E measured locally with kotlinc)
@@ -53,7 +53,7 @@ class OutboxNotifierTest {
         override val events = reported
         override fun discarded() = discarded
         override suspend fun acknowledge(v: DiscardedChange) { discarded.value = discarded.value - v }
-        override suspend fun planeLeftover() { scheduled++ }
+        override suspend fun scheduleLeftover() { scheduled++ }
     }
 
     @Test

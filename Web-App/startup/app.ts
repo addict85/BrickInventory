@@ -7,7 +7,7 @@ import compression from 'compression';
 import connectPgSimple from 'connect-pg-simple';
 import type { Pool } from 'pg';
 import type { AppConfig } from '../src/infra/config';
-import { requestContext, requestId } from '../src/infra/log';
+import { log, requestContext, requestId } from '../src/infra/log';
 import { errorResponse, unknownApiPath } from '../src/http/httpResponse';
 import { sessionCookieName, sessionCookieOptions } from '../src/http/sessionCookie';
 import {
@@ -112,7 +112,7 @@ function baselineProtection(app: express.Express, k: AppConfig): void {
     app.set('trust proxy', proxyTrust(k.trustProxy, k.proxyNetworkConfirmed));
   }
   // Outside production too: it reports a discarded X-Forwarded-For.
-  app.locals.proxyHint = proxyHint(k.trustProxy, console.warn, Date.now, k.proxyNetworkConfirmed);
+  app.locals.proxyHint = proxyHint(k.trustProxy, log.warn, Date.now, k.proxyNetworkConfirmed);
   app.use(app.locals.proxyHint);
 
   // `//api/…` would otherwise fall through to the SPA catch-all and get index.html with 200.
@@ -207,7 +207,7 @@ function sessionInPostgres(pool: Pool, secret: string, k: AppConfig): RequestHan
     ttl: sessionIdleSec(k),
     errorLog: err => {
       if (!err.message?.includes('timeout') && !err.message?.includes('terminated')) {
-        console.error('[session-store]', err.message);
+        log.error('[session-store]', err.message);
       }
     },
   });

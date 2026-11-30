@@ -1,26 +1,26 @@
 /**
  * Test files whose reading of source text is structure, not behavior: files, dependencies, layers,
  * configuration and bans over the whole tree. A check that asks what code does belongs in a test that
- * runs it; ratschen.test.js counts every other reading case. Analogous to StructureChecks.kt.
+ * runs it; ratchets.test.js counts every other reading case. Analogous to StructureChecks.kt.
  */
 const STRUCTURE_FILES = {
-  'ratschen.test.js': 'ratchets and bans over the whole tree',
+  'ratchets.test.js': 'ratchets and bans over the whole tree',
   'layers.test.js': 'layer and import rules',
   'finance-layers.test.js': 'layers of the finance area',
-  'frontend-architektur.test.js': 'shared state only in state.js, network only via the API wrapper',
+  'frontend-architecture.test.js': 'shared state only in state.js, network only via the API wrapper',
   'module-layout.test.js': 'module and folder layout, what reaches the container',
   'require-exports.test.js': 'ban on late require() between server modules',
   'one-router-per-path.test.js': 'one router per mount point',
   'build-tooling.test.js': 'build scripts, package.json, Dockerfile, compose and CI configuration',
   'jobs-typescript.test.js': 'build of jobs/ and its export form',
   'dockerfile.test.js': 'the Dockerfile',
-  'compose-haertung.test.js': 'hardening in compose.yaml',
+  'compose-hardening.test.js': 'hardening in compose.yaml',
   'compose-limits-key.test.js': 'limits and mounts in compose.yaml',
   'ca-root-compose.test.js': 'mounts of the Caddy data in compose.yaml',
   'secrets-set-up.test.js': 'the secret files compose.yaml mounts',
   'workflow-location.test.js': 'the GitHub workflows and Dependabot',
   'workflow-tag.test.js': 'how the release workflow passes its input',
-  'startverbot.test.js': 'the start script in package.json',
+  'start-bans.test.js': 'the start script in package.json',
   'version.test.js': 'package.json carries no install script',
   'pdfjs-version.test.js': 'PDF.js version in package.json, lockfile and the delivered files',
   'design-transcript.test.js': 'the generated stylesheet against shared/design-tokens.json',
@@ -62,7 +62,7 @@ const STRUCTURE_FILES = {
   'button-occupied.test.js': 'every buttonBusy() call passes a label',
   'money-format.test.js': 'every fmtN call names the currency',
   'clients-render-only.test.js': 'ban on money sums in the web app',
-  'konfig.test.js': 'ban on reading process.env outside the configuration',
+  'config.test.js': 'ban on reading process.env outside the configuration',
   'hardening-block1.test.js': 'ban on tokens in addresses, every price query names the currency',
   'one-error-language.test.js': 'ban on fixed error sentences in routes',
   'auth-parity.test.js': 'one password check and one brute-force counter',

@@ -105,15 +105,15 @@ test('instructions as a job', { concurrency: 1 }, async t => {
   await t.test('if another process holds the lock, nothing is fetched', async () => {
     await reset();
     const { LOCKS } = _req('src/infra/lockNamespaces.js');
-    const fremd = await db.pool.connect();
-    await fremd.query('SELECT pg_advisory_lock($1, 0)', [LOCKS.INSTRUCTION_QUEUE]);
+    const foreign = await db.pool.connect();
+    await foreign.query('SELECT pg_advisory_lock($1, 0)', [LOCKS.INSTRUCTION_QUEUE]);
     const prior = fetching.calls;
     try {
       await assert.rejects(Q.loadInstruction({ set_number: '10004-1' }), e => e instanceof JobMove);
       assert.equal(fetching.calls, prior, 'fetched despite a foreign lock');
     } finally {
-      await fremd.query('SELECT pg_advisory_unlock($1, 0)', [LOCKS.INSTRUCTION_QUEUE]);
-      fremd.release();
+      await foreign.query('SELECT pg_advisory_unlock($1, 0)', [LOCKS.INSTRUCTION_QUEUE]);
+      foreign.release();
     }
     await Q.loadInstruction({ set_number: '10004-1' });
     assert.equal(fetching.calls, prior + 1, 'Counter-check: without a foreign lock it is fetched');

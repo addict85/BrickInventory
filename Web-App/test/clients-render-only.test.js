@@ -3,7 +3,7 @@
  *
  * Counter-checks (measured 08.11.2026, again 28.11.2026): in finances.js loadFinance() hand showChart()
  * a market value summed from the rows (`allRows.reduce(… value_total …)`) → red: “the web app shows the
- * server's total value”. That the server delivers it is checked by gift-guv-db.test.js (“the total
+ * server's total value”. That the server delivers it is checked by gift-pnl-db.test.js (“the total
  * value comes finished …”, C) and finance-overview-db.test.js.
  */
 const test = require('node:test');

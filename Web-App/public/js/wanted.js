@@ -13,7 +13,8 @@ import { detailRow, tileName, listLoadError, skeletonRows, uploadCsv } from './c
 import { addScopeParam } from './account-filter.js';
 import { accountCurrency } from './state.js';
 import { alertBlock, loadAlert, setAlertField } from './detail-fields.js';
-import { chartWidth, priceChartSVG, renderMarketRows } from './charts.js';
+import { priceChartSVG, renderMarketRows } from './charts.js';
+import { chartWidth } from './chart-axes.js';
 import { emptyLocationField, selectedOwner, selectedStorage, householdAccounts } from './account-locations.js';
 
 // What you want, kept apart from what you own — hence its own table: in `sets` a wanted item

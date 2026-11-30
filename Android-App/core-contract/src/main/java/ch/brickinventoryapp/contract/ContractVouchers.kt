@@ -1,5 +1,5 @@
 // Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
-// Do not edit by hand: npm run contract:kotlin (in the Web-App folder).
+// Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
 
 package ch.brickinventoryapp.contract

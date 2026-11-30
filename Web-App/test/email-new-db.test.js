@@ -244,14 +244,14 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
     await unlinkBrakes();
     assert.equal((await register('mallory4', addr('zwei'))).status, 200);
     assert.equal((await register('zwei', addr('zwei'))).status, 200);
-    const [fremd, own] = post.filter(m => m.an === addr('zwei'));
+    const [foreign, own] = post.filter(m => m.an === addr('zwei'));
     assert.deepEqual(
-      [fremd.multiple, own.multiple],
+      [foreign.multiple, own.multiple],
       [false, true],
       'with several open registrations the mail carries the hint',
     );
     const preview = token => callFn('POST', '/confirm-email/preview', { token });
-    const v = await preview(fremd.token);
+    const v = await preview(foreign.token);
     assert.deepEqual(
       [v.status, v.body],
       [200, { success: true, username: `mallory4_${P}` }],

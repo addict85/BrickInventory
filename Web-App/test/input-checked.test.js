@@ -77,8 +77,8 @@ test('checked input and query', { concurrency: 1 }, async t => {
     const num = await send('/catalog/sets?page=zwei');
     assert.deepEqual([num.status, num.body.code], [400, 'input_invalid']);
     assert.match(num.body.error, /page/);
-    const fremd = await send('/catalog/sets?seite=2');
-    assert.deepEqual([fremd.status, fremd.body.code], [400, 'field_unknown']);
+    const foreign = await send('/catalog/sets?seite=2');
+    assert.deepEqual([foreign.status, foreign.body.code], [400, 'field_unknown']);
     assert.equal(calls, prior);
   });
 });

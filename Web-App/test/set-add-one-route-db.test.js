@@ -44,11 +44,11 @@ test('add a set: one path for input and import', { concurrency: 1 }, async t => 
   const MAIN = `einweg-h-${P}`,
     KIND = `einweg-k-${P}`;
   const SN = `${60000 + (P % 9000)}-1`,
-    FREMD = `${50000 + (P % 9000)}-1`;
+    FOREIGN = `${50000 + (P % 9000)}-1`;
   const FUNCTION_NAME = `einweg_sperre_${P}`;
   const route = async () => {
     await db.exec(`DROP TRIGGER IF EXISTS ${FUNCTION_NAME} ON jobs; DROP FUNCTION IF EXISTS ${FUNCTION_NAME}();`);
-    for (const sn of [SN, FREMD]) {
+    for (const sn of [SN, FOREIGN]) {
       await db.run("DELETE FROM jobs WHERE type = 'rework' AND payload->>'set_number' = $1", [sn]);
       await db.run('DELETE FROM rb_sets WHERE set_num = $1', [sn]);
     }
@@ -120,11 +120,11 @@ test('add a set: one path for input and import', { concurrency: 1 }, async t => 
   });
 
   await t.test('if only the other account has the set, the import creates it in its own', async () => {
-    assert.equal((await record(k, { setNumber: FREMD, quantity: 1 })).action, 'added');
-    assert.equal((await record(h, { setNumber: FREMD, quantity: 1 })).action, 'exists', 'typed: in scope');
-    assert.equal((await record(h, { setNumber: FREMD, quantity: 1, ifPresent: 'aufstocken' })).action, 'added');
-    assert.equal(await quantity(h, FREMD), 1);
-    assert.equal(await quantity(k, FREMD), 1);
+    assert.equal((await record(k, { setNumber: FOREIGN, quantity: 1 })).action, 'added');
+    assert.equal((await record(h, { setNumber: FOREIGN, quantity: 1 })).action, 'exists', 'typed: in scope');
+    assert.equal((await record(h, { setNumber: FOREIGN, quantity: 1, ifPresent: 'aufstocken' })).action, 'added');
+    assert.equal(await quantity(h, FOREIGN), 1);
+    assert.equal(await quantity(k, FOREIGN), 1);
   });
 
   await t.test('if the follow-up work fails, nothing is booked', async () => {

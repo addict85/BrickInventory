@@ -9,6 +9,7 @@ import { failDomain, DomainError } from '../../src/infra/errorTexts';
 import { emailValid } from '../../src/infra/validate';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
+import { log } from '../../src/infra/log';
 
 export function buildSettingsGlobalRouter(
   d: Pick<Services, 'settings' | 'mail' | 'account' | 'profile' | 'management'>,
@@ -49,7 +50,7 @@ export function buildSettingsGlobalRouter(
       `attachment; filename="brickinventory-export-${new Date().toISOString().substring(0, 10)}.zip"`,
     );
     await d.management.dataZip(req.apiUser.user_id, res, e => {
-      console.error('[export-zip]', e.message);
+      log.error('[export-zip]', e.message);
       res.status(500).end();
     });
   });

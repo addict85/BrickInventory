@@ -29,7 +29,7 @@ internal class PartListsCleaner(context: Context, params: WorkerParameters) : Wo
         private const val NAME = "teileliste-aufraeumen"
 
         /** REPLACE: the deadline runs from the most recent parts list. */
-        fun plane(context: Context) {
+        fun scheduleWork(context: Context) {
             val job = OneTimeWorkRequestBuilder<PartListsCleaner>()
                 .setInitialDelay(PART_LIST_DEADLINE_MS, TimeUnit.MILLISECONDS)
                 .build()

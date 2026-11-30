@@ -46,7 +46,7 @@ internal class OutboxWorker @AssistedInject constructor(
 internal class WorkManagerPlanner @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : OutboxPlanner {
-    override fun plane() {
+    override fun scheduleWork() {
         val job = OneTimeWorkRequestBuilder<OutboxWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)

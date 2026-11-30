@@ -55,9 +55,9 @@ class VoucherEmptyAndErrorTest {
     fun `a server error names the advice of its class and reloads on request`() {
         var again = 0
         show(VoucherUiState(fetch = Load.Failure(ErrorClass.SERVER, Message.Text("Serverfehler (502)")))) { again++ }
-        compose.onNodeWithText(text(R.string.error_server_title)).fetchSemanticsNode("Überschrift der Klasse fehlt")
-        compose.onNodeWithText(text(R.string.error_server_text)).fetchSemanticsNode("Rat der Klasse fehlt")
-        compose.onNodeWithText("Serverfehler (502)").fetchSemanticsNode("Der Satz des Servers fehlt")
+        compose.onNodeWithText(text(R.string.error_server_title)).fetchSemanticsNode("heading of the class missing")
+        compose.onNodeWithText(text(R.string.error_server_text)).fetchSemanticsNode("advice of the class missing")
+        compose.onNodeWithText("Serverfehler (502)").fetchSemanticsNode("the server's sentence is missing")
         compose.onNodeWithText(text(R.string.common_retry)).performClick()
         assertEquals(1, again)
     }
@@ -65,9 +65,9 @@ class VoucherEmptyAndErrorTest {
     @Test
     fun `without vouchers a heading stands and below it what the page is for`() {
         show(VoucherUiState())
-        val title = compose.onNodeWithText(text(R.string.vouchers_empty)).fetchSemanticsNode("Titel fehlt")
+        val title = compose.onNodeWithText(text(R.string.vouchers_empty)).fetchSemanticsNode("title missing")
         assertTrue("“Noch keine Gutscheine” is not a heading",
             title.config.getOrNull(SemanticsProperties.Heading) != null)
-        compose.onNodeWithText(text(R.string.vouchers_empty_hint)).fetchSemanticsNode("Erklärung fehlt")
+        compose.onNodeWithText(text(R.string.vouchers_empty_hint)).fetchSemanticsNode("explanation missing")
     }
 }

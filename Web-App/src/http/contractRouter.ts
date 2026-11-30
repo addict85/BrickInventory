@@ -8,6 +8,7 @@ import { unknownFields } from '../contract/unknownFields';
 import { FLAT_INPUT, ErrorBody, PATH, type PathOf, type Route } from '../contract/base';
 import { LARGEST_ID, idValue } from '../infra/validate';
 import { handleRouteError, sendError } from './httpResponse';
+import { log } from '../infra/log';
 
 /** The type of `res` in a route: tsc reports where the response deviates from the contract. */
 export type Reply<K extends Key> = [ResponseBody<K>] extends [never]
@@ -143,7 +144,7 @@ function responseAgainstContract(req: Request, res: Response, next: NextFunction
     const key = String(res.locals.contractKey ?? `${req.method} ${req.baseUrl}${req.route?.path ?? ''}`);
     const error = contractErrors(req, res.statusCode, key, body);
     if (!error.length) return send(body);
-    console.error(`[vertrag] ${key}: ${error.join(' | ')}`);
+    log.error(`[contract] ${key}: ${error.join(' | ')}`);
     res.status(500);
     return send({
       success: false,
@@ -235,7 +236,7 @@ function refuseUndecidedStepUp(key: string, res: Response): void {
   const send = res.json.bind(res);
   res.json = (body: unknown) => {
     if (res.statusCode >= 400 || res.locals.stepUp) return send(body);
-    console.error(`[step-up] ${key} answered without deciding the step-up`);
+    log.error(`[step-up] ${key} answered without deciding the step-up`);
     res.status(500);
     return send({ success: false, error: `step-up undecided: ${key}`, code: 'contract_violated' });
   };

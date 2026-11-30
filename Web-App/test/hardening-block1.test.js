@@ -228,7 +228,7 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
     await run;
     assert.equal(code, 0, log);
     assert.ok(Date.now() - start < 5000, `Herunterfahren dauerte ${Date.now() - start} ms:\n${log.slice(-800)}`);
-    assert.match(log, /offene Ereignis-Ströme beendet/);
+    assert.match(log, /open event streams ended/);
   });
   await db.pool.end().catch(() => {});
 });

@@ -14,6 +14,8 @@
  *      → red: “X-Request-Id: only harmless identifiers …”
  *   E  (22.11.2026) oneLine() returns its text unchanged → red: “a line break stays in one
  *      entry …”; format() left out → red: the same check (placeholders stay)
+ *   F  installLog() patches console.warn again → red “installing the log leaves the console alone”;
+ *      emit() without the console fallback → red “without an installed sink …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -29,10 +31,12 @@ function transcript() {
 
 test('a line is JSON with time, level, message, request and context', t => {
   const { m, output } = transcript();
+  const consoleBefore = { ...console };
   t.after(P.installLog(output));
-  P.requestContext.run({ rid: 'ab12' }, () => console.warn('Preis fehlt für', '10294-1', { condition: 'N' }));
-  console.log('ohne Anfrage');
-  console.error('kaputt', new Error('Verbindung weg'));
+  assert.equal(console.warn, consoleBefore.warn, 'installing the log leaves the console alone');
+  P.requestContext.run({ rid: 'ab12' }, () => P.log.warn('Preis fehlt für', '10294-1', { condition: 'N' }));
+  P.log.info('ohne Anfrage');
+  P.log.error('kaputt', new Error('Verbindung weg'));
   assert.equal(m.err.length, 2);
   const warn = JSON.parse(m.err[0]);
   assert.deepEqual(
@@ -66,8 +70,8 @@ test('a line break stays in one entry; placeholders take the values', async t =>
     },
   });
   // As a request could send it: a forged second entry in the path.
-  console.warn('[route] %s %d:', 'GET /x\n[route] gefälscht\r\n', 404, { ok: 1 });
-  console.log('ohne Platzhalter', 'a\rb');
+  P.log.warn('[route] %s %d:', 'GET /x\n[route] gefälscht\r\n', 404, { ok: 1 });
+  P.log.info('ohne Platzhalter', 'a\rb');
   await P.emptyLog();
   const json = JSON.parse(m.err[0]);
   assert.equal(json.message, '[route] GET /x ⏎ [route] gefälscht ⏎  404:');
@@ -85,7 +89,7 @@ test('app_logs gets the lines in the previous text format', async t => {
       if (sql.startsWith('INSERT')) written.push(values);
     },
   });
-  P.requestContext.run({ rid: 'cd34' }, () => console.info('Set angelegt', { set: '42115-1' }));
+  P.requestContext.run({ rid: 'cd34' }, () => P.log.info('Set angelegt', { set: '42115-1' }));
   await P.emptyLog();
   assert.equal(written.length, 1);
   assert.equal(written[0][0], 'info');
@@ -101,7 +105,7 @@ test('write errors: immediately, then collected per minute', async t => {
     },
   });
   const row = async n => {
-    for (let i = 0; i < n; i++) console.log('Zeile', i);
+    for (let i = 0; i < n; i++) P.log.info('Zeile', i);
     await P.emptyLog();
   };
   await row(3);
@@ -111,12 +115,12 @@ test('write errors: immediately, then collected per minute', async t => {
   await row(4);
   const messages = () => m.err.map(z => JSON.parse(z)).filter(z => z.message.startsWith('app_logs:'));
   assert.equal(messages().length, 1, 'within the minute only the first message');
-  assert.equal(messages()[0].message, 'app_logs: 3 Zeile(n) nicht geschrieben');
+  assert.equal(messages()[0].message, 'app_logs: 3 row(s) not written');
   assert.equal(messages()[0].kontext.last_error, 'Datenbank weg');
   m.clock += 60_000;
   P.reportWriteError();
   assert.equal(messages().length, 2);
-  assert.equal(messages()[1].message, 'app_logs: 6 Zeile(n) nicht geschrieben', 'the rest of the minute in one line');
+  assert.equal(messages()[1].message, 'app_logs: 6 row(s) not written', 'the rest of the minute in one line');
 });
 
 test('X-Request-Id: only harmless identifiers, otherwise an own one', () => {
@@ -128,4 +132,15 @@ test('X-Request-Id: only harmless identifiers, otherwise an own one', () => {
     assert.match(k, /^[0-9a-z]{4,}$/, `own ID instead of ${JSON.stringify(evil)}`);
   }
   assert.notEqual(P.requestId(''), P.requestId(''), 'own IDs keep counting');
+});
+
+test('without an installed sink a line goes to the console', t => {
+  const seen = [];
+  const original = console.warn;
+  console.warn = (...a) => seen.push(a.join(' '));
+  t.after(() => {
+    console.warn = original;
+  });
+  P.log.warn('[probe] plain', 42);
+  assert.deepEqual(seen, ['[probe] plain 42'], 'without an installed sink tests and scripts see the line');
 });

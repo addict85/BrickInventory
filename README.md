@@ -105,7 +105,7 @@ Gerät den Fingerabdruck vergleichen, den `scripts/setup-ca.sh` ausgibt.
 - **Selbst bauen** statt ziehen: `BRICK_IMAGE=brickinventory:lokal` in `.env`,
   dann `docker compose up -d --build`.
 - **Update:** `sh scripts/check-image.sh && docker compose up -d`; vorher
-  `Web-App/UPGRADE.md` lesen.
+  `Web-App/docs/ops/UPGRADE.md` lesen.
 
 Das Passwort des Kontos `admin` steht nur beim allerersten Start im Protokoll
 und muss bei der ersten Anmeldung geändert werden. Einzelheiten, Sicherung und
@@ -195,7 +195,7 @@ Der Link bleibt über alle Builds derselbe: GitHub leitet ihn auf die als
 unveränderliche Release mit dem APK an
 ([Android-Release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml)).
 Signiert und veröffentlicht wird nur ein Etikett auf `main`; andere Zweige ergeben ein
-unsigniertes APK, das nur als Artefakt des Laufs liegt. Siehe [`Android-App/README.md`](Android-App/README.md).
+unsigniertes APK, das nur als Artefakt des Laufs liegt. Siehe [`Android-App/docs/RELEASE.md`](Android-App/docs/RELEASE.md).
 
 Der frühere Link `…/releases/download/apk-neuste/BrickInventory.apk` ist eingefroren
 (Stand 2.11.2026). Eine App, die vor dieser Umstellung installiert wurde, findet

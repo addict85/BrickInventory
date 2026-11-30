@@ -127,11 +127,7 @@ test('3. one source for QR code, mail button and reset links', () => {
   // end); baseUrl() is the one way there.
   const helper = read('src/infra/baseUrl.ts');
   assert.match(helper, /config\(\)\.appBaseUrl/, 'src/infra/baseUrl.ts does not read the configuration.');
-  assert.match(
-    read('src/infra/config.ts'),
-    /APP_BASE_URL\?\.trim\(\)\.replace\(\/\\\/\+\$\/, ''\)/,
-    'A trailing slash is not removed.',
-  );
+  assert.match(read('src/infra/config.ts'), /v\.replace\(\/\\\/\+\$\/, ''\)/, 'A trailing slash is not removed.');
 
   for (const file of ['src/account/loginFlow.ts', 'routes/auth/registration.ts', 'src/mail/mailer.ts']) {
     const source = read(file);

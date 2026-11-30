@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { config } from './config';
 import { processWide } from './processWide';
+import { log } from './log';
 
 export interface TlsState {
   /** The format of the QR code. */
@@ -50,7 +51,7 @@ export async function tlsState(): Promise<TlsState | null> {
     }
   } catch (e) {
     if ((e as NodeJS.ErrnoException)?.code !== 'ENOENT')
-      console.warn(`[tls] Wurzelzertifikat ${path} nicht lesbar:`, (e as Error)?.message || e);
+      log.warn(`[tls] root certificate ${path} not readable:`, (e as Error)?.message || e);
     return null;
   }
 }

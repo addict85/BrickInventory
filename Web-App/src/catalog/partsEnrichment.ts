@@ -20,6 +20,7 @@ import { pathSegment, numbersList } from '../infra/foreignAddresses';
 import type * as repo from './repository/partsEnrichment';
 import { NO_COLOR } from '../infra/validate';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 async function apiGet(k: CatalogContext, url: string, rbKey: string) {
   let serverErrors = 0;
@@ -83,7 +84,7 @@ async function enrichSetParts(k: CatalogContext, setNumber: string) {
 
   const rbKey = await k.externalSources.sources.getRbKey();
   if (!rbKey) {
-    console.log('[parts-enrich] No API key');
+    log.info('[parts-enrich] No API key');
     return;
   }
 

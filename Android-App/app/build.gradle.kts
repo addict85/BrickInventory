@@ -336,3 +336,9 @@ dependencies {
     testImplementation(libs.composable.preview.scanner)
     debugImplementation(libs.androidx.ui.test.manifest)
 }
+
+// InvariantsReferencesTest reads INVARIANTEN.md; without it as an input a doc edit left the
+// test UP-TO-DATE and a stale name passed locally.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("INVARIANTEN.md")).withPropertyName("invariants").withPathSensitivity(PathSensitivity.RELATIVE)
+}

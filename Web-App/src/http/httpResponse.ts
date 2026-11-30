@@ -17,6 +17,7 @@ import {
 import { errorMessage } from '../infra/error';
 import { requestContext } from '../infra/accountContext';
 import { STATUS_THE_KIND, statusOf } from './errorKind';
+import { log } from '../infra/log';
 
 /** The request's identifier (X-Request-Id) in the body as well: a screenshot of the error
  * then leads to its log lines. */
@@ -65,8 +66,8 @@ function logRouteError(code: number, e: Thrown | null | undefined, error: unknow
   const where = req?.originalUrl || req?.url;
   // Without line breaks: a path or text with a line break would otherwise fake a second log line.
   const request = where ? `${req?.method || '?'} ${String(where).split('?')[0]} `.replace(/\n|\r/g, '') : '';
-  if (code >= 500) console.error('[route-error] %s%d:', request, code, e?.stack || e?.message || e);
-  else console.warn('[route-warnung] %s%d: %s', request, code, errorMessage(error).replace(/\n|\r/g, ''));
+  if (code >= 500) log.error('[route-error] %s%d:', request, code, e?.stack || e?.message || e);
+  else log.warn('[route-warning] %s%d: %s', request, code, errorMessage(error).replace(/\n|\r/g, ''));
 }
 
 export function handleRouteError(res: ErrorTarget, error: unknown, status?: number, req?: ErrorSource): void {
@@ -168,7 +169,7 @@ export function streamFileToResponse(
 ) {
   const stream = fs.createReadStream(filePath);
   stream.on('error', (e: NodeJS.ErrnoException) => {
-    console.error(`[stream] ${filePath}: ${e?.code || e?.message}`);
+    log.error(`[stream] ${filePath}: ${e?.code || e?.message}`);
     if (!res.headersSent) {
       // Do not rely on Express methods: the helper also runs on a bare
       // http response.

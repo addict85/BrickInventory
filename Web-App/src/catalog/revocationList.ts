@@ -3,6 +3,7 @@
 import type { JobRun } from '../jobQueue';
 import { REVOCATION_STATE, readRevocationList } from '../devices';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 export async function loadRevocationList(k: CatalogContext, run?: JobRun): Promise<void> {
   const numbers = readRevocationList(await k.externalSources.sources.revocationListFetch(run?.signal));
@@ -10,5 +11,5 @@ export async function loadRevocationList(k: CatalogContext, run?: JobRun): Promi
     REVOCATION_STATE,
     JSON.stringify({ state: k.clock.date().toISOString(), nummern: numbers }),
   );
-  console.log(`[attestation] Widerrufsliste geladen: ${numbers.length} Seriennummern`);
+  log.info(`[attestation] revocation list loaded: ${numbers.length} serial numbers`);
 }

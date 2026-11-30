@@ -255,8 +255,9 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
         r => r.status,
         () => null,
       );
-    for (let i = 0; i < 80 && !/warte, bis der Dienst jobs/.test(log) && srv.exitCode === null; i++) await sleep(250);
-    assert.match(log, /warte, bis der Dienst jobs/, log.slice(-1500));
+    for (let i = 0; i < 80 && !/waiting until the jobs service/.test(log) && srv.exitCode === null; i++)
+      await sleep(250);
+    assert.match(log, /waiting until the jobs service/, log.slice(-1500));
     assert.equal(await ready(), null, 'without the marker the web process accepts no request');
     await db.run(`INSERT INTO run_state (key, value) VALUES ('altbestand_v2', 'Test')`);
     let status = null;

@@ -2,7 +2,7 @@
  * Waiting in tests, in one place. `until()` waits for a condition and is
  * the rule; `sleep(ms)` is a fixed pause and only right where the
  * checked code itself requires a time span (debouncing, one-second tick).
- * How many fixed pauses there are is recorded by test/ratschen.test.js.
+ * How many fixed pauses there are is recorded by test/ratchets.test.js.
  */
 
 /** @param {number} ms */

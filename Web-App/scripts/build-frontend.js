@@ -40,7 +40,7 @@ const STANDALONE = new Set([
 
 /**
  * Layers of the UI. The file name says what a module does, not where it
- * lives; the layer is therefore listed here, and test/frontend-architektur.test.js
+ * lives; the layer is therefore listed here, and test/frontend-architecture.test.js
  * checks that core and building blocks import no view. Everything else is a view.
  */
 const CORE = [
@@ -70,7 +70,9 @@ const BUILDING_BLOCKS = [
   'confirm-prompt.js',
   'crosshair.js',
   'time-axis.js',
+  'chart-axes.js',
   'charts.js',
+  'portfolio-chart.js',
   // Shared by several views without being a view itself (no tab, no screen of its own).
   'account-filter.js',
   'purchase-price-display.js',

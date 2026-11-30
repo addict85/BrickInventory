@@ -51,7 +51,7 @@ test.after(async () => {
 });
 
 let MAIN = 0,
-  FREMD = 0;
+  FOREIGN = 0;
 
 /**
  * The alert of a FOREIGN account. It stands here because an export without
@@ -84,14 +84,14 @@ async function setup(accountCurrency = 'CHF') {
   }
   await db.run(`INSERT INTO users (username,password_hash) VALUES ('haupt','x'),('fremd','x')`);
   MAIN = (await db.get(`SELECT id FROM users WHERE username='haupt'`)).id;
-  FREMD = (await db.get(`SELECT id FROM users WHERE username='fremd'`)).id;
+  FOREIGN = (await db.get(`SELECT id FROM users WHERE username='fremd'`)).id;
   // NO account link: 'fremd' is not a sub-account. Even with one
   // it would be wrong — an alert knows no scope.
   await catalogSet(db, FOREIGN_ALARM.sn, { name: FOREIGN_ALARM.sn });
   await db.run(
     `INSERT INTO price_alerts (user_id,set_number,condition,direction,threshold,currency_code)
                 VALUES ($1,$2,$3,$4,$5,$6)`,
-    [FREMD, FOREIGN_ALARM.sn, FOREIGN_ALARM.c, FOREIGN_ALARM.r, FOREIGN_ALARM.s, FOREIGN_ALARM.w],
+    [FOREIGN, FOREIGN_ALARM.sn, FOREIGN_ALARM.c, FOREIGN_ALARM.r, FOREIGN_ALARM.s, FOREIGN_ALARM.w],
   );
   await db.run(
     `INSERT INTO user_settings (user_id,key,value) VALUES ($1,'currency',$2)
@@ -347,7 +347,7 @@ test('price alerts: round trip over the real addresses', { concurrency: 1 }, asy
     // And the foreign alert stands there untouched — an import writes only in the
     // own account.
     assert.equal(
-      (await db.get('SELECT COUNT(*)::int c FROM price_alerts WHERE user_id=$1', [FREMD])).c,
+      (await db.get('SELECT COUNT(*)::int c FROM price_alerts WHERE user_id=$1', [FOREIGN])).c,
       1,
       'The import touched the foreign account',
     );

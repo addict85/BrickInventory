@@ -283,7 +283,7 @@ class SubpagesTest {
         val remove = ctx.getString(R.string.household_remove)
         for (name in listOf("lena", "tim")) {
             compose.onNode(hasContentDescription(ctx.getString(R.string.action_for, remove, name)) and hasClickAction())
-                .fetchSemanticsNode("„$remove“ nennt $name nicht")
+                .fetchSemanticsNode("„$remove“ does not name $name")
         }
     }
 
@@ -359,9 +359,9 @@ class SubpagesTest {
                 account = account, onBack = {})
         }
         wait("profile") { account.accountState.value.profile != null }
-        compose.onNode(hasSetTextAction() and hasText("brickfan@example.org")).fetchSemanticsNode("Das Feld zeigt die geltende Adresse nicht")
+        compose.onNode(hasSetTextAction() and hasText("brickfan@example.org")).fetchSemanticsNode("the field does not show the current address")
         compose.onNodeWithText(ctx.getString(R.string.account_email_pending, "neu@example.org"), useUnmergedTree = true)
-            .fetchSemanticsNode("Die beantragte Adresse fehlt unter dem Feld")
+            .fetchSemanticsNode("the requested address is missing below the field")
     }
 
     /** Changed via the text action, not by typing: no focused field. Names alone need no step-up. */
@@ -399,11 +399,11 @@ class SubpagesTest {
         compose.onNodeWithContentDescription(ctx.getString(R.string.partslist_add_set)).performClick()
         compose.waitForIdle()
         val chip = hasText("21318-1") and hasClickAction()
-        compose.onNode(chip).fetchSemanticsNode("Das Set steht nicht in der Liste")
+        compose.onNode(chip).fetchSemanticsNode("the set is not in the list")
         compose.onNode(hasText(ctx.getString(R.string.partslist_generate)) and hasClickAction()).assertIsEnabled()
         compose.onNode(hasText(ctx.getString(R.string.partslist_reset)) and hasClickAction()).performClick()
         compose.waitForIdle()
-        compose.onNode(chip).fetchSemanticsNode("Zurückgesetzt ohne Rückfrage")
+        compose.onNode(chip).fetchSemanticsNode("reset without confirmation")
         compose.onNode(hasText(ctx.getString(R.string.partslist_reset)) and hasClickAction() and
             hasAnyAncestor(isDialog())).performClick()
         compose.waitForIdle()

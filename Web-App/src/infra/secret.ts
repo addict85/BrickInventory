@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { APP_ROOT, DATA_DIR } from './appPaths';
 import { processWide } from './processWide';
+import { log } from './log';
 
 /** A dump of the database or of data/ alone does not reveal the secrets:
  * the key is in DATA_KEY or in a file of its own
@@ -43,10 +44,10 @@ function readSecretKey(file: string): Buffer | null {
 }
 
 function warnAlterLocation(alt: string, fresh: string): void {
-  console.warn(
-    `⚠️  [geheimnis] Der Datenschlüssel liegt im Datenordner (${alt}) und damit in jeder Sicherung von data/. ` +
-      `Bitte umziehen: Server anhalten, die Datei nach ${fresh} verschieben (compose.yaml: ./schluessel/datenschluessel) ` +
-      'und wieder starten — Schritte in UPGRADE.md#datenschluessel-ort.',
+  log.warn(
+    `⚠️  [secret] The data key lies in the data folder (${alt}) and so in every backup of data/. ` +
+      `Please move it: stop the server, move the file to ${fresh} (compose.yaml: ./schluessel/datenschluessel) ` +
+      'and start again — steps in UPGRADE.md#datenschluessel-ort.',
   );
 }
 
@@ -70,10 +71,7 @@ export function dataKey(): Buffer {
       `Zwei verschiedene Datenschlüssel: ${file} und ${alt}. Den gültigen behalten, den anderen entfernen (UPGRADE.md).`,
     );
   if (k) {
-    if (altK)
-      console.warn(
-        `⚠️  [geheimnis] ${alt} ist eine Kopie von ${file} und liegt in jeder Sicherung von data/ — bitte löschen.`,
-      );
+    if (altK) log.warn(`⚠️  [secret] ${alt} is a copy of ${file} and lies in every backup of data/ — please delete it.`);
     S.loaded = k;
     return k;
   }
@@ -116,7 +114,7 @@ export function altKey(): Buffer | null {
       ? readSecretKey(k.dataKeyAltFile)
       : null;
   if (raw?.equals(dataKey())) {
-    console.warn('⚠️ [geheimnis] DATA_KEY_ALT ist derselbe Schlüssel wie der aktuelle — kein Wechsel.');
+    log.warn('⚠️ [secret] DATA_KEY_ALT is the same key as the current one — no rotation.');
     S.alt = null;
     return null;
   }
@@ -171,9 +169,7 @@ function open(key: Buffer, raw: Buffer, aad: Context | null): Buffer | null {
 }
 
 function warn(was: string): void {
-  console.warn(
-    `⚠️ [geheimnis] ${was} passt nicht zum Datenschlüssel (DATA_KEY oder DATA_KEY_FILE) oder gehört an eine andere Stelle.`,
-  );
+  log.warn(`⚠️ [secret] ${was} does not match the data key (DATA_KEY or DATA_KEY_FILE) or belongs somewhere else.`);
 }
 
 export function isEncrypted(value: unknown): boolean {

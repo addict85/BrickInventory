@@ -4,6 +4,7 @@ import { acquireSet } from './addSet';
 import { errorMessage } from '../infra/error';
 import { DomainError, errorText, type ErrorCode } from '../infra/errorTexts';
 import type { SetsContext } from './context';
+import { log } from '../infra/log';
 
 /** After every set the state is in import_status; a restart continues
  * there. If `current` is still set after a crash, it is uncertain whether the set
@@ -75,7 +76,7 @@ async function bookRow(sk: SetsContext, z: CsvRow, userId: number): Promise<Impo
   } catch (e) {
     const msg = errorMessage(e) || 'Unbekannter Fehler';
     const isWarning = msg.includes('Timeout');
-    console[isWarning ? 'warn' : 'error'](`CSV: ${z.sn} ${isWarning ? 'WARNING' : 'FAILED'}: ${msg}`);
+    log[isWarning ? 'warn' : 'error'](`CSV: ${z.sn} ${isWarning ? 'WARNING' : 'FAILED'}: ${msg}`);
     const code: ErrorCode | undefined = e instanceof DomainError ? e.code : isWarning ? 'import_timeout' : undefined;
     return {
       set_number: z.sn,
@@ -119,14 +120,14 @@ async function runCsvImportFrom(sk: SetsContext, n: CsvPayload, k: JobContext): 
   }
   await sk.jobQueue.jobUpdate(userId, { status: 'done', current: null }, run);
   await sk.jobQueue.reportJobStatus(userId);
-  console.log(
+  log.info(
     `CSV import done: ${results.filter(r => r.success).length} ok, ${results.filter(r => !r.success).length} errors`,
   );
 }
 
 /** The status line shows the error instead of running forever. */
 async function csvImportGivenUp(k: SetsContext, n: CsvPayload, error: string): Promise<void> {
-  console.error(`CSV import fatal error: ${error}`);
+  log.error(`CSV import fatal error: ${error}`);
   await k.jobQueue.jobUpdate(Number(n.user_id), { status: 'error', error: error, current: null }, String(n.lauf));
   await k.jobQueue.reportJobStatus(Number(n.user_id));
 }

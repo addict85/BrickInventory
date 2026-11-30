@@ -125,12 +125,12 @@ test('image sources come from the catalog, not from the client', { concurrency: 
 test('set number only from a plain Rebrickable set address', () => {
   const { setNumberFromImageAddress: sn } = _req('routes/imgProxy.js');
   assert.equal(sn('https://cdn.rebrickable.com/media/sets/10294-1.jpg'), '10294-1');
-  for (const fremd of [
+  for (const foreign of [
     'https://cdn.rebrickable.com/media/parts/x.png?/media/sets/10294-1.jpg',
     'https://cdn.rebrickable.com/media/parts/x.png#/media/sets/10294-1.jpg',
     'https://cdn.rebrickable.com/media/thumbs/media/sets/10294-1.jpg',
     'https://images.brickset.com/media/sets/10294-1.jpg',
     'https://cdn.rebrickable.com/media/sets/...jpg',
   ])
-    assert.equal(sn(fremd), null, `${fremd} results in a set number`);
+    assert.equal(sn(foreign), null, `${foreign} results in a set number`);
 });

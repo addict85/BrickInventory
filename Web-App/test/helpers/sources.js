@@ -200,8 +200,8 @@ const _imageWorker = {
 /** The replaced clients of the services (src/externalSources/sources.ts): empty means real. */
 const _sources = {};
 
-/** The clock of this test file's services (k.uhr, settableClock from src/infra/clock.ts): it runs
- *  with the system time, a test jumps over a deadline with vor(ms) instead of waiting it out. */
+/** The clock of this test file's services (k.clock, settableClock from src/infra/clock.ts): it runs
+ *  with the system time, a test jumps over a deadline with ago(ms) instead of waiting it out. */
 let _clock = null;
 function testClock() {
   if (!_clock) _clock = require(path.join(ROOT, 'dist', 'src/infra/clock.js')).settableClock();
@@ -226,7 +226,7 @@ function buildAndRequire() {
   _serviceFactory = () => {
     const contexts = {};
     // The configuration that buildServices passes reads on access: a test that
-    // changes a value with umgebung()/setConfig() also sees it in k.konfig.
+    // changes a value with environment()/setConfig() also sees it in k.config.
     const K = require(path.join(ROOT, 'dist', 'src/infra/config.js'));
     const config = {};
     for (const n of Object.keys(K.config()))
@@ -264,6 +264,10 @@ function contextNames(ts, depth = 0) {
       const dort = contextNames(path.join(path.dirname(ts), `${i[2]}.ts`), depth + 1);
       for (const n of i[1].split(',').map(x => x.trim())) if (dort.has(n)) names.add(n);
     }
+  // `export * from './x'`: a module split in two still offers the services of both halves.
+  if (depth < 2)
+    for (const e of source.matchAll(/^export \* from '(\.[^']+)';/gm))
+      for (const n of contextNames(path.join(path.dirname(ts), `${e[1]}.ts`), depth + 1)) names.add(n);
   for (const e of source.matchAll(/^export \{([^}]*)\}(?: from '(\.[^']+)')?;/gm)) {
     const quellNames = e[2] && depth < 2 ? contextNames(path.join(path.dirname(ts), `${e[2]}.ts`), depth + 1) : names;
     for (const part of e[1].split(',')) {
@@ -394,14 +398,14 @@ function testData() {
 }
 const _dataHandle = new Proxy(/** @type {any} */ ({}), { get: (_z, k) => _dataFactory()[k] });
 
-/** Switches environment variables (undefined deletes) and lets konfig() reread
+/** Switches environment variables (undefined deletes) and lets config() reread
  *  them: the server reads them once at startup (src/infra/config.ts). */
 function environment(values) {
   for (const [k, v] of Object.entries(values)) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;
   }
-  // Not loaded yet: the first konfig() call reads the new values anyway.
+  // Not loaded yet: the first config() call reads the new values anyway.
   const filePath = path.join(ROOT, 'dist', 'src/infra/config.js');
   if (require.cache[filePath]) require(filePath).readConfigNew();
 }

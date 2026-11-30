@@ -103,13 +103,13 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
       'Refusal',
     );
     assert.equal(await b.evaluate(open), false);
-    const fremd = await fetch(`http://127.0.0.1:${port}/api/v2/settings/household/redeem/check`, {
+    const foreign = await fetch(`http://127.0.0.1:${port}/api/v2/settings/household/redeem/check`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code }),
     });
-    assert.equal(fremd.status, 401);
-    assert.doesNotMatch(await fremd.text(), new RegExp(OTHERS));
+    assert.equal(foreign.status, 401);
+    assert.doesNotMatch(await foreign.text(), new RegExp(OTHERS));
   });
 
   await t.test('email change with the code in the step-up dialog, the new address waits for its link', async () => {

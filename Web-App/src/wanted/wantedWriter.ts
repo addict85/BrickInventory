@@ -117,7 +117,7 @@ export async function writeItem(
   } else {
     feedback = await opt.creator.set(uid, rbId, a.items.quantity, a.items.condition, a.items.maxPrice);
   }
-  // 'rebrickable' is remembered too: blTeilZuRb checks every hit against the
+  // 'rebrickable' is remembered too: blPartToRb checks every hit against the
   // searched BL number; it is a mapping, not a guess.
   if ((a.confidence === 'korrigiert' || a.confidence === 'rebrickable') && opt.rememberNumber) {
     // A failure does not abort the import: the item is already in the inventory.

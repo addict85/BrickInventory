@@ -118,7 +118,8 @@ test('BrickLink mapping per account', { concurrency: 1 }, async t => {
     );
   });
 
-  const { resolveBlPartNumber, fetchPartPrice } = _req('src/finances/calculation/prices.js');
+  const { resolveBlPartNumber } = _req('src/finances/calculation/blLookup.js');
+  const { fetchPartPrice } = _req('src/finances/calculation/piecePrices.js');
   const { blNumberOf } = _req('src/catalog/blMapping.js');
 
   await t.test('price fetch: Anna asks BrickLink for 3001, Bruno for 3003', async () => {

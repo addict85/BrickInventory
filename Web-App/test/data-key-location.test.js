@@ -6,7 +6,7 @@
  * in its own process with its own APP_ROOT.
  *
  * Counter-checks (measured 01.11.2026):
- *   A  keyFile() without konfig().dataKeyFile → red: “the
+ *   A  keyFile() without config().dataKeyFile → red: “the
  *      key from DATA_KEY_FILE …"
  *   B  fallback to data/.datenschluessel removed → red: “an old
  *      installation …" (new key, the old secrets would be lost)
@@ -72,7 +72,7 @@ test('an old installation with data/.datenschluessel keeps running and is warned
   const fresh = path.join(root, 'schluessel', 'datenschluessel');
   const r = load(root, { DATA_KEY_FILE: fresh });
   assert.equal(r.key, alt, r.error);
-  assert.match(r.error, /liegt im Datenordner .*verschieben.*UPGRADE\.md/s);
+  assert.match(r.error, /lies in the data folder .*move the file.*UPGRADE\.md/s);
   assert.equal(fs.existsSync(fresh), false, 'a second key was created');
   // After the move: no more warning.
   fs.mkdirSync(path.dirname(fresh));

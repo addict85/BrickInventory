@@ -205,7 +205,7 @@ und Status samt Dauer (`http_requests_total`, `http_request_duration_seconds`),
 Auftragsläufe und Warteschlange (`jobs_runs_total`, `job_duration_seconds`,
 `jobs_queue`, `jobs_heartbeat_age_seconds`), Verbindungspools
 (`db_pool_connections`) und Abrufe bei Rebrickable, BrickLink, Brickset, EZB …
-(`external_requests_total`, `external_request_duration_seconds`).
+(`external_requests_total`, `external_request_duration_seconds`). Namen, Arten und Labels: [`docs/ops/METRICS.md`](docs/ops/METRICS.md).
 
 - `app` liefert sie unter `/metrics`. Caddy gibt den Pfad nicht nach aussen
   (404). Ohne `METRICS_TOKEN` antwortet er nur einem Aufruf vom selben Rechner
@@ -466,7 +466,7 @@ set_number,quantity
 ```bash
 export TEST_DATABASE_URL=postgres://tester:tester@127.0.0.1:5432/cattest
 REQUIRE_DB=1 npm test                         # ganze Suite, parallel
-REQUIRE_DB=1 npm test -- test/ratschen.test.js   # einzelne Dateien, gleicher Aufbau
+REQUIRE_DB=1 npm test -- test/ratchets.test.js   # einzelne Dateien, gleicher Aufbau
 npm run test:serial                          # alles nacheinander auf der Basis-DB
 ```
 
@@ -501,7 +501,7 @@ Die betroffenen Dateien überspringen sich dann selbst.
 | mit Datenbank | Name endet auf `-db.test.js` |
 | im echten Chrome (Layout, Tastatur, CSP) | Name endet auf `-browser.test.js`, `helpers/app-browser` |
 | Oberfläche in jsdom | `helpers/oberflaeche` (Antworten gegen den API-Vertrag geprüft) |
-| liest nur Quelltext (Struktur, Verbote) | Ratschen in `test/ratschen.test.js`, dürfen nur sinken |
+| liest nur Quelltext (Struktur, Verbote) | Ratschen in `test/ratchets.test.js`, dürfen nur sinken |
 
 **Abdeckung:** `npm run coverage` (= `npm test -- --coverage`) misst Server
 (`dist/`) und Oberfläche (über ein Mess-Bündel mit Sourcemap bis `public/js/`)

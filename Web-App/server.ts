@@ -2,8 +2,9 @@
 import { config } from './startup/checkConfig';
 // Logging first: from here on every console line is a JSON line and goes
 // to app_logs as soon as the pool is up.
-import { installLog, logToDatabase, emptyLog } from './src/infra/log';
+import { installLog, forwardConsole, log, logToDatabase, emptyLog } from './src/infra/log';
 installLog();
+forwardConsole();
 
 import http, { type Server } from 'node:http';
 import type { Db } from './db/database';
@@ -25,11 +26,11 @@ import { inSystemContext } from './src/infra/accountContext';
 // requests and jobs keep their state in the database. A restart would tear
 // down all running requests and streams for it (unlike uncaughtException).
 process.on('unhandledRejection', (reason: unknown) => {
-  console.error('[unhandledRejection] Unhandled promise rejection:', errorMessage(reason));
+  log.error('[unhandledRejection] Unhandled promise rejection:', errorMessage(reason));
 });
 process.on('uncaughtException', err => {
   // The state is uncertain afterwards (half-open transactions); Docker takes care of the restart.
-  console.error('[uncaughtException] Uncaught exception:', err.stack || err.message);
+  log.error('[uncaughtException] Uncaught exception:', err.stack || err.message);
   void emptyLog();
   setTimeout(() => process.exit(1), 500).unref();
 });
@@ -48,15 +49,15 @@ function sessionSecret(): string {
   const assigned = config().sessionSecret?.trim();
   if (config().development) return assigned || 'brickinventory-manager-dev-secret';
   const reason = !assigned
-    ? 'SESSION_SECRET ist nicht gesetzt — Start verweigert. Bitte in compose.yaml/ENV setzen' +
-      (config().production ? '.' : ', oder für die Entwicklung NODE_ENV=development.')
+    ? 'SESSION_SECRET is not set — start refused. Set it in compose.yaml/ENV' +
+      (config().production ? '.' : ', or NODE_ENV=development for development.')
     : PLACEHOLDER_SECRETS.includes(assigned)
-      ? 'SESSION_SECRET steht noch auf dem Beispielwert aus compose.yaml — Start verweigert. Bitte einen eigenen Zufallswert eintragen, z. B. `openssl rand -base64 48`.'
+      ? 'SESSION_SECRET still has the example value from compose.yaml — start refused. Enter a random value of your own, e.g. `openssl rand -base64 48`.'
       : assigned.length < 32
-        ? 'SESSION_SECRET ist zu kurz (nötig sind mindestens 32 Zeichen) — Start verweigert.'
+        ? 'SESSION_SECRET is too short (at least 32 characters are needed) — start refused.'
         : null;
   if (reason) {
-    console.error(`❌ [session] ${reason}`);
+    log.error(`❌ [session] ${reason}`);
     process.exit(1);
   }
   return config().sessionSecret!;
@@ -82,29 +83,29 @@ async function shutdown(
 ): Promise<void> {
   if (run.ending) return;
   run.ending = true;
-  console.log(`[shutdown] ${signal} empfangen — Server wird geordnet beendet`);
+  log.info(`[shutdown] ${signal} received — shutting the server down in order`);
   // Emergency brake for a hanging connection; exit code 0, because it is not an error.
   const emergencyBrake = setTimeout(() => {
-    console.warn('[shutdown] Frist abgelaufen — Beenden wird erzwungen');
+    log.warn('[shutdown] deadline passed — forcing the exit');
     process.exit(0);
   }, SHUTDOWN_TIMEOUT_MS);
   emergencyBrake.unref();
   try {
     if (httpServer) {
       const ended = closeAllSse();
-      if (ended) console.log(`[shutdown] ${ended} offene Ereignis-Ströme beendet`);
+      if (ended) log.info(`[shutdown] ${ended} open event streams ended`);
       await new Promise<void>(resolve => httpServer.close(() => resolve()));
-      console.log('[shutdown] keine offenen HTTP-Verbindungen mehr');
+      log.info('[shutdown] no open HTTP connections left');
     }
     // Running jobs stop safely and go back into the table.
     if (jobs && run.jobs) await stopJobs(services, run.jobs);
     await closeBufferAndTicks(access, services);
     await access.pool.end().catch(logAndContinue('server:end'));
-    console.log('[shutdown] Datenbankverbindungen geschlossen');
+    log.info('[shutdown] database connections closed');
     clearTimeout(emergencyBrake);
     process.exit(0);
   } catch (e) {
-    console.error('[shutdown] Fehler beim Beenden:', errorMessage(e));
+    log.error('[shutdown] error while ending:', errorMessage(e));
     process.exit(1);
   }
 }
@@ -115,23 +116,22 @@ function startChecks(k: ReturnType<typeof config>, web: boolean): void {
   if (k.operation) {
     const bans = startBans();
     if (bans.length) {
-      for (const v of bans) console.error(`❌ ${v}`);
+      for (const v of bans) log.error(`❌ ${v}`);
       process.exit(1);
     }
-    for (const w of startWarnings()) console.warn(`⚠️ ${w}`);
+    for (const w of startWarnings()) log.warn(`⚠️ ${w}`);
   }
-  for (const v of k.renamed) console.warn(`⚠️ [start] Variable umbenannt: ${v}, bitte .env umstellen (UPGRADE.md 70).`);
-  for (const v of k.deprecated)
-    console.warn(`⚠️ [start] ${v} wird nicht mehr ausgewertet und kann weg (siehe UPGRADE.md).`);
+  for (const v of k.renamed) log.warn(`⚠️ [start] variable renamed: ${v}, please switch .env over (UPGRADE.md 70).`);
+  for (const v of k.deprecated) log.warn(`⚠️ [start] ${v} is no longer evaluated and can go (see UPGRADE.md).`);
   if (!k.appBaseUrl)
     hintWithoutBaseUrl(
       'start',
-      'Mails enthalten keine Links (Bestätigung, Passwort vergessen), Passkeys und QR-Code der App sind aus.',
+      'mails carry no links (confirmation, forgotten password), passkeys and the app QR code are off.',
     );
   if (!k.appBaseUrl && k.operation && web)
-    console.error(
-      '❌ [start] APP_BASE_URL fehlt im Betrieb (APP_BASE_URL_MISSING_OK=1): ' +
-        'Der Host-Filter gegen DNS-Rebinding nimmt nur Loopback und IP-Adressen an, jeder Name bekommt 421.',
+    log.error(
+      '❌ [start] APP_BASE_URL is missing in operation (APP_BASE_URL_MISSING_OK=1): ' +
+        'the host filter against DNS rebinding accepts only loopback and IP addresses, every name gets 421.',
     );
 }
 
@@ -155,7 +155,7 @@ async function start(): Promise<void> {
     jobs = k.role !== 'web';
   startChecks(k, web);
   const secret = web ? sessionSecret() : ''; // before the database: a start ban should not wait for it
-  console.log(`[start] Prozess ${process.pid}, Rolle ${k.role}`);
+  log.info(`[start] process ${process.pid}, role ${k.role}`);
   // Database access and wiring are created here, not on import of a module;
   // acquisitions and settings trigger their follow-up work in every process.
   const { db: access, services } = wireProcess();
@@ -164,8 +164,8 @@ async function start(): Promise<void> {
     // Migrations, first start and re-keying go across all accounts.
     await inSystemContext('start', () => prepareDatabaseBefore(access, services, { jobs }));
   } catch (e) {
-    console.error('❌ Database initialisation failed:', errorMessage(e));
-    console.error('   Check PostgreSQL connection settings (PGHOST, PGUSER, PGPASSWORD, PGDATABASE)');
+    log.error('❌ Database initialisation failed:', errorMessage(e));
+    log.error('   Check PostgreSQL connection settings (PGHOST, PGUSER, PGPASSWORD, PGDATABASE)');
     process.exit(1);
   }
   logToDatabase(access.pool);
@@ -182,7 +182,7 @@ async function start(): Promise<void> {
           buildApp({ pool: access.systemWebPool, config: k, sessionSecret: secret, services }),
         )
         .listen(k.port, () => {
-          console.log(`🧱 BrickInventory Manager — http://localhost:${k.port}`);
+          log.info(`🧱 BrickInventory Manager — http://localhost:${k.port}`);
         })
     : null;
   const run: Run = { ending: false, jobs: null };
@@ -198,6 +198,6 @@ async function start(): Promise<void> {
 
 // Continuing without a worker would fake a service.
 start().catch((e: unknown) => {
-  console.error('❌ [start] Start gescheitert:', errorMessage(e));
+  log.error('❌ [start] start failed:', errorMessage(e));
   process.exit(1);
 });

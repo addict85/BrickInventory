@@ -128,15 +128,15 @@ test('the BDP bucket may be fetched — but only it', () => {
   );
 
   // And NOT half the provider
-  for (const fremd of [
+  for (const foreign of [
     'https://amazonaws.com/x.pdf',
     'https://s3.amazonaws.com/x.pdf',
     'https://boeser-eimer.s3.amazonaws.com/x.pdf',
     'https://bdpinstructions.s3.amazonaws.com.angreifer.tld/x.pdf',
   ]) {
     assert.ok(
-      !hostAllowed(fremd, ALLOWED_DOWNLOAD_HOSTS),
-      `${fremd} must not pass — otherwise every foreign bucket is allowed`,
+      !hostAllowed(foreign, ALLOWED_DOWNLOAD_HOSTS),
+      `${foreign} must not pass — otherwise every foreign bucket is allowed`,
     );
   }
 
@@ -152,7 +152,7 @@ test('outbound requests only go through src/infra/fetch.ts', () => {
   // Structure, not behavior: the behavior of the helper is checked by
   // test/fetch-helper.test.js against a real TLS server. Counter-check
   // (measured 02.11.2026): globalThis.fetch back in gutscheinGuthaben.ts → red.
-  const fremd = [];
+  const foreign = [];
   (function run(d) {
     for (const n of fs.readdirSync(d)) {
       const p = path.join(d, n);
@@ -162,10 +162,10 @@ test('outbound requests only go through src/infra/fetch.ts', () => {
       }
       if (!n.endsWith('.ts') || p.endsWith(path.join('src', 'infra', 'fetch.ts'))) continue;
       if (/\bhttps?\.(get|request)\(|\bfetch\(|\bglobalThis\.fetch\b/.test(withoutComments(fs.readFileSync(p, 'utf8'))))
-        fremd.push(path.relative(ROOT, p));
+        foreign.push(path.relative(ROOT, p));
     }
   })(ROOT);
-  assert.deepEqual(fremd, [], 'own fetch path bypassing the host list, redirect and size limits');
+  assert.deepEqual(foreign, [], 'own fetch path bypassing the host list, redirect and size limits');
   assert.match(
     withoutComments(read('src/infra/fetch.ts')),
     /nextRedirect\(u, r\.headers\?\.location, header, o\.hosts\)/,

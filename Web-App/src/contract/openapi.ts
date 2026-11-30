@@ -143,7 +143,7 @@ export function openapi(): Record<string, unknown> {
     info: {
       title: 'BrickInventory API',
       version: String(API_VERSION),
-      description: 'API v2, generated from src/contract/ (npm run contract:openapi). Do not edit by hand.',
+      description: 'API v2, generated from src/contract/ (npm run contract). Do not edit by hand.',
     },
     paths: sorted(paths),
     components: { schemas: sorted(schemas) },

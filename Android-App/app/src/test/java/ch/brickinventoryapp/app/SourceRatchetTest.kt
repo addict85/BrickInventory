@@ -10,7 +10,7 @@ import java.io.File
  * Ratchets: numbers that may only sink. Each stands exactly at the measured value;
  * if it rises, the test is red, if it sinks, it demands to adjust the limit.
  * A regex on the source only confirms that a line is there; counted is
- * how many test functions still do that. Counterpart to Web-App/test/ratschen.test.js.
+ * how many test functions still do that. Counterpart to Web-App/test/ratchets.test.js.
  *
  * Counter-checks (measured red as patches):
  *   barrier-too-high           limit of the source-reading functions +1 → red “test functions
@@ -64,6 +64,8 @@ import java.io.File
  *   `// Lädt die Liste neu` in OutboxWorker.kt → red „German comment words …“ (expected 0, was 1)
  *   `assertEquals("Die Meldung fehlt", "broken", …)` in AbortTest → red “assertion messages are English”
  *   `val preisKonto` in Contract.kt → red „German declarations …: preisKonto“
+ *   `private val plane = 0` added to OutboxQueue.kt → red „German declarations …: plane“;
+ *   fetchSemanticsNode("Titel fehlt") back in a UI test → red „German assertion messages …“
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   german-file-name-back  a file gets its German name back (AreaHelpers.kt renamed to its old name)
@@ -850,7 +852,7 @@ class SourceRatchetTest {
 
     /** A string literal that opens an assertion call, or the message lambda right after an assert(…) on the same line. */
     private val messageLiteral = Regex(
-        """\b(assert(?:True|False|Null|NotNull|Equals|NotEquals|Same|NotSame|That)|fail|error|ratchet)\s*\(\s*""" +
+        """\b(assert(?:True|False|Null|NotNull|Equals|NotEquals|Same|NotSame|That)|fail|error|ratchet|fetchSemanticsNode)\s*\(\s*""" +
             """("(?:\\.|[^"\\\n])*")""" +
             """|\b(?:assert|check|require|checkNotNull|requireNotNull)\([^\n]*\)\s*\{\s*("(?:\\.|[^"\\\n])*")""")
 

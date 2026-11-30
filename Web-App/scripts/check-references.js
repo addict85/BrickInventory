@@ -45,7 +45,9 @@ function check(web) {
       if (e.isDirectory()) {
         if (!OUTER_BEFORE.has(e.name)) run(p);
       } else if (/\.(ts|js|sh)$/.test(e.name) && !e.name.startsWith('app.bundle.js')) sources.push(p);
-      else if (e.name.endsWith('.md') && path.relative(web, p).startsWith(`docs${path.sep}`)) docs.push(p);
+      // UPGRADE.md is the operators' history: it names the paths of each version as they were then.
+      else if (e.name.endsWith('.md') && path.relative(web, p).startsWith(`docs${path.sep}`) && e.name !== 'UPGRADE.md')
+        docs.push(p);
     }
   })(web);
 

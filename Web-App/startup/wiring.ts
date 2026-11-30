@@ -40,7 +40,7 @@ export interface Components {
   contexts?: Record<string, unknown>;
   /** The configuration; without a value that of the process (src/infra/config.ts). */
   config?: Readonly<AppConfig>;
-  /** The services' time (k.uhr); without a value that of the system. */
+  /** The services' time (k.clock); without a value that of the system. */
   clock?: Clock;
 }
 type Assigned = Components & { config: Readonly<AppConfig>; clock: Clock };

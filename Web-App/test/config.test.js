@@ -75,7 +75,7 @@ test('nobody else reads the connection variables', () => {
       }
       if (!e.name.endsWith('.ts')) continue;
       const rel = path.relative(ROOT, p);
-      if (rel === path.join('src/infra/config.ts')) continue;
+      if (/^src\/infra\/config\w*\.ts$/.test(rel.split(path.sep).join('/'))) continue;
       const s = fs.readFileSync(p, 'utf8');
       for (const m of s.matchAll(/process\.env\.(PGHOST|PGPORT|PGUSER|PGPASSWORD|PGDATABASE|DATABASE_URL)\b/g))
         findings.push(`${rel}: ${m[1]}`);
@@ -96,7 +96,7 @@ test('nobody except the configuration reads process.env', () => {
       }
       if (!e.name.endsWith('.ts')) continue;
       const rel = path.relative(ROOT, p);
-      if (rel === path.join('src/infra/config.ts')) continue;
+      if (/^src\/infra\/config\w*\.ts$/.test(rel.split(path.sep).join('/'))) continue;
       const lines = withoutComments(fs.readFileSync(p, 'utf8')).split('\n');
       lines.forEach((z, i) => {
         if (/process\.env\b/.test(z.replace(/\/\/.*$/, ''))) findings.push(`${rel}:${i + 1}`);
@@ -117,7 +117,7 @@ test('invalid values: all at once, with names', () => {
         e.error.map(f => f.split('=')[0]),
         ['APP_BASE_URL', 'PORT', 'COOKIE_SECURE', 'SESSION_IDLE_MINUTES'],
       );
-      assert.match(e.message, /PORT="0" ist keine ganze Zahl von 1 bis 65535/);
+      assert.match(e.message, /PORT="0" is not an integer from 1 to 65535/);
       return true;
     },
   );
@@ -132,14 +132,14 @@ test('invalid values: all at once, with names', () => {
   assert.equal(k.role, 'jobs');
   assert.deepEqual(k.deprecated, ['WEB_WORKERS'], 'WEB_WORKERS no longer has an effect, the startup names it');
   assert.equal(loadConfig({}).role, 'both', 'without a setting one process for everything');
-  assert.throws(() => loadConfig({ ROLE: 'primary' }), /ROLE="primary" ist weder web noch jobs noch both/);
+  assert.throws(() => loadConfig({ ROLE: 'primary' }), /ROLE="primary" is neither web nor jobs nor both/);
   assert.equal(k.cookieSecure, false);
   assert.equal(k.appBaseUrl, 'https://lego.example.org');
   assert.equal(loadConfig({}).sessionIdleMin, 240, 'without a setting the default');
 });
 
 test('own attestation roots only in development and test; the cutoff date is a date', () => {
-  assert.throws(() => loadConfig({ ATTESTATION_ROOTS: 'PEM' }), /ATTESTATION_ROOTS gilt nur mit NODE_ENV/);
+  assert.throws(() => loadConfig({ ATTESTATION_ROOTS: 'PEM' }), /ATTESTATION_ROOTS applies only with NODE_ENV/);
   assert.throws(() => loadConfig({ NODE_ENV: 'production', ATTESTATION_ROOTS: 'PEM' }), ConfigError);
   assert.equal(loadConfig({ NODE_ENV: 'test', ATTESTATION_ROOTS: 'PEM' }).attestationRoots, 'PEM');
   assert.equal(loadConfig({}).attestationRoots, null);
@@ -148,7 +148,7 @@ test('own attestation roots only in development and test; the cutoff date is a d
   assert.throws(() => loadConfig({ DEVICE_KEY_OLD_UNTIL: 'bald' }), /DEVICE_KEY_OLD_UNTIL="bald"/);
   assert.equal(loadConfig({ DEVICE_KEY_OLD_UNTIL: '2027-02-01' }).deviceKeyLegacyUntil.getUTCMonth(), 1);
   for (const subsequent of ['2027-02-02', '2099-12-31'])
-    assert.throws(() => loadConfig({ DEVICE_KEY_OLD_UNTIL: subsequent }), /liegt nach 2027-02-01/, subsequent);
+    assert.throws(() => loadConfig({ DEVICE_KEY_OLD_UNTIL: subsequent }), /is after 2027-02-01/, subsequent);
 });
 
 test('the server does not start with a wrong value', () => {
@@ -163,7 +163,7 @@ test('the server does not start with a wrong value', () => {
     timeout: 20_000,
   });
   assert.equal(r.status, 1, r.stdout + r.stderr);
-  assert.match(r.stderr, /Ungültige Konfiguration:\n {2}- PORT="achtzig"[^\n]*\n {2}- SESSION_IDLE_MINUTES="-5"/);
+  assert.match(r.stderr, /Invalid configuration:\n {2}- PORT="achtzig"[^\n]*\n {2}- SESSION_IDLE_MINUTES="-5"/);
 });
 
 test('.env.example names every variable', () => {

@@ -46,7 +46,7 @@ test.after(async () => {
 
 let MAIN = 0,
   KIND = 0,
-  FREMD = 0;
+  FOREIGN = 0;
 
 /** The three wishlist items of the setup — two sets, one in both conditions. */
 const ITEM = [
@@ -70,7 +70,7 @@ async function setup() {
   const id = async n => (await db.get(`SELECT id FROM users WHERE username=$1`, [n])).id;
   MAIN = await id('haupt');
   KIND = await id('kind');
-  FREMD = await id('fremd');
+  FOREIGN = await id('fremd');
   await db.run(`INSERT INTO account_links (main_user_id,sub_user_id) VALUES ($1,$2)`, [MAIN, KIND]);
   for (const p of ITEM) {
     await catalogSet(db, p.sn, { name: p.sn });
@@ -248,11 +248,11 @@ test('wishlist: round trip over the real addresses', { concurrency: 1 }, async t
     // file would write into every account of the installation.
     const fd = new FormData();
     fd.append('file', new Blob([csvFromItem()], { type: 'text/csv' }), 'merkliste.csv');
-    fd.append('owner_user_id', String(FREMD));
+    fd.append('owner_user_id', String(FOREIGN));
     const r = await fetch(`${srv.base}/api/v2/wanted/import/csv`, { method: 'POST', body: fd });
     assert.equal(r.status, 403, `expected 403, got ${r.status}`);
     assert.equal(
-      (await db.get('SELECT COUNT(*)::int c FROM wanted WHERE user_id=$1', [FREMD])).c,
+      (await db.get('SELECT COUNT(*)::int c FROM wanted WHERE user_id=$1', [FOREIGN])).c,
       0,
       'The foreign account got wanted items despite the rejection',
     );

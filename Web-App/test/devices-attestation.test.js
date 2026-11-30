@@ -80,8 +80,8 @@ test('a software key is rejected', () => {
 });
 
 test('a foreign root is rejected, even with an otherwise valid chain', () => {
-  const fremd = T.newRoot('Fremde Wurzel');
-  assert.equal(reason(T.chain({ challenge: NONCE, root: fremd })), 'fremde_wurzel');
+  const foreign = T.newRoot('Fremde Wurzel');
+  assert.equal(reason(T.chain({ challenge: NONCE, root: foreign })), 'fremde_wurzel');
   // The Google roots do not accept the test chain either.
   const google = expectation({ roots: G.GOOGLE_ROOTS.map(p => new X509Certificate(p)) });
   assert.equal(reason(T.chain({ challenge: NONCE }), google), 'fremde_wurzel');
@@ -107,9 +107,9 @@ test('a key without lock, with a timeout or imported is rejected', () => {
 
 test('a slipped-in leaf (signed by a stranger) and a chain without extension are rejected', () => {
   const original = T.chain({ challenge: NONCE });
-  const fremd = T.chain({ challenge: NONCE });
+  const foreign = T.chain({ challenge: NONCE });
   // Leaf from one chain, intermediate from another: same names, wrong signature.
-  assert.equal(reason({ chain: [fremd.chain[0], original.chain[1], original.chain[2]] }), 'glied_0_signatur');
+  assert.equal(reason({ chain: [foreign.chain[0], original.chain[1], original.chain[2]] }), 'glied_0_signatur');
   assert.equal(reason(T.chain({ challenge: NONCE, withoutExtension: true })), 'ohne_attestation');
   assert.equal(reason({ chain: [] }), 'kette_laenge');
   assert.equal(reason({ chain: ['AAAA'] }), 'kette_unlesbar');

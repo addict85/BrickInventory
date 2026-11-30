@@ -129,9 +129,9 @@ test('SMTP over TLS only with a verified certificate', { concurrency: 1, timeout
   ).id;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smtp-tls-'));
   const right = certificate(dir, 'localhost', 'IP:127.0.0.1,DNS:localhost');
-  const fremd = certificate(dir, 'mail.intern', 'DNS:mail.intern');
+  const foreign = certificate(dir, 'mail.intern', 'DNS:mail.intern');
   const a = await smtpServer(right),
-    b = await smtpServer(fremd);
+    b = await smtpServer(foreign);
   t.after(async () => {
     a.srv.close();
     b.srv.close();
@@ -186,16 +186,16 @@ test('SMTP over TLS only with a verified certificate', { concurrency: 1, timeout
   });
 
   await t.test('a wrong fingerprint aborts', async () => {
-    await put({ smtp_port: a.port, smtp_tls_ca: right.pem, smtp_tls_fingerprint: fremd.fp });
+    await put({ smtp_port: a.port, smtp_tls_ca: right.pem, smtp_tls_fingerprint: foreign.fp });
     const r = await send(a);
     assert.equal(r.delivered, false);
     assert.match(r.error, /Fingerabdruck/);
   });
 
   await t.test('without a fingerprint the hostname applies, with it exactly the certificate', async () => {
-    await put({ smtp_port: b.port, smtp_tls_ca: fremd.pem });
+    await put({ smtp_port: b.port, smtp_tls_ca: foreign.pem });
     assert.equal((await send(b)).delivered, false);
-    await put({ smtp_port: b.port, smtp_tls_ca: fremd.pem, smtp_tls_fingerprint: fremd.fp });
+    await put({ smtp_port: b.port, smtp_tls_ca: foreign.pem, smtp_tls_fingerprint: foreign.fp });
     assert.deepEqual(await send(b), { delivered: true, error: null });
   });
 

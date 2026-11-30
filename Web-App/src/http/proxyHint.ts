@@ -1,6 +1,7 @@
 import express from 'express';
 import type { Application, Request, Response, NextFunction } from 'express';
 import { proxyTrust, withoutV4Shell, inDockerNetwork, isDockerGateway } from '../infra/proxyTrust';
+import { log } from '../infra/log';
 
 /** From here on "always the same client address" no longer counts as the coincidence of a
  * single user, but as a sign of a further proxy in front of Caddy. */
@@ -19,7 +20,7 @@ export function proxyHintStatus(app: Application): ProxyState | null {
  * the gateway, but a fixed proxy address. */
 export function proxyHint(
   trustProxy: string | undefined,
-  warn: (text: string) => void = console.warn,
+  warn: (text: string) => void = log.warn,
   clock: () => number = Date.now,
   networkConfirmed = false,
 ) {

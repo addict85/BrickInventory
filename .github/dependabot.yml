@@ -40,7 +40,7 @@ updates:
       timezone: Europe/Zurich
     open-pull-requests-limit: 3
     ignore:
-      # Eine neue PostgreSQL-Hauptversion braucht einen Umzug der Daten (POSTGRES-18.md).
+      # Eine neue PostgreSQL-Hauptversion braucht einen Umzug der Daten (Web-App/docs/ops/POSTGRES-18.md).
       - dependency-name: postgres
         update-types: [version-update:semver-major]
 

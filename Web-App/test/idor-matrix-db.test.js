@@ -43,7 +43,7 @@ const { CONTRACT } = _req('src/contract/index.js');
 
 const MARK = `IDOR${process.pid}`;
 const VICTIM = `idor_opfer_${process.pid}`,
-  FREMD = `idor_fremd_${process.pid}`,
+  FOREIGN = `idor_fremd_${process.pid}`,
   PASS = 'Idor-Passwort-1!';
 const SET = '99281-1',
   SET2 = '99282-1',
@@ -72,7 +72,7 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
   timeout: 300_000,
 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
-  await db.run('DELETE FROM users WHERE username = ANY($1)', [[VICTIM, FREMD]]);
+  await db.run('DELETE FROM users WHERE username = ANY($1)', [[VICTIM, FOREIGN]]);
   const hash = await bcrypt.hash(PASS, 4);
   const create = async n =>
     (
@@ -83,15 +83,15 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
       )
     ).id;
   const victim = await create(VICTIM),
-    fremd = await create(FREMD);
-  for (const k of [victim, fremd])
+    foreign = await create(FOREIGN);
+  for (const k of [victim, foreign])
     await db.run(
       `INSERT INTO user_settings (user_id, key, value) VALUES ($1, 'currency', 'EUR')
        ON CONFLICT (user_id, key) DO UPDATE SET value = 'EUR'`,
       [k],
     );
   t.after(async () => {
-    await db.run('DELETE FROM users WHERE id = ANY($1)', [[victim, fremd]]).catch(() => {});
+    await db.run('DELETE FROM users WHERE id = ANY($1)', [[victim, foreign]]).catch(() => {});
     await db.run('DELETE FROM set_catalog WHERE set_number = ANY($1)', [[SET, SET2]]).catch(() => {});
     await db.run('DELETE FROM part_color_catalog WHERE part_number = $1', [PART]).catch(() => {});
     await db.run('DELETE FROM part_catalog WHERE part_number = $1', [PART]).catch(() => {});
@@ -113,7 +113,7 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
   const session = {};
   const as = uid => {
     for (const k of Object.keys(session)) delete session[k];
-    Object.assign(session, { userId: uid, username: uid === victim ? VICTIM : FREMD, isAdmin: false });
+    Object.assign(session, { userId: uid, username: uid === victim ? VICTIM : FOREIGN, isAdmin: false });
   };
   const { app, base } = testServer(_req, { session, t });
   const callFn = async (method, route, body) => {
@@ -227,7 +227,7 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
         : encodeURIComponent(String(fest[n] ?? 'x')),
     );
   const value = k => ({ password: PASS, admin_password: PASS, name: 'Name des Fremden' })[k];
-  as(fremd);
+  as(foreign);
   for (const [method, pattern] of routes) {
     const contract = CONTRACT[`${method} ${pattern}`];
     const param = [...pattern.matchAll(/:(\w+)/g)].map(m => m[1]).find(n => ROW_IDS.test(n));

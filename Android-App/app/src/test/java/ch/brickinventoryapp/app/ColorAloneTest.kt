@@ -57,8 +57,8 @@ class ColorAloneTest {
         "BarcodeScannerScreen.kt",
         "SetDetailComponents.kt",
         "CsvImportBanner.kt",
-        // P&L on the set card: sign and number as with the PnlBadge.
-        "GalleryCard.kt",
+        // P&L on the set card: arrow symbol and spoken profit/loss as with the PnlBadge.
+        "GalleryCardParts.kt",
     )
 
     @Test

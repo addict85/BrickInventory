@@ -40,14 +40,14 @@ test('the proxy stores the fallback address locally', () => {
 });
 
 test('only the main image is stored locally, no additional image and nothing foreign', () => {
-  for (const fremd of [
+  for (const foreign of [
     'https://cdn.rebrickable.com/media/sets/75192-1/119389.jpg',
     'https://cdn.rebrickable.com/media/sets/75192-1.png',
     'https://cdn.rebrickable.com/media/parts/elements/300121.jpg',
     'https://cdn.rebrickable.com/media/sets/75192-1/119389.jpg?x=1',
     'https://img.bricklink.com/ItemImage/SN/0/75192-1.png',
   ])
-    assert.equal(setNumberFromImageAddress(fremd), null, fremd);
+    assert.equal(setNumberFromImageAddress(foreign), null, foreign);
 });
 
 test('migration 0101: set images from Rebrickable', { concurrency: 1 }, async t => {

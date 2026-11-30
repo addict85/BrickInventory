@@ -34,12 +34,13 @@ test('catalog images from set_catalog', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
 
   const NAME = `katalog-bild-${process.pid}`,
-    FREMD = `katalog-fremd-${process.pid}`;
+    FOREIGN = `katalog-fremd-${process.pid}`;
   const WITH = 'KB/1-1',
     WITHOUT = 'KB2-1';
-  await db.run('DELETE FROM users WHERE username = ANY($1)', [[NAME, FREMD]]);
+  await db.run('DELETE FROM users WHERE username = ANY($1)', [[NAME, FOREIGN]]);
   const uid = (await db.get(`INSERT INTO users (username,password_hash) VALUES ($1,'x') RETURNING id`, [NAME])).id;
-  const fremd = (await db.get(`INSERT INTO users (username,password_hash) VALUES ($1,'x') RETURNING id`, [FREMD])).id;
+  const foreign = (await db.get(`INSERT INTO users (username,password_hash) VALUES ($1,'x') RETURNING id`, [FOREIGN]))
+    .id;
   await db.run('INSERT INTO wanted (user_id, set_number) VALUES ($1, $2), ($1, $3)', [uid, WITH, WITHOUT]);
   await db.run('DELETE FROM rb_sets WHERE set_num = ANY($1)', [[WITH, WITHOUT]]);
   await db.run(
@@ -62,7 +63,7 @@ test('catalog images from set_catalog', { concurrency: 1 }, async t => {
 
   t.after(async () => {
     await db.run('DELETE FROM rb_sets WHERE set_num = ANY($1)', [[WITH, WITHOUT]]);
-    await db.run('DELETE FROM users WHERE id = ANY($1)', [[uid, fremd]]);
+    await db.run('DELETE FROM users WHERE id = ANY($1)', [[uid, foreign]]);
     fs.rmSync(process.env.APP_ROOT, { recursive: true, force: true });
     await db.pool.end().catch(() => {});
   });
@@ -84,8 +85,8 @@ test('catalog images from set_catalog', { concurrency: 1 }, async t => {
   });
 
   await t.test('a foreign account also gets the local file', async () => {
-    assert.equal((await images(fremd))[WITH], '/images/sets/KB_1-1_thumb.jpg');
-    assert.equal((await catalogSet(fremd, WITH)).image_local, '/images/sets/KB_1-1_thumb.jpg');
+    assert.equal((await images(foreign))[WITH], '/images/sets/KB_1-1_thumb.jpg');
+    assert.equal((await catalogSet(foreign, WITH)).image_local, '/images/sets/KB_1-1_thumb.jpg');
   });
 
   await t.test('the list triggers no image work', () => {

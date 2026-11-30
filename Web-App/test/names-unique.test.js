@@ -18,7 +18,7 @@ const ALLOWED = new Map([
     'db/database und drei Jobs: „ausfuehren". In den Jobs ist es der Einstieg, ' +
       'in der Datenbank die Anweisung — gleicher Begriff, kein gemeinsamer Gegenstand.',
   ],
-  ['log', 'drei Jobs, jeder schreibt mit seinem eigenen Praefix.'],
+  ['report', 'three jobs, each writes its log lines with its own prefix.'],
   [
     'setDetails',
     'clients/brickset und src/catalog/rebrickableCatalog — dieselbe Frage an ZWEI ' +

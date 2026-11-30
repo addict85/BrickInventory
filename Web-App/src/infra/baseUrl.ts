@@ -1,6 +1,7 @@
 /** Read once instead of in three places with their own spelling. */
 import { config } from './config';
 import { processWide } from './processWide';
+import { log } from './log';
 
 export function baseUrl(): string | null {
   return config().appBaseUrl;
@@ -11,7 +12,7 @@ export function hintWithoutBaseUrl(area: string, sequence: string): void {
   const _reported = processWide('baseUrlReported', () => new Set<string>());
   if (_reported.has(area)) return;
   _reported.add(area);
-  console.warn(`⚠️  [${area}] APP_BASE_URL ist nicht gesetzt — ${sequence} Siehe README.md.`);
+  log.warn(`⚠️  [${area}] APP_BASE_URL is not set — ${sequence} See README.md.`);
 }
 
 /** For links in mails, never from headers: Host or X-Forwarded-Host could

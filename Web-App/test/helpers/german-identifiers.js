@@ -1,6 +1,6 @@
 /**
  * Finds German identifiers in JavaScript/TypeScript source text, for the
- * language ratchet in ratschen.test.js. Comments and string contents are
+ * language ratchet in ratchets.test.js. Comments and string contents are
  * dropped first: user-facing texts stay German on purpose (CLAUDE.md).
  */
 const fs = require('node:fs');

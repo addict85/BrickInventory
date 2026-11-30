@@ -114,14 +114,14 @@ test('summary matches the live query and does not go stale', { skip: skip || und
   assert.equal(rot3.total_quantity, 3 * 1 + 4 * 3, 'a changed set quantity must come through');
 
   // The write of a FOREIGN account must invalidate nothing
-  const FREMD = 990502;
+  const FOREIGN = 990502;
   await db.run(
     "INSERT INTO users (id,username,password_hash,is_admin) VALUES ($1,'psum2','x',false) ON CONFLICT DO NOTHING",
-    [FREMD],
+    [FOREIGN],
   );
   await PS.rebuildNow(U);
   assert.equal(await PS.summaryFresh(U, { strict: true }), true, 'precondition: the own summary is fresh');
-  await holdsPart(db, FREMD, '9999', { quantity: 1, colorId: 7 });
+  await holdsPart(db, FOREIGN, '9999', { quantity: 1, colorId: 7 });
   assert.equal(
     await PS.summaryFresh(U, { strict: true }),
     true,
@@ -157,7 +157,7 @@ test('summary matches the live query and does not go stale', { skip: skip || und
     'A change to the acquisitions must invalidate the summary — the ' +
       'set quantity lives there (migration 0036), and total_quantity computes with it',
   );
-  await db.run('DELETE FROM parts WHERE user_id=$1', [FREMD]);
+  await db.run('DELETE FROM parts WHERE user_id=$1', [FOREIGN]);
   await PS.rebuildNow(U);
 
   // Statistics and color filter come from the same source

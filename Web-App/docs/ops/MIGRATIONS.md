@@ -1,0 +1,49 @@
+# Migrationen und Sicherung
+
+Wie das Schema sich ändert und was vorher gesichert wird. Für den Ablauf eines
+Updates siehe [UPGRADE.md](UPGRADE.md), für einen Wechsel der PostgreSQL-Hauptversion
+[POSTGRES-18.md](POSTGRES-18.md).
+
+## Nur vorwärts
+
+- Eine Migration ist eine Datei `NNNN-name.sql` in `db/migrations/`; sie läuft genau
+  einmal, in Namensreihenfolge, in einer Transaktion (`db/migrate.ts`).
+- Es gibt **keine Rückwärts-Migrationen**. Ein Fehler wird mit einer neuen,
+  höheren Migration behoben. Grund: Ein `down` müsste Daten zurückformen, die
+  inzwischen geschrieben wurden; ungetestet ist es gefährlicher als kein Weg zurück.
+- Eine eingespielte Migration wird nie mehr geändert. `schema_migrations` hält
+  je Datei eine Prüfsumme (`pruefsumme`); weicht die Datei ab, bricht der Start ab.
+- Nur die Migrationsrolle darf das Schema ändern: Der Dienst `migration`
+  (`startup/migrate.ts`) spielt die Migrationen ein und endet; `app` und `jobs`
+  warten auf ihn und laufen mit einer Rolle ohne Schemarechte.
+
+## Sicherung vor jeder Migration (automatisch)
+
+Bevor offene Migrationen laufen, kopiert `db/migrate.ts` (`secureUserData`) alle
+Tabellen mit Nutzerdaten in ein Schema `vor_migration_<Zeitstempel>` derselben
+Datenbank — im selben Lauf, ohne Zutun. Die drei jüngsten Kopien bleiben, ältere
+entfernt der Dienst `migration`. Scheitert die Kopie, läuft keine Migration.
+
+Die Kopien sind ein Rückweg für **Daten** (eine Migration hat Zeilen falsch
+umgeformt), keine Sicherung der Installation: Sie liegen in derselben Datenbank
+und gehen mit ihr verloren. Sie haben Zeilenschutz ohne Policy, nur die
+Systemrolle und die Eigentümerin lesen sie.
+
+## Sicherung der Installation (`scripts/backup.sh`)
+
+`scripts/backup.sh` schreibt einen `pg_dump` und `data/` verschlüsselt nach
+`./backups/`. Vor einem Update von Hand oder per Cron (Beispiel im Kopf des
+Skripts); `scripts/restore.sh` spielt ihn zurück. Das Skript läuft auf dem
+Host gegen den Dienst `postgres` (`docker compose exec`): Das App-Image enthält
+kein `pg_dump`, und ein Schlüssel für die Verschlüsselung gehört nicht in den
+Container. Deshalb ruft der Einstiegspunkt es nicht selbst auf; die automatische
+Sicherung vor Migrationen ist die Kopie oben.
+
+## Geprüft
+
+- `test/migration-backup-db.test.js`: Kopie vor offenen Migrationen, Frist bei
+  gehaltenen Sperren, nur drei Kopien bleiben.
+- `test/backup-restore-db.test.js`: Dump mit den Optionen von `backup.sh`, in eine
+  geleerte Datenbank zurückgespielt; jede Tabelle hat danach dieselbe Zeilenzahl
+  (ausser Sitzungen, Zählern und Protokoll, die bewusst leer zurückkommen). Die
+  Web-CI führt diesen Test als eigenen Schritt „Sicherung und Wiederherstellung“ aus.

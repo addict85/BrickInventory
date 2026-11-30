@@ -34,7 +34,7 @@ export class Kinds {
   private readonly byKind = new Map<string, Login>();
 
   report(a: Login): void {
-    if (this.byKind.has(a.kind)) throw new Error(`Auftragsart ${a.kind} ist schon angemeldet`);
+    if (this.byKind.has(a.kind)) throw new Error(`job kind ${a.kind} is already registered`);
     this.byKind.set(a.kind, a);
   }
 

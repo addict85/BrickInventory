@@ -1,0 +1,110 @@
+{
+  "note": "Shared test corpus for the set number recognition, see shared/README.md. Every case must hold in BOTH versions: Web-App/src/catalog/productTitle.ts setNumberCandidates() and the Android app's setNumberCandidates(). 'expected' is the FIRST candidate; null means no candidate at all.",
+  "cases": [
+    {
+      "text": "LEGO City 2023 Feuerwehrstation 60320",
+      "expected": "60320",
+      "why": "The code here was match(/(\\d{4,6})/) and the YEAR won."
+    },
+    {
+      "text": "LEGO Technic 42115 Lamborghini Sian 3696 Pcs",
+      "expected": "42115",
+      "why": "A part count with a quantity word after it."
+    },
+    {
+      "text": "LEGO Star Wars Millennium Falcon 75192 7541 Teile",
+      "expected": "75192",
+      "why": "A part count in German."
+    },
+    {
+      "text": "Konvolut mit 1250 Steinen",
+      "expected": null,
+      "why": "Quantity word in the German dative plural: 'Steinen' did not count as a quantity before."
+    },
+    {
+      "text": "LEGO 1978 Vintage Castle 375",
+      "expected": "375",
+      "why": "MEASURED FAILURE: a three-digit set number was invisible, the year was the only candidate."
+    },
+    {
+      "text": "375 YELLOW CASTLE 1978",
+      "expected": "375",
+      "why": "The same case from text recognition: the box print of an old set."
+    },
+    {
+      "text": "928 GALAXY EXPLORER",
+      "expected": "928",
+      "why": "MEASURED FAILURE: returned no candidate at all."
+    },
+    {
+      "text": "606\n75192\n1215",
+      "expected": "75192",
+      "why": "Three digits rank LAST, otherwise allowing three-digit numbers would be a step back."
+    },
+    {
+      "text": "LEGO 1978",
+      "expected": "1978",
+      "why": "A year is only ranked lower, not dropped: four-digit set numbers in this range really exist."
+    },
+    {
+      "text": "Konvolut 1250 pieces",
+      "expected": null,
+      "why": "Only a quantity: better to offer nothing than a part count."
+    },
+    {
+      "text": "Bundle x 2500 bricks",
+      "expected": null,
+      "why": "A quantity word with an 'x' before it too."
+    },
+    {
+      "text": "8+  Ages  12  Seite 7",
+      "expected": null,
+      "why": "Age labels and page numbers must not open a dialog."
+    },
+    {
+      "text": "LEGO Bestellnr 6284070",
+      "expected": "6284070",
+      "why": "Seven-digit order numbers are seen at all."
+    },
+    {
+      "text": "6284070\n75192\n1215",
+      "expected": "75192",
+      "why": "The booklet's order number is printed large on the cover and must NOT win."
+    },
+    {
+      "text": "Teile: 302326 4211525\nSet 31142",
+      "expected": "31142",
+      "why": "Six-digit element numbers stand in every parts list."
+    },
+    {
+      "text": "LEGO Creator 3696 Steine #31142",
+      "expected": "31142",
+      "why": "The hash marks the article number."
+    },
+    {
+      "text": "LEGO Vintage #375 Yellow Castle, vergleichbar mit 10305",
+      "expected": "375",
+      "why": "The hash beats the digit count: this is how dealers write out the article number."
+    },
+    {
+      "text": "LEGO 60445-1\n8+\n1215",
+      "expected": "60445-1",
+      "why": "The form with a variant suffix is the only unambiguous one."
+    },
+    {
+      "text": "6284070  60445-1  75192",
+      "expected": "60445-1",
+      "why": "The variant suffix beats every digit count."
+    },
+    {
+      "text": "1215 Teile  75192",
+      "expected": "75192",
+      "why": "Five digits are the most common form of a set number."
+    },
+    {
+      "text": "31142",
+      "expected": "31142",
+      "why": "A bare set number with nothing around it."
+    }
+  ]
+}

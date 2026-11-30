@@ -181,8 +181,8 @@ test('Passkeys', { concurrency: 1 }, async t => {
   });
 
   await t.test('a foreign origin is rejected', async () => {
-    const fremd = anna.signIn(await options(), { origin: 'https://boese.test' });
-    assert.equal((await callFn('/passkey/login', { response: fremd })).status, 401);
+    const foreign = anna.signIn(await options(), { origin: 'https://boese.test' });
+    assert.equal((await callFn('/passkey/login', { response: foreign })).status, 401);
     const c = await sess('pk_bert');
     const o = await callFn('/passkey/register/options', {}, c);
     const r = await callFn(
@@ -227,13 +227,13 @@ test('Passkeys', { concurrency: 1 }, async t => {
     assert.equal(without.body.second_factor, true);
     assert.equal(without.body.passkey, true, 'The client learns that a passkey works');
 
-    const fremd = await callFn('/login', {
+    const foreign = await callFn('/login', {
       username: 'pk_anna',
       password: PASS,
       without_token: true,
       passkey: bert.signIn(await options('second_factor')),
     });
-    assert.equal(fremd.status, 401, "Another account's passkey opens nothing");
+    assert.equal(foreign.status, 401, "Another account's passkey opens nothing");
 
     const withoutUv = await callFn('/login', {
       username: 'pk_anna',
@@ -286,13 +286,13 @@ test('Passkeys', { concurrency: 1 }, async t => {
   });
 
   await t.test('an app with a different or no registered certificate is rejected', async tt => {
-    const fremd = crypto.createHash('sha256').update('fremdes-zertifikat').digest();
+    const foreign = crypto.createHash('sha256').update('fremdes-zertifikat').digest();
     environment({ PASSKEY_ANDROID_CERTIFICATES: APP_HASH.toString('hex') });
     tt.after(() => {
       environment({ PASSKEY_ANDROID_CERTIFICATES: undefined });
     });
     const r = await callFn('/passkey/login', {
-      response: anna.signIn(await options(), { origin: appOrigin(fremd) }),
+      response: anna.signIn(await options(), { origin: appOrigin(foreign) }),
       with_token: true,
     });
     assert.equal(r.status, 401);

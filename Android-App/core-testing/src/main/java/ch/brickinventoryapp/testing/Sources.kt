@@ -72,7 +72,7 @@ object Sources {
      * The gallery, split across sibling files by section: a rule of the
      * screen applies to all of them, regardless of which file the section currently lives in.
      */
-    fun gallery(): String = listOf("GalleryScreen.kt", "GalleryFilter.kt", "GalleryCard.kt", "GalleryRecord.kt")
+    fun gallery(): String = listOf("GalleryScreen.kt", "GalleryFilter.kt", "GalleryCard.kt", "GalleryCardParts.kt", "GalleryRecord.kt")
         .joinToString("\n") { read("collection/ui/screens/$it") }
 
     /** Screens that, like the gallery, are split across sibling files, with their parts. */
@@ -86,6 +86,9 @@ object Sources {
         "finances/ui/screens/PdfViewerScreen.kt" to listOf("PdfPages.kt", "PdfExport.kt"),
         "login/ui/screens/LoginScreen.kt" to listOf("LoginFields.kt", "LoginRegister.kt"),
         "login/ui/screens/SetupScreen.kt" to listOf("SetupQr.kt"),
+        "catalog/ui/screens/CatalogDetailScreen.kt" to listOf("CatalogEntryDialogs.kt"),
+        "collection/ui/screens/GalleryCard.kt" to listOf("GalleryCardParts.kt"),
+        "collection/ui/screens/AcquisitionManagementScreen.kt" to listOf("AcquisitionRows.kt"),
     )
 
     /** The paths of a screen together with its parts; for an unsplit one, just itself. */

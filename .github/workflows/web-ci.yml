@@ -2,7 +2,7 @@
 # an empty PostgreSQL. REQUIRE_DB and REQUIRE_BROWSER turn a missing database or Chrome
 # into an error instead of a silent skip. The path list includes what the suite reads:
 # shared/ (app-interface.json among it), the Kotlin types generated from the contract,
-# the workflows and root files (workflow-location.test.js). No Android source (ratschen).
+# the workflows and root files (workflow-location.test.js). No Android source (ratchets.test.js).
 name: CI
 
 on:
@@ -11,7 +11,7 @@ on:
     paths:
       - 'Web-App/**'
       - 'shared/**'
-      - 'Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/Contract.kt'
+      - 'Android-App/core-contract/src/main/java/**'
       - '.github/**'
       - 'docs/**'
       - 'README.md'
@@ -55,7 +55,7 @@ jobs:
             echo "web=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          PATTERN='^(Web-App/|shared/|\.github/|docs/|README\.md$|Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/Contract\.kt$)'
+          PATTERN='^(Web-App/|shared/|\.github/|docs/|README\.md$|Android-App/core-contract/src/main/java/)'
           if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -Eq "$PATTERN"; then
             echo "web=true" >> "$GITHUB_OUTPUT"
           else
@@ -217,6 +217,16 @@ jobs:
       - name: Formatierung
         run: npm run format:check
 
+      # One command derives everything from the contract (shared/README.md). A diff here means
+      # a generated file was edited by hand or the contract changed without regenerating.
+      - name: Vertrag erzeugt und eingecheckt
+        run: |
+          set -eu
+          npm run contract
+          git diff --exit-code -- . ../shared ../Android-App/core-contract
+          untracked=$(git ls-files --others --exclude-standard -- . ../shared ../Android-App/core-contract)
+          [ -z "$untracked" ] || { echo "::error::generated but not checked in: $untracked"; exit 1; }
+
       # A separate step, so a build error does not appear as a red test.
       - name: Bauen
         run: npm run build
@@ -227,6 +237,11 @@ jobs:
           set -eu
           test -s public/js/app.bundle.js
           [ -z "$(git ls-files -- public/js/app.bundle.js)" ]
+
+      # Its own check before the suite: backup.sh's dump options against the real schema, restored
+      # into an emptied database, every table with the same row count (docs/ops/MIGRATIONS.md).
+      - name: Sicherung und Wiederherstellung
+        run: node scripts/test-run.js test/backup-restore-db.test.js
 
       # Captured for the step after: at the end of the job the log of the Postgres service
       # covers the red lines. pipefail, otherwise tee decides the exit code and the step

@@ -55,13 +55,13 @@ class BuildListLegendTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithText(text(R.string.partslist_legend)).fetchSemanticsNode("Legende fehlt")
+        compose.onNodeWithText(text(R.string.partslist_legend)).fetchSemanticsNode("legend missing")
         for (t in listOf(text(R.string.partslist_needed, "12"), text(R.string.partslist_present_of, "8", "12"),
                          text(R.string.partslist_present, "30"))) {
-            compose.onNodeWithText(t, useUnmergedTree = true).fetchSemanticsNode("„$t“ fehlt")
+            compose.onNodeWithText(t, useUnmergedTree = true).fetchSemanticsNode("„$t“ missing")
         }
         val header = compose.onNodeWithText(text(R.string.detail_minifigs), useUnmergedTree = true)
-            .fetchSemanticsNode("Keine Gruppe Minifiguren").positionInRoot.y
+            .fetchSemanticsNode("no minifigure group").positionInRoot.y
         val figure = compose.onNodeWithText("Luke Skywalker", useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
         assertTrue("Hatch does not stand under the header „Minifiguren“", figure > header)
     }

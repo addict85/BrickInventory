@@ -1,5 +1,5 @@
 /**
- * The database access is created by createDb(konfig), not on import:
+ * The database access is created by createDb(config), not on import:
  * whoever loads db/database opens no pool; every access has its own
  * pool and its own transaction. An access of the process does not exist:
  * the entry point (server.ts, scripts, test helper) holds its own.

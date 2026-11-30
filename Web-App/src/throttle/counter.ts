@@ -3,6 +3,7 @@
 import { errorMessage } from '../infra/error';
 import { processWide } from '../infra/processWide';
 import type { ThrottleContext } from './context';
+import { log } from '../infra/log';
 
 export interface CounterState {
   count: number;
@@ -19,7 +20,7 @@ function inMemory(where: string, e: unknown): void {
   const r = fallback();
   if (Date.now() - r.reportedAt < 60_000) return;
   r.reportedAt = Date.now();
-  console.warn(`[login] counter in process memory instead of the database (${where}): ${errorMessage(e)}`);
+  log.warn(`[login] counter in process memory instead of the database (${where}): ${errorMessage(e)}`);
 }
 
 function trim(windowMs: number): void {

@@ -3,7 +3,7 @@
 Hier liegen keine Programme, sondern **gemeinsame Wahrheiten** in zwei Formen:
 
 * **Prüfkorpora** — Eingaben mit dem Ergebnis, das die Web-App *und* die
-  Android-App liefern müssen (`setnummer-korpus.json`).
+  Android-App liefern müssen (`set-number-corpus.json`).
 * **Quellen, aus denen beide Seiten ERZEUGT werden** — Werte, die beide führen
   müssen, aber in verschiedenen Sprachen brauchen (`design-tokens.json`).
 
@@ -15,13 +15,13 @@ Auseinanderlaufen ist immer schon eines.
 ## Warum es dieses Verzeichnis gibt
 
 Manche Regeln lassen sich nicht teilen. `setNumberCandidates()` läuft in Kotlin
-in der Kameraschleife, ohne Netz; `setnummerKandidaten()` läuft in TypeScript
-auf dem Server. Derselbe Gedanke, zwei Sprachen — und genau dort ist in diesem
+in der Kameraschleife, ohne Netz; dieselbe Funktion `setNumberCandidates()` läuft
+in TypeScript auf dem Server (`Web-App/src/catalog/productTitle.ts`). Derselbe Gedanke, zwei Sprachen — und genau dort ist in diesem
 Projekt schon mehrfach etwas auseinandergelaufen, ohne dass ein Test rot wurde.
 
-Gemessen an der Setnummer-Erkennung:
+Gemessen an der Setnummer-Erkennung, bevor es den Korpus gab:
 
-| Regel | Server (`utils/produkttitel.ts`) | App (`setNumberCandidates`) |
+| Regel | Server (damals `utils/produkttitel.ts`) | App |
 |---|---|---|
 | Mengenangabe („3696 Pcs") aussortieren | ja | **nein** |
 | Jahreszahl zurückstufen | ja | **nein** |
@@ -33,15 +33,15 @@ verfehlten alte dreistellige Sets vollständig.
 
 ## Wie ein Korpus benutzt wird
 
-`setnummer-korpus.json` enthält eine Liste aus `text`, `erwartet` (der ERSTE
-Kandidat, oder `null` für „gar keiner") und `warum`. Zwei Prüfungen lesen
+`set-number-corpus.json` enthält unter `cases` eine Liste aus `text`, `expected`
+(der ERSTE Kandidat, oder `null` für „gar keiner") und `why`. Zwei Prüfungen lesen
 dieselbe Datei:
 
 * `Web-App/test/set-number-corpus.test.js`
-* `Android-App/app/src/test/java/ch/brickinventoryapp/SetnummerKorpusTest.kt`
+* `Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/SetNumberCorpusTest.kt`
 
 Ein neuer Fall wird **einmal** eingetragen und prüft ab sofort beide Apps. Läuft
-eine Fassung weg, wird genau eine Seite rot — und man sieht am `warum`, worum es
+eine Fassung weg, wird genau eine Seite rot — und man sieht am `why`, worum es
 ging. Ein Fall, der nur auf einer Seite gelten kann, gehört nicht hierher: Er
 wäre der Beweis, dass die Apps unterschiedlich antworten.
 
@@ -77,3 +77,31 @@ Erzeugnissen.
 zwei führt; das Stein-Design hat im Web eine Grundplatte, die die App nicht hat.
 Dieselbe Regel wie beim Korpus: Ein Fall, der nur auf einer Seite gelten kann,
 wäre der Beweis, dass die Apps unterschiedlich antworten.
+
+## `app-interface.json` — die Kette des API-Vertrags
+
+Der Vertrag zwischen Server und App hat genau eine Quelle: die zod-Schemas in
+`Web-App/src/contract/`. Alles andere ist daraus erzeugt, von **einem** Befehl:
+
+```
+npm run contract          (im Ordner Web-App, scripts/contract.js)
+
+Web-App/src/contract/*.ts (zod, von Hand)
+   └─→ Web-App/docs/openapi-v2.json
+          ├─→ Web-App/frontend-types/contract.d.ts        (Typen der Oberfläche)
+          └─→ Android-App/core-contract/src/main/java/…/Contract*.kt
+              Android-App/core-contract/src/testFixtures/…/ContractSamples.kt
+
+Android-App/*/src/main/java (Retrofit-Schnittstellen und Modelle, von Hand)
+   └─→ shared/app-interface.json   (welche Routen die App ruft, welche Felder sie liest)
+```
+
+Die erste Hälfte fliesst vom Server zur App: Die App bekommt ihre Leitungstypen,
+ohne sie abzuschreiben. Die zweite Hälfte fliesst zurück: Die Web-Suite prüft den
+Server gegen `app-interface.json` (`Web-App/test/app-interface.test.js`,
+`contract-read-db.test.js`, `contract-write-db.test.js`), ohne Kotlin zu lesen.
+
+Die Erzeugnisse liegen im Baum, weil der Android-Build kein Node kennt. **Nicht
+von Hand ändern**: Die Web-CI ruft `npm run contract` und ist rot, sobald danach
+`git diff` etwas zeigt; der Android-Lauf vergleicht `app-interface.json` mit
+`node Android-App/tools/contract/app-interface.js --check`.

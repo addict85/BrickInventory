@@ -69,7 +69,7 @@ Aufräumen über alle Konten). Der Web-Prozess hat nur
 Gutscheine, Kaufpreise, Sammlung, Papierkorb, Merkliste, Preisalarme,
 Teilezusammenfassungen, Importe, Idempotenz und die Kopien vor Migrationen
 erreicht sie nicht. Fehlt in einem Systemrahmen einer Anfrage ein Filter, bleibt
-der Fehler auf diese Tabellen beschränkt. `test/systemrolle-web-db.test.js` hält
+der Fehler auf diese Tabellen beschränkt. `test/system-role-web-db.test.js` hält
 die Liste fest; alle Tests über `testServer` laufen mit dieser Rolle.
 
 **Codeausführung im Prozess.** Wer im Web-Prozess Code ausführt (eingeschleuste
@@ -99,7 +99,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - HTTPS als Standard: Caddy vor der App, die App veröffentlicht keinen Port;
   Port 80 leitet nur um, `/ca.crt` gibt es nur über HTTPS (nach einmal
   bestätigter Warnung, Abgleich des Fingerabdrucks): `compose.yaml`,
-  `Caddyfile`, `routes/certificate.ts` — `compose-haertung`, `tls-root-db`.
+  `Caddyfile`, `routes/certificate.ts` — `compose-hardening`, `tls-root-db`.
 - Keine CA ohne Namensbeschränkung als stiller Rückfall: Caddy startet nur mit
   eigener, auf `BRICK_HOST` beschränkter CA (`scripts/setup-ca.sh`), mit
   `BRICK_TLS=acme` (öffentlicher Name) oder ausdrücklich mit
@@ -291,15 +291,15 @@ handelte der Prozess für jede gerade aktive Sitzung.
   ohne Passwort — `everything-delete-household-db`.
 - Mailadressen stehen im Protokoll nur maskiert — `household-join-db`.
 - In Produktion kein Start mit Beispiel-`SESSION_SECRET` oder
-  Beispiel-Datenbankpasswort: `server.ts`, `src/infra/config.ts` (`startVerbote`) — `startverbot`.
-- `/api/v2/startup-status` nennt Schritt und Unterstand nur angemeldet — `gesundheit-db`.
+  Beispiel-Datenbankpasswort: `server.ts`, `src/infra/configChecks.ts` (`startBans`) — `start-bans`.
+- `/api/v2/startup-status` nennt Schritt und Unterstand nur angemeldet — `health-db`.
 
 ### Herkunft der Client-Adresse (1)
 - `TRUST_PROXY` vertraut nur ausdrücklich genannten Adressen oder kleinen
   Netzen; Vorgabe Loopback, `docker`/`true`/Hop-Zahlen verweigern den Start:
-  `src/infra/proxyTrust.ts` — `login-lock-db`, `proxy-hint`, `startverbot`.
+  `src/infra/proxyTrust.ts` — `login-lock-db`, `proxy-hint`, `start-bans`.
 - `compose.yaml`: festes Netz `172.28.73.0/24`; ein Reverse-Proxy bekommt
-  darin eine feste Adresse, und genau die steht in `TRUST_PROXY` — `compose-haertung`.
+  darin eine feste Adresse, und genau die steht in `TRUST_PROXY` — `compose-hardening`.
 
 ### CSRF (2)
 - Ändernde Anfragen: `Sec-Fetch-Site`, sonst `Origin`/`Referer` gegen Host
@@ -475,7 +475,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   nächsten erfolgreichen Anmeldung.
 
 ### Lieferkette (5)
-- Actions per Commit-SHA, Images per Digest — `workflow-location`, `compose-haertung`.
+- Actions per Commit-SHA, Images per Digest — `workflow-location`, `compose-hardening`.
   Dependabot schlägt neue Fassungen vor: Actions, Dockerfiles (auch
   `Dockerfile.caddy`) und die Dienste in `compose.yaml` (`docker-compose`), npm und Gradle
   (`.github/dependabot.yml`), npm und Gradle frühestens drei Tage nach
@@ -523,7 +523,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   und mit nur `./data` eingehängt. Er ändert als root nur `/app/data` selbst
   (`chown -h`), legt Unterordner und Marke als `brickinv` an, und der
   Reparaturschritt (`find -xdev … -exec chown -h`) folgt keinem Symlink des
-  Dienstes und bleibt im Datenträger — `entrypoint-start`, `compose-haertung`.
+  Dienstes und bleibt im Datenträger — `entrypoint-start`, `compose-hardening`.
 - `docker-publish.yml`: Ein Image entsteht nur aus einem Commit mit grüner
   CI, auch beim Handstart (nur `main`, grüner Lauf von `web-ci.yml` auf genau
   diesem Commit, sonst Abbruch); Hochladen und Signieren laufen in der
@@ -558,7 +558,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   der Laufzeitrolle die Zeilenrechte an jeder neuen Tabelle. Den Superuser
   kennen nur Postgres und der einmalige Dienst `db-rolle`
   (`postgres/app-role.sh`). Läuft die App doch als Superuser, warnt der
-  Start — `db-role-db`, `compose-haertung`.
+  Start — `db-role-db`, `compose-hardening`.
 - `db-rolle` läuft als Superuser in einer Datenbank, die der Migrationsrolle gehört.
   Deshalb fester `search_path=pg_catalog,pg_temp` und `role=none` schon beim
   Verbinden (PGOPTIONS), nur `pg_catalog.`-Funktionen, zuerst
@@ -583,7 +583,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - `migration` hängt ebenfalls nur an `db-net`, `schluessel`, `daten-rechte`
   und `caddy-rechte` laufen ohne Netz. `app`, `jobs` und `caddy` brauchen das
   Internet; den Weg ins Heimnetz sperrt optional eine `DOCKER-USER`-Regel auf
-  ihr festes Subnetz (UPGRADE.md, Abschnitt 52) — `compose-haertung`.
+  ihr festes Subnetz (UPGRADE.md, Abschnitt 52) — `compose-hardening`.
 - Mehrere Web-Prozesse je Datenbank: Budget je Konto und PDF-Tickets zählen in
   PostgreSQL (`api_budget`, `pdf_tickets`, Migration 0135), Anmelde- und
   Gutscheinbremsen schon vorher; die Kontoschranke schützt bewusst den Speicher
@@ -753,7 +753,7 @@ Reihenfolge nach Wirkung: 1 nimmt GitHub den Schlüssel, 2 verlangt einen
 zweiten Menschen, 3 gibt Zeit zum Bemerken. Ein Schlüssel in HSM oder Cloud-KMS
 für die APK-Signatur bleibt eine Entscheidung über Infrastruktur.
 
-Einzelheiten: `Android-App/README.md`, Abschnitte „Manipulationsschutz“ und
+Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz“ und
 „Daten auf dem Gerät“. Eine Änderung dieser Entscheidung gehört hierher.
 
 ## Bekannte Restrisiken

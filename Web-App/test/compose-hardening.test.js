@@ -210,7 +210,7 @@ test('TRUST_PROXY trusts exactly Caddy, the network has a fixed subnet', () => {
   const net = compose.slice(compose.indexOf('\nnetworks:'));
   assert.match(net, /subnet:\s*172\.28\.73\.0\/24/, 'brickinventory-net has no fixed subnet');
   // The DOCKER-USER rule in UPGRADE.md (section 53) names exactly this network.
-  const upgrade = fs.readFileSync(path.join(ROOT, 'UPGRADE.md'), 'utf8');
+  const upgrade = fs.readFileSync(path.join(ROOT, 'docs', 'ops', 'UPGRADE.md'), 'utf8');
   const rule = upgrade.slice(upgrade.indexOf('## 53.'));
   assert.match(rule, /^N=172\.28\.73\.0\/24 /m, 'the LAN block in UPGRADE.md names a different network');
   assert.match(rule, /iptables -I DOCKER-USER -s "\$N" -j BRICK-LAN/);

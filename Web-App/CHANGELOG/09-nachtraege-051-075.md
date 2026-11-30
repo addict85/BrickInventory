@@ -1,6 +1,6 @@
 # Nachträge 51–75
 
-Teil der Fix-Historie — Übersicht in [CHANGELOG-fixes.md](../CHANGELOG-fixes.md).
+Teil der Fix-Historie — Übersicht in [README.md](README.md).
 
 ---
 

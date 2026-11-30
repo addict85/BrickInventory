@@ -49,7 +49,7 @@ test('the error line names method and path', () => {
   });
   assert.match(
     row,
-    /\[route-warnung\] PUT \/api\/v2\/parts\/3001\/5\/acquisitions\/42 404:/,
+    /\[route-warning\] PUT \/api\/v2\/parts\/3001\/5\/acquisitions\/42 404:/,
     `Without method and path the line cannot be attributed — it read: ${row}`,
   );
 });

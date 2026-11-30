@@ -32,7 +32,7 @@ test('conditions per set for the price run', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]);
     await db.pool.end();
   });
-  const [MIXED, IN, REMEMBERED, FREMD] = ['91001-1', '91002-1', '91003-1', '91004-1'];
+  const [MIXED, IN, REMEMBERED, FOREIGN] = ['91001-1', '91002-1', '91003-1', '91004-1'];
   for (const sn of [MIXED, IN, REMEMBERED]) await catalogSet(db, sn, { name: 'Probe' });
   const { bookEntry } = _req('src/sets/addSet.js');
   for (const [sn, z] of [
@@ -53,12 +53,12 @@ test('conditions per set for the price run', { concurrency: 1 }, async t => {
   const { statesPerSet, conditionsNeededFor } = _req('src/finances/priceRun.js');
   const sortedList = m => Object.fromEntries([...m].map(([k, v]) => [k, [...v].sort()]));
 
-  const z = sortedList(await statesPerSet(uid, [MIXED, IN, REMEMBERED, FREMD]));
+  const z = sortedList(await statesPerSet(uid, [MIXED, IN, REMEMBERED, FOREIGN]));
 
   await t.test('a mixed set needs both prices', () => assert.deepEqual(z[MIXED], ['N', 'U']));
   await t.test('a pure set costs only one request', () => assert.deepEqual(z[IN], ['U']));
   await t.test('a remembered used condition counts as well', () => assert.deepEqual(z[REMEMBERED], ['U']));
-  await t.test('without an entry and pending item, new applies', () => assert.deepEqual(z[FREMD], ['N']));
+  await t.test('without an entry and pending item, new applies', () => assert.deepEqual(z[FOREIGN], ['N']));
   await t.test('the condition of a not yet written entry counts', async () => {
     assert.deepEqual((await conditionsNeededFor(IN, uid, 'N')).sort(), ['N', 'U']);
   });

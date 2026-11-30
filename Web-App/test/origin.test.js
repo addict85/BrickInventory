@@ -133,10 +133,10 @@ test('without APP_BASE_URL the host filter accepts no name, only loopback and IP
       r.end();
     });
   // A bent name (DNS rebinding) points to the same address but carries its name.
-  const fremd = await withHost('boese.example');
-  assert.equal(fremd.status, 421);
-  assert.equal(JSON.parse(fremd.text).code, 'foreign_host');
-  assert.match(JSON.parse(fremd.text).error, /127\.0\.0\.1/, 'the rejection names the own address');
+  const foreign = await withHost('boese.example');
+  assert.equal(foreign.status, 421);
+  assert.equal(JSON.parse(foreign.text).code, 'foreign_host');
+  assert.match(JSON.parse(foreign.text).error, /127\.0\.0\.1/, 'the rejection names the own address');
   assert.equal((await withHost('nas.local:3000')).status, 421);
   for (const h of ['localhost:3000', '127.0.0.1', '192.168.1.20:3000', '[fe80::1]:8080'])
     assert.equal((await withHost(h)).status, 200, h);

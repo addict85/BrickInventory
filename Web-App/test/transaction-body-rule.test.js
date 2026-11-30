@@ -7,7 +7,7 @@
  *   A  in the rule `contains JsIdentifierExpression()` → `contains \`nichts\`` → “finds every
  *      outer access” red (0 instead of 5 findings)
  *   B  `not $treffer <: $p` deleted → “allows the parameter …” red (finding in erlaubt.ts)
- *   C  in src/account/deviceToken.ts `t.konfig` back to `kx.konfig` → “the stock” red
+ *   C  in src/account/deviceToken.ts `t.config` back to `kx.config` → “the stock” red
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -23,7 +23,7 @@ const VERBOTEN = `
 declare const k: any, sk: any, kx: any, db: any;
 export async function a() {
   await k.transact(async (t: any) => { await t.db.get('x'); await k.db.get('y'); });
-  await k.transact(async t => k.konfig);
+  await k.transact(async t => k.config);
   await sk.transact(async t => { await kx.household.x(t); }, { repeatAtConflict: true });
   await db.transaction(async function (tx: any) { await db.get('z'); });
   await k.transact((t: any) => t.transact(async (u: any) => sk.x(u)));

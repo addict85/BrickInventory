@@ -161,7 +161,7 @@ class AreaFlowsTest {
         fun step() = repeat(5) { compose.mainClock.advanceTimeBy(100); shadowOf(Looper.getMainLooper()).idle() }
         compose.onNodeWithContentDescription(ctx.getString(R.string.wanted_remove)).performClick()
         step()
-        compose.onNodeWithText(ctx.getString(R.string.wanted_deleted, "Lion Knights' Castle")).fetchSemanticsNode("Keine Snackbar")
+        compose.onNodeWithText(ctx.getString(R.string.wanted_deleted, "Lion Knights' Castle")).fetchSemanticsNode("no snackbar")
         assertTrue("already deleted before the snackbar ends", world.paths.requestsTo("DELETE").isEmpty())
         compose.onNodeWithText(ctx.getString(R.string.common_undo)).performClick()
         step()
@@ -190,8 +190,8 @@ class AreaFlowsTest {
             CatalogScreen(CatalogUiState(fetch = Load.Failure(ErrorClass.SERVER, Message.Text("Serverfehler (500)"))),
                 serverUrl = "", catalog = NoCatalogActions, imageLoader = images, onSetClick = {})
         }
-        compose.onNodeWithText(ctx.getString(R.string.error_server_title)).fetchSemanticsNode("Fehler ohne Klasse")
-        compose.onNodeWithText(ctx.getString(R.string.common_retry)).fetchSemanticsNode("Kein „Erneut versuchen“")
+        compose.onNodeWithText(ctx.getString(R.string.error_server_title)).fetchSemanticsNode("error without a class")
+        compose.onNodeWithText(ctx.getString(R.string.common_retry)).fetchSemanticsNode("no „Erneut versuchen“")
         compose.onAllNodesWithText("Sets im Katalog", substring = true).assertCountEquals(0)
     }
 
@@ -207,7 +207,7 @@ class AreaFlowsTest {
         show { CatalogScreen(condition, serverUrl = "", catalog = actions, imageLoader = images, onSetClick = {}) }
         compose.onNodeWithText(ctx.getString(R.string.filter_reset_all)).performClick()
         compose.waitForIdle()
-        compose.onNode(hasText("Lion Knights' Castle", substring = true) and hasClickAction()).fetchSemanticsNode("Keine Kachel nach dem Zurücksetzen")
+        compose.onNode(hasText("Lion Knights' Castle", substring = true) and hasClickAction()).fetchSemanticsNode("no tile after the reset")
     }
 
     @Test
@@ -223,7 +223,7 @@ class AreaFlowsTest {
             BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 2), StorageUiState())
         val rotate = StateRestorationTester(compose)
         rotate.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {  BrickInventoryManagerTheme { BarcodeResultDialog(condition, actions, images) }  } }
-        compose.onNodeWithText(ctx.getString(R.string.barcode_already_owned, 2)).fetchSemanticsNode("Besitz nicht genannt")
+        compose.onNodeWithText(ctx.getString(R.string.barcode_already_owned, 2)).fetchSemanticsNode("ownership not named")
         compose.onNodeWithContentDescription(ctx.getString(R.string.cd_qty_increase)).performClick()
         compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.barcode_purchase_price))).performTextInput("650")
         rotate.emulateSavedInstanceStateRestore()
@@ -244,7 +244,7 @@ class AreaFlowsTest {
                     override fun openWantedItem(setNumber: String, condition: Condition) { opened = setNumber to condition }
                 })
         }
-        compose.onNodeWithText(ctx.getString(R.string.catalog_on_wanted_list)).fetchSemanticsNode("Merkliste nicht genannt")
+        compose.onNodeWithText(ctx.getString(R.string.catalog_on_wanted_list)).fetchSemanticsNode("wanted list not named")
         compose.onAllNodesWithText(ctx.getString(R.string.wanted_add_submit)).assertCountEquals(0)
         compose.onNodeWithText(ctx.getString(R.string.catalog_wanted_item_open)).performScrollTo().performClick()
         assertEquals("10305-1" to Condition.NEW, opened)

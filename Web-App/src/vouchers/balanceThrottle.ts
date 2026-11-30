@@ -12,6 +12,7 @@ import {
 import { DomainError } from '../infra/errorTexts';
 import * as repo from './repository/balanceThrottle';
 import type { VoucherContext } from './context';
+import { log } from '../infra/log';
 
 export const GAP_SEC = 30;
 
@@ -94,12 +95,12 @@ export async function checkBalanceThrottled(
   } catch (e) {
     if (e instanceof BotProtection) {
       const waitSeconds = await lockForBotProtection(k);
-      console.warn(`[guthaben] bot protection — ${BOT_PROTECTION_PAUSE_MIN} minutes pause: ${e.message}`);
+      log.warn(`[balance] bot protection — ${BOT_PROTECTION_PAUSE_MIN} minutes pause: ${e.message}`);
       return { kind: 'gesperrt', reason: 'botschutz', waitSeconds };
     }
     // An error from the other side is not a server error: whoever asked should read the reason.
     const reason = redact(String((e as Error)?.message || e), number, pin);
-    console.warn(`[guthaben] lookup failed: ${reason}`);
+    log.warn(`[balance] lookup failed: ${reason}`);
     throw new DomainError('upstream', 'balance_failed', { reason });
   }
 }

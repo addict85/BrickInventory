@@ -21,7 +21,7 @@ function check(config, extra = []) {
   const r = spawnSync(TSC, ['-p', path.join(ROOT, config), ...extra], { cwd: ROOT, encoding: 'utf8' });
   if (r.status === null) throw new Error(`tsc did not run: ${r.error?.message}`);
   const messages = (r.stdout + r.stderr).split('\n').filter(z => /error TS\d+:/.test(z));
-  if (r.status !== 0 && !messages.length) throw new Error(`tsc scheiterte ohne Meldung:\n${r.stdout}${r.stderr}`);
+  if (r.status !== 0 && !messages.length) throw new Error(`tsc failed without a message:\n${r.stdout}${r.stderr}`);
   return messages;
 }
 
