@@ -152,6 +152,8 @@ class StringResourceParityTest {
         val intendedEqual = setOf(
             // Pure format „Aktion: Name“ for screen readers, without words.
             "action_for",
+            // Only an ellipsis and a count: the same in both languages.
+            "csv_failed_rows_more",
             "acq_total_quantity", "app_name", "catalog_sort_name", "chart_period_max",
             "comparison_barcode_label", "csv_ok_count",
             "detail_section_item", "finance_filter_sets",

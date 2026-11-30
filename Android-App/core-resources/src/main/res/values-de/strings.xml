@@ -1000,7 +1000,7 @@
     <string name="cert_scan_unknown_version">Diesen Zertifikats-Code kennt diese App-Version nicht. Aktualisiere die App oder vergleiche den Fingerabdruck von Hand.</string>
     <string name="cert_unknown_input">In der Web-App unter Mehr → Android-App → Server-Zertifikat steht der Prüfcode (24 Zeichen, z. B. 3FA2 81C0…). Hier abtippen; Leerzeichen sind egal.</string>
     <string name="cert_input_wrong">Das passt nicht zum Fingerabdruck dieses Servers.</string>
-    <string name="cert_input_too_short">Noch zu kurz: %1$d von %2$d Zeichen.</string>
+    <string name="cert_input_too_short">Zeichen bisher: %1$d von %2$d.</string>
     <string name="cert_input_counter">%1$d/%2$d</string>
     <string name="cert_input_label">Prüfcode (24 Zeichen)</string>
     <string name="cert_starts_with">Fingerabdruck beginnt mit (nur zur Orientierung)</string>
@@ -1294,7 +1294,7 @@
     <string name="csv_export_hint">Die ganze Sammlung als ZIP mit CSV-Dateien sicherst du in der Web-App unter Mehr → Import und Export.</string>
     <string name="csv_failed_rows_title">Nicht übernommene Zeilen</string>
     <string name="csv_failed_row">Zeile %1$d · %2$s: %3$s</string>
-    <string name="csv_failed_rows_more">… und %1$d weitere</string>
+    <string name="csv_failed_rows_more">… (+%1$d)</string>
     <string name="csv_failed_rows_save">Fehlerhafte Zeilen herunterladen</string>
     <string name="csv_failed_rows_saved">Datei gespeichert</string>
     <plurals name="catalog_owned_badge">

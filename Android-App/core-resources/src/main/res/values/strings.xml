@@ -1023,7 +1023,7 @@
     <string name="cert_scan_unknown_version">This app version does not know this certificate code. Update the app or compare the fingerprint by hand.</string>
     <string name="cert_unknown_input">In the web app under More → Android app → Server certificate you find the check code (24 characters, e.g. 3FA2 81C0…). Type it here; spaces don’t matter.</string>
     <string name="cert_input_wrong">That does not match this server\'s fingerprint.</string>
-    <string name="cert_input_too_short">Too short so far: %1$d of %2$d characters.</string>
+    <string name="cert_input_too_short">Characters so far: %1$d of %2$d.</string>
     <string name="cert_input_counter">%1$d/%2$d</string>
     <string name="cert_input_label">Check code (24 characters)</string>
     <string name="cert_starts_with">Fingerprint starts with (for orientation only)</string>
@@ -1317,7 +1317,7 @@
     <string name="csv_export_hint">You save the whole collection as a ZIP of CSV files in the web app under More → Import and export.</string>
     <string name="csv_failed_rows_title">Rows not taken over</string>
     <string name="csv_failed_row">Row %1$d · %2$s: %3$s</string>
-    <string name="csv_failed_rows_more">… and %1$d more</string>
+    <string name="csv_failed_rows_more">… (+%1$d)</string>
     <string name="csv_failed_rows_save">Download failed rows</string>
     <string name="csv_failed_rows_saved">File saved</string>
     <plurals name="catalog_owned_badge">
