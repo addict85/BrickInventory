@@ -11,10 +11,9 @@ import java.net.URLEncoder
  */
 
 /**
- * The address of the image proxy, in one place, under /api/v2 like every other call so that
- * this version produces no /api/v1 traffic. The server keeps serving the older spellings for
- * installed apps; a saved value starts with „/“ and only gets the server address in front
- * anyway, therefore no detection is needed here.
+ * The address of the image proxy, in one place, under /api/v2 like every other call: the server
+ * serves no other spelling. A saved value starts with „/“ and only gets the server address in
+ * front, therefore no detection is needed here.
  */
 const val IMG_PROXY = "/api/v2/img-proxy"
 

@@ -82,20 +82,15 @@ export function imagePlaceholder(img, provisional = false) {
   img.replaceWith(ph);
 }
 
-/**
- * Only the v2 address is built. Rows from before the move and older apps still carry the v1 and the
- * unversioned form; both are recognised so that thumbnails and zoom treat them as proxy addresses.
- */
+/** The image proxy; thumbnails and zoom treat its addresses differently from local files. */
 const IMG_PROXY = '/api/v2/img-proxy';
 
-const IMG_PROXY_LEGACY = ['/api/v1/img-proxy', '/api/img-proxy'];
-
 /**
- * Does this address carry one of the proxy forms?
+ * Does this address point to the image proxy?
  * @param {string} src
  */
 function isProxyPath(src) {
-  return src.startsWith(IMG_PROXY) || IMG_PROXY_LEGACY.some(p => src.startsWith(p));
+  return src.startsWith(IMG_PROXY);
 }
 
 /**

@@ -66,7 +66,6 @@ const BUILDING_BLOCKS = [
   'progress.js',
   'job-names.js',
   'monitor.js',
-  'monitor-v1.js',
   'components.js',
   'confirm-prompt.js',
   'crosshair.js',

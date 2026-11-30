@@ -3,12 +3,11 @@ import { config } from './startup/checkConfig';
 // Logging first: from here on every console line is a JSON line and goes
 // to app_logs as soon as the pool is up.
 import { installLog, logToDatabase, emptyLog } from './src/infra/log';
-import { v1UsageToDatabase } from './src/infra/apiV1Usage';
 installLog();
 
 import http, { type Server } from 'node:http';
 import type { Db } from './db/database';
-import { errorMessage, logAndContinue, reportError } from './src/infra/error';
+import { errorMessage, logAndContinue } from './src/infra/error';
 import { startBans, startWarnings } from './src/infra/config';
 import { hintWithoutBaseUrl } from './src/infra/baseUrl';
 import { prepareDatabaseBefore } from './startup/database';
@@ -170,7 +169,6 @@ async function start(): Promise<void> {
     process.exit(1);
   }
   logToDatabase(access.pool);
-  if (web) v1UsageToDatabase(access.pool, e => reportError('api-v1:count', e));
   registerCollectors(access, services.jobQueue);
   // The web process serves /metrics itself (startup/app.ts); the jobs-only one has no HTTP server.
   if (!web && k.metricsPort) startMetricsServer(k.metricsPort, k.metricsToken);

@@ -135,17 +135,6 @@ CREATE INDEX idx_api_tokens_consumed_family ON api_tokens_consumed USING btree (
 ALTER TABLE api_tokens_consumed ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON api_tokens_consumed USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
 
-CREATE TABLE api_v1_calls (
-  day date NOT NULL,
-  route text NOT NULL,
-  client text NOT NULL,
-  count integer NOT NULL,
-  CONSTRAINT api_v1_calls_client_check CHECK (((length(client) >= 1) AND (length(client) <= 40))),
-  CONSTRAINT api_v1_calls_count_check CHECK ((count > 0)),
-  CONSTRAINT api_v1_calls_pkey PRIMARY KEY (day, route, client),
-  CONSTRAINT api_v1_calls_route_check CHECK (((length(route) >= 1) AND (length(route) <= 120)))
-);
-
 CREATE TABLE app_logs (
   id bigint NOT NULL DEFAULT nextval('app_logs_id_seq'::regclass),
   level character varying(10) NOT NULL DEFAULT 'info'::character varying,

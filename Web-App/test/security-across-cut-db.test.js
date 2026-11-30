@@ -167,7 +167,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
   await t.test('double slashes hit the same route, not the page', async () => {
     for (const path of [
       '//api/v2/health/live',
-      '/api//v1/health/live?x=1',
+      '/api//v2/health/live?x=1',
       '//api/v2/img-proxy?url=https%3A%2F%2Fcdn.rebrickable.com%2Fa.jpg',
     ]) {
       const r = await fetch(basis + path);

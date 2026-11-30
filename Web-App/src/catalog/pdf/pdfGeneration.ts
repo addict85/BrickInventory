@@ -17,7 +17,7 @@ export type PdfPayload = Payload<'pdf'>;
 
 const isMinifig = (p: PdfPart) => !!p.is_fig || String(p.part_number).startsWith('fig-');
 const cdnAddress = (url: string) => {
-  const raw = url.match(/\/api\/(?:v[12]\/)?img-proxy\?url=(.+)/)?.[1];
+  const raw = url.match(/\/api\/v2\/img-proxy\?url=(.+)/)?.[1];
   return raw ? decodeURIComponent(raw) : url;
 };
 

@@ -1,6 +1,6 @@
 /**
  * Every route from the API contract, spelled differently: all upper case,
- * with an upper-case initial after /api/v1 and with an appended “/”, “//”
+ * with an upper-case initial after /api/v2 and with an appended “/”, “//”
  * or “%2F”. On the real server with Idempotency-Key. A different spelling is
  * a different route (404) and leaves nothing in `idempotency`.
  *

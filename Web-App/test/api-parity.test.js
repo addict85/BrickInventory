@@ -169,7 +169,6 @@ test('API parity web app ↔ Android', async t => {
     next();
   });
   // The mount points come from server.ts
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   for (const r of routerMounts())
     app.use(r.mount, require('./helpers/sources').routerFrom(_req, 'routes/' + r.name + '.js'));
@@ -451,7 +450,7 @@ test('API parity web app ↔ Android', async t => {
   });
 
   await t.test('without auth: both guards reject', async () => {
-    // There is only ONE address space (/api/v1): an address outside it would answer
+    // There is only ONE address space (/api/v2): an address outside it would answer
     // with 404, and that would look like a passed rejection.
     const withToken = await get('/api/v2/sets', { 'x-no-session': '1' });
     const onlySession = await get('/api/v2/settings/raw', { 'x-no-session': '1' });

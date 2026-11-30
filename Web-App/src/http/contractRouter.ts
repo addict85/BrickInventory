@@ -8,7 +8,6 @@ import { unknownFields } from '../contract/unknownFields';
 import { FLAT_INPUT, ErrorBody, PATH, type PathOf, type Route } from '../contract/base';
 import { LARGEST_ID, idValue } from '../infra/validate';
 import { handleRouteError, sendError } from './httpResponse';
-import { bodyToV2 } from './apiV1Alias';
 
 /** The type of `res` in a route: tsc reports where the response deviates from the contract. */
 export type Reply<K extends Key> = [ResponseBody<K>] extends [never]
@@ -75,7 +74,6 @@ function queryArgsOk(route: Route, req: Request, res: Response, checked: Checked
 }
 
 function validateInput(route: Route, req: Request, res: Response, next: NextFunction): void {
-  bodyToV2(route, req, res);
   const checked = req as unknown as Checked;
   if (!queryTextsOk(req, res) || !pathArgsOk(req, res, checked) || !queryArgsOk(route, req, res, checked)) return;
   checked.input = {};

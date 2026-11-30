@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { V1_ALERT_DIRECTIONS, V1_RB_ABORTS } from './v1Names';
-import { v1Keys, v1Values } from './v1';
 import { input } from '../infra/validate';
 import {
   type Route,
@@ -31,7 +29,7 @@ export const CurrentByCondition = z.looseObject({
 });
 
 export const WantedItemAlert = z.looseObject({
-  direction: v1Values(z.string(), V1_ALERT_DIRECTIONS),
+  direction: z.string(),
   threshold: z.number(),
   triggered: z.boolean(),
 });
@@ -102,7 +100,7 @@ export const WantedXmlResult = z.looseObject({
       kind: z.string(),
       blId: z.string(),
       quantity: whole,
-      outcome: v1Values(z.string(), { created: 'angelegt', topped_up: 'aufgestockt', open: 'offen', error: 'fehler' }),
+      outcome: z.string(),
       blColor: whole.nullable().optional(),
       rbId: z.string().nullable().optional(),
       rbColor: whole.nullable().optional(),
@@ -131,21 +129,12 @@ export const WantedXmlResult = z.looseObject({
       asked: whole,
       found: whole,
       filterIneffective: z.boolean(),
-      aborted: v1Values(z.enum(['quota', 'no_key', 'failure']), V1_RB_ABORTS).optional(),
+      aborted: z.enum(['quota', 'no_key', 'failure']).optional(),
     })
     .optional(),
 });
 
 export const WantedItemDeleted = GenericResponse.extend({ deleted: whole });
-
-// v1 names of fields whose v2 name also exists unchanged elsewhere (v1.ts).
-v1Keys(WantedItem, { market_price: 'marktpreis', currency: 'waehrung' });
-v1Keys(WantedListResponse, { item: 'merkposten' });
-v1Keys(WantedItemReply, { item: 'merkposten' });
-v1Keys(WantedItemOwnerReply, { merged: 'zusammengefuehrt' });
-v1Keys(WantedItemDeleted, { deleted: 'geloescht' });
-v1Keys(WantedXmlResult, { failed: 'fehler' });
-v1Keys(WantedXmlResult.shape.items.element, { quantity: 'menge', condition: 'zustand', reason: 'grund' });
 
 export const routes = {
   'GET /api/v2/wanted': {

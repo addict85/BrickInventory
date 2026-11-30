@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const _req = require('./helpers/sources').buildAndRequire();
-const doc = _req('src/contract/openapi.js').openapi(2);
+const doc = _req('src/contract/openapi.js').openapi();
 const app = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'app-interface.json'), 'utf8'));
 
 /** @param {string} p */

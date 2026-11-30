@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { V1_TAKEOVER_KINDS, V1_QR_STATES, V1_PASSKEY_PURPOSES } from './v1Names';
-import { v1Keys, v1Values } from './v1';
 import { input } from '../infra/validate';
 import { type Route, time, Success, whole, legacyConfirmation, WITHOUT_BODY, TEXT } from './base';
 import { GenericResponse } from './shared';
@@ -160,7 +158,7 @@ export const AccountInList = z.looseObject({
   awaiting_confirmation: z.boolean(),
   announced: z.array(
     z.looseObject({
-      type: v1Values(z.enum(['password', 'second_factor', 'deactivate', 'revoke_role', 'delete']), V1_TAKEOVER_KINDS),
+      type: z.enum(['password', 'second_factor', 'deactivate', 'revoke_role', 'delete']),
       effective_at: z.string(),
     }),
   ),
@@ -245,7 +243,7 @@ export const QrPickup = LoginResponse.omit({ cookie_missing: true }).extend({
 });
 export const QrPairingState = z.looseObject({
   success: z.literal(true),
-  state: v1Values(z.enum(['open', 'waiting', 'confirmed', 'collected', 'rejected', 'expired']), V1_QR_STATES),
+  state: z.enum(['open', 'waiting', 'confirmed', 'collected', 'rejected', 'expired']),
   device: z.string().nullable(),
   ip_range: z.string().nullable(),
 });
@@ -296,11 +294,6 @@ const ProfileChange = {
 const CodeOnly = z.strictObject({ code, password: z.null().optional() });
 const adminLegacyConfirmation = <F extends z.ZodRawShape = Record<never, z.ZodType>>(fields: F = {} as F) =>
   legacyConfirmation(fields, 'admin_password');
-
-// v1 names of fields whose v2 name also exists unchanged elsewhere (v1.ts).
-v1Keys(AppToken, { current: 'aktuell' });
-v1Keys(QrMessage, { waiting: 'wartet' });
-v1Keys(QrPickup, { waiting: 'wartet' });
 
 export const routes = {
   'GET /api/v2/auth/registration-status': { response: RegistrationStatusResponse },
@@ -430,7 +423,7 @@ export const routes = {
     }),
   },
   'POST /api/v2/auth/passkey/login/options': {
-    input: z.strictObject({ purpose: v1Values(TEXT(40), V1_PASSKEY_PURPOSES).optional() }),
+    input: z.strictObject({ purpose: TEXT(40).optional() }),
     response: PasskeyOptions,
   },
   'POST /api/v2/auth/passkey/login': {

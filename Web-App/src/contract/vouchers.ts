@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { v1Keys } from './v1';
 import { type Route, time, legacyConfirmation, WITHOUT_BODY, query, Q, PAGE, PAGES_DETAIL } from './base';
 import { GenericResponse } from './shared';
 import { input } from '../infra/validate';
@@ -96,9 +95,6 @@ export const PdfGrant = z.looseObject({
   ticket: z.string(),
   valid_seconds: z.number().int(),
 });
-
-// v1 names of fields whose v2 name also exists unchanged elsewhere (v1.ts).
-v1Keys(BalanceReply, { reason: 'grund' });
 
 export const routes = {
   'GET /api/v2/vouchers': { response: VoucherList, query: query(PAGE) },

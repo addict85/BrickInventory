@@ -509,7 +509,7 @@ und schreibt `coverage/lcov.info`, `coverage-summary.json` und
 `coverage/bereiche.json`. `node scripts/coverage.js check` vergleicht die
 Bereiche mit `scripts/coverage-limits.json`; die CI macht beides.
 
-Die API gibt es nur unter `/api/v1/`. Ihr Vertrag (zod-Schemata in
+Die API gibt es nur unter `/api/v2/`. Ihr Vertrag (zod-Schemata in
 `src/contract/`) wird im Testlauf an jeder Antwort geprüft; der Abgleich
 mit der Android-App liest deren Retrofit-Schnittstelle (`app-endpunkte`).
 

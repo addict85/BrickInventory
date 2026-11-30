@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { V1_TILE_SOURCES } from './v1Names';
-import { v1Keys, v1Values } from './v1';
 import { type Route, AccountName, time, whole, query, Q, outdated, PERCENT_TEXT, PAGE, PAGES_DETAIL } from './base';
 import { FigValuationItem, PartValuationItem, ValuationAcquisition } from './shared';
 
@@ -105,9 +103,7 @@ export const PnlSetRow = z.looseObject({
   baseline_pnl_percent: z.number().nullable(),
   tile_price: z.number().nullable().optional(),
   tile_pnl_pct: z.number().nullable().optional(),
-  tile_source: v1Values(z.enum(['market', 'purchase']), V1_TILE_SOURCES)
-    .nullable()
-    .optional(),
+  tile_source: z.enum(['market', 'purchase']).nullable().optional(),
 });
 
 export const PnlResponse = z.looseObject({
@@ -343,10 +339,6 @@ export const ValuationResponse = z.looseObject({
   sets: z.array(ValuationSet),
   totals: Totals,
 });
-
-// v1 names of fields whose v2 name also exists unchanged elsewhere (v1.ts).
-v1Keys(FigsValuationResponse.shape.figs.element, { pending: 'ausstehend' });
-v1Keys(PartsValuationResponse.shape.parts.element, { pending: 'ausstehend' });
 
 export const routes = {
   'GET /api/v2/sets/:setNumber/price': {

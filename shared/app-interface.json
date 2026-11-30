@@ -1944,7 +1944,6 @@
     "ca",
     "cache_ttl_hours",
     "cached",
-    "calls",
     "canRedownload",
     "cards",
     "catalog",
@@ -1959,7 +1958,6 @@
     "change_password",
     "changed",
     "chart",
-    "client",
     "code",
     "codes",
     "codes_left",
@@ -1997,7 +1995,6 @@
     "data_points",
     "database",
     "date",
-    "days",
     "db",
     "db_pool",
     "deadline_at",
@@ -2130,7 +2127,6 @@
     "lastErrors",
     "lastRun",
     "lastUpdated",
-    "last_day",
     "last_error",
     "last_name",
     "last_price",
@@ -2304,9 +2300,7 @@
     "retry_after",
     "rotated_at",
     "rotation_due",
-    "route",
     "row",
-    "rows",
     "running",
     "scheduled",
     "schedules",
@@ -2353,7 +2347,6 @@
     "subsets",
     "success",
     "summary",
-    "sunset",
     "supplement",
     "text",
     "theme",
@@ -2418,7 +2411,6 @@
     "user_settings",
     "username",
     "users",
-    "v1_calls",
     "valid_seconds",
     "valid_until",
     "value",
@@ -4059,15 +4051,13 @@
         "jobs",
         "schedules",
         "degraded",
-        "v1_calls",
         "proxy_hint"
       ],
       "required": [
         "db",
         "success",
         "jobs",
-        "schedules",
-        "v1_calls"
+        "schedules"
       ]
     },
     "JobsResponseProxyHint": {
@@ -4088,34 +4078,6 @@
       ],
       "required": [
         "ip"
-      ]
-    },
-    "JobsResponseV1Calls": {
-      "fields": [
-        "days",
-        "sunset",
-        "total",
-        "rows"
-      ],
-      "required": [
-        "days",
-        "sunset",
-        "total",
-        "rows"
-      ]
-    },
-    "JobsResponseV1CallsRowsEntry": {
-      "fields": [
-        "route",
-        "client",
-        "calls",
-        "last_day"
-      ],
-      "required": [
-        "route",
-        "client",
-        "calls",
-        "last_day"
       ]
     },
     "JobStatus": {

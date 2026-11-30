@@ -97,7 +97,7 @@ test('invitation and write right against the database', { concurrency: 1 }, asyn
 
 test('web app and app get the same endpoints', () => {
   // Stage 6: the four household routes now exist only once, under
-  // /api/v1; the web app calls the same address (requireToken takes both
+  // /api/v2; the web app calls the same address (requireToken takes both
   // credentials). Previously this check spanned TWO files and required
   // that both offer everything — the weaker version of the same statement.
   const src = read('routes/api/settings.ts');

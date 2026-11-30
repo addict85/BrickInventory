@@ -1,7 +1,5 @@
 import { WITHOUT_BODY, CONDITION, IDENTIFIER, TEXT, query, Q, PAGE, PAGES_DETAIL, type Route } from './base';
 import { z } from 'zod';
-import { V1_PARTS_ORDER } from './v1Names';
-import { v1Keys, v1Values } from './v1';
 import { input } from '../infra/validate';
 import {
   CsvImportResult,
@@ -104,9 +102,6 @@ export const BlColorTable = z.looseObject({
   degraded: DEGRADED,
 });
 
-// v1 names of fields whose v2 name also exists unchanged elsewhere (v1.ts).
-v1Keys(HoldingEntry, { total: 'gesamt' });
-
 export const routes = {
   'GET /api/v2/parts': {
     response: PartsResponse,
@@ -122,7 +117,7 @@ export const routes = {
       spare: z.enum(['0', '1', '']),
       with_sets: Q.toggle,
       storage: Q.text(),
-      order: v1Values(z.enum(['color', 'name', 'quantity']), V1_PARTS_ORDER),
+      order: z.enum(['color', 'name', 'quantity']),
     }),
   },
   'GET /api/v2/parts/:partNumber/:colorId/sets': {
@@ -158,19 +153,16 @@ export const routes = {
   'POST /api/v2/parts/owned': {
     response: HoldingResponse,
     query: query({ accounts: Q.accounts }),
-    input: v1Keys(
-      z.strictObject({
-        parts: z
-          .array(
-            z.looseObject({
-              part_number: z.union([z.string(), z.number()]).optional(),
-              color_id: z.union([z.string(), z.number()]).nullable().optional(),
-            }),
-          )
-          .optional(),
-      }),
-      { parts: 'teile' },
-    ),
+    input: z.strictObject({
+      parts: z
+        .array(
+          z.looseObject({
+            part_number: z.union([z.string(), z.number()]).optional(),
+            color_id: z.union([z.string(), z.number()]).nullable().optional(),
+          }),
+        )
+        .optional(),
+    }),
   },
   'POST /api/v2/parts': {
     response: AddPartResponse,

@@ -44,7 +44,6 @@ test('settings: validation of the values and export per role', { concurrency: 1 
       req.session = { userId: uid, isAdmin };
       next();
     });
-    app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
     app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/settings.js'));
     return app.listen(0);
   };

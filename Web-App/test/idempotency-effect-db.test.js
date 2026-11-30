@@ -57,7 +57,6 @@ test('idempotency: effect and key in one transaction', { concurrency: 1 }, async
     /** @type {any} */ (req).apiUser = { user_id: uid };
     next();
   });
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use('/api/v2', idempotency(require('./helpers/sources').testServices().idempotency));
   app.post('/api/v2/parts', async (req, res) => {
     await db.transaction(async tx => {

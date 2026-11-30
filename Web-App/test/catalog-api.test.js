@@ -139,7 +139,6 @@ test('catalog API (Postgres integration)', async t => {
   }
   await seed();
   const app = express();
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/catalog.js'));
   const srv = app.listen(0);
   const base = `http://localhost:${srv.address().port}/api/v2`;

@@ -205,15 +205,15 @@ function buildApp() {
 // parts, look at finances.
 /** @type {Array<[string, string]>} */
 const PATHS = [
-  ['Galerie (Seite 1)', '/api/v1/sets?page=1&page_size=60'],
-  ['Galerie (Seite 5)', '/api/v1/sets?page=5&page_size=60'],
-  ['Teile-Liste', '/api/v1/parts?page=1&page_size=60'],
-  ['Teile-Suche', '/api/v1/parts?search=Part%201&page=1&page_size=60'],
-  ['Teile-Statistik', '/api/v1/parts/stats'],
-  ['Minifiguren', '/api/v1/minifigs?page=1&page_size=60'],
-  ['Bewertung Sets', '/api/v1/finance/valuation'],
-  ['GuV', '/api/v1/finance/pnl'],
-  ['Portfolio-Verlauf', '/api/v1/finance/portfolio-history?period=year'],
+  ['Galerie (Seite 1)', '/api/v2/sets?page=1&page_size=60'],
+  ['Galerie (Seite 5)', '/api/v2/sets?page=5&page_size=60'],
+  ['Teile-Liste', '/api/v2/parts?page=1&page_size=60'],
+  ['Teile-Suche', '/api/v2/parts?search=Part%201&page=1&page_size=60'],
+  ['Teile-Statistik', '/api/v2/parts/stats'],
+  ['Minifiguren', '/api/v2/minifigs?page=1&page_size=60'],
+  ['Bewertung Sets', '/api/v2/finance/valuation'],
+  ['GuV', '/api/v2/finance/pnl'],
+  ['Portfolio-Verlauf', '/api/v2/finance/portfolio-history?period=year'],
 ];
 
 /**

@@ -170,7 +170,7 @@ Siehe *Release signieren* und `docs/ANDROID-RELEASE.md`.
 - **Finanzen** – Portfolio-Wert mit BrickLink-Preisen
 
 ## API
-Die App kommuniziert ausschliesslich über `/api/v1/` mit Bearer-Token-Authentifizierung.
+Die App kommuniziert ausschliesslich über `/api/v2/` mit Bearer-Token-Authentifizierung.
 Token-Verwaltung erfolgt über das Web-Interface unter Einstellungen → Mobile API.
 
 ## Datenschutz: mit wem die App spricht

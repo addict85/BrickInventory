@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { v1Keys } from './v1';
 import { input } from '../infra/validate';
 import {
   type Route,
@@ -137,13 +136,6 @@ const AcquisitionChange = z.strictObject({
     .optional()
     .meta({ deprecated: true, description: 'not evaluated: the owner comes from the row' }),
 });
-
-// v1 names of fields whose v2 name also exists unchanged elsewhere (v1.ts).
-v1Keys(Storage, { minifigs: 'figuren', parts: 'teile' });
-v1Keys(TrashEntry, { count: 'anzahl' });
-v1Keys(Trash, { entries: 'eintraege' });
-v1Keys(TrashEmptied, { removed: 'entfernt' });
-v1Keys(HoldingCleared, { minifigs: 'figuren', parts: 'teile' });
 
 export const routes = {
   'GET /api/v2/sets/:setNumber/acquisitions': {

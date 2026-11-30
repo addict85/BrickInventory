@@ -18,7 +18,7 @@ const signIt = (privateKey, text) =>
 
 /**
  * Fetch nonce, build a chain with it as challenge, store it. [o] goes to attestation.kette().
- * @param {(route: string, opt: object) => Promise<{status: number, body: any}>} callFn  calls /api/v1 + weg
+ * @param {(route: string, opt: object) => Promise<{status: number, body: any}>} callFn  calls /api/v2 + weg
  * @param {string} token
  */
 async function deposit(callFn, token, o = {}) {
@@ -30,7 +30,7 @@ async function deposit(callFn, token, o = {}) {
 }
 
 /**
- * @param {(route: string, opt: object) => Promise<{status: number, body: any}>} callFn  calls /api/v1 + weg
+ * @param {(route: string, opt: object) => Promise<{status: number, body: any}>} callFn  calls /api/v2 + weg
  * @param {string} token
  * @param {string} action
  * @param {{ privateKey: import('node:crypto').KeyObject }} [key]  if missing, one is created and stored

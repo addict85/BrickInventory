@@ -1,15 +1,15 @@
 /**
  * The UI reads the responses of api() with the contract's types:
- * frontend-types/contract.d.ts is generated from docs/openapi.json, and
+ * frontend-types/contract.d.ts is generated from docs/openapi-v2.json, and
  * frontend-types/api.d.ts assigns each path its route. Checked with
  * tsc on a probe which accesses pass and which do not.
  *
  * Counter-checks (measured 05.11.2026):
  *   A  in contract.d.ts SetsResponse.sets renamed to SetItems → red: “the
- *      checked-in types are generated from openapi.json”
+ *      checked-in types are generated from openapi-v2.json”
  *   B  in api.d.ts Genaueste omitted (all matching routes instead of the
  *      most specific) → red: “api(): every path gets the response of its route”
- *      and “/v1/sets/:nr/parts-list hits only its route”
+ *      and “/v2/sets/:nr/parts-list only hits its route”
  *   C  in api.d.ts ErrorClose replaced by ApiError → red: “without checking
  *      success a field is undefined, not unknown”
  *   D  in kauf-dialoge.js a path as a variable instead of a template → red:
@@ -27,7 +27,7 @@ const ROOT = path.join(__dirname, '..');
 const { SOURCE_FILE, TARGET_FILE, create, formatted } = require('../scripts/contract-frontend-types.js');
 const TSC = path.join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
 
-test('the checked-in types are generated from openapi.json', () => {
+test('the checked-in types are generated from openapi-v2.json', () => {
   const want = formatted(create(JSON.parse(fs.readFileSync(SOURCE_FILE, 'utf8'))));
   assert.ok(
     fs.readFileSync(TARGET_FILE, 'utf8') === want,
