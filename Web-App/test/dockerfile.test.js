@@ -36,7 +36,9 @@ test('and no dependency needs them', () => {
 
   // esbuild downloads a finished binary for the platform, fsevents is
   // macOS-only and is not even installed on Linux.
-  const harmless = new Set(['esbuild', 'fsevents']);
+  // @swc/core (dependency-cruiser's parser, dev only) ships its binary as an optional package per
+  // platform; its install script only checks for it.
+  const harmless = new Set(['esbuild', 'fsevents', '@swc/core']);
   const unknown = [...new Set(withScript)].filter(p => !harmless.has(p));
   assert.deepEqual(
     unknown,
@@ -127,18 +129,19 @@ test('secrets and backups stay out of image and repository', t => {
 
 // Counter-checks (measured 03.11.2026, each alone): in the Dockerfile again `RUN npm ci`
 // → red “Dockerfile: npm ci without --ignore-scripts”; `npm rebuild esbuild` in
-// web-ci.yml deleted → red “web-ci.yml does not build exactly …”.
+// the web-setup action without `npm rebuild esbuild` → red “web-setup action does not build exactly …”.
 test('install scripts only run selectively, for exactly the packages that have one', () => {
   const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
   // fsevents only exists under macOS; on Linux it is never installed.
   const withScriptTag = Object.entries(lock.packages)
-    .filter(([n, p]) => p.hasInstallScript && !/(^|\/)fsevents$/.test(n))
+    // fsevents is macOS-only; @swc/core only checks its optional binary package (see above).
+    .filter(([n, p]) => p.hasInstallScript && !/(^|\/)(fsevents|@swc\/core)$/.test(n))
     .map(([n]) => n.replace(/^.*node_modules\//, ''))
     .sort();
   assert.ok(withScriptTag.includes('esbuild'), `Precondition: esbuild has an install script (${withScriptTag})`);
   const sources = {
     Dockerfile: fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8'),
-    'web-ci.yml': fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'web-ci.yml'), 'utf8'),
+    'web-setup action': fs.readFileSync(path.join(ROOT, '..', '.github', 'actions', 'web-setup', 'action.yml'), 'utf8'),
     'security.yml': fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'security.yml'), 'utf8'),
   };
   for (const [name, text] of Object.entries(sources)) {

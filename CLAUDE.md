@@ -32,11 +32,9 @@ Davor war der Code durchgehend Deutsch. Stand 23.11.2026:
 
 - Server-Code (`server.ts`, `src/`, `routes/`, `startup/`, `scripts/`), Tests
   der Web-App und Android-App: deutsche Bezeichner und deutsche
-  Prüfmeldungen sind ein festes Verbot. Ausnahmen stehen begründet in
-  `NOT_OURS` / `NOT_OURS_IN_TESTS` (`test/ratchets.test.js`) — nur
-  gespeicherte Werte, Leitungswerte älterer Clients, Umgebungsvariablen und
-  fremde Namen; eine Ausnahme ohne Vorkommen ist rot.
-- Dateinamen einiger Tests (z. B. `ratschen.test.js`) sind noch deutsch.
+  Prüfmeldungen sind verboten (`test/ratchets.test.js`). Ausnahmen stehen
+  begründet in `test/helpers/not-ours.js` — nur gespeicherte Werte,
+  Leitungswerte älterer Clients, Umgebungsvariablen und fremde Namen.
 
 Deutsch bleiben: Commit-Nachrichten und Oberflächentexte (das, was Nutzer auf
 Deutsch sehen — `public/locales/de.js`, `values-de/strings.xml`, Mailtexte,
@@ -49,24 +47,33 @@ Schweizer Nutzer verständlich.
   `testServer`, notfalls der echte Server) und sieht auf das Ergebnis. Eine
   Regex auf den Quelltext bestätigt nur, dass eine Zeile dasteht — nicht, dass
   sie an der richtigen Stelle steht und wirkt.
-- Quelltext-Prüfungen bleiben für **Struktur** (Dateien, Abhängigkeiten,
-  Verbote). Wie viele Testdateien nur Quelltext lesen, hält
-  `test/ratchets.test.js` fest: Die Zahl darf sinken, nie steigen.
+- Struktur prüfen Werkzeuge: Schichten und Importe dependency-cruiser
+  (`Web-App/.dependency-cruiser.cjs`, `npm run deps`), Verbote im Code Biome
+  (`biome.json`, `biome/*.grit`), auf Android detekt, Lint und
+  `moduleEdgesCheck`. Ein Test, der nur Quelltext liest, steht mit Grund in
+  `test/helpers/structure-checks.js`.
+- Zahlen, die nur sinken dürfen, stehen in **einer** Datei:
+  `Web-App/test/baselines.json`. `npm run baselines:update` senkt sie auf den
+  gemessenen Wert und hebt keine an; darüber ist `test/ratchets.test.js` rot.
 - Jeder neue Test nennt im Kopf seine **Gegenprobe**: was kaputt gemacht wurde
   und welcher Teil dann rot war. Ein Test, der nie rot war, ist unbewiesen.
 - Android: Gegenproben als Patch (`Android-App/counter-checks/`, von der CI
-  gemessen) **nur für sicherheitskritische Tests** — TLS und Pins, Token-Tresor
-  und Keystore, Umgang mit dem Token, Rechte; höchstens 149 Patches. Alle anderen
-  Gegenproben stehen im Kopf des Tests.
+  gemessen) nur für den Sicherheitskern — TLS und Pins, Keystore und
+  Token-Tresor, Umgang mit dem Token, Step-up; höchstens 20 Patches
+  (`AndroidWorkflowTest`). Die übrigen Sicherheitsmodule prüft pitest
+  (`./gradlew :core-security:pitest :core-network:pitest`, Schwelle im
+  Build-Skript des Moduls). Alle anderen Gegenproben stehen im Kopf des Tests.
 - Leere Listen prüfen nichts: Testdaten so anlegen, dass die geprüften Felder
   in der Antwort vorkommen.
 
 ## Prüfen vor dem Push
 
-- `npm test` im Verzeichnis `Web-App/` braucht eine Test-Datenbank
-  (`TEST_DATABASE_URL`, `REQUIRE_DB=1`) und läuft parallel, jede Testdatei auf
-  einer eigenen Kopie einer Vorlage-Datenbank (`scripts/test-run.js`);
-  `npm run test:serial` läuft wie früher nacheinander.
+- Web-App: `npm run lint`, `npm run format:check`, `npm run deps`, die
+  Typprüfungen (`typecheck`, `:strict`, `:frontend`, `:tests`) und `npm test`.
+  `npm test` braucht eine Test-Datenbank (`TEST_DATABASE_URL`, `REQUIRE_DB=1`)
+  und läuft parallel, jede Testdatei auf einer eigenen Kopie einer
+  Vorlage-Datenbank (`scripts/test-run.js`); `npm run test:serial` läuft
+  nacheinander, `node scripts/test-run.js test/<datei>` einzeln.
 - Browser-Dateien sind Pflicht: `npm test` setzt `REQUIRE_BROWSER=1`, ein
   fehlender Chrome ist rot. Lokal mit `CHROME_BIN=<pfad zu chrome>` laufen
   lassen; überspringen nur ausdrücklich mit `SKIP_BROWSER=1`. Die

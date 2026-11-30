@@ -180,15 +180,28 @@ test('the release APK is built without a build cache', () => {
   for (const z of calls) assert.match(z, /--no-build-cache/, `build the release without build cache: ${z.trim()}`);
 });
 
-test('every action is pinned by commit SHA', () => {
+// Counter-check (30.11.2026): setup-java in .github/actions/android-setup by tag (`@v6`) → red with that file.
+test('every action is pinned by commit SHA, in the workflows and the composite actions', () => {
   const loose = [];
-  for (const f of fs.readdirSync(REAL_LOCATION).filter(n => n.endsWith('.yml'))) {
-    const lines = fs.readFileSync(path.join(REAL_LOCATION, f), 'utf8').split('\n');
+  const ACTIONS = path.join(REAL_LOCATION, '..', 'actions');
+  const files = [
+    ...fs
+      .readdirSync(REAL_LOCATION)
+      .filter(n => n.endsWith('.yml'))
+      .map(n => path.join(REAL_LOCATION, n)),
+    ...fs.readdirSync(ACTIONS).map(d => path.join(ACTIONS, d, 'action.yml')),
+  ];
+  assert.ok(
+    files.some(f => f.endsWith(path.join('android-setup', 'action.yml'))),
+    'composite actions not found',
+  );
+  for (const f of files) {
+    const lines = fs.readFileSync(f, 'utf8').split('\n');
     lines.forEach((z, i) => {
       const m = z.match(/^\s*-?\s*uses:\s*([^\s#]+)/);
-      // A local workflow (./.github/workflows/…) always runs in the caller's commit.
-      if (m && !m[1].startsWith('./.github/workflows/') && !/@[0-9a-f]{40}$/.test(m[1]))
-        loose.push(`${f}:${i + 1} ${m[1]}`);
+      // A local workflow or composite action (./.github/…) always runs in the caller's commit.
+      if (m && !/^\.\/\.github\/(workflows|actions)\//.test(m[1]) && !/@[0-9a-f]{40}$/.test(m[1]))
+        loose.push(`${path.relative(REAL_LOCATION, f)}:${i + 1} ${m[1]}`);
     });
   }
   assert.deepEqual(loose, [], 'A tag can be moved; only a SHA is fixed. Not pinned by commit SHA:');
@@ -488,9 +501,14 @@ test('the signed build without cache, Trivy before the signature, package signat
   assert.match(step, /severity: HIGH,CRITICAL/);
 
   const ci = withoutComment(fs.readFileSync(path.join(REAL_LOCATION, 'web-ci.yml'), 'utf8'));
-  const ci0 = ci.indexOf('npm ci --ignore-scripts'),
+  // npm ci runs in the composite action web-setup; the signature check follows it.
+  const ci0 = ci.indexOf('uses: ./.github/actions/web-setup'),
     sig = ci.indexOf('run: npm audit signatures');
   assert.ok(ci0 > 0 && sig > ci0, 'npm audit signatures runs after npm ci');
+  assert.match(
+    fs.readFileSync(path.join(REAL_LOCATION, '..', 'actions', 'web-setup', 'action.yml'), 'utf8'),
+    /run: npm ci --ignore-scripts/,
+  );
 
   const sich = withoutComment(fs.readFileSync(path.join(REAL_LOCATION, 'security.yml'), 'utf8'));
   const own = sich.slice(sich.indexOf('\n  trivy-own-build:'), sich.indexOf('\n  zap:'));
@@ -635,6 +653,18 @@ test('tags build without Gradle cache, and only the build job writes it (sec17 M
     build,
     /if: startsWith\(github\.ref, 'refs\/tags\/android-v'\)\n\s+run: echo "GRADLE_USER_HOME=\$RUNNER_TEMP\/[\w-]+" >> "\$GITHUB_ENV"/,
     'build tags with an empty Gradle user directory',
+  );
+  // Every other Android job takes Gradle from the composite action, which can only read the cache.
+  const setup = fs.readFileSync(path.join(REAL_LOCATION, '..', 'actions', 'android-setup', 'action.yml'), 'utf8');
+  assert.match(
+    setup,
+    /setup-gradle@[0-9a-f]{40}[^\n]*\n\s+with:\n\s+cache-read-only: true/,
+    'android-setup writes the cache',
+  );
+  assert.doesNotMatch(
+    setup,
+    /cache-read-only: \$\{\{|cache-write|cache-disabled: false/,
+    'android-setup lets a caller write',
   );
   for (const file of ['android.yml', 'security.yml', 'android-baseline-profile.yml']) {
     const yml = fs.readFileSync(path.join(REAL_LOCATION, file), 'utf8');

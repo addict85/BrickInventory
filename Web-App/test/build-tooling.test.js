@@ -227,148 +227,119 @@ test('the address of the test database has a fallback value everywhere', () => {
  * ONCE: pg_dump refuses a version older than the server, and two
  * numbers for the same thing drift apart.
  */
-test('the pg client in CI follows the version of the service', () => {
-  const yml = fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'web-ci.yml'), 'utf8');
 
-  // Self-proof: without a service definition everything below checks nothing.
-  const serviceFn = yml.match(/image:\s*postgres:(\d+)/);
-  assert.ok(serviceFn, 'No Postgres service definition found in the workflow — pattern outdated?');
+const SCRIPTS = path.join(ROOT, '..', '.github', 'scripts');
 
-  // No second version of the same number.
-  const fixedClients = [...yml.matchAll(/postgresql-client-(\d+)/g)].map(m => m[1]);
-  assert.deepEqual(
-    fixedClients,
-    [],
-    `The client version is a fixed number in the workflow (${fixedClients.join(', ')}). ` +
-      `The service runs on ${serviceFn[1]}; two numbers for the same thing drift apart — ` +
-      'the version belongs read from the service definition.',
-  );
-  assert.match(
-    yml,
-    /postgresql-client-\$\{major\}|postgresql-client-\$\{\{?\s*major/,
-    'The step installs no client whose version comes from the service',
-  );
-
-  // Also LOOK: without a PATH entry the preinstalled client wins.
-  assert.match(
-    yml,
-    /pg_dump --version \| grep/,
-    'After the installation nobody checks whether pg_dump really is the right version',
-  );
-});
-
-test('both workflows report what was red', () => {
-  const wf = path.join(ROOT, '..', '.github', 'workflows');
-  for (const file of ['web-ci.yml', 'android.yml']) {
-    const yml = fs.readFileSync(path.join(wf, file), 'utf8');
-    assert.match(
-      yml,
-      /set -o pipefail/,
-      `${file}: Without pipefail tee determines the exit code — a red run would pass as a success`,
-    );
-    assert.match(yml, /tee "\$RUNNER_TEMP\/test\.log"/, `${file}: no capture of the test log`);
-    assert.match(yml, /if:\s*failure\(\)/, `${file}: no step that runs on failure`);
-    // Both exits: something is red, or it is red without a test being red
-    // (compile error, module does not load) — otherwise the diagnosis is silent exactly then.
-    const error = [...yml.matchAll(/::error title=/g)].length;
-    assert.ok(error >= 2, `${file}: only ${error} error annotation(s) — both outcomes must be reported`);
-    // And the reporter that the configured Node version really takes
-    if (file === 'web-ci.yml') {
-      const assignment = (yml.match(/^\s*RED_PATTERN=.*$/m) || [''])[0];
-      assert.ok(assignment, `${file}: no RED_PATTERN defined`);
-      assert.match(assignment, /not ok/, `${file}: RED_PATTERN does not know the TAP reporter`);
-      assert.match(
-        assignment,
-        /✖/,
-        `${file}: RED_PATTERN does not know the spec reporter (Node 26) — ` +
-          'measured on run 15: four red tests, not a single one reported',
-      );
-    }
-    assert.match(
-      yml,
-      /::notice title=Testsumme::/,
-      `${file}: no summary line — then nothing tells whether anything ran at all`,
-    );
-  }
-});
-
-/**
- * Cut out the body of a workflow step by its name.
- *
- * Found instead of enumerated: the steps come from the file, and the
- * self-proof below shows when the parsing no longer works.
- */
-function stepBody(yml, partName) {
-  const headers = [...yml.matchAll(/^ {6}- name: (.+)$/gm)];
-  assert.ok(headers.length >= 8, `Only ${headers.length} steps recognized — the splitting no longer works`);
-  for (let i = 0; i < headers.length; i++) {
-    if (!headers[i][1].includes(partName)) continue;
-    const end = i + 1 < headers.length ? headers[i + 1].index : yml.length;
-    return yml.slice(headers[i].index, end);
-  }
-  return null;
+/** Runs a CI script with stand-ins on PATH; `bin` maps a command name to its bash body. */
+function runScript(t, script, bin, args = [], cwd = ROOT) {
+  const location = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-script-'));
+  t.after(() => fs.rmSync(location, { recursive: true, force: true }));
+  for (const [name, body] of Object.entries(bin))
+    fs.writeFileSync(path.join(location, name), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
+  const summary = path.join(location, 'summary');
+  const r = spawnSync('bash', [path.join(SCRIPTS, script), ...args], {
+    cwd,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PATH: `${location}:${process.env.PATH}`,
+      RUNNER_TEMP: location,
+      GITHUB_STEP_SUMMARY: summary,
+    },
+  });
+  return { ...r, location };
 }
 
-test('the security check says what it found', () => {
-  // The finding
+// Counter-checks (30.11.2026): in pg-client.sh `postgresql-client-${major}` → `postgresql-client-17` → red
+// “… follows the version of the service”; the final `pg_dump --version | grep` deleted → red, the same test.
+test('the pg client in CI follows the version of the service', () => {
   const yml = fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'web-ci.yml'), 'utf8');
-  const body = stepBody(yml, 'Sicherheitsprüfung');
-  assert.ok(body, 'The step has a different name — this rule then checks nothing anymore');
-
-  assert.match(body, /--json/, 'The step only looks at the exit code. That does not say WHAT was wrong');
-  // Both exits: a finding AND no evaluable response.
-  const error = [...body.matchAll(/::error title=/g)].length;
-  assert.ok(error >= 2, `only ${error} error annotation(s) — both outcomes must be reported`);
-  // And the silent exit: “no gap" is a result too.
-  assert.match(
-    body,
-    /::notice title=npm audit::/,
-    'Without a message on success nothing tells whether the check ran at all',
+  const script = fs.readFileSync(path.join(SCRIPTS, 'pg-client.sh'), 'utf8');
+  assert.ok(/image:\s*postgres:(\d+)/.test(yml), 'No Postgres service definition found in the workflow');
+  assert.match(yml, /run: bash \.github\/scripts\/pg-client\.sh/, 'the workflow does not call pg-client.sh');
+  assert.deepEqual(
+    [...`${yml}\n${script}`.matchAll(/postgresql-client-(\d+)/g)].map(m => m[1]),
+    [],
+    'a fixed client version',
   );
-  // npm's default for --fetch-timeout is 300000 ms — exactly the five
-  // minutes from run 33867656667.
-  assert.match(body, /--fetch-timeout=/, 'Without its own time limit a silent registry hangs five minutes per attempt');
+  assert.match(script, /postgresql-client-\$\{major\}/, 'the client version does not come from the service');
+  assert.match(script, /pg_dump --version \| grep/, 'nobody checks whether pg_dump really is the right version');
 });
 
-// The evaluation from the workflow really runs here, with a rebuilt
-// report. Counter-check (measured 03.11.2026): `m.moderate` deleted from the sum
-// → red “a finding “moderate” makes the run red”.
-test('npm audit: a finding from "moderate" makes the run red', t => {
-  const yml = fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'web-ci.yml'), 'utf8');
-  const body = stepBody(yml, 'Sicherheitsprüfung');
-  const pieces = [...body.matchAll(/node -e '\n([\s\S]*?)\n\s*'/g)].map(m => m[1]);
-  const evaluation = pieces.find(s => s.includes('process.env.REPORT'));
-  assert.ok(evaluation, 'the evaluation of the report cannot be found');
-  const location = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-'));
-  t.after(() => fs.rmSync(location, { recursive: true, force: true }));
-  const run = level => {
+// Counter-checks (30.11.2026): in web-red-tests.sh RED_PATTERN without `✖` → red (the spec reporter of Node 26
+// reports nothing); the `else` branch without annotation → red “… red without a red test”; the same two in
+// android-red-tests.sh → red.
+test('both workflows report what was red', t => {
+  for (const [file, script, red] of [
+    ['web-ci.yml', 'web-red-tests.sh', '✖ a test that broke\n'],
+    ['android.yml', 'android-red-tests.sh', 'ch.X > a test FAILED\n'],
+  ]) {
+    const yml = fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', file), 'utf8');
+    assert.match(yml, /set -o pipefail/, `${file}: without pipefail tee decides the exit code`);
+    assert.match(yml, /tee "\$RUNNER_TEMP\/test\.log"/, `${file}: no capture of the test log`);
+    assert.match(
+      yml,
+      new RegExp(`if: failure\\(\\)\\n\\s+run: bash \\.\\.\\/\\.github\\/scripts\\/${script}`),
+      `${file}: ${script} not on failure`,
+    );
+    const report = (/** @type {string} */ log) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'red-log-'));
+      t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+      fs.writeFileSync(path.join(dir, 'test.log'), log);
+      return runScript(t, script, {}, [path.join(dir, 'test.log')]);
+    };
+    const r = report(`${red}# tests 2\n# pass 1\n# fail 1\n`);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /::error title=(Roter Test|Android rot)::/, `${script}: the red test is not annotated`);
+    assert.match(r.stdout, /::notice title=Testsumme::/, `${script}: no summary line`);
+    const silent = report('Error: Cannot find module x\n');
+    assert.match(
+      silent.stdout,
+      /::error title=\w+[^:]*ohne einzelnen Fehlschlag::/,
+      `${script}: red without a red test`,
+    );
+  }
+});
+
+// Counter-checks (30.11.2026): in npm-audit.sh `moderate` removed from SEVERE → red “a finding from moderate”;
+// the retry branch without exit → red “an unreadable answer”; `--fetch-timeout` removed → red.
+test('npm audit: a finding from "moderate" makes the run red, an unreadable answer too', t => {
+  const audit = (/** @type {object | string} */ answer, /** @type {object} */ full = {}) =>
+    runScript(t, 'npm-audit.sh', {
+      npm: `echo "$*" >> "$RUNNER_TEMP/calls"
+case "$*" in *--omit=dev*) printf '%s' '${typeof answer === 'string' ? answer : JSON.stringify(answer)}' ;; *) printf '%s' '${JSON.stringify(full)}' ;; esac`,
+    });
+  const report = (/** @type {string | null} */ level, name = 'probe') => {
     const m = { info: 0, low: 0, moderate: 0, high: 0, critical: 0 };
     const vulnerabilities = {};
     if (level) {
       m[level] = 1;
-      vulnerabilities.probe = { severity: level, via: ['GHSA-probe'] };
+      vulnerabilities[name] = { severity: level, via: ['GHSA-probe'] };
     }
-    fs.writeFileSync(
-      path.join(location, 'audit.json'),
-      JSON.stringify({ metadata: { vulnerabilities: m }, vulnerabilities }),
-    );
-    return spawnSync(process.execPath, ['-e', evaluation], {
-      encoding: 'utf8',
-      env: { ...process.env, REPORT: path.join(location, 'audit.json') },
-    });
+    return { metadata: { vulnerabilities: m }, vulnerabilities };
   };
-  assert.equal(run(null).status, 0, 'red without a finding');
-  assert.equal(run('low').status, 0, '„low“ makes the run red');
-  const mean = run('moderate');
+  const clean = audit(report(null));
+  assert.equal(clean.status, 0, clean.stdout + clean.stderr);
+  assert.match(clean.stdout, /::notice title=npm audit::/);
+  assert.match(fs.readFileSync(path.join(clean.location, 'calls'), 'utf8'), /--fetch-timeout=/, 'no own deadline');
+  assert.equal(audit(report('low')).status, 0, '„low“ makes the run red');
+  const mean = audit(report('moderate'));
   assert.notEqual(mean.status, 0, 'a finding „moderate“ makes the run red');
-  assert.match(mean.stdout, /::error title=Schwachstelle \(moderate\)::probe/);
-  assert.notEqual(run('critical').status, 0);
+  assert.match(mean.stdout, /::error title=Schwachstelle::probe \(moderate\)/);
+  const vendor = audit(report(null), report('high', 'pdfjs-dist'));
+  assert.notEqual(vendor.status, 0, 'a finding in public/vendor makes the run red');
+  const broken = audit('<html>busy</html>');
+  assert.notEqual(broken.status, 0, 'an unreadable answer is red');
+  assert.match(broken.stdout, /::error title=npm audit ohne auswertbare Antwort::/);
 });
 
 test('the CI workflow checks what it is supposed to check', () => {
   const p = path.join(ROOT, '..', '.github', 'workflows', 'web-ci.yml');
   assert.ok(fs.existsSync(p), 'There is no CI workflow anymore');
-  const yml = fs.readFileSync(p, 'utf8');
+  // The installation lives in the composite action the workflow calls.
+  const setup = path.join(ROOT, '..', '.github', 'actions', 'web-setup', 'action.yml');
+  const yml = `${fs.readFileSync(p, 'utf8')}\n${fs.readFileSync(setup, 'utf8')}`;
+  assert.match(yml, /uses: \.\/\.github\/actions\/web-setup/, 'the CI does not install via web-setup');
 
   // 1. REQUIRE_DB. WITHOUT this variable the database suites skip themselves
   //    when they get no connection — in CI that would be the
@@ -471,7 +442,9 @@ test('Dockerfile and CI run on the same, supported Node version', () => {
   const docker = read('Dockerfile');
   // The workflow lives in the root directory of the REPOSITORY, not in
   // Web-App/ — see the paragraph in the test above.
-  const ci = read('../.github/workflows/web-ci.yml');
+  // CI installs Node via the composite action web-setup (web-ci.yml calls it).
+  const ci = read('../.github/actions/web-setup/action.yml');
+  assert.match(read('../.github/workflows/web-ci.yml'), /uses: \.\/\.github\/actions\/web-setup/);
 
   const inImage = [...docker.matchAll(/^FROM node:(\d+)-/gm)].map(m => m[1]);
   assert.ok(

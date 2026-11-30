@@ -44,24 +44,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: JDK einrichten
+      # JDK, checked wrapper, Gradle with a read-only cache (only android.yml's build job writes it).
+      - name: Android-Werkzeuge
         if: matrix.build == 'manual'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Gradle-Prüfsumme gegen die amtliche
-        if: matrix.build == 'manual'
-        working-directory: Android-App
-        run: python3 tools/gradle-wrapper-check.py gradle/wrapper/gradle-wrapper.properties
-
-      # Read only: only the build job of android.yml writes the Gradle cache.
-      - name: Gradle einrichten
-        if: matrix.build == 'manual'
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
-        with:
-          cache-read-only: true
+        uses: ./.github/actions/android-setup
 
       - uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
@@ -318,7 +304,7 @@ jobs:
       - name: Workflows prüfen
         run: >-
           "$RUNNER_TEMP/zizmor/bin/zizmor" --offline --format github --min-severity low
-          --config .github/zizmor.yml .github/workflows
+          --config .github/zizmor.yml .github/workflows .github/actions
 
   # ── The app's dependencies ───────────────────────────────────────────────
   # Trivy reads Gradle only from gradle.lockfile. An init script writes the lock files
@@ -337,14 +323,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: '21'
-      - run: python3 tools/gradle-wrapper-check.py gradle/wrapper/gradle-wrapper.properties
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
-        with:
-          cache-read-only: true
+      - uses: ./.github/actions/android-setup
       - name: Lockfiles schreiben
         run: |
           chmod +x gradlew

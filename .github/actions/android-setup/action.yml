@@ -1,0 +1,29 @@
+# JDK, checked Gradle wrapper and Gradle for every Android job except the build job. The cache is
+# read-only here by construction: only android.yml's build job writes it, tags read none.
+name: Android-Werkzeuge
+description: JDK 21, geprüfter Gradle-Wrapper, Gradle mit nur lesendem Cache
+inputs:
+  robolectric:
+    description: Robolectric-Bibliothek aus dem Cache holen (sonst lädt jeder Job ~200 MB von Central)
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    # JDK 21: Robolectric needs it for SDK 36; the Java/Kotlin target stays 17 (build-logic).
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      with:
+        distribution: temurin
+        java-version: '21'
+    - name: Gradle-Prüfsumme gegen die amtliche
+      shell: bash
+      working-directory: Android-App
+      run: python3 tools/gradle-wrapper-check.py gradle/wrapper/gradle-wrapper.properties && chmod +x gradlew
+    - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      with:
+        cache-read-only: true # zizmor: ignore[cache-poisoning] read-only, ships nothing
+    - if: inputs.robolectric == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.m2/repository/org/robolectric
+        key: robolectric-sdk36-${{ hashFiles('Android-App/gradle/libs.versions.toml') }}
+        restore-keys: robolectric-
