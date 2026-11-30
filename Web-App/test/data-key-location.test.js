@@ -70,7 +70,7 @@ test('an old installation with data/.datenschluessel keeps running and is warned
   const fresh = path.join(root, 'schluessel', 'datenschluessel');
   const r = load(root, { DATA_KEY_FILE: fresh });
   assert.equal(r.key, alt, r.error);
-  assert.match(r.error, /liegt im Datenordner .*verschieben.*UPGRADE\.md/s);
+  assert.match(r.error, /lies in the data folder .*move the file.*UPGRADE\.md/s);
   assert.equal(fs.existsSync(fresh), false, 'a second key was created');
   // After the move: no more warning.
   fs.mkdirSync(path.dirname(fresh));

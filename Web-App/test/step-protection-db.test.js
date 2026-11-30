@@ -188,8 +188,8 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
     const attempt = async reason => {
       const h = await deposit(callFn, (await signIn(NAME)).body.token);
       assert.deepEqual([h.response.status, h.response.body.code], [400, 'device_key_attestation'], reason);
-      await until(() => log.includes(`abgewiesen: ${reason}`), 5000);
-      assert.match(log, new RegExp(`abgewiesen: ${reason}`));
+      await until(() => log.includes(`rejected: ${reason}`), 5000);
+      assert.match(log, new RegExp(`rejected: ${reason}`));
       log = '';
     };
     await db.run("DELETE FROM run_state WHERE key = 'attestation_widerruf'");

@@ -1,7 +1,13 @@
 /** Database connection settings and the startup bans and warnings. Apart from the typed AppConfig:
  * these read process.env directly, because scripts and the worker need them before (or without) it. */
 import { proxyTrust } from './proxyTrust';
-import { developmentEnvironment, flag, read, secretsFromFiles, withRenamedVariables } from './configEnvironment';
+import {
+  developmentEnvironment,
+  flag,
+  readVariable,
+  secretsFromFiles,
+  withRenamedVariables,
+} from './configEnvironment';
 
 /** The example password from compose.yaml; it is in every public clone. */
 export const STANDARD_DB_PASSWORD = 'brickinventory_secret';
@@ -88,7 +94,7 @@ export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
   const env = withRenamedVariables(raw);
   if (developmentEnvironment(env)) return [];
   const w: string[] = [];
-  if (read(env, 'COOKIE_SECURE', flag, null, []) === false)
+  if (readVariable(env, 'COOKIE_SECURE', flag, null, []) === false)
     w.push(
       '[start] COOKIE_SECURE=0: the session cookie also travels over http, password and session readable on the ' +
         'network. Meant only for operation without TLS (README.md, “Ohne HTTPS”).',

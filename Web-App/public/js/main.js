@@ -28,7 +28,9 @@ import './components.js';
 import './confirm-prompt.js';
 import './crosshair.js';
 import './time-axis.js';
+import './chart-axes.js';
 import './charts.js';
+import './portfolio-chart.js';
 
 // Views
 import './detail-fields.js';

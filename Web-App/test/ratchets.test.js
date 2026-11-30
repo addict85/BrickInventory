@@ -144,7 +144,7 @@ function onlyReportedCatches() {
   // (15.11.2026) purchase price backfill collects and throws, entering instructions throws; in
   // instructions.ts the entering again in try/catch with reportError → red (57 of 56).
   const { catches, onlyReported } = require('./helpers/catches');
-  const LIMIT = 56;
+  const LIMIT = 53;
   const probe = (/** @type {string} */ q) => catches(q).filter(onlyReported).length;
   assert.equal(
     probe('try { a(); } catch (e) { reportError("x", e); }') +
@@ -462,7 +462,7 @@ test('direct clock calls in domain areas become fewer, never more', () => {
   // Counter-check (14.11.2026): `const x = Date.now();` in src/sets/service.ts → red.
   // (15.11.2026) throttles, attestation, portfolio take k.clock; `Date.now()` back in
   // rateLimiter.ts (_schedule) → red (21 of 20).
-  const LIMIT = 20;
+  const LIMIT = 19;
   const CLOCK = /\bDate\.now\(\)|\bnew Date\(\)/g;
   assert.equal('Date.now(); new Date(); new Date(x); k.clock.now()'.match(CLOCK)?.length, 2, 'self-proof');
   const domainArea = (/** @type {string} */ f) =>
@@ -599,7 +599,7 @@ test('test files are named after their function, not after a review round', () =
 });
 
 test('pure source-text tests become fewer, never more', () => {
-  const LIMIT = 32;
+  const LIMIT = 31;
   const all = fs.readdirSync(__dirname).filter(n => n.endsWith('.test.js')).length;
   assert.ok(all >= 300, `only ${all} test files found — does the search still apply?`);
   const actual = pureSourceTextTests();
@@ -837,8 +837,8 @@ const USES_FACADE =
  * happens at the wiring (testImageWorker(), testSources(), replaceServices()). routerServer assembles
  * its own routers instead of buildApp, bypassing session and admin checks. */
 const FALLBACKS = {
-  'biegen Module um': { pattern: /\.prototype\.require\s*=|\._load\s*=/, limit: 11 },
-  'nehmen routerServer statt testServer': { pattern: /\brouterServer\(/, limit: 13 },
+  'bend modules': { pattern: /\.prototype\.require\s*=|\._load\s*=/, limit: 11 },
+  'use routerServer instead of testServer': { pattern: /\brouterServer\(/, limit: 12 },
 };
 
 test('tests use the real setup: no DB facade, substitute paths become fewer', () => {
@@ -852,7 +852,7 @@ test('tests use the real setup: no DB facade, substitute paths become fewer', ()
   // `Module._load = l;` in helpers/time.js → red (12 instead of 11).
   assert.ok(USES_FACADE.test("const db = _req('db/database.js');") && !USES_FACADE.test('accessOrSkip(t)'));
   assert.ok(!USES_FACADE.test("const { createDb } = _req('db/database.js');"), 'exports stay allowed');
-  assert.ok(FALLBACKS['biegen Module um'].pattern.test('Module.prototype.require = function () {}'));
+  assert.ok(FALLBACKS['bend modules'].pattern.test('Module.prototype.require = function () {}'));
   const q = require('./helpers/sources');
   const tests = fs.readdirSync(__dirname).filter(n => n.endsWith('.test.js') && n !== 'ratchets.test.js');
   const helper = fs.readdirSync(path.join(__dirname, 'helpers')).map(n => path.join('helpers', n));
@@ -953,7 +953,7 @@ test('fixed waits in tests become fewer, never more', () => {
   // a condition (helpers/time.js until(), settle()). Left are pauses that show
   // that something does NOT happen, or that the code under test demands.
   // Counter-check (05.11.2026): `await sleep(500);` in history-browser.test.js → red.
-  const LIMIT = 41;
+  const LIMIT = 39;
   assert.equal(
     fixedWaitTimes(
       'for (;;) await sleep(250);\nwhile (x) {\n  await y();\n  await sleep(300);\n}\n' +
@@ -999,12 +999,14 @@ test('inline styles in index.html become fewer, never more', () => {
   if (actual < LIMIT) console.log(`  ℹ inline styles: ${actual} (limit ${LIMIT}) — lower the limit`);
 });
 
-test('no reference to “Nachtrag N” under Web-App/', () => {
+test('no reference to “Nachtrag N” or the former rationale archive under Web-App/', () => {
   // The history of a place stands in the commit (CLAUDE.md); a number in a
   // comment refers to a list that does not exist in the tree. Exempt:
   // docs/, CHANGELOG* and db/ (applied migrations must not change).
   // Counter-checks: an addendum number in src/account/deviceToken.ts → red; the same in
-  // test/tab-layout.test.js and in public/index.html → red (05.11.2026).
+  // test/tab-layout.test.js and in public/index.html → red (05.11.2026);
+  // a line `// Ausführlich:` with a path into the old archive in src/infra/appPaths.ts → red.
+  const ARCHIVE = new RegExp(`Ausführlich:\\s*(?:\\/\\/\\s*)?${['docs', 'begruendungen'].join('\\/')}\\/`);
   const OUT = new Set(['node_modules', 'dist', 'coverage', 'data', 'docs', 'CHANGELOG', 'db', '.git']);
   const hits = [];
   let fileList = 0;
@@ -1022,12 +1024,15 @@ test('no reference to “Nachtrag N” under Web-App/', () => {
         continue;
       if (n.name === 'app.bundle.js') continue;
       fileList++;
-      for (const m of fs.readFileSync(p, 'utf8').match(/Nachtr(?:ag|äge|aege) \d+/g) || [])
-        hits.push(`${path.relative(WEB, p)}: ${m}`);
+      const text = fs.readFileSync(p, 'utf8');
+      for (const m of text.match(/Nachtr(?:ag|äge|aege) \d+/g) || []) hits.push(`${path.relative(WEB, p)}: ${m}`);
+      if (ARCHIVE.test(text)) hits.push(`${path.relative(WEB, p)}: archive reference`);
     }
   })(WEB);
   assert.ok(fileList > 800, `only ${fileList} files searched — does the search still apply?`);
   assert.deepEqual(hits, []);
+  // The long rationales left the tree (CLAUDE.md); the archive is reachable via git.
+  assert.equal(fs.existsSync(path.join(WEB, 'docs', 'begruendungen')), false, 'docs/begruendungen/ is back');
 });
 
 test('no module is imported twice in one file', () => {
@@ -1165,15 +1170,8 @@ function functionLengths(fileList = ui()) {
 test('UI functions over 100 and over 80 lines become fewer, never more', () => {
   // In Biome format. Counter-check: loadFinance
   // in one piece again (before splitting) → red with „finanzen.js loadFinance“.
-  const LIMIT_80 = 20;
-  const KNOWN_100 = [
-    'public/js/purchase-dialogs.js acqSave',
-    'public/js/charts.js priceChartSVG',
-    'public/js/charts.js portfolioChartSVG',
-    'public/js/init.js plGenerate',
-    'public/js/init.js plExportPdf',
-    'public/js/minifigs.js renderFigs',
-  ];
+  const LIMIT_80 = 7;
+  const KNOWN_100 = ['public/js/charts.js priceChartSVG', 'public/js/init.js plExportPdf'];
   const all = functionLengths();
   assert.ok(all.length > 500, `only ${all.length} functions found — does the search still apply?`);
   const over100 = all.filter(x => x.lines > 100).map(x => x.location.replace(/:\d+ /, ' '));
@@ -1278,8 +1276,8 @@ test('rawHtml() becomes fewer, never more; no template with ${…} and no .join(
 test('no UI file over 1000 lines, the big ones become smaller', () => {
   // A collective file attracts new things because they already lie there (Biome format).
   // Counter-check (09.11.2026): blank lines appended to finanzen.js → red.
-  const LIMIT_LARGEST = 771,
-    LIMIT_VIA_600 = 11;
+  const LIMIT_LARGEST = 730,
+    LIMIT_VIA_600 = 10;
   const lengths = ui().map(f => ({
     f: path.relative(WEB, f),
     n: fs.readFileSync(f, 'utf8').split('\n').length,
@@ -1325,7 +1323,7 @@ test('server functions over 80/150 lines become fewer, never more', () => {
   // From 100 lines on top-level functions including arrow functions count; none is known.
   // Counter-checks: buildPdf in src/catalog/pdf/pdfDrawing.ts in one piece again → red „ab 100“ (13.11.2026);
   // createDb in db/database.ts again as one closure → red „ab 100“ and „über 150“ (14.11.2026).
-  const LIMIT_80 = 17,
+  const LIMIT_80 = 10,
     LIMIT_150 = 0,
     KNOWN_100 = [];
   const fileList = sources().filter(
@@ -1360,7 +1358,7 @@ test('server functions over 80/150 lines become fewer, never more', () => {
 test('the comment share in db/, clients/ and scripts/ sinks, never rises', () => {
   // One limit per folder, in Biome format.
   // Counter-check: 40 comment lines appended to clients/ecb.ts → red (clients).
-  const LIMIT = { db: 15.1, clients: 12.3, scripts: 19.2 };
+  const LIMIT = { db: 15.1, clients: 11.6, scripts: 18.4 };
   const toMuch = [];
   for (const [dir, limit] of Object.entries(LIMIT)) {
     let lines = 0,
@@ -1456,31 +1454,12 @@ test('the comment share of the tests sinks, never rises', () => {
   if (share < LIMIT - 0.5) console.log(`  ℹ comment share tests: ${share} % (limit ${LIMIT}) — lower the limit`);
 });
 
-test('no reference to the former rationale archive', () => {
-  // Long rationales do not stand in the tree (CLAUDE.md); the archive is reachable via git. Ratchet 0:
-  // a reference to it pointed into nothing.
-  // Counter-check: `// Ausführlich: docs/begruendungen/x` (a file there) in src/infra/appPaths.ts → red with
-  // „src/infra/appPaths.ts“; the folder docs/begruendungen/ created again → red.
-  assert.equal(
-    fs.existsSync(path.join(WEB, 'docs', 'begruendungen')),
-    false,
-    'docs/begruendungen/ does not belong in the tree',
-  );
-  // The script that removed the references once is gone; what it searched for stays banned.
-  const REFERENCE = new RegExp(`Ausführlich:\\s*(?:\\/\\/\\s*)?${['docs', 'begruendungen'].join('\\/')}\\/`);
-  const found = sources()
-    .concat(fs.readdirSync(path.join(WEB, 'public', 'js')).map(n => path.join(WEB, 'public', 'js', n)))
-    .filter(f => /\.(ts|js)$/.test(f) && REFERENCE.test(fs.readFileSync(f, 'utf8')))
-    .map(f => path.relative(WEB, f));
-  assert.deepEqual(found, [], 'references into the former archive: delete them, the rationale is in git');
-});
-
 test('the comment share of the operations files sinks, never rises', () => {
   // Workflows, Dockerfile, compose.yaml, tsconfig.json: there too the why stands
   // in few lines, the history in the commit (CLAUDE.md). The Caddyfile does not count:
   // no block in it is longer than five lines.
   // Counter-check (04.11.2026): 60 comment lines appended to the Dockerfile → red.
-  const LIMIT = 20.4;
+  const LIMIT = 18.7;
   const wf = path.join(WEB, '..', '.github', 'workflows');
   const fileList = [
     ...fs
@@ -1543,7 +1522,7 @@ test('long comments in tests, scripts and index.html become fewer, never more', 
   // In the code the why stands in few lines, the history in the commit (CLAUDE.md);
   // counter-check lists do not count.
   // Counter-check (06.11.2026): six lines of prose before the counter-check in the header of hsts.test.js → red (tests 75).
-  const LIMIT = { tests: 48, scripts: 0, indexHtml: 162 };
+  const LIMIT = { tests: 48, scripts: 0, indexHtml: 161 };
   const js = (/** @type {string} */ d) =>
     fs
       .readdirSync(d)

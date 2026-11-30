@@ -215,7 +215,7 @@ test('jobs/ executes jobs, the work of a job lives in src/', () => {
   assert.deepEqual(foreign, [], 'The worker knows no domains, only jobs');
   const tooLong = files.filter(d => d !== KERN && codeRows(d) > 80).map(d => `${d} (${codeRows(d)})`);
   assert.deepEqual(tooLong, [], 'A handler calls a service; its work belongs in src/<domain>/');
-  const LIMIT = 326;
+  const LIMIT = 286;
   const sum = files.reduce((n, d) => n + codeRows(d), 0);
   assert.ok(sum <= LIMIT, `${sum} lines of code in jobs/, ${LIMIT} are allowed`);
   if (sum < LIMIT) console.log(`  ℹ lines of code in jobs/: ${sum} (limit ${LIMIT}) — tighten the limit`);

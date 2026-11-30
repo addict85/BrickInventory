@@ -234,3 +234,30 @@ export const log = {
   warn: (...args: unknown[]) => emit('warn', args),
   error: (...args: unknown[]) => emit('error', args),
 };
+
+/**
+ * For the modules that still call console (src/account, src/images, routes/auth.ts, which other
+ * work is changing): their lines reach the JSON log and app_logs too. Remove it once they call
+ * `log`; Biome's noConsole lists exactly these files. Returns the function that restores console.
+ */
+export function forwardConsole(): () => void {
+  const before = {
+    log: console.log,
+    debug: console.debug,
+    info: console.info,
+    warn: console.warn,
+    error: console.error,
+  };
+  const to =
+    (level: Level, name: keyof typeof before) =>
+    (...args: unknown[]) => {
+      if (P.z) emit(level, args);
+      else before[name](...args);
+    };
+  console.log = to('info', 'log');
+  console.debug = to('debug', 'debug');
+  console.info = to('info', 'info');
+  console.warn = to('warn', 'warn');
+  console.error = to('error', 'error');
+  return () => Object.assign(console, before);
+}

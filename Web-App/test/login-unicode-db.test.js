@@ -87,12 +87,12 @@ test('Unicode spellings of the same address', { concurrency: 1 }, async t => {
         body: JSON.stringify({ email: VARIANT.toUpperCase() }),
       });
       assert.equal(r.status, 200);
-      for (let i = 0; i < 50 && !lines.some(z => z.includes('An:')); i++) await new Promise(f => setTimeout(f, 50));
+      for (let i = 0; i < 50 && !lines.some(z => z.includes('To:')); i++) await new Promise(f => setTimeout(f, 50));
     } finally {
       console.log = original;
       srv.close();
     }
-    const an = lines.find(z => z.includes('An:')) || '';
+    const an = lines.find(z => z.includes('To:')) || '';
     assert.ok(an.includes(MAIL), `Recipient: ${an}`);
   });
 });

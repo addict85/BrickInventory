@@ -167,7 +167,13 @@ export const positive = z
 export const flag = z.enum(['1', 'true', '0', 'false'], 'is neither 1 nor 0').transform(v => v === '1' || v === 'true');
 
 /** Reads one variable through its schema; an invalid value is reported and yields the default. */
-export function read<T, D>(env: Environment, name: string, schema: z.ZodType<T>, fallback: D, error: string[]): T | D {
+export function readVariable<T, D>(
+  env: Environment,
+  name: string,
+  schema: z.ZodType<T>,
+  fallback: D,
+  error: string[],
+): T | D {
   const raw = env[name]?.trim();
   if (raw === undefined || raw === '') return fallback;
   const r = schema.safeParse(raw);

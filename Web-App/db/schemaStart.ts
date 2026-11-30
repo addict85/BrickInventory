@@ -105,8 +105,8 @@ async function checkOnlyStatus(client: import('pg').ClientBase, timeZone: string
   const open = fresh ? [] : await openMigrations(client);
   if (fresh || open.length)
     throw new Error(
-      `${fresh ? 'Die Datenbank ist leer' : `Migrationen offen: ${open.join(', ')}`}. Diese Rolle darf das Schema nicht ändern; ` +
-        'Grundschema und Migrationen spielt der Dienst migration als Migrationsrolle ein (UPGRADE.md#migrationsrolle).',
+      `${fresh ? 'The database is empty' : `Migrations pending: ${open.join(', ')}`}. This role may not change the schema; ` +
+        'base schema and migrations are applied by the migration service as the migration role (UPGRADE.md#migrationsrolle).',
     );
   // Usually the migration service has already written the same value; otherwise the system role.
   const da = await client.query("SELECT value FROM global_settings WHERE key = 'erfassung_zeitzone'");

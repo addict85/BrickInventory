@@ -261,7 +261,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - Mailadressen stehen im Protokoll nur maskiert — `household-join-db`.
 - In Produktion kein Start mit Beispiel-`SESSION_SECRET` oder
   Beispiel-Datenbankpasswort: `server.ts`, `src/infra/configChecks.ts` (`startBans`) — `start-bans`.
-- `/api/v2/startup-status` nennt Schritt und Unterstand nur angemeldet — `gesundheit-db`.
+- `/api/v2/startup-status` nennt Schritt und Unterstand nur angemeldet — `health-db`.
 
 ### Herkunft der Client-Adresse (1)
 - `TRUST_PROXY` vertraut nur ausdrücklich genannten Adressen oder kleinen

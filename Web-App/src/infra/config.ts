@@ -10,7 +10,7 @@ import {
   flag,
   integerIn,
   positive,
-  read,
+  readVariable,
   renamedInUse,
   secretsFromFiles,
   withRenamedVariables,
@@ -200,7 +200,7 @@ export function timeZoneValid(name: string): boolean {
  * a fallback and fall back to UTC for a foreign value. */
 function zoneFrom(env: Environment, error: string[]): string {
   const known = z.string().refine(timeZoneValid, 'is not a known time zone');
-  const explicit = read(env, 'ACQUISITION_TIME_ZONE', known, '', error);
+  const explicit = readVariable(env, 'ACQUISITION_TIME_ZONE', known, '', error);
   const zone = explicit || env.TZ?.trim() || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   return timeZoneValid(zone) ? zone : 'UTC';
 }
@@ -213,10 +213,10 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
   const nodeEnv = env.NODE_ENV?.trim() || 'development';
   const development = developmentEnvironment(env);
   const int = (name: string, fallback: number, min: number, max: number) =>
-    read(env, name, integerIn(min, max), fallback, f);
-  const optionalInt = (name: string, min: number, max: number) => read(env, name, integerIn(min, max), null, f);
+    readVariable(env, name, integerIn(min, max), fallback, f);
+  const optionalInt = (name: string, min: number, max: number) => readVariable(env, name, integerIn(min, max), null, f);
   const text = (name: string) => env[name]?.trim() || null;
-  const basis = read(env, 'APP_BASE_URL', httpAddress, null, f);
+  const basis = readVariable(env, 'APP_BASE_URL', httpAddress, null, f);
   // An own root would open the step guard to every key it signs: only where NODE_ENV says development or test.
   const attestationRoots = text('ATTESTATION_ROOTS');
   if (attestationRoots && !development) f.push('ATTESTATION_ROOTS applies only with NODE_ENV=development or test');
@@ -226,15 +226,15 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     nodeEnv,
     development,
     operation: !development,
-    dbSuperuserAllowed: read(env, 'DB_SUPERUSER_ALLOWED', flag, false, f),
+    dbSuperuserAllowed: readVariable(env, 'DB_SUPERUSER_ALLOWED', flag, false, f),
     port: int('PORT', 3000, 1, 65535),
     hstsMaxAge: int('HSTS_MAX_AGE', 31_536_000, 0, 2 ** 31 - 1),
     metricsToken: text('METRICS_TOKEN') ?? undefined,
     metricsPort: optionalInt('METRICS_PORT', 1, 65535),
     trustProxy: env.TRUST_PROXY,
-    proxyNetworkConfirmed: read(env, 'PROXY_NETWORK_CONFIRMED', flag, false, f),
+    proxyNetworkConfirmed: readVariable(env, 'PROXY_NETWORK_CONFIRMED', flag, false, f),
     sessionSecret: env.SESSION_SECRET || undefined,
-    cookieSecure: read(env, 'COOKIE_SECURE', flag, null, f),
+    cookieSecure: readVariable(env, 'COOKIE_SECURE', flag, null, f),
     // Deadlines of the browser session; for admins separate, shorter ones (src/account/sessionDeadline.ts).
     sessionIdleMin: int('SESSION_IDLE_MINUTES', DEFAULT.sessionIdleMin, 1, 525_600),
     sessionMaxHours: int('SESSION_MAX_HOURS', DEFAULT.sessionMaxHours, 1, 87_600),
@@ -242,7 +242,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     sessionAdminMaxHours: int('SESSION_ADMIN_MAX_HOURS', DEFAULT.sessionAdminMaxHours, 1, 87_600),
     tokenIdleDays: int('TOKEN_IDLE_DAYS', 90, 1, 36_500),
     tokenMaxDays: int('TOKEN_MAX_DAYS', 90, 1, 365),
-    role: read(env, 'ROLE', role, 'both', f),
+    role: readVariable(env, 'ROLE', role, 'both', f),
     deprecated: STALE.filter(n => env[n]?.trim()),
     renamed: renamedInUse(raw),
     pgPoolMax: optionalInt('PG_POOL_MAX', 1, 1000),
@@ -256,18 +256,18 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     appBaseUrl: basis,
     appRoot: text('APP_ROOT'),
     appVersion: text('APP_VERSION'),
-    dataKey: read(env, 'DATA_KEY', dataKey('openssl rand -base64 32'), '', f),
+    dataKey: readVariable(env, 'DATA_KEY', dataKey('openssl rand -base64 32'), '', f),
     dataKeyFile: text('DATA_KEY_FILE'),
-    dataKeyAlt: read(env, 'DATA_KEY_ALT', dataKey('the previous DATA_KEY'), '', f),
+    dataKeyAlt: readVariable(env, 'DATA_KEY_ALT', dataKey('the previous DATA_KEY'), '', f),
     dataKeyAltFile: text('DATA_KEY_ALT_FILE'),
     entryTimeZone: zoneFrom(env, f),
     // 0 or less switches off trimming the price history.
     priceHistoryDays: int('PRICE_HISTORY_KEEP_DAYS', 1095, -1, 36_500),
-    uploadQuotaMb: read(env, 'UPLOAD_QUOTA_MB', positive, 2048, f),
-    uploadTotalMb: read(env, 'UPLOAD_TOTAL_MB', positive, 20_480, f),
+    uploadQuotaMb: readVariable(env, 'UPLOAD_QUOTA_MB', positive, 2048, f),
+    uploadTotalMb: readVariable(env, 'UPLOAD_TOTAL_MB', positive, 20_480, f),
     mailConsoleWithToken: env.MAIL_CONSOLE_WITH_TOKEN?.trim() === '1',
     imageUserAgent: text('IMG_USER_AGENT'),
-    imageCacheMaxMb: read(env, 'IMAGE_CACHE_MAX_MB', positive, 2048, f),
+    imageCacheMaxMb: readVariable(env, 'IMAGE_CACHE_MAX_MB', positive, 2048, f),
     imageFetchesPerMinute: int('IMAGE_FETCHES_PER_MINUTE', 240, 1, 100_000),
     csvRowDeadlineMs: int('CSV_ROW_DEADLINE_MS', 120_000, 1, 86_400_000),
     jobParallel: int('JOB_PARALLEL', DEFAULT.jobParallel, 1, 64),
@@ -276,12 +276,12 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     caCertificate: text('CA_CERTIFICATE'),
     behindTls: !!basis && /^https:\/\//i.test(basis),
     checkContract: env.CHECK_CONTRACT?.trim() === '1',
-    androidCertificates: read(env, 'PASSKEY_ANDROID_CERTIFICATES', androidCertificates, [], f),
-    androidPackage: read(env, 'PASSKEY_ANDROID_PACKAGE', packageName, 'ch.brickinventoryapp', f),
+    androidCertificates: readVariable(env, 'PASSKEY_ANDROID_CERTIFICATES', androidCertificates, [], f),
+    androidPackage: readVariable(env, 'PASSKEY_ANDROID_PACKAGE', packageName, 'ch.brickinventoryapp', f),
     attestationRoots,
-    deviceKeyLegacyUntil: read(env, 'DEVICE_KEY_OLD_UNTIL', legacyKeyUntil, LEGACY_CUTOFF, f),
+    deviceKeyLegacyUntil: readVariable(env, 'DEVICE_KEY_OLD_UNTIL', legacyKeyUntil, LEGACY_CUTOFF, f),
     attestationRevocationDays: int('ATTESTATION_REVOCATION_DAYS', 7, 1, 90),
-    attestationPatchAtLeast: read(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
+    attestationPatchAtLeast: readVariable(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
   };
   if (f.length) throw new ConfigError(f);
   return k;

@@ -6,7 +6,7 @@ Updates siehe [UPGRADE.md](UPGRADE.md), für einen Wechsel der PostgreSQL-Hauptv
 
 ## Nur vorwärts
 
-- Eine Migration ist eine Datei `db/migrations/NNNN-name.sql`; sie läuft genau
+- Eine Migration ist eine Datei `NNNN-name.sql` in `db/migrations/`; sie läuft genau
   einmal, in Namensreihenfolge, in einer Transaktion (`db/migrate.ts`).
 - Es gibt **keine Rückwärts-Migrationen**. Ein Fehler wird mit einer neuen,
   höheren Migration behoben. Grund: Ein `down` müsste Daten zurückformen, die

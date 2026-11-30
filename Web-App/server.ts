@@ -2,8 +2,9 @@
 import { config } from './startup/checkConfig';
 // Logging first: from here on every console line is a JSON line and goes
 // to app_logs as soon as the pool is up.
-import { installLog, log, logToDatabase, emptyLog } from './src/infra/log';
+import { installLog, forwardConsole, log, logToDatabase, emptyLog } from './src/infra/log';
 installLog();
+forwardConsole();
 
 import http, { type Server } from 'node:http';
 import type { Db } from './db/database';
