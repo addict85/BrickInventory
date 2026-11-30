@@ -14,7 +14,7 @@ const STRUCTURE_FILES = {
   'build-tooling.test.js': 'build scripts, package.json, Dockerfile, compose and CI configuration',
   'jobs-typescript.test.js': 'build of jobs/ and its export form',
   'dockerfile.test.js': 'the Dockerfile',
-  'compose-haertung.test.js': 'hardening in compose.yaml',
+  'compose-hardening.test.js': 'hardening in compose.yaml',
   'compose-limits-key.test.js': 'limits and mounts in compose.yaml',
   'ca-root-compose.test.js': 'mounts of the Caddy data in compose.yaml',
   'secrets-set-up.test.js': 'the secret files compose.yaml mounts',

@@ -1459,7 +1459,7 @@ test('the comment share of the tests sinks, never rises', () => {
 test('no reference to the former rationale archive', () => {
   // Long rationales do not stand in the tree (CLAUDE.md); the archive is reachable via git. Ratchet 0:
   // a reference to it pointed into nothing.
-  // Counter-check: `// Ausführlich: docs/begruendungen/x.md#a` in src/infra/appPaths.ts → red with
+  // Counter-check: `// Ausführlich: docs/begruendungen/x` (a file there) in src/infra/appPaths.ts → red with
   // „src/infra/appPaths.ts“; the folder docs/begruendungen/ created again → red.
   assert.equal(
     fs.existsSync(path.join(WEB, 'docs', 'begruendungen')),
