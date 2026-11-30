@@ -22,9 +22,11 @@ import ch.brickinventoryapp.model.util.otpauthAddress
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.SessionRepository
+import ch.brickinventoryapp.state.ui.PasskeyAsk
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.failed
 import ch.brickinventoryapp.state.ui.loadError
+import ch.brickinventoryapp.state.ui.passkeyStepUp
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.ErrorClass
@@ -163,7 +165,7 @@ class AccountViewModel @Inject constructor(
 
     private suspend fun changePasswordWith(newValue: String, proof: StepUpProof): Outcome.Failure? {
         _accountState.update { it.copy(save = Operation.Running, message = null) }
-        return when (val r = account.changePassword(proof.password.orEmpty(), newValue, proof.code)) {
+        return when (val r = account.changePassword(proof.password.orEmpty(), newValue, proof.code, proof.passkey)) {
             is Outcome.Success -> {
                 sessionService.logout()
                 messages.show(Message.Resource(R.string.account_password_changed))
@@ -186,6 +188,28 @@ class AccountViewModel @Inject constructor(
     override fun stepUpConfirm(value: String) = gate.confirm(value)
 
     override fun stepUpCancel() = gate.cancel()
+
+    override fun stepUpPasskey(ask: PasskeyAsk) =
+        gate.confirmWithPasskey { passkeyStepUp(account::passkeyOptions, session.state.value.serverUrl, ask) }
+
+    /**
+     * The own account, for good: always with a fresh proof first. Afterwards this device is signed
+     * out like after a password change; the server has already ended every access.
+     */
+    override fun deleteAccount() = gate.run(asked = true) { proof ->
+        when (val r = account.deleteAccount(proof)) {
+            is Outcome.Success -> {
+                sessionService.logout()
+                messages.show(Message.Resource(R.string.account_deleted))
+                _accountState.value = AccountUiState()
+                null
+            }
+            is Outcome.Failure -> {
+                if (!stepUpRefusal(r)) _accountState.update { it.copy(save = failed(r)) }
+                r
+            }
+        }
+    }
 
     // ── Account design ────────────────────────────────────────────────────
 

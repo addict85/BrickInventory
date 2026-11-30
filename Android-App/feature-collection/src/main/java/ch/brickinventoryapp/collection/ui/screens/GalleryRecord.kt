@@ -22,6 +22,7 @@ import ch.brickinventoryapp.shared.ui.PurchasePriceField
 import ch.brickinventoryapp.shared.ui.StorageLocationEntry
 import ch.brickinventoryapp.ui.components.AddDialog
 import ch.brickinventoryapp.ui.components.QuantityStepper
+import ch.brickinventoryapp.ui.components.ScanButton
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.title
@@ -33,8 +34,9 @@ import ch.brickinventoryapp.ui.util.NumericInput
  * also offer an empty shelf as an option.
  */
 @Composable
-internal fun GalleryRecord(condition: GalleryState, events: GalleryEvents, onClose: () -> Unit) {
+internal fun GalleryRecord(condition: GalleryState, events: GalleryEvents, onClose: () -> Unit, onScan: (() -> Unit)? = null) {
     AddSetDialog(
+        onScan = onScan,
         onDismiss = onClose,
         onAdd = { wish -> onClose(); events.setRecord(wish) },
         householdMembers = condition.glance.householdMembers,
@@ -89,6 +91,8 @@ fun AddSetDialog(
     currency: CurrencyCode = CurrencyCode.NONE,
     /** Tests only: a blinking cursor never lets Robolectric settle. */
     immediatelyFocus: Boolean = true,
+    /** Switch to the scanner from the number field; the same dialog then opens with the scanned set. */
+    onScan: (() -> Unit)? = null,
 ) {
     var setNumber by rememberSaveable { mutableStateOf("") }
     var quantity  by rememberSaveable { mutableIntStateOf(1) }
@@ -156,6 +160,7 @@ fun AddSetDialog(
                 numberError(setNumber, numberMissing)?.let { Text(stringResource(it), Modifier.announce()) }
                     ?: Text(stringResource(R.string.gallery_set_number_placeholder))
             },
+            trailingIcon = onScan?.let { scan -> { ScanButton(scan) } },
             modifier = Modifier.fillMaxWidth().focusRequester(setFieldFocus), singleLine = true,
             shape = Shapes.field,
             keyboardOptions = NumericInput.setNumberKeyboard()

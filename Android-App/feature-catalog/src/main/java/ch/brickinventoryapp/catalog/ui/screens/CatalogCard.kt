@@ -136,7 +136,8 @@ private fun BoxScope.CatalogCardImage(set: CatalogSetView, imageLoader: ImageLoa
             modifier = Modifier.align(Alignment.TopEnd).padding(CATALOG_BADGE_EDGE).clearAndSetSemantics {}
         ) {
             Text(
-                if (set.ownedQuantity > 1) "✓ ×${set.ownedQuantity}" else "✓",
+                // In words, as on the web: a bare „✓ ×2“ left open what the 2 counts.
+                "✓ " + pluralStringResource(R.plurals.catalog_owned_badge, ownership(set), ownership(set)),
                 color = MaterialTheme.colorScheme.onPrimary,
                 style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline),
@@ -205,3 +206,6 @@ internal fun CatalogPlaceholderCard() {
 
 /** A slot without its set yet; the tests compare its height with a tile's. */
 internal const val PLACEHOLDER_TAG = "catalog-placeholder"
+
+/** How many copies the badge names; an owned set without a count is one. */
+private fun ownership(set: CatalogSetView) = set.ownedQuantity.coerceAtLeast(1)

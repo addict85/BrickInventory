@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.account.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,6 +14,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -23,6 +25,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.PasswordSwitchCheck
 import ch.brickinventoryapp.ui.components.PasswordSwitchFields
+import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.rememberPasswordSwitchCheck
@@ -237,3 +240,32 @@ private fun PasswordCard(
         ) { Text(stringResource(R.string.account_password_button), fontWeight = FontWeight.SemiBold) }
     }
 }
+
+/**
+ * Deleting the own account, last on the account page and in the error color. First a plain
+ * question that says what goes (everything, without trash), then the step-up proof; the
+ * server deletes only with both.
+ */
+@Composable
+internal fun DeleteAccountCard(onDelete: () -> Unit) {
+    var asks by rememberSaveable { mutableStateOf(false) }
+    if (asks) Prompt(
+        title = stringResource(R.string.account_delete_confirm_title),
+        text = stringResource(R.string.account_delete_confirm_text),
+        confirm = stringResource(R.string.account_delete_confirm),
+        onConfirm = { asks = false; onDelete() },
+        onCancel = { asks = false },
+        symbol = Icons.Default.DeleteForever,
+    )
+    SettingsCard(title = stringResource(R.string.account_delete_title), icon = Icons.Default.DeleteForever) {
+        Text(stringResource(R.string.account_delete_text), style = MaterialTheme.typography.bodyMedium)
+        OutlinedButton(
+            onClick = { asks = true },
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(DELETE_ACCOUNT),
+        ) { Text(stringResource(R.string.account_delete_button)) }
+    }
+}
+
+internal const val DELETE_ACCOUNT = "delete-account"

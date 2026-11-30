@@ -156,6 +156,8 @@ fun BarcodeResultDialog(condition: BarcodeDialogState, actions: EntryActions, im
                 storageUiState.own.map { it.name },
                 { barcodeLocation = it }
             )
+            // After the fields, as in the web dialog: the comparison is a side trip, not the first thing to fill in.
+            ScanComparison(barcodeState)
         }
     }
 }
@@ -202,7 +204,6 @@ private fun BarcodeFound(barcodeState: BarcodeUiState, serverUrl: String, imageL
         InfoBadge(stringResource(R.string.barcode_already_owned, barcodeState.ownershipQuantity), icon = Icons.Default.Check)
     HorizontalDivider()
     BarcodeStats(barcodeState)
-    if (!forPartList) ScanComparison(barcodeState)
 }
 
 /**

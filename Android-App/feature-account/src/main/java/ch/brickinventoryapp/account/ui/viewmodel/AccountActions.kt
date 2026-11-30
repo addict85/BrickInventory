@@ -1,5 +1,7 @@
 package ch.brickinventoryapp.account.ui.viewmodel
 
+import ch.brickinventoryapp.state.ui.PasskeyAsk
+
 /**
  * The signed-in devices card: list, the follow-up question and signing a device out.
  * Its own interface beside the profile, because the card loads and fails on its own.
@@ -34,4 +36,10 @@ internal interface StepUpActions {
     fun changePasswordStepped(newValue: String)
     fun stepUpConfirm(value: String)
     fun stepUpCancel()
+
+    /** The second factor with a passkey instead of the code; [ask] is the system's picker. */
+    fun stepUpPasskey(ask: PasskeyAsk)
+
+    /** Deletes the own account for good, after the step-up. */
+    fun deleteAccount()
 }

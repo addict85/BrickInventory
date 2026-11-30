@@ -234,7 +234,7 @@ fun PurchasePriceField(
         }) else null,
         isError = NumericInput.priceInvalid(value),
         supportingText = {
-            if (NumericInput.priceInvalid(value)) Text(stringResource(R.string.record_price_invalid), Modifier.announce())
+            if (NumericInput.priceInvalid(value)) Text(stringResource(R.string.record_price_invalid, *NumericInput.amountExamples()), Modifier.announce())
             else Text(stringResource(R.string.common_unit_price_placeholder))
         },
         modifier = Modifier.fillMaxWidth(), singleLine = true,

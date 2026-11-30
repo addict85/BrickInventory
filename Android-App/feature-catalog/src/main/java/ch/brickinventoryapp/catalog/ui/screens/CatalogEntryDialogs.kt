@@ -93,7 +93,7 @@ internal fun CatalogAddDialog(
             onValueChange = { purchasePrice = NumericInput.price(it) },
             label = { Text(stringResource(R.string.gallery_purchase_price)) },
             isError = NumericInput.priceInvalid(purchasePrice),
-            supportingText = { if (NumericInput.priceInvalid(purchasePrice)) Text(stringResource(R.string.record_price_invalid), Modifier.announce()) },
+            supportingText = { if (NumericInput.priceInvalid(purchasePrice)) Text(stringResource(R.string.record_price_invalid, *NumericInput.amountExamples()), Modifier.announce()) },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = NumericInput.priceKeyboard()
         )

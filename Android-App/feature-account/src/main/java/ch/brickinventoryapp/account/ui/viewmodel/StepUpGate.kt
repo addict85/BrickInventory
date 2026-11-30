@@ -5,6 +5,7 @@ import ch.brickinventoryapp.account.ui.StepUpPrompt
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.state.ui.PasskeyProof
 import ch.brickinventoryapp.state.ui.errorMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,10 +40,33 @@ internal class StepUpGate(private val scope: CoroutineScope, private val proofKi
 
     /** The dialog's answer; a wrong proof keeps it open with the server's sentence. */
     fun confirm(value: String) {
+        val kind = _prompt.value?.kind ?: return
+        prove(if (kind == StepUpKind.PASSWORD) StepUpProof(password = value) else StepUpProof(code = value.trim()))
+    }
+
+    /**
+     * The second factor proven with a passkey: [fetch] asks the system's picker. Without an
+     * assertion the dialog stays open, with the reason, and the code still works.
+     */
+    fun confirmWithPasskey(fetch: suspend () -> PasskeyProof) {
+        val prompt = _prompt.value ?: return
+        if (prompt.running || pending == null) return
+        _prompt.value = prompt.copy(running = true, error = null)
+        scope.launch {
+            when (val p = fetch()) {
+                is PasskeyProof.Ready -> {
+                    _prompt.value = _prompt.value?.copy(running = false)
+                    prove(StepUpProof(passkey = p.assertion))
+                }
+                is PasskeyProof.Missing -> _prompt.value = _prompt.value?.copy(running = false, error = p.reason)
+            }
+        }
+    }
+
+    private fun prove(proof: StepUpProof) {
         val step = pending ?: return
         val prompt = _prompt.value ?: return
         if (prompt.running) return
-        val proof = if (prompt.kind == StepUpKind.PASSWORD) StepUpProof(password = value) else StepUpProof(code = value.trim())
         _prompt.value = prompt.copy(running = true, error = null)
         scope.launch {
             val refusal = step(proof)

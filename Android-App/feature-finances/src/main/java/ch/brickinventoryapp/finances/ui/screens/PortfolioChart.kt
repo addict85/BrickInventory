@@ -67,6 +67,8 @@ internal fun PortfolioChart(
                     }
                 }
             }
+            // Without any history the periods offer nothing to pick (as on the web page).
+            if (chart != null && !chart.enoughHistory && selectedPeriod == "max") return@Column
             Spacer(Modifier.height(10.dp))
             SegmentChoice(
                 options = listOf(

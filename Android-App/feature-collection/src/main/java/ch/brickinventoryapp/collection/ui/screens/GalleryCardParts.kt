@@ -200,8 +200,8 @@ internal fun TileTexts(
                 ) {
                     badges.pnl?.invoke()
                     badges.quantity?.invoke()
-                    ConditionBadges(set.conditions, set.condition)
-                } else ConditionBadges(set.conditions, set.condition)
+                    ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
+                } else ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
                 // Who owns this copy? Without that information, you'd
                 // move the wrong one in the household.
                 OwnerBadges(set.owners)

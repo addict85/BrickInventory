@@ -128,7 +128,10 @@ fun AccountRoute(
             onTurnOff = { account.disableSecondFactor() },
             onBack = { account.secondFactorBack() },
         )
-        stepUp?.let { StepUpDialog(it, onConfirm = account::stepUpConfirm, onCancel = account::stepUpCancel) }
+        stepUp?.let {
+            StepUpDialog(it, onConfirm = account::stepUpConfirm, onCancel = account::stepUpCancel,
+                onPasskey = account::stepUpPasskey)
+        }
         DevicesCard(
             condition = devicesUiState,
             onReload = { account.loadDevices() },
@@ -136,6 +139,7 @@ fun AccountRoute(
             onConfirm = { account.redeemConfirm() },
             onCancel = { account.cancelRedeem() },
         )
+        DeleteAccountCard(onDelete = account::deleteAccount)
     }
 }
 

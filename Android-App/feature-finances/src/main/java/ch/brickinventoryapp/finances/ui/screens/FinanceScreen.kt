@@ -197,6 +197,7 @@ private fun LazyListScope.financeOverviewItems(
         if (load is Load.Failure) item { PartialLoadFailed(load, onRefresh) }
     val asOf = overview?.asOf
     if (financeState.overviewStored && asOf != null) item { StoredOverviewNote(fmtDateTime(asOf, locale)) }
+    if (overview != null) item { FinanceHero(overview, fmtValue) }
     item {
         PortfolioChart(
             chart = overview?.chart,
@@ -206,7 +207,7 @@ private fun LazyListScope.financeOverviewItems(
             onPeriodChange = { actions.loadOverview(it) },
         )
     }
-    if (overview != null) financeSummaryCards(overview, fmtValue) { fmtDateTime(it, locale) }
+    if (overview != null) item { FinanceDetails(overview, fmtValue) { fmtDateTime(it, locale) } }
     if (onOpenVouchers != null) item { CrossLink(stringResource(R.string.vouchers_title), onOpenVouchers) }
 }
 

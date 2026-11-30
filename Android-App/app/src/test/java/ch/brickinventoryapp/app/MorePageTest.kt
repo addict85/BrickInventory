@@ -1,6 +1,10 @@
 package ch.brickinventoryapp.app
 
 import android.content.Context
+import android.content.res.Configuration
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -14,7 +18,9 @@ import ch.brickinventoryapp.app.testing.RegisterHiltTestActivity
 import ch.brickinventoryapp.app.testing.TestApp
 import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.testing.Sources
 import ch.brickinventoryapp.ui.testing.driveUntil
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,6 +30,8 @@ import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
+import java.util.Locale
 
 /**
  * The vouchers are the first entry of “More”, so one finds them at the checkout; the sections
@@ -33,7 +41,9 @@ import org.robolectric.annotation.Config
  *   the vouchers entry moved behind the price alerts in MoreScreen → red “the vouchers are the first …”;
  *   a „Lagerorte verwalten“ entry (storage_manage) added to SettingsScreen → red “the settings lead …”;
  *   the „Konto“ entry back on More → red “the account page opens from the settings …”;
- *   onAccount in AccountGraph without navigating → red the same check (account page not shown).
+ *   onAccount in AccountGraph without navigating → red the same check (account page not shown);
+ *   (30.11.2026) Lagerorte and Haushalt swapped in MORE_SECTIONS → red “More shows the groups of
+ *   shared/more-menu.json”; nav_group_manage (de) back to „Bestand verwalten“ → red the same check.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
@@ -90,5 +100,28 @@ class MorePageTest {
         assertTrue("the account page is not shown",
             compose.onAllNodesWithText(ctx.getString(R.string.account_profile_title), ignoreCase = true)
                 .fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun `More shows the groups of shared-more-menu json, in order and with its names`() {
+        val spec = JSONObject(File(Sources.project.parentFile, "shared/more-menu.json").readText()).getJSONArray("groups")
+        val groups = (0 until spec.length()).map { spec.getJSONObject(it) }
+        val forApp = { item: JSONObject -> item.optJSONArray("platforms")?.let { p -> (0 until p.length()).any { p.getString(it) == "android" } } ?: true }
+        val expected = groups.flatMap { g -> g.getJSONArray("items").let { a -> (0 until a.length()).map(a::getJSONObject) }.filter(forApp) }
+        compose.setContent { MoreScreen(onTarget = {}, isAdmin = true, onLogout = {}) }
+        compose.waitForIdle()
+        // What is drawn, in the order a screen reader walks it.
+        val tagged = SemanticsMatcher("an entry of More") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.let { t -> t.startsWith("more-") && t != "more-logout" } == true
+        }
+        val shown = compose.onAllNodes(tagged, useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.TestTag].removePrefix("more-") }
+        assertEquals(expected.map { it.getString("id") }, shown)
+        // The names in both languages, groups and entries.
+        for ((language, key) in listOf(Locale.ENGLISH to "en", Locale.GERMAN to "de")) {
+            val res = ctx.createConfigurationContext(Configuration(ctx.resources.configuration).apply { setLocale(language) })
+            assertEquals(key, groups.map { it.getString(key) }, MORE_SECTIONS.map { res.getString(it.title) })
+            assertEquals(key, expected.map { it.getString(key) }, MORE_SECTIONS.flatMap { it.entries }.map { res.getString(it.title) })
+        }
     }
 }

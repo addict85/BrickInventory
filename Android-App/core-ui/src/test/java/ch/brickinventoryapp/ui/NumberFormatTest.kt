@@ -3,6 +3,7 @@ package ch.brickinventoryapp.ui
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.util.numbersLocale
 import ch.brickinventoryapp.testing.Sources
+import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtAmount
 import ch.brickinventoryapp.ui.util.fmtInput
 import ch.brickinventoryapp.ui.util.fmtInt
@@ -22,6 +23,8 @@ import java.util.Locale
  *      (de with device en-US gave de-US)
  *   C  isGroupingUsed not turned off in fmtInput() → red „ein Eingabefeld bekommt den Betrag ohne Tausendertrennung zurück“
  *   D  "%.2f".format back in AcquisitionManagementScreen.kt → red „keine Ansicht setzt Betrag und Währung selbst zusammen“
+ *   E  (30.11.2026) amountExamples() with the fixed strings "12,50" and "1.299,00" → red „the input example is
+ *      written like every other amount“ (de-CH and en-GB)
  */
 class NumberFormatTest {
 
@@ -142,6 +145,13 @@ class NumberFormatTest {
         withDevice("de-DE") { assertEquals("4.894,77", fmtAmount(4894.77)) }
         withDevice("de-CH") { assertEquals("4\u2019894.77", fmtAmount(4894.77)) }
         withDevice("en-US") { assertEquals("4,894.77", fmtAmount(4894.77)) }
+    }
+
+    @Test
+    fun `the input example is written like every other amount`() {
+        withDevice("de-CH") { assertEquals(listOf("149.95", "1’299.00"), NumericInput.amountExamples().toList()) }
+        withDevice("de-DE") { assertEquals(listOf("149,95", "1.299,00"), NumericInput.amountExamples().toList()) }
+        withDevice("en-GB") { assertEquals(listOf("149.95", "1,299.00"), NumericInput.amountExamples().toList()) }
     }
 
     @Test
