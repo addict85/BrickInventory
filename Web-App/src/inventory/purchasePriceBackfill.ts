@@ -2,16 +2,17 @@ import { setEstimatedPrice } from './acquisitions';
 import { attempts } from '../infra/result';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { InventoryContext } from './context';
+import { log } from '../infra/log';
 
-function log(msg: string) {
-  console.log(`  [purchase-price-backfill] ${msg}`);
+function report(msg: string) {
+  log.info(`[purchase-price-backfill] ${msg}`);
 }
 
 /** Acquisitions without a purchase price (BrickLink at the daily limit) get the market price. Every row is
  * attempted; failed ones make the step fail at the end so that run() reports it. */
 async function perRow<Z>(kind: string, rows: Z[], f: (z: Z) => Promise<boolean>): Promise<void> {
   if (!rows.length) return;
-  log(`${kind} ohne Kaufpreis: ${rows.length}`);
+  report(`${kind} without a purchase price: ${rows.length}`);
   let done = 0;
   const error: unknown[] = [];
   for (const row of rows) {
@@ -22,8 +23,8 @@ async function perRow<Z>(kind: string, rows: Z[], f: (z: Z) => Promise<boolean>)
     }
     await sleep(1500); // spare BrickLink's daily quota
   }
-  log(`${kind} nachgetragen: ${done} von ${rows.length}`);
-  if (error.length) throw new AggregateError(error, `${kind}: ${error.length} von ${rows.length} gescheitert`);
+  report(`${kind} filled in: ${done} of ${rows.length}`);
+  if (error.length) throw new AggregateError(error, `${kind}: ${error.length} of ${rows.length} failed`);
 }
 
 async function backfillAcquisitions(k: InventoryContext) {
@@ -61,7 +62,7 @@ async function backfillMinifigsEntries(k: InventoryContext) {
 
 /** Every step runs; afterwards the run throws so that the job repeats and shows it. */
 async function run(k: InventoryContext) {
-  log('Starte Migration bestehender Elemente ohne Kaufpreis…');
+  report('Starting the migration of existing items without a purchase price…');
   const steps: [string, () => Promise<unknown>][] = [
     ['set-erfassungen', () => backfillAcquisitions(k)],
     ['figuren-erfassungen', () => backfillMinifigsEntries(k)],
@@ -71,7 +72,7 @@ async function run(k: InventoryContext) {
   const without: string[] = [];
   for (const [name, step] of steps) if (!(await attempts(`kaufpreis-nachtrag:${name}`, step)).ok) without.push(name);
   if (without.length) throw new Error(`Kaufpreis-Nachtrag gescheitert: ${without.join(', ')}`);
-  log('Migration abgeschlossen.');
+  report('Migration finished.');
 }
 
 export { run };

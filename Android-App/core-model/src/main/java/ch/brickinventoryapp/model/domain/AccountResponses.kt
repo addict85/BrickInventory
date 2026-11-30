@@ -59,13 +59,19 @@ data class AccountCreation(
     val language: String,
 )
 
-/** A profile change; the signed-in token is enough, the server asks for no password. */
+/** A profile change; a new address needs the step-up proof ([StepUpProof]). */
 data class ProfileChange(
     val user: String,
     val email: String,
     val firstName: String?,
     val lastName: String?,
 )
+
+/**
+ * The fresh proof of the four account-takeover steps (address, password, second factor,
+ * deleting the account): the code with an active second factor, otherwise the password.
+ */
+data class StepUpProof(val password: String? = null, val code: String? = null)
 
 /** A new address applies only after the link; [mailSent] says whether it is on its way. */
 data class ProfileSaved(val newAddress: Boolean, val mailSent: Boolean)

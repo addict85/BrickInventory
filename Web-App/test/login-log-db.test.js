@@ -83,8 +83,11 @@ test('login events in the log', { concurrency: 1 }, async t => {
     err: z => lines.push(z),
     now: () => Date.now(),
   });
+  // The login events still go through console in src/account; server.ts forwards it the same way.
+  const unforward = log.forwardConsole();
   log.logToDatabase(db.pool);
   t.after(async () => {
+    unforward();
     back();
     await emptyCounter();
     await db

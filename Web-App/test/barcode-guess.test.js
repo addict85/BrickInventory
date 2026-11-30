@@ -39,5 +39,5 @@ test('an unknown source counts as a guess', () => {
 // The candidate rule itself (years, quantity notes, hashes, digit counts,
 // three-digit old sets) is no longer here: it must turn out the same in BOTH apps
 // and is therefore checked against the shared corpus —
-// test/set-number-corpus.test.js and shared/setnummer-korpus.json; a second enumeration
+// test/set-number-corpus.test.js and shared/set-number-corpus.json; a second enumeration
 // here covered only the web side.

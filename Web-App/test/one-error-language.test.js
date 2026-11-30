@@ -41,6 +41,8 @@ test('no route sends a fixed error sentence', () => {
   for (const [, full] of files) {
     // The key in ALLOWED is the path from Web-App/ — assemble it here.
     const belowFolder = path.relative(ROOT, full).split(path.sep).join('/');
+    // The catalogs are the table itself: a key like `auth_error:` is no sentence of a route.
+    if (/^src\/infra\/errorMessages(De|En)\.ts$/.test(belowFolder)) continue;
     const src = fs
       .readFileSync(full, 'utf8')
       .split('\n')
@@ -94,21 +96,25 @@ test('no route sends a fixed error sentence', () => {
 
 test('every entry of the table has both languages and the same placeholders', () => {
   // A missing placeholder means that in one language „{name}" stands on the screen.
-  const { ERRORS, errorText } = require('./helpers/sources').buildAndRequire()('src/infra/errorTexts.js');
+  const _req = require('./helpers/sources').buildAndRequire();
+  const { ERRORS, errorText } = _req('src/infra/errorTexts.js');
+  const CATALOG = { de: _req('src/infra/errorMessagesDe.js').DE, en: _req('src/infra/errorMessagesEn.js').EN };
   const codes = Object.keys(ERRORS);
   assert.ok(codes.length >= 60, `Only ${codes.length} entries — does the table still work?`);
+  assert.deepEqual(Object.keys(CATALOG.en).sort(), [...codes].sort(), 'both catalogs name the same codes');
   const skewed = [];
   for (const code of codes) {
     const vars = {};
     for (const language of ['de', 'en']) {
-      if (!String(ERRORS[code][language] || '').trim()) skewed.push(`${code}: ${language} fehlt`);
-      for (const [, n] of String(ERRORS[code][language] || '').matchAll(/\{(\w+)\}/g)) vars[n] = `«${n}»`;
+      if (!String(CATALOG[language][code] || '').trim()) skewed.push(`${code}: ${language} missing`);
+      for (const [, n] of String(CATALOG[language][code] || '').matchAll(/\{(\w+)\}/g)) vars[n] = `«${n}»`;
     }
     // Filled with all placeholders of both languages, no brace remains in either.
     for (const language of ['de', 'en']) {
       const text = errorText(code, language, vars);
       if (/\{\w+\}/.test(text)) skewed.push(`${code}/${language}: ${text}`);
-      for (const n of Object.keys(vars)) if (!text.includes(`«${n}»`)) skewed.push(`${code}/${language}: {${n}} fehlt`);
+      for (const n of Object.keys(vars))
+        if (!text.includes(`«${n}»`)) skewed.push(`${code}/${language}: {${n}} missing`);
     }
   }
   assert.deepEqual(skewed, []);

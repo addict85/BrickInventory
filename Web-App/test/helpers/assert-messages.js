@@ -32,6 +32,21 @@ const ARITY = {
   fail: 0,
 };
 
+/** The last non-blank character before `i`: a fixed window missed `&&` before a deeply indented regex. */
+function previousCharacter(src, i) {
+  let j = i - 1;
+  while (j >= 0 && /\s/.test(src[j])) j--;
+  return src[j] ?? '';
+}
+
+/** Does the `/` at `i` open a regex literal (after an operator, an arrow or `return`) rather than divide? */
+function startsRegex(src, i) {
+  const before = previousCharacter(src, i);
+  if ('(,=:[!&|?{};'.includes(before)) return true;
+  const head = src.slice(Math.max(0, i - 12), i).trimEnd();
+  return head.endsWith('=>') || /\breturn$/.test(head);
+}
+
 /** Top-level arguments of the call whose opening parenthesis is at `open`. */
 function argumentsAt(src, open) {
   const args = [];
@@ -57,7 +72,7 @@ function argumentsAt(src, open) {
       }
     } else if (c === '/' && src[i + 1] === '/') {
       while (i < src.length && src[i] !== '\n') i++;
-    } else if (c === '/' && /[(,=:[!&|?{};]\s*$/.test(src.slice(Math.max(open, i - 8), i))) {
+    } else if (c === '/' && startsRegex(src, i)) {
       // A regex literal: its quotes and brackets belong to the pattern, not to the call.
       for (let inClass = false, j = i + 1; j < src.length && src[j] !== '\n'; j++) {
         if (src[j] === '\\') j++;
@@ -102,7 +117,7 @@ function messages(src) {
 
 const QUOTED = /„[^“\n]*“|“[^”\n]*”|«[^»\n]*»|\$\{[^}]*\}/g;
 const PROSE =
-  /(?<![\w-])(der|die|das|und|nicht|wird|ist|kein|keine|ohne|mit|nach|fehlt|steht|gefunden|erlaubt|sind|statt|muss|darf|wurde|noch|auch|einer|eine|ein|als|für|über|wenn|oder|beim|zum|zur|vom|im|dem|den|des|sich|soll|kann|zwei|alle|bei|aus|hat|sein|wird)(?![\w-])/;
+  /(?<![\w-])(der|die|das|und|nicht|wird|ist|kein|keine|ohne|mit|nach|fehlt|steht|gefunden|erlaubt|sind|statt|muss|darf|wurde|noch|auch|einer|eine|ein|als|für|über|wenn|oder|beim|zum|zur|vom|im|dem|den|des|sich|soll|kann|zwei|alle|bei|aus|hat|sein|wird|einen)(?![\w-])/;
 
 /** German if the text outside quotes uses German prose words, known German words or umlauts. */
 function isGermanMessage(literal) {

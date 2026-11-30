@@ -338,7 +338,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       );
     const ban = warning(url(alt));
     assert.equal(ban.status, 1, `production starts as superuser: ${ban.stdout}`);
-    assert.match(ban.stderr, /Superuser — Start verweigert.*DB_SUPERUSER_ALLOWED=1/);
+    assert.match(ban.stderr, /superuser — start refused.*DB_SUPERUSER_ALLOWED=1/);
     assert.match(
       warning(url(alt), { DB_SUPERUSER_ALLOWED: '1' }).stdout,
       /WARNUNG=true/,
@@ -354,7 +354,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     assert.equal(r.status, 0, r.stderr);
     const prior = schemaAsAccount(url(fresh, ROLE, PASSWORD));
     assert.notEqual(prior.status, 0, 'the runtime role starts on an empty database');
-    assert.match(prior.stderr, /Die Datenbank ist leer\. Diese Rolle darf das Schema nicht ändern/);
+    assert.match(prior.stderr, /The database is empty\. This role may not change the schema/);
     const s = schemaAsAccount(url(fresh, MIG, MIG_PW));
     assert.equal(s.status, 0, `the first schema as the migration role: ${s.stderr}`);
     const app = schemaAsAccount(url(fresh, ROLE, PASSWORD));
@@ -719,7 +719,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     try {
       const r = schemaAsAccount(url(fresh, ROLE, PASSWORD));
       assert.notEqual(r.status, 0, 'started despite a pending migration');
-      assert.match(r.stderr, new RegExp(`Migrationen offen: ${last.replace(/\./g, '\\.')}\\..*Dienst migration`));
+      assert.match(r.stderr, new RegExp(`Migrations pending: ${last.replace(/\./g, '\\.')}\\..*migration service`));
     } finally {
       await as(fresh, MIG, MIG_PW, mig =>
         mig.query(`UPDATE schema_migrations SET name = $1 WHERE name = $1 || '.weg'`, [last]),
@@ -731,7 +731,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       env: { ...process.env, DATABASE_URL: url(fresh, ROLE, PASSWORD) },
     });
     assert.notEqual(m.status, 0, 'the migration service reports success as the runtime role');
-    assert.match(m.stderr, /PGUSER muss die Migrationsrolle sein/);
+    assert.match(m.stderr, /PGUSER must be the migration role/);
     const ok = spawnSync(process.execPath, [path.join(ROOT, 'dist', 'startup', 'migrate.js')], {
       cwd: ROOT,
       encoding: 'utf8',
@@ -905,7 +905,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     );
     const asOwner = warning(url(fresh, MIG, MIG_PW));
     assert.equal(asOwner.status, 1, `owner as runtime role: ${asOwner.stdout}`);
-    assert.match(asOwner.stderr, /gehört den Tabellen oder hat BYPASSRLS.*Start verweigert.*DB_SUPERUSER_ALLOWED=1/s);
+    assert.match(asOwner.stderr, /owns the tables or has BYPASSRLS.*start refused.*DB_SUPERUSER_ALLOWED=1/s);
     const asSys = warning(url(fresh, SYS, SYS_PW));
     assert.equal(asSys.status, 1, `system role as runtime role: ${asSys.stdout}`);
     assert.match(

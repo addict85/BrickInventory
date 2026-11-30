@@ -198,7 +198,7 @@ test('every action is pinned by commit SHA', () => {
 // top level → red „security-events: write darf nur der CodeQL-Job
 // haben“; the Kotlin line of the
 // matrix removed → red „CodeQL prüft java-kotlin nicht“.
-test('the security run checks code, dependencies, image and the running server', () => {
+test('the security run checks code, dependencies, image, the running server and the workflows', () => {
   const raw = fs.readFileSync(path.join(REAL_LOCATION, 'security.yml'), 'utf8');
   const yml = raw
     .split('\n')
@@ -226,6 +226,33 @@ test('the security run checks code, dependencies, image and the running server',
     .readdirSync(REAL_LOCATION)
     .filter(f => /\.ya?ml$/.test(f) && fs.readFileSync(path.join(REAL_LOCATION, f), 'utf8').includes('/api/v1'));
   assert.deepEqual(stale, [], 'workflows asking a removed /api/v1 address');
+  // zizmor guards the workflows themselves; its exceptions carry a reason on their line.
+  // Counter-checks (measured 30.11.2026, each alone): the job `zizmor` removed from security.yml →
+  // red “security.yml has no zizmor job”; `--min-severity low` → `high` → red “… from low on”;
+  // `secrets: inherit` back in android-release.yml → red “… names the secrets it hands over”;
+  // the reason after one `# zizmor: ignore[cache-poisoning]` deleted → red “… without a reason”.
+  const start = raw.indexOf('\n  zizmor:');
+  assert.ok(start > 0, 'security.yml has no zizmor job');
+  const job = raw.slice(start, raw.indexOf('\n  # ──', start + 1));
+  assert.match(job, /permissions:\n {6}contents: read\n {4}steps:/, 'the zizmor job may only read');
+  assert.match(job, /persist-credentials: false/);
+  assert.match(job, /zizmor==[\d.]+ --hash=sha256:[0-9a-f]{64}/, 'zizmor is not installed by hash');
+  assert.match(job, /--require-hashes/);
+  assert.match(job, /--min-severity low\b/, 'zizmor fails only from low on');
+  assert.match(job, /--config \.github\/zizmor\.yml/);
+  assert.ok(fs.existsSync(path.join(ROOT_CERT, '.github', 'zizmor.yml')));
+  const unexplained = [];
+  for (const f of fs.readdirSync(REAL_LOCATION).filter(f => /\.ya?ml$/.test(f))) {
+    const lines = fs.readFileSync(path.join(REAL_LOCATION, f), 'utf8').split('\n');
+    lines.forEach((z, i) => {
+      if (/^\s*secrets:\s*inherit/.test(z))
+        unexplained.push(`${f}:${i + 1} names the secrets it hands over? (inherit)`);
+      const m = z.match(/# zizmor: ignore\[[a-z-]+\](.*)$/);
+      const reason = m && (m[1].trim() || (lines[i - 1] ?? '').trim().startsWith('#'));
+      if (m && !reason) unexplained.push(`${f}:${i + 1} zizmor exception without a reason`);
+    });
+  }
+  assert.deepEqual(unexplained, []);
 });
 
 /** The entries of .github/dependabot.yml, one block per `- package-ecosystem:`. */
@@ -866,7 +893,8 @@ test('a missing Gradle plugin is retried once, bypassing the cached miss', t => 
 // „test“ is required on main: without a pull_request paths filter the job `changes` decides,
 // and a skipped required job counts as passed. Counter-checks (measured 26.11.2026): `shared/`
 // removed from PATTERN → red „a change under shared/ runs the suite“; the `else` branch writing
-// web=true → red „only Android files skip the suite“.
+// web=true → red „only Android files skip the suite“; PATTERN back on the long-gone
+// contract/Contract.kt → red „a change of the generated contract types runs the suite“.
 test('the web suite runs for web changes and is skipped for Android-only pull requests', t => {
   const ci = fs.readFileSync(path.join(REAL_LOCATION, 'web-ci.yml'), 'utf8');
   const script = stepAfter(ci, 'Web-Pfade geändert?');
@@ -901,6 +929,12 @@ test('the web suite runs for web changes and is skipped for Android-only pull re
   assert.equal(decide(['Web-App/server.ts']), 'web=true', 'a Web-App change runs the suite');
   assert.equal(decide(['shared/app-interface.json']), 'web=true', 'a change under shared/ runs the suite');
   assert.equal(decide(['.github/workflows/android.yml']), 'web=true', 'a workflow change runs the suite');
+  // The suite checks the generated Kotlin contract types against the contract (npm run contract).
+  assert.equal(
+    decide([`${android}/core-contract/src/main/java/ch/brickinventoryapp/contract/Generated.java`]),
+    'web=true',
+    'a change of the generated contract types runs the suite',
+  );
   assert.equal(
     decide([`${android}/playstore/1-collection.png`, `${android}/app/build.gradle.kts`]),
     'web=false',

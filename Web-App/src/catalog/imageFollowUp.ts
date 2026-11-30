@@ -7,6 +7,7 @@ import { JobInterrupted, type JobContext } from '../jobQueue';
 import { attempts } from '../infra/result';
 import { imagesForFollowUp } from './imageState';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 async function imageFollowUp(kx: CatalogContext, k: JobContext): Promise<void> {
   const { sets, parts: manualParts, minifigs: figsToFetch } = await imagesForFollowUp(kx);
@@ -14,8 +15,8 @@ async function imageFollowUp(kx: CatalogContext, k: JobContext): Promise<void> {
     await k.progress({ done: 0, total: 0, text: 'Alle Bilder gecacht' });
     return;
   }
-  console.log(
-    `[img-dl-bg] fehlende Bilder: ${sets.length} Set(s), ${manualParts.length} Teil(e), ${figsToFetch.length} Minifig(s)`,
+  log.info(
+    `[img-dl-bg] missing images: ${sets.length} set(s), ${manualParts.length} part(s), ${figsToFetch.length} Minifig(s)`,
   );
   let done = 0;
   const total = sets.length + manualParts.length + figsToFetch.length;

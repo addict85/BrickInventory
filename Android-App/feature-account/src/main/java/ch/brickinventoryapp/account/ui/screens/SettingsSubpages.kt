@@ -107,6 +107,7 @@ fun AccountRoute(
     val accountUiState by account.accountPage.collectAsStateWithLifecycle()
     val devicesUiState by account.devicesState.collectAsStateWithLifecycle()
     val secondFactorUiState by account.secondFactorState.collectAsStateWithLifecycle()
+    val stepUp by account.stepUp.collectAsStateWithLifecycle()
     // Profile, devices and second factor load while observing their state (AccountViewModel);
     // the design moved to the settings, next to the other choices that follow the account.
     // Password, second factor, devices: a slipped-in tap turned off protection here.
@@ -116,7 +117,7 @@ fun AccountRoute(
         AccountCard(
             accountUiState = accountUiState,
             onSave = { b, e, v, n -> account.saveProfile(b, e, v, n) },
-            onPassword = { newValue -> account.changePassword(current = "", newValue = newValue) },
+            onPassword = { newValue -> account.changePasswordStepped(newValue) },
             onMessageRoute = { account.accountMessageRoute() },
         )
         SecondFactorCard(
@@ -127,6 +128,7 @@ fun AccountRoute(
             onTurnOff = { account.disableSecondFactor() },
             onBack = { account.secondFactorBack() },
         )
+        stepUp?.let { StepUpDialog(it, onConfirm = account::stepUpConfirm, onCancel = account::stepUpCancel) }
         DevicesCard(
             condition = devicesUiState,
             onReload = { account.loadDevices() },

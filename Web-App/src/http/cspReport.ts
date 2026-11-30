@@ -6,6 +6,7 @@ import express from 'express';
 import type { Request, Response } from 'express';
 import { processWide } from '../infra/processWide';
 import { throttleAddress } from '../infra/throttleAddress';
+import { log } from '../infra/log';
 
 const WINDOW_MS = 60_000;
 const PER_ADDRESS = 10;
@@ -16,7 +17,7 @@ const F = processWide('cspReport', () => ({ since: Date.now(), throttled: 0, per
 export function cspMessageFree(address: string, now = Date.now()): boolean {
   const _perAddress = F.perAddress;
   if (now - F.since >= WINDOW_MS) {
-    if (F.throttled) console.warn(`[csp] ${F.throttled} gedrosselt`);
+    if (F.throttled) log.warn(`[csp] ${F.throttled} throttled`);
     _perAddress.clear();
     F.throttled = 0;
     F.since = now;
@@ -121,8 +122,8 @@ export function buildCspReportRouter() {
         if (!rule || imageView(v.page)) continue;
         const p = probe(rule, v.probe);
         // The parts are already filtered; the replacement is the form CodeQL recognizes as protection.
-        console.warn(
-          `[csp] ${rule} blockierte ${reportAddress(v.blocked, true)} auf ${reportAddress(v.page)}${p ? ` (${p})` : ''}`.replace(
+        log.warn(
+          `[csp] ${rule} blocked ${reportAddress(v.blocked, true)} on ${reportAddress(v.page)}${p ? ` (${p})` : ''}`.replace(
             /\n|\r/g,
             '',
           ),

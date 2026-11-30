@@ -170,7 +170,7 @@ test('a foreign `next` does not get the key', async t => {
   const { parts } = await rb.createRebrickable(clientsAccess()).fetchSetParts('10294-1');
   assert.equal(parts.length, 2);
   assert.ok(
-    reported.some(z => /next zeigt auf einen fremden Host, 10294-1 bleibt unvollständig/.test(z)),
+    reported.some(z => /next points to a foreign host, 10294-1 stays incomplete/.test(z)),
     reported.join('\n'),
   );
   assert.deepEqual(

@@ -9,7 +9,7 @@
  *      “a foreign field, also nested in lists”
  *   B  in the branch 'union' the first option taken instead of the matching one → red:
  *      “in a union the option that matches counts”
- *   C  in responseAgainstContract() the line `if (fremd.length) fehler.push(…)`
+ *   C  in responseAgainstContract() the line `if (foreign.length) fehler.push(…)`
  *      removed → red: “the route answers 500 if a field is missing in the contract”
  */
 const test = require('node:test');

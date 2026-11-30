@@ -28,5 +28,5 @@ interface Baseline {
     /** The hint for [v] has been shown. */
     suspend fun acknowledge(v: DiscardedChange)
     /** Schedule for sending what is still waiting from last time. */
-    suspend fun planeLeftover()
+    suspend fun scheduleLeftover()
 }

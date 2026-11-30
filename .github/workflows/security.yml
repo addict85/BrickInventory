@@ -294,6 +294,32 @@ jobs:
           [ -f "$RUNNER_TEMP/server.log" ] || exit 0
           echo "::error title=Serverprotokoll::$(tail -c 3000 "$RUNNER_TEMP/server.log" | tr '\n' '~' | sed 's/%/%25/g; s/~/%0A/g')"
 
+  # ── The workflows themselves ───────────────────────────────────────────────
+  # zizmor finds what makes a workflow attackable (injection through ${{ }}, credentials left
+  # in a checkout, dangerous triggers, `secrets: inherit`, unpinned actions). Every finding from
+  # „low“ on is red; an exception stands inline with its reason or in .github/zizmor.yml.
+  # Offline: the result depends on the files only. Installed from PyPI by hash.
+  zizmor:
+    name: Workflows (zizmor)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: zizmor installieren
+        run: |
+          set -eu
+          python3 -m venv "$RUNNER_TEMP/zizmor"
+          echo 'zizmor==1.33.1 --hash=sha256:49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151' > "$RUNNER_TEMP/zizmor.txt"
+          "$RUNNER_TEMP/zizmor/bin/pip" install --quiet --require-hashes --only-binary :all: -r "$RUNNER_TEMP/zizmor.txt"
+      - name: Workflows prüfen
+        run: >-
+          "$RUNNER_TEMP/zizmor/bin/zizmor" --offline --format github --min-severity low
+          --config .github/zizmor.yml .github/workflows
+
   # ── The app's dependencies ───────────────────────────────────────────────
   # Trivy reads Gradle only from gradle.lockfile. An init script writes the lock files
   # here for the runtime class paths (the same resolutions as the release, so

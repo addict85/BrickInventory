@@ -1,0 +1,70 @@
+package ch.brickinventoryapp.account.ui.viewmodel
+
+import ch.brickinventoryapp.account.ui.StepUpKind
+import ch.brickinventoryapp.account.ui.StepUpPrompt
+import ch.brickinventoryapp.model.domain.ErrorCode
+import ch.brickinventoryapp.model.domain.StepUpProof
+import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.state.ui.errorMessage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** A step that takes its proof and returns the server's refusal, null on success. */
+internal typealias ProvenStep = suspend (StepUpProof) -> Outcome.Failure?
+
+/**
+ * The four takeover steps need a fresh proof each time (server: requireStepUp). The gate
+ * holds the waiting step and the dialog; the proof itself never leaves this call.
+ */
+internal class StepUpGate(private val scope: CoroutineScope, private val proofKind: suspend () -> StepUpKind) {
+    private val _prompt = MutableStateFlow<StepUpPrompt?>(null)
+    val prompt: StateFlow<StepUpPrompt?> = _prompt.asStateFlow()
+    private var pending: ProvenStep? = null
+
+    val open: Boolean get() = pending != null
+
+    /** [asked]: the dialog comes first; otherwise only when the server asks for a proof after all. */
+    fun run(asked: Boolean, step: ProvenStep) {
+        scope.launch {
+            val refusal = if (asked) null else step(StepUpProof())
+            if (asked || (refusal != null && stepUpRefusal(refusal))) {
+                pending = step
+                _prompt.value = StepUpPrompt(refusal?.let(::stepUpKind) ?: proofKind())
+            }
+        }
+    }
+
+    /** The dialog's answer; a wrong proof keeps it open with the server's sentence. */
+    fun confirm(value: String) {
+        val step = pending ?: return
+        val prompt = _prompt.value ?: return
+        if (prompt.running) return
+        val proof = if (prompt.kind == StepUpKind.PASSWORD) StepUpProof(password = value) else StepUpProof(code = value.trim())
+        _prompt.value = prompt.copy(running = true, error = null)
+        scope.launch {
+            val refusal = step(proof)
+            if (refusal != null && stepUpRefusal(refusal)) {
+                _prompt.value = StepUpPrompt(stepUpKind(refusal) ?: prompt.kind, errorMessage(refusal))
+            } else {
+                cancel()
+            }
+        }
+    }
+
+    fun cancel() {
+        pending = null
+        _prompt.value = null
+    }
+}
+
+/** The server's refusals of a step-up proof: missing or wrong. */
+internal fun stepUpRefusal(r: Outcome.Failure) = stepUpKind(r) != null
+
+private fun stepUpKind(r: Outcome.Failure): StepUpKind? = when (r.code) {
+    ErrorCode.CURRENT_PASSWORD_REQUIRED, ErrorCode.CURRENT_PASSWORD_WRONG -> StepUpKind.PASSWORD
+    ErrorCode.SECOND_FACTOR_NEEDED, ErrorCode.SECOND_FACTOR_WRONG, ErrorCode.PASSKEY_INVALID -> StepUpKind.CODE
+    else -> null
+}

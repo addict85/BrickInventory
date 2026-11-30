@@ -70,7 +70,7 @@ async function setPartsFromCsv(k: CatalogContext, setNumber: string) {
  * repeated import of an unknown number costs quota again. */
 const IDLE_MS = 10 * 60 * 1000;
 const emptyLists = (k: CatalogContext) =>
-  k.compartments.slot('rebrickable:leer', () => new Cache<string, true>(5000, IDLE_MS));
+  k.compartments.slot('rebrickable:empty', () => new Cache<string, true>(5000, IDLE_MS));
 
 export async function allPartsOfSet(k: CatalogContext, setNumber: string) {
   const csvParts = await setPartsFromCsv(k, setNumber);

@@ -86,7 +86,7 @@ async function dbReachable() {
   }
 }
 
-const U = {}; // eltern, kindA, kindB, fremd
+const U = {}; // eltern, kindA, kindB, foreign
 
 async function seed() {
   await db.run('DROP SCHEMA public CASCADE');
@@ -720,8 +720,8 @@ test('household against a real database', async t => {
       assert.equal(backward.status, 403, `${f.name}: sub-account wrote into the main account`);
 
       // 4. Account from outside the household: forbidden.
-      const fremd = await create(U.fremd, f.path, { ...f.payload, owner_user_id: U.parents });
-      assert.equal(fremd.status, 403, `${f.name}: a foreign account wrote into the household`);
+      const foreign = await create(U.fremd, f.path, { ...f.payload, owner_user_id: U.parents });
+      assert.equal(foreign.status, 403, `${f.name}: a foreign account wrote into the household`);
 
       // 5. And in NONE of the three rejected cases may something silently be created —
       //    neither at the target nor at the sender. Exactly that is the difference

@@ -22,7 +22,7 @@ test.after(async () => {
 const SN = '75192-1';
 let MAIN = 0,
   KIND = 0,
-  FREMD = 0;
+  FOREIGN = 0;
 
 async function setup() {
   await db.run('DROP SCHEMA public CASCADE');
@@ -40,7 +40,7 @@ async function setup() {
   const id = async n => (await db.get(`SELECT id FROM users WHERE username=$1`, [n])).id;
   MAIN = await id('haupt');
   KIND = await id('kind');
-  FREMD = await id('fremd');
+  FOREIGN = await id('fremd');
   // Only haupt+kind are a household. `fremd` stands beside them on purpose — without
   // it “403 for a foreign account" could not be checked.
   await db.run(`INSERT INTO account_links (main_user_id,sub_user_id) VALUES ($1,$2)`, [MAIN, KIND]);
@@ -151,7 +151,7 @@ test('an acquisition changes the account — all three kinds via their route', {
     // applies, or a writeTargetOrNull() that allows too much.
     await setup();
     const id = await entryId('part_acquisitions', 'part_number', '3001');
-    const a = await put(`/api/v2/parts/3001/4/acquisitions/${id}`, { owner_user_id: FREMD });
+    const a = await put(`/api/v2/parts/3001/4/acquisitions/${id}`, { owner_user_id: FOREIGN });
     assert.equal(
       a.status,
       403,

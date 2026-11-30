@@ -62,7 +62,7 @@ test('signing and publishing only from main, and Gradle never sees the key', () 
   const release = withoutComments(read('android-release.yml'));
   const on = release.slice(release.indexOf('\non:\n'), release.indexOf('\npermissions:'));
   assert.doesNotMatch(on, /\n {2}(push|pull_request|pull_request_target):/, 'signing only from main');
-  assert.match(on, /workflow_run:\n {4}workflows: \[Android-App\]\n {4}types: \[completed\]/);
+  assert.match(on, /workflow_run:(?: # zizmor: [^\n]*)?\n {4}workflows: \[Android-App\]\n {4}types: \[completed\]/);
   const tag = jobIn('android-release.yml', 'tag');
   for (const b of [
     "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'",

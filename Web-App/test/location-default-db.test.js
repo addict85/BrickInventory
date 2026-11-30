@@ -57,7 +57,7 @@ test('storage location default against a real database', async t => {
 
   const estrich = (await L.createStorage(U.ich, 'Estrich')).location;
   const cellar = (await L.createStorage(U.ich, 'Keller')).location;
-  const fremd = (await L.createStorage(U.kind, 'Kinderzimmer')).location;
+  const foreign = (await L.createStorage(U.kind, 'Kinderzimmer')).location;
 
   await t.test('without a star there is no default', async () => {
     // The initial state, and it is a statement of its own: a UI
@@ -93,7 +93,7 @@ test('storage location default against a real database', async t => {
     // What is checked is `e.code` and not the text: the first draft searched for
     // „storage_unknown" in the MESSAGE, and that one is in German …
     await assert.rejects(
-      () => L.setDefault(U.ich, fremd.id),
+      () => L.setDefault(U.ich, foreign.id),
       (/** @type {any} */ e) => String(e.code) === 'storage_unknown',
       'A foreign location could be set as the own default',
     );

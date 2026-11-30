@@ -1,4 +1,4 @@
-/** The time of a set of services (`k.uhr`): domain areas ask it here instead of `Date.now()`, so that
+/** The time of a set of services (`k.clock`): domain areas ask it here instead of `Date.now()`, so that
  * a test can set it instead of waiting. The database has its own (`NOW()`). */
 export interface Clock {
   /** Milliseconds since 1970, like Date.now(). */

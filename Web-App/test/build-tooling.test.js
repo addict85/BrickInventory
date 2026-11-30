@@ -574,13 +574,13 @@ test('orphaned .sql files disappear on the next build', async t => {
   assert.deepEqual(sql(built), expected, 'The build does not carry exactly the migrations of the source.');
 
   // Set up the case: a migration that exists only in the target.
-  const fremd = path.join(built, '9999-verwaist-aus-anderem-zweig.sql');
-  fs.writeFileSync(fremd, '-- aus einem anderen Zweig zurueckgeblieben\nSELECT 1;\n');
+  const foreign = path.join(built, '9999-verwaist-aus-anderem-zweig.sql');
+  fs.writeFileSync(foreign, '-- aus einem anderen Zweig zurueckgeblieben\nSELECT 1;\n');
   const jsBefore = countJs(target);
 
   build();
   assert.ok(
-    !fs.existsSync(fremd),
+    !fs.existsSync(foreign),
     'The orphaned migration is still in dist/ after the build. db/migrate.ts reads ' +
       'this directory and runs it as if it were part of the schema.',
   );
@@ -594,7 +594,7 @@ test('orphaned .sql files disappear on the next build', async t => {
   // Two independent proofs that removeOrphaned() took the file: the build names it,
   // and a file with a foreign extension stays (otherwise something cleaned up wholesale).
   const fremdTxt = path.join(built, 'nicht-mitkopiert.md');
-  fs.writeFileSync(fremd, '-- zweiter Versuch\nSELECT 1;\n');
+  fs.writeFileSync(foreign, '-- zweiter Versuch\nSELECT 1;\n');
   fs.writeFileSync(fremdTxt, 'keine mitkopierte Endung — darf liegen bleiben\n');
 
   const log = build();
@@ -603,7 +603,7 @@ test('orphaned .sql files disappear on the next build', async t => {
     /orphaned file\(s\) removed:.*9999-verwaist-aus-anderem-zweig\.sql/,
     `The build does not name the removed file in the log. Then it is unclear whether it fell victim to removeOrphaned() or is missing for another reason — and whoever later looks for why a file is gone finds no trace.\n${log}`,
   );
-  assert.ok(!fs.existsSync(fremd), 'The orphaned .sql is still there.');
+  assert.ok(!fs.existsSync(foreign), 'The orphaned .sql is still there.');
   assert.ok(
     fs.existsSync(fremdTxt),
     'The .md has disappeared too. Then something cleans up WHOLESALE, and the case ' +

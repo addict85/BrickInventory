@@ -6,7 +6,7 @@
  * displayed QR validity → there B and qr-klartext-hinweis C; profile checks
  * the username → anmeldung-regeln-db C; login without a stored token →
  * there D, a silent `.catch(() => {})` when invalidating the accesses is forbidden by
- * ratschen.test.js (“silent catches …”).
+ * ratchets.test.js (“silent catches …”).
  * Switched to behavior on 11.11.2026: administrator sets a foreign password and
  * every password path ends the accesses → auth-sessions-db; equal bcrypt cost
  * on all paths → passwort-regel-db; sliding period and count of the cleanup →
@@ -132,15 +132,15 @@ test('the brute-force counter is only served in one place', () => {
   const all = [...collect(path.join(ROOT, 'routes')), ...collect(path.join(ROOT, 'src')), path.join(ROOT, 'server.ts')];
   assert.ok(all.length >= 30, `Only ${all.length} files searched — paths outdated?`);
 
-  const fremd = all
+  const foreign = all
     .map(d => path.relative(ROOT, d))
     .filter(rel => !allowed.has(rel))
     .filter(rel => counter.test(withoutComments(fs.readFileSync(path.join(ROOT, rel), 'utf8'))));
   assert.deepEqual(
-    fremd,
+    foreign,
     [],
     'These files operate the sign-in counter themselves: ' +
-      fremd.join(', ') +
+      foreign.join(', ') +
       ' — the sign-in belongs entirely in checkCredentials() (src/account/loginCheck.ts).',
   );
 

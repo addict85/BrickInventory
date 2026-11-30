@@ -208,7 +208,7 @@ test('no color is 9999, 0 stays black', { concurrency: 1 }, async t => {
   );
 
   await t.test('no color asks BrickLink for (Not Applicable)', async () => {
-    const { resolveBlColorId } = _req('src/finances/calculation/prices.js');
+    const { resolveBlColorId } = _req('src/finances/calculation/blLookup.js');
     assert.equal(await resolveBlColorId(9999), 0);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The real markup helpers (escaping.js, setHtml/fuegeHtmlEin from dom.js)
+ * The real markup helpers (escaping.js, setHtml/insertHtml from dom.js)
  * for tests that run a module without the bundle in a sandbox. Rebuilding them
  * would mean: the sandbox checks a different escaping than the page.
  */

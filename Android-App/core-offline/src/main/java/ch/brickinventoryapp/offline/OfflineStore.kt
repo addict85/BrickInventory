@@ -121,7 +121,7 @@ object Slots {
 
 /** Schedules sending the outbox; on the device via WorkManager (OutboxWorker). */
 fun interface OutboxPlanner {
-    fun plane()
+    fun scheduleWork()
 }
 
 /**
@@ -250,9 +250,9 @@ class OfflineStore(
     suspend fun area(): String? = valid(catchUnlessCancelled { areaSource() }.getOrNull())
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun <T : Any> observe(domain: Domain<T>): Flow<Local<T>> = current.flatMapLatest { b ->
-        if (b == null) flowOf(Local(emptyList(), null))
-        else stock.observe(b, domain.kind).map { lists.decode(domain, it) }
+    fun <T : Any> observe(domain: Domain<T>): Flow<Local<T>> = current.flatMapLatest { areaId ->
+        if (areaId == null) flowOf(Local(emptyList(), null))
+        else stock.observe(areaId, domain.kind).map { lists.decode(domain, it) }
     }
 
     /**
@@ -273,27 +273,27 @@ class OfflineStore(
         else observe(domain).mapLatest { all -> if (all.state == null) all else filter(domain, filter) ?: all }
 
     suspend fun <T : Any> read(domain: Domain<T>): Local<T>? {
-        val b = area() ?: return null
-        return lists.decode(domain, stock.read(b, domain.kind))
+        val areaId = area() ?: return null
+        return lists.decode(domain, stock.read(areaId, domain.kind))
     }
 
     /** The local list, only with the rows [filter] matches; null if nobody is signed in. */
     suspend fun <T : Any> filter(domain: Domain<T>, filter: FilterColumns): Local<T>? {
-        val b = area() ?: return null
-        return lists.decode(domain, stock.filter(b, domain.kind, filter))
+        val areaId = area() ?: return null
+        return lists.decode(domain, stock.filter(areaId, domain.kind, filter))
     }
 
     /** Take over the server's whole list; whatever is still waiting lies over it again afterwards. */
     suspend fun <T : Any> adopt(domain: Domain<T>, list: List<T>, area: String? = null) {
-        val b = area ?: area() ?: return
-        stock.cleanOther(b)
+        val areaId = area ?: area() ?: return
+        stock.cleanOther(areaId)
         // Under the lock: a puffere() between reading the outbox and
         // writing would otherwise get lost with the server list.
-        lists.lock(b, domain.kind).withLock {
-            val waiting = outbox.all(b).map { it.editing }.filter { it.kind == domain.kind }
+        lists.lock(areaId, domain.kind).withLock {
+            val waiting = outbox.all(areaId).map { it.editing }.filter { it.kind == domain.kind }
             var together = list
             for (w in waiting) together = domain.apply(together, w)
-            stock.replace(b, domain.kind, lists.encode(domain, together), clock())
+            stock.replace(areaId, domain.kind, lists.encode(domain, together), clock())
         }
     }
 
@@ -308,9 +308,9 @@ class OfflineStore(
 
     /** Apply what succeeded online locally too, so that the list is right immediately. */
     suspend fun applyChange(effect: Effect, area: String? = null) {
-        val b = area ?: area() ?: return
+        val areaId = area ?: area() ?: return
         // One list after another, never two locks at once: this way nothing can deadlock.
-        for (kind in effect.kinds) lists.lock(b, kind).withLock { lists.applyLocked(kind, effect, b) }
+        for (kind in effect.kinds) lists.lock(areaId, kind).withLock { lists.applyLocked(kind, effect, areaId) }
     }
 
     /** On sign-out: lists and outbox of all areas. */
@@ -320,4 +320,4 @@ class OfflineStore(
     }
 }
 
-private fun valid(b: String?) = b?.takeIf { it.isNotBlank() }
+private fun valid(areaId: String?) = areaId?.takeIf { it.isNotBlank() }

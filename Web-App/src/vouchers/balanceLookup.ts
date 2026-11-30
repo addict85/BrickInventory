@@ -2,6 +2,7 @@
 import { reportAndDeliver } from '../infra/error';
 import { hostAllowed } from '../infra/foreignAddresses';
 import { ALLOWED_BALANCE_HOSTS, type LegoFetch } from '../externalSources';
+import { log } from '../infra/log';
 
 /** Taken from the prototype, not guessed — the part nobody could derive. */
 const ENDPOINT = 'https://www.lego.com/api/graphql/giftCardBalanceQuery';
@@ -288,7 +289,7 @@ export async function fetchBalance(
       return await queryBalance(fetchFn, number, pin, locale, s);
     } catch (e) {
       if (!(e instanceof NotLoggedIn) || !wasInStore) throw e;
-      console.warn(`[guthaben] token expired, new session for ${short(number)}`);
+      log.warn(`[balance] token expired, new session for ${short(number)}`);
       const fresh = await getSession(store, fetchFn, locale, true);
       return await queryBalance(fetchFn, number, pin, locale, fresh);
     }
@@ -296,8 +297,8 @@ export async function fetchBalance(
     // Two levels: building the session can also get a 403 from bot protection.
     if (e instanceof BotProtection) {
       store.delete(locale);
-      console.warn(
-        `[guthaben] bot protection — session for ${locale} discarded, ` +
+      log.warn(
+        `[balance] bot protection — session for ${locale} discarded, ` +
           'the next attempt starts with a fresh page load',
       );
     }

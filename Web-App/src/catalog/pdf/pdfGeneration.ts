@@ -11,6 +11,7 @@ import { rememberMinifigImageAddress, setMinifigImageLocal, setPartImageLocal } 
 import { normalizeSetNumber, possibleSetNumber } from '../../infra/setNumber';
 import { imagesFromCatalog as readImagesFromCatalog } from '../imageState';
 import type { CatalogContext } from '../context';
+import { log } from '../../infra/log';
 
 /** Fetch missing images first, then draw in a thread of its own. */
 export type PdfPayload = Payload<'pdf'>;
@@ -93,16 +94,16 @@ async function createPdf(k: CatalogContext, n: PdfPayload, run?: JobRun): Promis
     ).catch(logAndContinue(`pdf:bildpfad ${p.part_number}`));
   }
   const withImage = parts.filter(p => p.image_local).length;
-  if (withImage < parts.length) console.log(`[PDF job] ${jobId}: ${withImage}/${parts.length} Bilder vorhanden`);
+  if (withImage < parts.length) log.info(`[PDF job] ${jobId}: ${withImage}/${parts.length} images present`);
 
   checkAbort(run);
   await fsp.mkdir(path.dirname(target), { recursive: true });
   await drawPdfInThread(sets, parts, target);
-  console.log(`[PDF job] ${jobId} fertig für Konto ${uid}`);
+  log.info(`[PDF job] ${jobId} done for account ${uid}`);
 }
 
 async function pdfGivenUp(n: PdfPayload, error: string): Promise<void> {
-  console.error(`[PDF job] ${n.job_id} error:`, error);
+  log.error(`[PDF job] ${n.job_id} error:`, error);
 }
 
 export { createPdf, pdfGivenUp };

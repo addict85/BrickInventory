@@ -158,7 +158,7 @@ jobs:
       - name: Gradle einrichten
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
-          cache-disabled: ${{ startsWith(github.ref, 'refs/tags/android-v') }}
+          cache-disabled: ${{ startsWith(github.ref, 'refs/tags/android-v') }} # zizmor: ignore[cache-poisoning] a tag reads no cache
 
       # Robolectric loads its Android library (~200 MB) at test time from Maven Central
       # itself, past the Gradle cache; without its own cache Central answered with 429.
@@ -167,7 +167,7 @@ jobs:
         if: ${{ !startsWith(github.ref, 'refs/tags/android-v') }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository/org/robolectric
+          path: ~/.m2/repository/org/robolectric # zizmor: ignore[cache-poisoning] skipped on tags
           key: robolectric-sdk36-${{ hashFiles('Android-App/gradle/libs.versions.toml') }}
           restore-keys: robolectric-
 
@@ -491,7 +491,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '26'
-          cache: npm
+          cache: npm # zizmor: ignore[cache-poisoning] contract check, ships nothing
           cache-dependency-path: Web-App/package-lock.json
       - name: Abhängigkeiten installieren
         run: npm ci --ignore-scripts && npm rebuild esbuild
@@ -531,7 +531,7 @@ jobs:
       # Read only: only the build job writes the cache.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
-          cache-read-only: true
+          cache-read-only: true # zizmor: ignore[cache-poisoning] read-only, ships nothing
       # The emulator needs KVM; on the Linux runners /dev/kvm is there but not released.
       - name: KVM freigeben
         run: |
@@ -624,7 +624,7 @@ jobs:
       # Read only: only the build job writes the cache.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
-          cache-read-only: true
+          cache-read-only: true # zizmor: ignore[cache-poisoning] read-only, ships nothing
       # Read only, as with the Gradle cache: otherwise Robolectric fetches ~200 MB per part from Central (429).
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -676,7 +676,7 @@ jobs:
       # Read only: only the build job writes the cache.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
-          cache-read-only: true
+          cache-read-only: true # zizmor: ignore[cache-poisoning] read-only, ships nothing
       # The same tasks as the build above: only what is resolved gets a checksum, and lint
       # fetches its own packages. Lint is only a finding as in the build above (there
       # continue-on-error); here all that counts is that every dependency resolved once.
@@ -761,6 +761,8 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: true # zizmor: ignore[artipacked] this job pushes a branch
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: verification-metadata
@@ -837,7 +839,7 @@ jobs:
       # Read only: only the build job writes the cache.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
-          cache-read-only: true
+          cache-read-only: true # zizmor: ignore[cache-poisoning] read-only, ships nothing
       # Old references gone, so a renamed case leaves no corpse. The app and every area
       # (previews, build-logic PreviewScreenshotConvention).
       - name: Bildschirmfotos aufnehmen
@@ -862,6 +864,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: true # zizmor: ignore[artipacked] this job pushes the references
       - name: Alte Referenzen entfernen
         run: git rm -q --ignore-unmatch 'Android-App/*/src/test/screenshots/*.png'
       # The artifact carries the paths from Android-App/ (<module>/src/test/screenshots/…).

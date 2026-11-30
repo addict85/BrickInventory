@@ -4,6 +4,7 @@ import { checkAbort, type JobRun } from '../jobQueue';
 import { errorMessage } from '../infra/error';
 import { cleanOldBackupsOn } from '../../db/migrate';
 import type { ManagementContext } from './context';
+import { log } from '../infra/log';
 
 type Step = [name: string, run: () => Promise<unknown>];
 
@@ -13,7 +14,7 @@ async function runSteps(steps: Step[], job?: JobRun): Promise<void> {
     checkAbort(job);
     try {
       const n = await run();
-      if (typeof n === 'number' && n > 0) console.log(`[cleanup] ${name}: ${n} entfernt`);
+      if (typeof n === 'number' && n > 0) log.info(`[cleanup] ${name}: ${n} removed`);
     } catch (e) {
       error.push(`${name}: ${errorMessage(e)}`);
     }

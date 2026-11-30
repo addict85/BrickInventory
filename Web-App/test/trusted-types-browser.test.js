@@ -1,6 +1,6 @@
 /**
  * Trusted Types in the real app (Chrome): the CSP requires them, markup
- * only enters the page via setHtml()/fuegeHtmlEin(), every other
+ * only enters the page via setHtml()/insertHtml(), every other
  * assignment to innerHTML fails with TypeError, foreign script addresses
  * likewise. The collection still builds up, and the log window
  * (own document, inherits the CSP) shows its entries.

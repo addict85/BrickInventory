@@ -8,6 +8,7 @@ import { unknownFields } from '../contract/unknownFields';
 import { FLAT_INPUT, ErrorBody, PATH, type PathOf, type Route } from '../contract/base';
 import { LARGEST_ID, idValue } from '../infra/validate';
 import { handleRouteError, sendError } from './httpResponse';
+import { log } from '../infra/log';
 
 /** The type of `res` in a route: tsc reports where the response deviates from the contract. */
 export type Reply<K extends Key> = [ResponseBody<K>] extends [never]
@@ -143,7 +144,7 @@ function responseAgainstContract(req: Request, res: Response, next: NextFunction
     const key = String(res.locals.contractKey ?? `${req.method} ${req.baseUrl}${req.route?.path ?? ''}`);
     const error = contractErrors(req, res.statusCode, key, body);
     if (!error.length) return send(body);
-    console.error(`[vertrag] ${key}: ${error.join(' | ')}`);
+    log.error(`[contract] ${key}: ${error.join(' | ')}`);
     res.status(500);
     return send({
       success: false,
@@ -229,6 +230,18 @@ export class WrongMounted extends Error {
   }
 }
 
+/** A `stepUp` route that answers success without deciding forgot its guard: 500 instead. */
+function refuseUndecidedStepUp(key: string, res: Response): void {
+  res.locals.stepUp = null;
+  const send = res.json.bind(res);
+  res.json = (body: unknown) => {
+    if (res.statusCode >= 400 || res.locals.stepUp) return send(body);
+    log.error(`[step-up] ${key} answered without deciding the step-up`);
+    res.status(500);
+    return send({ success: false, error: `step-up undecided: ${key}`, code: 'contract_violated' });
+  };
+}
+
 /** Checks inputs in production and responses in tests, even without being mounted in routes/api/index.ts. */
 export function contractRouter<P extends string>(prefix: P, o: { largeIds?: boolean } = {}): ContractRouter<P> {
   // As in the contract: a different spelling is a different route (404), not the same one without an entry.
@@ -265,6 +278,7 @@ export function contractRouter<P extends string>(prefix: P, o: { largeIds?: bool
           // brand than Express did, its approval does not apply: closed instead of open.
           if (route.step && res.locals.step !== undefined && res.locals.step !== route.step)
             return sendError(req, res, 'forbidden', 'step_approval_required');
+          if (route.stepUp) refuseUndecidedStepUp(key, res);
           validateInput(route, req, res, next);
         },
         async (req: Request, res: Response) => {

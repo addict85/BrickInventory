@@ -1,0 +1,71 @@
+# Module
+
+Die Gradle-Module, ihr Paket und was sie dürfen. Die Kanten prüft `moduleEdgesCheck`.
+
+## Module
+
+Abhängigkeiten nur in diese Richtung: `app → feature-* → core-*`; kein Bereich
+kennt einen anderen, ohne Ausnahme; was mehrere Bereiche zeigen, liegt im Kernmodul
+`core-ui-inventory`. Die Regel steht einmal in
+`build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/edges/ModuleEdges.kt`:
+Die Aufgabe `moduleEdgesCheck` (an `check`, in der CI für alle Module) führt sie
+gegen die aufgelösten Kanten aus, `ModuleBoundariesTest` gegen die Build-Dateien.
+
+Den gemeinsamen Android-Block setzen Konventions-Plugins aus `build-logic/`
+(ein eigener Gradle-Bau, eingebunden in `settings.gradle.kts`, Plugin-IDs im
+Versionskatalog). Ein Modulskript nennt nur seine Plugins, den Namespace, seine
+Modulkanten und echte Zusatzabhängigkeiten:
+
+| Plugin | setzt |
+| --- | --- |
+| `brickinventory.android.library` | `com.android.library`, compileSdk/minSdk aus `Sdk.kt`, Java und Kotlin 17 |
+| `brickinventory.android.application` | dasselbe für `com.android.application`, dazu targetSdk |
+| `brickinventory.android.unittests` | JVM-Tests ohne `isReturnDefaultValues` (Android ohne Robolectric wirft), voller Stack im Protokoll, Gruppe `unit-tests` |
+| `brickinventory.android.compose` | Compose-Übersetzer, `buildFeatures.compose`, BOM und Gruppe `compose` |
+| `brickinventory.android.hilt` | KSP, Hilt, `hilt-android` und `hilt-compiler` |
+| `brickinventory.android.feature` | die vier oben, `core-ktx`, Navigation, Robolectric- und Compose-Testbibliotheken samt Testressourcen — ein Bereich |
+| `brickinventory.detekt` | Aufgabe `detekt` (Regeln in `config/detekt/detekt.yml`, Länge und Verzweigung alter Funktionen in `baseline.xml`, Obergrenze `tools/detekt-limit.txt`); kommt mit library/application/jvm.library |
+| `brickinventory.jvm.library` | `org.jetbrains.kotlin.jvm`, Java und Kotlin 17, Testprotokoll, detekt — für `core-model` |
+
+Modulkanten (`project(":…")`) trägt keine Konvention ein; sie stehen im Skript
+des Moduls, die Konvention prüft sie nur. Ein SDK-Sprung ist eine Zeile in
+`build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/Sdk.kt`.
+`core-model` und `core-contract` bleiben reines Kotlin (`brickinventory.jvm.library`).
+
+| Modul | Paketstamm | Inhalt |
+| --- | --- | --- |
+| `core-model` | `ch.brickinventoryapp.model` | Fachtypen in `model.fach` (Beträge als `Geld` in Zehntausendsteln, Zeitpunkte als `Instant`), `Fehlercode` und Anmeldekennungen des Servers, reine Regeln (Passwortlänge, `otpauthAddress`), `fangeAusserAbbruch`, `Outcome` (`model.outcome`), Design und Helligkeit (`model.appearance`), `Message` (`model.text`), die Schnittstelle `AddressRules` (`model.address`) — reines Kotlin, ohne Android |
+| `core-ui-state` | `ch.brickinventoryapp.uistate` | Zustand der Oberfläche ohne Compose: `Load`, `Operation`, `ErrorClass`, `ScrollMemory`, `ListView`, `ScannerOrigin`, Farb- und Kategorienamen; reines Kotlin, kennt nur `core-model`; Daten- und Wire-Schicht kennen es nicht |
+| `core-contract` | `ch.brickinventoryapp.contract` | Wire-Format: Anfragen und Antworten des Servers (API v2) in `ContractSets.kt` usw. (eine Datei je OpenAPI-Tag; Pflichtfelder einer Antwort ohne Vorgabe, Testbauer `testX()` in testFixtures), erzeugt aus `Web-App/docs/openapi-v2.json` (`npm run contract` im Ordner `Web-App`, nie von Hand; Namen, Fachtypen und Rümpfe in `Web-App/scripts/contract-kotlin-mapping.js`), abgeleitete Werte in `Supplements.kt`, unter `vertrag.abbildung` die Abbildung auf die Fachtypen in `core-model`; reines Kotlin, kennt `core-model`, nicht umgekehrt; eingebunden nur von `core-data` |
+| `core-resources` | `ch.brickinventoryapp.resources` | Texte (de/en), Schriften, Bilder; `ch.brickinventoryapp.resources.R` und `errorTextToCode` (welcher Text einen Fehlercode des Servers nennt); kennt nur `core-model` |
+| `core-network` | `ch.brickinventoryapp.network` | Wächter-Interceptor (`ServerWaechter`), Netzrichtlinie, Adress- und Bild-Host-Prüfung (für die Bereiche als `NetworkAddressRules` hinter `AddressRules`; kein Bereich kennt `core-network`), `Protokoll` (Logcat nur im Debug-Build); kennt weder Room noch Hilt |
+| `core-security` | `ch.brickinventoryapp.security` | Token-Tresor im Keystore, Ablageschlüssel und verschlüsselte Ablagen, TLS-Vertrauen zum eigenen Server (Pins), Passkey-Regeln; kennt weder Room noch Repositories |
+| `core-offline` | `ch.brickinventoryapp.offline` | Room samt Schema (`core-offline/schemas`, SQLCipher), Offlineablage, Ausgang und lokale Anwendung von Bearbeitungen, alles in Fachtypen; kennt weder Netz noch Repositories noch das Wire-Format |
+| `core-data-api` | `ch.brickinventoryapp.dataapi` | Was die Bereiche von der Datenschicht sehen: Repository-Schnittstellen je Bereich (`dataapi.account`, `.catalog`, `.collection`, `.finances`, `.parts`), `AccountView`, `StockReconciliation`, `Baseline`, `MessageChannel`, `LoginStore`, Sitzungssignale und -ablage (`dataapi.session`: `SessionStore`, `Credentials`, `ServerLogout`, `SessionCleanup` …), Geräteablagen (`dataapi.device`), `SetCreator`, `InstructionRepository`/`InstructionFiles` und ihre Typen; ohne Retrofit, DataStore, Room und Hilt. Die Bereiche, `core-session` und `core-state` hängen nur hieran (`ModuleEdges.depthCores` verbietet `feature-* → core-data`, `ModuleEdges.cores` `core-session`/`core-state → core-data` im Hauptcode) |
+| `core-data` | `ch.brickinventoryapp.data` | Retrofit, OkHttp, Repositories (geben Fach- und Ansichtstypen zurück), DataStore, Senden des Ausgangs (Abgleich, Worker), Abmelde-Arbeiter, Vertrag und Strom des PDF-Auftrags. Implementierungen der Schnittstellen aus `core-data-api` nach Bereich in `data.catalog`, `data.collection`, `data.parts`, `data.finances`, `data.account`, `internal`, gebunden in `di/RepositoryModule`; gemeinsamer Kern (Abrufhelfer; `Outcome` liegt in `core-model`) in `data.repository`, kennt keinen Bereich (ModuleBoundariesTest). Testhilfen (Test-API, Testserver, Repository-Fabriken) in `src/testFixtures`, Paket `data.testing` |
+| `core-services` | `ch.brickinventoryapp.services` | CSV-Import und PDF-Export im Hintergrund sowie stündlicher Preisalarm, alles über WorkManager (keine Vordergrunddienste); hängt an `core-data` |
+| `core-ui` | `ch.brickinventoryapp.ui` | Design-System: Theme und Bausteine ohne Fachwissen (Karten, Zeilen, Suchfeld, Dialoge, Kamera-Bausteine, geheime Zwischenablage); kennt keine Ansichten und keine Servermodelle |
+| `core-ui-inventory` | `ch.brickinventoryapp.shared` | Fachliche Bausteine mehrerer Bereiche: Filterblatt, Haushalt- und Lagerortwahl, eigene Einträge, Preisdiagramm, Wertkacheln; hängt nur an `core-model`, `core-resources`, `core-ui` (Paketstamm aus der Zeit als `feature-gemeinsam`) |
+| `core-session` | `ch.brickinventoryapp.session` | Sitzung samt `AppUiState`, Kontowerte und der SitzungsDienst, der Anmeldung, Abmeldung und Einstellungen über die Bildschirme hinweg folgt; kennt weder Filter noch ViewModels |
+| `core-state` | `ch.brickinventoryapp.state` | Blickfeld, Texte, Basis der Bereichs-ViewModels, AppViewModel; liest die Sitzung aus `core-session`, ohne `core-ui` und ohne Compose (`Modulkanten.withoutUi`) |
+| `core-navigation` | `ch.brickinventoryapp.navigation` | `Bereichsumgebung`: was jeder Bereich von der App zum Zeigen seiner Ziele bekommt (NavController, Bilder, Snackbar, Sitzung, Blickfeld, Rollgedächtnis) — einzelne Flüsse und Rückrufe, kein AppViewModel |
+| `core-testing` | `ch.brickinventoryapp.testing` | Nur `Sources` (Quelltext lesen für Strukturprüfungen), ohne Modulkanten; alle anderen Testhilfen liegen als `testFixtures` im Modul, das sie brauchen (`offline.testing`, `data.testing`, `session.testing`, `state.testing`), nur als `testImplementation` |
+| `feature-login` | `ch.brickinventoryapp.login` | Anmelden, Server einrichten, QR |
+| `feature-catalog` | `ch.brickinventoryapp.catalog` | Katalog und Katalog-Detail |
+| `feature-collection` | `ch.brickinventoryapp.collection` | Galerie, Set-Detail, Merkliste, Käufe, Vergleich, Scanner |
+| `feature-parts` | `ch.brickinventoryapp.parts` | Teile, Minifiguren, eigene Einträge, Teilelisten |
+| `feature-finances` | `ch.brickinventoryapp.finances` | Finanzen, Gutscheine, PDF-Betrachter |
+| `feature-account` | `ch.brickinventoryapp.account` | Einstellungen |
+| `feature-management` | `ch.brickinventoryapp.management` | Monitoring für Verwalter |
+| `app` | `ch.brickinventoryapp.app` | Setzt die Navigation zusammen (jeder Bereich hält seine Routen, fremde Ziele öffnet er über Rückrufe, die nur `TargetEnvironment` erfüllt), Hilt-Einstieg, Activity, CSV-Import-Balken, Widget |
+
+Jedes Modul hat seinen eigenen Paketstamm: Paket = Stamm + bisheriger
+Unterpfad (`ui.screens` in `feature-collection` heisst
+`ch.brickinventoryapp.collection.ui.screens`); `core-ui` und `core-data` beginnen
+schon mit ihrem Stamm (`ch.brickinventoryapp.ui.*`, `ch.brickinventoryapp.data.*`).
+Die Tests eines Moduls liegen direkt im Stamm. Aus einem Import ist so das Modul
+ablesbar, und kein Paket verteilt sich auf zwei Module; `ModuleBoundariesTest` prüft
+es an jeder Kotlin-Datei. Die R-Klassen folgen dem `namespace` des Moduls
+(`ch.brickinventoryapp.core.ui.R`, `ch.brickinventoryapp.resources.R`), die der
+App bleibt `ch.brickinventoryapp.R`. Was ein Modul dem anderen zeigt, ist
+öffentlich, der Rest `internal`.

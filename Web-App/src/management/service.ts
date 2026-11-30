@@ -9,6 +9,7 @@ import { requestsPerMinute } from '../images';
 import { asFetchError } from '../externalSources';
 import { failDomain, type ErrorCode } from '../infra/errorTexts';
 import type { ManagementContext } from './context';
+import { log } from '../infra/log';
 
 const SOURCES: Record<string, (q: ManagementContext['externalSources']['sources']) => Promise<void>> = {
   rebrickable: q => q.checkRebrickableAccess(),
@@ -91,7 +92,7 @@ export async function bricksetLimitSet(k: ManagementContext, alt: number, fresh:
   if (!rl.ok) return;
   const rest = Math.max(0, fresh - (rl.value.count || 0));
   if (rest <= 0) return;
-  console.log(`[brickset] Limit erhöht ${alt}→${fresh}, ${rest} Abrufe frei — Warteschlange wird abgearbeitet`);
+  log.info(`[brickset] limit raised ${alt}→${fresh}, ${rest} fetches free — working through the queue`);
   await k.externalSources.brickset.now();
 }
 

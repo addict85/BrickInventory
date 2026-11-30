@@ -21,7 +21,7 @@
  *   H  pmRows() always draws only one row (`return pmRow(it, label, null,
  *      situation, text)`) → red “the finances show one row per purchase price …”
  *   I  in src/collection/deletion.ts `.catch(() => {})` on deletePartEntries → red in
- *      ratschen.test.js “silent catches …” (covers the deleted case “no
+ *      ratchets.test.js “silent catches …” (covers the deleted case “no
  *      silent error on stock tables any more”)
  */
 require('./helpers/system-frame');

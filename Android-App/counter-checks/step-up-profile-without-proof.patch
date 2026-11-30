@@ -1,0 +1,17 @@
+Counter-check: a new address goes out without the step-up proof
+Module: feature-account
+Test: ch.brickinventoryapp.account.AccountViewModelTest
+Red: a new address asks for the password first
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/AccountRepositoryImpl.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/AccountRepositoryImpl.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/AccountRepositoryImpl.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/AccountRepositoryImpl.kt
+@@ -172,7 +172,7 @@
+     override suspend fun updateProfile(change: ProfileChange, proof: StepUpProof): Outcome<ProfileSaved> =
+         safeCall {
+             api.updateProfile(ProfileRequest(username = change.user, email = change.email, firstName = change.firstName,
+-                lastName = change.lastName, passwordCurrent = proof.password, code = proof.code))
++                lastName = change.lastName))
+         }.promised({ it.success }) { ProfileSaved(newAddress = it.emailChanged == true, mailSent = it.emailSent == true) }
+ 
+     override suspend fun changePassword(current: String, newValue: String, code: String?): Outcome<Unit> =

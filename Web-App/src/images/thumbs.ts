@@ -5,7 +5,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import { resolveWebPath } from '../infra/appPaths';
-import { readableImage } from './imageGuard';
+import { MAX_PIXELS, readableImage } from './imageGuard';
 
 const THUMB_SIZE = 200;
 
@@ -32,8 +32,10 @@ export async function previewType(file: string): Promise<'image/png' | 'image/jp
   return header.equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])) ? 'image/png' : 'image/jpeg';
 }
 
-/** Jimp fallback for both preview kinds: PNG with real transparency, otherwise JPEG on white. */
+/** Jimp fallback for both preview kinds: PNG with real transparency, otherwise JPEG on white.
+ * Jimp has no pixel limit of its own: the header check runs here, whoever calls. */
 export async function jimpPreview(source: string, target: string, size: number): Promise<void> {
+  if (!(await readableImage(source))) throw new Error(`image over ${MAX_PIXELS} pixels or unreadable: ${source}`);
   const { Jimp } = require('jimp');
   const image = await Jimp.read(source);
   const d = image.bitmap.data as Buffer;
@@ -62,9 +64,11 @@ async function shrink(source: string, target: string): Promise<void> {
   }
 
   if (sharp) {
-    const fitted = () => sharp(source).resize(THUMB_SIZE, THUMB_SIZE, { fit: 'inside', withoutEnlargement: true });
+    // The header check knows only PNG, GIF and JPEG; sharp itself refuses every other bomb.
+    const input = () => sharp(source, { limitInputPixels: MAX_PIXELS });
+    const fitted = () => input().resize(THUMB_SIZE, THUMB_SIZE, { fit: 'inside', withoutEnlargement: true });
     // An alpha channel alone means nothing (many PNGs are fully opaque); only real transparency stays PNG.
-    if (!(await sharp(source).stats()).isOpaque) {
+    if (!(await input().stats()).isOpaque) {
       await fitted().png({ compressionLevel: 9 }).toFile(target);
       return;
     }

@@ -1,0 +1,7 @@
+# zizmor (security.yml, job `zizmor`): every finding fails the run unless it is excused here or
+# inline on its line with `# zizmor: ignore[<audit>]` and a reason.
+rules:
+  # Suggests `$/` instead of `./` for reusable workflows of this repository; both name the
+  # same commit, and `./` is what GitHub documents.
+  self-repository:
+    disable: true

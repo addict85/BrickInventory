@@ -87,10 +87,13 @@ test('a wrong fingerprint or package name is a startup error with a name', () =>
       return e.error;
     }
   };
-  assert.match(error({ PASSKEY_ANDROID_CERTIFICATES: 'AB:CD' }).join(), /PASSKEY_ANDROID_CERTIFICATES: AB:CD/);
+  assert.match(
+    error({ PASSKEY_ANDROID_CERTIFICATES: 'AB:CD' }).join(),
+    /PASSKEY_ANDROID_CERTIFICATES="AB:CD" AB:CD is not/,
+  );
   assert.match(
     error({ PASSKEY_ANDROID_CERTIFICATES: crypto.randomBytes(32).toString('hex') + 'x' }).join(),
-    /kein SHA-256/,
+    /is not a SHA-256/,
   );
   assert.match(error({ PASSKEY_ANDROID_PACKAGE: 'kein paket' }).join(), /PASSKEY_ANDROID_PACKAGE/);
   assert.deepEqual(error({ PASSKEY_ANDROID_CERTIFICATES: crypto.randomBytes(32).toString('hex') }), []);

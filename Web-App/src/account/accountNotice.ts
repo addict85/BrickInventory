@@ -4,6 +4,10 @@ import type { ResetSideEffects, AccountNotice } from '../mail';
 import { logAndContinue, reportAndDeliver } from '../infra/error';
 import { inSystemContext } from '../infra/accountContext';
 import type { AccountContext } from './context';
+import { lockToken } from './accountLock';
+
+/** After these an intruder may hold the account: the mail carries "lock the account". */
+const LOCK_LINK: ReadonlySet<AccountNotice> = new Set(['password_changed', 'second_factor_disabled']);
 
 type Details = {
   name?: string | undefined;
@@ -50,6 +54,7 @@ async function reportAccountChangeFor(
     resolved: details.resolved,
     cancelToken: details.cancelToken,
     releaseToken: details.releaseToken,
+    lockToken: LOCK_LINK.has(kind) ? lockToken(kx, uid) : undefined,
     address: details.address,
   });
   return r.success;

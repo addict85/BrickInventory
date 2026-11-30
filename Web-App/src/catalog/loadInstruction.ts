@@ -13,6 +13,7 @@ import { asFetchError } from '../externalSources';
 import { type Payload, type JobRun, JobMove } from '../jobQueue';
 import { LOCKS } from '../infra/lockNamespaces';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 const TICK_AFTER_FETCH_MS = 15_000;
 /** Pauses after the first to fourth Cloudflare block; after that until tomorrow. */
@@ -57,7 +58,7 @@ async function loadInstruction(k: CatalogContext, n: Payload<'instructions'>, ru
     try {
       // The spacing is kept by the kind's pause, not by the function.
       const count = await loadSetInstructions(k, sn, true);
-      console.log(`[instr-queue] ${sn}: ${count} instructions`);
+      log.info(`[instr-queue] ${sn}: ${count} instructions`);
       if (await k.jobQueue.readPause('instructions')) await k.jobQueue.endPause('instructions');
       if (lastFetchWasExternal(k))
         await k.jobQueue.pauseKind(
@@ -85,7 +86,7 @@ async function pauseOnThrottle(k: CatalogContext, e: unknown, run?: JobRun): Pro
       : 'Cloudflare-Sperre: bis morgen pausiert';
     await k.jobQueue.pauseKind('instructions', bis, reason, stepped ? level + 1 : 0);
     await run?.progress?.({ text: reason });
-    console.log(`[instr-queue] ${reason}`);
+    log.info(`[instr-queue] ${reason}`);
     throw new JobMove(bis, reason);
   }
   if (msg.includes('Tageslimit') || msg.includes('rate limit') || msg.includes('429')) {

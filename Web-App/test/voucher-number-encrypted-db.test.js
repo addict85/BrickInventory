@@ -93,14 +93,14 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
   const hash = require('bcryptjs').hashSync(PASS, 4);
   await db.run(`INSERT INTO users (username, password_hash) VALUES ('haupt', $1), ('fremd', $1)`, [hash]);
   const MAIN = (await db.get(`SELECT id FROM users WHERE username = 'haupt'`)).id;
-  const FREMD = (await db.get(`SELECT id FROM users WHERE username = 'fremd'`)).id;
+  const FOREIGN = (await db.get(`SELECT id FROM users WHERE username = 'fremd'`)).id;
   t.after(async () => {
     await db.pool.end().catch(() => {});
     fs.rmSync(SANDBOX, { recursive: true, force: true });
   });
 
   const main = testServer(_req, { session: { userId: MAIN }, t });
-  const fremd = testServer(_req, { session: { userId: FREMD }, t });
+  const foreign = testServer(_req, { session: { userId: FOREIGN }, t });
   const callFn = async (srv, method, route, body) => {
     const r = await fetch(`${srv.base}/api/v2${route}`, {
       method: method,
@@ -155,7 +155,7 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
     assert.equal(secondOne.status, 200);
     const renamedOne = await callFn(main, 'PUT', `/vouchers/${secondOne.body.voucher.id}`, { number: NR2 });
     assert.deepEqual([renamedOne.status, renamedOne.body.code], [409, 'voucher_exists']);
-    const otherAccount = await callFn(fremd, 'POST', '/vouchers', { number: NR2, amount: 10 });
+    const otherAccount = await callFn(foreign, 'POST', '/vouchers', { number: NR2, amount: 10 });
     assert.equal(otherAccount.status, 200, 'the same card in another account is allowed');
     const searchValues = await db.all('SELECT DISTINCT number_search FROM vouchers WHERE id = ANY($1)', [
       [id1, otherAccount.body.voucher.id],
@@ -225,7 +225,7 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
     );
     const alt = [
       [MAIN, NR1, '1357'],
-      [FREMD, NR1, null],
+      [FOREIGN, NR1, null],
       [MAIN, NR3, asV1('8642')],
     ];
     const ids = [];

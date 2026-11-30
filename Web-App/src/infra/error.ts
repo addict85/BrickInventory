@@ -2,6 +2,7 @@
 // How an error becomes an HTTP response is in httpAntwort.ts.
 import { ERRORS, errorText, responseLanguage, type ErrorCode } from './errorTexts';
 import { transactionOfPath } from './accountContext';
+import { log } from './log';
 
 /** Replacement for `.catch(() => {})`: the step should not make the request fail,
  * but leave a trace.
@@ -17,7 +18,7 @@ function continueDespiteError(context: string, e: unknown) {
 
 function logWarning(context: string, e: unknown) {
   const raw = e instanceof Error && e.stack ? e.stack : (e as { message?: unknown } | null)?.message || e;
-  console.warn(`[weiter-trotz-fehler] ${context}: ${String(raw)}`);
+  log.warn(`[continue-despite-error] ${context}: ${String(raw)}`);
 }
 
 /** With a substitute value, where the caller keeps computing. */
@@ -37,7 +38,7 @@ export function checkFallbackInTransaction(context: string, e: unknown): void {
   if (!tx?.spoils(e)) return;
   if (isDatabaseError(e)) throw e;
   if (tx.strict) throw new Error(`Ersatzwert in einer Transaktion (${context}): ${errorMessage(e)}`, { cause: e });
-  console.error(`[ersatz-in-transaktion] ${context}: ${errorMessage(e)}`);
+  log.error(`[fallback-in-transaction] ${context}: ${errorMessage(e)}`);
 }
 
 /** An error of the server (pg.DatabaseError) carries SQLSTATE and severity. */

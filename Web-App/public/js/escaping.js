@@ -202,7 +202,7 @@ export function joinHtml(parts, separator = '') {
 
 /**
  * Markup without checking — only for strings that were already built pre-escaped. Every call site
- * counts in test/ratschen.test.js; new templates use html``.
+ * counts in test/ratchets.test.js; new templates use html``.
  * @param {unknown} text
  */
 export function rawHtml(text) {

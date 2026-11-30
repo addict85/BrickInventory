@@ -32,7 +32,7 @@ const { ANDROID, API } = require('./app-interface.js');
 const SCRIPTS = path.join(ANDROID, '..', 'Web-App', 'scripts');
 const { className: className, SOURCE_ROOT, MAIN, present } = require(path.join(SCRIPTS, 'contract-kotlin-dtos.js'));
 const Z = require(path.join(SCRIPTS, 'contract-kotlin-mapping.js'));
-// The contract as the server publishes it (npm run contract:openapi).
+// The contract as the server publishes it (npm run contract).
 const doc = JSON.parse(fs.readFileSync(path.join(ANDROID, '..', 'Web-App', 'docs', 'openapi-v2.json'), 'utf8'));
 const routes = [
   ...readRoutes(API).map(r => ({

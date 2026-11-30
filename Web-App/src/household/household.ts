@@ -28,10 +28,10 @@ import {
 } from './rules';
 
 /** Per set of services: the state counts the changes, the dependents (images) listen in. */
-const state = (k: HouseholdContext) => k.compartments.slot('haushaltStand', () => ({ value: 0 }));
+const state = (k: HouseholdContext) => k.compartments.slot('householdVersion', () => ({ value: 0 }));
 const householdChange = (k: HouseholdContext) =>
-  k.compartments.slot('haushaltsaenderung', () => {
-    const e = processEvent('haushaltsaenderung', HOUSEHOLD_CHANNEL);
+  k.compartments.slot('householdChange', () => {
+    const e = processEvent('householdChange', HOUSEHOLD_CHANNEL);
     e.listen(() => {
       state(k).value++;
     });
@@ -52,7 +52,7 @@ export function listenOnChanges(k: HouseholdContext): () => void {
 function memory(k: HouseholdContext): Cache<number, Household> {
   if (k.db.inTransaction()) return new Cache<number, Household>(HOUSEHOLD_MAX, HOUSEHOLD_TTL_MS);
   const now = state(k).value;
-  const g = k.compartments.slot('haushalt', () => ({
+  const g = k.compartments.slot('household', () => ({
     state: now,
     store: new Cache<number, Household>(HOUSEHOLD_MAX, HOUSEHOLD_TTL_MS),
   }));

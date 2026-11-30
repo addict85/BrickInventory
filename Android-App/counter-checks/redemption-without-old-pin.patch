@@ -3,10 +3,10 @@ Module: core-data
 Test: ch.brickinventoryapp.data.OldServerPinTest
 Red: the old server with its own CA is reached with its pin
 
-diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
---- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
-+++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
-@@ -388,7 +388,7 @@
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+@@ -177,7 +177,7 @@
          override fun pin(key: String): String? = pin.takeIf { key == job }
          override fun rememberPin(key: String, fingerprint: String) = Unit
      }

@@ -207,15 +207,15 @@ test('jobs/ executes jobs, the work of a job lives in src/', () => {
         .map(z => `${d} -> ${z}`),
     ),
     [],
-    'jobs/ erreicht die Datenbank nur über src/jobQueue und die Fachdienste',
+    'jobs/ reaches the database only via src/jobQueue and the domain services',
   );
-  const fremd = resolvedImports(KERN).filter(
+  const foreign = resolvedImports(KERN).filter(
     z => z.startsWith('src/') && !['jobQueue', 'infra'].includes(areaOf(`${z}/`)),
   );
-  assert.deepEqual(fremd, [], 'The worker knows no domains, only jobs');
+  assert.deepEqual(foreign, [], 'The worker knows no domains, only jobs');
   const tooLong = files.filter(d => d !== KERN && codeRows(d) > 80).map(d => `${d} (${codeRows(d)})`);
   assert.deepEqual(tooLong, [], 'A handler calls a service; its work belongs in src/<domain>/');
-  const LIMIT = 326;
+  const LIMIT = 286;
   const sum = files.reduce((n, d) => n + codeRows(d), 0);
   assert.ok(sum <= LIMIT, `${sum} lines of code in jobs/, ${LIMIT} are allowed`);
   if (sum < LIMIT) console.log(`  ℹ lines of code in jobs/: ${sum} (limit ${LIMIT}) — tighten the limit`);
@@ -342,7 +342,7 @@ test('no import cycles in the inner layers', () => {
   // src/sets/repository/setDetail.ts → red (setDetail → dienst → setDetail).
   // (08.11.2026) `import('./database')` as a type in db/migrate.ts → red (migrate ↔ database).
   const files = new Set(innerFiles());
-  const kanten = new Map();
+  const edges = new Map();
   for (const d of files) {
     const src = sourceText(d);
     // Two separate searches: `import … from` only at the start of a line, `require(…)`/`import(…)` everywhere.
@@ -352,7 +352,7 @@ test('no import cycles in the inner layers', () => {
       .map(r => path.posix.normalize(path.posix.join(path.posix.dirname(d), r)).replace(/\.js$/, ''))
       .flatMap(z => [z + '.ts', z + '/index.ts'])
       .filter(z => files.has(z));
-    kanten.set(d, targets);
+    edges.set(d, targets);
   }
   const cycles = [];
   const visitState = new Map(); // 1 = on the path, 2 = done
@@ -360,7 +360,7 @@ test('no import cycles in the inner layers', () => {
   const visit = d => {
     visitState.set(d, 1);
     trail.push(d);
-    for (const z of kanten.get(d) || []) {
+    for (const z of edges.get(d) || []) {
       if (visitState.get(z) === 1) cycles.push(trail.slice(trail.indexOf(z)).concat(z).join(' → '));
       else if (!visitState.has(z)) visit(z);
     }
@@ -686,7 +686,7 @@ function workUnitAtCallLocation() {
   assert.ok(
     tsBelow('src').some(d => /\.transact\(async t\b/.test(sourceText(d))) &&
       /\.transaction\(/.test(sourceText('src/infra/area.ts')),
-    'Selbstbeweis: es gibt Arbeitseinheiten, und die Suche findet die eine Stelle',
+    'self-proof: units of work exist, and the search finds the one place',
   );
   assert.deepEqual(hits, []);
 }
@@ -896,7 +896,7 @@ const SEND_ERROR_IN_ROUTES = new Map([
 test("routes catch no errors — the router's error path answers", () => {
   const CONVERSION =
     /\b(?:String|Number|parseInt|parseFloat|Boolean)\(\s*(?:String\()?req\.(?:input|queryArgs|pathArgs)\b/g;
-  assert.equal("String(req.input.condition ?? '')".match(CONVERSION)?.length, 1, 'Selbstbeweis: Umwandlung erkannt');
+  assert.equal("String(req.input.condition ?? '')".match(CONVERSION)?.length, 1, 'self-proof: conversion recognised');
   // Counter-checks: a route in routes/api/minifigs.ts wrapped again in `try { … } catch (e) {
   // handleRouteError(res, e, undefined, req); }` → red (31.10.2026). In parts.ts
   // `return sendError(req, res, 404, 'part_not_manual')` instead of notFound → red
@@ -967,32 +967,32 @@ const areaName = rel => (rel.startsWith('src/') ? rel.split('/').slice(0, 2).joi
 /** Per file, who imports it, as the compiler resolves it: also `import type`, import()
  * and `export … from`. A regex missed type imports and paths via index.ts. */
 function translatorEdges(output) {
-  const kanten = [];
+  const edges = [];
   let target = null;
   for (const z of output.split('\n')) {
     if (/^\S/.test(z)) target = z.trim();
     const m = /^\s+Imported via '[^']+' from file '([^']+)'/.exec(z);
-    if (m && target && !target.includes('node_modules')) kanten.push({ d: m[1], target });
+    if (m && target && !target.includes('node_modules')) edges.push({ d: m[1], target });
   }
-  return kanten;
+  return edges;
 }
 
-let _kanten = null;
+let _edges = null;
 /** Edges between scopes from tsc --explainFiles over tsconfig.json; once per run. */
 function areaEdges() {
-  if (!_kanten) {
+  if (!_edges) {
     const tsc = path.join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
     const r = require('node:child_process').spawnSync(
       process.execPath,
       [tsc, '-p', 'tsconfig.json', '--noEmit', '--explainFiles'],
       { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
     );
-    _kanten = translatorEdges(r.stdout)
+    _edges = translatorEdges(r.stdout)
       .filter(k => !/^test\//.test(k.d) && !/^test\//.test(k.target))
-      .map(k => ({ ...k, von: areaName(k.d), nach: areaName(k.target) }))
-      .filter(k => k.von !== k.nach);
+      .map(k => ({ ...k, from: areaName(k.d), to: areaName(k.target) }))
+      .filter(k => k.from !== k.to);
   }
-  return _kanten;
+  return _edges;
 }
 
 test('every area only imports areas of lower levels', () => {
@@ -1010,13 +1010,13 @@ test('every area only imports areas of lower levels', () => {
   );
   // A higher scope listens to an event of the lower one; late binding would bypass the levels.
   assert.doesNotMatch(sourceText('startup/wiring.ts'), /\bd\(\)\.\w+/, 'late binding in the wiring');
-  const kanten = areaEdges();
-  assert.ok(kanten.length > 500, `only ${kanten.length} edges found — does the search still match?`);
-  const withoutLevel = [...new Set(kanten.flatMap(k => [k.von, k.nach]))].filter(b => !levelOf.has(b));
+  const edges = areaEdges();
+  assert.ok(edges.length > 500, `only ${edges.length} edges found — does the search still match?`);
+  const withoutLevel = [...new Set(edges.flatMap(k => [k.from, k.to]))].filter(b => !levelOf.has(b));
   assert.deepEqual(withoutLevel, [], 'Domain without a level: add it to LEVELS');
-  const wrong = kanten
-    .filter(k => levelOf.get(k.nach) >= levelOf.get(k.von))
-    .map(k => `${k.d} -> ${k.target} (${k.von} → ${k.nach})`);
+  const wrong = edges
+    .filter(k => levelOf.get(k.to) >= levelOf.get(k.from))
+    .map(k => `${k.d} -> ${k.target} (${k.from} → ${k.to})`);
   assert.deepEqual(wrong, []);
 });
 
@@ -1026,13 +1026,13 @@ test('clients are only reached via src/externalSources/sources.ts', () => {
   // Counter-checks: `import { lookupPart } from '../../clients/rebrickable'` in
   // src/parts/manualParts.ts → rot (05.11.2026); `import { createBrickset } from
   // '../clients/brickset'` in startup/wiring.ts → rot (14.11.2026).
-  const kanten = areaEdges();
-  const hits = kanten
-    .filter(k => k.nach === 'clients' && k.von !== 'clients' && k.d !== 'src/externalSources/sources.ts')
+  const edges = areaEdges();
+  const hits = edges
+    .filter(k => k.to === 'clients' && k.from !== 'clients' && k.d !== 'src/externalSources/sources.ts')
     .map(k => `${k.d} -> ${k.target}`);
   assert.deepEqual(hits, []);
   assert.ok(
-    kanten.some(k => k.d === 'src/externalSources/sources.ts' && k.nach === 'clients'),
+    edges.some(k => k.d === 'src/externalSources/sources.ts' && k.to === 'clients'),
     '„quellen.ts“ no longer fetches a client?',
   );
 });
@@ -1091,10 +1091,9 @@ function pathExists(p) {
 }
 
 test('docs/architecture.md names only what exists', () => {
-  // Counter-checks (22.11.2026): `fehlerAntwort` (the German name before round 30) back in the
-  // chapter “Fehler” → red ['fehlerAntwort']; the German name of db/catalogView.ts instead of it
-  // → red; in the chapter “Oberfläche” `state.js` renamed to `00-staat.js` → red (was its own
-  // case in frontend-architektur.test.js).
+  // Counter-checks: `fehlerAntwort` back in the chapter “Fehler” → red ['fehlerAntwort'];
+  // `state.js` renamed to `00-staat.js` → red; `k.config` back to `k.konfig` → red ['k.konfig']
+  // (word by word it had passed, since `konfig` survived in a test string).
   require('./helpers/bundle').placeBundleSafe(); // the chapter “Oberfläche” names the bundle, a product
   const doc = fs.readFileSync(path.join(ROOT, 'docs', 'architecture.md'), 'utf8').replace(/```[\s\S]*?```/g, '');
   const spans = [...doc.matchAll(/`([^`\n]+)`/g)].map(m => m[1]);
@@ -1109,15 +1108,25 @@ test('docs/architecture.md names only what exists', () => {
     .filter(d => /\.(ts|js|sql|grit|json|sh|yaml)$|Caddyfile$/.test(d))
     .map(d => withoutComments(fs.readFileSync(path.join(ROOT, d), 'utf8')).replace(/^\s*(--|#).*$/gm, ''))
     .join('\n');
-  const woerter = new Set(code.match(/[A-Za-z_$][\w$]*/g));
+  const words = new Set(code.match(/[A-Za-z_$][\w$]*/g));
   const names = new Set(files.map(d => path.posix.basename(d)));
   const upper = new Set([...fs.readdirSync(ROOT), ...fs.readdirSync(path.join(ROOT, '..'))]);
   // Spelling conventions, not names; `createX` stands for createVouchers, createRebrickable …
-  const KONVENTIONEN = new Set(['snake_case', 'camelCase']);
+  const CONVENTIONS = new Set(['snake_case', 'camelCase']);
   const present = w =>
-    woerter.has(w) ||
-    KONVENTIONEN.has(w) ||
-    (/[a-z]X[A-Z]|[a-z]X$/.test(w) && [...woerter].some(v => new RegExp(`^${w.replace('X', '[A-Z]\\w*')}$`).test(v)));
+    words.has(w) ||
+    CONVENTIONS.has(w) ||
+    (/[a-z]X[A-Z]|[a-z]X$/.test(w) && [...words].some(v => new RegExp(`^${w.replace('X', '[A-Z]\\w*')}$`).test(v)));
+  // A dotted name counts only as a whole: `k.config` must be written so in the code. Word by word,
+  // `k.konfig` passed as long as any `konfig` survived somewhere.
+  const DOTTED = /[A-Za-z_$][\w$]*(?:\([^()]*\))?(?:\??\.[A-Za-z_$][\w$]*(?:\([^()]*\))?)+/g;
+  const chainInCode = chain => {
+    const parts = chain.split(/\??\./).map(p => p.replace(/\(.*\)$/, ''));
+    const call = '(?:\\([^()]*\\))?';
+    return new RegExp(
+      `(?<![\\w$])${parts.map(p => p.replace(/\$/g, '\\$')).join(`${call}\\s*\\??\\.\\s*`)}(?![\\w$])`,
+    ).test(code);
+  };
   const missing = [];
   for (const s of spans) {
     if (/^\/[\w/:-]*$/.test(s)) {
@@ -1127,10 +1136,16 @@ test('docs/architecture.md names only what exists', () => {
       (/^[\w.<>*-]+\/[\w./<>*-]*$/.test(s) && (upper.has(s.split('/')[0]) || /^[<*]/.test(s)))
     ) {
       if (s.includes('/') ? !pathExists(s) : !names.has(s)) missing.push(s);
-    } else for (const w of s.match(/[A-Za-z_$][\w$]*/g) ?? []) if (!present(w)) missing.push(w);
+    } else {
+      for (const chain of s.match(DOTTED) ?? []) if (!chainInCode(chain)) missing.push(chain);
+      for (const w of s.replace(DOTTED, ' ').match(/[A-Za-z_$][\w$]*/g) ?? []) if (!present(w)) missing.push(w);
+    }
   }
   assert.ok(spans.length > 300, `only ${spans.length} names in backticks — does the search still match?`);
-  assert.ok(names.has('jobWorker.ts') && woerter.has('buildServices'), 'Self-proof: files and code found');
+  assert.ok(
+    names.has('jobWorker.ts') && words.has('buildServices') && chainInCode('k.transact'),
+    'Self-proof: files and code found',
+  );
   assert.deepEqual([...new Set(missing)], [], 'named in docs/architecture.md, not present in the code');
 });
 
@@ -1139,10 +1154,10 @@ test('the queue knows no domain areas and payload shapes, events go via ereignis
   // src/jobQueue/service.ts → red (edge src/jobQueue → src/catalog); `const P = z.object({})` in
   // src/jobQueue/kinds.ts → red (payload shape); `'brickset'` back in src/jobQueue/service.ts → red.
   const ALLOWED = new Set(['src/infra', 'src/settings', 'db']);
-  const fremd = areaEdges()
-    .filter(k => k.von === 'src/jobQueue' && !ALLOWED.has(k.nach))
+  const foreign = areaEdges()
+    .filter(k => k.from === 'src/jobQueue' && !ALLOWED.has(k.to))
     .map(k => `${k.d} -> ${k.target}`);
-  assert.deepEqual(fremd, [], 'src/jobQueue importiert einen Fachbereich');
+  assert.deepEqual(foreign, [], 'src/jobQueue imports a domain area');
 
   const files = tsBelow('src/jobQueue');
   const shapes = files.filter(d => /\bz\.(?:object|enum|array|union|discriminatedUnion)\(/.test(sourceText(d)));

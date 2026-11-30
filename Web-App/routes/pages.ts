@@ -17,7 +17,14 @@ export function buildPagesRouter(d: Pick<Services, 'account' | 'profile' | 'imag
   // Only a button on the page takes effect (POST), otherwise the mail provider's
   // link scanner would already confirm a foreign address.
   router.get(
-    ['/verify', '/reset-password', '/uebernahme-abbrechen', '/anmeldung-freigeben', '/email-nicht-ich'],
+    [
+      '/verify',
+      '/reset-password',
+      '/uebernahme-abbrechen',
+      '/anmeldung-freigeben',
+      '/email-nicht-ich',
+      '/konto-sperren',
+    ],
     async (req, res) => {
       res.set('Cache-Control', 'no-store');
       if (tokenToFragment(req, res)) return;

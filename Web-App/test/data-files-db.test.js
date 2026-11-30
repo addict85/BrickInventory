@@ -110,9 +110,9 @@ test('uploads: household yes, strangers no, %2F never', { concurrency: 1 }, asyn
       void head;
       return r;
     };
-    const fremd = await hole(F, `/data/uploads/${H}/a.pdf`);
+    const foreign = await hole(F, `/data/uploads/${H}/a.pdf`);
     const missing = await hole(F, `/data/uploads/${F}/gibt-es-nicht.pdf`);
-    assert.deepEqual(withoutHeader(fremd), withoutHeader(missing));
+    assert.deepEqual(withoutHeader(foreign), withoutHeader(missing));
   });
 
   await t.test('as an attachment in a sandbox', async () => {

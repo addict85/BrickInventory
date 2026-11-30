@@ -149,7 +149,7 @@ internal class WorkManagerRedemption @Inject constructor(
     private val device: DevicesStore,
     private val appLanguage: AppLanguage,
 ) : RedemptionPlanner {
-    override fun plane(job: RedemptionJob) {
+    override fun scheduleWork(job: RedemptionJob) {
         // Locked no ciphertext arises; then the user learns of it at the next start,
         // instead of the address lying readably in the queue.
         val secret = device.jobStore().put(job)

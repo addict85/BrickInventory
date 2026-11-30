@@ -12,6 +12,8 @@
  *   E  escapeLabel() returns the value unchanged → red: “label values are escaped”
  *   F  withRequestId() returns the body unchanged → red: “an error response names the request …”
  *   G  registerCollectors() without the queue → red: “pools and the queue are read …”
+ *   H  the row of jobs_queue deleted in docs/ops/METRICS.md → red: “every family the run produced
+ *      is documented” (['jobs_queue gauge'])
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -155,6 +157,22 @@ test('metrics', { concurrency: 1 }, async t => {
     M.resetMetrics();
     M.counter('probe_total', 'Probe.').inc({ wert: 'a"b\\c\nd' });
     assert.match(await M.renderMetrics(), /^probe_total\{wert="a\\"b\\\\c\\nd"\} 1$/m);
+  });
+
+  await t.test('every family the run produced is documented', async () => {
+    // After the cases above every kind of family has values; the operators read the names in the doc.
+    const rendered = new Set(
+      [...(await M.renderMetrics()).matchAll(/^# TYPE (\w+) (\w+)$/gm)].map(m => `${m[1]} ${m[2]}`),
+    );
+    const doc = require('node:fs').readFileSync(require('node:path').join(q.ROOT, 'docs', 'ops', 'METRICS.md'), 'utf8');
+    const documented = new Set([...doc.matchAll(/^\| `(\w+)` \| (\w+) \|/gm)].map(m => `${m[1]} ${m[2]}`));
+    assert.ok(rendered.size >= 8, `only ${rendered.size} families rendered`);
+    // probe_total is the family the escaping case above makes for itself.
+    assert.deepEqual(
+      [...rendered].filter(f => !documented.has(f) && !f.startsWith('probe_total ')),
+      [],
+      'not in docs/ops/METRICS.md (name and kind)',
+    );
   });
 
   await t.test('an error response names the request, taken over from X-Request-Id', async st => {

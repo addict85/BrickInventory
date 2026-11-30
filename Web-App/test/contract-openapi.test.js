@@ -74,7 +74,7 @@ test('the checked-in openapi-v2.json is generated', () => {
   // Counter-check (22.11.2026): in docs/openapi-v2.json the first `"heartbeat"` renamed to `lebenszeichen` → red.
   assert.ok(
     fs.readFileSync(OUT_FILE_V2, 'utf8') === asText(openapi()),
-    'docs/openapi-v2.json differs from the contract — run `npm run contract:openapi` and check it in',
+    'docs/openapi-v2.json differs from the contract — run `npm run contract` and check it in',
   );
 });
 

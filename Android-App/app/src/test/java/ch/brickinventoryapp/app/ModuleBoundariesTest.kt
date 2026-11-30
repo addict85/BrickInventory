@@ -117,7 +117,7 @@ class ModuleBoundariesTest {
         val folder = module().keys
         assertTrue("Only ${folder.size} modules found — search outdated?", folder.size >= 12)
         assertEquals("every module folder is included", folder, included)
-        // Every module has its own package root (table in `README.md`): an import
+        // Every module has its own package root (table in `docs/MODULES.md`): an import
         // thus reveals the module, and no package spreads across two modules.
         val master = mapOf(
             "app" to "app", "core-model" to "model", "core-ui-state" to "uistate", "core-contract" to "contract", "core-network" to "network", "core-data-api" to "dataapi", "core-data" to "data",

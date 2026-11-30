@@ -157,12 +157,12 @@ test('list and lock out accesses — via session AND via token', { concurrency: 
       'INSERT INTO users (username,password_hash,is_admin,is_active,email_verified) VALUES ($1,$2,false,true,true)',
       [NAME + '_fremd', await bcrypt.hash(PASS, 4)],
     );
-    const fremd = await callFn(AUTH + '/login', {
+    const foreign = await callFn(AUTH + '/login', {
       method: 'POST',
       body: { username: NAME + '_fremd', password: PASS, label: 'Fremd', never_expires: true },
     });
     const foreignView = await callFn(SETTINGS + '/tokens', {
-      headers: { authorization: `Bearer ${fremd.body.token}` },
+      headers: { authorization: `Bearer ${foreign.body.token}` },
     });
     assert.deepEqual(
       foreignView.body.tokens.map(x => x.label),
@@ -171,7 +171,7 @@ test('list and lock out accesses — via session AND via token', { concurrency: 
     );
     const foreignAttempt = await callFn(SETTINGS + '/tokens/' + afterwards.body.tokens[0].token_id, {
       method: 'DELETE',
-      headers: { authorization: `Bearer ${fremd.body.token}` },
+      headers: { authorization: `Bearer ${foreign.body.token}` },
       body: { password: PASS },
     });
     assert.equal(foreignAttempt.body.deleted, 0, 'A foreign account must not invalidate any access');

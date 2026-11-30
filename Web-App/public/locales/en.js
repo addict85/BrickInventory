@@ -403,6 +403,11 @@ window.I18N_EN = {
     'After many failed attempts, signing in with the password from new places is blocked. The button allows the address the sign-in that triggered the email came from.',
   'maillink.release.button': 'Allow this sign-in',
   'maillink.release.ok': 'Allowed. Signing in with the password works from there again.',
+  'maillink.lock.title': 'This wasn’t me – lock the account',
+  'maillink.lock.text':
+    'All sign-ins, app tokens and passkeys end and the password stops working. Then set a new one via “Forgot password”.',
+  'maillink.lock.button': 'Lock the account',
+  'maillink.lock.ok': 'Locked. Now set a new password via “Forgot password”.',
   'maillink.not_me.title': 'This was not me',
   'maillink.not_me.text':
     'The requested new email address is discarded (or the old one restored), and every device and session is signed out.',
@@ -527,6 +532,7 @@ window.I18N_EN = {
   'users.action.voucher_pdf': 'Voucher PDF released',
   'users.action.voucher_export': 'Vouchers exported as PDF',
   'users.action.takeover_announced': 'Change to an account announced',
+  'users.action.account_locked': 'Account locked by its owner (“This wasn’t me”)',
   'users.action.takeover_cancelled': 'Announced change dropped by the account (sign-in or link)',
   'users.takeover_later':
     'The change takes effect on {time} unless the account signs in before then or cancels via the link in the email. The account and all administrators were notified by email.',
@@ -1378,6 +1384,16 @@ window.I18N_EN = {
   'login.code_now': 'Password correct – now enter the code.',
   'login.code': 'Code from your authenticator app',
   'login.code_hint': 'Or one of your recovery codes.',
+  'stepup.title': 'Please confirm',
+  'stepup.confirm': 'Confirm',
+  'stepup.password': 'Current password',
+  'stepup.password_text': 'This change concerns access to your account. Please confirm with your current password.',
+  'stepup.code_text':
+    'This change concerns access to your account. Please confirm with a code from your authenticator app or a recovery code.',
+  'stepup.code_or_passkey':
+    'This change concerns access to your account. Please confirm with a code from your authenticator app, a recovery code or a passkey.',
+  'stepup.code': 'Code from your authenticator app or recovery code',
+  'stepup.with_passkey': 'Use a passkey instead',
   'sf.title': 'Two-factor authentication',
   'sf.hint':
     'A code from an authenticator app (e.g. Aegis, Google Authenticator, 1Password) in addition to your password. Protects you if someone knows your password.',

@@ -22,7 +22,7 @@ const { spawn } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
 const compose = fs.readFileSync(path.join(ROOT, 'compose.yaml'), 'utf8');
 
-/** The lines of a service without comments (like test/compose-haertung.test.js). */
+/** The lines of a service without comments (like test/compose-hardening.test.js). */
 function serviceFn(name) {
   const lines = compose.split('\n');
   const start = lines.findIndex(l => new RegExp(`^  ${name}:\\s*$`).test(l));
@@ -56,7 +56,7 @@ function caddyScript() {
 test("no service except Caddy mounts Caddy's data, the app only the certificate", () => {
   const names = [...compose.matchAll(/^ {2}([a-z-]+):\s*$/gm)].map(m => m[1]);
   assert.ok(names.includes('app') && names.includes('caddy'), `Services not found: ${names}`);
-  // caddy-rechte hands Caddy its folders and has no network (compose-haertung).
+  // caddy-rechte hands Caddy its folders and has no network (compose-hardening).
   for (const n of names.filter(n => n !== 'caddy' && n !== 'caddy-rechte')) {
     assert.deepEqual(
       mountings(n).filter(e => e.source.startsWith('./caddy')),

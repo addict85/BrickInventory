@@ -108,13 +108,13 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
 
   await t.test('end other sessions keeps the own one', async () => {
     const own = await signIn();
-    const fremd = await signIn();
+    const foreign = await signIn();
     const r = await callFn('/api/v2/settings/sessions/end-others', own, { password: PASS });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.ok(r.body.deleted >= 1);
     assert.deepEqual(await lines(), [sessionDigest(idFrom(own))]);
     assert.ok(await signedIn(r.cookie ? r.cookie.split(';')[0] : own));
-    assert.equal(await signedIn(fremd), false);
+    assert.equal(await signedIn(foreign), false);
   });
 
   await t.test('the stream watch finds the session by the hash', async () => {

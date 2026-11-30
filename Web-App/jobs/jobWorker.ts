@@ -15,6 +15,7 @@ import {
 import { errorMessage, logAndContinue, reportError } from '../src/infra/error';
 import { DEFAULT } from '../src/infra/config';
 import { counter, histogram } from '../src/infra/metrics';
+import { log } from '../src/infra/log';
 
 export type { Handler } from '../src/jobQueue';
 
@@ -144,7 +145,7 @@ async function afterError(
   // After an abort the reason of the signal counts, not the exception it caused in the handler.
   const reason: unknown = ac.signal.aborted ? ac.signal.reason : e;
   if (reason instanceof JobLost) {
-    console.warn(`[auftraege] ${a.type} #${a.id}: ${reason.message}`);
+    log.warn(`[jobs] ${a.type} #${a.id}: ${reason.message}`);
     return;
   }
   if (reason instanceof JobInterrupted) {
@@ -159,7 +160,7 @@ async function afterError(
     return;
   }
   const text = errorMessage(e) || 'Unbekannter Fehler';
-  console.warn(`[auftraege] ${a.type} #${a.id} Versuch ${a.attempts}/${a.max_attempts}: ${text}`);
+  log.warn(`[jobs] ${a.type} #${a.id} attempt ${a.attempts}/${a.max_attempts}: ${text}`);
   if (await d.failed(a, text, e instanceof PayloadInvalid)) {
     if (payload) await d.inNamesOfJob(a, async () => b?.givenUp?.(payload, text, a));
     await followUpPlan(d, a);
@@ -268,7 +269,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
     for (const ab of deregister) ab();
     await pumpRun;
     const rest = await interruptRunning(d, running, waitMs);
-    console.log(`[auftraege] beendet, ${rest.length} laufende Aufträge zurückgegeben`);
+    log.info(`[jobs] ended, ${rest.length} running jobs handed back`);
   }
 
   return { processOne, launch, stop, running: () => running.size, lastRound: () => lastRound };

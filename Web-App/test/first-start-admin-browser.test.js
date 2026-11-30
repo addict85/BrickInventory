@@ -1,9 +1,9 @@
 /**
- * An administrator's first start asks for the password only once, at the login
- * (docs/SICHERHEIT.md): the profile saves without a dialog, the mandatory change
- * asks only for the new password, “set up” does not ask again, the code field
- * submits with the Enter key, the QR image has a name and a wrong code stands at
- * the field instead of as a toast.
+ * An administrator's first start: the profile saves without a dialog, the mandatory
+ * change asks in its mask only for the new password and then, as a takeover step, for
+ * the start password in the step-up dialog; “set up” asks once more for the (new)
+ * password (docs/SICHERHEIT.md). The code field submits with the Enter key, the QR image
+ * has a name and a wrong code stands at the field instead of as a toast.
  *
  * Counter-checks (measured 04.11.2026, each alone, bundle rebuilt):
  *   A  (26.11.2026) in actions.js the Enter listener for forms with `data-submit`
@@ -11,8 +11,10 @@
  *      repeat field submits nothing) and the parts after it
  *   B  (26.11.2026) the field `required-alt` back into index.html → red: “the
  *      mandatory change asks only for the new password”
- *   C  in setupSecondFactor a password dialog first again → red: “set up
- *      without a further password prompt”
+ *   C  (30.11.2026) in session.js the mandatory change without withStepUp() → red: “the
+ *      mandatory change asks …” (the server's refusal stands in the mask, no dialog)
+ *   H  (30.11.2026) in setupSecondFactor a confirmDelete() first → red: “set up asks only
+ *      for the password” (the question dialog opens)
  *   D  setting alt on the QR image removed → red: “QR image with name”
  *   E  confirmSecondFactor reports the error as a toast again → red: “wrong
  *      code at the field”
@@ -75,7 +77,7 @@ test('first start with one password prompt', { timeout: 240_000 }, async t => {
   ).id;
   t.after(() => db.run('DELETE FROM users WHERE id = $1', [sid]).catch(() => {}));
 
-  await t.test('the mandatory change asks only for the new password', async () => {
+  await t.test('the mandatory change asks for the new password, then for the start password', async () => {
     // Logging out reloads the page; the mask then speaks the browser's language.
     await b.tab('Network.setUserAgentOverride', {
       userAgent: await b.evaluate('navigator.userAgent'),
@@ -99,16 +101,25 @@ test('first start with one password prompt', { timeout: 240_000 }, async t => {
     await b.evaluate(`document.getElementById('required-repeat').focus(); true`);
     await tap(NEW);
     await enter();
+    await until(open('stepup-modal'), 'Step-up dialog', 300);
+    assert.equal(await b.evaluate(`document.getElementById('su-pw-wrap').hidden`), false);
+    await until(`document.activeElement?.id === 'su-pw'`, 'Focus in the password field');
+    await tap(START);
+    await enter();
     // After reloading the page waits in case the server is still enqueuing its startup jobs.
     await until(`!!document.getElementById('sf-start')`, 'Setup after the switch', 1200);
     await until(`document.activeElement?.id === 'sf-start'`, 'Focus on „Einrichten“');
   });
 
   let secret = '';
-  await t.test('setup without a further password prompt', async () => {
+  await t.test('set up asks only for the password', async () => {
     await b.evaluate(`document.getElementById('sf-start').click(); true`);
-    await until(`!!document.querySelector('#sf-qr img') || ${open('confirm-modal')}`, 'QR code or dialog');
-    assert.equal(await b.evaluate(open('confirm-modal')), false, 'setup without a further password prompt');
+    await until(`${open('stepup-modal')} || ${open('confirm-modal')}`, 'Step-up dialog');
+    assert.equal(await b.evaluate(open('confirm-modal')), false, 'set up asks only for the password');
+    await until(`document.activeElement?.id === 'su-pw'`, 'Focus in the password field');
+    await tap(NEW);
+    await enter();
+    await until(`!!document.querySelector('#sf-qr img')`, 'QR code');
     secret = await b.evaluate(`document.querySelector('#sf-required-surface code').textContent.replace(/\\s+/g, '')`);
   });
 

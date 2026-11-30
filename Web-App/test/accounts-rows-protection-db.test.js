@@ -42,11 +42,11 @@ test('accounts only in the own household', { concurrency: 1, timeout: 120_000 },
         )
       ).id,
     );
-  const [main, sub, fremd, earlier, foreignSub] = ids;
+  const [main, sub, foreign, earlier, foreignSub] = ids;
   await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1, $2), ($3, $4)', [
     main,
     sub,
-    fremd,
+    foreign,
     foreignSub,
   ]);
   await db.run('INSERT INTO household_former_links (main_user_id, sub_user_id) VALUES ($1, $2)', [main, earlier]);
@@ -70,7 +70,7 @@ test('accounts only in the own household', { concurrency: 1, timeout: 120_000 },
     });
     assert.deepEqual(await view(main), { accounts: [main, sub, earlier], links: [main] });
     assert.deepEqual(await view(sub), { accounts: [main, sub], links: [main] });
-    assert.deepEqual(await view(fremd), { accounts: [fremd, foreignSub], links: [fremd] });
+    assert.deepEqual(await view(foreign), { accounts: [foreign, foreignSub], links: [foreign] });
   });
 
   await t.test('… not addresses, not even the own one; names only on the own account', async () => {
@@ -88,7 +88,7 @@ test('accounts only in the own household', { concurrency: 1, timeout: 120_000 },
 
   await t.test('whoever is invited learns the name of the inviter', async () => {
     const household = { ..._req('src/household/household.js'), ...S.testArea('household') };
-    const { code } = await S.asAccount(fremd, () => household.createInvitation(fremd));
+    const { code } = await S.asAccount(foreign, () => household.createInvitation(foreign));
     const { base } = testServer(_req, { session: { userId: main, username: names[0] }, t });
     const r = await fetch(`${base}/api/v2/settings/household/redeem/check`, {
       method: 'POST',

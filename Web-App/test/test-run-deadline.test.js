@@ -71,7 +71,7 @@ test('braucht erst 8 s, dann 3 s', async () => {
     const r = runner([slow]);
     assert.match(r.out, /rerun one by one: .*langsam\.test\.js/);
     assert.match(r.out, /rerun green/);
-    assert.match(r.out, /::warning title=Frist überschritten::.*langsam\.test\.js/);
+    assert.match(r.out, /::warning title=Deadline exceeded::.*langsam\.test\.js/);
     assert.match(r.out, /WARNING: 1 file\(s\) green only in the rerun.*langsam\.test\.js/);
     assert.equal(r.code, 0, r.out.slice(-1500));
   });

@@ -1,16 +1,17 @@
 /**
- * A new e-mail address needs only the login (docs/SICHERHEIT.md), and the old
+ * A new e-mail address needs the step-up proof (here the password; refusals in
+ * step-up-db, docs/SICHERHEIT.md), and the old
  * address learns of it; the new one applies only after its link.
  *
  * Counter-checks (measured on 27.10.):
- *   B  the hint to the old address removed → red: “a new address needs only
- *      the login …” (no mail to the old address)
+ *   B  the hint to the old address removed → red: “a new address needs the
+ *      proof …” (no mail to the old address)
  *   C  `password` accepted again in PUT /profile → red: “password only via
  *      change-password"
  *   D  getBaseUrl() falls back to the Host header in production again → red:
  *      “in production without APP_BASE_URL no link from the Host header"
- *   A  (26.11.2026) a password check back into PUT /profile → red: “a new
- *      address needs only the login …” and “other fields too” (400 instead of 200)
+ *   A  (30.11.2026) PUT /profile reads the proof from `password` instead of `password_current`
+ *      → red: “a new address needs the proof …” and “other fields too” (400 instead of 200)
  *
  * Counter-checks for account enumeration (measured 03.11.2026):
  *   F  accountThrottled() removed in PUT /profile → red: “assignment checks
@@ -86,13 +87,13 @@ test('change email', { concurrency: 1 }, async t => {
     const r = await fetch(`${base}/api/v2/auth/profile`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ username: NAME, ...body }),
+      body: JSON.stringify({ username: NAME, password_current: PASS, ...body }),
     });
     return { status: r.status, body: await r.json() };
   };
   const address = async () => (await db.get('SELECT email FROM users WHERE id = $1', [uid])).email;
 
-  await t.test('a new address needs only the login, the old one learns of it', async () => {
+  await t.test('a new address needs the proof, the old one learns of it', async () => {
     const r = await profileData({ email: `${NAME}@neu.example` });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.emailChanged, true);

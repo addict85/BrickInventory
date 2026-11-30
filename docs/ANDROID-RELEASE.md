@@ -22,6 +22,36 @@ Workflow prüft sie über die API und signiert nicht, wenn eine fehlt.
 | 7 | Offline signieren einrichten (`ANDROID_SIGNIERWEG=offline`), danach die Signier-Secrets löschen | Settings → Variables, Environment `release` |
 | 8 | Eigenen Upload-Schlüssel für das App-Bundle erzeugen und bei Google Play registrieren | lokal, Play Console |
 
+## 0. Schutz der vier Environments auf einen Blick
+
+Von hier aus (Workflow, Agent) lassen sich die Environments nicht lesen; der Inhaber prüft
+sie unter *Settings → Environments* und stellt sie so ein:
+
+| Environment | Wer nutzt sie | *Required reviewers* | *Deployment branches and tags* | *Allow administrators to bypass* |
+| --- | --- | --- | --- | --- |
+| `release` | `android-release.yml` (signieren, veröffentlichen) | der Inhaber (`addict85`), später zusätzlich eine zweite Person mit *Prevent self-review* | **Selected**, genau eine Regel: Zweig `main` | **aus** |
+| `release-beschreibung` | `android-signing.yml`, Job `describe` | der Inhaber | **Selected**, genau eine Regel: Zweig `main` | **aus** |
+| `docker-hub` | `docker-publish.yml` (Image und Caddy-Image) | der Inhaber | **Selected**, genau eine Regel: Zweig `main` | **aus** |
+| `etikett` | `android-tag.yml` (Knopf „Etikett setzen“) | der Inhaber (empfohlen; der Knopf signiert nichts, setzt aber das Etikett, das einen Release anstösst) | **Selected**, genau eine Regel: Zweig `main` | **aus** |
+
+- **Keine Regel für Etiketten `android-v*`** in diesen Environments: Alle vier Jobs laufen
+  von `main` aus (der Release startet als `workflow_run` auf `main`, das Etikett liefert nur
+  Daten). Eine Etikett-Regel liesse die Workflow-Fassung eines Etiketts an die Schlüssel. Der
+  Signierlauf prüft das über die API und bricht ab, wenn `release` etwas anderes als
+  `branch:main` erlaubt. Etiketten schützt das Tag-Ruleset (Schritt 3): `android-v*` legen
+  nur Administratoren an.
+- *Allow administrators to bypass* **aus** in allen vier: Sonst ginge ein erbeutetes
+  Admin-Konto ohne Freigabe an die Schlüssel. Der Signierlauf prüft es für `release` und
+  `release-beschreibung`.
+- Secrets nur als *Environment secrets*, gleichnamige *Repository secrets* löschen: Der
+  aufgerufene Signier-Workflow bekommt keine Secrets mehr durchgereicht (`secrets: inherit`
+  ist weg, zizmor in `security.yml` meldet es, falls es zurückkommt).
+- Prüfen ohne Oberfläche (mit einem Token, das die Environments lesen darf):
+  `gh api repos/addict85/BrickInventory/environments/<name> --jq '{rules: .protection_rules, branches: .deployment_branch_policy}'`
+  und `gh api repos/addict85/BrickInventory/environments/<name>/deployment-branch-policies --jq '.branch_policies'`
+  — erwartet: ein `required_reviewers`-Eintrag mit dem Inhaber, `can_admins_bypass: false`,
+  `custom_branch_policies: true` und genau `{"name": "main", "type": "branch"}`.
+
 ## 1. Environment `release` auf `main` beschränken
 
 *Settings → Environments → release*

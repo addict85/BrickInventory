@@ -1674,6 +1674,29 @@
   </div>
 </div>
 
+<div class="ovl ovl-step-up" id="stepup-modal" role="dialog" aria-modal="true" aria-labelledby="su-title" data-style="display:none">
+  <div class="modal dialog-narrow-center">
+    <div class="dialog-symbol neutral"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></div>
+    <h2 class="dialog-title-center" id="su-title" data-i18n="stepup.title">Bitte bestätigen</h2>
+    <p class="dialog-text-center" id="su-msg" role="alert"></p>
+    <form class="without-border" data-submit="su-confirm">
+    <div id="su-pw-wrap" class="step-up-field" hidden>
+      <label for="su-pw" data-i18n="stepup.password">Aktuelles Passwort</label>
+      <input type="password" id="su-pw" autocomplete="current-password">
+    </div>
+    <div id="su-code-wrap" class="step-up-field" hidden>
+      <label for="su-code" data-i18n="stepup.code">Code aus der Authenticator-App oder Wiederherstellungscode</label>
+      <input type="text" id="su-code" inputmode="numeric" autocomplete="one-time-code" maxlength="24">
+      <button type="button" class="btn bs btn-sm space-top-075" id="su-passkey" hidden data-i18n="stepup.with_passkey">Stattdessen Passkey verwenden</button>
+    </div>
+    <div class="button-row-center button-row-wide">
+      <button type="button" class="btn bs min-100" id="su-cancel" data-dialog-close data-i18n="common.cancel">Abbrechen</button>
+      <button type="button" class="btn bp min-100" id="su-confirm" data-writing data-i18n="stepup.confirm">Bestätigen</button>
+    </div>
+    </form>
+  </div>
+</div>
+
 <!-- Set Detail Modal -->
 <div class="ovl" id="add-part-modal" role="dialog" aria-modal="true" aria-labelledby="add-part-tit">
   <div class="modal max-720">

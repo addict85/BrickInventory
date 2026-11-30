@@ -1,18 +1,13 @@
 import { getSetValue } from './setValue';
 import { fetchPriceForSet } from './priceRun';
-import {
-  DEFAULT_PRICE_CONDITION,
-  fetchPartPrice,
-  fetchMinifigPrice,
-  loadBlNumbersBefore,
-  priceOrNone,
-  resolveBlPartNumber,
-  resolveBlColorId,
-} from './calculation/prices';
+import { DEFAULT_PRICE_CONDITION, priceOrNone } from './calculation/prices';
+import { fetchPartPrice, fetchMinifigPrice } from './calculation/piecePrices';
+import { loadBlNumbersBefore, resolveBlPartNumber, resolveBlColorId } from './calculation/blLookup';
 import { reportError, logAndContinue } from '../infra/error';
 import { marketPriceFrom } from '../catalog';
 import { NO_COLOR, conditionOf } from '../infra/validate';
 import type { FinancesContext } from './context';
+import { log } from '../infra/log';
 
 // A leaf without back references, so that callers import properly instead of late with require().
 export async function currentMarketPrice(
@@ -239,7 +234,7 @@ export async function estimateMinifigsPrice(
 
     const parts = await k.catalog.minifigParts(figNumber);
     if (!parts.length) {
-      console.log(`[minifig-price-estimate] ${figNumber}: keine Teile-Zusammensetzung von Rebrickable erhalten`);
+      log.info(`[minifig-price-estimate] ${figNumber}: no part composition received from Rebrickable`);
       return null;
     }
 
@@ -268,8 +263,8 @@ export async function estimateMinifigsPrice(
         reportError('marktpreis:teil-in-figur', e);
       }
     }
-    console.log(
-      `[minifig-price-estimate] ${figNumber} (${cond}): ${priced}/${parts.length} Teile bepreist, geschätzt=${priced > 0 ? total.toFixed(2) : '—'}`,
+    log.info(
+      `[minifig-price-estimate] ${figNumber} (${cond}): ${priced}/${parts.length} parts priced, estimated=${priced > 0 ? total.toFixed(2) : '—'}`,
     );
     if (priced === 0) return null;
 

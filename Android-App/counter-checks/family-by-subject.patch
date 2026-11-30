@@ -3,10 +3,10 @@ Module: feature-login
 Test: ch.brickinventoryapp.login.CertificatePinTest
 Red: the same O= in the subject does not make a family, only the fixed list does
 
-diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
---- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
-+++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
-@@ -320,7 +320,8 @@
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+@@ -109,7 +109,8 @@
      /** Both are system roots of the same known family; the O= in the subject is chosen by each CA itself. */
      private fun sameOperator(a: String, b: String): Boolean {
          if (a !in systemRoots || b !in systemRoots) return false

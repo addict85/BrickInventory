@@ -13,7 +13,16 @@ const FOLDER = path.join(__dirname, '..', 'src/finances/calculation');
  */
 
 /** The order — whoever stands further down may fetch nothing from further up. */
-const LAYERS = ['condition', 'queries', 'prices', 'valuation', 'profitLoss'];
+const LAYERS = [
+  'condition',
+  'queries',
+  'blLookup',
+  'prices',
+  'piecePrices',
+  'valuation',
+  'pieceValuation',
+  'profitLoss',
+];
 
 function importsOf(name) {
   const s = fs.readFileSync(path.join(FOLDER, `${name}.ts`), 'utf8');
@@ -32,27 +41,27 @@ test('the layers are complete', () => {
     da,
     [...LAYERS].sort(),
     'The files under src/finances/calculation/ no longer match the layering. ' +
-      'If one is added, it belongs in its place in „SCHICHTEN“ — ' +
+      'If one is added, it belongs in its place in LAYERS — ' +
       'otherwise nobody checks its direction here.',
   );
 });
 
 test('no layer reaches upwards', () => {
   const error = [];
-  let kanten = 0;
+  let edges = 0;
   LAYERS.forEach((name, height) => {
     for (const target of importsOf(name)) {
       const targetHeight = LAYERS.indexOf(target);
       if (targetHeight < 0) continue; // not a sibling of the layer
-      kanten++;
+      edges++;
       if (targetHeight >= height) {
-        error.push(`${name}.ts holt ${target}.ts — das steht gleich hoch oder hoeher`);
+        error.push(`${name}.ts imports ${target}.ts, which stands as high or higher`);
       }
     }
   });
   // Self-proof: MEASURED there are several edges. If the search found none,
   // the assertion below would be silently green.
-  assert.ok(kanten >= 4, `Only ${kanten} dependencies between the layers found — does the search still match?`);
+  assert.ok(edges >= 4, `Only ${edges} dependencies between the layers found — does the search still match?`);
   assert.deepEqual(
     error,
     [],

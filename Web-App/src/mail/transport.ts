@@ -9,6 +9,7 @@ import addressparser from 'nodemailer/lib/addressparser';
 import { emailValid } from '../infra/validate';
 import { errorMessage } from '../infra/error';
 import { resolveOn, mailServerAddress } from '../infra/targetAddress';
+import { log } from '../infra/log';
 const setting = (k: MailContext, key: string) => k.settings.globalValue(key, '');
 
 function normalizeFingerprint(value: unknown): string {
@@ -88,9 +89,9 @@ function smtpErrorText(e: unknown): { text: string; certificate: boolean } {
 /** Whoever had set the dropped exception "do not verify certificate" learns about it at startup. */
 export async function reportSmtpLegacySetting(k: MailContext): Promise<boolean> {
   if ((await setting(k, 'smtp_insecure_tls')) !== '1') return false;
-  console.warn(
-    '⚠️  [mailer] smtp_insecure_tls wird nicht mehr ausgewertet: Das Zertifikat des Mailservers wird jetzt geprüft. ' +
-      'Für ein selbst signiertes Zertifikat unter Menü → Einstellungen → E-Mail das Zertifikat (PEM) oder den SHA-256-Fingerabdruck eintragen.',
+  log.warn(
+    '⚠️  [mailer] smtp_insecure_tls is no longer evaluated: the mail server certificate is now verified. ' +
+      'For a self-signed certificate enter the certificate (PEM) or its SHA-256 fingerprint under Menu → Settings → Email.',
   );
   return true;
 }
@@ -142,9 +143,7 @@ export async function sendMail(
   },
 ) {
   if (!isSingleRecipient(to)) {
-    console.warn(
-      `📧 Empfänger abgelehnt (${maskAddress(to, k.config.mailConsoleWithToken)}): keine einzelne reine Adresse`,
-    );
+    log.warn(`📧 recipient rejected (${maskAddress(to, k.config.mailConsoleWithToken)}): not a single plain address`);
     return { success: false, error: 'empfaenger_ungueltig', mode: 'smtp' };
   }
   let transporter: Awaited<ReturnType<typeof getTransporter>>;
@@ -152,18 +151,18 @@ export async function sendMail(
     transporter = await getTransporter(k);
   } catch (e) {
     // Exception: the response carries the failure (success: false); smtpErrorText gives the text without credentials.
-    console.error(`📧 SMTP Fehler (${maskAddress(to, k.config.mailConsoleWithToken)}):`, smtpErrorText(e).text);
+    log.error(`📧 SMTP error (${maskAddress(to, k.config.mailConsoleWithToken)}):`, smtpErrorText(e).text);
     return { success: false, error: smtpErrorText(e).text, mode: 'smtp' };
   }
   const from = await getFrom(k);
   if (!transporter) {
     const link = linkForConsole(realLink, k.config.mailConsoleWithToken ? '1' : undefined);
-    console.log('\n══════════════════════════════════════════════════');
-    console.log('📧  E-Mail (SMTP nicht konfiguriert):');
-    console.log(`    An:      ${maskAddress(to, k.config.mailConsoleWithToken)}`);
-    console.log(`    Betreff: ${subject}`);
-    if (link) console.log(`    Link:    ${link}`);
-    console.log('══════════════════════════════════════════════════\n');
+    log.info('\n══════════════════════════════════════════════════');
+    log.info('📧  Email (SMTP not configured):');
+    log.info(`    To:      ${maskAddress(to, k.config.mailConsoleWithToken)}`);
+    log.info(`    Subject: ${subject}`);
+    if (link) log.info(`    Link:    ${link}`);
+    log.info('══════════════════════════════════════════════════\n');
     return { success: true, mode: 'console' };
   }
   try {
@@ -176,11 +175,11 @@ export async function sendMail(
       html,
       ...(sender ? { envelope: { from: sender, to: [to] } } : {}),
     });
-    console.log(`📧 E-Mail gesendet an ${maskAddress(to, k.config.mailConsoleWithToken)}: ${info.messageId}`);
+    log.info(`📧 Email sent to ${maskAddress(to, k.config.mailConsoleWithToken)}: ${info.messageId}`);
     return { success: true, mode: 'smtp', messageId: info.messageId };
   } catch (e) {
     const { text } = smtpErrorText(e);
-    console.error(`📧 SMTP Fehler (${maskAddress(to, k.config.mailConsoleWithToken)}):`, text);
+    log.error(`📧 SMTP error (${maskAddress(to, k.config.mailConsoleWithToken)}):`, text);
     return { success: false, error: text, mode: 'smtp' };
   }
 }

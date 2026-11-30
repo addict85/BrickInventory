@@ -242,18 +242,18 @@ test('server limits: slow requests, error texts, foreign hosts', {
       const { request_id: _rid, ...body } = await r.json();
       return [r.status, body];
     };
-    const fremd = await reassign(acq),
+    const foreign = await reassign(acq),
       missing = await reassign(2_000_000_000);
-    assert.deepEqual(fremd, missing);
-    assert.equal(fremd[0], 404);
-    assert.equal(fremd[1].code, 'purchase_price_not_found');
+    assert.deepEqual(foreign, missing);
+    assert.equal(foreign[0], 404);
+    assert.equal(foreign[1].code, 'purchase_price_not_found');
     assert.equal(Number((await db.get('SELECT user_id FROM set_acquisitions WHERE id = $1', [acq])).user_id), alice);
   });
 
   await t.test('a foreign Host header is rejected, the own one is not', async () => {
-    const fremd = await withHost(port, 'boese.example', '/api/v2/auth/me');
-    assert.equal(fremd.status, 421, 'a foreign Host header is rejected');
-    assert.equal(JSON.parse(fremd.text).code, 'foreign_host');
+    const foreign = await withHost(port, 'boese.example', '/api/v2/auth/me');
+    assert.equal(foreign.status, 421, 'a foreign Host header is rejected');
+    assert.equal(JSON.parse(foreign.text).code, 'foreign_host');
     assert.equal((await withHost(port, `NAS.example.lan:${port}`, '/api/v2/auth/me')).status, 200);
     assert.equal((await withHost(port, 'nas.example.lan', '/api/v2/auth/me')).status, 200);
     assert.equal((await withHost(port, 'boese.example', '/api/v2/health/live')).status, 200);

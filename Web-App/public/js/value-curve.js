@@ -6,7 +6,8 @@ import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { fmtDate, fmtN } from './format.js';
 import { scopeMode } from './account-filter.js';
-import { chartWidth, portfolioChartSVG, chartEmpty } from './charts.js';
+import { chartWidth } from './chart-axes.js';
+import { portfolioChartSVG, chartEmpty } from './portfolio-chart.js';
 
 /** @typedef {import('./finance-metrics.js').Overview} Overview */
 

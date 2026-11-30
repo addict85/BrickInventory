@@ -48,17 +48,17 @@ const freePort = () =>
   });
 
 const P = process.pid;
-const SN = { sub: `BBU${P}-1`, fremd: `BBF${P}-1`, remembered: `BBW${P}-1`, none: `BBX${P}-1` };
+const SN = { sub: `BBU${P}-1`, foreign: `BBF${P}-1`, remembered: `BBW${P}-1`, none: `BBX${P}-1` };
 const PART = `BBT${P}_0.png`;
 const DATA = path.join(ROOT, 'data');
 const FILES = [
   ['images/sets', `${SN.sub}.jpg`],
   ['images/sets', `${SN.sub}_thumb.jpg`],
-  ['images/sets', `${SN.fremd}.jpg`],
+  ['images/sets', `${SN.foreign}.jpg`],
   ['images/sets', `${SN.remembered}.jpg`],
   ['images/parts', PART],
   ['instructions', `${SN.sub}_1.pdf`],
-  ['instructions', `${SN.fremd}_1.pdf`],
+  ['instructions', `${SN.foreign}_1.pdf`],
   ['instructions', `${SN.remembered}_bdp.pdf`],
 ].map(([o, n]) => path.join(DATA, o, n));
 
@@ -79,9 +79,14 @@ test('images and instructions in scope', { concurrency: 1, timeout: 180_000 }, a
       ).id,
     );
   await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1, $2)', [ids[0], ids[1]]);
-  await db.run('INSERT INTO sets (user_id, set_number) VALUES ($1, $2), ($3, $4)', [ids[1], SN.sub, ids[2], SN.fremd]);
+  await db.run('INSERT INTO sets (user_id, set_number) VALUES ($1, $2), ($3, $4)', [
+    ids[1],
+    SN.sub,
+    ids[2],
+    SN.foreign,
+  ]);
   await db.run('INSERT INTO wanted (user_id, set_number) VALUES ($1, $2)', [ids[0], SN.remembered]);
-  for (const sn of [SN.sub, SN.fremd]) await catalogSet(db, sn, { name: sn, image_local: `/images/sets/${sn}.jpg` });
+  for (const sn of [SN.sub, SN.foreign]) await catalogSet(db, sn, { name: sn, image_local: `/images/sets/${sn}.jpg` });
   for (const f of FILES) {
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, `Inhalt ${path.basename(f)}`);
@@ -96,7 +101,7 @@ test('images and instructions in scope', { concurrency: 1, timeout: 180_000 }, a
     token[k] = await auth.createToken(id, 'Prüfung', true);
   t.after(async () => {
     for (const f of FILES) fs.rmSync(f, { force: true });
-    await db.run('DELETE FROM rb_sets WHERE set_num = ANY($1)', [[SN.sub, SN.fremd]]).catch(() => {});
+    await db.run('DELETE FROM rb_sets WHERE set_num = ANY($1)', [[SN.sub, SN.foreign]]).catch(() => {});
     await db.run('DELETE FROM users WHERE id = ANY($1)', [ids]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
@@ -159,7 +164,7 @@ test('images and instructions in scope', { concurrency: 1, timeout: 180_000 }, a
   await t.test('the own set image including preview', async () => {
     assert.equal((await hole('sub', image(SN.sub))).status, 200);
     assert.equal((await hole('sub', image(SN.sub, '_thumb'))).text, `Inhalt ${SN.sub}_thumb.jpg`);
-    assert.equal((await hole('fremd', image(SN.fremd))).status, 200);
+    assert.equal((await hole('fremd', image(SN.foreign))).status, 200);
   });
 
   await t.test('set images go to every logged-in account', async () => {
@@ -167,7 +172,7 @@ test('images and instructions in scope', { concurrency: 1, timeout: 180_000 }, a
       ['haupt', SN.sub],
       ['haupt', SN.remembered],
       ['sub', SN.remembered],
-      ['haupt', SN.fremd],
+      ['haupt', SN.foreign],
     ]) {
       const r = await hole(who, image(sn));
       assert.deepEqual(r, { status: 200, text: `Inhalt ${sn}.jpg` }, `${who} → ${sn}`);
@@ -182,10 +187,10 @@ test('images and instructions in scope', { concurrency: 1, timeout: 180_000 }, a
 
   await t.test('instructions only for own sets', async () => {
     assert.equal((await hole('haupt', `/data/instructions/${SN.sub}_1.pdf`)).status, 200);
-    assert.equal((await hole('fremd', `/data/instructions/${SN.fremd}_1.pdf`)).status, 200);
-    const fremd = await hole('haupt', `/data/instructions/${SN.fremd}_1.pdf`);
-    assert.equal(fremd.status, 404);
-    assert.deepEqual(fremd, await hole('haupt', `/data/instructions/${SN.none}_1.pdf`));
+    assert.equal((await hole('fremd', `/data/instructions/${SN.foreign}_1.pdf`)).status, 200);
+    const foreign = await hole('haupt', `/data/instructions/${SN.foreign}_1.pdf`);
+    assert.equal(foreign.status, 404);
+    assert.deepEqual(foreign, await hole('haupt', `/data/instructions/${SN.none}_1.pdf`));
     assert.equal(
       (await hole('haupt', `/data/instructions/${SN.remembered}_bdp.pdf`)).status,
       404,
@@ -196,7 +201,7 @@ test('images and instructions in scope', { concurrency: 1, timeout: 180_000 }, a
   await t.test('the API names the local image of every set', async () => {
     const info = async sn => JSON.parse((await hole('haupt', `/api/v2/sets/info/${sn}`)).text);
     assert.equal((await info(SN.sub)).image_local, `/images/sets/${SN.sub}.jpg`);
-    assert.equal((await info(SN.fremd)).image_local, `/images/sets/${SN.fremd}.jpg`);
+    assert.equal((await info(SN.foreign)).image_local, `/images/sets/${SN.foreign}.jpg`);
   });
 
   await t.test('after unlinking, the main account immediately no longer sees the instruction', async () => {

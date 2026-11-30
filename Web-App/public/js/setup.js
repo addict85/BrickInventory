@@ -1,6 +1,7 @@
 import { registerActions } from './registry.js';
 import { tRaw } from '../i18n.js';
 import { api } from './api.js';
+import { withStepUp } from './confirm-prompt.js';
 import { ico, G, queryAll, queryOne, setHtml, insertHtml } from './dom.js';
 import { passwordRuleText, formError } from './form.js';
 import { hideRbHint, showRbHint } from './account.js';
@@ -141,8 +142,12 @@ export async function setupPassword() {
     formError(box, tRaw('settings.password.mismatch'), ['wiz-pw-repeat']);
     return;
   }
-  const d = await api('POST', '/v2/auth/change-password', { newPassword: newValue });
-  if (!d?.success) {
+  const d = await withStepUp(
+    proof => api('POST', '/v2/auth/change-password', { newPassword: newValue, ...proof }),
+    'current',
+  );
+  if (!d) return;
+  if (!d.success) {
     formError(box, d?.error || tRaw('settings.error'), ['wiz-pw-new']);
     return;
   }

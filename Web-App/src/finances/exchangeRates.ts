@@ -10,6 +10,7 @@ import {
   type Rate,
 } from '../externalSources';
 import type { FinancesContext } from './context';
+import { log } from '../infra/log';
 
 const BLOCK = 5000;
 
@@ -71,5 +72,5 @@ export async function rateJob(
 ): Promise<void> {
   await scheduleRateFetch(k, k.clock.date(), true);
   const r = await reloadRates(k, download, run?.signal);
-  console.log(`[wechselkurse] ${r.rates} Kurse aus der EZB-${r.source === 'historie' ? 'Historie' : 'Tagesdatei'}`);
+  log.info(`[exchange-rates] ${r.rates} rates from the ECB ${r.source === 'historie' ? 'history' : 'daily file'}`);
 }

@@ -168,11 +168,9 @@ test('migrations: backup and time limit', { concurrency: 1 }, async t => {
     assert.ok(outcome instanceof Error, `back without error: ${outcome}`);
     assert.match(
       outcome.message,
-      new RegExp(
-        `Migration ${LOCK_PROBE} fehlgeschlagen: .*nach 0.2 s keine Sperre erhalten.*Aufgegeben nach 2 Versuchen`,
-      ),
+      new RegExp(`Migration ${LOCK_PROBE} failed: .*no lock after 0.2 s.*gave up after 2 attempts`),
     );
-    assert.equal(seen.filter(w => w.includes('Versuch 2/2')).length, 1, seen.join('\n'));
+    assert.equal(seen.filter(w => w.includes('attempt 2/2')).length, 1, seen.join('\n'));
     assert.equal(await db.get('SELECT 1 FROM schema_migrations WHERE name = $1', [LOCK_PROBE]), undefined);
     assert.deepEqual(await runMigrations(client, { lock: SHORT }), [LOCK_PROBE], 'without a lock it runs through');
   });
@@ -184,7 +182,7 @@ test('migrations: backup and time limit', { concurrency: 1 }, async t => {
     );
     await free();
     assert.ok(outcome instanceof Error, `back without error: ${outcome}`);
-    assert.match(outcome.message, /Sicherung vor den Migrationen fehlgeschlagen: .*keine Sperre erhalten/);
+    assert.match(outcome.message, /Backup before the migrations failed: .*no lock after/);
   });
 
   await t.test('the three most recent backups stay', async () => {

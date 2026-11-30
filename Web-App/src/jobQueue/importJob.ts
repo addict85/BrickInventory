@@ -135,7 +135,7 @@ export async function startJob(
   return true;
 }
 
-const reported = (k: JobsContext) => k.compartments.slot('importGemeldet', () => new Map<number, number>());
+const reported = (k: JobsContext) => k.compartments.slot('importReported', () => new Map<number, number>());
 
 /** Throttled, so that a fast import does not write every row to the database. */
 export async function reportJob(

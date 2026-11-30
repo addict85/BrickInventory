@@ -1,7 +1,7 @@
 /** State that deliberately belongs to the process and not to an access. Everything else is kept
  * by an area in its compartments (cache.ts), so that two accesses in one
  * process (tests, tools) do not deceive each other. Whoever stores something here
- * names the reason in REASONS; the ratchet in test/ratschen.test.js counts the rest. */
+ * names the reason in REASONS; the ratchet in test/ratchets.test.js counts the rest. */
 import { Compartments } from './cache';
 
 export const REASONS = {

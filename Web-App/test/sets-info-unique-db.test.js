@@ -39,11 +39,11 @@ test('the name lookup under /api/v2/sets is unambiguous', { concurrency: 1 }, as
   const fremdId = (
     await db.get(`INSERT INTO users (username,password_hash) VALUES ($1,'x') RETURNING id`, [`${NAME}-f`])
   ).id;
-  const [fremd, own, nie] = [`${process.pid}7-1`, `${process.pid}8-1`, `${process.pid}9-1`];
-  const numbers = ['price-history-1', `${process.pid}-1`, fremd, own];
+  const [foreign, own, nie] = [`${process.pid}7-1`, `${process.pid}8-1`, `${process.pid}9-1`];
+  const numbers = ['price-history-1', `${process.pid}-1`, foreign, own];
   for (const [i, name] of ['Pfadwort', 'Gewöhnlich', null, null].entries())
     await catalogSet(db, numbers[i], { name: name ?? `Set ${numbers[i]}` });
-  await db.run('INSERT INTO sets (user_id, set_number) VALUES ($1, $2), ($3, $4)', [fremdId, fremd, uid, own]);
+  await db.run('INSERT INTO sets (user_id, set_number) VALUES ($1, $2), ($3, $4)', [fremdId, foreign, uid, own]);
   const { base } = testServer(_req, { session: { userId: uid, username: NAME, isAdmin: false }, t });
 
   try {
@@ -59,7 +59,7 @@ test('the name lookup under /api/v2/sets is unambiguous', { concurrency: 1 }, as
     const info = async sn => (await fetch(`${base}/api/v2/sets/info/${sn}`)).json();
     await t.test('a foreign placeholder responds like a never entered number', async () => {
       assert.deepEqual(await info(nie), { success: true, set_number: nie, name: nie, in_catalog: false });
-      assert.deepEqual(await info(fremd), { success: true, set_number: fremd, name: fremd, in_catalog: false });
+      assert.deepEqual(await info(foreign), { success: true, set_number: foreign, name: foreign, in_catalog: false });
     });
     await t.test('an own placeholder and a catalog entry apply', async () => {
       const e = await info(own);

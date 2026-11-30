@@ -83,8 +83,8 @@ test('BrickLink in maintenance', { concurrency: 1 }, async t => {
     });
     await runPriceRefresh();
     t.mock.restoreAll();
-    assert.equal(lines.filter(z => /nicht erreichbar \(Wartung\)/.test(z)).length, 1, lines.join('\n'));
+    assert.equal(lines.filter(z => /not reachable \(maintenance\)/.test(z)).length, 1, lines.join('\n'));
     assert.equal(lines.filter(z => /Error /.test(z)).length, 0, lines.join('\n'));
-    assert.match(lines.find(z => z.includes('Done:')) ?? '', /wegen BrickLink nicht erreichbar ausgelassen/);
+    assert.match(lines.find(z => z.includes('Done:')) ?? '', /left out because of BrickLink not reachable/);
   });
 });

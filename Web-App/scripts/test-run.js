@@ -116,7 +116,7 @@ async function withFollowUp(
   /** @type {number} */ deadline,
 ) {
   if (!r.deadline.length) return r.code;
-  for (const d of r.deadline) console.log(`::warning title=Frist überschritten::${d} (deadline ${deadline / 1000} s)`);
+  for (const d of r.deadline) console.log(`::warning title=Deadline exceeded::${d} (deadline ${deadline / 1000} s)`);
   if (process.env.TEST_NACHLAUF === 'aus') {
     console.log(`[test-run] deadline exceeded, no rerun (TEST_NACHLAUF=aus): ${r.deadline.join(', ')}`);
     return r.code || 1;

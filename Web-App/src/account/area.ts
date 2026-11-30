@@ -98,7 +98,7 @@ function accounts(k: AccountContext) {
     tokenDetails: bound(k)(tokenRequest.tokenDetails),
     targetThrottled: bound(k)(targetThrottle.targetThrottled),
     accountThrottled: bound(k)(targetThrottle.accountThrottled),
-    confirmSetupThrottled: bound(k)(passwordConfirmation.confirmSetupThrottled),
+    confirmThrottled: bound(k)(passwordConfirmation.confirmThrottled),
   };
 }
 

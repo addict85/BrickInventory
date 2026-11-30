@@ -58,7 +58,7 @@ class BuildListChipsTest {
     @Test
     fun `a chip names what tapping it removes`() {
         show(listOf(PlSet("10294-1", "Titanic"), PlSet("21318-1", "21318-1")))
-        compose.onNodeWithText("10294-1 — Titanic").fetchSemanticsNode("Name fehlt am Chip")
+        compose.onNodeWithText("10294-1 — Titanic").fetchSemanticsNode("name missing on the chip")
         compose.onNodeWithContentDescription(text(R.string.partslist_remove_set, "21318-1")).performClick()
         compose.waitForIdle()
         assertEquals(listOf(1), removed)
@@ -71,6 +71,6 @@ class BuildListChipsTest {
         button.assertIsEnabled().performClick()
         compose.waitForIdle()
         assertEquals(emptyList<String>(), created)
-        compose.onNodeWithText(text(R.string.partslist_set_missing)).fetchSemanticsNode("Kein Hinweis am Feld")
+        compose.onNodeWithText(text(R.string.partslist_set_missing)).fetchSemanticsNode("no hint at the field")
     }
 }

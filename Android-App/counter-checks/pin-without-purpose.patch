@@ -3,10 +3,10 @@ Module: core-data
 Test: ch.brickinventoryapp.data.PinPurposeTest
 Red: a certificate for a different purpose does not match the pin
 
-diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
---- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
-+++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
-@@ -399,7 +399,7 @@
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+@@ -188,7 +188,7 @@
   */
  fun fitsToPin(chain: Array<X509Certificate>, pin: String): Boolean {
      val i = chain.indexOfFirst { spkiFingerprint(it) == pin }

@@ -23,13 +23,15 @@ export interface Route {
   /** An app token first needs the device key's approval for this step
    * (src/account/http/stepGuard.ts); on the contract so that it is attached to the route and not to a path pattern. */
   step?: 'voucher' | 'second_factor';
+  /** A takeover step needing a fresh proof (src/account/http/stepUp.ts); `password` names its field. */
+  stepUp?: { password: string };
   /** The list is short by nature (one set, one time span); otherwise PAGE. */
   small?: true;
 }
 
-/** Idempotency never repeats secret responses: they would otherwise be stored. */
+/** Idempotency never repeats secret or stepped-up responses: a repeat would skip the proof. */
 export function notRetryable(route: Route | undefined): boolean {
-  return !!route?.secret;
+  return !!(route?.secret || route?.stepUp);
 }
 
 export const whole = z.number().int();
@@ -124,6 +126,14 @@ export function legacyConfirmation<
     passkey: factorFields.passkey,
   };
   return { input: z.strictObject({ ...fields, ...(extra as Confirmation<P, C>) }) };
+}
+
+/** Marker and input from one hand: the guard reads exactly these fields. */
+export function stepUpProof<F extends z.ZodRawShape = Record<never, z.ZodType>, const P extends string = 'password'>(
+  fields: F = {} as F,
+  password: P = 'password' as P,
+) {
+  return { stepUp: { password: password as string }, ...legacyConfirmation(fields, password) };
 }
 
 export const SIMPLE = z.union([z.string(), z.number(), z.boolean(), z.null()]);

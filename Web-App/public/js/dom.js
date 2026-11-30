@@ -196,10 +196,10 @@ export function setHtml(el, content) {
 /**
  * insertAdjacentHTML with the same rule as setHtml().
  * @param {Element | null | undefined} el
- * @param {InsertPosition} wo
+ * @param {InsertPosition} where
  * @param {import('./escaping.js').Markup} content
  */
-export function insertHtml(el, wo, content) {
+export function insertHtml(el, where, content) {
   if (typeof content === 'string' && content !== '') throw new TypeError('insertHtml: only html`` or rawHtml()');
-  el?.insertAdjacentHTML(wo, asHtml(content));
+  el?.insertAdjacentHTML(where, asHtml(content));
 }

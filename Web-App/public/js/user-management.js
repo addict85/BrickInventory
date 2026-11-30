@@ -100,6 +100,7 @@ const ACTIONS = {
   voucher_export: () => tRaw('users.action.voucher_export'),
   takeover_announced: () => tRaw('users.action.takeover_announced'),
   takeover_cancelled: () => tRaw('users.action.takeover_cancelled'),
+  account_locked: () => tRaw('users.action.account_locked'),
 };
 /** Who changed what on which other account — the most recent entries. */
 async function loadLog() {

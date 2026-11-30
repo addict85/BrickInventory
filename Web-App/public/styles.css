@@ -919,6 +919,9 @@ input.search-field{width:220px}
 .max-420{max-width:420px}.max-440{max-width:440px}.max-480{max-width:480px}.max-520{max-width:520px}
 .max-560{max-width:560px}.max-620{max-width:620px}.max-720{max-width:720px}.max-780{max-width:780px}
 .without-border{margin:0}
+/* Step-up proof: above the question it may interrupt, label above the field. */
+.ovl-step-up{z-index:410}
+.step-up-field{margin:0 0 1.25rem;text-align:left}
 .text-1,.btn.text-1{font-size:var(--fs-1)}.text-2,.btn.text-2{font-size:var(--fs-2)}.text-3,.btn.text-3{font-size:var(--fs-3)}
 .text-small{font-size:var(--fs-1);color:var(--mut)}
 .text-medium{font-size:var(--fs-2);color:var(--mut)}

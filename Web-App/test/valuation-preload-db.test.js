@@ -55,15 +55,16 @@ test('valuation and set quantity without row-by-row queries', { concurrency: 1 }
 
   const ID = process.pid;
   const NAME = `bewertung-${ID}`,
-    FREMD = `bewertung-fremd-${ID}`;
-  await db.run('DELETE FROM users WHERE username = ANY($1)', [[NAME, FREMD]]);
+    FOREIGN = `bewertung-fremd-${ID}`;
+  await db.run('DELETE FROM users WHERE username = ANY($1)', [[NAME, FOREIGN]]);
   const uid = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [NAME])).id;
-  const fremd = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [FREMD])).id;
+  const foreign = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [FOREIGN]))
+    .id;
   const parts = Array.from({ length: 12 }, (_, i) => `bw${ID}t${i}`);
   const minifigs = Array.from({ length: 6 }, (_, i) => `bw${ID}f${i}`);
   t.after(async () => {
     for (const [i, p] of pools.entries()) p.query = altQuery[i];
-    await db.run('DELETE FROM users WHERE id = ANY($1)', [[uid, fremd]]);
+    await db.run('DELETE FROM users WHERE id = ANY($1)', [[uid, foreign]]);
     await db.run('DELETE FROM part_price_cache WHERE part_number = ANY($1)', [parts]);
     await db.run('DELETE FROM minifig_price_cache WHERE fig_number = ANY($1)', [minifigs.map(f => f + 'bl')]);
     await db.run(`DELETE FROM bl_mapping WHERE type = 'fig' AND rb_id = ANY($1)`, [minifigs]);
@@ -111,7 +112,7 @@ test('valuation and set quantity without row-by-row queries', { concurrency: 1 }
 
   await t.test('the set quantity only reads the entries of the requested accounts', async () => {
     await holdsSet(db, uid, `bw${ID}-1`, 2);
-    for (let i = 0; i < 40; i++) await holdsSet(db, fremd, `bw${ID}x${i}-1`, 1);
+    for (let i = 0; i < 40; i++) await holdsSet(db, foreign, `bw${ID}x${i}-1`, 1);
     const { setQuantityJoin, quantityFrom } = _req('db/stockQuantity.js');
     const plan = await db.get(
       `EXPLAIN (ANALYZE, FORMAT JSON)

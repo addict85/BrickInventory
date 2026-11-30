@@ -18,7 +18,9 @@ const { spawnSync } = require('node:child_process');
 const sources = require('./helpers/sources');
 const WEB = path.join(__dirname, '..');
 const ANCHOR = new Set(
-  [...fs.readFileSync(path.join(WEB, 'UPGRADE.md'), 'utf8').matchAll(/<a id="([\w-]+)"><\/a>/g)].map(m => m[1]),
+  [...fs.readFileSync(path.join(WEB, 'docs', 'ops', 'UPGRADE.md'), 'utf8').matchAll(/<a id="([\w-]+)"><\/a>/g)].map(
+    m => m[1],
+  ),
 );
 const REFERENCE = /UPGRADE\.md#([\w-]+)((?:, #[\w-]+)*)/g;
 
@@ -41,7 +43,7 @@ const references = text => [...text.matchAll(REFERENCE)].flatMap(m => [m[1], ...
 
 test('every reference hits an anchor, no more section numbers; the startup message as superuser points to an anchor', () => {
   assert.ok(ANCHOR.size >= 10, `only ${ANCHOR.size} anchors in UPGRADE.md`);
-  assert.deepEqual(references('(UPGRADE.md#a, #b-c) und UPGRADE.md#d.'), ['a', 'b-c', 'd'], 'Selbstbeweis');
+  assert.deepEqual(references('(UPGRADE.md#a, #b-c) und UPGRADE.md#d.'), ['a', 'b-c', 'd'], 'self-proof');
 
   const absent = [],
     numbers = [];

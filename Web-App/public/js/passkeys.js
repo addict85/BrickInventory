@@ -6,7 +6,7 @@ import { fmtDate } from './format.js';
 import { toast, showError } from './messages.js';
 import { loggedInAccount } from './state.js';
 import { html } from './escaping.js';
-import { confirmDelete } from './confirm-prompt.js';
+import { confirmDelete, withStepUp, setPasskeyFetch } from './confirm-prompt.js';
 
 // ═══ Passkeys (server: src/factors/repository/passkeys.ts, routes/auth.ts) ═══════════════
 // No third-party script: the server sends the options as JSON (Base64URL), the browser needs an
@@ -185,8 +185,9 @@ export async function loadPasskeys() {
 }
 
 export async function addPasskey() {
-  const o = await api('POST', '/v2/auth/passkey/register/options', {});
-  if (!o?.success) {
+  const o = await withStepUp(proof => api('POST', '/v2/auth/passkey/register/options', proof));
+  if (!o) return;
+  if (!o.success) {
     showError(o);
     return;
   }
@@ -215,7 +216,8 @@ export async function deletePasskey(id, name) {
     kind: 'bd',
   });
   if (!yes) return;
-  const d = await api('DELETE', `/v2/auth/passkeys/${encodeURIComponent(id)}`);
+  const d = await withStepUp(proof => api('DELETE', `/v2/auth/passkeys/${encodeURIComponent(id)}`, proof));
+  if (!d) return;
   if (!d?.success) {
     showError(d);
     return;
@@ -228,6 +230,7 @@ export async function deletePasskey(id, name) {
 {
   const k = G('btn-passkey');
   if (k) k.hidden = !passkeysPossible();
+  if (passkeysPossible()) setPasskeyFetch(() => getAssertion('second_factor'));
 }
 
 // Names below are registry-exposed (index.html/connection.js) — kept unchanged.

@@ -439,10 +439,10 @@ async function signOut(_t, a, name) {
   const dom = await b.evaluate(`({ html: document.body.innerHTML, title: document.title,
     live: document.getElementById('match-live').textContent, theme: document.querySelector('#gtheme option[value=""]').textContent,
     zoom: document.getElementById('pdf-viewer-zoom').getAttribute('aria-label') })`);
-  const fremd = [`${name}_kind`, '199,99', 'Alle Themen', 'Sets im Katalog', 'Finanzen'].filter(s =>
+  const foreign = [`${name}_kind`, '199,99', 'Alle Themen', 'Sets im Katalog', 'Finanzen'].filter(s =>
     dom.html.includes(s),
   );
-  assert.deepEqual(fremd, [], "the previous account's state in the document");
+  assert.deepEqual(foreign, [], "the previous account's state in the document");
   assert.deepEqual(
     mask,
     { title: 'Sign in – BrickInventory', button: 'Sign in' },

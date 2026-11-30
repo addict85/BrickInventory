@@ -1,0 +1,185 @@
+# Datenschutz und Sicherheit der App
+
+Mit wem die App spricht, wie sie das Netz absichert, was sie auf dem Gerät ablegt und wie sie sich gegen Manipulation schützt. Die Regeln dahinter stehen in [INVARIANTEN.md](../INVARIANTEN.md).
+
+## Datenschutz: mit wem die App spricht
+
+- **Dein Server** — alles, was zum Konto gehört. Auch Bilder kommen nur über seinen
+  Proxy; der Bild-Client lässt keine Anfrage an ein CDN durch (`network/util/ImageHosts.kt`).
+- **Google Play-Dienste** — Barcode-Scan (ML Kit, nachgeladen) und Passkeys
+  (Credential Manager). Barcode-Scan und Texterkennung laufen auf dem Gerät. Den Weg,
+  über den ML Kit Nutzungsstatistiken an Google meldet (datatransport, Backend `cct`
+  zu `firebaselogging.googleapis.com`), nimmt das App-Manifest heraus; die Prüfung
+  des fertigen APK (`tools/manifest-check.py`) ist rot, sobald er wieder drin ist.
+  Was die Play-Dienste in ihrem eigenen Prozess senden, regelt Google.
+- **Browser-Ziele** (BrickLink, Hersteller-Anleitungen) — nur auf Tipp.
+
+Dieselbe Liste zeigt die App unter Einstellungen → Datenschutz.
+
+## Sicherheit im Netz
+
+**Nur https.** Die Release-App sendet nichts unverschlüsselt. Zwei Linien:
+der Wächter (`network/di/ServerGuard.kt`) bricht jede http-Anfrage vor dem Netz ab,
+und die Network-Security-Config (`app/src/main/res/xml/`) verbietet Klartext
+für alle Hosts. Nur der Debug-Build darf http zu `localhost`, `127.0.0.1` und
+`10.0.2.2` (Emulator), festgelegt in `app/src/debug/res/xml/` und
+`NetworkPolicy.ENTWICKLUNGS_HOSTS`. Eine noch gespeicherte `http://`-Adresse
+führt beim Start in die Einrichtung mit einer Anleitung (QR neu scannen oder
+https-Adresse eintragen).
+
+**Wem die App beim eigenen Server vertraut** (`security/ServerTrust.kt`):
+
+| Weg | Was passiert |
+| --- | --- |
+| QR-Code mit `fp` | Der Fingerabdruck (SHA-256 des öffentlichen Schlüssels der Caddy-Wurzel) gilt schon für die erste Anfrage, gespeichert wird er erst nach gelungener Anmeldung. Ein Code kann von jedem stammen: Ohne Abtippen gilt er nur, wenn er auf eine System-Wurzel zeigt (deren Kette ohnehin öffentlich gültig sein muss) oder dem schon bestätigten Pin entspricht. Sonst verlangt der Dialog die letzten 24 Zeichen aus der Webapp (Einstellungen → Server-Zertifikat), beim ersten Einrichten wie bei einem abweichenden Pin. |
+| QR-Code mit `leaf` | Neuere Webapps nennen zusätzlich den Schlüssel des Server-Zertifikats. Solange der Code gehalten wird, muss der Server genau diesen Schlüssel zeigen, sonst geht nichts hinaus und der Dialog „Der Server passt nicht zum QR-Code“ lässt sich nicht bestätigen. Passt er, läuft der erste Kontakt wie ohne das Feld. Codes ohne `leaf` (ältere Server) und unbekannte Felder liest die App wie bisher. |
+| Adresse von Hand | Beim ersten Kontakt bricht der Handshake ab, bevor etwas gesendet wird. Ein Dialog zeigt den Fingerabdruck in derselben Schreibweise wie die Webapp unter Einstellungen → Server-Zertifikat (`AB:CD:…`): bei einer Kette, die das System kennt (öffentliche CA), den der Wurzel aus dem System-Speicher, sonst den des obersten Zertifikats der Kette. Gespeichert wird er erst, wenn der Fingerabdruck abgeschrieben ist (Zertifikatdetails des Browsers am Rechner, oberstes Zertifikat) oder der Zertifikat-QR-Code passt — auf allen Android-Versionen: Dass das System Certificate Transparency auch auf dem eigenen TrustManager-Pfad der App durchsetzt, ist nicht belegt, ein Tipp genügt darum nie. |
+| Zertifikat später anders | Passt keine Kette mehr zum gespeicherten Fingerabdruck, geht nichts hinaus. Der Dialog zeigt den bisherigen und den neuen Fingerabdruck; übernommen wird nur, wenn man mindestens die letzten 24 Zeichen des neuen aus einer zweiten Quelle abschreibt (Webapp oder Zertifikatdetails des Browsers) — oder per neuem QR-Code. |
+| Neuer Serverschlüssel unter öffentlicher CA | Ist eine System-Wurzel gepinnt, merkt sich die App zusätzlich den Schlüssel des Blatts (zweiter Pin, `host:port#blatt`). Zeigt der Server später einen anderen, geht nichts hinaus; der Dialog „Der Server hat einen neuen Schlüssel“ nennt beide, übernommen wird erst mit abgeschriebenem neuem Fingerabdruck oder still über einen Code mit `fp` vom angemeldeten Bildschirm. Ältere Fassungen ohne zweiten Pin merken ihn beim nächsten Verbindungsaufbau. |
+
+Die Dialoge zum Fingerabdruck erklären in einfachen Worten, was er ist und in
+drei Schritten, wo er in der Webapp steht (Texte `zert_text_*`, `setup_qr_pin_abtippen`).
+
+Unter einer gepinnten eigenen CA gilt nur ein Blatt, das einen Server
+ausweisen darf (EKU `serverAuth` oder gar keine EKU-Angabe).
+
+Weil unter einer eigenen CA die Wurzel gepinnt wird und nicht das Blatt, übersteht
+der Pin die regelmässige Erneuerung des Serverzertifikats durch Caddy (alle paar
+Stunden). Unter einer öffentlichen CA fragt die App bei jedem neuen Serverschlüssel
+(Caddy erneuert ACME-Zertifikate standardmässig mit neuem Schlüssel, etwa alle 60
+Tage). Wechselt die Wurzel innerhalb einer Familie (ISRG Root X1 → X2, GTS R1 → R4
+usw.), fragt sie nicht; die Familien stehen fest in `CA_FAMILIES`, nicht im frei
+wählbaren `O=` des Subjekts. Andere Hosts prüft nur die System-CA-Liste.
+Nutzerinstallierte CAs zählen nur, wenn der Nutzer das in den Einstellungen
+ausdrücklich einschaltet.
+
+**Logcat.** Die App schreibt nur über `network/util/AppLog.kt`, und das nur im
+Debug-Build; dort zeigt der Netzmitschnitt Anfrage- und Statuszeile, nie Rümpfe,
+und schwärzt `Authorization`, `Cookie` und `Set-Cookie`. R8 entfernt im Release
+zusätzlich alle `android.util.Log`-Aufrufe (`proguard-rules.pro`).
+`LogTest` verbietet rohe Log-Aufrufe ausserhalb der Hülle.
+
+## Daten auf dem Gerät
+
+Was zum Konto gehört, liegt verschlüsselt mit einem Schlüssel aus dem Keystore
+(`security/StoreKey.kt`, AES-GCM, je Zweck abgeleitet und an Dateiname und
+Zweck gebunden). Der Ablageschlüssel ist wie das Token unter einem Keystore-Schlüssel
+mit `setUnlockedDeviceRequired` umhüllt (`EntsperrVault`, Alias
+`brickinventory_ablage_entsperrt`): Ein Prozess, der bei gesperrtem Gerät neu startet,
+liest weder Bestand noch Kaufpreise. Ein Schlüssel älterer Fassungen (Alias
+`brickinventory_ablage`, ohne Bedingung) wird beim ersten Zugriff mit entsperrtem Gerät
+umgeschlüsselt, derselbe Schlüssel, nichts geht verloren (`StoreUnlockedTest`);
+danach wird der alte Alias gelöscht, beim Token ebenso `brickinventory_auth_token`.
+Einen fehlenden alten Schlüssel legt die App nie neu an, der Altbestand gilt dann als
+weg (`KeystoreLegacyStockTest`). Die Keystore-Geheimtexte tragen eine AAD (`a1:`); ältere
+ohne bleiben lesbar und werden beim ersten Zugriff umgeschlüsselt. Gesperrt meldet eine
+Ablage „gesperrt“ (IOException) statt „unlesbar“, damit niemand ihre Dateien löscht.
+Der Ausgang liegt in derselben Datenbank: Senden braucht ohnehin das Token, und das
+öffnet sich ebenfalls nur entsperrt; ein laufender Prozess hält beide im Speicher.
+
+| Ablage | Wie |
+| --- | --- |
+| Bestand (Room) samt Kennzahlen und Katalog-Metadaten | SQLCipher |
+| Widget-Zahlen | `StoreCipher` |
+| Vorschau-Ablage `files/vorschau/` | `StoreCipher`; Klartext älterer Fassungen wird verworfen |
+| Bild-Zwischenspeicher `cache/image_http_cache` | OkHttp-Cache auf `EncryptedFileSystem`; Coil hat keinen eigenen Plattencache mehr, ein Klartext-Rest älterer Fassungen fällt beim Start weg |
+| Gutschein-PDF (Nummer, PIN) | nie auf der Platte: in den Speicher geladen, gerendert aus einem memfd, der mit dem Betrachter oder dem Prozess vergeht |
+| Bauanleitungen `cache/anleitung_*.bin` (höchstens 500 MB) | `EncryptedFileSystem` (Zweck `anleitungen`, an den Dateinamen gebunden, Endmarker); angezeigt aus einem Bereich ohne Namen (siehe unten); beim Abmelden gelöscht, Klartext älterer Fassungen (`pdfview_*`) beim Start |
+| Teileliste-PDF `files/pdf/teileliste.bin` | AES-GCM (Ablageschlüssel, Zweck „teileliste“); die Ziel-App liest über den nicht exportierten `TeilelistenProvider` aus dem Speicher (Proxy-Deskriptor), nie Klartext auf der Platte; nach 30 Minuten gelöscht (WorkManager, dazu beim Start und beim Abmelden) |
+
+**Anleitungen anzeigen:** `PdfRenderer` braucht einen Deskriptor, in dem er
+springt. Bis 64 MB entschlüsselt der Betrachter in einen memfd; darüber
+(Anleitungen haben bis 300 MB) in eine Datei unter `cache/anleitung_anzeige/`,
+deren Name gelöscht wird, bevor das erste Byte Klartext hineinkommt. Ein
+memfd dieser Grösse belegte den Arbeitsspeicher der App und machte sie zum
+ersten Opfer des Low-Memory-Killers. Der Klartext ist dann nur über den
+offenen Deskriptor erreichbar, also für den, der ohnehin im Prozess der App
+steckt; er vergeht mit dem Betrachter oder dem Prozess. Drucken und
+Herunterladen gibt es nur für Anleitungen, nicht für Gutscheine (der
+Druckdialog kann „Als PDF speichern“).
+
+**Abmelden:** Token, Bestand samt Kennzahlen und Ausgang, Vorschauen, beide
+Bildcaches, PDFs, Widget-Zahlen und alle Meldungen der App sind danach
+weg, die Marke des Preisalarms ebenfalls. Zuletzt erneuert `Ablageschluessel` den
+Schlüssel (Datei und Keystore-Alias neu): Was mit dem alten verschlüsselt war, auch
+gelöschte Reste auf dem Flash, ist nicht mehr lesbar. `SignOutCleansEverythingTest`
+prüft das ausgeführt.
+
+**Token und Ablagen unter `setUnlockedDeviceRequired`** (`EntsperrVault`): Preisalarm,
+Widget und Ausgang arbeiten im Hintergrund nur in einem Prozess, der seit dem letzten
+Entsperren läuft; ein bei gesperrtem Gerät neu gestarteter wartet bis zum Entsperren
+(`readToken`, Rückzug von WorkManager). Abgefedert ist der Rest durch die Rotation mit
+Wiederverwendungserkennung am Server und die harte Höchstdauer von 180 Tagen.
+
+**Pins und Nutzer-CA-Schalter verschlüsselt:** Sie liegen in `design_spiegel.xml`
+als `Vertrauenschiffre` (AES-GCM, an den Namen des Eintrags gebunden) unter einem
+eigenen Ablageschlüssel (`vertrauen.schluessel`), den das Abmelden nicht erneuert:
+Ein Pin gehört zum Server, nicht zum Konto. Was sich nicht entschlüsseln lässt,
+gilt als „kein Pin“ bzw. „Schalter aus“; der Nutzer bestätigt dann neu. Klartext
+älterer Fassungen wird einmal übernommen und gelöscht, später auftauchender nur
+gelöscht (`TrustEncryptedTest`). Wer Code mit der UID der App ausführt,
+kann den Keystore weiterhin benutzen wie die App.
+
+**Kein Selbst-Update:** Die App kommt über Google Play und aktualisiert sich dort.
+Sie lädt und installiert selbst keine APK und verlangt `REQUEST_INSTALL_PACKAGES`
+nicht (`LibraryComponentsTest`, `tools/manifest-permissions.txt`).
+
+## Manipulationsschutz (MASVS-RESILIENCE)
+
+Bewusst keine Root-, Debugger-, Hook- oder Play-Integrity-Prüfung. Die App ist
+quelloffen und selbst gehostet; wer sie auf seinem Gerät untersucht, ist in der
+Regel ihr Besitzer. Solche Prüfungen lassen sich mit Frida oder Magisk umgehen
+und sperren Nutzer eigener ROMs aus, ohne die Daten zu schützen. Was sie
+schützen soll, liegt an anderer Stelle: Der Server prüft jeden Zugriff,
+lokale Ablagen sind verschlüsselt, Updates kommen signiert über Google Play. MASVS-R wird nicht angestrebt; die Geräteintegrität, die
+für heikle Schritte zählt (gesperrter Bootloader, verifizierter Start, echte
+App), prüft der Server über die Key Attestation des Geräteschlüssels
+(`docs/SICHERHEIT.md`, „Android: Resilienz“).
+
+**Kein Play Integrity:** Die App kommt über GitHub-Releases, nicht nur über Google Play.
+Play Integrity setzt die Play-Dienste und eine Prüfung über Googles Server voraus: Geräte
+ohne Google-Dienste (GrapheneOS, /e/) wären ausgesperrt, jeder Aufruf gäbe Google
+Gerätesignale, und der selbst gehostete Server bräuchte ein Google-Cloud-Projekt. Schützen
+würde es nichts, was der Server nicht ohnehin prüft (Rechte je Anfrage, Key Attestation).
+
+**App-Sperre:** ein Sichtschutz der Oberfläche, keine Verschlüsselung. Sie
+verdeckt die App nach der gewählten Zeit im Hintergrund; Hintergrundarbeit läuft
+weiter, die Daten schützt der Keystore (siehe „Daten auf dem Gerät“). Das
+Widget verdeckt seine Beträge, sobald die Sperre greifen kann
+(`AppLock.hiddenWidget`). Entsperrt nur eine Signatur des eigenen Keystore-Schlüssels
+(Biometrie oder Displaysperre, `CryptoObject`); der Zustand auf der Platte trägt ein
+HMAC-Siegel aus dem Keystore (`AppLockStore`). Wer die Datei auf „entsperrt“ oder „aus“
+ändert, bricht das Siegel, und die App startet gesperrt.
+
+**Gerätesperre:** Geht der Bildschirm bei gesicherter Displaysperre aus, verwirft die App
+den Schlüssel der lokalen Ablagen und das Token aus dem Speicher (`LockWipe`); beide kommen
+erst nach dem Entsperren wieder aus dem Keystore. Anfragen in dieser Zeit scheitern wie ohne
+Netz und werden nachgeholt, statt ohne Token zu gehen.
+
+**Anmeldung:** Kein Token gilt ohne Ende. `never_expires` heisst nur noch „dauerhaft bis zur
+Höchstdauer“ (Server: `TOKEN_MAX_DAYS`, Standard 90 Tage; der Tausch verlängert nicht), und die
+App meldet sich nach 90 Tagen auch selbst ab. Eine Woche vor dem Ende (das kürzere aus den 90 Tagen
+und `token_info.hard_expires_at` aus `/auth/me`) bittet sie um eine neue Anmeldung; ein 401 danach
+meldet „Sitzung abgelaufen — bitte erneut anmelden“. Das Anmeldedatum liegt verschlüsselt und an das Token gebunden
+(`TokenAblage.SIGNED_IN_SECRET`): Ein gelöschtes oder verändertes Datum gilt als abgelaufen.
+
+R8 verkleinert und benennt um. Die eigenen Keep-Regeln (`app/proguard-rules.pro`)
+halten nur, was über Reflexion oder das Framework erreicht wird: bei Workern
+Konstruktor und `doWork()` und Rooms Datenbank-Konstruktoren. Die API-Modelle
+werden umbenannt; ihre Serializer hält die Regel von kotlinx.serialization, und
+`tools/apk-check.py` prüft am fertigen APK, dass `vertrag.SetItem` nicht
+mehr unter seinem Namen steht.
+
+**PDFs im isolierten Prozess:** `PdfRenderer` (pdfium) läuft nur in
+`ui/pdf/PdfRenderDienst`, einem Dienst mit `isolatedProcess`: ohne
+Berechtigungen, Dateien, Token und Ablageschlüssel. Er bekommt den Deskriptor
+nur lesend (memfd versiegelt, Datei `O_RDONLY`) und schreibt Pixel in einen
+`SharedMemory`, dessen Grösse der Hauptprozess aus eigenen Massen festlegt;
+das Bitmap baut der Hauptprozess selbst. Seitenzahl und Seitenkanten aus dem
+Renderer gelten als fremd und werden begrenzt (`PdfPage.kt`). Anleitungen
+stammen inhaltlich von Dritten; eine pdfium-Lücke träfe so nur den leeren
+Render-Prozess und reichte nicht über ein Bitmap-Parcel zurück.
+
+**TOTP-Geheimnis an die Authenticator-App:** immer über die Systemauswahl
+(`openWithSelection`), nur `otpauth://totp|hotp`. Eine fremde App bekommt das
+Geheimnis nur, wenn man sie dort auswählt.

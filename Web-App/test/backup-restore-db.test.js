@@ -14,6 +14,9 @@
  * Counter-check (measured 29.11.2026): in restore.sh the old answer „ja“ no longer accepted
  * → red: “restore.sh loads as the migration role” and the three cases before it.
  *
+ * Counter-check: `--exclude-table-data=parts` added to DUMP_OPTIONS of backup.sh → red “every
+ * table keeps its row count” (parts: 0 instead of 1).
+ *
  * Prerequisite: test DB via TEST_DATABASE_URL AND the PostgreSQL clients
  * (pg_dump/psql). Without DB: skip, unless REQUIRE_DB=1.
  *
@@ -81,7 +84,7 @@ test('backup and restore', async t => {
   };
   if (!pgDump || !psql) {
     await db.pool.end().catch(() => {});
-    missingPrecondition(t, 'pg_dump/psql nicht gefunden — Suite übersprungen');
+    missingPrecondition(t, 'pg_dump/psql not found — suite skipped');
     return;
   }
 
@@ -109,7 +112,7 @@ test('backup and restore', async t => {
   };
   /** What psql said — the last lines, so that the message stays readable. */
   const reason = () =>
-    (lastRun?.stderr || '').trim().split('\n').slice(-8).join('\n') || '(psql hat nichts nach stderr geschrieben)';
+    (lastRun?.stderr || '').trim().split('\n').slice(-8).join('\n') || '(psql wrote nothing to stderr)';
 
   await t.test('setup: schema and some data', async () => {
     await db.run('DROP SCHEMA public CASCADE');
@@ -156,7 +159,21 @@ test('backup and restore', async t => {
     .split(' ')
     .filter(Boolean);
 
-  await t.test('pg_dump creates a complete dump', () => {
+  /** Rows per table of the public schema: the comparison after the restore covers every table,
+   * not only the ones the cases below name. */
+  const rowCounts = async () => {
+    const out = /** @type {Record<string, number>} */ ({});
+    for (const { tablename } of await db.all(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`))
+      out[tablename] = (await db.get(`SELECT count(*)::int AS n FROM public."${tablename}"`)).n;
+    return out;
+  };
+  /** Tables whose data backup.sh leaves out on purpose; they come back empty. */
+  const WITHOUT_DATA = ['user_sessions', 'rate_limit_attempts', 'app_logs'];
+  let before = /** @type {Record<string, number>} */ ({});
+
+  await t.test('pg_dump creates a complete dump', async () => {
+    before = await rowCounts();
+    assert.ok(Object.keys(before).length > 50 && before.sets > 0, 'the row count search finds no tables');
     assert.ok(options.includes('--clean'), `backup.sh: DUMP_OPTIONS not found (${options})`);
     execFileSync(pgDump, [...options, '-f', dump, url], { stdio: 'pipe', timeout: CALL_DEADLINE });
     const content = fs.readFileSync(dump, 'utf8');
@@ -178,7 +195,7 @@ test('backup and restore', async t => {
     await db.run('CREATE SCHEMA public');
     await assert.rejects(
       () => db.get('SELECT COUNT(*) FROM sets'),
-      'Der Aufbau der Gegenprobe stimmt nicht — die Tabellen sind noch da',
+      'the counter-check is set up wrong — the tables are still there',
     );
 
     assert.equal(
@@ -219,6 +236,12 @@ test('backup and restore', async t => {
       17,
       'The piece count did not come back — part_acquisitions is missing in the dump',
     );
+  });
+
+  await t.test('every table keeps its row count', async () => {
+    const after = await rowCounts();
+    const expected = Object.fromEntries(Object.entries(before).map(([n, c]) => [n, WITHOUT_DATA.includes(n) ? 0 : c]));
+    assert.deepEqual(after, expected, 'a table came back with a different number of rows');
   });
 
   await t.test('sessions, counters and log come back empty, the app starts', async () => {

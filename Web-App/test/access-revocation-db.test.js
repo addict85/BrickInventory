@@ -90,28 +90,33 @@ test('revoking app accesses', { concurrency: 1 }, async t => {
   };
 
   const own = await auth.createToken(uidA, 'Telefon', true);
-  const fremd = await auth.createToken(uidA, 'Tablet', true);
+  const foreign = await auth.createToken(uidA, 'Tablet', true);
 
   await t.test('a prefix of the identifier is rejected', async () => {
-    for (const part of ['0', tokenId(fremd).slice(0, 1), tokenId(fremd).slice(0, 15), tokenId(fremd).toUpperCase()]) {
+    for (const part of [
+      '0',
+      tokenId(foreign).slice(0, 1),
+      tokenId(foreign).slice(0, 15),
+      tokenId(foreign).toUpperCase(),
+    ]) {
       const r = await callFn('DELETE', `/settings/tokens/${part}`, own, { password: PASS });
       assert.equal(r.status, 400, `${part}: ${JSON.stringify(r.body)}`);
     }
-    assert.equal(await applies(fremd), true, 'a prefix revoked the access');
+    assert.equal(await applies(foreign), true, 'a prefix revoked the access');
   });
 
   await t.test('a foreign account revokes nothing', async () => {
     const tokB = await auth.createToken(uidB, 'Fremd', true);
-    const r = await callFn('DELETE', `/settings/tokens/${tokenId(fremd)}`, tokB);
+    const r = await callFn('DELETE', `/settings/tokens/${tokenId(foreign)}`, tokB);
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.deleted, 0);
-    assert.equal(await applies(fremd), true, 'another account revoked the access');
+    assert.equal(await applies(foreign), true, 'another account revoked the access');
   });
 
   await t.test('a foreign access ends without password, and the owner gets a notice', async () => {
-    const r = await callFn('DELETE', `/settings/tokens/${tokenId(fremd)}`, own);
+    const r = await callFn('DELETE', `/settings/tokens/${tokenId(foreign)}`, own);
     assert.deepEqual([r.status, r.body.deleted], [200, 1], JSON.stringify(r.body));
-    assert.equal(await applies(fremd), false);
+    assert.equal(await applies(foreign), false);
     assert.equal(await applies(own), true, 'the own session went along');
     assert.deepEqual(await hints('access_ended', 1), [
       { an: `${NAMES[0]}@example.org`, kind: 'access_ended', name: 'Tablet' },

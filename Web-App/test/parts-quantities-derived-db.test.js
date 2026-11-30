@@ -478,7 +478,7 @@ test('the read paths deliver the piece count from catalog and acquisitions', { c
   );
 
   // valuation and CSV
-  const B = _req('src/finances/calculation/valuation.js');
+  const B = _req('src/finances/calculation/pieceValuation.js');
   const valP = await B.valueParts(main, [main]);
   const valRow = (valP.parts || []).find(x => x.part_number === '3070b');
   assert.ok(valRow, `The parts valuation does not know the manual item: ${JSON.stringify(valP).slice(0, 200)}`);

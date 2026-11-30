@@ -407,6 +407,11 @@ window.I18N_DE = {
     'Nach vielen Fehlversuchen ist die Anmeldung mit Passwort von neuen Orten gesperrt. Der Knopf schaltet die Adresse frei, von der die Anmeldung kam, die die Mail ausgelöst hat.',
   'maillink.release.button': 'Anmeldung freigeben',
   'maillink.release.ok': 'Freigegeben. Von dort geht die Anmeldung mit Passwort wieder.',
+  'maillink.lock.title': 'Das war ich nicht – Konto sperren',
+  'maillink.lock.text':
+    'Alle Anmeldungen, App-Zugänge und Passkeys werden beendet, das Passwort gilt nicht mehr. Danach setzt du über „Passwort vergessen“ ein neues.',
+  'maillink.lock.button': 'Konto sperren',
+  'maillink.lock.ok': 'Gesperrt. Setze jetzt über „Passwort vergessen“ ein neues Passwort.',
   'maillink.not_me.title': 'Das war ich nicht',
   'maillink.not_me.text':
     'Die beantragte neue E-Mail-Adresse wird verworfen (oder die alte zurückgesetzt), und alle Geräte und Sitzungen werden abgemeldet.',
@@ -532,6 +537,7 @@ window.I18N_DE = {
   'users.action.voucher_pdf': 'Gutschein-PDF freigegeben',
   'users.action.voucher_export': 'Gutscheine als PDF exportiert',
   'users.action.takeover_announced': 'Änderung an einem Konto angekündigt',
+  'users.action.account_locked': 'Konto vom Inhaber gesperrt („Das war ich nicht“)',
   'users.action.takeover_cancelled': 'Angekündigte Änderung vom Konto aufgehoben (Anmeldung oder Link)',
   'users.takeover_later':
     'Die Änderung gilt ab {time}, wenn sich das Konto bis dahin nicht anmeldet oder über den Link in der Mail abbricht. Das Konto und alle Administratoren wurden per Mail benachrichtigt.',
@@ -1396,6 +1402,16 @@ window.I18N_DE = {
   'login.code_now': 'Passwort stimmt – jetzt den Code eingeben.',
   'login.code': 'Code aus der Authenticator-App',
   'login.code_hint': 'Oder einer deiner Wiederherstellungscodes.',
+  'stepup.title': 'Bitte bestätigen',
+  'stepup.confirm': 'Bestätigen',
+  'stepup.password': 'Aktuelles Passwort',
+  'stepup.password_text': 'Diese Änderung betrifft den Zugang zum Konto. Bitte mit dem aktuellen Passwort bestätigen.',
+  'stepup.code_text':
+    'Diese Änderung betrifft den Zugang zum Konto. Bitte mit einem Code aus der Authenticator-App oder einem Wiederherstellungscode bestätigen.',
+  'stepup.code_or_passkey':
+    'Diese Änderung betrifft den Zugang zum Konto. Bitte mit einem Code aus der Authenticator-App, einem Wiederherstellungscode oder einem Passkey bestätigen.',
+  'stepup.code': 'Code aus der Authenticator-App oder Wiederherstellungscode',
+  'stepup.with_passkey': 'Stattdessen Passkey verwenden',
   'sf.title': 'Zweiter Faktor',
   'sf.hint':
     'Zusätzlich zum Passwort ein Code aus einer Authenticator-App (z. B. Aegis, Google Authenticator, 1Password). Schützt, falls jemand dein Passwort kennt.',

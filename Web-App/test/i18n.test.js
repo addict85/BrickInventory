@@ -156,9 +156,10 @@ test('the roles are called Standard and Administrator, also in server error text
   assert.equal(en['users.role.user'], 'Standard');
   assert.equal(en['users.role.admin'], 'Administrator');
   const { ERRORS } = require('./helpers/sources').buildAndRequire()('src/infra/errorTexts.js');
-  assert.match(ERRORS.last_admin.de, /Administrator/, 'Server error text without role names — code renamed?');
-  const serverDe = Object.fromEntries(Object.entries(ERRORS).map(([k, v]) => [`fehler.${k}`, v.de]));
-  const serverEn = Object.fromEntries(Object.entries(ERRORS).map(([k, v]) => [`fehler.${k}`, v.en]));
+  const { EN } = require('./helpers/sources').buildAndRequire()('src/infra/errorMessagesEn.js');
+  assert.match(ERRORS.last_admin, /Administrator/, 'Server error text without role names — code renamed?');
+  const serverDe = Object.fromEntries(Object.entries(ERRORS).map(([k, v]) => [`fehler.${k}`, v]));
+  const serverEn = Object.fromEntries(Object.entries(EN).map(([k, v]) => [`fehler.${k}`, v]));
   const alt = [
     ...Object.entries({ ...de, ...serverDe }).filter(([, v]) => /Verwalter|\bAdmins?\b|Admin-/.test(v)),
     ...Object.entries({ ...en, ...serverEn }).filter(([, v]) => /\b[Aa]dmins?\b/.test(v)),

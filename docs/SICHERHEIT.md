@@ -15,7 +15,7 @@ den Commits, nicht hier.
 | Gutschein-PDFs (Kartennummer, PIN) | `data/vouchers/<konto>/`, AES-256-GCM |
 | Eigene Anleitungen | `data/uploads/<konto>/` |
 | Gemeinsamer Bildcache, geteilte Anleitungen | `data/images/`, `data/instructions/` |
-| Datenschlüssel | `schluessel/datenschluessel` (0400, für app und jobs nur lesend) oder `DATA_KEY` |
+| Datenschlüssel | `schluessel/datenschluessel` (0400, für app und jobs nur lesend), Docker-Secret `data_key` oder `DATA_KEY` |
 | Kontingent bei Rebrickable, Brickset, BrickLink | Server-Schlüssel |
 
 ## Angreifer
@@ -69,7 +69,7 @@ Aufräumen über alle Konten). Der Web-Prozess hat nur
 Gutscheine, Kaufpreise, Sammlung, Papierkorb, Merkliste, Preisalarme,
 Teilezusammenfassungen, Importe, Idempotenz und die Kopien vor Migrationen
 erreicht sie nicht. Fehlt in einem Systemrahmen einer Anfrage ein Filter, bleibt
-der Fehler auf diese Tabellen beschränkt. `test/systemrolle-web-db.test.js` hält
+der Fehler auf diese Tabellen beschränkt. `test/system-role-web-db.test.js` hält
 die Liste fest; alle Tests über `testServer` laufen mit dieser Rolle.
 
 **Codeausführung im Prozess.** Wer im Web-Prozess Code ausführt (eingeschleuste
@@ -99,7 +99,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - HTTPS als Standard: Caddy vor der App, die App veröffentlicht keinen Port;
   Port 80 leitet nur um, `/ca.crt` gibt es nur über HTTPS (nach einmal
   bestätigter Warnung, Abgleich des Fingerabdrucks): `compose.yaml`,
-  `Caddyfile`, `routes/certificate.ts` — `compose-haertung`, `tls-root-db`.
+  `Caddyfile`, `routes/certificate.ts` — `compose-hardening`, `tls-root-db`.
 - Keine CA ohne Namensbeschränkung als stiller Rückfall: Caddy startet nur mit
   eigener, auf `BRICK_HOST` beschränkter CA (`scripts/setup-ca.sh`), mit
   `BRICK_TLS=acme` (öffentlicher Name) oder ausdrücklich mit
@@ -144,19 +144,46 @@ handelte der Prozess für jede gerade aktive Sitzung.
 ### Anmeldung und Sitzung (2, 3)
 - „Passwort ≠ Benutzername“ gilt auch beim Ändern mit App-Token und beim
   Setzen durch den Verwalter (Name aus der Tabelle) — `password-rule-db`.
-- **Keine erneute Bestätigung im angemeldeten Bereich** (Entscheid des
-  Inhabers, 26.11.2026): Wer angemeldet ist, darf alles, ohne Passwort oder
-  zweiten Faktor ein zweites Mal einzugeben — Passwort und E-Mail ändern, 2FA
-  ein- und ausschalten, Passkeys, App-Tokens und QR-Codes anlegen oder
-  widerrufen, „andere beenden“, Konto löschen, Verwalterrouten, globale
-  Einstellungen, Papierkorb, Gutscheine. Ältere Apps dürfen die Felder
-  (`password`, `admin_password`, `code`, …) weiter senden; der Server
-  übergeht sie (`legacyConfirmation()` in `src/contract/base.ts`). Ohne
-  gültige Sitzung bzw. Token bleibt es bei 401 — `login-is-enough-db`.
-  Geschützt bleiben die Anmeldung selbst (Passwort, TOTP, Passkey, QR mit
-  Gerätecode), das Rücksetzen per Mail und der Schrittschutz der App.
+- **Schrittweise Bestätigung (Step-up) nur für vier Kontoschritte** (Entscheid des
+  Inhabers, 30.11.2026; ersetzt für diese vier den Entscheid vom 26.11.2026):
+  E-Mail ändern (`PUT /auth/profile` mit neuer Adresse), Passwort ändern
+  (`POST /auth/change-password`), zweiten Faktor einrichten, abschalten oder neue
+  Wiederherstellungscodes (`/auth/second-factor/setup|disable|codes`), bei aktivem
+  TOTP auch Passkey anlegen oder löschen (dann ist er Teil des zweiten Faktors), und
+  Konto löschen (`DELETE /auth/account`). Für Sitzung **und** App-Token gleich.
+  - Beweis: Mit aktivem zweitem Faktor nur dieser — TOTP-Code, Wiederherstellungscode
+    oder Passkey mit Nutzerprüfung (UV); das Passwort allein genügt dann nicht. Ohne
+    zweiten Faktor das aktuelle Passwort. Jeder Schritt braucht seinen eigenen Beweis;
+    es gibt kein Zeitfenster: Ein TOTP-Schritt, ein Wiederherstellungscode und eine
+    Passkey-Challenge gelten je einmal.
+  - Ein Mechanismus: Die Route trägt im Vertrag `stepUp` (`stepUpProof()` in
+    `src/contract/base.ts`, OpenAPI `x-step-up`), prüft mit `requireStepUp()`
+    (`src/account/http/stepUp.ts`, Regel `checkStepUp()` in
+    `src/account/passwordConfirmation.ts`) oder entscheidet ausdrücklich
+    `stepUpNotNeeded()`. Antwortet eine so markierte Route mit Erfolg, ohne entschieden
+    zu haben, macht `contractRouter` daraus 500. Idempotenz wiederholt solche Antworten
+    nie. Ohne Beweis 400 `current_password_required` bzw. `second_factor_required` mit
+    `step_up` (`password`/`second_factor`) und `passkey`; falsch zählt in die
+    Bestätigungsbremse je Zugang und Konto (`passwort`/`faktor`), der Inhaber erfährt es
+    per Mail. Die Web-Oberfläche fragt im Dialog `stepup-modal`
+    (`withStepUp()` in `js/confirm-prompt.js`), die App vor dem Aufruf.
+  - Alle übrigen Schritte (Gutscheine, Einstellungen, Tokens, QR, „andere beenden“,
+    Papierkorb, Verwalterrouten) fragen weiter nichts nach; ältere Apps dürfen die Felder
+    dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
+  - Wer den zweiten Faktor verloren hat: Der Verwalter entfernt ihn
+    (`DELETE /auth/users/:id/second-factor`, nach 24 Stunden mit Mail und Abbruchlink,
+    Eintrag `second_factor_removed` im Verwaltungsprotokoll); danach gilt wieder das
+    Passwort als Beweis — `step-up-db`, `admin-takeover-db`.
+  - Tests: `step-up-db` (jede markierte Route ohne Beweis abgelehnt, mit Beweis
+    angenommen, Sitzung und Token), `step-up-ui`, `second-factor-sensitive-db`.
   Die Mail an die alte Adresse trägt „Das war ich nicht“: ein Einmal-Link,
   der die Adressänderung zurücknimmt und alle Zugänge beendet — `email-not-me-db`.
+  Die Hinweis-Mails nach Passwortwechsel und abgeschaltetem zweitem Faktor tragen
+  „Das war ich nicht – Konto sperren“: ein signierter Link (7 Tage, einmal gültig,
+  `src/account/accountLock.ts`), der alle Sitzungen, Tokens und Passkeys beendet, eine
+  offene Adressänderung verwirft und das Passwort durch ein unbekanntes ersetzt; zurück
+  nur über „Passwort vergessen“, Eintrag `account_locked` im Verwaltungsprotokoll —
+  `account-lock-db`, `mail-link-lock-ui`.
 - Der Code beim Einrichten des zweiten Faktors hat eine Bremse je Konto
   **und** Zugang (Sitzung, gehasht, oder Token-Familie über `created_at`, das
   der Tausch erbt): `src/account/passwordConfirmation.ts`,
@@ -204,6 +231,10 @@ handelte der Prozess für jede gerade aktive Sitzung.
   „unbegrenzt“ nur über HTTPS und mit Tauschpflicht nach 60 Tagen;
   Geräteliste mit Scope, Netz und Ablauf: `src/account/deviceToken.ts` —
   `token-scope-rotation-db`, `token-gleitfrist-db`.
+- Scope `voll` prägt die Anmeldung nur mit zweitem Faktor (Code oder Passkey) oder
+  über die Passkey-Anmeldung; ein Passwort allein gibt `app`, auch wenn `voll`
+  verlangt war. Verwalterrouten verlangen mit dem Token zusätzlich die
+  Schrittfreigabe des Geräteschlüssels — `full-scope-token-db`.
 - Passkeys (WebAuthn) ohne Passwort und als zweiter Faktor; Challenge nur
   einmal gültig, Zähler, Herkunft aus `APP_BASE_URL`: `src/factors/passkeys.ts` —
   `passkeys-db`. TOTP: `src/factors/secondFactor.ts` — `second-factor-db`.
@@ -260,15 +291,15 @@ handelte der Prozess für jede gerade aktive Sitzung.
   ohne Passwort — `everything-delete-household-db`.
 - Mailadressen stehen im Protokoll nur maskiert — `household-join-db`.
 - In Produktion kein Start mit Beispiel-`SESSION_SECRET` oder
-  Beispiel-Datenbankpasswort: `server.ts`, `src/infra/config.ts` (`startVerbote`) — `startverbot`.
-- `/api/v2/startup-status` nennt Schritt und Unterstand nur angemeldet — `gesundheit-db`.
+  Beispiel-Datenbankpasswort: `server.ts`, `src/infra/configChecks.ts` (`startBans`) — `start-bans`.
+- `/api/v2/startup-status` nennt Schritt und Unterstand nur angemeldet — `health-db`.
 
 ### Herkunft der Client-Adresse (1)
 - `TRUST_PROXY` vertraut nur ausdrücklich genannten Adressen oder kleinen
   Netzen; Vorgabe Loopback, `docker`/`true`/Hop-Zahlen verweigern den Start:
-  `src/infra/proxyTrust.ts` — `login-lock-db`, `proxy-hint`, `startverbot`.
+  `src/infra/proxyTrust.ts` — `login-lock-db`, `proxy-hint`, `start-bans`.
 - `compose.yaml`: festes Netz `172.28.73.0/24`; ein Reverse-Proxy bekommt
-  darin eine feste Adresse, und genau die steht in `TRUST_PROXY` — `compose-haertung`.
+  darin eine feste Adresse, und genau die steht in `TRUST_PROXY` — `compose-hardening`.
 
 ### CSRF (2)
 - Ändernde Anfragen: `Sec-Fetch-Site`, sonst `Origin`/`Referer` gegen Host
@@ -371,6 +402,11 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - CSP ohne Inline-Skripte, `X-Frame-Options`, `nosniff`, HSTS nur bei
   `req.secure` (also hinter dem vertrauten Proxy), nicht nach einem rohen
   `X-Forwarded-Proto`: `server.ts` — `csp-actions`, `hsts`, `frontend-escaping`.
+  `includeSubDomains` nur mit `HSTS_INCLUDE_SUBDOMAINS=1` (Vorgabe aus): Andere Namen
+  unter derselben Domain sprechen im Heimnetz oft noch http — `hsts`.
+- Bilder: kein Decoder nimmt mehr als 40 MP. sharp mit `limitInputPixels` (auch für
+  Formate, die die Kopfprüfung nicht kennt), Jimp nur nach der Kopfprüfung
+  (`src/images/imageGuard.ts`, `src/images/thumbs.ts`) — `image-pixel-limit`.
 - Ströme und Sammelberichte (Erfassungsstrom, CSV-/XML-Importe) melden
   Fachfehler mit Code, alles andere als `interner_fehler`; der Text steht nur
   im Protokoll: `oeffentlicherFehler` in `src/infra/error.ts` — `error-text-internal-db`.
@@ -439,11 +475,17 @@ handelte der Prozess für jede gerade aktive Sitzung.
   nächsten erfolgreichen Anmeldung.
 
 ### Lieferkette (5)
-- Actions per Commit-SHA, Images per Digest — `workflow-location`, `compose-haertung`.
+- Actions per Commit-SHA, Images per Digest — `workflow-location`, `compose-hardening`.
   Dependabot schlägt neue Fassungen vor: Actions, Dockerfiles (auch
   `Dockerfile.caddy`) und die Dienste in `compose.yaml` (`docker-compose`), npm und Gradle
   (`.github/dependabot.yml`), npm und Gradle frühestens drei Tage nach
   Erscheinen (`cooldown`).
+- Die Workflows selbst prüft zizmor (Job `zizmor` in `security.yml`, per Hash von PyPI,
+  offline, rot ab „low“): Einschleusen über `${{ }}`, Zugangsdaten im Checkout,
+  gefährliche Auslöser, `secrets: inherit`. Ausnahmen stehen mit Grund auf ihrer Zeile
+  (`# zizmor: ignore[…]`) oder in `.github/zizmor.yml`; der Signierer bekommt keine
+  Secrets mehr durchgereicht, er liest seine Schlüssel nur aus den Environments —
+  `workflow-location`, `tools/release-paths.test.js` (App).
 - `npm ci --ignore-scripts` aus dem Lockfile (Dockerfile, CI); Install-Skripte
   nur gezielt für die Pakete, die eines haben (`npm rebuild esbuild`) —
   `dockerfile`. `npm audit --omit=dev` ist rot ab `moderate` (web-ci.yml) —
@@ -481,7 +523,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   und mit nur `./data` eingehängt. Er ändert als root nur `/app/data` selbst
   (`chown -h`), legt Unterordner und Marke als `brickinv` an, und der
   Reparaturschritt (`find -xdev … -exec chown -h`) folgt keinem Symlink des
-  Dienstes und bleibt im Datenträger — `entrypoint-start`, `compose-haertung`.
+  Dienstes und bleibt im Datenträger — `entrypoint-start`, `compose-hardening`.
 - `docker-publish.yml`: Ein Image entsteht nur aus einem Commit mit grüner
   CI, auch beim Handstart (nur `main`, grüner Lauf von `web-ci.yml` auf genau
   diesem Commit, sonst Abbruch); Hochladen und Signieren laufen in der
@@ -516,7 +558,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   der Laufzeitrolle die Zeilenrechte an jeder neuen Tabelle. Den Superuser
   kennen nur Postgres und der einmalige Dienst `db-rolle`
   (`postgres/app-role.sh`). Läuft die App doch als Superuser, warnt der
-  Start — `db-role-db`, `compose-haertung`.
+  Start — `db-role-db`, `compose-hardening`.
 - `db-rolle` läuft als Superuser in einer Datenbank, die der Migrationsrolle gehört.
   Deshalb fester `search_path=pg_catalog,pg_temp` und `role=none` schon beim
   Verbinden (PGOPTIONS), nur `pg_catalog.`-Funktionen, zuerst
@@ -541,7 +583,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - `migration` hängt ebenfalls nur an `db-net`, `schluessel`, `daten-rechte`
   und `caddy-rechte` laufen ohne Netz. `app`, `jobs` und `caddy` brauchen das
   Internet; den Weg ins Heimnetz sperrt optional eine `DOCKER-USER`-Regel auf
-  ihr festes Subnetz (UPGRADE.md, Abschnitt 52) — `compose-haertung`.
+  ihr festes Subnetz (UPGRADE.md, Abschnitt 52) — `compose-hardening`.
 - Mehrere Web-Prozesse je Datenbank: Budget je Konto und PDF-Tickets zählen in
   PostgreSQL (`api_budget`, `pdf_tickets`, Migration 0135), Anmelde- und
   Gutscheinbremsen schon vorher; die Kontoschranke schützt bewusst den Speicher
@@ -711,7 +753,7 @@ Reihenfolge nach Wirkung: 1 nimmt GitHub den Schlüssel, 2 verlangt einen
 zweiten Menschen, 3 gibt Zeit zum Bemerken. Ein Schlüssel in HSM oder Cloud-KMS
 für die APK-Signatur bleibt eine Entscheidung über Infrastruktur.
 
-Einzelheiten: `Android-App/README.md`, Abschnitte „Manipulationsschutz“ und
+Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz“ und
 „Daten auf dem Gerät“. Eine Änderung dieser Entscheidung gehört hierher.
 
 ## Bekannte Restrisiken
@@ -751,15 +793,21 @@ Einzelheiten: `Android-App/README.md`, Abschnitte „Manipulationsschutz“ und
   sie verbraucht oder neu erzeugt sind.
 - **Datenschlüssel auf demselben Rechner**: `schluessel/` liegt neben `data/`.
   Wer den ganzen Rechner hat, hat auch die Geheimnisse; nur eine Sicherung von
-  `data/` allein gibt sie nicht preis.
-- **Eine erbeutete Sitzung ist das ganze Konto** (bewusst, Entscheid des
-  Inhabers): Ohne erneute Bestätigung kann, wer eine offene Sitzung oder einen
-  App-Token mit vollem Scope hat, Passwort und E-Mail ändern, den zweiten
-  Faktor abschalten, neue Zugänge prägen und das Konto löschen. Was bleibt:
-  die Hinweis-Mails (neuer Zugang, Passwortwechsel, 2FA, neue Adresse an die
-  alte mit „Das war ich nicht“), Leerlauf- und Höchstdauer der Sitzung, das Verwaltungsprotokoll und
-  „Passwort vergessen“. Bei der Anmeldung zählen falsche Codes weiter in die
-  Anmeldebremse je Adresse und Konto.
+  `data/` allein gibt sie nicht preis. Wahlweise kommt der Schlüssel als Docker-Secret
+  (`compose.data-key-secret.yaml`, `DATA_KEY_FILE=/run/secrets/data_key`); fehlt es,
+  startet der Server nicht, statt einen neuen anzulegen (UPGRADE.md#datenschluessel-secret) —
+  `data-key-location`, `compose-secrets`.
+- **Eine erbeutete Sitzung ist fast das ganze Konto**: Wer eine offene Sitzung oder
+  einen App-Token hat, liest und ändert die Sammlung, legt Tokens und QR-Zugänge an,
+  beendet andere Zugänge und nutzt Verwalterrouten (Token nur mit Scope `voll` und
+  Schrittfreigabe des Geräts). Übernehmen kann er das Konto nicht mehr: E-Mail, Passwort,
+  zweiter Faktor und Löschen verlangen den Step-up. Ohne zweiten Faktor ist der Beweis
+  das Passwort — wer es mit der Sitzung zusammen abgreift (Phishing), kommt weiter;
+  deshalb empfiehlt die Oberfläche den zweiten Faktor. Ohne TOTP darf ein Eindringling
+  einen Passkey anlegen; er meldet sich damit an, ersetzt aber keinen Step-up-Beweis.
+  Ausgleich: Hinweis-Mails (neuer Zugang, Passkey, Passwortwechsel, 2FA, neue Adresse an
+  die alte mit „Das war ich nicht“), Leerlauf- und Höchstdauer der Sitzung, das
+  Verwaltungsprotokoll und „Passwort vergessen“.
 - **Geheimnisse auf demselben Rechner**: `./geheimnisse/` ist nur für seinen
   Besitzer offen; wer root auf dem Server ist, liest sie trotzdem.
 - **Anfrage-Raten am Rand**: Caddy begrenzt bei den Anmeldewegen nur Grösse
@@ -795,3 +843,34 @@ Einzelheiten: `Android-App/README.md`, Abschnitte „Manipulationsschutz“ und
   APK (`tools/manifest-permissions.txt`) ist rot, sobald die Berechtigung wieder
   auftaucht. Restrisiko: Wer das Play-Konto oder den Upload-Schlüssel erbeutet,
   kann Updates veröffentlichen.
+- **Step-up ohne zweiten Faktor ist das Passwort**: Wer Sitzung und Passwort zusammen
+  abgreift (Phishing-Seite, Schadsoftware im Browser), besteht den Step-up. Mit TOTP oder
+  Passkey nicht. Ausgleich: Hinweis-Mail mit „Das war ich nicht – Konto sperren“ nach
+  Passwortwechsel und abgeschaltetem Faktor, die Mail an die alte Adresse mit „Das war ich
+  nicht“, Bestätigungsbremse je Zugang und Konto mit Mail an den Inhaber.
+- **Step-up in der App nur mit Code oder Passwort**: Die App bietet für den Step-up keinen
+  Passkey an (Credential Manager nur bei der Anmeldung); wer nur Passkeys nutzt, bestätigt
+  mit einem Wiederherstellungscode oder im Browser. Konto löschen gibt es in der App nicht.
+- **Passkey anlegen ohne TOTP fragt nichts**: Ein Eindringling mit Sitzung kann einen
+  Passkey hinzufügen und sich damit später wieder anmelden; als Step-up-Beweis zählt er
+  ohne aktiven zweiten Faktor nicht. Ausgleich: Hinweis-Mail „neuer Passkey“, Passkey-Liste
+  in Menü → Konto, „Passwort vergessen“ widerruft alle Passkeys.
+- **Der Verwalter-Notausgang** (zweiten Faktor eines Kontos entfernen) bleibt eine
+  Übernahme durch einen Verwalter: wirksam erst nach 24 Stunden, mit Mail und Abbruchlink an
+  das Konto, Mail an alle Verwalter und Eintrag im Verwaltungsprotokoll.
+- **Signierter Sperrlink**: „Konto sperren“ gilt 7 Tage und einmal; wer das Postfach des
+  Inhabers liest, kann das Konto sperren (nicht übernehmen: zurück geht es nur über „Passwort
+  vergessen“ an dasselbe Postfach).
+
+### Ausgleichende Kontrollen im Überblick
+
+| Restrisiko | Kontrolle, die es begrenzt | Wo geprüft |
+| --- | --- | --- |
+| Erbeutete Sitzung oder App-Token | Step-up für E-Mail, Passwort, 2FA, Konto löschen; Leerlauf- und Höchstdauer; „andere beenden“; Sitzungsversion | `step-up-db`, `session-version-db`, `session-idle-db` |
+| Erbeutetes Passwort | zweiter Faktor (Pflicht für Verwalter), Tages- und Kontobremse, kein `voll`-Token aus dem Passwort allein | `second-factor-db`, `login-daily-limit-db`, `full-scope-token-db` |
+| Unbemerkte Kontoänderung | Hinweis-Mails mit „Das war ich nicht“ (Adresse) und „Konto sperren“ (Passwort, 2FA) | `email-not-me-db`, `account-lock-db`, `access-hint-db` |
+| Verwalter als Angreifer | 24-Stunden-Ankündigung, Mail an Ziel und alle Verwalter, anfügbares Verwaltungsprotokoll | `admin-takeover-db` |
+| Bösartige Bilder | Kopfprüfung, sharp `limitInputPixels`, Jimp nur nach der Kopfprüfung | `image-pixel-limit` |
+| Workflow-Angriffe (Lieferkette) | Actions per SHA, zizmor, Environments mit Freigabe nur von `main` | `workflow-location`, `tools/release-paths.test.js` (App) |
+| Schlüssel auf dem Rechner | Datenschlüssel ausserhalb von `data/`, wahlweise als Docker-Secret; Secrets nur als Dateien | `data-key-location`, `compose-secrets` |
+| Netzprotokoll der App | nur im Debug-Build, ohne Rumpf, Abfrageteil und Token | `LogTest` |

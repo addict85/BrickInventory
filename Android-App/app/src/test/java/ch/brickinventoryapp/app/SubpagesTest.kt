@@ -283,7 +283,7 @@ class SubpagesTest {
         val remove = ctx.getString(R.string.household_remove)
         for (name in listOf("lena", "tim")) {
             compose.onNode(hasContentDescription(ctx.getString(R.string.action_for, remove, name)) and hasClickAction())
-                .fetchSemanticsNode("„$remove“ nennt $name nicht")
+                .fetchSemanticsNode("„$remove“ does not name $name")
         }
     }
 
@@ -307,7 +307,7 @@ class SubpagesTest {
     }
 
     @Test
-    fun `account changes the password only with a matching repetition and marks it otherwise`() {
+    fun `account changes the password only with a matching repetition and the proof from the step-up dialog`() {
         world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
             "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true}}"""
         val account = world.t.track(AccountViewModel(
@@ -321,9 +321,9 @@ class SubpagesTest {
         fun field(label: Int) = compose.onAllNodes(hasSetTextAction() and hasText(ctx.getString(label)))[0]
         val switch = compose.onNode(hasText(ctx.getString(R.string.account_password_button)) and hasClickAction())
         val switched = { world.paths.requests.count { "password" in it } }
-        // The login is enough: the account doesn't ask for the current password.
-        compose.onAllNodes(hasSetTextAction() and hasText(ctx.getString(R.string.account_password_current)))
-            .assertCountEquals(0)
+        // The form has no current-password field: the step-up dialog asks for it after the button.
+        val current = hasSetTextAction() and hasText(ctx.getString(R.string.account_password_current))
+        compose.onAllNodes(current).assertCountEquals(0)
         field(R.string.account_password_new).performTextInput("neues-passwort-12")
         field(R.string.register_password_repeat).performTextInput("anderes-passwort-1")
         compose.waitForIdle()
@@ -335,9 +335,13 @@ class SubpagesTest {
         field(R.string.register_password_repeat).performTextClearance()
         field(R.string.register_password_repeat).performTextInput("neues-passwort-12")
         switch.performScrollTo().performClick()
+        wait("step-up dialog") { compose.onAllNodes(current).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("nothing goes out before the proof", 0, switched())
+        compose.onAllNodes(current)[0].performTextInput("altes-passwort-1")
+        compose.onNode(hasText(ctx.getString(R.string.stepup_confirm)) and hasClickAction()).performClick()
         wait("password change") { switched() == 1 }
         val body = JSONObject(world.paths.bodyBytes[world.paths.requests.indexOfFirst { "password" in it }])
-        assertEquals("no current password", "", body.getString("current"))
+        assertEquals("the proof is the current password", "altes-passwort-1", body.getString("current"))
         assertEquals("neues-passwort-12", body.getString("newPassword"))
     }
 
@@ -355,12 +359,12 @@ class SubpagesTest {
                 account = account, onBack = {})
         }
         wait("profile") { account.accountState.value.profile != null }
-        compose.onNode(hasSetTextAction() and hasText("brickfan@example.org")).fetchSemanticsNode("Das Feld zeigt die geltende Adresse nicht")
+        compose.onNode(hasSetTextAction() and hasText("brickfan@example.org")).fetchSemanticsNode("the field does not show the current address")
         compose.onNodeWithText(ctx.getString(R.string.account_email_pending, "neu@example.org"), useUnmergedTree = true)
-            .fetchSemanticsNode("Die beantragte Adresse fehlt unter dem Feld")
+            .fetchSemanticsNode("the requested address is missing below the field")
     }
 
-    /** Changed via the text action, not by typing: no focused field. The login is enough. */
+    /** Changed via the text action, not by typing: no focused field. Names alone need no step-up. */
     @Test
     fun `account saves the profile right away, without a password dialog`() {
         world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
@@ -395,11 +399,11 @@ class SubpagesTest {
         compose.onNodeWithContentDescription(ctx.getString(R.string.partslist_add_set)).performClick()
         compose.waitForIdle()
         val chip = hasText("21318-1") and hasClickAction()
-        compose.onNode(chip).fetchSemanticsNode("Das Set steht nicht in der Liste")
+        compose.onNode(chip).fetchSemanticsNode("the set is not in the list")
         compose.onNode(hasText(ctx.getString(R.string.partslist_generate)) and hasClickAction()).assertIsEnabled()
         compose.onNode(hasText(ctx.getString(R.string.partslist_reset)) and hasClickAction()).performClick()
         compose.waitForIdle()
-        compose.onNode(chip).fetchSemanticsNode("Zurückgesetzt ohne Rückfrage")
+        compose.onNode(chip).fetchSemanticsNode("reset without confirmation")
         compose.onNode(hasText(ctx.getString(R.string.partslist_reset)) and hasClickAction() and
             hasAnyAncestor(isDialog())).performClick()
         compose.waitForIdle()

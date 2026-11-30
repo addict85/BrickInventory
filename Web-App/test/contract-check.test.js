@@ -8,12 +8,12 @@
  * Counter-checks (measured 31.10.2026):
  *   A  in checkContract() `pruefe('Antwort', …)` commented out → red: “a
  *      deviating response becomes 500” (200 instead of 500)
- *   B  the query of konfig().checkContract removed → red: “in production
+ *   B  the query of config().checkContract removed → red: “in production
  *      the response goes out unchecked” (500 instead of 200; measured again after the move into
  *      checkContract() when building the router 10.11.2026)
  *   C  in checkContract() `res.statusCode < 300` omitted → red: “an
  *      error response is not checked against the success schema”
- *   E  in responseAgainstContract() again `|| !konfig().checkContract` per request →
+ *   E  in responseAgainstContract() again `|| !config().checkContract` per request →
  *      red: “the check is decided when the router is built” (200 instead of 500)
  *   D  the line `pruefe('Fehlerantwort', …)` deleted → red: “an
  *      error response without code becomes 500” (404 instead of 500; measured 05.11.2026)
