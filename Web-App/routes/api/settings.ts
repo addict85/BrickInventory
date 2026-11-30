@@ -72,8 +72,7 @@ export function buildSettingsRouter(
     return { deleted: sessions, accesses };
   });
 
-  /** Listed explicitly: the app only gets what it reads, no global
-   * or administrator fields. */
+  /** Listed explicitly: the app only gets what it reads, no global or administrator fields. */
   const APP_FIELDS = [
     'currency',
     'price_condition',

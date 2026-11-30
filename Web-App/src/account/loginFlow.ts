@@ -1,6 +1,5 @@
-/** What happens after a successful check: issue token, change password,
- * create QR access. The routes in routes/auth.ts check, call and respond;
- * session and cookie stay there, because they hang on the request. */
+/** What happens after a successful check: issue token, change password, create QR access. The routes in routes/auth.ts
+ * check, call and respond; session and cookie stay there, because they hang on the request. */
 import * as K from './accounts';
 import { createToken, runtimeDays, tokenDays } from './deviceToken';
 import { tokenDetails, tokenLabel, tokenScope } from './tokenRequest';

@@ -1,5 +1,4 @@
-/** Visible is what the caller may write: the own account and, as
- * main account, the sub-accounts. */
+/** Visible is what the caller may write: the own account and, as main account, the sub-accounts. */
 import { guardFor } from './middleware';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';

@@ -1,6 +1,5 @@
-/** Administrator actions on foreign accounts: change and log entry in one
- * transaction. A missing entry would conceal the change, an entry without a
- * change would claim one that never happened. */
+/** Administrator actions on foreign accounts: change and log entry in one transaction. A missing entry would conceal
+ * the change, an entry without a change would claim one that never happened. */
 import crypto from 'node:crypto';
 import { accountDisplayName, setActiveFlag, setAdminFlag, endAccesses } from './accounts';
 import { withAccessEnd, accessTransaction } from './accessEnd';

@@ -39,8 +39,7 @@ export interface AccountState {
   [k: string]: unknown;
 }
 
-/** Empty counts like "not there": the hash of an empty string is a valid
- * SHA-256 value. */
+/** Empty counts like "not there": the hash of an empty string is a valid SHA-256 value. */
 export async function verifyEmailToken(
   k: AccountContext,
   token: string | null | undefined,
@@ -73,8 +72,7 @@ export function assertLoginAllowed(
   return null;
 }
 
-/** For unknown names: the check then takes the same time as for an
- * account with a current hash. */
+/** For unknown names: the check then takes the same time as for an account with a current hash. */
 const DUMMY_HASH = hashPasswordImmediately('nonexistent-account-placeholder');
 
 /** Domain, not HTTP: the HTTP layer chooses the status (src/http/errorKind.ts). */

@@ -1,6 +1,5 @@
-/** The own second factor (src/factors/secondFactor.ts). It protects the login;
- * inside a signed-in session setting up, turning off and new recovery codes need
- * no password or code again, as the owner decided. */
+/** The own second factor (src/factors/secondFactor.ts). It protects the login; inside a signed-in session setting up,
+ * turning off and new recovery codes need no password or code again, as the owner decided. */
 import { guardFor } from '../api/middleware';
 import { signedInUserId, accessOf } from '../../src/account/http/login';
 import { contractRouter } from '../../src/http/contractRouter';

@@ -1,8 +1,6 @@
-/** Status of the initial setup for the login page: without an account it shows what's
- * still missing, and explains installing the root certificate. Until setup is
- * complete these are only flags — no names, addresses or keys. Afterwards the
- * page only ever answers "done" and names the certificate, which is public
- * under /ca.crt anyway. */
+/** Status of the initial setup for the login page: without an account it shows what's still missing, and explains
+ * installing the root certificate. Until setup is complete these are only flags — no names, addresses or keys.
+ * Afterwards the page only ever answers "done" and names the certificate, which is public under /ca.crt anyway. */
 import { Degradations } from '../infra/result';
 import { tlsState } from '../infra/tlsRoot';
 import type { ProfileContext } from './context';

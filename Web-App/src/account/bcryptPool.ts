@@ -3,10 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import bcrypt from 'bcryptjs';
 
-/** bcryptjs computes in JavaScript; in the main thread every check would hold up all other
- * requests for up to 100 ms. Workers are created only on demand and keep the
- * process alive only while they compute. If the file is missing (source instead of build), the
- * main thread computes as before. */
+/** bcryptjs computes in JavaScript; in the main thread every check would hold up all other requests for up to 100 ms.
+ * Workers are created only on demand and keep the process alive only while they compute. If the file is missing (source
+ * instead of build), the main thread computes as before. */
 type Job = { kind: 'hash' | 'vergleich'; password: string; value: string | number };
 type Pending = { job: Job; ok: (v: unknown) => void; error: (e: Error) => void };
 
