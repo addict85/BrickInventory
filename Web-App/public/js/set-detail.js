@@ -23,7 +23,8 @@ import {
 import { deleteFinal } from './deletion.js';
 import { delSet, reimportParts } from './collection.js';
 import { detailRow, accountDisplay, orStroke, skeletonRows, openCapture } from './components.js';
-import { chartWidth, priceChartSVG, renderMarketRows } from './charts.js';
+import { priceChartSVG, renderMarketRows } from './charts.js';
+import { chartWidth } from './chart-axes.js';
 import { locale, t, tRaw } from '../i18n.js';
 import { openAcqModal, renderAcqModalBody } from './purchase-dialogs.js';
 import { summary, renderAcquisitionSummary } from './purchase-price-display.js';

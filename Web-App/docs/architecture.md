@@ -463,7 +463,7 @@ explizit in `public/js/main.js` (Importliste), die Schichten in
 - **Typen:** `tsconfig.frontend.json` prüft die Module streng (JSDoc, `strict`),
   die Routentypen kommen aus `frontend-types/contract.d.ts` (aus dem API-Vertrag erzeugt).
 
-Die Schichten prüft `test/frontend-architektur.test.js`, das Verhalten prüfen
+Die Schichten prüft `test/frontend-architecture.test.js`, das Verhalten prüfen
 die jsdom-Tests über `test/helpers/ui.js` (echtes `index.html`,
 echtes Bündel, Antworten gegen den Vertrag) und die Chrome-Tests über
 `test/helpers/app-browser.js`.

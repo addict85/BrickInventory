@@ -7,7 +7,7 @@ const STRUCTURE_FILES = {
   'ratchets.test.js': 'ratchets and bans over the whole tree',
   'layers.test.js': 'layer and import rules',
   'finance-layers.test.js': 'layers of the finance area',
-  'frontend-architektur.test.js': 'shared state only in state.js, network only via the API wrapper',
+  'frontend-architecture.test.js': 'shared state only in state.js, network only via the API wrapper',
   'module-layout.test.js': 'module and folder layout, what reaches the container',
   'require-exports.test.js': 'ban on late require() between server modules',
   'one-router-per-path.test.js': 'one router per mount point',

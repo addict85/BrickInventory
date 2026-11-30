@@ -1,6 +1,6 @@
 // Entry point of the bundle and the explicit load order: core, building blocks, views (layers in
 // scripts/build-frontend.js). Every file under js/ is listed here, because the bundle script checks completeness at the
-// entry point. The import graph is cycle-free (test/frontend-architektur.test.js).
+// entry point. The import graph is cycle-free (test/frontend-architecture.test.js).
 
 // Kern
 import './styles.js';
