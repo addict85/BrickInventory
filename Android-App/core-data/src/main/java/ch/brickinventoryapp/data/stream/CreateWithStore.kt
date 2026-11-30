@@ -1,5 +1,8 @@
 package ch.brickinventoryapp.data.stream
 
+import ch.brickinventoryapp.data.api.SetsApi
+import ch.brickinventoryapp.data.collection.adoptGalleryRow
+import ch.brickinventoryapp.data.collection.galleryRow
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.model.domain.Condition
@@ -18,6 +21,7 @@ import javax.inject.Inject
 internal class CreateWithStore @Inject constructor(
     private val stream: SetCreateSseClient,
     private val store: OfflineStore,
+    private val api: SetsApi,
 ) : SetCreator {
     override fun create(
         setNumber: String, quantity: Int, purchasePrice: Money?,
@@ -28,8 +32,12 @@ internal class CreateWithStore @Inject constructor(
             val e = (s as? SetCreateStep.Done)?.outcome
             if (e != null && !e.present && before != null && store.area() == before) {
                 val number = e.number ?: setNumber
-                store.applyChange(Editing.RecordSet(EntryRequest(setNumber = number, quantity = quantity, purchasePrice = purchasePrice,
-                    condition = condition, owner = ownerUserId, storageLocation = storage)), before)
+                // The stream has already supplemented the set: its server row carries name and image,
+                // the bare local row only the number until the gallery reload ends.
+                val row = api.galleryRow(number)
+                if (row != null) store.adoptGalleryRow(row, before)
+                else store.applyChange(Editing.RecordSet(EntryRequest(setNumber = number, quantity = quantity,
+                    purchasePrice = purchasePrice, condition = condition, owner = ownerUserId, storageLocation = storage)), before)
             }
             emit(s)
         }

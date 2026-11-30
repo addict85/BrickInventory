@@ -54,10 +54,16 @@ internal class SetsRepositoryImpl @Inject constructor(
         val wish = EntryRequest(setNumber = setNumber, quantity = quantity, purchasePrice = purchasePrice, condition = condition,
             owner = ownerUserId, storageLocation = storage)
         val request = wish.asRequest()
-        return store.write(Editing.RecordSet(wish),
+        val before = store.area()
+        var row: SetView? = null
+        val r = store.write(Editing.RecordSet(wish),
             { AddSetResponse(success = true, action = "gepuffert", setNumber = setNumber) }) { key ->
-            safeCall { api.addSet(request, key) }
-        }.promised({ it.success }) { it.asRecorded() }
+            safeCall { api.addSet(request, key) }.also { a ->
+                if (a is Outcome.Success && a.data.success) row = api.galleryRow(a.data.setNumber)
+            }
+        }
+        if (r is Outcome.Success && !r.buffered) row?.let { store.adoptGalleryRow(it, before) }
+        return r.promised({ it.success }) { it.asRecorded() }
     }
 
     override suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Double?, condition: Condition?): Outcome<Int?> =
@@ -108,4 +114,20 @@ internal class SetsRepositoryImpl @Inject constructor(
 
     override suspend fun emptyTrash(): Outcome<Int> =
         safeCall { api.emptyTrash() }.promised({ it.success }) { it.removed }
+}
+
+/**
+ * The server's tile of one set. The local row of a new set knows only number and quantity, and
+ * reloading the whole gallery takes seconds with a large collection: until then the tile showed
+ * neither name nor image. Null when the fetch fails; the full reload still follows.
+ */
+internal suspend fun SetsApi.galleryRow(setNumber: String): SetView? =
+    when (val r = safeCall { getSet(setNumber) }) {
+        is Outcome.Success -> r.data.set?.asView()
+        is Outcome.Failure -> null
+    }
+
+/** Replaces the set's row in the store, unless the account changed while fetching. */
+internal suspend fun OfflineStore.adoptGalleryRow(row: SetView, before: String?) {
+    if (before != null && area() == before) adoptOne(Slots.SETS, row, before)
 }
