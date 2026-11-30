@@ -84,12 +84,12 @@ test('every for= points to an existing field, an enclosing label to its own', as
     'for= without a target',
   );
   // A click puts focus on the target of for=, not on the wrapped field.
-  const fremd = labels.filter(l => {
+  const foreign = labels.filter(l => {
     const inner = l.querySelector('input, select, textarea');
     return inner && l.control !== inner;
   });
   assert.deepEqual(
-    fremd.map(l => `${l.htmlFor} → ${l.querySelector('input, select, textarea').id}`),
+    foreign.map(l => `${l.htmlFor} → ${l.querySelector('input, select, textarea').id}`),
     [],
   );
 });

@@ -132,15 +132,15 @@ test('the brute-force counter is only served in one place', () => {
   const all = [...collect(path.join(ROOT, 'routes')), ...collect(path.join(ROOT, 'src')), path.join(ROOT, 'server.ts')];
   assert.ok(all.length >= 30, `Only ${all.length} files searched — paths outdated?`);
 
-  const fremd = all
+  const foreign = all
     .map(d => path.relative(ROOT, d))
     .filter(rel => !allowed.has(rel))
     .filter(rel => counter.test(withoutComments(fs.readFileSync(path.join(ROOT, rel), 'utf8'))));
   assert.deepEqual(
-    fremd,
+    foreign,
     [],
     'These files operate the sign-in counter themselves: ' +
-      fremd.join(', ') +
+      foreign.join(', ') +
       ' — the sign-in belongs entirely in checkCredentials() (src/account/loginCheck.ts).',
   );
 

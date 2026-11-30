@@ -15,7 +15,7 @@ const PDF_START = Buffer.from('%PDF-');
  * if need be. */
 
 /** So that the queue's tick only waits after real fetches; per set of services. */
-const fetchState = (k: CatalogContext) => k.compartments.slot('anleitungen:abruf', () => ({ external: false }));
+const fetchState = (k: CatalogContext) => k.compartments.slot('instructions:fetch', () => ({ external: false }));
 export function lastFetchWasExternal(k: CatalogContext): boolean {
   return fetchState(k).external;
 }

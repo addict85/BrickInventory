@@ -28,13 +28,16 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
-const { create, files, stale, SOURCE_FILE } = require('../scripts/contract-kotlin-dtos.js');
+const { create, files } = require('../scripts/contract-kotlin-dtos.js');
 
 test('the checked-in Kotlin types are generated from openapi-v2.json', () => {
-  const doc = JSON.parse(fs.readFileSync(SOURCE_FILE, 'utf8'));
-  assert.deepEqual(stale(files(doc)), [], 'outdated Kotlin contract types: run `npm run contract`');
+  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'contract.js'), '--check'], {
+    encoding: 'utf8',
+  });
+  assert.equal(r.status, 0, r.stderr);
 });
 
 /** An empty mapping, overridden as needed. @param {Record<string, any>} [more] */

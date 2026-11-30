@@ -53,9 +53,9 @@ test('testServer runs through the real chain', { concurrency: 1 }, async t => {
         headers: { 'Content-Type': 'application/json', Cookie: 'bim.sid=x', Origin: provenance },
         body: '{}',
       });
-    const fremd = await send('https://boese.example');
-    assert.equal(fremd.status, 403, 'foreign origin with a session cookie: 403');
-    assert.equal((await fremd.json()).code, 'foreign_origin');
+    const foreign = await send('https://boese.example');
+    assert.equal(foreign.status, 403, 'foreign origin with a session cookie: 403');
+    assert.equal((await foreign.json()).code, 'foreign_origin');
     assert.notEqual(
       (await (await send(base)).json().catch(() => ({}))).code,
       'foreign_origin',

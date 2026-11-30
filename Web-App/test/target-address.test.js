@@ -151,8 +151,8 @@ test('the image proxy pool also checks the address', async t => {
 test('from LEGO only the hosts of the instructions', () => {
   for (const good of ['https://lego.com/a.pdf', 'https://www.lego.com/cdn/a.pdf', 'https://assets.lego.com/a.pdf'])
     assert.ok(hostAllowed(good, ALLOWED_DOWNLOAD_HOSTS), good);
-  for (const fremd of ['https://irgendwas.lego.com/a.pdf', 'https://x.www.lego.com/a.pdf'])
-    assert.ok(!hostAllowed(fremd, ALLOWED_DOWNLOAD_HOSTS), fremd);
+  for (const foreign of ['https://irgendwas.lego.com/a.pdf', 'https://x.www.lego.com/a.pdf'])
+    assert.ok(!hostAllowed(foreign, ALLOWED_DOWNLOAD_HOSTS), foreign);
 });
 
 test('NAT64 and IPv4-mapped addresses: the IPv4 address inside counts', () => {

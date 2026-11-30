@@ -129,7 +129,7 @@ async function fetchImageLock(
 }
 
 // One lock per set: concurrent calls for the same set wait for the first one.
-const locks = (k: CatalogContext) => k.compartments.slot('setBilder:sperren', () => new Map<string, Promise<void>>());
+const locks = (k: CatalogContext) => k.compartments.slot('setImages:locks', () => new Map<string, Promise<void>>());
 
 async function downloadSetImages(k: CatalogContext, setNumber: string, waitIfBusy = false) {
   const n = withVersion(setNumber);

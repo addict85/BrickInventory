@@ -19,7 +19,7 @@ test.after(async () => {
 });
 
 let MAIN = 0,
-  FREMD = 0;
+  OTHER_USER = 0;
 let WITH_PIN = 0,
   WITHOUT_PIN = 0,
   FOREIGN = 0;
@@ -94,14 +94,15 @@ async function setup() {
   }
   await db.run(`INSERT INTO users (username,password_hash) VALUES ('haupt','x'),('fremd','x')`);
   MAIN = (await db.get(`SELECT id FROM users WHERE username='haupt'`)).id;
-  FREMD = (await db.get(`SELECT id FROM users WHERE username='fremd'`)).id;
+  OTHER_USER = (await db.get(`SELECT id FROM users WHERE username='fremd'`)).id;
 
   const { createVoucher } = require('./helpers/sources').testArea('vouchers').vouchers;
   WITH_PIN = (await createVoucher(MAIN, { number: NUMBER, pin: PIN, amount: 100, currency: 'CHF' })).id;
   WITHOUT_PIN = (await createVoucher(MAIN, { number: '5045076374450022277', pin: null, amount: 50, currency: 'CHF' }))
     .id;
-  FOREIGN = (await createVoucher(FREMD, { number: '9999999999999999999', pin: '0000', amount: 99, currency: 'CHF' }))
-    .id;
+  FOREIGN = (
+    await createVoucher(OTHER_USER, { number: '9999999999999999999', pin: '0000', amount: 99, currency: 'CHF' })
+  ).id;
 }
 
 /** Reset the throttle — otherwise every case stands in the shadow of the previous one. */
@@ -138,7 +139,7 @@ test('balance: the route and the barrier', { concurrency: 1 }, async t => {
   await setup();
 
   const srv = testServer(_req, { session: { userId: MAIN }, t });
-  const fremdSrv = testServer(_req, { session: { userId: FREMD }, t });
+  const otherServer = testServer(_req, { session: { userId: OTHER_USER }, t });
 
   const query = (basis, id) => fetch(`${basis}/api/v2/vouchers/${id}/balance`, { method: 'POST' });
 
@@ -200,7 +201,7 @@ test('balance: the route and the barrier', { concurrency: 1 }, async t => {
     // The owner's addendum: „(über alle Benutzer)". A counter per account or per
     // worker process would be green here and in truth N times as high.
     const prior = queryList();
-    const r = await query(fremdSrv.base, FOREIGN);
+    const r = await query(otherServer.base, FOREIGN);
     const d = await r.json();
     assert.equal(
       r.status,
@@ -322,7 +323,7 @@ test('balance: the route and the barrier', { concurrency: 1 }, async t => {
     assert.equal(queryList(), prior, 'And nothing goes out in the process');
 
     // The same for the foreign account — the lock is installation-wide.
-    const r3 = await query(fremdSrv.base, FOREIGN);
+    const r3 = await query(otherServer.base, FOREIGN);
     assert.equal(r3.status, 429);
     assert.equal((await r3.json()).reason, 'botschutz');
     assert.equal(queryList(), prior);
@@ -449,8 +450,8 @@ test('balance: the route and the barrier', { concurrency: 1 }, async t => {
       'the locked account takes the slot or triggers the pause',
     );
     nextResponse = balance(9900);
-    const fremd = await query(fremdSrv.base, FOREIGN);
-    assert.equal(fremd.status, 200, 'another account is held up by the limit of the first');
+    const other = await query(otherServer.base, FOREIGN);
+    assert.equal(other.status, 200, 'another account is held up by the limit of the first');
     await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'guthaben-konto|%'");
   });
 });

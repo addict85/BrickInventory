@@ -46,7 +46,7 @@ const ONLY_PREVIEW = '71888-1';
 /** The CDN rejects this set for every identifier. */
 const LOCKED = '10294-1';
 /** In the catalog, but not in the account's scope. */
-const FREMD = '60000-1';
+const FOREIGN = '60000-1';
 const imageAddress = (/** @type {string} */ sn) => `https://cdn.rebrickable.com/media/sets/${sn}.jpg`;
 
 function freePort() {
@@ -160,7 +160,7 @@ test('set image via web and job process', { concurrency: 1, timeout: 180_000 }, 
     cdn.close();
     await db.run('DELETE FROM users WHERE username = $1', [NAME]).catch(() => {});
     await db
-      .run('DELETE FROM set_catalog WHERE set_number = ANY($1)', [[FRESH, ONLY_PREVIEW, LOCKED, FREMD]])
+      .run('DELETE FROM set_catalog WHERE set_number = ANY($1)', [[FRESH, ONLY_PREVIEW, LOCKED, FOREIGN]])
       .catch(() => {});
     await db.pool.end().catch(() => {});
     fs.rmSync(root, { recursive: true, force: true });
@@ -173,7 +173,7 @@ test('set image via web and job process', { concurrency: 1, timeout: 180_000 }, 
                   ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
       [k],
     );
-  for (const sn of [FRESH, ONLY_PREVIEW, FREMD]) {
+  for (const sn of [FRESH, ONLY_PREVIEW, FOREIGN]) {
     await catalogSet(db, sn, { name: 'Probe' });
     await db.run(`UPDATE set_catalog SET image_url = $2, image_local = NULL WHERE set_number = $1`, [
       sn,
@@ -211,14 +211,14 @@ test('set image via web and job process', { concurrency: 1, timeout: 180_000 }, 
 
   await t.test('fresh from the CDN: the web process stores the image and notes it', async () => {
     // A set outside the scope gets through, but lands neither in images/sets nor in the image demand.
-    const fremd = await proxy(FREMD);
-    assert.deepEqual([fremd.status, fremd.bytes], [200, image.length]);
+    const foreign = await proxy(FOREIGN);
+    assert.deepEqual([foreign.status, foreign.bytes], [200, image.length]);
     const r = await proxy(FRESH);
     assert.deepEqual([r.status, r.kind, r.bytes], [200, 'image/jpeg', image.length]);
     assert.ok(await until(() => located(`${FRESH}.jpg`), 5_000), `${FRESH}.jpg is missing\n${web.log.slice(-1500)}`);
     // The buffer goes into the database every 10 s.
     assert.ok(await until(() => noted(FRESH), 15_000), `no note for ${FRESH}\n${web.log.slice(-1500)}`);
-    assert.deepEqual([located(`${FREMD}.jpg`), await noted(FREMD)], [false, false]);
+    assert.deepEqual([located(`${FOREIGN}.jpg`), await noted(FOREIGN)], [false, false]);
   });
 
   await t.test('only the preview in the cache: the proxy fetches the original and stores it', async () => {

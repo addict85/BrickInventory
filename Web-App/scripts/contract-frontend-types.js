@@ -9,7 +9,6 @@
  *
  *   npm run contract
  */
-const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');

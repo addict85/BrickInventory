@@ -137,8 +137,8 @@ test('proxyTrust: whom X-Forwarded-For is believed', () => {
   }
   for (const toWide of ['172.16.0.0/12', 'fd00::/48'])
     assert.throws(() => proxyTrust(toWide, true), /TRUST_PROXY enthält/, `accepted with confirmation: ${toWide}`);
-  for (const fremd of ['203.0.113.5', '8.8.8.8', '2001:db8::1'])
-    assert.equal(trusted(undefined, fremd), false, `public address trusted: ${fremd}`);
+  for (const foreign of ['203.0.113.5', '8.8.8.8', '2001:db8::1'])
+    assert.equal(trusted(undefined, foreign), false, `public address trusted: ${foreign}`);
   // Computers in the home network do not state their address themselves.
   for (const lan of ['192.168.1.10', '10.1.2.3', '169.254.1.1'])
     assert.equal(trusted(undefined, lan), false, `home network machine trusted: ${lan}`);

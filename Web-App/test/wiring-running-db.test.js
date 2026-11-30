@@ -74,8 +74,8 @@ test('the five wirings via their real addresses', { concurrency: 1 }, async t =>
   });
 
   await t.test('2. the image proxy fetches nothing from a foreign host', async () => {
-    const fremd = encodeURIComponent('https://angreifer.example/x.jpg');
-    const r = await fetch(`${withIt.base}/api/v2/img-proxy?url=${fremd}`);
+    const foreign = encodeURIComponent('https://angreifer.example/x.jpg');
+    const r = await fetch(`${withIt.base}/api/v2/img-proxy?url=${foreign}`);
     assert.equal(
       r.status,
       403,

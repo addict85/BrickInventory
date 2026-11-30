@@ -154,8 +154,8 @@ test('with a full limit, the login answers 503', { concurrency: 1 }, async t => 
   try {
     delete session.userId;
     const known = post('/login', { username: NAME, password: PASS });
-    const fremd = await post('/login', { username: `${NAME}_x`, password: PASS });
-    assert.deepEqual([fremd.status, fremd.body.code], [503, 'server_busy']);
+    const foreign = await post('/login', { username: `${NAME}_x`, password: PASS });
+    assert.deepEqual([foreign.status, foreign.body.code], [503, 'server_busy']);
     for (let i = 0; i < 200 && bcryptGate.state().waiting <= cores * 8; i++) await new Promise(r => setTimeout(r, 10));
     assert.equal(bcryptGate.state().waiting, cores * 8 + 1, 'the known sign-in does not wait');
     open.shift()();

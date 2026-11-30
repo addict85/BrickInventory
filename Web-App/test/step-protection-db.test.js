@@ -289,12 +289,12 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
   await t.test('a foreign signature opens nothing, and the challenge is used up afterwards', async () => {
     const c = await callFn('/device/step/challenge', { method: 'POST', token, body: { action: 'voucher' } });
     assert.equal(c.status, 200);
-    const fremd = await callFn('/device/step/approval', {
+    const foreign = await callFn('/device/step/approval', {
       method: 'POST',
       token,
       body: { challenge: c.body.challenge, signature: signIt(deviceKeys().privateKey, c.body.message) },
     });
-    assert.deepEqual([fremd.status, fremd.body.code], [400, 'step_signature_invalid']);
+    assert.deepEqual([foreign.status, foreign.body.code], [400, 'step_signature_invalid']);
     const subsequent = await callFn('/device/step/approval', {
       method: 'POST',
       token,

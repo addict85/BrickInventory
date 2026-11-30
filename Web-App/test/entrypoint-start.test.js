@@ -174,10 +174,10 @@ test('the marker does not write through a symlink', t => {
   const { spawnSync } = require('node:child_process');
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-marke-'));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
-  const fremd = path.join(folder, 'fremd'),
+  const foreign = path.join(folder, 'fremd'),
     mark = path.join(folder, '.eigentuemer');
-  fs.writeFileSync(fremd, 'unberuehrt');
-  fs.symlinkSync(fremd, mark);
+  fs.writeFileSync(foreign, 'unberuehrt');
+  fs.symlinkSync(foreign, mark);
   const fn = ep.slice(ep.indexOf('setzeMarke() {'), ep.indexOf('case "${BRICKINV_CHOWN'));
   // su-exec only exists in the image; here it does not switch the user.
   fs.mkdirSync(path.join(folder, 'bin'));
@@ -187,7 +187,7 @@ test('the marker does not write through a symlink', t => {
     encoding: 'utf8',
   });
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(fs.readFileSync(fremd, 'utf8'), 'unberuehrt');
+  assert.equal(fs.readFileSync(foreign, 'utf8'), 'unberuehrt');
   assert.equal(fs.lstatSync(mark).isSymbolicLink(), false);
   assert.equal(fs.readFileSync(mark, 'utf8'), '1234');
 });

@@ -50,12 +50,12 @@ test('all processes write the file', async () => {
 test('the symlink redirects nothing', () => {
   const s = _req('src/infra/startPassword.js');
   const file = s.startPasswordFile();
-  const fremd = path.join(root, 'fremd.txt');
-  fs.writeFileSync(fremd, 'unberuehrt');
+  const foreign = path.join(root, 'fremd.txt');
+  fs.writeFileSync(foreign, 'unberuehrt');
   fs.rmSync(file, { force: true });
-  fs.symlinkSync(fremd, file);
+  fs.symlinkSync(foreign, file);
   s.writeStartPassword('admin', 'geheim');
-  assert.equal(fs.readFileSync(fremd, 'utf8'), 'unberuehrt');
+  assert.equal(fs.readFileSync(foreign, 'utf8'), 'unberuehrt');
   assert.equal(fs.lstatSync(file).isSymbolicLink(), false);
   assert.equal(fs.statSync(file).mode & 0o777, 0o600);
 });

@@ -43,8 +43,8 @@ test('the routers under /api/v2 do not hit each other', () => {
   const pattern = [];
   const middleware = [];
   router.forEach((r, i) => {
-    for (const fremd of router.filter((_, j) => j !== i))
-      for (const target of fremd.routes) {
+    for (const foreign of router.filter((_, j) => j !== i))
+      for (const target of foreign.routes) {
         for (const own of r.routes)
           if (own.m === target.m && own.l.match(example(target.path)))
             pattern.push(`${own.m} ${own.path} trifft ${target.path}`);

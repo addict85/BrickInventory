@@ -38,7 +38,7 @@ test.after(async () => {
 });
 
 let MAIN = 0,
-  FREMD = 0;
+  FOREIGN = 0;
 
 const CARDS = [
   { nr: '5045076374450011166', pin: '5225', printedOut: '400', app: 250 },
@@ -72,7 +72,7 @@ async function setup() {
   const hash = require('bcryptjs').hashSync(PASS, 4);
   await db.run(`INSERT INTO users (username,password_hash) VALUES ('haupt',$1),('fremd',$1)`, [hash]);
   MAIN = (await db.get(`SELECT id FROM users WHERE username='haupt'`)).id;
-  FREMD = (await db.get(`SELECT id FROM users WHERE username='fremd'`)).id;
+  FOREIGN = (await db.get(`SELECT id FROM users WHERE username='fremd'`)).id;
 
   const dir = path.join(DATA_DIR, 'vouchers', String(MAIN));
   await fs.promises.mkdir(dir, { recursive: true });
@@ -88,7 +88,7 @@ async function setup() {
   // A voucher WITHOUT an original — captured by hand.
   await createVoucher(MAIN, { number: '5045076374450033388', pin: null, amount: 42.5, currency: 'CHF' });
   // And one in a FOREIGN account, which has no business in the own export.
-  await createVoucher(FREMD, { number: '9999999999999999999', pin: '0000', amount: 99, currency: 'CHF' });
+  await createVoucher(FOREIGN, { number: '9999999999999999999', pin: '0000', amount: 99, currency: 'CHF' });
 }
 
 test('vouchers: export and import via the real addresses', { concurrency: 1 }, async t => {

@@ -714,17 +714,17 @@ test('shared tables', { concurrency: 1, timeout: 120_000 }, async t => {
       [],
       'OWNER names a table that does not exist',
     );
-    const fremd = [];
+    const foreign = [];
     // Tables outside the schema (copies before migrations, temporary ones) have no owner.
     for (const [table, files] of writingPlaces().tables)
       for (const d of files)
-        if (ownerName.has(table) && areaOf(d) !== ownerName.get(table)) fremd.push(`${d} → ${table}`);
+        if (ownerName.has(table) && areaOf(d) !== ownerName.get(table)) foreign.push(`${d} → ${table}`);
     assert.ok(Object.keys(measured).length > 5, 'self-proof: the measurement of the names at runtime ran');
     for (const [d, { writes }] of Object.entries(measured))
       for (const table of writes)
-        if (areaOf(d) !== ownerName.get(table) && !fremd.includes(`${d} → ${table}`)) fremd.push(`${d} → ${table}`);
+        if (areaOf(d) !== ownerName.get(table) && !foreign.includes(`${d} → ${table}`)) foreign.push(`${d} → ${table}`);
     assert.deepEqual(
-      fremd.sort(),
+      foreign.sort(),
       [...FOREIGN_WRITERS].sort(),
       "Write SQL belongs in the owner area of the table; other areas call that area's service.",
     );
@@ -737,18 +737,18 @@ test('shared tables', { concurrency: 1, timeout: 120_000 }, async t => {
       JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
       JOIN pg_proc p ON p.oid = t.tgfoid WHERE NOT t.tgisinternal`);
     const targets = new Set(),
-      fremd = new Set();
+      foreign = new Set();
     for (const { table, source } of trigger)
       for (const m of source.matchAll(/\b(?:INSERT INTO|DELETE FROM|UPDATE)\s+([a-z_][a-z0-9_]*)/g)) {
         targets.add(m[1]);
-        if (ownerName.get(m[1]) !== ownerName.get(table)) fremd.add(`${ownerName.get(table)} → ${m[1]}`);
+        if (ownerName.get(m[1]) !== ownerName.get(table)) foreign.add(`${ownerName.get(table)} → ${m[1]}`);
       }
     assert.ok(
       targets.has('parts_version_user'),
       `self-proof: trigger targets ${[...targets]} — does the search still work?`,
     );
     assert.deepEqual(
-      [...fremd].sort(),
+      [...foreign].sort(),
       Object.keys(TRIGGER_FOREIGN_TARGETS).sort(),
       'A trigger writes into the table of another area: assign it to the owner or justify it in TRIGGER_FOREIGN_TARGETS.',
     );
@@ -795,7 +795,7 @@ test('shared tables', { concurrency: 1, timeout: 120_000 }, async t => {
         `${per[type].length} direct read sites (${type}), allowed are ${limit}.\n${per[type].join('\n')}`,
       );
       if (per[type].length < limit)
-        console.log(`  ℹ fremde Leser (${type}): ${per[type].length} (Schranke ${limit}) — Schranke nachziehen`);
+        console.log(`  ℹ foreign readers (${type}): ${per[type].length} (limit ${limit}) — lower the limit`);
     }
   });
 

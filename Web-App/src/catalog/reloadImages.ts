@@ -40,7 +40,7 @@ async function _redownloadSetStatus(k: CatalogContext, obj: Record<string, unkno
 }
 
 async function redownloadMissingImages(k: CatalogContext, run?: JobRun) {
-  const run_ = k.compartments.slot('bilderNachladen', () => ({ running: false }));
+  const run_ = k.compartments.slot('imageReload', () => ({ running: false }));
   if (run_.running) return { alreadyRunning: true };
   // Lock on an OWN connection: advisory locks are bound to the session.
   let lockClient: PoolClient;

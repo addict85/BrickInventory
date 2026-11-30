@@ -39,12 +39,12 @@ test('the layers are complete', () => {
 
 test('no layer reaches upwards', () => {
   const error = [];
-  let kanten = 0;
+  let edges = 0;
   LAYERS.forEach((name, height) => {
     for (const target of importsOf(name)) {
       const targetHeight = LAYERS.indexOf(target);
       if (targetHeight < 0) continue; // not a sibling of the layer
-      kanten++;
+      edges++;
       if (targetHeight >= height) {
         error.push(`${name}.ts holt ${target}.ts — das steht gleich hoch oder hoeher`);
       }
@@ -52,7 +52,7 @@ test('no layer reaches upwards', () => {
   });
   // Self-proof: MEASURED there are several edges. If the search found none,
   // the assertion below would be silently green.
-  assert.ok(kanten >= 4, `Only ${kanten} dependencies between the layers found — does the search still match?`);
+  assert.ok(edges >= 4, `Only ${edges} dependencies between the layers found — does the search still match?`);
   assert.deepEqual(
     error,
     [],

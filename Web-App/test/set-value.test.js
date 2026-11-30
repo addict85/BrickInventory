@@ -139,7 +139,7 @@ test("guide_type is 'sold' everywhere, not 'stock'", () => {
       assert.match(
         before,
         /\.\.\.qp,\s*$/,
-        `${f}: guide_type 'stock' als Erstabfrage — erlaubt ist es nur als Rückfall`,
+        `${f}: guide_type 'stock' as the first query — it is allowed only as the fallback`,
       );
     }
     assert.doesNotMatch(code, /'price_guide_type',\s*'stock'/, `${f}: the setting still defaults to 'stock'`);

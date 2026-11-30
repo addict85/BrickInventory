@@ -30,7 +30,7 @@ test.after(async () => {
   } catch (e) {
     // Do not swallow: if the database stays broken, the next files fail
     // on something that has nothing to do with them.
-    console.error('[sets-ohne-kaufpreisspalte] cleanup failed:', e.message);
+    console.error('[sets-without-purchase-price-column] cleanup failed:', e.message);
   }
   await db.pool.end().catch(() => {});
 });

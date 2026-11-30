@@ -19,7 +19,7 @@ const r = spawnSync(
 );
 const messages = `${r.stdout}${r.stderr}`.split('\n').filter(z => /error TS\d+:/.test(z));
 if (r.status !== 0 && !messages.length) {
-  console.error(`[typecheck:tests] tsc scheiterte ohne Meldung:\n${r.stdout}${r.stderr}`);
+  console.error(`[typecheck:tests] tsc failed without a message:\n${r.stdout}${r.stderr}`);
   process.exit(2);
 }
 if (messages.some(z => /^tsconfig\.test\.json/.test(z))) {

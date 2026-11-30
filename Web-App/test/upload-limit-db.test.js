@@ -142,8 +142,8 @@ test('per-account limits on upload', { concurrency: 1, timeout: 120_000 }, async
       const secondOne = await uploadIt(a.base, await pdfWith(1));
       assert.equal(secondOne.status, 429, JSON.stringify(secondOne.body));
       assert.equal(secondOne.body.code, 'upload_running');
-      const fremd = await uploadIt(b.base, await pdfWith(1));
-      assert.notEqual(fremd.status, 429, 'another account is not affected');
+      const foreign = await uploadIt(b.base, await pdfWith(1));
+      assert.notEqual(foreign.status, 429, 'another account is not affected');
     } finally {
       firstOne.end(); // otherwise closing the server waits for it
       await firstOne.response;

@@ -137,13 +137,13 @@ test('cents only at the end, currencies honest', { concurrency: 1 }, async t => 
         eur: view(parts.parts.find(z => z.part_number === PART_EUR)),
         chf: view(parts.parts.find(z => z.part_number === PART_CHF)),
         figur: view(minifigs.figs.find(z => z.fig_number === FIG)),
-        fremd: [parts.foreign_currency_purchases, minifigs.foreign_currency_purchases],
+        foreign: [parts.foreign_currency_purchases, minifigs.foreign_currency_purchases],
       },
       {
         eur: { market: 2.1, purchase: null, pnl: null },
         chf: { market: 2.1, purchase: 0.1, pnl: 2000 },
         figur: { market: 4, purchase: null, pnl: null },
-        fremd: [1, 1],
+        foreign: [1, 1],
       },
     );
   });

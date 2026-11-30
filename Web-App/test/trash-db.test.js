@@ -67,11 +67,11 @@ test('trash', { concurrency: 1 }, async t => {
     hash = require('../node_modules/bcryptjs').hashSync(PASS, 4);
   for (const n of names)
     ids.push((await db.get('INSERT INTO users (username,password_hash) VALUES ($1,$2) RETURNING id', [n, hash])).id);
-  const [main, sub, fremd] = ids;
+  const [main, sub, foreign] = ids;
   await db.run('INSERT INTO account_links (main_user_id,sub_user_id) VALUES ($1,$2)', [main, sub]);
 
   const H = testServer(_req, { session: { userId: main }, t });
-  const F = testServer(_req, { session: { userId: fremd }, t });
+  const F = testServer(_req, { session: { userId: foreign }, t });
   const api = async (srv, method, path, body) => {
     const r = await fetch(srv.base + '/api/v2' + path, {
       method: method,

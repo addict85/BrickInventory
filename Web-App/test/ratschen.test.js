@@ -90,7 +90,7 @@ test('silent catches (server, only reported, UI) become fewer, never more', () =
       'report it (reportError from src/infra/errorTexts).',
   );
   if (actual < LIMIT) {
-    console.log(`  ℹ stille Faenge: ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+    console.log(`  ℹ silent catches: ${actual} (limit ${LIMIT}) — lower the limit`);
   }
   onlyReportedCatches();
   silentCatchesTheUi();
@@ -114,13 +114,13 @@ test('“report and continue” becomes fewer, never more; src/sets does without
     const actual = count(pattern);
     assert.ok(actual > AT_LEAST[name], `only ${actual} times ${name} found — does the search still apply?`);
     assert.ok(actual <= limit, `${actual} times ${name}, allowed are ${limit}`);
-    if (actual < limit) console.log(`  ℹ ${name}: ${actual} (Schranke ${limit}) — Schranke nachziehen`);
+    if (actual < limit) console.log(`  ℹ ${name}: ${actual} (limit ${limit}) — lower the limit`);
     const outer = OUTSIDE_CATALOG[name];
     if (outer === undefined) continue;
     const n = count(pattern, f => !inCatalog(f));
     assert.ok(n > 0 && n < actual, `outside src/catalog ${n} of ${actual} — does the split still apply?`);
     assert.ok(n <= outer, `${n} times ${name} outside src/catalog, allowed are ${outer}`);
-    if (n < outer) console.log(`  ℹ ${name} ausserhalb src/catalog: ${n} (Schranke ${outer}) — Schranke nachziehen`);
+    if (n < outer) console.log(`  ℹ ${name} outside src/catalog: ${n} (limit ${outer}) — lower the limit`);
   }
   const pattern = /\b(?:logAndContinue|reportAndDeliver)\(/;
   const sets = sources().filter(f => /[\\/]src[\\/]sets[\\/]/.test(f));
@@ -168,8 +168,7 @@ function onlyReportedCatches() {
   );
   assert.ok(hits.length > 20, `only ${hits.length} reported catches found — does the search still apply?`);
   assert.ok(hits.length <= LIMIT, `${hits.length} catches only report and carry on, allowed are ${LIMIT}`);
-  if (hits.length < LIMIT)
-    console.log(`  ℹ nur gemeldete Fänge: ${hits.length} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (hits.length < LIMIT) console.log(`  ℹ only reported catches: ${hits.length} (limit ${LIMIT}) — lower the limit`);
   assert.deepEqual(
     hits.filter(x => /\bconsole\./.test(x.body) && !/Ausnahme:|Exception:/.test(x.raw)).map(x => x.where),
     [],
@@ -194,8 +193,7 @@ function silentCatchesTheUi() {
   const actual = ui().reduce((n, f) => n + catches(fs.readFileSync(f, 'utf8')).filter(silentInBrowser).length, 0);
   assert.ok(actual > 30, `only ${actual} silent catches in public/js — does the search still apply?`);
   assert.ok(actual <= LIMIT, `${actual} silent catches in public/js, allowed are ${LIMIT}`);
-  if (actual < LIMIT)
-    console.log(`  ℹ stille Fänge der Oberfläche: ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (actual < LIMIT) console.log(`  ℹ silent catches of the UI: ${actual} (limit ${LIMIT}) — lower the limit`);
 }
 
 /** The factory (createDb, dbConfigFromEnvironment) and types are no process access. */
@@ -247,8 +245,7 @@ test('the compatibility path to the database and module-wide state become fewer,
   ).length;
   assert.ok(withTypes > 20, `only ${withTypes} type imports from db/database found — does the search still apply?`);
   assert.ok(actual <= LIMIT, `${actual} files take the process access from db/database, allowed are ${LIMIT}`);
-  if (actual < LIMIT)
-    console.log(`  ℹ Kompatibilitätsweg db/database: ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (actual < LIMIT) console.log(`  ℹ compatibility path db/database: ${actual} (limit ${LIMIT}) — lower the limit`);
 
   // Module-wide state (let and empty-created Map/Set/WeakMap/WeakSet): all accesses of a process
   // share it. An area keeps its own in compartments (src/infra/cache.ts),
@@ -275,7 +272,7 @@ test('the compatibility path to the database and module-wide state become fewer,
     `${condition} times module-wide state, allowed are ${STATE_LIMIT}`,
   );
   if (condition < STATE_LIMIT)
-    console.log(`  ℹ modulweiter Zustand: ${condition} (Schranke ${STATE_LIMIT}) — Schranke nachziehen`);
+    console.log(`  ℹ module-wide state: ${condition} (limit ${STATE_LIMIT}) — lower the limit`);
   routesMatchContexts();
   bindingWithoutNamesAndProxy();
   configOnlyAtStart();
@@ -350,7 +347,7 @@ function configOnlyAtStart() {
   assert.deepEqual(domainArea, [], 'domain areas, routes and jobs take k.config or a parameter');
   assert.ok(readsOnly.length <= LIMIT, `${readsOnly.length} files read config(), allowed are ${LIMIT}`);
   if (readsOnly.length < LIMIT)
-    console.log(`  ℹ config()-Leser: ${readsOnly.length} (Schranke ${LIMIT}) — Schranke nachziehen`);
+    console.log(`  ℹ config() readers: ${readsOnly.length} (limit ${LIMIT}) — lower the limit`);
 }
 
 /** Areas bind without names and proxy; AsyncLocalStorage only in the call frame. */
@@ -371,7 +368,7 @@ function bindingWithoutNamesAndProxy() {
     'no Proxy in the server',
   );
   const NAMES = /\bbinde\w*\(|\[\s*'\w+'(?:\s*,\s*'\w+')+\s*,?\s*\]/;
-  assert.ok(NAMES.test("bindeZugang(k, m, ['a', 'b'])") && NAMES.test("x(k, ['a', 'b'])"), 'Selbstbeweis Namensliste');
+  assert.ok(NAMES.test("bindeZugang(k, m, ['a', 'b'])") && NAMES.test("x(k, ['a', 'b'])"), 'self-proof: name list');
   const factories = sources().filter(f => /[\\/]src[\\/]\w+[\\/](bereich|kontext|area|context)\.ts$/.test(f));
   assert.ok(
     factories.length >= 30,
@@ -397,7 +394,7 @@ test('any becomes fewer, never more', () => {
       'noImplicitAny with an empty exception list.',
   );
   if (actual < LIMIT) {
-    console.log(`  ℹ any: ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+    console.log(`  ℹ any: ${actual} (limit ${LIMIT}) — lower the limit`);
   }
 });
 
@@ -408,7 +405,7 @@ test('any in all forms, unknown parameters and success in services become fewer,
   const LIMIT = 8;
   const actual = count([/\bany\b/g]);
   assert.ok(actual <= LIMIT, `${actual} times any, allowed are ${LIMIT}`);
-  if (actual < LIMIT) console.log(`  ℹ any (alle Formen): ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (actual < LIMIT) console.log(`  ℹ any (all forms): ${actual} (limit ${LIMIT}) — lower the limit`);
 
   // The same kind of count: the route sets the envelope of the response, a service
   // delivers the domain object. Left are row statuses in import reports, mail sending and the import progress (a stream format).
@@ -422,7 +419,7 @@ test('any in all forms, unknown parameters and success in services become fewer,
     `${success} times success: true in src/ (without contract/, http/), allowed are ${SUCCESS_LIMIT}`,
   );
   if (success < SUCCESS_LIMIT)
-    console.log(`  ℹ success in Diensten: ${success} (Schranke ${SUCCESS_LIMIT}) — Schranke nachziehen`);
+    console.log(`  ℹ success in services: ${success} (limit ${SUCCESS_LIMIT}) — lower the limit`);
   // Routes return their result, the contract router (endpunkt) sets the envelope. Left are
   // streams, callbacks after logout and whole responses of the login.
   // Counter-check (14.11.2026): in routes/api/sets.ts `return { set }` as `res.json({ success: true, set })` → red (11).
@@ -433,7 +430,7 @@ test('any in all forms, unknown parameters and success in services become fewer,
     `${inRoutes} times success: true in routes/, allowed are ${ROUTES_LIMIT}`,
   );
   if (inRoutes < ROUTES_LIMIT)
-    console.log(`  ℹ success in Routen: ${inRoutes} (Schranke ${ROUTES_LIMIT}) — Schranke nachziehen`);
+    console.log(`  ℹ success in routes: ${inRoutes} (limit ${ROUTES_LIMIT}) — lower the limit`);
   // Routes pass req.eingabe/req.pfad through with the contract type, services take
   // domain types (Zustand, string). Exempt are the checkers for raw values
   // (src/contract, src/infra, src/http) and error parameters.
@@ -455,7 +452,7 @@ test('any in all forms, unknown parameters and success in services become fewer,
     `${unknownOne} parameters of type unknown in services, allowed are ${LIMIT_UNKNOWN}`,
   );
   if (unknownOne < LIMIT_UNKNOWN)
-    console.log(`  ℹ unknown-Parameter: ${unknownOne} (Schranke ${LIMIT_UNKNOWN}) — Schranke nachziehen`);
+    console.log(`  ℹ unknown parameters: ${unknownOne} (limit ${LIMIT_UNKNOWN}) — lower the limit`);
 });
 
 test('direct clock calls in domain areas become fewer, never more', () => {
@@ -472,7 +469,7 @@ test('direct clock calls in domain areas become fewer, never more', () => {
     /^(src[\\/](?!infra|http|contract)\w+|jobs)[\\/]/.test(path.relative(WEB, f));
   const actual = count([CLOCK], domainArea);
   assert.ok(actual <= LIMIT, `${actual} direct clock calls in domain areas and jobs, allowed are ${LIMIT}`);
-  if (actual < LIMIT) console.log(`  ℹ Uhr-Aufrufe: ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (actual < LIMIT) console.log(`  ℹ clock calls: ${actual} (limit ${LIMIT}) — lower the limit`);
 });
 
 test('no test file checks REQUIRE_DB itself', () => {
@@ -510,7 +507,7 @@ test('untyped database queries become fewer, never more', () => {
   const LIMIT = 3;
   const actual = count([/\b(?:db|tx|dbh|d)\.(?:get|all)\(/g]);
   assert.ok(actual <= LIMIT, `${actual} untyped db.get/all, allowed are ${LIMIT}`);
-  if (actual < LIMIT) console.log(`  ℹ ungetypte Abfragen: ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (actual < LIMIT) console.log(`  ℹ untyped queries: ${actual} (limit ${LIMIT}) — lower the limit`);
 });
 
 test('raw req.body and req.query in routes become fewer, never more', () => {
@@ -527,8 +524,7 @@ test('raw req.body and req.query in routes become fewer, never more', () => {
         .match(/\breq\.(?:body|query)\b/g) || []
     ).length;
   assert.ok(actual <= LIMIT, `${actual} times req.body/req.query in routes/, allowed are ${LIMIT}`);
-  if (actual < LIMIT)
-    console.log(`  ℹ req.body/req.query in Routen: ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (actual < LIMIT) console.log(`  ℹ req.body/req.query in routes: ${actual} (limit ${LIMIT}) — lower the limit`);
 });
 
 test('write targets in routes become fewer, never more', () => {
@@ -545,7 +541,7 @@ test('write targets in routes become fewer, never more', () => {
         .match(/\bwriteTarget\(/g) || []
     ).length;
   assert.ok(actual <= LIMIT, `${actual} times writeTarget() in routes/, allowed are ${LIMIT}`);
-  if (actual < LIMIT) console.log(`  ℹ writeTarget() in Routen: ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (actual < LIMIT) console.log(`  ℹ writeTarget() in routes: ${actual} (limit ${LIMIT}) — lower the limit`);
 });
 
 /**
@@ -580,15 +576,14 @@ test('import edges between views become fewer, never more', () => {
   const layer = new Set([...CORE, ...BUILDING_BLOCKS]);
   const views = fs.readdirSync(JS).filter(n => isAppModule(n) && !layer.has(n));
   assert.ok(views.length > 30, `only ${views.length} views — does the search still apply?`);
-  const kanten = views.flatMap(n =>
+  const edges = views.flatMap(n =>
     [...fs.readFileSync(path.join(JS, n), 'utf8').matchAll(/^\s*import\s[^;]*?from\s+'\.\/([\w-]+\.js)'/gms)]
       .map(m => m[1])
       .filter(z => views.includes(z))
       .map(z => `${n} → ${z}`),
   );
-  assert.ok(kanten.length <= LIMIT, `${kanten.length} import edges between views, allowed ${LIMIT}`);
-  if (kanten.length < LIMIT)
-    console.log(`  ℹ Kanten zwischen Ansichten: ${kanten.length} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  assert.ok(edges.length <= LIMIT, `${edges.length} import edges between views, allowed ${LIMIT}`);
+  if (edges.length < LIMIT) console.log(`  ℹ edges between views: ${edges.length} (limit ${LIMIT}) — lower the limit`);
 });
 
 test('test files are named after their function, not after a review round', () => {
@@ -615,7 +610,7 @@ test('pure source-text tests become fewer, never more', () => {
       'testServer) instead of looking by regex whether a line is there.',
   );
   if (actual.length < LIMIT) {
-    console.log(`  ℹ reine Quelltext-Tests: ${actual.length} (Schranke ${LIMIT}) — Schranke nachziehen`);
+    console.log(`  ℹ pure source-text tests: ${actual.length} (limit ${LIMIT}) — lower the limit`);
   }
 });
 
@@ -764,7 +759,7 @@ function caseName(/** @type {string} */ header) {
 
 test('test cases that only read source text become fewer, never more', () => {
   // Structural detection: `await ` alone would take pure read cases for executing ones.
-  // Counter-check (12.11.2026): `await ` back in FALL_LEADS_FROM → red „Selbstbeweis“.
+  // Counter-check (12.11.2026): `await ` back in FALL_LEADS_FROM → red „self-proof“.
   const probe = [
     "const _req = require('./helpers/sources').buildAndRequire();",
     "const { serverOnly } = require('./helpers/sources');",
@@ -806,7 +801,7 @@ test('test cases that only read source text become fewer, never more', () => {
     `${n} test cases only read source text, allowed are ${LIMIT}. ` +
       'Behaviour belongs in a test that runs the code (jsdom, buildAndRequire, testServer).',
   );
-  if (n < LIMIT) console.log(`  ℹ Quelltext-Testfälle: ${n} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (n < LIMIT) console.log(`  ℹ source-text test cases: ${n} (limit ${LIMIT}) — lower the limit`);
   behaviorChecksReadingSource(readers);
 });
 
@@ -873,7 +868,7 @@ test('tests use the real setup: no DB facade, substitute paths become fewer', ()
     const actual = [...tests, ...helper].filter(n => pattern.test(read(n))).length;
     assert.ok(actual > 0, `no file ${was} — does the pattern still apply? Then remove limit and entry`);
     assert.ok(actual <= limit, `${actual} test files ${was}, allowed are ${limit}`);
-    if (actual < limit) console.log(`  ℹ ${actual} Testdateien ${was} (Schranke ${limit}) — Schranke nachziehen`);
+    if (actual < limit) console.log(`  ℹ ${actual} test files ${was} (limit ${limit}) — lower the limit`);
   }
 });
 
@@ -978,7 +973,7 @@ test('fixed waits in tests become fewer, never more', () => {
   }
   assert.deepEqual(owned, [], 'own wait helpers: use test/helpers/time.js');
   assert.ok(actual <= LIMIT, `${actual} fixed waits of 100 ms or more, allowed are ${LIMIT}`);
-  if (actual < LIMIT) console.log(`  ℹ feste Wartezeiten: ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (actual < LIMIT) console.log(`  ℹ fixed waits: ${actual} (limit ${LIMIT}) — lower the limit`);
 });
 
 /**
@@ -1001,7 +996,7 @@ test('inline styles in index.html become fewer, never more', () => {
     `${actual} inline styles (without display:none) in index.html, allowed are ${LIMIT}. ` +
       'Styling belongs in styles.css; there every design and mobile.css see it.',
   );
-  if (actual < LIMIT) console.log(`  ℹ Inline-Stile: ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (actual < LIMIT) console.log(`  ℹ inline styles: ${actual} (limit ${LIMIT}) — lower the limit`);
 });
 
 test('no reference to “Nachtrag N” under Web-App/', () => {
@@ -1068,7 +1063,7 @@ test('the comment share in the server sinks, never rises', () => {
   assert.ok(lines > 10000, `only ${lines} lines found — does the search still apply?`);
   const share = Math.round((1000 * comment) / lines) / 10;
   assert.ok(share <= LIMIT, `${share} % comment lines, allowed are ${LIMIT} %`);
-  if (share < LIMIT - 0.5) console.log(`  ℹ Kommentaranteil: ${share} % (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (share < LIMIT - 0.5) console.log(`  ℹ comment share: ${share} % (limit ${LIMIT}) — lower the limit`);
 });
 
 /** Sources of the UI: public/js without bundle, plus i18n.js. */
@@ -1104,8 +1099,7 @@ test('the comment share of the UI sinks, never rises', () => {
   assert.ok(lines > 8000, `only ${lines} lines found — does the search still apply?`);
   const share = Math.round((1000 * comment) / lines) / 10;
   assert.ok(share <= LIMIT, `${share} % comment lines in the UI, allowed are ${LIMIT} %`);
-  if (share < LIMIT - 0.5)
-    console.log(`  ℹ Kommentaranteil Oberfläche: ${share} % (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (share < LIMIT - 0.5) console.log(`  ℹ comment share UI: ${share} % (limit ${LIMIT}) — lower the limit`);
 });
 
 test('any in the UI type annotations becomes fewer, never more', () => {
@@ -1119,7 +1113,7 @@ test('any in the UI type annotations becomes fewer, never more', () => {
       if (z.includes('@') && (z.includes('/**') || z.trim().startsWith('*')))
         actual += (z.match(/\bany\b/g) || []).length;
   assert.ok(actual <= LIMIT, `${actual} times any in type annotations of the UI, allowed are ${LIMIT}`);
-  if (actual < LIMIT) console.log(`  ℹ any in der Oberfläche: ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (actual < LIMIT) console.log(`  ℹ any in the UI: ${actual} (limit ${LIMIT}) — lower the limit`);
 });
 
 test('no UI comment has more than five lines of prose', () => {
@@ -1189,14 +1183,14 @@ test('UI functions over 100 and over 80 lines become fewer, never more', () => {
     'a function over 100 lines: split it into named parts',
   );
   if (over100.length < KNOWN_100.length)
-    console.log(`  ℹ Funktionen über 100 Zeilen: ${over100.join(', ')} — KNOWN_100 nachziehen`);
+    console.log(`  ℹ functions over 100 lines: ${over100.join(', ')} — shrink KNOWN_100`);
   const over80 = all.filter(x => x.lines > 80);
   assert.ok(
     over80.length <= LIMIT_80,
     `${over80.length} functions over 80 lines, allowed are ${LIMIT_80}:\n${over80.map(x => x.location).join('\n')}`,
   );
   if (over80.length < LIMIT_80)
-    console.log(`  ℹ Funktionen über 80 Zeilen: ${over80.length} (Schranke ${LIMIT_80}) — Schranke nachziehen`);
+    console.log(`  ℹ functions over 80 lines: ${over80.length} (limit ${LIMIT_80}) — lower the limit`);
 });
 
 /** Code lines of the UI modules (public/js/NN-*.js) without comment lines, with location. */
@@ -1252,7 +1246,7 @@ test('rawHtml() becomes fewer, never more; no template with ${…} and no .join(
   assert.deepEqual(
     rawHtmlArguments("function rawHtml(t) {}\na(rawHtml(`<i>${b(c)}</i>`), rawHtml(d.map(e).join('')), x.rawHtml(f))"),
     ['`<i>${b(c)}</i>`', "d.map(e).join('')"],
-    'Selbstbeweis',
+    'self-proof',
   );
   const js = path.join(WEB, 'public', 'js');
   const argList = fs
@@ -1278,7 +1272,7 @@ test('rawHtml() becomes fewer, never more; no template with ${…} and no .join(
     'rawHtml(… .join()): joinHtml() nehmen',
   );
   assert.ok(actual <= LIMIT, `${actual} times rawHtml(), allowed are ${LIMIT}`);
-  if (actual < LIMIT) console.log(`  ℹ rawHtml(): ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (actual < LIMIT) console.log(`  ℹ rawHtml(): ${actual} (limit ${LIMIT}) — lower the limit`);
 });
 
 test('no UI file over 1000 lines, the big ones become smaller', () => {
@@ -1298,7 +1292,7 @@ test('no UI file over 1000 lines, the big ones become smaller', () => {
   assert.ok(largest <= LIMIT_LARGEST, `largest file ${largest} lines, allowed are ${LIMIT_LARGEST}`);
   assert.ok(over600 <= LIMIT_VIA_600, `${over600} files over 600 lines, allowed are ${LIMIT_VIA_600}`);
   if (largest < LIMIT_LARGEST || over600 < LIMIT_VIA_600)
-    console.log(`  ℹ Dateigrösse Oberfläche: grösste ${largest}, über 600: ${over600} — Schranke nachziehen`);
+    console.log(`  ℹ UI file size: largest ${largest}, over 600: ${over600} — lower the limit`);
 });
 
 /** Top-level functions including arrow functions on const; it ends before the next line
@@ -1348,7 +1342,7 @@ test('server functions over 80/150 lines become fewer, never more', () => {
     [],
     'from 100 lines: split into named parts',
   );
-  if (from100.length < KNOWN_100.length) console.log(`  ℹ ab 100 Zeilen: ${from100.join(', ')} — KNOWN_100 nachziehen`);
+  if (from100.length < KNOWN_100.length) console.log(`  ℹ from 100 lines: ${from100.join(', ')} — shrink KNOWN_100`);
   const all = functionLengths(fileList).filter(noFactory);
   assert.ok(all.length > 1000, `only ${all.length} functions found — does the search still apply?`);
   const over = n => all.filter(x => x.lines > n);
@@ -1360,7 +1354,7 @@ test('server functions over 80/150 lines become fewer, never more', () => {
   );
   assert.ok(over(80).length <= LIMIT_80, `${over(80).length} over 80 lines, allowed are ${LIMIT_80}`);
   if (over(80).length < LIMIT_80)
-    console.log(`  ℹ Server-Funktionen über 80 Zeilen: ${over(80).length} — Schranke nachziehen`);
+    console.log(`  ℹ server functions over 80 lines: ${over(80).length} — lower the limit`);
 });
 
 test('the comment share in db/, clients/ and scripts/ sinks, never rises', () => {
@@ -1393,7 +1387,7 @@ test('the comment share in db/, clients/ and scripts/ sinks, never rises', () =>
     const share = Math.round((1000 * comment) / lines) / 10;
     if (share > limit) toMuch.push(`${dir}: ${share} % (erlaubt ${limit} %)`);
     else if (share < limit - 0.5)
-      console.log(`  ℹ Kommentaranteil ${dir}: ${share} % (Schranke ${limit}) — Schranke nachziehen`);
+      console.log(`  ℹ comment share ${dir}: ${share} % (limit ${limit}) — lower the limit`);
   }
   assert.deepEqual(toMuch, []);
 });
@@ -1427,8 +1421,7 @@ test('history in test comments becomes fewer, never more', () => {
   // Self-proof without a real occurrence: the limit has reached 0.
   assert.ok(MARK.test('* Gemessen am 7.11.') && MARK.test('// Measured on 7.11.'), 'does the search still apply?');
   assert.ok(actual <= LIMIT, `${actual} comment lines with history in the tests, allowed are ${LIMIT}`);
-  if (actual < LIMIT)
-    console.log(`  ℹ Geschichte in Testkommentaren: ${actual} (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (actual < LIMIT) console.log(`  ℹ history in test comments: ${actual} (limit ${LIMIT}) — lower the limit`);
 });
 
 test('the comment share of the tests sinks, never rises', () => {
@@ -1460,8 +1453,7 @@ test('the comment share of the tests sinks, never rises', () => {
   assert.ok(lines > 20000, `only ${lines} lines found — does the search still apply?`);
   const share = Math.round((1000 * comment) / lines) / 10;
   assert.ok(share <= LIMIT, `${share} % comment lines in the tests, allowed are ${LIMIT} %`);
-  if (share < LIMIT - 0.5)
-    console.log(`  ℹ Kommentaranteil Tests: ${share} % (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (share < LIMIT - 0.5) console.log(`  ℹ comment share tests: ${share} % (limit ${LIMIT}) — lower the limit`);
 });
 
 test('no reference to the former rationale archive', () => {
@@ -1516,8 +1508,7 @@ test('the comment share of the operations files sinks, never rises', () => {
   );
   const share = Math.round((1000 * comment) / lines) / 10;
   assert.ok(share <= LIMIT, `${share} % comment lines in the operations files, allowed are ${LIMIT} %`);
-  if (share < LIMIT - 0.5)
-    console.log(`  ℹ Kommentaranteil Betrieb: ${share} % (Schranke ${LIMIT}) — Schranke nachziehen`);
+  if (share < LIMIT - 0.5) console.log(`  ℹ comment share operations: ${share} % (limit ${LIMIT}) — lower the limit`);
 });
 
 /** Comment blocks with more than five lines of prose (before the first @ tag), counted as in the audit report.
@@ -1577,7 +1568,7 @@ test('long comments in tests, scripts and index.html become fewer, never more', 
   assert.ok(actual.tests > 0 && actual.indexHtml > 0, 'nothing found — does the search still apply?');
   for (const [k, s] of Object.entries(LIMIT)) {
     assert.ok(actual[k] <= s, `${k}: ${actual[k]}, allowed are ${s}`);
-    if (actual[k] < s) console.log(`  ℹ lange Kommentare ${k}: ${actual[k]} (Schranke ${s}) — Schranke nachziehen`);
+    if (actual[k] < s) console.log(`  ℹ long comments ${k}: ${actual[k]} (limit ${s}) — lower the limit`);
   }
 });
 
@@ -1805,6 +1796,18 @@ test('German identifiers: none in the server, none in the tests', () => {
     [],
     'exception without an occurrence — remove it from NOT_OURS_IN_TESTS',
   );
+
+  // Keys of compartments and process events: in-memory names of the code, not stored values, yet
+  // the search above skips strings. A ratchet, the rest lives in src/images and src/account (other work).
+  // Counter-check: `slot('themenbaum'` back in src/catalog/service.ts → red (14 of 13).
+  const KEYS_LIMIT = 13;
+  const KEY = /\b(?:slot|processEvent)\(\s*'([^']+)'/g;
+  const keys = sources()
+    .flatMap(f => [...fs.readFileSync(f, 'utf8').matchAll(KEY)].map(m => `${path.relative(WEB, f)}: ${m[1]}`))
+    .filter(k => k.split(': ')[1].split(/[:_]/).some(isGerman));
+  assert.ok(isGerman('haushaltStand') && !isGerman('themeTree'), 'self-proof: the word list applies to keys');
+  assert.ok(keys.length <= KEYS_LIMIT, `German keys: ${keys.length}, allowed ${KEYS_LIMIT}:\n${keys.join('\n')}`);
+  if (keys.length < KEYS_LIMIT) console.log(`  ℹ German keys: ${keys.length} (limit ${KEYS_LIMIT}) — lower the limit`);
 });
 
 test('no German assertion messages', () => {
@@ -1812,6 +1815,8 @@ test('no German assertion messages', () => {
   // Counter-checks (23.11.2026): `assert.ok(1, 'Die Liste fehlt')` added to app-scrollbar.test.js → red
   // (app-scrollbar.test.js: 'Die Liste fehlt'); the regex skip in helpers/assert-messages.js taken out →
   // „a regex with quotes“ red: a quote in the pattern split the arguments wrongly and hid the message.
+  // startsRegex() back to an 8-character window without arrows → „a regex after an arrow …“ red;
+  // that gap hid four German messages in layers.test.js.
   const { messages, isGermanMessage, germanMessages } = require('./helpers/assert-messages');
   assert.ok(messages(`assert${'.'}ok(x, 'Die Liste fehlt')`).some(isGermanMessage), 'self-proof: a German message');
   assert.ok(!isGermanMessage("'the list is missing'"), 'self-proof: an English message');
@@ -1821,6 +1826,12 @@ test('no German assertion messages', () => {
     ["'Die Liste fehlt'"],
     'a regex with quotes does not end the arguments',
   );
+  assert.deepEqual(
+    messages(`assert${'.'}deepEqual(a.filter(z => /(?:^|\\/)db\\//.test(z)), [], 'Die Liste fehlt');`),
+    ["'Die Liste fehlt'"],
+    'a regex after an arrow does not end the arguments',
+  );
+  assert.ok(isGermanMessage("'src/jobQueue importiert einen Fachbereich'"), 'self-proof: German without prose words');
   assert.deepEqual(germanMessages(__dirname), [], 'assertion messages in English; quote user texts in „…“');
 });
 

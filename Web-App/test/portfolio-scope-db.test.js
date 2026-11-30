@@ -96,19 +96,19 @@ test('the portfolio curve follows the selected account', { concurrency: 1 }, asy
 
   try {
     const own = await curve([mainId]);
-    const fremd = await curve([subId]);
+    const foreign = await curve([subId]);
 
-    assert.ok(own.length && fremd.length, 'both curves must have points');
+    assert.ok(own.length && foreign.length, 'both curves must have points');
     assert.ok(
       own[own.length - 1] >= 1000 && own[own.length - 1] < 2000,
       `the own curve must show the own stock, was: ${own.join(',')}`,
     );
     assert.ok(
-      fremd[fremd.length - 1] >= 5000,
-      `the sub-account's curve must show its stock, was: ${fremd.join(',')} — ` +
+      foreign[foreign.length - 1] >= 5000,
+      `the sub-account's curve must show its stock, was: ${foreign.join(',')} — ` +
         'with the same values as above the scope depends on the viewer again',
     );
-    assert.notDeepEqual(own, fremd, 'Both accounts return the same curve — then the filter has no effect');
+    assert.notDeepEqual(own, foreign, 'Both accounts return the same curve — then the filter has no effect');
     // The household: the shared set counts with both copies, once each.
     const both = await curve([mainId, subId]);
     assert.equal(both.at(-1), 1000 + 5000 + 2 * 100, `household curve: ${both.join(',')}`);

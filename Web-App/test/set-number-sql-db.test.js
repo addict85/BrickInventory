@@ -24,7 +24,9 @@ const { dataOrSkip } = require('./helpers/db');
 const { withVersion } = _req('src/infra/setNumber.js');
 const { setNumberCandidates } = _req('src/catalog/productTitle.js');
 
-const CORPUS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'set-number-corpus.json'), 'utf8'));
+const CORPUS = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'set-number-corpus.json'), 'utf8'),
+);
 const RAND = ['10179-1', '10179-12', '10179-', '10179-1b', 'a-b', 'comcon001', 'sw0001a', '6', '-1', '--2', ''];
 
 function inputs() {

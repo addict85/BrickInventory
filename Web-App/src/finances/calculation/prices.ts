@@ -373,7 +373,7 @@ export async function resolveBlColorId(k: FinancesContext, rbColorId: number): P
 // Without translation BrickLink answers RB numbers with 404. One source
 // (bl_mapping), so that two places do not drift apart. One memory per set of services.
 const blPart = (k: FinancesContext) =>
-  k.compartments.slot('blTeil', () =>
+  k.compartments.slot('blPart', () =>
     lookupTable(k.clock, (partNumber: string) => k.catalog.blFetchNumber('part', partNumber)),
   );
 

@@ -43,7 +43,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
     "INSERT INTO users (username,password_hash,is_admin,email_verified) VALUES ($1,'x',false,true) RETURNING id",
     ['alarm_ich'],
   );
-  const fremd = await db.get(
+  const foreign = await db.get(
     "INSERT INTO users (username,password_hash,is_admin,email_verified) VALUES ($1,'x',false,true) RETURNING id",
     ['alarm_fremd'],
   );
@@ -58,7 +58,8 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
   await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1,$2)', [ich.id, kind.id]);
 
   t.after(async () => {
-    for (const id of [ich.id, fremd.id, kind.id]) await db.run('DELETE FROM users WHERE id = $1', [id]).catch(() => {});
+    for (const id of [ich.id, foreign.id, kind.id])
+      await db.run('DELETE FROM users WHERE id = $1', [id]).catch(() => {});
     await db.run("DELETE FROM rb_sets WHERE set_num = '60000-1'").catch(() => {});
     await db.run("DELETE FROM rb_sets WHERE set_num = '70002-1'").catch(() => {});
     await db.pool.end().catch(() => {});
@@ -89,7 +90,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
   // in the wrong places.
   await setAlert(ich.id, '70002-1', 'CHF', { direction: 'below', threshold: 30, condition: 'N' });
   await setAlert(ich.id, '99999-9', 'CHF', { direction: 'above', threshold: 500, condition: 'U' }); // set unknown
-  await setAlert(fremd.id, '70002-1', 'CHF', { direction: 'below', threshold: 10, condition: 'N' }); // fremd
+  await setAlert(foreign.id, '70002-1', 'CHF', { direction: 'below', threshold: 10, condition: 'N' }); // foreign
 
   // The CHILD's set — I do not own it, but I see it in the view.
   await db.run(`INSERT INTO rb_sets (set_num, name, set_img_url)
@@ -129,7 +130,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
       'The alert of the other account is in my overview — the missing ' +
         'user_id criterion looks harmless in the source and is the whole bug.',
     );
-    assert.equal((await allAlerts(fremd.id)).length, 1, 'The other account suddenly sees more.');
+    assert.equal((await allAlerts(foreign.id)).length, 1, 'The other account suddenly sees more.');
   });
 
   await t.test('3. with set name — and an unknown set does not drop out', async () => {

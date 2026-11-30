@@ -14,9 +14,18 @@ const { execFileSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
 const APP_INTERFACE = path.join(ROOT, '..', 'Android-App', 'tools', 'contract', 'app-interface.js');
 
-/** Writes only a changed file, so that an unchanged run leaves the tree (and mtimes) alone. */
+const CHECK = process.argv.includes('--check');
+/** @type {string[]} */
+const stale = [];
+
+/** Writes only a changed file, so that an unchanged run leaves the tree (and mtimes) alone;
+ * with --check it only collects the deviation (tests, and a quick look without writing). */
 function write(/** @type {string} */ file, /** @type {string} */ text) {
   if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text) return;
+  if (CHECK) {
+    stale.push(path.relative(ROOT, file));
+    return;
+  }
   fs.writeFileSync(file, text);
   console.log(`written: ${path.relative(ROOT, file)}`);
 }
@@ -32,7 +41,9 @@ function main() {
   const types = require('./contract-frontend-types.js');
   write(types.TARGET_FILE, types.formatted(types.create(doc)));
   const kotlin = require('./contract-kotlin-dtos.js');
-  kotlin.write(kotlin.files(doc));
+  const want = kotlin.files(doc);
+  if (CHECK) stale.push(...kotlin.stale(want).map(n => path.relative(ROOT, path.join(kotlin.SOURCE_ROOT, n))));
+  else kotlin.write(want);
   // Without the Android tree (the Docker build context) the app side has nothing to read.
   if (fs.existsSync(APP_INTERFACE)) {
     const { TARGET, appInterface } = require(APP_INTERFACE);
@@ -40,4 +51,10 @@ function main() {
   }
 }
 
-if (require.main === module) main();
+if (require.main === module) {
+  main();
+  if (stale.length) {
+    console.error(`outdated, run \`npm run contract\`:\n  ${stale.join('\n  ')}`);
+    process.exit(1);
+  }
+}

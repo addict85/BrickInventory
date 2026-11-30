@@ -41,7 +41,7 @@ const PDFDocument = require('pdfkit');
 
 const MARK = `GEHEIM${process.pid}`;
 const VICTIM = `opfer_${MARK}`,
-  FREMD = `fremd_${process.pid}`,
+  FOREIGN = `fremd_${process.pid}`,
   PASS = 'Fremd-Passwort-1!';
 const SET = '99181-1',
   SET2 = '99182-1',
@@ -70,7 +70,7 @@ test('a foreign account sees and changes no data of another via any route', {
 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
 
-  await db.run('DELETE FROM users WHERE username = ANY($1)', [[VICTIM, FREMD]]);
+  await db.run('DELETE FROM users WHERE username = ANY($1)', [[VICTIM, FOREIGN]]);
   const hash = await bcrypt.hash(PASS, 4);
   const create = async n =>
     (
@@ -81,15 +81,15 @@ test('a foreign account sees and changes no data of another via any route', {
       )
     ).id;
   const victim = await create(VICTIM),
-    fremd = await create(FREMD);
-  for (const k of [victim, fremd])
+    foreign = await create(FOREIGN);
+  for (const k of [victim, foreign])
     await db.run(
       `INSERT INTO user_settings (user_id, key, value) VALUES ($1, 'currency', 'EUR')
                   ON CONFLICT (user_id, key) DO UPDATE SET value = 'EUR'`,
       [k],
     );
   t.after(async () => {
-    await db.run('DELETE FROM users WHERE id = ANY($1)', [[victim, fremd]]).catch(() => {});
+    await db.run('DELETE FROM users WHERE id = ANY($1)', [[victim, foreign]]).catch(() => {});
     for (const tab of ['set_catalog', 'set_parts_catalog', 'set_minifigs_catalog'])
       await db.run(`DELETE FROM ${tab} WHERE set_number = ANY($1)`, [[SET, SET2, SET3]]).catch(() => {});
     await db.run('DELETE FROM part_color_catalog WHERE part_number = $1', [PART]).catch(() => {});
@@ -119,7 +119,7 @@ test('a foreign account sees and changes no data of another via any route', {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    const name = as === victim ? VICTIM : FREMD;
+    const name = as === victim ? VICTIM : FOREIGN;
     req.session = {
       userId: as,
       username: name,
@@ -272,7 +272,7 @@ test('a foreign account sees and changes no data of another via any route', {
       sub_user_id: account,
       main_user_id: account,
       to_user_id: account,
-      new_owner: fremd,
+      new_owner: foreign,
       id: location,
       acquisition_ids: [setAcq],
       set_number: SET,
@@ -304,7 +304,7 @@ test('a foreign account sees and changes no data of another via any route', {
   };
 
   // ── The foreign account calls every route with these values ─────────────
-  as = fremd;
+  as = foreign;
   const leaks = [],
     called = [];
   for (const [key, route] of Object.entries(CONTRACT)) {
@@ -312,7 +312,7 @@ test('a foreign account sees and changes no data of another via any route', {
     const [method, pattern] = key.split(' ');
     const routePath = pattern.replace(/:(\w+)/g, (_, n) => encodeURIComponent(String(pathValue(pattern, n) ?? 'x')));
     const fields = route.query?.shape ? Object.keys(route.query.shape) : [];
-    for (const account of [victim, fremd]) {
+    for (const account of [victim, foreign]) {
       const w = k => fieldValue(k, account);
       const query = new URLSearchParams(
         fields.map(k => [k, queryValue(k, account)]).filter(([, v]) => v !== undefined),
