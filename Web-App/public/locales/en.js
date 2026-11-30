@@ -1610,6 +1610,12 @@ window.I18N_EN = {
   'gallery.add.already_da':
     '{name} ({num}) is already in your collection (×{n}). Record another copy in the set under “Quantity” or “Purchases”.',
   'gallery.add.to_set': 'Open set',
+  'gallery.add.scan': 'Scan barcode',
+  'gallery.add.scan_video': 'Camera image for the barcode',
+  'gallery.add.scan_stop': 'Stop scanning',
+  'gallery.add.scan_unknown': 'No set is known for barcode {code}. Please type the set number.',
+  'gallery.add.scan_uncertain': 'Set {num} is only a guess for the barcode — please check.',
+  'gallery.add.scan_no_camera': 'The camera is not available or access was denied.',
   'gallery.add.catalog_missing':
     'Set {num} cannot be checked right now: the set catalogue has not been loaded yet, because Rebrickable was not reachable so far or the key is missing (Settings → Rebrickable). You can add it anyway — name and picture follow once the catalogue is there.',
   'detail.alert_price_ph': 'Threshold',

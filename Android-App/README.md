@@ -439,7 +439,7 @@ Bereiche zusammen prüft (App-Rahmen, Abläufe, Struktur), liegt in `app/src/tes
 Gemeinsame Testhilfen: die testFixtures von `core-ui` (`PhotoStudio`, `SampleImages`,
 `ImageRequests`, `driveUntil`) und von `core-state` (`SampleWorld`, `ContextTexts`,
 `noActions`). Robolectric und Roborazzi laufen auf der JVM. Gerätetests liegen in
-`src/androidTest` von `app` (Start), `core-offline` (SQLCipher, Migrationen) und
+`src/androidTest` von `app` (Start, Einrichtung, Anmeldung, Set hinzufügen, Offline-Hinweis, Reiterleiste), `core-offline` (SQLCipher, Migrationen) und
 `core-security` (Keystore) und laufen im CI-Job `device-tests` auf einem Emulator.
 
 Jeder Bereich hat `@Preview`s seiner Bildschirme (Inhalt, leer, lädt, Fehler) in
@@ -454,7 +454,13 @@ erzeugt das Modul `baselineprofile` auf einem Emulator, den Gradle anlegt:
 Reiter Server und Zugang als Argumente mitgeben
 (`-Pandroid.testInstrumentationRunnerArguments.server=…`, ebenso `user`, `password`).
 Die eingecheckte Fassung ist von Hand gesetzt (Start, Anmeldung, Hauptreiter), bis ein
-Lauf mit Emulator sie ersetzt.
+Lauf mit Emulator sie ersetzt. Das macht jede Nacht der Workflow
+`android-baseline-profile.yml`: Er nimmt das Profil auf, legt es als Artefakt
+`baseline-profile` ab und schlägt es als Pull-Request auf dem Zweig
+`baseline-profile/<basis>` vor. Vorgeschlagen wird nur, wenn die Repository-Variable
+`BASELINE_PROFILE_SERVER` und die Geheimnisse `BASELINE_PROFILE_USER` und
+`BASELINE_PROFILE_PASSWORD` gesetzt sind; ohne sie nimmt der Lauf nur den Start auf, und
+ein solches Profil ersetzt die Regeln für die Hauptreiter nicht.
 
 - `SourceRatchetTest` hält fest, wie viele Testfunktionen Quelltext lesen,
   wie oft Tests in Echtzeit warten und wie viele Namen voll qualifiziert stehen;

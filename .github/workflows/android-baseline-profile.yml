@@ -1,0 +1,135 @@
+name: Android-Baseline-Profil
+
+# Nightly the Baseline Profile is recorded afresh on an emulator Gradle creates (module
+# baselineprofile, README). It decides what the release compiles ahead of time, so a new
+# version is only proposed as a pull request and a human reviews it before it applies.
+on:
+  schedule:
+    - cron: '41 1 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: android-baseline-profile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: profil-erzeugen
+    runs-on: ubuntu-24.04
+    # The emulator with a full image starts in 5–10 min; twice the whole run means: hangs.
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: Android-App
+    outputs:
+      signed-in: ${{ steps.profile.outputs.signed-in }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: python3 tools/gradle-wrapper-check.py gradle/wrapper/gradle-wrapper.properties
+      # Read only: only the build job of android.yml writes the cache.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-read-only: true
+      - name: KVM freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Without a test server only start-up is recorded; such a profile would drop the rules
+      # for the main tabs, so it stays an artifact and is not proposed (output signed-in).
+      - name: Baseline Profile erzeugen
+        id: profile
+        env:
+          PROFILE_SERVER: ${{ vars.BASELINE_PROFILE_SERVER }}
+          PROFILE_USER: ${{ secrets.BASELINE_PROFILE_USER }}
+          PROFILE_PASSWORD: ${{ secrets.BASELINE_PROFILE_PASSWORD }}
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          args=()
+          if [ -n "$PROFILE_SERVER" ]; then
+            args=("-Pandroid.testInstrumentationRunnerArguments.server=$PROFILE_SERVER"
+              "-Pandroid.testInstrumentationRunnerArguments.user=$PROFILE_USER"
+              "-Pandroid.testInstrumentationRunnerArguments.password=$PROFILE_PASSWORD")
+            echo "signed-in=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Nur Start::No BASELINE_PROFILE_SERVER variable: only start-up is recorded, nothing is proposed."
+            echo "signed-in=false" >> "$GITHUB_OUTPUT"
+          fi
+          run_profile() { ./gradlew --no-daemon :app:generateBaselineProfile \
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect "${args[@]}" "$@" 2>&1 | tee "$RUNNER_TEMP/profile.log"; }
+          if ! run_profile; then
+            if grep -q 'could not resolve plugin artifact' "$RUNNER_TEMP/profile.log"; then
+              echo "::warning title=Gradle-Plugin-Registry::Plugin artifact not loaded, one retry"
+              run_profile --refresh-dependencies
+            else
+              exit 1
+            fi
+          fi
+          test -s app/src/release/generated/baselineProfiles/baseline-prof.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: baseline-profile
+          path: Android-App/app/src/release/generated/baselineProfiles/*.txt
+          if-no-files-found: error
+
+  # A pull request, never a push: the profile changes the compiled release. One fixed branch
+  # per base, pushed anew each night, so at most one proposal is open at a time.
+  propose:
+    name: profil-vorschlagen
+    needs: generate
+    if: needs.generate.outputs.signed-in == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: baseline-profile
+          path: ${{ runner.temp }}/profile
+      - name: Zweig und Pull-Request anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TARGET=Android-App/app/src/release/generated/baselineProfiles
+          # The artifact comes from a job that ran Gradle: only the two profile files, only rule lines.
+          for f in "$RUNNER_TEMP"/profile/*; do
+            case "$(basename "$f")" in baseline-prof.txt|startup-prof.txt) ;; *) echo "::error::unexpected file $f"; exit 1 ;; esac
+            if grep -Evq '^[HSP]*L[A-Za-z0-9_$/*<>-]+;(->[^[:space:]]+)?$' "$f"; then echo "::error::$f holds a line that is not a rule"; exit 1; fi
+            install -m 644 "$f" "$TARGET/$(basename "$f")"
+          done
+          git add "$TARGET"
+          if git diff --cached --quiet; then echo "Baseline Profile unverändert." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          { echo "## Baseline Profile"; git diff --cached --stat; } >> "$GITHUB_STEP_SUMMARY"
+          BRANCH="baseline-profile/$GITHUB_REF_NAME"
+          git switch -c "$BRANCH"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Baseline Profile neu aufgenommen (Lauf $GITHUB_RUN_ID)"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          if [ -n "$(gh pr list --head "$BRANCH" --base "$GITHUB_REF_NAME" --state open --json number --jq '.[].number')" ]; then
+            echo "Offener Pull-Request für $BRANCH aktualisiert." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          printf '%s\n\n%s\n' "Baseline Profile aus Lauf $GITHUB_RUN_ID (Start, Anmeldung, Hauptreiter)." \
+            "Die CI startet für diesen Zweig nicht von selbst: Pull-Request schliessen und wieder öffnen oder den Workflow auf dem Zweig von Hand anstossen." \
+            > "$RUNNER_TEMP/text.md"
+          if gh pr create --base "$GITHUB_REF_NAME" --head "$BRANCH" \
+              --title "Baseline Profile erneuern (Lauf $GITHUB_RUN_ID)" --body-file "$RUNNER_TEMP/text.md"; then
+            echo "Pull-Request für $BRANCH angelegt." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Branch $BRANCH is ready, the pull request could not be created (Settings → Actions → General: Allow GitHub Actions to create and approve pull requests). Propose it by hand."
+          fi

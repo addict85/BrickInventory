@@ -346,13 +346,20 @@ test('checkouts keep no credentials, except where the job writes', () => {
         without.push(`${file}:${job}`);
     });
   }
-  assert.deepEqual(without.sort(), ['android.yml:checksums-propose', 'android.yml:screenshots-commit']);
+  // Each of these pushes a branch: the commit of proposals and reference images.
+  assert.deepEqual(without.sort(), [
+    'android-baseline-profile.yml:propose',
+    'android.yml:checksums-propose',
+    'android.yml:screenshots-commit',
+  ]);
 });
 
 // Counter-checks (measured 29.11.2026, each individually): the top-level `permissions: {}` of
 // android.yml deleted → red, the list names „android.yml: (top)“; the `permissions:` of the
 // handover job deleted → red „android.yml:handover“ is in the list of jobs without own rights;
 // `pull-requests: write` added to the contract job → red, writing rights list names „contract“.
+// (30.11.2026) `pull-requests: write` added to the generate job of android-baseline-profile.yml
+// → red, its writing rights list names „generate“.
 test('the token starts read-only or empty at the top, and android.yml names every job’s rights', () => {
   const loose = [];
   for (const file of fs.readdirSync(REAL_LOCATION).filter(n => n.endsWith('.yml'))) {
@@ -370,6 +377,21 @@ test('the token starts read-only or empty at the top, and android.yml names ever
   assert.deepEqual(withoutOwn, [], 'Jobs of android.yml without their own permissions:');
   const writing = jobs.filter(j => /^ {6}[\w-]+: write$|permissions: write-all/m.test(jobOf(android, j)));
   assert.deepEqual(writing, ['checksums-propose', 'screenshots-commit'], 'Jobs of android.yml with writing rights:');
+
+  // The nightly profile run as well; only its proposal writes (branch and pull request).
+  const profile = fs.readFileSync(path.join(REAL_LOCATION, 'android-baseline-profile.yml'), 'utf8');
+  const profileJobs = [...profile.slice(profile.indexOf('\njobs:')).matchAll(/\n {2}([\w-]+):\n/g)].map(m => m[1]);
+  assert.deepEqual(profileJobs, ['generate', 'propose']);
+  assert.deepEqual(
+    profileJobs.filter(j => !/\n {4}permissions:/.test(`\n${jobOf(profile, j)}`)),
+    [],
+    'Jobs of android-baseline-profile.yml without their own permissions:',
+  );
+  assert.deepEqual(
+    profileJobs.filter(j => /^ {6}[\w-]+: write$|permissions: write-all/m.test(jobOf(profile, j))),
+    ['propose'],
+    'Jobs of android-baseline-profile.yml with writing rights:',
+  );
 });
 
 // Counter-checks (measured 03.11.2026, each individually): `provenance: mode=max`
@@ -577,7 +599,7 @@ test('tags build without Gradle cache, and only the build job writes it (sec17 M
     /if: startsWith\(github\.ref, 'refs\/tags\/android-v'\)\n\s+run: echo "GRADLE_USER_HOME=\$RUNNER_TEMP\/[\w-]+" >> "\$GITHUB_ENV"/,
     'build tags with an empty Gradle user directory',
   );
-  for (const file of ['android.yml', 'security.yml']) {
+  for (const file of ['android.yml', 'security.yml', 'android-baseline-profile.yml']) {
     const yml = fs.readFileSync(path.join(REAL_LOCATION, file), 'utf8');
     const jobs = [...yml.matchAll(/\n {2}([\w-]+):\n/g)].map(m => m[1]).filter(j => j !== 'build');
     for (const job of jobs.filter(j => /setup-gradle@/.test(jobOf(yml, j))))

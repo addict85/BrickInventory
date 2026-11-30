@@ -131,7 +131,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
         ['same-origin', 'same-origin', 'same-origin', 'nosniff', 'SAMEORIGIN'],
         path,
       );
-      assert.match(k('permissions-policy'), /camera=\(\).*geolocation=\(\)/, path);
+      assert.match(k('permissions-policy'), /camera=\(self\).*geolocation=\(\)/, path);
       // Images only from the own server (image proxy), the PDF.js worker covered, no foreign host.
       const csp = Object.fromEntries(
         k('content-security-policy')

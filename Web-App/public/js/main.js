@@ -38,6 +38,7 @@ import './sets-table.js';
 import './metrics.js';
 import './collection.js';
 import './set-add.js';
+import './barcode-scan.js';
 import './set-csv-import.js';
 import './parts.js';
 import './part-add.js';
