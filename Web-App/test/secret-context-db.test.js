@@ -154,12 +154,12 @@ test('secrets with context', { concurrency: 1, timeout: 120_000 }, async t => {
     assert.equal((await stumm(() => idem.begin(b, 'k-1', 'abdruck'))).kind, 'not_replayable');
 
     // Voucher PDF of a into the folder of b.
-    const da = path.join(files.VOUCHER_DIR, String(a), `${ga.id}.pdf`),
+    const found = path.join(files.VOUCHER_DIR, String(a), `${ga.id}.pdf`),
       db_ = path.join(files.VOUCHER_DIR, String(b), `${gb.id}.pdf`);
-    await files.writeVoucherPdf(da, PDF);
-    assert.ok((await files.readVoucherPdf(da)).equals(PDF), 'precondition: readable at its own place');
+    await files.writeVoucherPdf(found, PDF);
+    assert.ok((await files.readVoucherPdf(found)).equals(PDF), 'precondition: readable at its own place');
     fs.mkdirSync(path.dirname(db_), { recursive: true });
-    fs.copyFileSync(da, db_);
+    fs.copyFileSync(found, db_);
     assert.equal(await stumm(() => files.readVoucherPdf(db_)), null, 'PDF readable at a foreign place');
   });
 

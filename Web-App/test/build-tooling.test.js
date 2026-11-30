@@ -593,9 +593,9 @@ test('orphaned .sql files disappear on the next build', async t => {
 
   // Two independent proofs that removeOrphaned() took the file: the build names it,
   // and a file with a foreign extension stays (otherwise something cleaned up wholesale).
-  const fremdTxt = path.join(built, 'nicht-mitkopiert.md');
+  const strayFile = path.join(built, 'nicht-mitkopiert.md');
   fs.writeFileSync(foreign, '-- zweiter Versuch\nSELECT 1;\n');
-  fs.writeFileSync(fremdTxt, 'keine mitkopierte Endung — darf liegen bleiben\n');
+  fs.writeFileSync(strayFile, 'keine mitkopierte Endung — darf liegen bleiben\n');
 
   const log = build();
   assert.match(
@@ -605,7 +605,7 @@ test('orphaned .sql files disappear on the next build', async t => {
   );
   assert.ok(!fs.existsSync(foreign), 'The orphaned .sql is still there.');
   assert.ok(
-    fs.existsSync(fremdTxt),
+    fs.existsSync(strayFile),
     'The .md has disappeared too. Then something cleans up WHOLESALE, and the case ' +
       'above does not check the targeted removal of sourceless copies.',
   );

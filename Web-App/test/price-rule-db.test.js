@@ -82,32 +82,32 @@ test('the price rule applies the same everywhere', { concurrency: 1 }, async t =
          VALUES ($1,'N','EUR',0,0,0,0,0, NOW() - make_interval(hours => $2))`,
         [S2, alter],
       );
-      let erg;
+      let outcome;
       // If the entry falls through, fetchPrice tries a live fetch. Without
       // BrickLink access that one throws — and exactly that is the proof here that
       // the answer did NOT come from the cache.
       try {
-        erg = await fetchPrice(S2, 'N', 'sold', 'EUR', '24');
+        outcome = await fetchPrice(S2, 'N', 'sold', 'EUR', '24');
       } catch (e) {
-        erg = { attemptedFetch: true, message: e.message };
+        outcome = { attemptedFetch: true, message: e.message };
       }
       await db.run(`DELETE FROM price_cache WHERE set_number=$1`, [S2]).catch(() => {});
       if (expectedFromCache) {
         assert.equal(
-          erg.from_cache,
+          outcome.from_cache,
           true,
           'A FRESH 0 entry must be answered from the cache — otherwise ' +
             'every view of a priceless set asks BrickLink again',
         );
-        assert.equal(erg.no_price, true);
+        assert.equal(outcome.no_price, true);
       } else {
         assert.notEqual(
-          erg.from_cache,
+          outcome.from_cache,
           true,
           'An OLD 0 entry must fall through and trigger a refetch — ' +
             'otherwise a set that was priceless once stays priceless forever, and the ' +
             'sold→stock fallback never gets its turn. Got: ' +
-            JSON.stringify(erg),
+            JSON.stringify(outcome),
         );
       }
     }

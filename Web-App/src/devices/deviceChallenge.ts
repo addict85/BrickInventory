@@ -114,9 +114,9 @@ export async function depositKey(kx: DevicesContext, f: Family, chain: readonly 
   if (!p.ok) attestationRejected(f, p.reason);
   const canonical = (p.public_key.export({ format: 'der', type: 'spki' }) as Buffer).toString('base64');
   if (!readKey(canonical)) failDomain('invalid', 'device_key_invalid');
-  const da = await kx.deviceKeys.entryThe(f);
-  if (da?.attested) {
-    if (da.public_key !== canonical) failDomain('conflict', 'device_key_exists');
+  const found = await kx.deviceKeys.entryThe(f);
+  if (found?.attested) {
+    if (found.public_key !== canonical) failDomain('conflict', 'device_key_exists');
     return 'gleich';
   }
   if (!(await kx.deviceKeys.takeNonce(f, p.challenge.toString('base64url')))) attestationRejected(f, 'challenge');
@@ -130,8 +130,8 @@ export type Challenge = { challenge: string; message: string; valid_until: Date 
 export async function newChallenge(k: DevicesContext, f: Family, action: StepAction): Promise<Challenge> {
   if (!(await k.deviceKeys.keyThe(f, k.config.deviceKeyLegacyUntil))) failDomain('forbidden', 'device_key_missing');
   const challenge = randomBytes(32).toString('base64url');
-  const bis = await k.deviceKeys.createChallenge(f, challenge, action, CHALLENGE_DEADLINE_S, CHALLENGES_OPEN);
-  return { challenge, message: message(action, challenge), valid_until: bis };
+  const validUntil = await k.deviceKeys.createChallenge(f, challenge, action, CHALLENGE_DEADLINE_S, CHALLENGES_OPEN);
+  return { challenge, message: message(action, challenge), valid_until: validUntil };
 }
 
 /** The challenge is consumed afterwards, even with a wrong signature: guessing costs a new one per attempt. */
@@ -140,7 +140,7 @@ export async function resolveOne(
   f: Family,
   challenge: string,
   signatureB64: string,
-): Promise<{ action: StepAction; bis: Date } | null> {
+): Promise<{ action: StepAction; validUntil: Date } | null> {
   const action = (await kx.deviceKeys.takeChallenge(f, challenge)) as StepAction | null;
   if (!action) return null;
   const k = readKey((await kx.deviceKeys.keyThe(f, kx.config.deviceKeyLegacyUntil)) ?? '');
@@ -160,7 +160,7 @@ export async function resolveOne(
   if (!fits) return null;
   return {
     action,
-    bis: await kx.deviceKeys.openRelease(f, action, RELEASE_IDLE_S, RELEASE_AT_MOST_S),
+    validUntil: await kx.deviceKeys.openRelease(f, action, RELEASE_IDLE_S, RELEASE_AT_MOST_S),
   };
 }
 

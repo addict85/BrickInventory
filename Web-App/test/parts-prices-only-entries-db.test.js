@@ -41,7 +41,7 @@ const columnsOf = async table =>
     .map(r => r.column_name)
     .sort();
 
-const dbDa = async t => {
+const dbFound = async t => {
   try {
     await db.run('SELECT 1');
     return true;
@@ -52,7 +52,7 @@ const dbDa = async t => {
 };
 
 test('after the whole chain parts and minifigs carry no price any more', { concurrency: 1 }, async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
 
   await db.run('DROP SCHEMA public CASCADE');
   await db.run('CREATE SCHEMA public');
@@ -101,7 +101,7 @@ test('after the whole chain parts and minifigs carry no price any more', { concu
 });
 
 test('the lists deliver price and condition from the newest acquisition', { concurrency: 1 }, async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
 
   await db.run('DROP SCHEMA public CASCADE');
   await db.run('CREATE SCHEMA public');

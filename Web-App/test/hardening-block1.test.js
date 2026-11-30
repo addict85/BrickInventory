@@ -97,9 +97,9 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
     const fresh = keks(login);
     assert.match(fresh, /^connect\.sid=/, 'the sign-in sets no cookie');
     assert.notEqual(fresh, alt, 'the session ID from before the sign-in stays valid');
-    const ich = async c => (await (await fetch(`${base}/api/v2/auth/me`, { headers: { cookie: c } })).json()).loggedIn;
-    assert.equal(await ich(fresh), true);
-    assert.equal(await ich(alt), false, 'the old ID is signed in');
+    const me = async c => (await (await fetch(`${base}/api/v2/auth/me`, { headers: { cookie: c } })).json()).loggedIn;
+    assert.equal(await me(fresh), true);
+    assert.equal(await me(alt), false, 'the old ID is signed in');
   });
 
   await t.test('login counter: a second process sees the lock', async () => {
@@ -166,11 +166,11 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
         })
       ).status;
     };
-    const da = async () => !!(await db.get('SELECT 1 FROM price_cache WHERE set_number = $1', [SN]));
+    const found = async () => !!(await db.get('SELECT 1 FROM price_cache WHERE set_number = $1', [SN]));
     assert.equal(await clear(uid, 0), 403);
-    assert.equal(await da(), true, 'an ordinary account cleared the cache');
+    assert.equal(await found(), true, 'an ordinary account cleared the cache');
     assert.equal(await clear(adminUser, 1), 200);
-    assert.equal(await da(), false);
+    assert.equal(await found(), false);
   });
 
   await t.test('open event streams do not hold up shutdown', async () => {

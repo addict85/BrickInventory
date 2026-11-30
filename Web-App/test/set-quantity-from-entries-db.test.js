@@ -48,7 +48,7 @@ const columnsOf = async table =>
     .map(r => r.column_name)
     .sort();
 
-const dbDa = async t => {
+const dbFound = async t => {
   try {
     await db.run('SELECT 1');
     return true;
@@ -72,7 +72,7 @@ async function fullChain() {
 }
 
 test('after the whole chain sets carries no quantity anymore', { concurrency: 1 }, async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
 
   await db.run('DROP SCHEMA public CASCADE');
   await db.run('CREATE SCHEMA public');
@@ -214,7 +214,7 @@ test('nobody writes the item count of a set anymore', () => {
 });
 
 test('the read paths deliver the item count from the entries', { concurrency: 1 }, async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
 
   await fullChain();
 

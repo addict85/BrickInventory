@@ -157,8 +157,8 @@ test('Passkeys', { concurrency: 1 }, async t => {
     const a = await callFn('/passkey/login', { response: anna.signIn(await options()) });
     assert.equal(a.status, 200, JSON.stringify(a.body));
     assert.equal(a.body.user.id, ids.pk_anna);
-    const ich = await callFn('/me', undefined, a.cookie);
-    assert.equal(ich.body.user.id, ids.pk_anna, 'The login creates a session');
+    const me = await callFn('/me', undefined, a.cookie);
+    assert.equal(me.body.user.id, ids.pk_anna, 'The login creates a session');
   });
 
   await t.test('a response only applies once, and an old counter does not', async () => {
@@ -269,8 +269,8 @@ test('Passkeys', { concurrency: 1 }, async t => {
     assert.equal(a.status, 200, JSON.stringify(a.body));
     assert.match(a.body.token, /^[0-9a-f]{64}$/);
     assert.equal(a.body.token_info.scope, 'app');
-    const ich = await fetch(`${basis}/me`, { headers: { authorization: `Bearer ${a.body.token}` } });
-    assert.equal((await ich.json()).user.id, ids.pk_anna, "The token belongs to the passkey's account");
+    const me = await fetch(`${basis}/me`, { headers: { authorization: `Bearer ${a.body.token}` } });
+    assert.equal((await me.json()).user.id, ids.pk_anna, "The token belongs to the passkey's account");
 
     const without = await callFn('/passkey/login', { response: anna.signIn(await options()) });
     assert.equal(without.status, 200);

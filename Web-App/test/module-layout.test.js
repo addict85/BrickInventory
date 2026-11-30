@@ -268,8 +268,8 @@ test('every late require() points to a file that exists', () => {
     const src = withoutComments(fs.readFileSync(file, 'utf8'));
     for (const m of src.matchAll(/require\(\s*'(\.[^']+)'\s*\)/g)) {
       const basis = path.resolve(path.dirname(file), m[1]);
-      const da = ['.ts', '.js', '/index.ts', '/index.js', ''].some(e => fs.existsSync(basis + e));
-      if (!da) hits.push(`${path.relative(ROOT, file)}: require('${m[1]}') zeigt ins Leere`);
+      const present = ['.ts', '.js', '/index.ts', '/index.js', ''].some(e => fs.existsSync(basis + e));
+      if (!present) hits.push(`${path.relative(ROOT, file)}: require('${m[1]}') zeigt ins Leere`);
     }
   }
   assert.deepEqual(

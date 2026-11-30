@@ -168,7 +168,7 @@ function createPools(k: DbConfig): { pool: Pool; systemPool: Pool; systemWebPool
 
 /** What query() and oneTimeTransaction() need to know about their access. */
 interface Frame {
-  ich: object;
+  self: object;
   pool: Pool;
   systemPool: Pool;
   systemWebPool: Pool;
@@ -187,7 +187,7 @@ function poolOfFrame(r: Frame): Pool {
  * state, possibly against its locks). That is an error: choose the frame before the transaction. */
 function openTx(r: Frame): TxState | null {
   const t = runningTx();
-  return t?.open && t.db === r.ich ? t : null;
+  return t?.open && t.db === r.self ? t : null;
 }
 function checkFrame(r: Frame, t: TxState): void {
   if (t.pool !== poolOfFrame(r)) throw new BesideTheTransaction(t.pool !== r.pool);
@@ -239,7 +239,7 @@ async function oneTimeTransaction<T>(
 ): Promise<T> {
   const p = poolOfFrame(r);
   const client = await p.connect();
-  const state = newTxStatus({ client, db: r.ich, pool: p, strict: r.strict });
+  const state = newTxStatus({ client, db: r.self, pool: p, strict: r.strict });
   let broken: Error | undefined;
   // If the connection drops in the middle of the transaction, the client reports that
   // as an 'error' event; without a listener it would end the whole process.
@@ -322,9 +322,9 @@ interface ConnectionSlot {
   db: Db;
 }
 function connectionAccess(r: Frame, access: Db, counter: { savepoints: number }, state: TxState): Db {
-  const da = r.perConnection.get(state.client);
-  const slot = da ?? newSpace(r, access, counter);
-  if (!da) r.perConnection.set(state.client, slot);
+  const found = r.perConnection.get(state.client);
+  const slot = found ?? newSpace(r, access, counter);
+  if (!found) r.perConnection.set(state.client, slot);
   slot.state = state;
   slot.q = txQueries(state, () => checkFrame(r, state));
   return slot.db;
@@ -379,7 +379,7 @@ async function liftsRowSecurity(pool: Pool): Promise<boolean> {
 export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
   const { pool, systemPool, systemWebPool } = createPools(k);
   const r: Frame = {
-    ich: {},
+    self: {},
     pool,
     systemPool,
     systemWebPool,

@@ -139,9 +139,9 @@ test('storage location: detail and stock against a real database', async t => {
        ON CONFLICT (user_id, lower(name)) DO NOTHING`,
       [writable, 'Estrich'],
     );
-    const kindNachAlt = (await L.locationsOf([KIND])).map(o => o.name);
+    const childAfterPrevious = (await L.locationsOf([KIND])).map(o => o.name);
     assert.deepEqual(
-      kindNachAlt,
+      childAfterPrevious,
       ['Estrich'],
       'The former form creates NO entry in the sub-account — then this ' +
         'counter-check no longer checks what it should',

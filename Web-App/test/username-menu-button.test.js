@@ -167,7 +167,7 @@ test('the signature carries the administrator hint, the tile is gone', () => {
 
 test('with administrator rights (Administrator) follows, without only the name', async () => {
   // On the bundle in jsdom: log in as admin and as user, in English, and after saving the profile.
-  const ich = u => ({
+  const me = u => ({
     '/v2/auth/me': { ...SIGNED_IN['/v2/auth/me'], user: { ...SIGNED_IN['/v2/auth/me'].user, ...u } },
   });
   const name = async (answers, opt) => {
@@ -180,7 +180,7 @@ test('with administrator rights (Administrator) follows, without only the name',
     [{ is_admin: false }, {}, 'anna'],
     [{}, { language: 'en' }, 'anna (Administrator)'],
   ]) {
-    const { w, d } = await name(ich(u), opt);
+    const { w, d } = await name(me(u), opt);
     try {
       assert.equal(d.getElementById('ubadge').textContent.trim(), want, JSON.stringify([u, opt]));
     } finally {

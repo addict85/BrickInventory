@@ -34,7 +34,7 @@ const express = require(path.join(__dirname, '..', 'node_modules', 'express'));
 
 test.after(() => db.pool.end().catch(() => {}));
 
-async function dbDa(t) {
+async function dbFound(t) {
   try {
     await db.initSchema();
     return true;
@@ -60,7 +60,7 @@ function start(t, mount) {
 const parallel = (n, f) => Promise.all(Array.from({ length: n }, f));
 
 test('1. 25 concurrent requests: exactly 5 get through, in every round', async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
   // Several rounds: the old version's race did not occur in every burst.
   for (let round = 1; round <= 5; round++) {
     await db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'parallel-probe|%'`);
@@ -79,7 +79,7 @@ test('1. 25 concurrent requests: exactly 5 get through, in every round', async t
 });
 
 test('2. the same at the real route /forgot-password', async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
   await db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'forgot-password|%'`);
   t.after(() => db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'forgot-password|%'`));
   const base = start(t, app => app.use(AUTH, require('./helpers/sources').routerFrom(_req, 'routes/auth.js')));

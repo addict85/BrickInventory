@@ -160,13 +160,13 @@ test('wishlist: search, condition, sorting, owner', async t => {
 
   await t.test('5. sorting: the missing value is at the end', async () => {
     // 99999-1 has no name (not in the catalog).
-    const nachName = await M.wantedItemsOf(all, undefined, 'EUR', { sort: 'name_asc' });
+    const afterName = await M.wantedItemsOf(all, undefined, 'EUR', { sort: 'name_asc' });
     assert.equal(
-      nachName[nachName.length - 1].set_number,
+      afterName[afterName.length - 1].set_number,
       '99999-1',
-      `Without a name it is not at the back: ${numbers(nachName).join(', ')}`,
+      `Without a name it is not at the back: ${numbers(afterName).join(', ')}`,
     );
-    assert.equal(nachName[0].name, 'Feuerwehr 5000er');
+    assert.equal(afterName[0].name, 'Feuerwehr 5000er');
 
     const afterPrice = await M.wantedItemsOf(all, undefined, 'EUR', { sort: 'price_desc' });
     assert.equal(afterPrice[0].market_price, 500);

@@ -32,13 +32,13 @@ function importsOf(name) {
 
 test('the layers are complete', () => {
   // Self-proof: if a file is missing, the loop below would check thin air.
-  const da = fs
+  const found = fs
     .readdirSync(FOLDER)
     .filter(n => n.endsWith('.ts'))
     .map(n => path.basename(n, '.ts'))
     .sort();
   assert.deepEqual(
-    da,
+    found,
     [...LAYERS].sort(),
     'The files under src/finances/calculation/ no longer match the layering. ' +
       'If one is added, it belongs in its place in LAYERS — ' +

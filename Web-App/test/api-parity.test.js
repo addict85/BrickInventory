@@ -62,8 +62,8 @@ async function seed() {
   ]);
 
   // Sets: one with mixed entries (condition aggregate!), one without
-  await holdsSet(db, USER.id, '75192-1', 0, { anywayIfDa: true }); // Quantity 0: the entry behind it carries it
-  await holdsSet(db, USER.id, '6346-1', 0, { anywayIfDa: true }); // Quantity 0: the entry behind it carries it
+  await holdsSet(db, USER.id, '75192-1', 0, { anywayIfPresent: true }); // Quantity 0: the entry behind it carries it
+  await holdsSet(db, USER.id, '6346-1', 0, { anywayIfPresent: true }); // Quantity 0: the entry behind it carries it
   await db.run(
     `INSERT INTO set_acquisitions (user_id, set_number, purchase_price, condition)
      VALUES ($1,'75192-1',649.99,'N'), ($1,'75192-1',420.00,'U'), ($1,'6346-1',25.00,'N') ON CONFLICT DO NOTHING`,
@@ -82,10 +82,10 @@ async function seed() {
     .catch(() => {});
 
   // Parts + minifigures (per set source and manual item)
-  await holdsPart(db, USER.id, '3001', { setNumber: '75192-1', quantity: 10, colorId: 4, anywayIfDa: true });
-  await holdsPart(db, USER.id, '3020', { quantity: 0, colorId: 0, anywayIfDa: true }); // Quantity 0: the entry behind it carries it
-  await holdsMinifig(db, USER.id, 'sw0850', { setNumber: '75192-1', quantity: 1, anywayIfDa: true });
-  await holdsMinifig(db, USER.id, 'sw0001', { quantity: 0, anywayIfDa: true }); // Quantity 0: the entry behind it carries it
+  await holdsPart(db, USER.id, '3001', { setNumber: '75192-1', quantity: 10, colorId: 4, anywayIfPresent: true });
+  await holdsPart(db, USER.id, '3020', { quantity: 0, colorId: 0, anywayIfPresent: true }); // Quantity 0: the entry behind it carries it
+  await holdsMinifig(db, USER.id, 'sw0850', { setNumber: '75192-1', quantity: 1, anywayIfPresent: true });
+  await holdsMinifig(db, USER.id, 'sw0001', { quantity: 0, anywayIfPresent: true }); // Quantity 0: the entry behind it carries it
 
   // Entries for parts/minifigures (own acquisition endpoints)
   await db.run(
@@ -109,8 +109,8 @@ async function seed() {
     .catch(() => {});
 
   // Two identical throwaway sets for the write parity tests (PUT/DELETE)
-  await holdsSet(db, USER.id, '40567-1', 0, { anywayIfDa: true }); // Quantity 0: the entry behind it carries it
-  await holdsSet(db, USER.id, '40568-1', 0, { anywayIfDa: true }); // Quantity 0: the entry behind it carries it
+  await holdsSet(db, USER.id, '40567-1', 0, { anywayIfPresent: true }); // Quantity 0: the entry behind it carries it
+  await holdsSet(db, USER.id, '40568-1', 0, { anywayIfPresent: true }); // Quantity 0: the entry behind it carries it
   await db.run(
     `INSERT INTO set_acquisitions (user_id, set_number, quantity, purchase_price, condition)
      VALUES ($1,'40567-1',1,35.00,'N'), ($1,'40568-1',1,35.00,'N') ON CONFLICT DO NOTHING`,

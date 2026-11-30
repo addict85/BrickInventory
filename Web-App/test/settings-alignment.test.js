@@ -182,8 +182,8 @@ test('the storage locations are laid out like a table', () => {
           },
   };
   vm.createContext(sandbox);
-  vm.runInContext(body.replace(/^export\s+/gm, '') + '\nERG = loadLocationManagement();', sandbox);
-  return sandbox.ERG.then(() => {
+  vm.runInContext(body.replace(/^export\s+/gm, '') + '\nLOADED = loadLocationManagement();', sandbox);
+  return sandbox.LOADED.then(() => {
     const raster = d.querySelector('#storage-list > div[data-style*="grid"]');
     assert.ok(
       raster,

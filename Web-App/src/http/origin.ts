@@ -32,18 +32,18 @@ export function onlyOwnOrigin(req: Request, res: Response, next: NextFunction) {
   // With a cookie the session decides; a bearer header next to it switches nothing off.
   const withSession = carriesSessionCookie(String(req.headers.cookie || ''));
   if (!withSession && String(req.headers.authorization || '').startsWith('Bearer ')) return next();
-  const fremd = () => sendError(req, res, 'forbidden', 'foreign_origin');
+  const reject = () => sendError(req, res, 'forbidden', 'foreign_origin');
 
   const origin = String(req.headers['sec-fetch-site'] || '');
-  if (origin) return origin === 'same-origin' || origin === 'none' ? next() : fremd();
+  if (origin) return origin === 'same-origin' || origin === 'none' ? next() : reject();
 
   const source = req.headers.origin ?? req.headers.referer;
   if (source !== undefined) {
     const host = hostOf(String(source));
-    return host && ownHosts(req).has(host) ? next() : fremd();
+    return host && ownHosts(req).has(host) ? next() : reject();
   }
   // A browser that reports nothing cannot be checked.
-  return withSession ? fremd() : next();
+  return withSession ? reject() : next();
 }
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);

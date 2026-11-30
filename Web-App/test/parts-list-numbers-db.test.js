@@ -78,11 +78,11 @@ test('the parts list names the parts with both numbers', { concurrency: 1 }, asy
   const r = await fetch(`http://127.0.0.1:${portOf(srv)}/api/v2/sets/60052-1/parts-list`);
   const d = await r.json();
   assert.equal(d.success, true, JSON.stringify(d));
-  const nach = nr => d.parts.find(p => p.part_number === nr);
+  const afterwards = nr => d.parts.find(p => p.part_number === nr);
 
   await t.test('`part_number` is the Rebrickable number', () => {
     assert.ok(
-      nach('3070b'),
+      afterwards('3070b'),
       'The response does not know `3070b`. If it shows the BrickLink number 3070, ' +
         'the stock comparison looks in `parts` for a number that does not ' +
         "exist there — exactly the owner's „Teile fehlen“.\n" +
@@ -90,7 +90,7 @@ test('the parts list names the parts with both numbers', { concurrency: 1 }, asy
         d.parts.map(p => p.part_number).join(', '),
     );
     assert.equal(
-      nach('3070b').bl_part_number,
+      afterwards('3070b').bl_part_number,
       '3070',
       'The BrickLink number must stay next to it — display and export depend on it',
     );
@@ -100,11 +100,11 @@ test('the parts list names the parts with both numbers', { concurrency: 1 }, asy
     // The reason why the key had to move along: on the
     // BrickLink number 3070b and 3069b would merge into one row — with
     // added-up demand (6) under one of the two numbers.
-    assert.ok(nach('3069b'), 'The second number was swallowed');
-    assert.equal(nach('3070b').total_quantity, 4, 'The demand for 3070b is no longer right');
-    assert.equal(nach('3069b').total_quantity, 2, 'The demand for 3069b is no longer right');
+    assert.ok(afterwards('3069b'), 'The second number was swallowed');
+    assert.equal(afterwards('3070b').total_quantity, 4, 'The demand for 3070b is no longer right');
+    assert.equal(afterwards('3069b').total_quantity, 2, 'The demand for 3069b is no longer right');
     assert.equal(
-      nach('3069b').bl_part_number,
+      afterwards('3069b').bl_part_number,
       '3070',
       'Both carry the same BrickLink number — the export merges them there again',
     );
@@ -113,7 +113,7 @@ test('the parts list names the parts with both numbers', { concurrency: 1 }, asy
   await t.test('without a mapping the number stays as it is', () => {
     // The opposite direction: where there is no BrickLink number, nothing may
     // be invented — both fields then carry the Rebrickable number.
-    assert.ok(nach('3001'), '3001 is missing entirely');
-    assert.equal(nach('3001').bl_part_number, '3001');
+    assert.ok(afterwards('3001'), '3001 is missing entirely');
+    assert.equal(afterwards('3001').bl_part_number, '3001');
   });
 });

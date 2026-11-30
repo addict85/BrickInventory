@@ -110,8 +110,8 @@ test('existing set: adding reports exists and writes nothing', { concurrency: 1 
           /application\/json/,
           `${who}/${name}: the response must be ordinary JSON — there is nothing to follow`,
         );
-        const nach = await state(sn);
-        assert.deepEqual(nach, ago, `${who}/${name}: something was written although the set already exists`);
+        const after = await state(sn);
+        assert.deepEqual(after, ago, `${who}/${name}: something was written although the set already exists`);
       }
     }
 
@@ -153,16 +153,16 @@ test('existing set: adding reports exists and writes nothing', { concurrency: 1 
 
     // 4. EXCEPTION: the CSV import tops up (ifPresent: 'aufstocken').
     const { acquireSet } = require('./helpers/sources').areaPage('sets');
-    const vorImport = await state(KIND);
-    const erg = await acquireSet({
+    const beforeImport = await state(KIND);
+    const outcome = await acquireSet({
       requester: subId,
       setNumber: KIND,
       quantity: 1,
       condition: 'N',
       ifPresent: 'aufstocken',
     });
-    assert.equal(erg.action, 'updated', 'the import must top up — otherwise the CSV import stalls');
-    assert.equal((await state(KIND)).quantity, vorImport.quantity + 1);
+    assert.equal(outcome.action, 'updated', 'the import must top up — otherwise the CSV import stalls');
+    assert.equal((await state(KIND)).quantity, beforeImport.quantity + 1);
   } finally {
     await cleanUp();
     await db.run(`DELETE FROM account_links WHERE main_user_id=$1`, [mainId]).catch(() => {});

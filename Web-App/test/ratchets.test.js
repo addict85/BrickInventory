@@ -1618,6 +1618,7 @@ test('paths named in test comments exist', () => {
 // Counter-checks (23.11.2026): `const fehlerZahl = 1;` added to test/app-scrollbar.test.js → the
 // test ban red (app-scrollbar.test.js: fehlerZahl); `getuid` taken out of EXTERNAL → red
 // (backup-encrypted.test.js: getuid); `'zuLaden'` added to STORED → red „exception without an occurrence“.
+// `const fremd` back in src/http/contractRouter.ts → red (the word list knows fremd, bis, ich, da, nach).
 // The helper reads nested templates and regex literals (samples below): before, both hid code.
 test('German identifiers: none in the server, none in the tests', () => {
   const { germanIdentifiers, isGerman } = require('./helpers/german-identifiers');

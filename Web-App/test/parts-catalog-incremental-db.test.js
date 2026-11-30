@@ -87,9 +87,9 @@ test('parts summary: catalog changes per part', { concurrency: 1 }, async t => {
     db.run(`UPDATE parts_summary SET storage = 'Marke' WHERE user_id = $1 AND part_number = $2`, [uid, part]);
   /** Result now against a full rebuild of the same account. */
   const equalFullSetup = async uid => {
-    const nach = await lines(uid);
+    const afterwards = await lines(uid);
     await as(uid, () => PS.rebuildNow(uid));
-    assert.deepEqual(nach, await lines(uid), 'catch-up and full rebuild yield the same rows');
+    assert.deepEqual(afterwards, await lines(uid), 'catch-up and full rebuild yield the same rows');
   };
 
   await t.test('a changed part name is there without a rebuild', async () => {

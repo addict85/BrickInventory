@@ -93,9 +93,9 @@ test('remove account', { concurrency: 1 }, async t => {
     await session(target);
     await removeAccount(target, mgr);
     assert.deepEqual(await state(target), { konto: false, sessions: 0, log: 1 });
-    const NICHT = { code: 'user_not_found_or_own' };
-    await assert.rejects(removeAccount(target, mgr), NICHT);
-    await assert.rejects(removeAccount(mgr, mgr), NICHT, 'not the own account via the admin path');
+    const REFUSED = { code: 'user_not_found_or_own' };
+    await assert.rejects(removeAccount(target, mgr), REFUSED);
+    await assert.rejects(removeAccount(mgr, mgr), REFUSED, 'not the own account via the admin path');
   });
 
   await t.test('if the files are locked, a job takes over', async () => {

@@ -77,13 +77,13 @@ test('without a request the line stays as before', () => {
 });
 
 test('a 4xx is a warning without a stack, a 5xx an error with a stack', () => {
-  const nicht = logWithLevel(Object.assign(new Error('Nicht gefunden'), { status: 404 }), {
+  const notFound = logWithLevel(Object.assign(new Error('Nicht gefunden'), { status: 404 }), {
     method: 'GET',
     originalUrl: '/api/v2/sets/1-1',
   });
-  assert.equal(nicht.stufe, 'warn');
-  assert.match(nicht.row, /Nicht gefunden/);
-  assert.ok(!/\n\s+at /.test(nicht.row), `stack in a 4xx line: ${nicht.row}`);
+  assert.equal(notFound.stufe, 'warn');
+  assert.match(notFound.row, /Nicht gefunden/);
+  assert.ok(!/\n\s+at /.test(notFound.row), `stack in a 4xx line: ${notFound.row}`);
 
   const broken = logWithLevel(new Error('Verbindung weg'), { method: 'GET', originalUrl: '/api/v2/sets' });
   assert.equal(broken.stufe, 'error');

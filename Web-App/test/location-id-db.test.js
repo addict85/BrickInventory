@@ -72,7 +72,7 @@ test('storage location as an ID against a real database', async t => {
   };
   const writable = await household.writeScope(UID);
 
-  const estrich = (await L.createStorage(UID, 'Estrich')).location;
+  const attic = (await L.createStorage(UID, 'Estrich')).location;
 
   await t.test('a different spelling lands in the EXISTING place', async () => {
     // The core. „estrich" is typed, the stock holds „Estrich" — and the
@@ -94,14 +94,14 @@ test('storage location as an ID against a real database', async t => {
     );
     const id = (await db.get('SELECT storage_id FROM sets WHERE user_id=$1 AND set_number=$2', [UID, '10179-1']))
       .storage_id;
-    assert.equal(parseInt(String(id), 10), estrich.id, 'The row does not point to the entry in the stock');
+    assert.equal(parseInt(String(id), 10), attic.id, 'The row does not point to the entry in the stock');
   });
 
   await t.test('renaming works without a single line of follow-up work', async () => {
     // benenneOrtUm() rewrites ONLY the stock. With the name this needed
     // a loop over three tables in one transaction — and that
     // compared character by character, so it did not hit „estrich".
-    await L.renameStorage(UID, estrich.id, 'Dachboden');
+    await L.renameStorage(UID, attic.id, 'Dachboden');
     assert.equal(await placeOnSet('10179-1'), 'Dachboden', 'The set is in the old location — the rename was a loss');
   });
 
@@ -110,7 +110,7 @@ test('storage location as an ID against a real database', async t => {
     // a different spelling and released the place — the set then kept
     // a name that the selection list no longer knew.
     await assert.rejects(
-      () => L.deleteStorage(UID, estrich.id),
+      () => L.deleteStorage(UID, attic.id),
       (/** @type {any} */ e) => String(e.code) === 'storage_in_use',
       'An occupied location could be deleted',
     );
@@ -126,7 +126,7 @@ test('storage location as an ID against a real database', async t => {
     await L.setLocation('set', writable, ['10179-1'], null);
     assert.equal(await placeOnSet('10179-1'), null, 'Clearing removed nothing');
     // And now deleting works, because nothing lies in it any more.
-    await L.deleteStorage(UID, estrich.id);
+    await L.deleteStorage(UID, attic.id);
     assert.deepEqual(await L.locationsOf([UID]), []);
   });
 

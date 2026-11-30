@@ -39,7 +39,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
 
   for (const n of ['alarm_ich', 'alarm_fremd', 'alarm_kind'])
     await db.run('DELETE FROM users WHERE username = $1', [n]);
-  const ich = await db.get(
+  const me = await db.get(
     "INSERT INTO users (username,password_hash,is_admin,email_verified) VALUES ($1,'x',false,true) RETURNING id",
     ['alarm_ich'],
   );
@@ -55,10 +55,10 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
     "INSERT INTO users (username,password_hash,is_admin,email_verified) VALUES ($1,'x',false,true) RETURNING id",
     ['alarm_kind'],
   );
-  await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1,$2)', [ich.id, kind.id]);
+  await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1,$2)', [me.id, kind.id]);
 
   t.after(async () => {
-    for (const id of [ich.id, foreign.id, kind.id])
+    for (const id of [me.id, foreign.id, kind.id])
       await db.run('DELETE FROM users WHERE id = $1', [id]).catch(() => {});
     await db.run("DELETE FROM rb_sets WHERE set_num = '60000-1'").catch(() => {});
     await db.run("DELETE FROM rb_sets WHERE set_num = '70002-1'").catch(() => {});
@@ -76,7 +76,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
     `INSERT INTO sets (user_id, set_number)
                 VALUES ($1,'70002-1')
                 ON CONFLICT (user_id, set_number) DO NOTHING`,
-    [ich.id],
+    [me.id],
   );
   await catalogSet(db, '70002-1', {
     name: 'Lennox Feuerwehr',
@@ -88,8 +88,8 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
   // The first draft of this test had made it up and ran
   // straight into “Die Richtung muss unter oder ueber sein" — the values landed
   // in the wrong places.
-  await setAlert(ich.id, '70002-1', 'CHF', { direction: 'below', threshold: 30, condition: 'N' });
-  await setAlert(ich.id, '99999-9', 'CHF', { direction: 'above', threshold: 500, condition: 'U' }); // set unknown
+  await setAlert(me.id, '70002-1', 'CHF', { direction: 'below', threshold: 30, condition: 'N' });
+  await setAlert(me.id, '99999-9', 'CHF', { direction: 'above', threshold: 500, condition: 'U' }); // set unknown
   await setAlert(foreign.id, '70002-1', 'CHF', { direction: 'below', threshold: 10, condition: 'N' }); // foreign
 
   // The CHILD's set — I do not own it, but I see it in the view.
@@ -103,7 +103,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
     [kind.id],
   );
   await catalogSet(db, '60000-1', { name: 'Feuerwehreinsatz', image_local: '/uploads/60000-1_thumb.jpg' });
-  await setAlert(ich.id, '60000-1', 'CHF', { direction: 'below', threshold: 40, condition: 'N' });
+  await setAlert(me.id, '60000-1', 'CHF', { direction: 'below', threshold: 40, condition: 'N' });
 
   // The same set TWICE in the household — with me and with the child. Since the
   // join goes via the view, it can hit several rows;
@@ -116,7 +116,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
   );
 
   await t.test('1. all own alerts come', async () => {
-    const a = await allAlerts(ich.id);
+    const a = await allAlerts(me.id);
     assert.equal(a.length, 3, `Expected 3 own alerts, got: ${a.length}`);
     // numeric comes from the driver as a string — the overview computes
     // with it (field, comparison), so a NUMBER must arrive here.
@@ -124,7 +124,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
   });
 
   await t.test('2. and NO foreign one', async () => {
-    const a = await allAlerts(ich.id);
+    const a = await allAlerts(me.id);
     assert.ok(
       !a.some(x => Number(x.threshold) === 10),
       'The alert of the other account is in my overview — the missing ' +
@@ -134,7 +134,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
   });
 
   await t.test('3. with set name — and an unknown set does not drop out', async () => {
-    const a = await allAlerts(ich.id);
+    const a = await allAlerts(me.id);
     const known = a.find(x => x.set_number === '70002-1');
     const unknownOne = a.find(x => x.set_number === '99999-9');
     assert.equal(known.name, 'Lennox Feuerwehr', 'Without names the list is a list of numbers — nobody reads that.');
@@ -169,7 +169,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
   });
 
   await t.test('5. image and ownership come along — for the tile and for the click', async () => {
-    const a = await allAlerts(ich.id);
+    const a = await allAlerts(me.id);
     const meins = a.find(x => x.set_number === '70002-1');
     const fremdes = a.find(x => x.set_number === '99999-9');
     // Order as in the finances: downloaded copy first. Without it
@@ -219,7 +219,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
   });
 
   await t.test('7. every delivered field also arrives in the app', async () => {
-    const a = await allAlerts(ich.id);
+    const a = await allAlerts(me.id);
     const fields = Object.keys(a[0]);
     assert.ok(fields.length >= 10, `Only ${fields.length} fields — query broken?`);
     // The app's model (shared/app-interface.json, generated from its source text).
@@ -284,7 +284,7 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
   await t.test("9. a set of the HOUSEHOLD counts too — the owner's finding from 26.09.", async () => {
     // “The image in the Android app is visible but the entries in the
     // price alerts are not clickable."
-    const a = await allAlerts(ich.id);
+    const a = await allAlerts(me.id);
     const fromKind = a.find(x => x.set_number === '60000-1');
     assert.ok(fromKind, 'The alert on the child set is missing entirely.');
     assert.equal(
@@ -317,9 +317,9 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
   });
 
   await t.test('10. deleting works', async () => {
-    const prior = (await allAlerts(ich.id)).length;
-    await deleteAlert(ich.id, '99999-9', 'U');
-    const a = await allAlerts(ich.id);
+    const prior = (await allAlerts(me.id)).length;
+    await deleteAlert(me.id, '99999-9', 'U');
+    const a = await allAlerts(me.id);
     // Against the number measured BEFORE and not against a fixed one: whoever adds
     // an alert above should not fail here. Exactly that just
     // happened when the household case was added.

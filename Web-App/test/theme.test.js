@@ -46,11 +46,11 @@ function bootWindow({ server = '', cached = '', response = {} } = {}) {
   };
   if (cached) w.localStorage.setItem('bim_theme', cached);
   w.eval(BOOT);
-  const responseDa = async () => {
+  const responseFound = async () => {
     await last;
     for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
   };
-  return { w, fetches, responseDa, theme: () => w.document.documentElement.getAttribute('data-theme') };
+  return { w, fetches, responseFound, theme: () => w.document.documentElement.getAttribute('data-theme') };
 }
 
 // „GET /api/v2/settings/theme ist ohne Login erreichbar" stood here as an order in the
@@ -71,14 +71,14 @@ test('without a server value the cache applies immediately, then the sync with t
   const b = bootWindow({ cached: 'brick', response: { success: true, theme: 'hochglanz' } });
   assert.equal(b.theme(), 'brick', 'The last known value must apply before any response');
   assert.deepEqual(b.fetches, ['/api/v2/settings/theme'], 'The boot script does not reconcile with the server');
-  await b.responseDa();
+  await b.responseFound();
   assert.equal(b.theme(), 'hochglanz', 'The server value is not applied');
   assert.equal(b.w.localStorage.getItem('bim_theme'), 'hochglanz', 'The server value does not land in the cache');
 });
 
 test('a server-set value applies, without sync and without a jump', async () => {
   const b = bootWindow({ server: 'noppe', cached: 'brick', response: { success: true, theme: 'hochglanz' } });
-  await b.responseDa();
+  await b.responseFound();
   assert.equal(b.theme(), 'noppe');
   assert.deepEqual(b.fetches, [], 'If the value is already in the HTML, every request is superfluous');
   assert.equal(b.w.localStorage.getItem('bim_theme'), 'noppe', 'The cache does not follow the server value');

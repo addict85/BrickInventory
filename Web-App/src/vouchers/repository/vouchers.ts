@@ -101,18 +101,18 @@ export async function insertVoucher(db: DbInterface, uid: number, w: VoucherFiel
  * @returns whether the voucher was newly created */
 export async function replaceVoucher(db: DbInterface, uid: number, w: VoucherFields): Promise<boolean> {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const da = await db.get<{ id: number }>(
+    const found = await db.get<{ id: number }>(
       'SELECT id FROM vouchers WHERE user_id = $1 AND number_search = $2 AND deleted_at IS NULL',
       [uid, numberSearch(uid, w.number)],
     );
-    if (!da) {
+    if (!found) {
       if (await insertVoucher(db, uid, w)) return true;
       continue;
     }
     const r = await db.run(
       `UPDATE vouchers SET pin = COALESCE($1, pin), amount = $2, currency = $3, updated_at = NOW()
       WHERE id = $4 AND user_id = $5 AND deleted_at IS NULL`,
-      [encrypt(w.pin, pinContext(uid, da.id)), w.amount, w.currency, da.id, uid],
+      [encrypt(w.pin, pinContext(uid, found.id)), w.amount, w.currency, found.id, uid],
     );
     if (r.changes) return false;
   }

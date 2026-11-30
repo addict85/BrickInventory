@@ -50,11 +50,11 @@ async function minifigsOnTheDisk(k: CatalogContext, parts: PdfPart[]) {
       `${p.part_number.replace(/[^a-z0-9]/gi, '_')}.${ext}`,
       `fig_${p.part_number.replace(/[^a-z0-9]/gi, '_')}.${ext}`,
     ]) {
-      const da = await fsp.access(path.join(MINIFIG_IMAGES_DIR, name)).then(
+      const found = await fsp.access(path.join(MINIFIG_IMAGES_DIR, name)).then(
         () => true,
         () => false,
       );
-      if (!da) continue;
+      if (!found) continue;
       p.image_local = `/images/minifigs/${name}`;
       await setMinifigImageLocal(k, p.part_number, p.image_local).catch(logAndContinue('pdf:figurbild pfad merken'));
       break;

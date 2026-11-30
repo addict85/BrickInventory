@@ -174,7 +174,7 @@ export function setMoved(
   db: DbInterface,
   a: Claim,
   final: boolean,
-  bis: Date,
+  dueAt: Date,
   reason: string,
   counts: boolean,
 ): Promise<State> {
@@ -184,7 +184,7 @@ export function setMoved(
               waiting = NOT $3, error_message = $4, due_at = $5, locked_by = NULL, deadline_at = NULL,
               attempts = CASE WHEN $6 THEN attempts ELSE GREATEST(attempts - 1, 0) END, updated_at = NOW()
         WHERE id = $1 AND locked_by = $2 AND status = 'running' RETURNING COALESCE(dedupe_key, id::text) AS s`,
-      [a.id, a.locked_by, final, reason.slice(0, 2000), bis, counts],
+      [a.id, a.locked_by, final, reason.slice(0, 2000), dueAt, counts],
     ),
   );
 }
@@ -253,7 +253,7 @@ export async function readPause(db: DbInterface, kind: JobKind): Promise<Pause |
 export async function pauseKind(
   db: DbInterface,
   kind: JobKind,
-  bis: Date,
+  until: Date,
   reason: string,
   level?: number,
 ): Promise<void> {
@@ -261,7 +261,7 @@ export async function pauseKind(
     `INSERT INTO job_pauses (type, until_at, reason, level) VALUES ($1, $2, $3, COALESCE($4, 0))
      ON CONFLICT (type) DO UPDATE SET until_at = EXCLUDED.until_at, reason = EXCLUDED.reason,
        level = COALESCE($4, job_pauses.level)`,
-    [kind, bis, reason, level ?? null],
+    [kind, until, reason, level ?? null],
   );
 }
 export async function deletePause(db: DbInterface, kind: JobKind): Promise<void> {

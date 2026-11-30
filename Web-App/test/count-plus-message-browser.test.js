@@ -67,10 +67,10 @@ test('quantity "+" reports the new copy with price', { concurrency: 1, timeout: 
     assert.match(legend, /≈ geschätzt/);
   });
   await t.test('change opens the purchase prices', async () => {
-    const da = await b.evaluate(
+    const found = await b.evaluate(
       `(() => { const k = [...document.querySelectorAll('#toasts .toast-action')].find(x => x.textContent === 'Ändern'); k?.click(); return !!k; })()`,
     );
-    assert.ok(da, 'Button „Ändern“ is missing');
+    assert.ok(found, 'Button „Ändern“ is missing');
     await until(`document.getElementById('acq-modal')?.classList.contains('open')`, 'Kaufpreis-Dialog');
   });
 });

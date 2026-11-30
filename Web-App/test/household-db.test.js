@@ -108,7 +108,7 @@ async function seed() {
     ['parents', 'eltern'],
     ['kindA', 'kindA'],
     ['kindB', 'kindB'],
-    ['fremd', 'fremd'],
+    ['stranger', 'stranger'],
     ['grandchild', 'enkel'],
   ]) {
     await db.run(`INSERT INTO users (username, password_hash) VALUES ($1,'x')`, [name]);
@@ -131,7 +131,7 @@ async function giveSet(uid, sn, qty, price, cond = 'N', day = null) {
   // formerly needed `DO UPDATE SET quantity = sets.quantity + $3` is thus
   // dropped: two calls for the same set now add up because
   // TWO entries are created.
-  await holdsSet(db, uid, sn, 0, { anywayIfDa: true });
+  await holdsSet(db, uid, sn, 0, { anywayIfPresent: true });
   // Since migration 0033 the name belongs in the catalog, and for every set in the
   // stock a row MUST stand there (the migration fills it in and
   // checks that). So the template creates the situation that really exists.
@@ -204,7 +204,7 @@ test('household against a real database', async t => {
     assert.equal(await household.mayWriteFor(U.parents, U.kindA), true);
     assert.equal(await household.mayWriteFor(U.kindA, U.kindB), false, 'Siblings may not');
     assert.equal(await household.mayWriteFor(U.kindA, U.parents), false, 'Child may not go into the parent account');
-    assert.equal(await household.mayWriteFor(U.parents, U.fremd), false);
+    assert.equal(await household.mayWriteFor(U.parents, U.stranger), false);
   });
 
   await t.test('rights only apply along a direct link', async () => {
@@ -291,8 +291,8 @@ test('household against a real database', async t => {
     await assert.rejects(household.redeemInvitation(U.parents, inv.code), { code: 'link_creates_cycle' });
     // The code is free again after the refusal.
     // The refusal did not use up the code.
-    await household.redeemInvitation(U.fremd, inv.code);
-    await household.unlinkAccounts(U.fremd);
+    await household.redeemInvitation(U.stranger, inv.code);
+    await household.unlinkAccounts(U.stranger);
   });
 
   await t.test('the conversion separates chains and leaves a hint', async () => {
@@ -609,7 +609,7 @@ test('household against a real database', async t => {
     // filter would be an access path instead of a view aid.
     assert.deepEqual(await household.scopeIds(U.parents, U.kindA), [U.kindA]);
     assert.deepEqual(
-      await household.scopeIds(U.parents, U.fremd),
+      await household.scopeIds(U.parents, U.stranger),
       await household.scopeIds(U.parents, 'all'),
       'an ID outside the accounts must fall back to the whole view',
     );
@@ -720,7 +720,7 @@ test('household against a real database', async t => {
       assert.equal(backward.status, 403, `${f.name}: sub-account wrote into the main account`);
 
       // 4. Account from outside the household: forbidden.
-      const foreign = await create(U.fremd, f.path, { ...f.payload, owner_user_id: U.parents });
+      const foreign = await create(U.stranger, f.path, { ...f.payload, owner_user_id: U.parents });
       assert.equal(foreign.status, 403, `${f.name}: a foreign account wrote into the household`);
 
       // 5. And in NONE of the three rejected cases may something silently be created —
@@ -732,7 +732,7 @@ test('household against a real database', async t => {
         `${f.name}: despite 403 something was created at the target account`,
       );
       assert.equal(
-        await count(f.table, f.where, U.fremd),
+        await count(f.table, f.where, U.stranger),
         0,
         `${f.name}: despite 403 something was created at the foreign account`,
       );

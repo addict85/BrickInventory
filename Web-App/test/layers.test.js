@@ -868,12 +868,12 @@ test('only routes, server and HTTP sides import an HTTP side or src/http', () =>
   // src/http/httpResponse.ts → rot.
   const http = tsBelow('src').filter(d => areaOf(d) === 'http');
   assert.ok(http.length >= 8, `only ${http.length} files under src/http`);
-  const nachHttp = z => areaOf(z) === 'http';
+  const afterHttp = z => areaOf(z) === 'http';
   const into = tsBelow('src', 'jobs', 'clients', 'db')
-    .filter(d => !nachHttp(d) && !isHttp(d))
+    .filter(d => !afterHttp(d) && !isHttp(d))
     .flatMap(d =>
       resolvedImports(d, { withTypes: true })
-        .filter(nachHttp)
+        .filter(afterHttp)
         .map(z => `${d} -> ${z}`),
     );
   assert.deepEqual(into, []);
@@ -1084,9 +1084,9 @@ function pathExists(p) {
   return [p, `${p}.ts`, `${p}.js`].some(x => {
     const prior = p;
     p = x;
-    const da = from(ROOT) || from(path.join(ROOT, '..'));
+    const exists = from(ROOT) || from(path.join(ROOT, '..'));
     p = prior;
-    return da;
+    return exists;
   });
 }
 

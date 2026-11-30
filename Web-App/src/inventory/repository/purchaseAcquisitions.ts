@@ -109,10 +109,10 @@ export async function putEntryTogether(
   tx: DbInterface,
   kind: AcquisitionKind,
   fromValue: number,
-  nach: number,
+  toValue: number,
   quantity: number,
 ): Promise<void> {
-  await tx.run(`UPDATE ${SHAPES[kind].table} SET quantity = quantity + $1 WHERE id = $2`, [quantity, nach]);
+  await tx.run(`UPDATE ${SHAPES[kind].table} SET quantity = quantity + $1 WHERE id = $2`, [quantity, toValue]);
   await tx.run(`DELETE FROM ${SHAPES[kind].table} WHERE id = $1`, [fromValue]);
 }
 

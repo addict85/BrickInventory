@@ -3,8 +3,8 @@
  * skipped for lack of tooling: locally Chrome is often missing, and the files are then green without having checked.
  *
  * Counter-checks (measured 10.11.2026, each on its own, reverted):
- *   A  in withoutTool() `chromeDa ? 0 : browser.length` replaced by `0` → red: “without Chrome and Caddy”
- *   B  in the catch around chrome() `chromeDa = false` set → red: “with REQUIRE_BROWSER=1 nothing counts
+ *   A  in withoutTool() `chromeFound ? 0 : browser.length` replaced by `0` → red: “without Chrome and Caddy”
+ *   B  in the catch around chrome() `chromeFound = false` set → red: “with REQUIRE_BROWSER=1 nothing counts
  *      as skipped”
  *   C  in main() the line forcing REQUIRE_BROWSER removed → red: “without SKIP_BROWSER=1 the files run
  *      with REQUIRE_BROWSER=1” (measured 22.11.2026)
@@ -60,12 +60,12 @@ test('without Chrome and Caddy the closing line names both numbers', { timeout: 
   const prior = { CHROME_BIN: process.env.CHROME_BIN, REQUIRE_BROWSER: process.env.REQUIRE_BROWSER };
   delete process.env.CHROME_BIN;
   delete process.env.REQUIRE_BROWSER;
-  const chromeDa = !!require('./helpers/app-browser').chrome();
+  const chromeFound = !!require('./helpers/app-browser').chrome();
   for (const [k, v] of Object.entries(prior)) if (v !== undefined) process.env[k] = v;
   const row = finish(t, { SKIP_BROWSER: '1' });
   assert.match(
     row,
-    new RegExp(`skipped: ${chromeDa ? 0 : 1} browser files without Chrome \\(CHROME_BIN, SKIP_BROWSER=1\\)`),
+    new RegExp(`skipped: ${chromeFound ? 0 : 1} browser files without Chrome \\(CHROME_BIN, SKIP_BROWSER=1\\)`),
   );
   assert.match(row, /, 1 Caddy files without Caddy \(CADDY_BIN, REQUIRE_CADDY=1\)$/);
 });

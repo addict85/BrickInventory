@@ -65,7 +65,7 @@ const columnsOf = async table =>
 const indexes = async () =>
   (await db.all(`SELECT indexname AS "indexName" FROM pg_indexes WHERE schemaname='public'`)).map(r => r.indexName);
 
-const dbDa = async t => {
+const dbFound = async t => {
   try {
     await db.run('SELECT 1');
     return true;
@@ -89,7 +89,7 @@ async function fullChain() {
 }
 
 test('after the whole chain parts and minifigs carry no quantity any more', { concurrency: 1 }, async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
 
   await db.run('DROP SCHEMA public CASCADE');
   await db.run('CREATE SCHEMA public');
@@ -266,7 +266,7 @@ test('nobody writes the piece count of a part or a figure any more', () => {
 });
 
 test('the read paths deliver the piece count from catalog and acquisitions', { concurrency: 1 }, async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
 
   await fullChain();
 

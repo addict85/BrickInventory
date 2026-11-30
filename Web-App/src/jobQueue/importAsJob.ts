@@ -61,12 +61,12 @@ export async function waitOnJob<T, A extends JobKind>(
   // One attempt: a second run would create already created items once more.
   const id = await placeJobOne(k, kind, payload, { userId: uid, maxAttempts: 1 });
   if (!id) failDomain('internal', 'internal_error');
-  const bis = k.clock.now() + (o.waitMs ?? IMPORT_WAIT_MS);
+  const deadline = k.clock.now() + (o.waitMs ?? IMPORT_WAIT_MS);
   const report = onChange(o.progress);
   for (;;) {
     const s = await k.jobs.jobStatus(id, uid);
     report(s?.progress as Progress | null | undefined);
-    const stored = outcome(s, k.clock.now() > bis);
+    const stored = outcome(s, k.clock.now() > deadline);
     if (stored) {
       // Read is read: the result carries names and numbers from the file.
       await k.jobs.writeResult(id, null);

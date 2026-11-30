@@ -28,11 +28,11 @@ async function seed() {
     client.release();
   }
 
-  for (const name of ['ich', 'kind', 'fremd']) {
+  for (const name of ['me', 'kind', 'stranger']) {
     await db.run(`INSERT INTO users (username, password_hash) VALUES ($1,'x')`, [name]);
     U[name] = (await db.get('SELECT id FROM users WHERE username=$1', [name])).id;
   }
-  await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1,$2)', [U.ich, U.kind]);
+  await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1,$2)', [U.me, U.kind]);
 
   // The same part number in TWO colors, and the same color for TWO
   // part numbers: only that way does a slipped pairing show.
@@ -40,12 +40,12 @@ async function seed() {
   // — a row with a set is a set part, one without a manual one. …
   const parts = [
     // user, number, color, quantity, set
-    [U.ich, '3001', 4, 6, '10179-1'],
-    [U.ich, '3001', 4, 2, null],
-    [U.ich, '3001', 5, 3, null],
-    [U.ich, '3002', 4, 10, '10179-1'],
+    [U.me, '3001', 4, 6, '10179-1'],
+    [U.me, '3001', 4, 2, null],
+    [U.me, '3001', 5, 3, null],
+    [U.me, '3002', 4, 10, '10179-1'],
     [U.kind, '3001', 4, 1, null],
-    [U.fremd, '3001', 4, 99, null],
+    [U.stranger, '3001', 4, 99, null],
   ];
   for (const [uid, num, color, quantity, set] of parts) {
     // Since migration 0034 the name belongs in the catalog, not on the
@@ -84,7 +84,7 @@ test('inventory reconciliation against a real database', async t => {
 
   await t.test('counts per part AND color, not per part number', async () => {
     const b = await ownedQuantitiesQuery(
-      [U.ich],
+      [U.me],
       [
         { part_number: '3001', color_id: 4 },
         { part_number: '3001', color_id: 5 },
@@ -102,7 +102,7 @@ test('inventory reconciliation against a real database', async t => {
   await t.test('"lose" excludes what is in a set', async () => {
     // The actual point of the second number: a part in a built
     // set one owns, but one would have to take apart another set for it.
-    const b = await ownedQuantitiesQuery([U.ich], [{ part_number: '3002', color_id: 4 }]);
+    const b = await ownedQuantitiesQuery([U.me], [{ part_number: '3002', color_id: 4 }]);
     assert.equal(b['3002|4'].total, 10);
     assert.equal(b['3002|4'].loose, 0, 'A set part must not count as loose');
   });
@@ -112,25 +112,25 @@ test('inventory reconciliation against a real database', async t => {
     // missing keys to 0 and thus does not distinguish — the server
     // saves a row per part not present for that, and for
     // a big set those are most.
-    const b = await ownedQuantitiesQuery([U.ich], [{ part_number: '9999', color_id: 0 }]);
+    const b = await ownedQuantitiesQuery([U.me], [{ part_number: '9999', color_id: 0 }]);
     assert.equal(b['9999|0'], undefined);
   });
 
   await t.test('the scope decides, not the request', async () => {
     // Without this limit the comparison would be a way of counting foreign stocks.
-    const onlyMe = await ownedQuantitiesQuery([U.ich], [{ part_number: '3001', color_id: 4 }]);
-    const withKind = await ownedQuantitiesQuery(await household.scopeIds(U.ich, 'all'), [
+    const onlyMe = await ownedQuantitiesQuery([U.me], [{ part_number: '3001', color_id: 4 }]);
+    const withKind = await ownedQuantitiesQuery(await household.scopeIds(U.me, 'all'), [
       { part_number: '3001', color_id: 4 },
     ]);
     assert.equal(onlyMe['3001|4'].total, 8);
     assert.equal(withKind['3001|4'].total, 9, 'The sub-account must count too');
-    // 99 pieces lie with 'fremd' — they must not appear anywhere.
+    // 99 pieces lie with 'stranger' — they must not appear anywhere.
     assert.ok(withKind['3001|4'].total < 99, 'A foreign stock leaked through');
   });
 
   await t.test('duplicate requests and empty inputs do not run into nothing', async () => {
     const b = await ownedQuantitiesQuery(
-      [U.ich],
+      [U.me],
       [
         { part_number: '3001', color_id: 4 },
         { part_number: '3001', color_id: 4 }, // twice
@@ -139,7 +139,7 @@ test('inventory reconciliation against a real database', async t => {
       ],
     );
     assert.equal(b['3001|4'].total, 8, 'A duplicate request must not count twice');
-    assert.deepEqual(await ownedQuantitiesQuery([U.ich], []), {});
+    assert.deepEqual(await ownedQuantitiesQuery([U.me], []), {});
   });
 
   await t.test('the request is capped', async () => {
@@ -148,7 +148,7 @@ test('inventory reconciliation against a real database', async t => {
     assert.equal(typeof MAX_OWNED_PARTS, 'number');
     const many = Array.from({ length: MAX_OWNED_PARTS + 50 }, (_, i) => ({ part_number: 'x' + i, color_id: 0 }));
     many.push({ part_number: '3001', color_id: 4 }); // stands BEHIND the cap
-    const b = await ownedQuantitiesQuery([U.ich], many);
+    const b = await ownedQuantitiesQuery([U.me], many);
     assert.deepEqual(b, {}, 'Everything beyond the cap must drop out — existing items too');
   });
 

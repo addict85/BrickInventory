@@ -65,7 +65,7 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
         [name, `${name}@example.org`, await bcrypt.hash(PASS, 4), admin],
       )
     ).id;
-  const da = async id => !!(await db.get('SELECT 1 FROM users WHERE id = $1', [id]));
+  const found = async id => !!(await db.get('SELECT 1 FROM users WHERE id = $1', [id]));
   t.after(async () => {
     await db.run('DELETE FROM users WHERE username = ANY($1)', [NAMES]).catch(() => {});
     await db.pool.end().catch(() => {});
@@ -88,10 +88,10 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
     const anonymous = testServer(_req, { session: {}, t }).base;
     const without = await fetch(`${anonymous}/api/v2/auth/account`, { method: 'DELETE' });
     assert.equal(without.status, 401);
-    assert.ok(await da(id), 'deleted without a session');
+    assert.ok(await found(id), 'deleted without a session');
     const r = await as(id)({ password: PASS });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.equal(await da(id), false);
+    assert.equal(await found(id), false);
     assert.equal((await db.get('SELECT count(*)::int AS n FROM sets WHERE user_id = $1', [id])).n, 0);
   });
 
@@ -102,14 +102,14 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
     const codes = await zf.confirmSetup(id, zf.hotp(zf.fromBase32(secret), zf.timeStep()));
     const r = await as(id)({ code: codes[0] });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.equal(await da(id), false);
+    assert.equal(await found(id), false);
   });
 
   await t.test('the last admin stays', async () => {
     const id = await account(NAMES[2], true);
     const r = await as(id)({ password: PASS });
     assert.deepEqual([r.status, r.body.code], [409, 'last_admin']);
-    assert.ok(await da(id));
+    assert.ok(await found(id));
   });
 
   const K = { ..._req('src/account/accounts.js'), ...require('./helpers/sources').testArea('account').accounts };
@@ -142,10 +142,10 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
 
     await _req('src/management/cleanup.js').cleanupDaily();
     const state = {
-      alt: await da(alt.id),
-      fresh: await da(fresh.id),
-      confirmed: await da(confirmed.id),
-      address: await da(address),
+      alt: await found(alt.id),
+      fresh: await found(fresh.id),
+      confirmed: await found(confirmed.id),
+      address: await found(address),
     };
     assert.deepEqual(state, { alt: false, fresh: true, confirmed: true, address: true });
   });

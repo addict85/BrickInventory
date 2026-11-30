@@ -36,7 +36,7 @@ async function button() {
     return {
       href: a.getAttribute('href'),
       visible: visible(a),
-      vorQr: !!(a.compareDocumentPosition(qr) & o.w.Node.DOCUMENT_POSITION_FOLLOWING),
+      beforeQr: !!(a.compareDocumentPosition(qr) & o.w.Node.DOCUMENT_POSITION_FOLLOWING),
       svg: !!a.querySelector('svg'),
       markup: a.outerHTML,
     };
@@ -54,7 +54,7 @@ test('1. the button is in the "app" view, before the QR code, without a foreign 
   );
   assert.ok(k.visible, 'The button is not visible in the opened view');
   // First get the app, then link the device; the other way round there is nothing to scan yet.
-  assert.ok(k.vorQr, 'The button is behind the QR code');
+  assert.ok(k.beforeQr, 'The button is behind the QR code');
   // Google's Android robot is bound by trademark law; the icon is deliberately our own.
   assert.ok(k.svg, 'The icon does not come along as its own SVG.');
   assert.doesNotMatch(k.markup, /androidicons|google.*android.*logo|gstatic|play\.google\.com\/intl/i);

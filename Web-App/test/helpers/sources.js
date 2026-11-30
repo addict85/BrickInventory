@@ -261,8 +261,8 @@ function contextNames(ts, depth = 0) {
   const names = new Set([...source.matchAll(CONTEXT_FN)].map(x => x[1] || x[2]));
   if (depth < 2)
     for (const i of source.matchAll(/^import \{([^}]*)\} from '(\.[^']+)';/gm)) {
-      const dort = contextNames(path.join(path.dirname(ts), `${i[2]}.ts`), depth + 1);
-      for (const n of i[1].split(',').map(x => x.trim())) if (dort.has(n)) names.add(n);
+      const there = contextNames(path.join(path.dirname(ts), `${i[2]}.ts`), depth + 1);
+      for (const n of i[1].split(',').map(x => x.trim())) if (there.has(n)) names.add(n);
     }
   // `export * from './x'`: a module split in two still offers the services of both halves.
   if (depth < 2)
@@ -339,7 +339,8 @@ function withAccountTheRequest(m) {
   const nextPos = (req, res, next) => e =>
     e && e !== 'route' && e !== 'router' ? errorResponse(e, req, res, next) : next();
   return new Proxy(m, {
-    apply: (target, ich, [req, res, next]) => asRequest(req, () => target.call(ich, req, res, nextPos(req, res, next))),
+    apply: (target, thisArg, [req, res, next]) =>
+      asRequest(req, () => target.call(thisArg, req, res, nextPos(req, res, next))),
   });
 }
 

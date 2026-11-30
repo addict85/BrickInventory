@@ -156,9 +156,9 @@ test('tokens with scope, expiry and rotation', { concurrency: 1 }, async t => {
     assert.equal(qr.body.token_info.scope, 'app');
     assert.equal(qr.head.get('set-cookie'), null, 'The QR login must not create a session');
     assert.equal((await callFn('/admin/cache-ttl', { token: qr.body.token })).status, 403);
-    const ich = await callFn('/auth/me', { token: qr.body.token });
-    assert.equal(ich.body.user.is_admin, false);
-    assert.equal(ich.body.token_info.scope, 'app');
+    const me = await callFn('/auth/me', { token: qr.body.token });
+    assert.equal(me.body.user.is_admin, false);
+    assert.equal(me.body.token_info.scope, 'app');
 
     const withoutWish = (await signIn({ never_expires: true })).body.token;
     assert.equal((await row(withoutWish)).scope, 'app', 'Without a request the login gets scope app');

@@ -151,7 +151,7 @@ export async function hasSetRow(
   userId: number,
   number: string,
 ): Promise<boolean> {
-  return !!(await tx.get<{ da: number }>(`SELECT 1 AS da FROM ${l.setHoldings('= $1')} s WHERE set_number = $2`, [
+  return !!(await tx.get<{ found: number }>(`SELECT 1 AS found FROM ${l.setHoldings('= $1')} s WHERE set_number = $2`, [
     userId,
     number,
   ]));

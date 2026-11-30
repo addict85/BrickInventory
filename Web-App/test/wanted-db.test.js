@@ -425,8 +425,8 @@ test('wishlist against a real database', { concurrency: 1 }, async t => {
     const r2 = await W.moveWantedItem(U.grandparent, sn, 'N', U.grandchild);
     assert.equal(r2.merged, true, 'A wanted item the target already has must be merged');
     assert.deepEqual(await W.wantedItemsOf([U.grandparent], sn), [], 'The source is still there');
-    const nachMerge = (await P.alertsFor(U.grandchild, sn)).find(a => a.condition === 'N');
-    assert.equal(parseFloat(nachMerge.threshold), 99, "The TARGET's threshold was overwritten");
+    const afterMerge = (await P.alertsFor(U.grandchild, sn)).find(a => a.condition === 'N');
+    assert.equal(parseFloat(afterMerge.threshold), 99, "The TARGET's threshold was overwritten");
   });
 
   await t.test('close connections', async () => {
