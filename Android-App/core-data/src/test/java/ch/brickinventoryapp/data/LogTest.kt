@@ -29,6 +29,8 @@ import java.util.Collections
  *      level” (bearer token in the log)
  *   D  in ComparisonScreen.kt `Log.d(…)` inserted again → red “apart from the
  *      wrapper no code writes to logcat”
+ *   E  networkRecording() writes the line without withoutQuery() → red “the network log
+ *      drops the query string” (the search term and the token in the address)
  */
 class LogTest {
 
@@ -77,6 +79,17 @@ class LogTest {
     fun `the network log names neither token nor body`() {
         val rows = recording(null)
         assertTrue(rows.toString(), rows.any { it.startsWith("--> POST") } && rows.any { it.startsWith("<-- 200") })
+        assertTrue(rows.toString(), rows.none { "geheim" in it })
+    }
+
+    @Test
+    fun `the network log drops the query string`() {
+        val rows = Collections.synchronizedList(mutableListOf<String>())
+        server.enqueue(MockResponse().setBody("{}"))
+        val c = OkHttpClient.Builder().addInterceptor(networkRecording { rows += it }).build()
+        c.newCall(Request.Builder().url(server.url("/api/v2/sets?search=geheim-suche&token=geheim-token")).build())
+            .execute().use { it.body.string() }
+        assertTrue(rows.toString(), rows.any { it.startsWith("--> GET") && "/api/v2/sets?…" in it })
         assertTrue(rows.toString(), rows.none { "geheim" in it })
     }
 
