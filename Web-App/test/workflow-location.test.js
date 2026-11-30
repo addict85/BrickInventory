@@ -866,7 +866,8 @@ test('a missing Gradle plugin is retried once, bypassing the cached miss', t => 
 // „test“ is required on main: without a pull_request paths filter the job `changes` decides,
 // and a skipped required job counts as passed. Counter-checks (measured 26.11.2026): `shared/`
 // removed from PATTERN → red „a change under shared/ runs the suite“; the `else` branch writing
-// web=true → red „only Android files skip the suite“.
+// web=true → red „only Android files skip the suite“; PATTERN back on the long-gone
+// contract/Contract.kt → red „a change of the generated contract types runs the suite“.
 test('the web suite runs for web changes and is skipped for Android-only pull requests', t => {
   const ci = fs.readFileSync(path.join(REAL_LOCATION, 'web-ci.yml'), 'utf8');
   const script = stepAfter(ci, 'Web-Pfade geändert?');
@@ -901,6 +902,12 @@ test('the web suite runs for web changes and is skipped for Android-only pull re
   assert.equal(decide(['Web-App/server.ts']), 'web=true', 'a Web-App change runs the suite');
   assert.equal(decide(['shared/app-interface.json']), 'web=true', 'a change under shared/ runs the suite');
   assert.equal(decide(['.github/workflows/android.yml']), 'web=true', 'a workflow change runs the suite');
+  // The suite checks the generated Kotlin contract types against the contract (npm run contract).
+  assert.equal(
+    decide([`${android}/core-contract/src/main/java/ch/brickinventoryapp/contract/Generated.java`]),
+    'web=true',
+    'a change of the generated contract types runs the suite',
+  );
   assert.equal(
     decide([`${android}/playstore/1-collection.png`, `${android}/app/build.gradle.kts`]),
     'web=false',
