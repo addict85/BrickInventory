@@ -47,7 +47,7 @@ guavaAtLeast                = "33.7.2-android"
 # Minimum versions on the unit-test classpath only (CVE-2024-7254, CVE-2026-75140). Shared.kt.
 protobufJavaliteAtLeast     = "3.25.5"
 jsoupAtLeast                = "1.23.2"
-wireRuntimeAtLeast          = "6.4.5"
+wireRuntimeAtLeast          = "7.2.2"
 appcompat                   = "1.8.0"
 # Confirmation via the device lock before delicate steps (core-ui, step guard).
 biometric                   = "1.1.0"
