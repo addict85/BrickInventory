@@ -122,7 +122,10 @@ internal class SetsRepositoryImpl @Inject constructor(
  * neither name nor image. Null when the fetch fails; the full reload still follows.
  */
 internal suspend fun SetsApi.galleryRow(setNumber: String): SetView? =
-    (safeCall { getSet(setNumber) } as? Outcome.Success)?.data?.set?.asView()
+    when (val r = safeCall { getSet(setNumber) }) {
+        is Outcome.Success -> r.data.set?.asView()
+        is Outcome.Failure -> null
+    }
 
 /** Replaces the set's row in the store, unless the account changed while fetching. */
 internal suspend fun OfflineStore.adoptGalleryRow(row: SetView, before: String?) {
