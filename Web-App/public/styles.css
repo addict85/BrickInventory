@@ -811,6 +811,8 @@ html{scroll-padding-top:calc(var(--bar-top,0px) + .5rem);scroll-padding-bottom:c
     .voucher-pin-label{color:var(--mut);text-transform:uppercase;
                        letter-spacing:.5px;font-size:var(--fs-0)}
     .voucher-pin code{font-size:var(--fs-2);letter-spacing:.08em}
+    /* The check code the app asks for: large and in blocks, so it can be read across a desk and typed. */
+    .check-code{display:inline-block;font-family:var(--mono);font-size:var(--fs-5);font-weight:600;letter-spacing:.06em;padding:.35rem .6rem;border:1px solid var(--bdr);border-radius:6px;background:var(--sur);user-select:all}
     .voucher-nopdf{white-space:nowrap}
     .v-btn.v-btn-danger{color:var(--r700)}
     [data-only-with-vouchers][hidden]{display:none}

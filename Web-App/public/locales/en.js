@@ -448,8 +448,7 @@ window.I18N_EN = {
   'tls.valid_until': 'Valid until',
   'tls.fp_sha256': 'Public key fingerprint (SHA-256, for the app)',
   'tls.fp_base64': 'The same value in Base64 (as in the QR code)',
-  'tls.qr_hint':
-    'When the app asks about the certificate, choose “Scan QR code” there and scan this code – it compares the whole fingerprint.',
+  'tls.qr_hint': 'If the app asks about the certificate, choose “Scan QR code” there and scan this code – it compares the whole fingerprint. Without a camera, use the check code above.',
   'tls.download': 'Download root certificate',
   'tls.without_ca':
     'The server runs over HTTPS with a certificate that does not come from its own certificate authority. Nothing to install.',
@@ -1790,4 +1789,6 @@ window.I18N_EN = {
   'startup.session_open_text': 'Your data is safe.',
   'startup.error_code': '(error code {code})',
   'csv.failed_rows': 'Download failed rows',
+  'catalog.owned_badge_n': '{n} in collection',
+  'tls.check_code': 'Check code for the app – if it asks, type these 24 characters',
 };

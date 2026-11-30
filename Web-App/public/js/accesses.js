@@ -247,6 +247,8 @@ export async function loadTls() {
     <div class="text-small">${tRaw('tls.subject')}: ${d.subject}<br>${tRaw('tls.valid_until')}: ${tokenDate(d.valid_until)}</div>
     <div class="text-small space-top-075">${tRaw('tls.zert_sha256')}</div>
     <code id="tls-zert-sha256" data-style="user-select:all;word-break:break-all;font-size:var(--fs-2)">${d.cert_sha256 || ''}</code>
+    <div class="text-small space-top-075">${tRaw('tls.check_code')}</div>
+    <code id="tls-check-code" class="check-code">${checkCode(d.fp_hex)}</code>
     <div class="text-small space-top-075">${tRaw('tls.fp_sha256')}</div>
     <code id="tls-fp-hex" data-style="user-select:all;word-break:break-all;font-size:var(--fs-2)">${d.fp_hex}</code>
     <div class="text-small space-top-075">${tRaw('tls.fp_base64')}</div>
@@ -258,6 +260,16 @@ export async function loadTls() {
   const qr = G('tls-cert-qr');
   const code = certificateCode(d.fp_hex);
   if (qr && code) drawQr(qr, code);
+}
+
+/**
+ * The end of the key fingerprint the app asks to be typed (24 hex characters), in blocks of four:
+ * "3FA2 81C0 …" is read and typed without losing one's place, unlike twelve colon pairs.
+ * @param {string | undefined} fpHex
+ */
+function checkCode(fpHex) {
+  const hex = (fpHex || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
+  return hex.length >= 24 ? (hex.slice(-24).match(/.{4}/g) ?? []).join(' ') : '';
 }
 
 /**

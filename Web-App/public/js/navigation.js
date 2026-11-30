@@ -36,11 +36,7 @@ import { subscribe, emit } from './events.js';
 import { esc } from './escaping.js';
 import { toast } from './messages.js';
 
-// Mirror the tab's icon into the page title (left of the text), so that the same icon as in the nav tab appears
-// at the top. The source is the nav tab itself — emoji OR inline SVG —, that way both stay in sync automatically.
-/**
- * @param {string | undefined} tab
- */
+/** The nav tab's icon also before the page title, copied from the tab so both stay alike. @param {string | undefined} tab */
 function syncTabTitleIcon(tab) {
   const nav = document.querySelector(`.ntab[data-tab="${tab}"]`);
   const slot = document.querySelector(`.ptitle[data-tab-title="${esc(tab)}"] .ptitle-icon`);
@@ -67,9 +63,7 @@ const COLLECTION = ['gallery', 'parts', 'minifigs'];
 /** Pages reached through "More" (besides the VIEWS): while one is open, "More" stays marked in the bar. */
 const MORE_TABS = ['more', 'partslist', 'settings', 'monitor'];
 
-/**
- * @param {string | null | undefined} tab
- */
+/** @param {string | null | undefined} tab */
 function markGroup(tab) {
   // An own class instead of .active: `.ntab.active` everywhere names the open tab.
   const collection = document.querySelector('.ntab[data-tab="gallery"]');
@@ -114,10 +108,7 @@ function showSettingAccess() {
   );
 }
 
-/**
- * Open a tab — from the collection's switch or the menu.
- * @param {string} name
- */
+/** Open a tab — from the collection's switch or the menu. @param {string} name */
 export function openTab(name) {
   const fromMenu = fromList();
   closeMenu();
@@ -220,20 +211,13 @@ export function bindTabs() {
       if (tab !== 'monitor' && stopMonitor()) stopJobPolling();
     });
   });
-  // Fill all page title icons — runs on every bindTabs() call, i.e. also after login (showApp calls
-  // bindTabs again), when the content becomes visible. That way the icon appears left of the title on all tabs,
-  // not only after a click.
+  // On every bindTabs() call (also after login), so every title has its icon before the first click.
   queryAll('.ptitle[data-tab-title]').forEach(h => {
     syncTabTitleIcon(h.dataset.tabTitle);
   });
 }
 
-// Call moved to startApp() (js/init.js), which js/main.js calls AFTER all modules have been evaluated.
-// In the module body it ran too early: with mutual imports the translation object from i18n.js is then not
-// initialized yet, and t() throws.
-
-// The views behind the user menu, as in the Android app. Every view only loads what it shows: before,
-// the settings tab fetched five areas on every opening, of which one usually wanted to see one.
+// The views behind "More", as in the Android app; each loads only what it shows.
 /** @type {Record<string, () => unknown>} */
 const VIEWS = {
   profile: () => {
@@ -255,10 +239,7 @@ const VIEWS = {
   },
 };
 
-/**
- * Open a view from the menu.
- * @param {string} name
- */
+/** Open a view from the menu. @param {string} name */
 export function openView(name) {
   if (!VIEWS[name]) return;
   const surface = G('tab-' + name);
@@ -340,9 +321,7 @@ export function refreshPageName() {
  * @type {IntersectionObserver | null}
  */
 let _titleObserver = null;
-/**
- * @param {Element | null} surface
- */
+/** @param {Element | null} surface */
 function observeTitle(surface) {
   const header = G('header-view'),
     h1 = surface?.querySelector('.ptitle');
@@ -448,10 +427,7 @@ document.querySelector('.skip-link')?.addEventListener('click', ev => {
   field.focus();
 });
 
-/**
- * Close open import menus, except the one in which `except` lies.
- * @param {Node | null} except
- */
+/** Close open import menus, except the one in which `except` lies. @param {Node | null} except */
 function closeImportMenus(except, focusBack = false) {
   /** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll('details.import-menu[open]')).forEach(d => {
     if (except && d.contains(except)) return;
