@@ -439,7 +439,7 @@ Bereiche zusammen prüft (App-Rahmen, Abläufe, Struktur), liegt in `app/src/tes
 Gemeinsame Testhilfen: die testFixtures von `core-ui` (`PhotoStudio`, `SampleImages`,
 `ImageRequests`, `driveUntil`) und von `core-state` (`SampleWorld`, `ContextTexts`,
 `noActions`). Robolectric und Roborazzi laufen auf der JVM. Gerätetests liegen in
-`src/androidTest` von `app` (Start), `core-offline` (SQLCipher, Migrationen) und
+`src/androidTest` von `app` (Start, Einrichtung, Anmeldung, Set hinzufügen, Offline-Hinweis, Reiterleiste), `core-offline` (SQLCipher, Migrationen) und
 `core-security` (Keystore) und laufen im CI-Job `device-tests` auf einem Emulator.
 
 Jeder Bereich hat `@Preview`s seiner Bildschirme (Inhalt, leer, lädt, Fehler) in

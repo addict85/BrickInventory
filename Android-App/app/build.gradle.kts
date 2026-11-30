@@ -275,6 +275,9 @@ dependencies {
     testImplementation(testFixtures(project(":core-contract")))
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    // The device tests drive the screens through Compose's test rule (SetupOnTheDeviceTest, CoreFlowsOnTheDeviceTest).
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.ui.test.junit4)
     // DevicesProtectionTest builds the TokenStore on its own DataStore.
     testImplementation(libs.androidx.datastore)
     implementation(libs.androidx.core.ktx)
