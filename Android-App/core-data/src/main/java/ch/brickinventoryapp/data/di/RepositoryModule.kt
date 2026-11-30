@@ -58,6 +58,7 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 internal abstract class RepositoryModule {
     @Binds abstract fun sets(r: SetsRepositoryImpl): SetsRepository
+    @Binds abstract fun trash(r: SetsRepositoryImpl): SetsRepository.Trash
     @Binds abstract fun wanted(r: WantedRepositoryImpl): WantedRepository
     @Binds abstract fun priceAlarms(r: AlarmRepositoryImpl): AlarmRepository
     @Binds abstract fun setCatalog(r: SetCatalogRepositoryImpl): SetCatalogRepository

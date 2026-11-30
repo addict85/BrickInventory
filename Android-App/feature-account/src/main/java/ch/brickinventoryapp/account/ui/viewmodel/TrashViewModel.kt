@@ -30,7 +30,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 internal class TrashViewModel @Inject constructor(
-    private val sets: SetsRepository,
+    private val sets: SetsRepository.Trash,
     private val stock: StockReconciliation,
     private val messages: MessageChannel,
 ) : ViewModel() {

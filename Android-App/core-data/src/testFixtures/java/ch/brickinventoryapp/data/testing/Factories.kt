@@ -65,6 +65,8 @@ fun TestStore(area: String? = "test", outbox: Outbox = OutboxStorage(), planner:
 fun testSetsRepository(api: SetsApi, store: OfflineStore = TestStore()): SetsRepository =
     SetsRepositoryImpl(api, store, RetryPolicy.ONCE)
 
+fun testTrashRepository(api: SetsApi): SetsRepository.Trash = SetsRepositoryImpl(api, TestStore(), RetryPolicy.ONCE)
+
 fun testWantedRepository(api: SetsApi, store: OfflineStore = TestStore()): WantedRepository =
     WantedRepositoryImpl(api, store, RetryPolicy.ONCE)
 

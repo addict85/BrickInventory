@@ -46,7 +46,7 @@ internal class SetsRepositoryImpl @Inject constructor(
     private val api: SetsApi,
     private val store: OfflineStore,
     private val retry: RetryPolicy,
-) : SetsRepository {
+) : SetsRepository, SetsRepository.Trash {
 
     override suspend fun addSet(setNumber: String, quantity: Int, purchasePrice: Money?,
                        condition: Condition?, ownerUserId: Int?,

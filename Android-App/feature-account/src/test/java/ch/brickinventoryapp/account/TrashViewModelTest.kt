@@ -2,6 +2,7 @@ package ch.brickinventoryapp.account
 
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.data.testing.PathServer
+import ch.brickinventoryapp.data.testing.testTrashRepository
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.resources.R
@@ -37,7 +38,7 @@ class TrashViewModelTest {
     private lateinit var paths: PathServer
     private lateinit var t: TestServices
 
-    private fun vm() = t.track(TrashViewModel(t.sets(), t.sync, t.messages)).shown { it.state }
+    private fun vm() = t.track(TrashViewModel(testTrashRepository(t.api), t.sync, t.messages)).shown { it.state }
 
     @Before
     fun setUp() {
