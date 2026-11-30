@@ -14,6 +14,7 @@ type Details = {
   resolved?: ResetSideEffects | undefined;
   cancelToken?: string | undefined;
   releaseToken?: string | undefined;
+  lockToken?: string | undefined;
   address?: string | undefined;
 };
 
@@ -50,6 +51,7 @@ async function reportAccountChangeFor(
     resolved: details.resolved,
     cancelToken: details.cancelToken,
     releaseToken: details.releaseToken,
+    lockToken: details.lockToken,
     address: details.address,
   });
   return r.success;

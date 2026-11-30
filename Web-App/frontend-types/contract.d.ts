@@ -2601,6 +2601,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/auth/confirm-email/preview'; a: POST_api_v2_auth_confirm_email_preview }
   | { m: 'POST'; p: '/v2/auth/email-not-me'; a: DELETE_api_v2_trash_id }
   | { m: 'POST'; p: '/v2/auth/forgot-password'; a: ForgotPasswordResponse }
+  | { m: 'POST'; p: '/v2/auth/lock-account'; a: DELETE_api_v2_trash_id }
   | { m: 'POST'; p: '/v2/auth/login'; a: LoginResponse }
   | { m: 'POST'; p: '/v2/auth/logout'; a: GenericResponse }
   | { m: 'GET'; p: '/v2/auth/me'; a: MeResponse }

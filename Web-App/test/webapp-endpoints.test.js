@@ -126,6 +126,10 @@ const WEB_ONLY = new Map([
     'Der Link steht in einer Mail und öffnet die Webseite; die App hat dafür keinen eigenen Weg nötig.',
   ],
   [
+    '/api/v2/auth/lock-account',
+    'Der Link steht in der Hinweis-Mail nach Passwortwechsel oder abgeschaltetem zweitem Faktor und öffnet die Webseite.',
+  ],
+  [
     '/api/v2/auth/email-not-me',
     'Der Link steht in der Mail an die alte Adresse und öffnet die Webseite; abgemeldet wird dort auch die App.',
   ],

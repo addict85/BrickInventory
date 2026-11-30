@@ -4,6 +4,7 @@ import * as K from './accounts';
 import { createToken, runtimeDays, tokenDays } from './deviceToken';
 import { tokenDetails, tokenLabel, tokenScope } from './tokenRequest';
 import { hintInBackground } from './accountNotice';
+import { lockToken } from './accountLock';
 import * as QR from './qrPairing';
 import { baseUrl, hintWithoutBaseUrl, viaTls } from '../infra/baseUrl';
 import { tlsState } from '../infra/tlsRoot';
@@ -105,6 +106,6 @@ export async function changeOwnPasswordChecked(k: AccountContext, uid: number, f
   const lack = passwordLack(fresh, account?.username);
   if (lack) failDomain('invalid', lack);
   await K.changeOwnPassword(k, uid, fresh, { revokePasskeys });
-  hintInBackground(k, uid, 'password_changed');
+  hintInBackground(k, uid, 'password_changed', undefined, { lockToken: lockToken(k, uid) });
   return account;
 }

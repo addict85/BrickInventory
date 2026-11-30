@@ -310,7 +310,8 @@ export type AccountNotice =
   | 'old_codes_expiry'
   | 'admin_action_performed'
   | 'admin_action_received'
-  | 'login_release';
+  | 'login_release'
+  | 'account_locked';
 
 /** No secrets; a link only for cancelling or releasing, sent to the account itself. `household` names the accounts that see
  * this collection: an intruder could have added themselves there. */
@@ -328,6 +329,8 @@ type NoticeDetails = {
   /** Plain text of a link (cancelling an announcement, releasing a sign-in); only to the target. */
   cancelToken?: string | undefined;
   releaseToken?: string | undefined;
+  /** "This wasn't me": locks the account (src/account/accountLock.ts). */
+  lockToken?: string | undefined;
   address?: string | undefined;
 };
 
@@ -451,6 +454,9 @@ function securitySentences(o: NoticeDetails, en: boolean) {
     second_factor_disabled: en
       ? 'the second factor of your account was turned off.'
       : 'der zweite Faktor deines Kontos wurde abgeschaltet.',
+    account_locked: en
+      ? 'your account was locked via the link in a notice mail: all sign-ins, app tokens and passkeys were ended and the password no longer works. Set a new password via “Forgot password”.'
+      : 'dein Konto wurde über den Link in einer Hinweis-Mail gesperrt: Alle Anmeldungen, App-Zugänge und Passkeys sind beendet, das Passwort gilt nicht mehr. Setze über „Passwort vergessen“ ein neues.',
     login_throttled: en
       ? 'there were several failed sign-in attempts for your account; further attempts are slowed down for now.'
       : 'für dein Konto gab es mehrere fehlgeschlagene Anmeldeversuche; weitere Versuche werden vorerst gebremst.',
@@ -500,6 +506,11 @@ function noticeLink(o: NoticeDetails, en: boolean): { url: string; button: strin
     return {
       url: `${base}/anmeldung-freigeben#token=${o.releaseToken}`,
       button: en ? 'Allow this sign-in' : 'Anmeldung freigeben',
+    };
+  if (base && o.lockToken)
+    return {
+      url: `${base}/konto-sperren#token=${o.lockToken}`,
+      button: en ? 'This wasn’t me – lock the account' : 'Das war ich nicht – Konto sperren',
     };
   return null;
 }

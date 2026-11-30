@@ -5,10 +5,11 @@ import { formError } from './form.js';
 
 // Links from emails that work without being logged in: cancel an announced admin action
 // (server: src/account/adminActions.ts), release a login past the daily limit
-// (src/account/loginLimiter.ts) and take back an address change (src/account/changeProfile.ts).
+// (src/account/loginLimiter.ts), take back an address change (src/account/changeProfile.ts) and lock
+// the account after a password or second-factor change (src/account/accountLock.ts).
 // Only the button acts (POST): a mail provider's link scanner would otherwise do it by itself.
 
-/** @type {{ token: string, kind: 'cancel' | 'release' | 'notMe' } | null} */
+/** @type {{ token: string, kind: 'cancel' | 'release' | 'notMe' | 'lock' } | null} */
 let open = null;
 // Spelled out, so the dictionary check finds every key as a call.
 const TEXTS = {
@@ -30,12 +31,19 @@ const TEXTS = {
     button: tRaw('maillink.not_me.button'),
     ok: tRaw('maillink.not_me.ok'),
   }),
+  lock: () => ({
+    title: tRaw('maillink.lock.title'),
+    text: tRaw('maillink.lock.text'),
+    button: tRaw('maillink.lock.button'),
+    ok: tRaw('maillink.lock.ok'),
+  }),
 };
-/** @type {Record<string, 'cancel' | 'release' | 'notMe'>} */
+/** @type {Record<string, 'cancel' | 'release' | 'notMe' | 'lock'>} */
 const KIND_OF_PATH = {
   '/uebernahme-abbrechen': 'cancel',
   '/anmeldung-freigeben': 'release',
   '/email-nicht-ich': 'notMe',
+  '/konto-sperren': 'lock',
 };
 
 /**
@@ -68,7 +76,9 @@ G('btn-maillink')?.addEventListener('click', async () => {
       ? await api('POST', '/v2/auth/cancel-takeover', body)
       : open.kind === 'release'
         ? await api('POST', '/v2/auth/approve-login', body)
-        : await api('POST', '/v2/auth/email-not-me', body);
+        : open.kind === 'lock'
+          ? await api('POST', '/v2/auth/lock-account', body)
+          : await api('POST', '/v2/auth/email-not-me', body);
   btn.disabled = false;
   if (!d.success) {
     formError(err, d.error || tRaw('settings.error'));

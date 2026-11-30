@@ -403,6 +403,11 @@ window.I18N_EN = {
     'After many failed attempts, signing in with the password from new places is blocked. The button allows the address the sign-in that triggered the email came from.',
   'maillink.release.button': 'Allow this sign-in',
   'maillink.release.ok': 'Allowed. Signing in with the password works from there again.',
+  'maillink.lock.title': 'This wasn’t me – lock the account',
+  'maillink.lock.text':
+    'All sign-ins, app tokens and passkeys end and the password stops working. Then set a new one via “Forgot password”.',
+  'maillink.lock.button': 'Lock the account',
+  'maillink.lock.ok': 'Locked. Now set a new password via “Forgot password”.',
   'maillink.not_me.title': 'This was not me',
   'maillink.not_me.text':
     'The requested new email address is discarded (or the old one restored), and every device and session is signed out.',
@@ -527,6 +532,7 @@ window.I18N_EN = {
   'users.action.voucher_pdf': 'Voucher PDF released',
   'users.action.voucher_export': 'Vouchers exported as PDF',
   'users.action.takeover_announced': 'Change to an account announced',
+  'users.action.account_locked': 'Account locked by its owner (“This wasn’t me”)',
   'users.action.takeover_cancelled': 'Announced change dropped by the account (sign-in or link)',
   'users.takeover_later':
     'The change takes effect on {time} unless the account signs in before then or cancels via the link in the email. The account and all administrators were notified by email.',

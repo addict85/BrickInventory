@@ -16,6 +16,7 @@ import * as adminLog from './adminLog';
 import * as accessEnd from './accessEnd';
 import * as targetThrottle from './targetThrottle';
 import * as passwordConfirmation from './passwordConfirmation';
+import * as accountLock from './accountLock';
 import * as sessionVersion from './sessionVersion';
 import * as accessesService from './accesses';
 import * as startAdminService from './startAdmin';
@@ -100,6 +101,8 @@ function accounts(k: AccountContext) {
     accountThrottled: bound(k)(targetThrottle.accountThrottled),
     confirmSetupThrottled: bound(k)(passwordConfirmation.confirmSetupThrottled),
     checkStepUp: bound(k)(passwordConfirmation.checkStepUp),
+    lockAccount: bound(k)(accountLock.lockAccount),
+    lockToken: bound(k)(accountLock.lockToken),
   };
 }
 

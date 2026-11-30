@@ -178,6 +178,12 @@ handelte der Prozess für jede gerade aktive Sitzung.
     angenommen, Sitzung und Token), `step-up-ui`, `second-factor-sensitive-db`.
   Die Mail an die alte Adresse trägt „Das war ich nicht“: ein Einmal-Link,
   der die Adressänderung zurücknimmt und alle Zugänge beendet — `email-not-me-db`.
+  Die Hinweis-Mails nach Passwortwechsel und abgeschaltetem zweitem Faktor tragen
+  „Das war ich nicht – Konto sperren“: ein signierter Link (7 Tage, einmal gültig,
+  `src/account/accountLock.ts`), der alle Sitzungen, Tokens und Passkeys beendet, eine
+  offene Adressänderung verwirft und das Passwort durch ein unbekanntes ersetzt; zurück
+  nur über „Passwort vergessen“, Eintrag `account_locked` im Verwaltungsprotokoll —
+  `account-lock-db`, `mail-link-lock-ui`.
 - Der Code beim Einrichten des zweiten Faktors hat eine Bremse je Konto
   **und** Zugang (Sitzung, gehasht, oder Token-Familie über `created_at`, das
   der Tausch erbt): `src/account/passwordConfirmation.ts`,

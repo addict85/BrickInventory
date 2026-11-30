@@ -2723,3 +2723,11 @@ Daten, keine Bezeichner, und bleiben unverändert.
   Variable in `.env`. Ein Browser vergisst die alte Regel erst nach `max-age` (ein Jahr).
 - **Bilder über 40 Megapixel** bekommen keine Vorschau mehr, auch als WebP oder TIFF (sharp
   `limitInputPixels`); Jimp prüft die Abmessungen vor dem Dekodieren. Sonst nichts zu tun.
+
+## 82. „Das war ich nicht – Konto sperren“ in den Hinweis-Mails
+
+- Die Mails „Passwort geändert“ und „Zweiter Faktor abgeschaltet“ tragen einen Knopf
+  **„Das war ich nicht – Konto sperren“** (Seite `/konto-sperren`, `POST /api/v2/auth/lock-account`).
+  Er beendet alle Anmeldungen, App-Zugänge und Passkeys, verwirft eine offene Adressänderung und
+  macht das Passwort unbrauchbar; danach hilft nur „Passwort vergessen“. Der Link gilt 7 Tage und
+  einmal. Sonst nichts zu tun.

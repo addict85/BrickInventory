@@ -48,7 +48,7 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>
     if (!(await d.factors.isActive(uid))) failDomain('conflict', 'second_factor_not_active');
     await requireStepUp(d.account, req, res);
     await d.factors.disable(uid);
-    d.account.hintInBackground(uid, 'second_factor_disabled');
+    d.account.hintInBackground(uid, 'second_factor_disabled', undefined, { lockToken: d.account.lockToken(uid) });
     return {};
   });
 
