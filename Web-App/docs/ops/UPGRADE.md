@@ -8,7 +8,7 @@ Abschnitt dem heutigen Verhalten widerspricht, steht dort
 
 Unterstützt wird ein Update ab Migration 0050 (Abschnitt 45). Eine solche
 Installation hat die Abschnitte 1–12 schon hinter sich; sie und alles für
-ältere Stände stehen in git (`git log -p -- Web-App/UPGRADE.md`, vollständig
+ältere Stände stehen in git (`git log -p -- Web-App/UPGRADE.md Web-App/docs/ops/UPGRADE.md`, vollständig
 zuletzt in `fd6cf5e`).
 
 ## 13. Datenbankpasswort, TRUST_PROXY und verschlüsselte Gutscheine

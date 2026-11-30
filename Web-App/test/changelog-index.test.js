@@ -1,7 +1,7 @@
 /**
  * The index of the fix history and the parts in CHANGELOG/ must match.
  *
- * Counter-check: a file name in the table of CHANGELOG-fixes.md misspelled → red “every part is in the index and vice versa”.
+ * Counter-check: a file name in the table of CHANGELOG/README.md misspelled → red “every part is in the index and vice versa”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,20 +9,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { ROOT } = require('./helpers/sources');
-const INDEX = path.join(ROOT, 'CHANGELOG-fixes.md');
+const INDEX = path.join(ROOT, 'CHANGELOG', 'README.md');
 const DIR = path.join(ROOT, 'CHANGELOG');
 
 /** The file names the table in the index names. */
 function fromTable() {
   const src = fs.readFileSync(INDEX, 'utf8');
-  return [...src.matchAll(/^\|\s*\[([^\]]+\.md)\]\(CHANGELOG\/[^)]+\)/gm)].map(m => m[1]);
+  return [...src.matchAll(/^\|\s*\[([^\]]+\.md)\]\([^)]+\)/gm)].map(m => m[1]);
 }
 
 /** The files that really exist. */
 function onDisk() {
   return fs
     .readdirSync(DIR)
-    .filter(f => f.endsWith('.md'))
+    .filter(f => f.endsWith('.md') && f !== 'README.md')
     .sort();
 }
 
@@ -31,7 +31,7 @@ test('every part is in the index and vice versa', () => {
   const disk = onDisk();
 
   assert.ok(disk.length >= 5, `Only ${disk.length} parts found — is the history still in CHANGELOG/?`);
-  assert.deepEqual(table, disk, 'Table in CHANGELOG-fixes.md and folder CHANGELOG/ drift apart');
+  assert.deepEqual(table, disk, 'Table in CHANGELOG/README.md and folder CHANGELOG/ drift apart');
 });
 
 test('no addendum is in two parts', () => {
@@ -41,7 +41,7 @@ test('no addendum is in two parts', () => {
     const src = fs.readFileSync(path.join(DIR, f), 'utf8');
     for (const m of src.matchAll(/^## Nachtrag (\d+)\b/gm)) {
       const n = Number(m[1]);
-      if (seen.has(n)) twice.push(`Nachtrag ${n}: ${seen.get(n)} und ${f}`);
+      if (seen.has(n)) twice.push(`Nachtrag ${n}: ${seen.get(n)} and ${f}`);
       else seen.set(n, f);
     }
   }
@@ -66,7 +66,7 @@ test('the file name matches the content', () => {
     const src = fs.readFileSync(path.join(DIR, f), 'utf8');
     for (const m of src.matchAll(/^## Nachtrag (\d+)\b/gm)) {
       const n = Number(m[1]);
-      if (n < from || n > until) beside.push(`${f} enthält Nachtrag ${n} (Spanne ${from}–${until})`);
+      if (n < from || n > until) beside.push(`${f} contains Nachtrag ${n} (span ${from}–${until})`);
     }
   }
   assert.deepEqual(
@@ -78,7 +78,7 @@ test('the file name matches the content', () => {
 
 test('every part names at the start where it belongs', () => {
   const without = onDisk().filter(
-    f => !fs.readFileSync(path.join(DIR, f), 'utf8').slice(0, 400).includes('CHANGELOG-fixes.md'),
+    f => !fs.readFileSync(path.join(DIR, f), 'utf8').slice(0, 400).includes('(README.md)'),
   );
   assert.deepEqual(without, [], `These parts do not link back to the index: ${without.join(', ')}`);
 });
@@ -89,7 +89,7 @@ test('the index itself stays short', () => {
   const kb = fs.statSync(INDEX).size / 1024;
   assert.ok(
     kb < 20,
-    `CHANGELOG-fixes.md has grown to ${kb.toFixed(0)} KB again — ` +
+    `CHANGELOG/README.md has grown to ${kb.toFixed(0)} KB again — ` +
       'do the new entries belong in a part under CHANGELOG/?',
   );
 });

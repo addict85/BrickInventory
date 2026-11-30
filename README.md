@@ -105,7 +105,7 @@ Gerät den Fingerabdruck vergleichen, den `scripts/setup-ca.sh` ausgibt.
 - **Selbst bauen** statt ziehen: `BRICK_IMAGE=brickinventory:lokal` in `.env`,
   dann `docker compose up -d --build`.
 - **Update:** `sh scripts/check-image.sh && docker compose up -d`; vorher
-  `Web-App/UPGRADE.md` lesen.
+  `Web-App/docs/ops/UPGRADE.md` lesen.
 
 Das Passwort des Kontos `admin` steht nur beim allerersten Start im Protokoll
 und muss bei der ersten Anmeldung geändert werden. Einzelheiten, Sicherung und

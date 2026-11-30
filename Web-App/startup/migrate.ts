@@ -14,7 +14,7 @@ async function migrate(): Promise<void> {
     // Without CREATE initSchemaOnce only checked and reported success without having migrated.
     if (!(await db.changeMaySchema()))
       throw new Error(
-        'Diese Rolle darf das Schema nicht ändern: PGUSER muss die Migrationsrolle sein (UPGRADE.md#migrationsrolle).',
+        'This role may not change the schema: PGUSER must be the migration role (UPGRADE.md#migrationsrolle).',
       );
     await db.initSchemaOnce();
     const removed = await cleanOldBackupsOn(db);
