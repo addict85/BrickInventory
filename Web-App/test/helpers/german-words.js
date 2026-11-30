@@ -1,5 +1,5 @@
 // German word stems that stood in the UI code names before the English renaming.
-// The language ratchet in test/ratschen.test.js looks for them in identifiers, class names, IDs, data
+// The language ratchet in test/ratchets.test.js looks for them in identifiers, class names, IDs, data
 // attributes and i18n keys under public/. Words that are also English (art, stand, hell …) are left out.
 // Lowercase, ae/oe/ue/ss spelling; umlauts are caught separately.
 module.exports = new Set(

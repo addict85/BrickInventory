@@ -84,7 +84,7 @@ test('P&L: one purchase price, in the display currency', { concurrency: 1 }, asy
 
   await t.test('a captured price of 0 counts', () => {
     // Known and 0 (gift): the amount counts, there is no
-    // percentage — see gift-guv-db.test.js.
+    // percentage — see gift-pnl-db.test.js.
     const z = row(NR.null);
     assert.equal(z.purchase_price, 0);
     assert.equal(z.pnl_abs, '120.00');

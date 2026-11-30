@@ -2,7 +2,7 @@
 # an empty PostgreSQL. REQUIRE_DB and REQUIRE_BROWSER turn a missing database or Chrome
 # into an error instead of a silent skip. The path list includes what the suite reads:
 # shared/ (app-interface.json among it), the Kotlin types generated from the contract,
-# the workflows and root files (workflow-location.test.js). No Android source (ratschen).
+# the workflows and root files (workflow-location.test.js). No Android source (ratchets.test.js).
 name: CI
 
 on:

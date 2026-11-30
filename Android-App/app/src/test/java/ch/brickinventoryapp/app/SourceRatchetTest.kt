@@ -10,7 +10,7 @@ import java.io.File
  * Ratchets: numbers that may only sink. Each stands exactly at the measured value;
  * if it rises, the test is red, if it sinks, it demands to adjust the limit.
  * A regex on the source only confirms that a line is there; counted is
- * how many test functions still do that. Counterpart to Web-App/test/ratschen.test.js.
+ * how many test functions still do that. Counterpart to Web-App/test/ratchets.test.js.
  *
  * Counter-checks (measured red as patches):
  *   barrier-too-high           limit of the source-reading functions +1 → red “test functions

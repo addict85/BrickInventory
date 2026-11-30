@@ -6,7 +6,7 @@
  * in its own process with its own APP_ROOT.
  *
  * Counter-checks (measured 01.11.2026):
- *   A  keyFile() without konfig().dataKeyFile → red: “the
+ *   A  keyFile() without config().dataKeyFile → red: “the
  *      key from DATA_KEY_FILE …"
  *   B  fallback to data/.datenschluessel removed → red: “an old
  *      installation …" (new key, the old secrets would be lost)

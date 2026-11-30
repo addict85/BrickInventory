@@ -94,7 +94,7 @@ Absicht, solange es nur von unten gebraucht wird:
   `src/services.ts`) und rufen Dienste nur über `d`; von `startup/` importieren
   sie nichts. Einen Speicher der Dienste im Prozess gibt es nicht: HTTP-Seiten,
   Jobs und Tests bekommen ihre Dienste ebenso gereicht (`buildServices`,
-  `testServices()`); `test/ratschen.test.js` verbietet Holer und Fassaden.
+  `testServices()`); `test/ratchets.test.js` verbietet Holer und Fassaden.
 - Den Fehlerweg (`errorResponse`) hängt nur `startup/app.ts` an, einmal hinter
   allen Routern; ein Router hängt keinen eigenen an.
 - Mehrstufige Schreibvorgänge (Änderung und Protokoll, Zeile und Datei) sind ein
@@ -113,7 +113,7 @@ Absicht, solange es nur von unten gebraucht wird:
 - Zustand im Speicher gehört einem Zugang: Ein Bereich hält ihn in seinen Fächern
   (`k.compartments`, `src/infra/cache.ts`). Bewusst prozessweiter Zustand steht mit
   Grund in `REASONS` (`src/infra/processWide.ts`); modulweite `let` und leer
-  angelegte `Map`/`Set` zählt `test/ratschen.test.js`.
+  angelegte `Map`/`Set` zählt `test/ratchets.test.js`.
 - Routen importieren nichts aus `db/`, `jobs/` oder `clients/`. Sie umhüllen
   nichts mit `try/catch`; der Fehlerweg des Routers antwortet. Ein `.catch(…)`
   gibt es nur dort, wo die Antwort einen Ersatzwert braucht (etwa der Token
@@ -140,18 +140,18 @@ Absicht, solange es nur von unten gebraucht wird:
 - Die Zeit kommt über `k.clock` (`src/infra/clock.ts`, `buildServices(db, { clock })`),
   nicht über `Date.now()`: Tests stellen sie (`testClock().ago(ms)`), statt eine
   Frist abzuwarten. Drosseln mit echten Zeitgebern bleiben bei der Systemzeit;
-  den Rest zählt `test/ratschen.test.js`.
+  den Rest zählt `test/ratchets.test.js`.
 - `config()` liest nur der Start (`startup/`, `server.ts`); Fachbereiche, Routen
   und Jobs bekommen die Konfiguration gereicht (`buildServices` → `k.config`,
   sonst als Parameter). Übrig sind Helfer des Prozesses in `src/infra`,
   `src/http`, `db/` und der beim Laden gebaute bcrypt-Pool; ihre Zahl hält
-  `test/ratschen.test.js`.
+  `test/ratchets.test.js`.
 
 ## Aufrufrahmen: wer fragt
 
 „Wer fragt“ steht an einer Stelle: im Aufrufrahmen
 (`src/infra/accountContext.ts`), dem einzigen Kanal über `AsyncLocalStorage`
-(`test/ratschen.test.js` verbietet weitere). Die Anfrage setzt ihn einmal
+(`test/ratchets.test.js` verbietet weitere). Die Anfrage setzt ihn einmal
 (`rememberRequest`, aus Sitzung oder Token), ein Auftrag ebenso
 (`inNamesOfJob`), Arbeit über Konten betritt ausdrücklich den Systemrahmen
 (`inSystemContext`). Die Datenbankschicht setzt daraus je Transaktion
@@ -194,7 +194,7 @@ Eine Regel je Weg, damit ein Fehler nie wie ein Ergebnis aussieht:
 - **`logAndContinue`** nur für Nebenwirkungen ohne Folgen für das Ergebnis: Mail
   und Signal nebenher, Fortschritt und Stand, Aufräumen nach dem eigentlichen
   Fehler, Herunterfahren. Einen Ersatzwert liefert `reportAndDeliver` und nennt
-  sein Warum im Code. `test/ratschen.test.js` zählt beide, dazu jeden Fang in
+  sein Warum im Code. `test/ratchets.test.js` zählt beide, dazu jeden Fang in
   `src/`, der nur meldet und weiterläuft (`catch (e) { reportError(…) }`, auch
   mit `return x` danach): Er ist ein Ersatzwert ohne Namen. Wer dort direkt in
   die Konsole schreibt, nennt sein Warum als „Exception:“. Die Oberfläche hat
@@ -389,7 +389,7 @@ Modelle), steht in `shared/app-interface.json`. Der Android-Lauf erzeugt und
 prüft die Datei aus dem Kotlin-Quelltext (`Android-App/tools/contract/`), die
 Web-Suite prüft den Server gegen sie (`test/app-interface.test.js`,
 `test/contract-read-db.test.js`, `test/contract-write-db.test.js`).
-Kotlin-Quelltext liest die Web-Suite nicht (`test/ratschen.test.js`).
+Kotlin-Quelltext liest die Web-Suite nicht (`test/ratchets.test.js`).
 
 Eine Route registriert sich über ihren Schlüssel:
 `router.endpoint('GET /api/v2/sets/:setNumber', requireToken, async req => …)`.

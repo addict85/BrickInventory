@@ -1,6 +1,6 @@
 // Finds German code names under public/: identifiers, class names, IDs, data attributes, i18n keys and
 // comments. What users read (texts in the locale files, HTML text and labels, the colour-word tables in
-// i18n.js) is not code and stays German. Used by the language ratchet in test/ratschen.test.js.
+// i18n.js) is not code and stays German. Used by the language ratchet in test/ratchets.test.js.
 const fs = require('node:fs');
 const path = require('node:path');
 const GERMAN_WORDS = require('./german-words');

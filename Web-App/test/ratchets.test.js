@@ -332,7 +332,7 @@ function configOnlyAtStart() {
   // buildServices passes it as k.config, the startup as a parameter. Left are helpers of the process
   // (src/infra, src/http, db/) and the bcrypt pool built at load time; their number only sinks.
   // Counter-checks (14.11.2026): `const _k = config();` in src/sets/read.ts → red (domain area);
-  // the same in src/http/csvResponse.ts → red (14 of 13). The search named the German konfig() and
+  // the same in src/http/csvResponse.ts → red (14 of 13). The search named the German config() and
   // so found nothing; since 22.11.2026 it looks for config(): `config()` in src/sets/content.ts → red.
   const LIMIT = 12;
   const EXCEPTION = ['src/account/bcryptLimit.ts'];
@@ -854,7 +854,7 @@ test('tests use the real setup: no DB facade, substitute paths become fewer', ()
   assert.ok(!USES_FACADE.test("const { createDb } = _req('db/database.js');"), 'exports stay allowed');
   assert.ok(FALLBACKS['biegen Module um'].pattern.test('Module.prototype.require = function () {}'));
   const q = require('./helpers/sources');
-  const tests = fs.readdirSync(__dirname).filter(n => n.endsWith('.test.js') && n !== 'ratschen.test.js');
+  const tests = fs.readdirSync(__dirname).filter(n => n.endsWith('.test.js') && n !== 'ratchets.test.js');
   const helper = fs.readdirSync(path.join(__dirname, 'helpers')).map(n => path.join('helpers', n));
   assert.ok(tests.length > 500, `only ${tests.length} test files — does the search still apply?`);
   const read = (/** @type {string} */ n) => q.withoutComments(fs.readFileSync(path.join(__dirname, n), 'utf8'));
@@ -886,7 +886,7 @@ test('web tests do not read Android source code', () => {
   for (const probe of ["path.join(ROOT, '..', 'Android-App', 'x')", "'Theme.kt'", "require('./helpers/android')"])
     assert.ok(READS_ANDROID.test(probe), `the pattern no longer applies: ${probe}`);
   const fileList = [
-    ...fs.readdirSync(__dirname).filter(n => n.endsWith('.test.js') && n !== 'ratschen.test.js'),
+    ...fs.readdirSync(__dirname).filter(n => n.endsWith('.test.js') && n !== 'ratchets.test.js'),
     ...fs.readdirSync(path.join(__dirname, 'helpers')).map(n => path.join('helpers', n)),
   ];
   assert.ok(fileList.length > 500, `only ${fileList.length} files — does the search still apply?`);

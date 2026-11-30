@@ -1,10 +1,10 @@
 /**
  * Test files whose reading of source text is structure, not behavior: files, dependencies, layers,
  * configuration and bans over the whole tree. A check that asks what code does belongs in a test that
- * runs it; ratschen.test.js counts every other reading case. Analogous to StructureChecks.kt.
+ * runs it; ratchets.test.js counts every other reading case. Analogous to StructureChecks.kt.
  */
 const STRUCTURE_FILES = {
-  'ratschen.test.js': 'ratchets and bans over the whole tree',
+  'ratchets.test.js': 'ratchets and bans over the whole tree',
   'layers.test.js': 'layer and import rules',
   'finance-layers.test.js': 'layers of the finance area',
   'frontend-architektur.test.js': 'shared state only in state.js, network only via the API wrapper',
@@ -62,7 +62,7 @@ const STRUCTURE_FILES = {
   'button-occupied.test.js': 'every buttonBusy() call passes a label',
   'money-format.test.js': 'every fmtN call names the currency',
   'clients-render-only.test.js': 'ban on money sums in the web app',
-  'konfig.test.js': 'ban on reading process.env outside the configuration',
+  'config.test.js': 'ban on reading process.env outside the configuration',
   'hardening-block1.test.js': 'ban on tokens in addresses, every price query names the currency',
   'one-error-language.test.js': 'ban on fixed error sentences in routes',
   'auth-parity.test.js': 'one password check and one brute-force counter',

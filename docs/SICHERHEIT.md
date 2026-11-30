@@ -69,7 +69,7 @@ Aufräumen über alle Konten). Der Web-Prozess hat nur
 Gutscheine, Kaufpreise, Sammlung, Papierkorb, Merkliste, Preisalarme,
 Teilezusammenfassungen, Importe, Idempotenz und die Kopien vor Migrationen
 erreicht sie nicht. Fehlt in einem Systemrahmen einer Anfrage ein Filter, bleibt
-der Fehler auf diese Tabellen beschränkt. `test/systemrolle-web-db.test.js` hält
+der Fehler auf diese Tabellen beschränkt. `test/system-role-web-db.test.js` hält
 die Liste fest; alle Tests über `testServer` laufen mit dieser Rolle.
 
 **Codeausführung im Prozess.** Wer im Web-Prozess Code ausführt (eingeschleuste

@@ -33,7 +33,7 @@ Davor war der Code durchgehend Deutsch. Stand 23.11.2026:
 - Server-Code (`server.ts`, `src/`, `routes/`, `startup/`, `scripts/`), Tests
   der Web-App und Android-App: deutsche Bezeichner und deutsche
   Prüfmeldungen sind ein festes Verbot. Ausnahmen stehen begründet in
-  `NOT_OURS` / `NOT_OURS_IN_TESTS` (`test/ratschen.test.js`) — nur
+  `NOT_OURS` / `NOT_OURS_IN_TESTS` (`test/ratchets.test.js`) — nur
   gespeicherte Werte, Leitungswerte älterer Clients, Umgebungsvariablen und
   fremde Namen; eine Ausnahme ohne Vorkommen ist rot.
 - Dateinamen einiger Tests (z. B. `ratschen.test.js`) sind noch deutsch.
@@ -51,7 +51,7 @@ Schweizer Nutzer verständlich.
   sie an der richtigen Stelle steht und wirkt.
 - Quelltext-Prüfungen bleiben für **Struktur** (Dateien, Abhängigkeiten,
   Verbote). Wie viele Testdateien nur Quelltext lesen, hält
-  `test/ratschen.test.js` fest: Die Zahl darf sinken, nie steigen.
+  `test/ratchets.test.js` fest: Die Zahl darf sinken, nie steigen.
 - Jeder neue Test nennt im Kopf seine **Gegenprobe**: was kaputt gemacht wurde
   und welcher Teil dann rot war. Ein Test, der nie rot war, ist unbewiesen.
 - Android: Gegenproben als Patch (`Android-App/counter-checks/`, von der CI

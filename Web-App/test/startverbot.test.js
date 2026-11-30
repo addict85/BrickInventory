@@ -12,8 +12,8 @@
  *   C  startBans() without the query on NODE_ENV → red: „ausserhalb von
  *      Produktion kein Verbot“
  * Counter-checks (measured 04.11.2026):
- *   D  sitzungsGeheimnis() again with `!konfig().production` instead of
- *      `konfig().entwicklung` → red: “without NODE_ENV no public
+ *   D  sitzungsGeheimnis() again with `!config().production` instead of
+ *      `config().entwicklung` → red: “without NODE_ENV no public
  *      session secret” (both cases start)
  *   E  the early call of sitzungsGeheimnis() deleted in starte() → red:
  *      the same check (the start only fails at the database, without a reason)
