@@ -396,6 +396,11 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - CSP ohne Inline-Skripte, `X-Frame-Options`, `nosniff`, HSTS nur bei
   `req.secure` (also hinter dem vertrauten Proxy), nicht nach einem rohen
   `X-Forwarded-Proto`: `server.ts` — `csp-actions`, `hsts`, `frontend-escaping`.
+  `includeSubDomains` nur mit `HSTS_INCLUDE_SUBDOMAINS=1` (Vorgabe aus): Andere Namen
+  unter derselben Domain sprechen im Heimnetz oft noch http — `hsts`.
+- Bilder: kein Decoder nimmt mehr als 40 MP. sharp mit `limitInputPixels` (auch für
+  Formate, die die Kopfprüfung nicht kennt), Jimp nur nach der Kopfprüfung
+  (`src/images/imageGuard.ts`, `src/images/thumbs.ts`) — `image-pixel-limit`.
 - Ströme und Sammelberichte (Erfassungsstrom, CSV-/XML-Importe) melden
   Fachfehler mit Code, alles andere als `interner_fehler`; der Text steht nur
   im Protokoll: `oeffentlicherFehler` in `src/infra/error.ts` — `error-text-internal-db`.

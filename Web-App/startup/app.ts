@@ -102,7 +102,7 @@ function baselineProtection(app: express.Express, k: AppConfig): void {
 
   // Hand-rolled instead of helmet: no additional dependency, and the CSP has to
   // be tailored to the app anyway.
-  app.use(securityHeaders(k.hstsMaxAge, k.production));
+  app.use(securityHeaders(k.hstsMaxAge, k.hstsIncludeSubdomains, k.production));
 
   // The request's account for counters deep down (src/externalSources/apiQuota.ts).
   app.use(rememberRequest);
@@ -145,7 +145,7 @@ function baselineProtection(app: express.Express, k: AppConfig): void {
 }
 
 const securityHeaders =
-  (hstsAlter: number, production: boolean) =>
+  (hstsAlter: number, subdomains: boolean, production: boolean) =>
   (req: Request, res: Response, next: NextFunction): void => {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -161,7 +161,7 @@ const securityHeaders =
     const viaTls = req.secure;
     // hstsAlter: default one year, 0 switches it off.
     if (viaTls && hstsAlter !== 0) {
-      res.setHeader('Strict-Transport-Security', `max-age=${hstsAlter}; includeSubDomains`);
+      res.setHeader('Strict-Transport-Security', `max-age=${hstsAlter}${subdomains ? '; includeSubDomains' : ''}`);
     }
 
     res.setHeader(

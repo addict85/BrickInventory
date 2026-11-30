@@ -11,7 +11,9 @@
  *      'https'` → red: “a raw header without a trusted proxy sets nothing”
  *   C  `&& hstsAlter !== 0` deleted → red: “HSTS_MAX_AGE=0 switches off”
  *   D  the line with Strict-Transport-Security deleted → red: “over TLS
- *      one year with subdomains”
+ *      one year, without subdomains”
+ *   E  (30.11.2026) includeSubDomains always set again → red: “over TLS one year, without
+ *      subdomains”; never set → red: “HSTS_INCLUDE_SUBDOMAINS=1 adds the subdomains”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -95,6 +97,7 @@ test('HSTS only over TLS', { concurrency: 1, timeout: 180_000 }, async t => {
     behindProxy: { TRUST_PROXY: '' },
     withoutProxy: { TRUST_PROXY: 'false' },
     disabled: { TRUST_PROXY: '', HSTS_MAX_AGE: '0' },
+    subdomains: { TRUST_PROXY: '', HSTS_INCLUDE_SUBDOMAINS: '1' },
   }))
     await t.test(`Server ${name}`, async st => {
       const hole = await startServer(st, env);
@@ -104,8 +107,13 @@ test('HSTS only over TLS', { concurrency: 1, timeout: 180_000 }, async t => {
   const withoutProxy = async head => (head ? k.withoutProxy.tls : k.withoutProxy.without);
   const disabled = async head => (head ? k.disabled.tls : k.disabled.without);
 
-  await t.test('over TLS one year with subdomains', async () => {
-    assert.equal((await behindProxy(TLS)).get('strict-transport-security'), 'max-age=31536000; includeSubDomains');
+  await t.test('over TLS one year, without subdomains', async () => {
+    assert.equal((await behindProxy(TLS)).get('strict-transport-security'), 'max-age=31536000');
+  });
+
+  await t.test('HSTS_INCLUDE_SUBDOMAINS=1 adds the subdomains', async () => {
+    assert.equal(k.subdomains.tls.get('strict-transport-security'), 'max-age=31536000; includeSubDomains');
+    assert.equal(k.subdomains.without.get('strict-transport-security'), null);
   });
 
   await t.test('without TLS no header', async () => {

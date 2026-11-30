@@ -2713,3 +2713,13 @@ Daten, keine Bezeichner, und bleiben unverändert.
 - **Eigene Skripte** gegen diese Routen senden den Beweis mit: `password` (Profil:
   `password_current`, Passwortwechsel: `current`) oder `code` bzw. `passkey`. OpenAPI nennt die
   Routen mit `x-step-up`.
+
+## 81. HSTS ohne Subdomains, Pixelgrenze für Bilder
+
+- **`Strict-Transport-Security` trägt `includeSubDomains` nur noch mit
+  `HSTS_INCLUDE_SUBDOMAINS=1`** (Vorgabe: aus). Bisher stand es immer da; ein Browser, der die
+  App einmal über HTTPS sah, wollte dann auch andere Namen unter derselben Domain (Router,
+  NAS) nur über HTTPS öffnen. Wer alle Namen unter der Domain über HTTPS betreibt, setzt die
+  Variable in `.env`. Ein Browser vergisst die alte Regel erst nach `max-age` (ein Jahr).
+- **Bilder über 40 Megapixel** bekommen keine Vorschau mehr, auch als WebP oder TIFF (sharp
+  `limitInputPixels`); Jimp prüft die Abmessungen vor dem Dekodieren. Sonst nichts zu tun.
