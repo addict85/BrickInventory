@@ -20069,7 +20069,8 @@
         },
         "required": [
           "success",
-          "deleted"
+          "deleted",
+          "accesses"
         ],
         "additionalProperties": {}
       },

@@ -129,7 +129,7 @@ data class MeResponse(
 data class OthersEnded(
     @SerialName("success") val success: Boolean,
     @SerialName("deleted") val deleted: Int,
-    @SerialName("accesses") val accesses: Int = 0,
+    @SerialName("accesses") val accesses: Int,
 )
 
 @Serializable

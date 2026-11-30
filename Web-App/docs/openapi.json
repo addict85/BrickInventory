@@ -14698,7 +14698,8 @@
         },
         "required": [
           "success",
-          "deleted"
+          "deleted",
+          "zugaenge"
         ],
         "additionalProperties": {}
       },

@@ -1329,7 +1329,7 @@ export type MoveSetResponse = {
 export type OthersEnded = {
   success: true;
   deleted: number;
-  accesses?: number;
+  accesses: number;
   [feld: string]: unknown;
 };
 export type OverviewCards = {
