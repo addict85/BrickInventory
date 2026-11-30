@@ -86,7 +86,7 @@ export class Notification implements Signals {
       if (this._closed) {
         c.removeAllListeners();
         c.on('error', () => {});
-        await c.end().catch((e: Error) => log.warn('[pg-notify] Verbindung schliessen:', e.message));
+        await c.end().catch((e: Error) => log.warn('[pg-notify] closing the connection:', e.message));
         return;
       }
       this._client = c;
@@ -196,7 +196,7 @@ export class Notification implements Signals {
     if (c) {
       c.removeAllListeners();
       c.on('error', () => {});
-      await c.end().catch((e: Error) => log.warn('[pg-notify] Verbindung schliessen:', e.message));
+      await c.end().catch((e: Error) => log.warn('[pg-notify] closing the connection:', e.message));
     }
   }
 }

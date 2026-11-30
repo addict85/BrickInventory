@@ -144,7 +144,7 @@ function responseAgainstContract(req: Request, res: Response, next: NextFunction
     const key = String(res.locals.contractKey ?? `${req.method} ${req.baseUrl}${req.route?.path ?? ''}`);
     const error = contractErrors(req, res.statusCode, key, body);
     if (!error.length) return send(body);
-    log.error(`[vertrag] ${key}: ${error.join(' | ')}`);
+    log.error(`[contract] ${key}: ${error.join(' | ')}`);
     res.status(500);
     return send({
       success: false,

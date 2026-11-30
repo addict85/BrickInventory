@@ -7,22 +7,12 @@ export {
   emptyPriceCache,
   fetchPrice,
   parallelLimit,
-  resolveBlColorId,
-  resolveBlPartNumber,
-  fetchPartPrice,
-  fetchMinifigPrice,
-  preloadPartPrices,
-  preloadMinifigPrices,
-  colorChart,
-  loadBlNumbersBefore,
   conditionOfSet as setState,
 } from './calculation/prices';
-
-export {
-  valueSets,
-  valueMinifigs,
-  valueParts,
-} from './calculation/valuation';
+export { resolveBlColorId, resolveBlPartNumber, colorChart, loadBlNumbersBefore } from './calculation/blLookup';
+export { fetchPartPrice, fetchMinifigPrice, preloadPartPrices, preloadMinifigPrices } from './calculation/piecePrices';
+export { valueSets } from './calculation/valuation';
+export { valueMinifigs, valueParts } from './calculation/pieceValuation';
 
 export { gainAndLoss } from './calculation/profitLoss';
 export { effectiveCondition } from './calculation/condition';

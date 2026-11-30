@@ -6,6 +6,8 @@ import * as marketPrice from './marketPrice';
 import * as overview from './overview';
 import * as priceHistory from './priceHistory';
 import * as valuationService from './calculation/valuation';
+import * as pieceValuation from './calculation/pieceValuation';
+import * as blLookup from './calculation/blLookup';
 import * as gainLossService from './calculation/profitLoss';
 import * as prices from './calculation/prices';
 import * as priceRunService from './priceRun';
@@ -51,13 +53,13 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
       priceHistoryMinifig: bound(k)(priceHistory.priceHistoryMinifig),
       deleteOldPrices: bound(k)(priceHistory.deleteOldPrices),
       valueSets: bound(k)(valuationService.valueSets),
-      valueMinifigs: bound(k)(valuationService.valueMinifigs),
-      valueParts: bound(k)(valuationService.valueParts),
+      valueMinifigs: bound(k)(pieceValuation.valueMinifigs),
+      valueParts: bound(k)(pieceValuation.valueParts),
       gainAndLoss: bound(k)(gainLossService.gainAndLoss),
       setState: bound(k)(prices.conditionOfSet),
       emptyPriceCache: bound(k)(prices.emptyPriceCache),
       fetchPrice: bound(k)(prices.fetchPrice),
-      colorChart: bound(k)(prices.colorChart),
+      colorChart: bound(k)(blLookup.colorChart),
       fetchPriceForSet: bound(k)(priceRunService.fetchPriceForSet),
       purchasePriceFromInput: bound(k)(priceRule.purchasePriceFromInput),
       manualPurchasePrice: bound(k)(priceRule.manualPurchasePrice),

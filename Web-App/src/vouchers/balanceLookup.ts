@@ -289,7 +289,7 @@ export async function fetchBalance(
       return await queryBalance(fetchFn, number, pin, locale, s);
     } catch (e) {
       if (!(e instanceof NotLoggedIn) || !wasInStore) throw e;
-      log.warn(`[guthaben] token expired, new session for ${short(number)}`);
+      log.warn(`[balance] token expired, new session for ${short(number)}`);
       const fresh = await getSession(store, fetchFn, locale, true);
       return await queryBalance(fetchFn, number, pin, locale, fresh);
     }
@@ -298,7 +298,7 @@ export async function fetchBalance(
     if (e instanceof BotProtection) {
       store.delete(locale);
       log.warn(
-        `[guthaben] bot protection — session for ${locale} discarded, ` +
+        `[balance] bot protection — session for ${locale} discarded, ` +
           'the next attempt starts with a fresh page load',
       );
     }

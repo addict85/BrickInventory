@@ -145,7 +145,7 @@ async function afterError(
   // After an abort the reason of the signal counts, not the exception it caused in the handler.
   const reason: unknown = ac.signal.aborted ? ac.signal.reason : e;
   if (reason instanceof JobLost) {
-    log.warn(`[auftraege] ${a.type} #${a.id}: ${reason.message}`);
+    log.warn(`[jobs] ${a.type} #${a.id}: ${reason.message}`);
     return;
   }
   if (reason instanceof JobInterrupted) {
@@ -160,7 +160,7 @@ async function afterError(
     return;
   }
   const text = errorMessage(e) || 'Unbekannter Fehler';
-  log.warn(`[auftraege] ${a.type} #${a.id} Versuch ${a.attempts}/${a.max_attempts}: ${text}`);
+  log.warn(`[jobs] ${a.type} #${a.id} attempt ${a.attempts}/${a.max_attempts}: ${text}`);
   if (await d.failed(a, text, e instanceof PayloadInvalid)) {
     if (payload) await d.inNamesOfJob(a, async () => b?.givenUp?.(payload, text, a));
     await followUpPlan(d, a);

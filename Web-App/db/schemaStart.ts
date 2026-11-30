@@ -34,7 +34,7 @@ export async function initSchema(ownConnection: () => Promise<Client>, firstStar
     await c.query('ROLLBACK').catch((r: Error) => log.warn('[schema] ROLLBACK failed:', r.message));
     throw e;
   } finally {
-    await c.end().catch((r: Error) => log.warn('[schema] Verbindung schliessen:', r.message));
+    await c.end().catch((r: Error) => log.warn('[schema] closing the connection:', r.message));
   }
   if (firstStart) await firstStart();
   else log.warn('⚠️  [schema] empty database without a first start: no first account created.');

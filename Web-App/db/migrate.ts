@@ -27,10 +27,10 @@ async function withLockPeriod<T>(was: string, deadline: LockPeriod, work: () => 
     } catch (e) {
       if ((e as { code?: string }).code !== '55P03') throw e;
       const reason =
-        `${was}: nach ${deadline.deadlineMs / 1000} s keine Sperre erhalten – eine andere Verbindung hält die ` +
-        'Tabelle (welche, zeigt pg_stat_activity).';
-      if (attempt >= deadline.attempts) throw new Error(`${reason} Aufgegeben nach ${attempt} Versuchen.`);
-      log.warn(`  ⏳ ${reason} Versuch ${attempt + 1}/${deadline.attempts} …`);
+        `${was}: no lock after ${deadline.deadlineMs / 1000} s – another connection holds the ` +
+        'table (pg_stat_activity shows which).';
+      if (attempt >= deadline.attempts) throw new Error(`${reason} gave up after ${attempt} attempts.`);
+      log.warn(`  ⏳ ${reason} attempt ${attempt + 1}/${deadline.attempts} …`);
     }
   }
 }
@@ -89,7 +89,7 @@ async function runMigrations(
       // Rethrow on purpose: startup aborts. A server that keeps running on a
       // half-migrated schema produces follow-up errors that
       // nobody traces back to this place anymore.
-      throw new Error(`Migration ${file} fehlgeschlagen: ${(e as Error).message}`);
+      throw new Error(`Migration ${file} failed: ${(e as Error).message}`);
     }
     applied.push(file);
     log.info(`  ✅ migration applied: ${file}`);
@@ -211,7 +211,7 @@ async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PE
      WHERE k.contype = 'f' AND k.confrelid = 'public.users'::regclass AND n.nspname = 'public'
      ORDER BY 1`);
   try {
-    await withLockPeriod('Sicherung vor den Migrationen', lock, async () => {
+    await withLockPeriod('Backup before the migrations', lock, async () => {
       await client.query('BEGIN');
       try {
         await client.query('SET LOCAL statement_timeout = 0');
@@ -231,7 +231,7 @@ async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PE
       }
     });
   } catch (e: unknown) {
-    throw new Error(`Sicherung vor den Migrationen fehlgeschlagen: ${errorMessage(e)}`);
+    throw new Error(`Backup before the migrations failed: ${errorMessage(e)}`);
   }
   const alt = await client.query<{ nspname: string }>(`
     SELECT nspname FROM pg_namespace WHERE nspname ~ '^vor_migration_[0-9]+$'

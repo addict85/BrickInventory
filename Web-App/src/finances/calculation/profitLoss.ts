@@ -1,7 +1,7 @@
 import type { Viewer } from '../../household';
 import { valueSet, valueAcquisitionRows, weightedPurchase, developmentPercent, tileValues } from '../setValue';
 import { effectiveCondition } from './condition';
-import { traceMinifigs, traceParts, type ItemTrace } from './valuation';
+import { traceMinifigs, traceParts, type ItemTrace } from './pieceValuation';
 import type { Scope } from './prices';
 import { countFlagged } from './queries';
 import type { loadSetEntries } from '../repository/acquisitions';

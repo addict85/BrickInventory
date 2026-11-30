@@ -1,14 +1,8 @@
 import { getSetValue } from './setValue';
 import { fetchPriceForSet } from './priceRun';
-import {
-  DEFAULT_PRICE_CONDITION,
-  fetchPartPrice,
-  fetchMinifigPrice,
-  loadBlNumbersBefore,
-  priceOrNone,
-  resolveBlPartNumber,
-  resolveBlColorId,
-} from './calculation/prices';
+import { DEFAULT_PRICE_CONDITION, priceOrNone } from './calculation/prices';
+import { fetchPartPrice, fetchMinifigPrice } from './calculation/piecePrices';
+import { loadBlNumbersBefore, resolveBlPartNumber, resolveBlColorId } from './calculation/blLookup';
 import { reportError, logAndContinue } from '../infra/error';
 import { marketPriceFrom } from '../catalog';
 import { NO_COLOR, conditionOf } from '../infra/validate';

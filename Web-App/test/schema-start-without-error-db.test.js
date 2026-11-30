@@ -30,7 +30,7 @@ test('the schema start reports no swallowed error', async t => {
   const realWarn = console.warn;
   console.warn = (...args) => {
     const text = args.map(a => (typeof a === 'string' ? a : String(a?.message ?? a))).join(' ');
-    if (text.includes('[weiter-trotz-fehler]')) reported.push(text);
+    if (text.includes('[continue-despite-error]')) reported.push(text);
     realWarn.apply(console, args);
   };
 

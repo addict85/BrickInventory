@@ -2,18 +2,16 @@
  * and BL numbers. A file of its own because valuation and profit calculation stand
  * on it, not the other way round. */
 
-import type { CachedPriceRow, CachedSetPriceRow } from '../repository/priceCache';
+import type { CachedSetPriceRow } from '../repository/priceCache';
 import { type CatalogEntry, hasPrice, marketPriceFrom } from '../../catalog';
 import { asIds } from '../../household';
-import { logAndContinue, reportError } from '../../infra/error';
+import { reportError } from '../../infra/error';
 import { DomainError, failDomain } from '../../infra/errorTexts';
 import { withVersion, withoutBricklinkPrice } from '../../infra/setNumber';
 import { effectiveCondition } from './condition';
-import { NO_COLOR } from '../../infra/validate';
-import { attempts } from '../../infra/result';
 import type { FinancesContext } from '../context';
-import type { Clock } from '../../infra/clock';
 import { log } from '../../infra/log';
+import { resolveBlColorId, resolveBlPartNumber } from './blLookup';
 
 /** Whose DATA is calculated; whose SETTINGS apply is said by `viewerId`. */
 export type { Scope } from '../../household';
@@ -22,7 +20,7 @@ type PriceRow = { avg_price?: unknown; fetched_at?: string | Date | null } | nul
 
 /** `string | number` because the setting comes from the database as text;
  * the calculators' `parseInt(String(…))` is therefore load-bearing. */
-type Hours = string | number;
+export type Hours = string | number;
 
 /** THE condition resolution for a set — one, because several versions of their own
  * had drifted apart. */
@@ -69,7 +67,7 @@ export function cacheUsable(row: PriceRow, ttlHours: number, now: number) {
   return ageH < Math.min(ZERO_PRICE_TTL_HOURS, ttlHours);
 }
 
-interface PriceLeader {
+export interface PriceLeader {
   min_price?: unknown;
   avg_price?: unknown;
   max_price?: unknown;
@@ -129,7 +127,7 @@ type CacheRow = {
   fetched_at?: string | Date | null;
 };
 const WITHOUT_PRICE = { min_price: 0, avg_price: 0, max_price: 0, qty_avg_price: 0 } as const;
-const numberFrom = (v: unknown) => Number(v) || 0;
+export const numberFrom = (v: unknown) => Number(v) || 0;
 /** avg_price carries the market price: all consumers read it, a 0 would appear as "0.00". */
 const fromRow = (z: CacheRow, extra: Partial<PriceData> = {}): PriceData => ({
   min_price: numberFrom(z.min_price),
@@ -141,7 +139,7 @@ const fromRow = (z: CacheRow, extra: Partial<PriceData> = {}): PriceData => ({
 });
 
 /** What distinguishes set, part and figure; all three share the flow. */
-interface PriceSource {
+export interface PriceSource {
   name: string;
   read(condition: string): Promise<CacheRow | null | undefined> | CacheRow | null | undefined;
   ask(condition: string): Promise<PriceLeader | null | undefined>;
@@ -161,7 +159,7 @@ async function fetchCached(q: PriceSource, condition: string): Promise<CacheRow 
 
 /** "No price" is an answer (no_price); if every fetch fails without a fresh answer in the
  * cache, that is an error, so that the wishlist shows "not loaded" instead of "none". */
-async function fetchPriceWithFallback(
+export async function fetchPriceWithFallback(
   k: FinancesContext,
   q: PriceSource,
   condition: string,
@@ -197,7 +195,7 @@ export async function priceOrNone(fetch: Promise<PriceData>): Promise<PriceData 
   }
 }
 
-const hours = (ttlHours: Hours) => Math.max(1, parseInt(String(ttlHours), 10) || 24);
+export const hours = (ttlHours: Hours) => Math.max(1, parseInt(String(ttlHours), 10) || 24);
 
 export async function fetchPrice(
   k: FinancesContext,
@@ -300,228 +298,4 @@ export async function parallelLimit<T>(tasks: (() => Promise<T>)[], limit: numbe
   }
   await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
   return results;
-}
-
-// Memory for two translation tables that do not change during
-// a valuation; per part the query would otherwise cost most of the time.
-const SUPPLEMENT_TTL_MS = 10 * 60 * 1000;
-// When exceeded it is cleared instead of evicted one by one: a handful of
-// users, small tables (like _tokenCache in src/account/tokenCache.ts).
-const SUPPLEMENT_MAX = 5000;
-
-/** A `null` (nothing found) is not remembered. */
-function lookupTable<S, W>(clock: Clock, hole: (key: S) => Promise<W | null>) {
-  const memo = new Map<S, { value: W; time: number }>();
-  const ask = async (key: S): Promise<W | null> => {
-    const now = clock.now();
-    const hits = memo.get(key);
-    if (hits && now - hits.time < SUPPLEMENT_TTL_MS) return hits.value;
-    const value = await hole(key);
-    if (value == null) {
-      memo.delete(key);
-      return null;
-    }
-    if (memo.size >= SUPPLEMENT_MAX) memo.clear();
-    memo.set(key, { value, time: now });
-    return value;
-  };
-  // No clearing: the source tables are only extended, a hit stays correct.
-  ask.has = (key: S) => {
-    const hits = memo.get(key);
-    return !!hits && clock.now() - hits.time < SUPPLEMENT_TTL_MS;
-  };
-  ask.remember = (key: S, value: W) => {
-    if (memo.size >= SUPPLEMENT_MAX) memo.clear();
-    memo.set(key, { value, time: clock.now() });
-  };
-  return ask;
-}
-
-/** The whole table (about 200 rows), loaded once per access and shared: per key
- * every unknown color would remain a query of its own, parallel valuators would each load it themselves. */
-type ColorState = { memo: Map<number, number> | null; time: number; load: Promise<Map<number, number>> | null };
-export async function colorChart(k: FinancesContext): Promise<Map<number, number>> {
-  const st = k.compartments.slot<ColorState>('farbkarte', () => ({ memo: null, time: 0, load: null }));
-  const now = k.clock.now();
-  if (st.memo && now - st.time < SUPPLEMENT_TTL_MS) return st.memo;
-  if (st.load) return st.load;
-  st.load = (async () => {
-    const rows = await k.priceCache.blColors();
-    const memo = new Map<number, number>();
-    for (const r of rows) memo.set(Number(r.id), r.bl_color_id);
-    // An EMPTY table is NOT remembered: before the first reconciliation it is empty,
-    // and refusing every translation for ten minutes would mean ignoring the reconciliation.
-    if (memo.size) Object.assign(st, { memo, time: now });
-    return memo;
-  })();
-  try {
-    return await st.load;
-  } finally {
-    st.load = null;
-  }
-}
-
-/** KEINE_FARBE is 0 at BrickLink, Rebrickable's 0 is black. @returns null if the map
- * is not readable: with the Rebrickable color the price of another part would come back. */
-export async function resolveBlColorId(k: FinancesContext, rbColorId: number): Promise<number | null> {
-  if (rbColorId == null || rbColorId === NO_COLOR) return 0;
-  const memo = await attempts('prices:farbkarte', colorChart(k));
-  if (!memo.ok) return null;
-  const hits = memo.value.get(Number(rbColorId));
-  return hits != null ? Number(hits) : rbColorId;
-}
-
-// Without translation BrickLink answers RB numbers with 404. One source
-// (bl_mapping), so that two places do not drift apart. One memory per set of services.
-const blPart = (k: FinancesContext) =>
-  k.compartments.slot('blPart', () =>
-    lookupTable(k.clock, (partNumber: string) => k.catalog.blFetchNumber('part', partNumber)),
-  );
-
-/** With `account`, that account's own mapping first (migration 0094); it bypasses the
- * shared memory because it only applies to this account. */
-export async function resolveBlPartNumber(k: FinancesContext, partNumber: string, account: number | null = null) {
-  // No catch: with the Rebrickable number the price of another part would come back.
-  if (account !== null) return (await k.catalog.blFetchNumber('part', partNumber, account)) ?? partNumber;
-  return (await blPart(k)(partNumber)) ?? partNumber;
-}
-
-/** In two queries, because the memory does not help within a valuation:
- * every part has a different number. */
-export async function loadBlNumbersBefore(k: FinancesContext, partNumbers: string[]): Promise<void> {
-  const open = [...new Set(partNumbers.filter(Boolean).map(String))].filter(n => !blPart(k).has(n));
-  if (!open.length) return;
-  // The query lives in src/catalog/blMapping.ts.
-  for (const [rb, bl] of await k.catalog.blFetchNumbers('part', open)) blPart(k).remember(rb, bl);
-}
-
-/** Otherwise every part would ask per condition individually. Keys as in fetchPartPrice:
- * BrickLink number|BrickLink color|condition. */
-export async function preloadPartPrices(
-  k: FinancesContext,
-  parts: { partNumber: string; rbColorId: number }[],
-  currency: string,
-): Promise<Map<string, CachedPriceRow>> {
-  const numbers: string[] = [],
-    colors: number[] = [];
-  for (const t of parts) {
-    const color = await resolveBlColorId(k, t.rbColorId);
-    if (color === null) continue;
-    numbers.push(await resolveBlPartNumber(k, t.partNumber));
-    colors.push(color);
-  }
-  const stock = new Map<string, CachedPriceRow>();
-  if (!numbers.length) return stock;
-  const rows = await k.priceCache.partsPricesLatest(numbers, colors, currency);
-  for (const z of rows) stock.set(`${z.part_number}|${z.color_id}|${z.condition}`, z);
-  return stock;
-}
-
-/** Like preloadPartPrices, for figures — only real BrickLink prices. */
-export async function preloadMinifigPrices(
-  k: FinancesContext,
-  minifigs: string[],
-  currency: string,
-): Promise<Map<string, CachedPriceRow>> {
-  const stock = new Map<string, CachedPriceRow>();
-  if (!minifigs.length) return stock;
-  const rows = await k.priceCache.minifigsPricesLatest([...new Set(minifigs)], currency);
-  for (const z of rows) stock.set(`${z.fig_number}|${z.condition}`, z);
-  return stock;
-}
-
-/** Sales first, otherwise offers: for parts in rare colors "no sale
- * in six months" is the normal case. */
-async function questionPriceGuide(
-  k: FinancesContext,
-  path: string,
-  condition: string,
-  currency: string,
-  extra: Record<string, string> = {},
-) {
-  const qp = { guide_type: 'sold', new_or_used: condition, currency_code: currency, vat: 'N', ...extra };
-  const g = await k.externalSources.sources.bricklinkRequest('GET', path, qp);
-  if (hasPrice(g)) return g;
-  const alt = await attempts(
-    'prices:alt',
-    k.externalSources.sources.bricklinkRequest('GET', path, { ...qp, guide_type: 'stock' }),
-  );
-  return alt.ok && hasPrice(alt.value) ? alt.value : g;
-}
-
-type Writer = (avg: number, qavg: number) => Promise<unknown>;
-
-/** A zero is remembered as well (holds back the fetch); a zero point in the history would look like a price crash. */
-async function rememberWithHistory(
-  g: PriceLeader | null | undefined,
-  location: string,
-  cache: Writer,
-  history: Writer,
-) {
-  const row = { avg_price: numberFrom(g?.avg_price), qty_avg_price: numberFrom(g?.qty_avg_price) };
-  await cache(row.avg_price, row.qty_avg_price);
-  if (hasPrice(row)) await history(row.avg_price, row.qty_avg_price).catch(logAndContinue(location));
-  return row;
-}
-
-/** Number and color translated for cache, fetch and writing, otherwise they would not match each other.
- * @param stock from ladeTeilepreiseVor; if a key is missing, there is no fresh entry. */
-export async function fetchPartPrice(
-  k: FinancesContext,
-  partNumber: string,
-  rbColorId: number,
-  condition: string,
-  currency: string,
-  ttlHours: Hours,
-  stock: Map<string, CachedPriceRow> | null = null,
-  account: number | null = null,
-): Promise<PriceData> {
-  const color = await resolveBlColorId(k, rbColorId);
-  if (color === null) failDomain('not_found', 'no_bricklink_price');
-  const number = await resolveBlPartNumber(k, partNumber, account);
-  const f = Number(color) || 0;
-  const ttl = hours(ttlHours);
-  const cache = k.priceCache;
-  const source: PriceSource = {
-    name: `Part price ${partNumber}${number !== partNumber ? ` (bl ${number})` : ''} color ${color} (rb color ${rbColorId})`,
-    read: c => (stock ? (stock.get(`${number}|${f}|${c}`) ?? null) : cache.partPriceFresh(number, f, c, currency, ttl)),
-    ask: c =>
-      questionPriceGuide(k, `/items/part/${number}/price`, c, currency, color ? { color_id: String(color) } : {}),
-    remember: (c, g) =>
-      rememberWithHistory(
-        g,
-        'prices:teileverlauf schreiben',
-        (avg, qavg) => cache.rememberPartPrice(number, f, c, currency, avg, qavg),
-        (avg, qavg) => cache.rememberPartHistory(number, f, c, currency, avg, qavg),
-      ),
-  };
-  return fetchPriceWithFallback(k, source, condition, ttl);
-}
-
-/** Like fetchPartPrice; only real BrickLink prices are read, no estimates.
- * @param stock from ladeFigurenpreiseVor; if a key is missing, there is no fresh entry. */
-export async function fetchMinifigPrice(
-  k: FinancesContext,
-  figNumber: string,
-  condition: string,
-  currency: string,
-  ttlHours: Hours,
-  stock: Map<string, CachedPriceRow> | null = null,
-): Promise<PriceData> {
-  const ttl = hours(ttlHours);
-  const cache = k.priceCache;
-  const source: PriceSource = {
-    name: `Minifig price ${figNumber}`,
-    read: c =>
-      stock ? (stock.get(`${figNumber}|${c}`) ?? null) : cache.minifigPriceFresh(figNumber, c, currency, ttl),
-    ask: c => questionPriceGuide(k, `/items/minifig/${figNumber}/price`, c, currency),
-    remember: (c, g) =>
-      rememberWithHistory(
-        g,
-        'prices:figurverlauf schreiben',
-        (avg, qavg) => cache.rememberMinifigPrice(figNumber, c, currency, avg, qavg),
-        (avg, qavg) => cache.rememberMinifigHistory(figNumber, c, currency, avg, qavg),
-      ),
-  };
-  return fetchPriceWithFallback(k, source, condition, ttl);
 }

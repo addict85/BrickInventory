@@ -100,7 +100,7 @@ async function shutdown(
     if (jobs && run.jobs) await stopJobs(services, run.jobs);
     await closeBufferAndTicks(access, services);
     await access.pool.end().catch(logAndContinue('server:end'));
-    log.info('[shutdown] Datenbankverbindungen geschlossen');
+    log.info('[shutdown] database connections closed');
     clearTimeout(emergencyBrake);
     process.exit(0);
   } catch (e) {
@@ -120,12 +120,12 @@ function startChecks(k: ReturnType<typeof config>, web: boolean): void {
     }
     for (const w of startWarnings()) log.warn(`⚠️ ${w}`);
   }
-  for (const v of k.renamed) log.warn(`⚠️ [start] Variable umbenannt: ${v}, bitte .env umstellen (UPGRADE.md 70).`);
+  for (const v of k.renamed) log.warn(`⚠️ [start] variable renamed: ${v}, please switch .env over (UPGRADE.md 70).`);
   for (const v of k.deprecated) log.warn(`⚠️ [start] ${v} is no longer evaluated and can go (see UPGRADE.md).`);
   if (!k.appBaseUrl)
     hintWithoutBaseUrl(
       'start',
-      'Mails enthalten keine Links (Bestätigung, Passwort vergessen), Passkeys und QR-Code der App sind aus.',
+      'mails carry no links (confirmation, forgotten password), passkeys and the app QR code are off.',
     );
   if (!k.appBaseUrl && k.operation && web)
     log.error(
@@ -154,7 +154,7 @@ async function start(): Promise<void> {
     jobs = k.role !== 'web';
   startChecks(k, web);
   const secret = web ? sessionSecret() : ''; // before the database: a start ban should not wait for it
-  log.info(`[start] Prozess ${process.pid}, Rolle ${k.role}`);
+  log.info(`[start] process ${process.pid}, role ${k.role}`);
   // Database access and wiring are created here, not on import of a module;
   // acquisitions and settings trigger their follow-up work in every process.
   const { db: access, services } = wireProcess();

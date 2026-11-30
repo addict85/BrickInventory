@@ -73,7 +73,7 @@ async function runWorker(
         );
       },
     });
-    report(`${stepLabel} (Importiere…)`, fileOverall(stepNum, 'import', 0));
+    report(`${stepLabel} (importing…)`, fileOverall(stepNum, 'import', 0));
     return await importInWorker(k, csvRun, process, task, stepNum, stepLabel);
   } finally {
     // Clean up — also on abort: inventory_parts.csv.tmp is about one gigabyte.

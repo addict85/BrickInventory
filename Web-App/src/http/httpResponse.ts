@@ -67,7 +67,7 @@ function logRouteError(code: number, e: Thrown | null | undefined, error: unknow
   // Without line breaks: a path or text with a line break would otherwise fake a second log line.
   const request = where ? `${req?.method || '?'} ${String(where).split('?')[0]} `.replace(/\n|\r/g, '') : '';
   if (code >= 500) log.error('[route-error] %s%d:', request, code, e?.stack || e?.message || e);
-  else log.warn('[route-warnung] %s%d: %s', request, code, errorMessage(error).replace(/\n|\r/g, ''));
+  else log.warn('[route-warning] %s%d: %s', request, code, errorMessage(error).replace(/\n|\r/g, ''));
 }
 
 export function handleRouteError(res: ErrorTarget, error: unknown, status?: number, req?: ErrorSource): void {

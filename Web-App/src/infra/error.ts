@@ -18,7 +18,7 @@ function continueDespiteError(context: string, e: unknown) {
 
 function logWarning(context: string, e: unknown) {
   const raw = e instanceof Error && e.stack ? e.stack : (e as { message?: unknown } | null)?.message || e;
-  log.warn(`[weiter-trotz-fehler] ${context}: ${String(raw)}`);
+  log.warn(`[continue-despite-error] ${context}: ${String(raw)}`);
 }
 
 /** With a substitute value, where the caller keeps computing. */
@@ -38,7 +38,7 @@ export function checkFallbackInTransaction(context: string, e: unknown): void {
   if (!tx?.spoils(e)) return;
   if (isDatabaseError(e)) throw e;
   if (tx.strict) throw new Error(`Ersatzwert in einer Transaktion (${context}): ${errorMessage(e)}`, { cause: e });
-  log.error(`[ersatz-in-transaktion] ${context}: ${errorMessage(e)}`);
+  log.error(`[fallback-in-transaction] ${context}: ${errorMessage(e)}`);
 }
 
 /** An error of the server (pg.DatabaseError) carries SQLSTATE and severity. */

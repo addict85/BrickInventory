@@ -33,7 +33,7 @@ testSources(null, {
   },
 });
 const { priceGuideQuery } = _req('src/catalog/bricklinkPrices.js');
-const { fetchPartPrice, fetchMinifigPrice } = _req('src/finances/calculation/prices.js');
+const { fetchPartPrice, fetchMinifigPrice } = _req('src/finances/calculation/piecePrices.js');
 
 const N = `${process.pid}`;
 const SET = `91${N}-1`,

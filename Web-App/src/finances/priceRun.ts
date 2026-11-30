@@ -121,7 +121,7 @@ function noteUnavailable(st: RunState, r: 'rate_limited' | 'nicht_erreichbar'): 
   const limit = r === 'rate_limited';
   if (limit ? !st.limitReached : !st.notReachable)
     report(
-      `${limit ? 'BrickLink-Tageslimit erreicht' : 'BrickLink nicht erreichbar (Wartung)'} — die übrigen Sets folgen im nächsten Lauf`,
+      `${limit ? 'BrickLink daily limit reached' : 'BrickLink not reachable (maintenance)'} — the remaining sets follow in the next run`,
     );
   if (limit) st.limitReached = true;
   else st.notReachable = true;
@@ -188,16 +188,16 @@ async function afterTheRun(k: FinancesContext, job?: JobContext) {
     const waiting = await k.priceRun.setsWithAlarm();
     let reported = 0;
     for (const sn of waiting) reported += await checkSet(k, sn, k.mail);
-    if (waiting?.length) report(`Preisalarm: ${waiting.length} Sets geprueft, ${reported} gemeldet`);
+    if (waiting?.length) report(`price alert: ${waiting.length} sets checked, ${reported} reported`);
   });
   const without = [state.ok ? null : 'tagesstand', alerts.ok ? null : 'preisalarme'].filter(x => x !== null);
   if (without.length) await job?.progress({ text: `ohne ${without.join(', ')}`, without });
 }
 
 async function reportResult(kx: FinancesContext, st: RunState, duration: number, k?: JobContext) {
-  const reason = st.notReachable ? 'BrickLink nicht erreichbar' : 'Tageslimit';
+  const reason = st.notReachable ? 'BrickLink not reachable' : 'the daily limit';
   report(
-    `Done: ${st.updated} updated, ${st.skipped} skipped, ${st.errors} errors${st.omitted ? `, ${st.omitted} wegen ${reason} ausgelassen` : ''} — ${(duration / 1000).toFixed(1)}s`,
+    `Done: ${st.updated} updated, ${st.skipped} skipped, ${st.errors} errors${st.omitted ? `, ${st.omitted} left out because of ${reason}` : ''} — ${(duration / 1000).toFixed(1)}s`,
   );
   await rememberStatus(kx, {
     lastRun: kx.clock.date().toISOString(),
@@ -317,7 +317,7 @@ async function fetchPriceForSet(
       const r = await fetchAndCachePrice(k, setNumber, c, guideType, currency, 0);
       if (r === 'rate_limited' || r === 'nicht_erreichbar') {
         report(
-          `${r === 'rate_limited' ? 'BrickLink-Tageslimit erreicht' : 'BrickLink nicht erreichbar (Wartung)'} — ${setNumber} folgt im nächsten Lauf`,
+          `${r === 'rate_limited' ? 'BrickLink daily limit reached' : 'BrickLink not reachable (maintenance)'} — ${setNumber} follows in the next run`,
         );
         break;
       }

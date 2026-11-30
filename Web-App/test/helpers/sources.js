@@ -264,6 +264,10 @@ function contextNames(ts, depth = 0) {
       const dort = contextNames(path.join(path.dirname(ts), `${i[2]}.ts`), depth + 1);
       for (const n of i[1].split(',').map(x => x.trim())) if (dort.has(n)) names.add(n);
     }
+  // `export * from './x'`: a module split in two still offers the services of both halves.
+  if (depth < 2)
+    for (const e of source.matchAll(/^export \* from '(\.[^']+)';/gm))
+      for (const n of contextNames(path.join(path.dirname(ts), `${e[1]}.ts`), depth + 1)) names.add(n);
   for (const e of source.matchAll(/^export \{([^}]*)\}(?: from '(\.[^']+)')?;/gm)) {
     const quellNames = e[2] && depth < 2 ? contextNames(path.join(path.dirname(ts), `${e[2]}.ts`), depth + 1) : names;
     for (const part of e[1].split(',')) {

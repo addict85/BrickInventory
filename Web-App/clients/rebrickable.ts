@@ -293,7 +293,7 @@ async function downloadFile(url: string, destPath: string, maxBytes = DOWNLOAD_M
   try {
     await pipeline(reply.stream(), fs.createWriteStream(destPath));
   } catch (e) {
-    log.warn(`[download] Abgebrochen: ${errorMessage(e)}`);
+    log.warn(`[download] aborted: ${errorMessage(e)}`);
     await fs.promises.rm(destPath, { force: true });
     return false;
   }

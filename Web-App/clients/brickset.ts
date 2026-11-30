@@ -98,7 +98,7 @@ async function enqueueRetry(kl: ClientsAccess, setNumber: string, errorMsg: stri
     log.info(`[brickset] ${setNumber}: ${atMost} quota retries exceeded — removed from queue, using fallback`);
     return false;
   }
-  log.info(`[brickset] ${setNumber} eingereiht (Versuch ${attempt}/${atMost}): ${errorMsg || 'Quota exceeded'}`);
+  log.info(`[brickset] ${setNumber} queued (attempt ${attempt}/${atMost}): ${errorMsg || 'Quota exceeded'}`);
   return true;
 }
 
