@@ -6,6 +6,7 @@ import ch.brickinventoryapp.model.domain.ProfileSaved
 import ch.brickinventoryapp.model.domain.ProfileView
 import ch.brickinventoryapp.model.domain.SecondFactorSetup
 import ch.brickinventoryapp.model.domain.SecondFactorStatus
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 
 /**
@@ -20,16 +21,17 @@ interface AccountRepository : SignInRepository, DeviceAccessRepository, AccountS
 
     suspend fun secondFactorStatus(): Outcome<SecondFactorStatus>
 
-    /** [password] only from the mandatory setup mask; settings send none. */
+    /** [password] is the step-up proof: the account has no factor yet. */
     suspend fun setUpSecondFactor(password: String? = null): Outcome<SecondFactorSetup>
 
     suspend fun secondFactorConfirm(code: String): Outcome<List<String>>
 
-    suspend fun disableSecondFactor(): Outcome<Unit>
+    suspend fun disableSecondFactor(proof: StepUpProof = StepUpProof()): Outcome<Unit>
 
-    suspend fun secondFactorNewCodes(): Outcome<List<String>>
+    suspend fun secondFactorNewCodes(proof: StepUpProof = StepUpProof()): Outcome<List<String>>
 
-    suspend fun updateProfile(change: ProfileChange): Outcome<ProfileSaved>
+    /** [proof] only counts for a new address; the server ignores it otherwise. */
+    suspend fun updateProfile(change: ProfileChange, proof: StepUpProof = StepUpProof()): Outcome<ProfileSaved>
 
     suspend fun changePassword(current: String, newValue: String, code: String? = null): Outcome<Unit>
 }

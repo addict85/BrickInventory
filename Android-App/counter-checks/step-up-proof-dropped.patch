@@ -1,0 +1,17 @@
+Counter-check: turning off the second factor drops the step-up proof
+Module: feature-account
+Test: ch.brickinventoryapp.account.AccountViewModelTest
+Red: new codes and turning off send the code
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/AccountRepositoryImpl.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/AccountRepositoryImpl.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/AccountRepositoryImpl.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/AccountRepositoryImpl.kt
+@@ -163,7 +163,7 @@
+         safeCall { api.secondFactorConfirm(SecondFactorRequest(code = code)) }.promised({ it.success }, { it.error }) { it.codes }
+ 
+     override suspend fun disableSecondFactor(proof: StepUpProof): Outcome<Unit> =
+-        safeCall { api.disableSecondFactor(SecondFactorRequest(password = proof.password, code = proof.code)) }.done()
++        safeCall { api.disableSecondFactor(SecondFactorRequest()) }.done()
+ 
+     override suspend fun secondFactorNewCodes(proof: StepUpProof): Outcome<List<String>> =
+         safeCall { api.secondFactorNewCodes(SecondFactorRequest(password = proof.password, code = proof.code)) }

@@ -36,6 +36,15 @@ data class AccountUiState(
 /** The account's design: effective, the admin's default, and the own choice (null = default). */
 data class DesignChoice(val effective: Design, val default: Design, val own: Design?)
 
+/** Which proof the step-up dialog asks for: the code with an active factor, otherwise the password. */
+enum class StepUpKind { PASSWORD, CODE }
+
+/**
+ * The open step-up dialog of a takeover step (address, password, second factor). [error]: the
+ * server refused the last proof; [running]: the step is on its way.
+ */
+data class StepUpPrompt(val kind: StepUpKind, val error: Message? = null, val running: Boolean = false)
+
 /** Second factor on the account: state, ongoing setup, fresh codes. */
 data class SecondFactorUiState(
     /** The last step: running, succeeded, or failed with a reason. */

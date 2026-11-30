@@ -949,6 +949,11 @@
     <string name="vouchers_balance_never">balance never queried</string>
     <string name="vouchers_balance_done">%1$s: %2$s</string>
     <string name="vouchers_balance_currency">Currency changed to %1$s.</string>
+    <string name="stepup_title">Please confirm</string>
+    <string name="stepup_text_password">This change concerns access to your account. Please confirm with your current password.</string>
+    <string name="stepup_text_code">This change concerns access to your account. Please confirm with a code from your authenticator app or a recovery code.</string>
+    <string name="stepup_code">Code or recovery code</string>
+    <string name="stepup_confirm">Confirm</string>
     <string name="zf_title">Two-factor authentication</string>
     <string name="zf_hint">A code from an authenticator app in addition to your password. Protects you if someone knows your password.</string>
     <string name="zf_setup">Set up</string>

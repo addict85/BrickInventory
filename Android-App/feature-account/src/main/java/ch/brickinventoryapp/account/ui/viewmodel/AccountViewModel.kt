@@ -7,12 +7,15 @@ import ch.brickinventoryapp.account.ui.DesignChoice
 import ch.brickinventoryapp.account.ui.DevicesPrompt
 import ch.brickinventoryapp.account.ui.DevicesUiState
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
+import ch.brickinventoryapp.account.ui.StepUpKind
+import ch.brickinventoryapp.account.ui.StepUpPrompt
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.DesignState
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.domain.ProfileChange
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.util.otpauthAddress
@@ -53,7 +56,7 @@ class AccountViewModel @Inject constructor(
     private val messages: MessageChannel,
     private val session: Session,
     private val sessionService: SessionRepository,
-) : ViewModel(), DevicesActions, SecondFactorActions {
+) : ViewModel(), DevicesActions, SecondFactorActions, StepUpActions {
 
     private val _accountState = MutableStateFlow(AccountUiState())
     val accountState = _accountState.asStateFlow()
@@ -73,6 +76,14 @@ class AccountViewModel @Inject constructor(
      */
     val accountPage: StateFlow<AccountUiState> = accountState.refreshingOn(flowOf(Unit)) { loadProfile() }
         .stateIn(viewModelScope, WHILE_SHOWN, accountState.value)
+
+    private val gate = StepUpGate(viewModelScope) {
+        val active = _secondFactorState.value.active
+            ?: (account.secondFactorStatus() as? Outcome.Success)?.data?.active
+        if (active == true) StepUpKind.CODE else StepUpKind.PASSWORD
+    }
+    /** The open step-up dialog; null = none. */
+    val stepUp: StateFlow<StepUpPrompt?> = gate.prompt
 
     /** Only the design, for the settings page: profile and devices stay with the account page. */
     val designPage: StateFlow<AccountUiState> = accountState.refreshingOn(flowOf(Unit)) { loadDesign() }
@@ -97,66 +108,81 @@ class AccountViewModel @Inject constructor(
         }
     }
 
-    /** The login is enough: no password and no code (owner's decision). */
+    /** A new address takes over "forgot password": only then the step-up proof comes first. */
     fun saveProfile(username: String, email: String, firstName: String, lastName: String) {
-        viewModelScope.launch {
+        val change = ProfileChange(
+            user = username.trim(),
+            email = email.trim(),
+            // Empty means "not given", not "empty first name".
+            firstName = firstName.trim().ifBlank { null },
+            lastName = lastName.trim().ifBlank { null },
+        )
+        val profile = _accountState.value.profile
+        val newAddress = !change.email.equals(profile?.email.orEmpty(), ignoreCase = true) &&
+            !change.email.equals(profile?.emailNew.orEmpty(), ignoreCase = true)
+        gate.run(asked = newAddress) { proof ->
             _accountState.update { it.copy(save = Operation.Running, message = null) }
-            val change = ProfileChange(
-                user = username.trim(),
-                email = email.trim(),
-                // Empty means "not given", not "empty first name".
-                firstName = firstName.trim().ifBlank { null },
-                lastName = lastName.trim().ifBlank { null },
-            )
-            when (val r = account.updateProfile(change)) {
+            when (val r = account.updateProfile(change, proof)) {
                 is Outcome.Success -> {
-                        // A new address only takes effect after the link: "saved" alone would
-                        // suggest it already applies, and without the mail it waits for nothing.
-                        val newAddress = r.data.newAddress
-                        val withoutMail = newAddress && !r.data.mailSent
-                        _accountState.update { it.copy(
-                            message = when {
-                                withoutMail -> null
-                                newAddress -> Message.Resource(R.string.account_email_link_sent, listOf(change.email))
-                                else -> Message.Resource(R.string.account_saved)
-                            },
-                            save = ended(if (withoutMail) Message.Resource(R.string.account_email_not_sent) else null)) }
-                        // Fetch again: the server normalizes, the card shows its state.
-                        fetchProfile()
-                    }
-                is Outcome.Failure -> _accountState.update { it.copy(save = failed(r)) }
+                    // A new address only takes effect after the link: "saved" alone would
+                    // suggest it already applies, and without the mail it waits for nothing.
+                    val withoutMail = r.data.newAddress && !r.data.mailSent
+                    _accountState.update { it.copy(
+                        message = when {
+                            withoutMail -> null
+                            r.data.newAddress -> Message.Resource(R.string.account_email_link_sent, listOf(change.email))
+                            else -> Message.Resource(R.string.account_saved)
+                        },
+                        save = ended(if (withoutMail) Message.Resource(R.string.account_email_not_sent) else null)) }
+                    // Fetch again: the server normalizes, the card shows its state.
+                    fetchProfile()
+                    null
+                }
+                is Outcome.Failure -> {
+                    _accountState.update { it.copy(save = if (stepUpRefusal(r)) Operation.Done else failed(r)) }
+                    r
+                }
             }
         }
-    }
-
-    /**
-     * The start-password mask: with the second factor active, the server requires its code.
-     * The state remembers that, the mask shows the field, the next request carries it along.
-     */
-    private fun declined(r: Outcome.Failure) = _accountState.update {
-        it.copy(save = failed(r),
-            codeNeeded = it.codeNeeded || r.code == ErrorCode.SECOND_FACTOR_NEEDED || r.code == ErrorCode.SECOND_FACTOR_WRONG)
     }
 
     /**
      * Change password. The server then invalidates ALL of the account's tokens, this
      * one included; that's why it goes through the app's full sign-out path afterward. The
-     * explanation goes into the snackbar — the account card is gone by then. Settings send
-     * no [current] (the login is enough); the start-password mask still does.
+     * explanation goes into the snackbar — the account card is gone by then. The start-password
+     * mask brings its own proof ([current], [code]); settings ask in the step-up dialog.
      */
     fun changePassword(current: String, newValue: String, code: String? = null) {
-        viewModelScope.launch {
-            _accountState.update { it.copy(save = Operation.Running, message = null) }
-            when (val r = account.changePassword(current, newValue, code?.trim()?.ifBlank { null })) {
-                is Outcome.Success -> {
-                    sessionService.logout()
-                    messages.show(Message.Resource(R.string.account_password_changed))
-                    _accountState.value = AccountUiState()
+        viewModelScope.launch { changePasswordWith(newValue, StepUpProof(current, code?.trim()?.ifBlank { null })) }
+    }
+
+    override fun changePasswordStepped(newValue: String) = gate.run(asked = true) { proof -> changePasswordWith(newValue, proof) }
+
+    private suspend fun changePasswordWith(newValue: String, proof: StepUpProof): Outcome.Failure? {
+        _accountState.update { it.copy(save = Operation.Running, message = null) }
+        return when (val r = account.changePassword(proof.password.orEmpty(), newValue, proof.code)) {
+            is Outcome.Success -> {
+                sessionService.logout()
+                messages.show(Message.Resource(R.string.account_password_changed))
+                _accountState.value = AccountUiState()
+                null
+            }
+            is Outcome.Failure -> {
+                // In the dialog the refusal stays there. The start-password mask shows it and, with an
+                // active factor, the code field, which the next request carries along.
+                val needsCode = r.code == ErrorCode.SECOND_FACTOR_NEEDED || r.code == ErrorCode.SECOND_FACTOR_WRONG
+                _accountState.update {
+                    if (gate.open && stepUpRefusal(r)) it.copy(save = Operation.Done)
+                    else it.copy(save = failed(r), codeNeeded = it.codeNeeded || needsCode)
                 }
-                is Outcome.Failure -> declined(r)
+                r
             }
         }
     }
+
+    override fun stepUpConfirm(value: String) = gate.confirm(value)
+
+    override fun stepUpCancel() = gate.cancel()
 
     // ── Account design ────────────────────────────────────────────────────
 
@@ -254,46 +280,63 @@ class AccountViewModel @Inject constructor(
 
     // ── Zweiter Faktor ───────────────────────────────────────────────────────
 
-    override fun loadSecondFactor() = secondFactor({ account.secondFactorStatus() }) { s, d ->
-        s.copy(active = d.active, codesRemaining = d.codesRemaining)
+    override fun loadSecondFactor() {
+        viewModelScope.launch {
+            secondFactorStep({ account.secondFactorStatus() }) { s, d -> s.copy(active = d.active, codesRemaining = d.codesRemaining) }
+        }
     }
 
-    /** [password] only from the mandatory setup mask; settings start without one. */
-    override fun setUpSecondFactorOne(password: String?) = secondFactor({ account.setUpSecondFactor(password) }) { s, d ->
-        s.copy(secret = d.secret, otpauth = otpauthAddress(d.otpauth))
+    /** [password]: the mandatory setup mask brings it; settings ask in the step-up dialog. */
+    override fun setUpSecondFactorOne(password: String?) {
+        val step: suspend (StepUpProof) -> Outcome.Failure? = { proof ->
+            secondFactorStep({ account.setUpSecondFactor(proof.password) }) { s, d ->
+                s.copy(secret = d.secret, otpauth = otpauthAddress(d.otpauth))
+            }
+        }
+        // The mask shows the refusal on its card: it has no step-up dialog.
+        if (password != null) viewModelScope.launch {
+            step(StepUpProof(password = password))?.let { r -> _secondFactorState.update { it.copy(fetch = loadError(r)) } }
+        }
+        else gate.run(asked = true, step)
     }
 
-    override fun confirmSecondFactor(code: String) =
-        secondFactor({ account.secondFactorConfirm(code.trim()) }, R.string.zf_enabled) { s, d ->
-        s.copy(active = true, codesRemaining = d.size, secret = null, otpauth = null, codes = d)
+    override fun confirmSecondFactor(code: String) {
+        viewModelScope.launch {
+            secondFactorStep({ account.secondFactorConfirm(code.trim()) }, R.string.zf_enabled) { s, d ->
+                s.copy(active = true, codesRemaining = d.size, secret = null, otpauth = null, codes = d)
+            }
+        }
     }
 
-    override fun renewSecondFactorCodes() = secondFactor({ account.secondFactorNewCodes() }) { s, d ->
-        s.copy(codesRemaining = d.size, codes = d)
+    override fun renewSecondFactorCodes() = gate.run(asked = true) { proof ->
+        secondFactorStep({ account.secondFactorNewCodes(proof) }) { s, d -> s.copy(codesRemaining = d.size, codes = d) }
     }
 
-    override fun disableSecondFactor() =
-        secondFactor({ account.disableSecondFactor() }, R.string.zf_disabled) { _, _ ->
+    override fun disableSecondFactor() = gate.run(asked = true) { proof ->
+        secondFactorStep({ account.disableSecondFactor(proof) }, R.string.zf_disabled) { _, _ ->
             SecondFactorUiState(active = false)
         }
+    }
 
     override fun secondFactorBack() =
         _secondFactorState.update { it.copy(secret = null, otpauth = null, codes = emptyList(), fetch = Load.Data(Unit)) }
 
-    /** A step: show loading, ask, record the result, or show an error. */
-    private fun <T> secondFactor(
+    /** A step: loading, ask, record the result or the error; a refused proof stays in the step-up dialog. */
+    private suspend fun <T> secondFactorStep(
         fetch: suspend () -> Outcome<T>,
         successText: Int? = null,
         after: (SecondFactorUiState, T) -> SecondFactorUiState,
-    ) {
-        viewModelScope.launch {
-            _secondFactorState.update { it.copy(fetch = Load.Loads) }
-            when (val r = fetch()) {
-                is Outcome.Success -> {
-                    successText?.let { messages.show(Message.Resource(it)) }
-                    _secondFactorState.update { after(it, r.data).copy(fetch = Load.Data(Unit)) }
-                }
-                is Outcome.Failure -> _secondFactorState.update { it.copy(fetch = loadError(r)) }
+    ): Outcome.Failure? {
+        _secondFactorState.update { it.copy(fetch = Load.Loads) }
+        return when (val r = fetch()) {
+            is Outcome.Success -> {
+                successText?.let { messages.show(Message.Resource(it)) }
+                _secondFactorState.update { after(it, r.data).copy(fetch = Load.Data(Unit)) }
+                null
+            }
+            is Outcome.Failure -> {
+                _secondFactorState.update { it.copy(fetch = if (stepUpRefusal(r)) Load.Data(Unit) else loadError(r)) }
+                r
             }
         }
     }

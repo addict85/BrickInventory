@@ -48,6 +48,7 @@ import ch.brickinventoryapp.model.domain.Registration
 import ch.brickinventoryapp.model.domain.RegistrationState
 import ch.brickinventoryapp.model.domain.SecondFactorSetup
 import ch.brickinventoryapp.model.domain.SecondFactorStatus
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
@@ -161,16 +162,17 @@ internal class AccountRepositoryImpl @Inject constructor(
     override suspend fun secondFactorConfirm(code: String): Outcome<List<String>> =
         safeCall { api.secondFactorConfirm(SecondFactorRequest(code = code)) }.promised({ it.success }, { it.error }) { it.codes }
 
-    override suspend fun disableSecondFactor(): Outcome<Unit> =
-        safeCall { api.disableSecondFactor(SecondFactorRequest()) }.done()
+    override suspend fun disableSecondFactor(proof: StepUpProof): Outcome<Unit> =
+        safeCall { api.disableSecondFactor(SecondFactorRequest(password = proof.password, code = proof.code)) }.done()
 
-    override suspend fun secondFactorNewCodes(): Outcome<List<String>> =
-        safeCall { api.secondFactorNewCodes(SecondFactorRequest()) }.promised({ it.success }, { it.error }) { it.codes }
+    override suspend fun secondFactorNewCodes(proof: StepUpProof): Outcome<List<String>> =
+        safeCall { api.secondFactorNewCodes(SecondFactorRequest(password = proof.password, code = proof.code)) }
+            .promised({ it.success }, { it.error }) { it.codes }
 
-    override suspend fun updateProfile(change: ProfileChange): Outcome<ProfileSaved> =
+    override suspend fun updateProfile(change: ProfileChange, proof: StepUpProof): Outcome<ProfileSaved> =
         safeCall {
             api.updateProfile(ProfileRequest(username = change.user, email = change.email, firstName = change.firstName,
-                lastName = change.lastName))
+                lastName = change.lastName, passwordCurrent = proof.password, code = proof.code))
         }.promised({ it.success }) { ProfileSaved(newAddress = it.emailChanged == true, mailSent = it.emailSent == true) }
 
     override suspend fun changePassword(current: String, newValue: String, code: String?): Outcome<Unit> =

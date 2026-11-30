@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.account
 
+import ch.brickinventoryapp.account.ui.StepUpKind
 import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
 import ch.brickinventoryapp.data.testing.RowsServer
 import ch.brickinventoryapp.data.testing.TestApi
@@ -51,10 +52,11 @@ import java.time.Instant
  *    "code" in the body).
  *  - In setUpSecondFactorOne() `d.otpauth` taken unchecked:
  *    "a foreign address instead of otpauth is not opened" red.
- *  - Patch patch profile-save-returns-early (saveProfile() stops before the
- *    request, as it did without a password): "the profile is saved without password or code" red.
- *  - Patch patch second-factor-off-with-password: "new codes and turning off
- *    need neither password nor code" red.
+ *  - Patch step-up-proof-dropped (disableSecondFactor() sends no code): "new codes and turning off send
+ *    the code from the step-up dialog" red. saveProfile() without the step-up (always StepUpProof()):
+ *    "a new address asks for the password first …" red (no dialog). In StepUpGate.confirm() the prompt
+ *    closed on every answer: "a wrong code keeps the dialog open …" red. StepUpGate.run() ignoring a
+ *    refusal of an unasked step: "a profile the server asks a proof for …" red.
  *  - Patch patch profile-mail-not-sent-silent (`emailSent` not
  *    evaluated): "eine neue E-Mail ohne gesendete Mail …" red. Patch
  *    patch profile-reload-clears-error (fetchProfile() clears the
@@ -290,14 +292,14 @@ class AccountViewModelTest {
     fun `a foreign address instead of otpauth is not opened`() {
         server.enqueue(response("""{"success":true,"secret":"JBSWY3DPEHPK3PXP",
             "otpauth":"intent://totp/#Intent;scheme=otpauth;end"}"""))
-        vm.setUpSecondFactorOne()
+        vm.setUpSecondFactorOne("Mein-Passwort-1")
         until("setup") { vm.secondFactor.value.secret != null }
         assertNull("only otpauth:// goes to ACTION_VIEW", vm.secondFactor.value.otpauth)
         assertEquals("the key stays for typing it in", "JBSWY3DPEHPK3PXP", vm.secondFactor.value.secret)
 
         val real = "otpauth://totp/BrickInventory%3Abrickfan?secret=JBSWY3DPEHPK3PXP"
         server.enqueue(response("""{"success":true,"secret":"JBSWY3DPEHPK3PXQ","otpauth":"$real"}"""))
-        vm.setUpSecondFactorOne()
+        vm.setUpSecondFactorOne("Mein-Passwort-1")
         until("second setup") { vm.secondFactor.value.secret == "JBSWY3DPEHPK3PXQ" }
         assertEquals(real, vm.secondFactor.value.otpauth)
     }
@@ -317,42 +319,100 @@ class AccountViewModelTest {
         assertTrue(server.takeRequest().body.readUtf8().contains("\"code\":\"123456\""))
     }
 
+    /** The account proves with the password: the factor status says so. */
+    private fun withoutFactor() {
+        server.enqueue(response("""{"success":true,"active":false,"codes_left":0}"""))
+        vm.loadSecondFactor()
+        until("status") { vm.secondFactor.value.active == false }
+        server.takeRequest()
+    }
+
+    private fun withFactor() {
+        server.enqueue(response("""{"success":true,"active":true,"codes_left":8}"""))
+        vm.loadSecondFactor()
+        until("status") { vm.secondFactor.value.active == true }
+        server.takeRequest()
+    }
+
     @Test
-    fun `the profile is saved without password or code`() {
+    fun `a new address asks for the password first and sends it as password_current`() {
+        withoutFactor()
+        vm.saveProfile("brickfan2", "brickfan@example.org", "", "")
+        until("dialog") { vm.stepUp.value?.kind == StepUpKind.PASSWORD }
+        assertEquals("no request before the proof", 1, server.requestCount)
         server.enqueue(response("""{"success":true}"""))
         server.enqueue(response("""{"success":true,"user":{"id":1,"username":"brickfan2"}}"""))
-        vm.saveProfile("brickfan2", "brickfan@example.org", "", "")
+        vm.stepUpConfirm("Mein-Passwort-1")
         until("saved") { vm.accountState.value.message != null }
         val body = JSONObject(server.takeRequest().body.readUtf8())
         assertEquals("brickfan2", body.getString("username"))
-        assertTrue("$body", body.isNull("password_current") && body.isNull("code"))
+        assertEquals("Mein-Passwort-1", body.getString("password_current"))
+        assertNull("the dialog closes", vm.stepUp.value)
         assertEquals("t${R.string.account_saved}", vm.accountState.value.message.text)
     }
 
     @Test
-    fun `new codes and turning off need neither password nor code`() {
-        server.enqueue(response("""{"success":true,"codes":["aaaa-1111","bbbb-2222"]}"""))
+    fun `a profile the server asks a proof for opens the dialog after all`() {
+        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"brickfan","email":"a@example.org"}}"""))
+        vm.loadProfile()
+        until("profile") { vm.accountState.value.profile != null }
+        server.takeRequest()
+        server.enqueue(response("""{"success":false,"error":"Bitte bestätigen","code":"current_password_required","step_up":"password"}""", 400))
+        vm.saveProfile("brickfan2", "a@example.org", "", "")
+        until("dialog") { vm.stepUp.value?.kind == StepUpKind.PASSWORD }
+        assertNull("the refusal is no card error", vm.accountState.value.save.errorMessage)
+    }
+
+    @Test
+    fun `new codes and turning off send the code from the step-up dialog`() {
+        withFactor()
         vm.renewSecondFactorCodes()
+        until("dialog") { vm.stepUp.value?.kind == StepUpKind.CODE }
+        server.enqueue(response("""{"success":true,"codes":["aaaa-1111","bbbb-2222"]}"""))
+        vm.stepUpConfirm(" 123456 ")
         until("codes") { vm.secondFactor.value.codes.size == 2 }
         val renew = server.takeRequest()
         assertTrue(renew.path.orEmpty(), renew.path.orEmpty().endsWith("/second-factor/codes"))
-        assertTrue(JSONObject(renew.body.readUtf8()).let { it.isNull("password") && it.isNull("code") })
+        assertEquals("123456", JSONObject(renew.body.readUtf8()).getString("code"))
 
-        server.enqueue(response("""{"success":true}"""))
         vm.disableSecondFactor()
+        until("dialog") { vm.stepUp.value?.kind == StepUpKind.CODE }
+        server.enqueue(response("""{"success":true}"""))
+        vm.stepUpConfirm("aaaa-1111")
         until("off") { vm.secondFactor.value.active == false }
         val off = server.takeRequest()
         assertTrue(off.path.orEmpty(), off.path.orEmpty().endsWith("/second-factor/disable"))
-        assertTrue(JSONObject(off.body.readUtf8()).let { it.isNull("password") && it.isNull("code") })
+        assertEquals("aaaa-1111", JSONObject(off.body.readUtf8()).getString("code"))
         assertEquals("t${R.string.zf_disabled}", channel.text)
     }
 
     @Test
+    fun `a wrong code keeps the dialog open with the reason, cancelling sends nothing`() {
+        withFactor()
+        vm.disableSecondFactor()
+        until("dialog") { vm.stepUp.value != null }
+        server.enqueue(response("""{"success":false,"error":"Der Code stimmt nicht","code":"second_factor_wrong","step_up":"second_factor"}""", 400))
+        vm.stepUpConfirm("000000")
+        until("reason") { vm.stepUp.value?.error != null }
+        assertEquals("Der Code stimmt nicht", vm.stepUp.value?.error.text)
+        assertNull("the card shows no error", vm.secondFactor.value.fetch.errorMessage)
+        assertEquals(true, vm.secondFactor.value.active)
+        val before = server.requestCount
+        vm.stepUpCancel()
+        clock.runCurrent()
+        assertNull(vm.stepUp.value)
+        assertEquals(before, server.requestCount)
+    }
+
+    @Test
     fun `a new e-mail reports the link and shows it as pending`() {
+        withoutFactor()
         server.enqueue(response("""{"success":true,"emailChanged":true,"emailSent":true}"""))
         server.enqueue(response("""{"success":true,"user":{"id":1,"username":"brickfan","email":"alt@example.org",
             "email_verified":true,"new_email":"neu@example.org"}}"""))
         vm.saveProfile("brickfan", " neu@example.org ", "", "")
+        until("dialog") { vm.stepUp.value != null }
+        vm.stepUpConfirm("Mein-Passwort-1")
         until("neu geladen") { vm.accountState.value.profile != null }
         assertEquals(R.string.account_email_link_sent, (vm.accountState.value.message as Message.Resource).id)
         assertNull(vm.accountState.value.save.errorMessage)
@@ -362,10 +422,13 @@ class AccountViewModelTest {
 
     @Test
     fun `a new e-mail without a sent mail reports an error instead of saved`() {
+        withoutFactor()
         server.enqueue(response("""{"success":true,"emailChanged":true,"emailSent":false}"""))
         server.enqueue(response("""{"success":true,"user":{"id":1,"username":"brickfan","email":"alt@example.org",
             "email_verified":true,"new_email":"neu@example.org"}}"""))
         vm.saveProfile("brickfan", "neu@example.org", "", "")
+        until("dialog") { vm.stepUp.value != null }
+        vm.stepUpConfirm("Mein-Passwort-1")
         until("neu geladen") { vm.accountState.value.profile != null }
         assertEquals("the error survives the reload", "t${R.string.account_email_not_sent}", vm.accountState.value.save.errorMessage.text)
         assertNull("no “saved”", vm.accountState.value.message)

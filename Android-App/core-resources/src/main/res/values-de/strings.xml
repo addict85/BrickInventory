@@ -931,6 +931,11 @@
     <string name="vouchers_balance_never">Guthaben noch nie abgefragt</string>
     <string name="vouchers_balance_done">%1$s: %2$s</string>
     <string name="vouchers_balance_currency">Währung auf %1$s geändert.</string>
+    <string name="stepup_title">Bitte bestätigen</string>
+    <string name="stepup_text_password">Diese Änderung betrifft den Zugang zum Konto. Bitte mit dem aktuellen Passwort bestätigen.</string>
+    <string name="stepup_text_code">Diese Änderung betrifft den Zugang zum Konto. Bitte mit einem Code aus der Authenticator-App oder einem Wiederherstellungscode bestätigen.</string>
+    <string name="stepup_code">Code oder Wiederherstellungscode</string>
+    <string name="stepup_confirm">Bestätigen</string>
     <string name="zf_title">Zweiter Faktor</string>
     <string name="zf_hint">Zusätzlich zum Passwort ein Code aus einer Authenticator-App. Schützt, falls jemand dein Passwort kennt.</string>
     <string name="zf_setup">Einrichten</string>
