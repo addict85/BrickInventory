@@ -18,7 +18,9 @@ const { spawnSync } = require('node:child_process');
 const sources = require('./helpers/sources');
 const WEB = path.join(__dirname, '..');
 const ANCHOR = new Set(
-  [...fs.readFileSync(path.join(WEB, 'docs', 'ops', 'UPGRADE.md'), 'utf8').matchAll(/<a id="([\w-]+)"><\/a>/g)].map(m => m[1]),
+  [...fs.readFileSync(path.join(WEB, 'docs', 'ops', 'UPGRADE.md'), 'utf8').matchAll(/<a id="([\w-]+)"><\/a>/g)].map(
+    m => m[1],
+  ),
 );
 const REFERENCE = /UPGRADE\.md#([\w-]+)((?:, #[\w-]+)*)/g;
 

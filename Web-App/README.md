@@ -205,7 +205,7 @@ und Status samt Dauer (`http_requests_total`, `http_request_duration_seconds`),
 Auftragsläufe und Warteschlange (`jobs_runs_total`, `job_duration_seconds`,
 `jobs_queue`, `jobs_heartbeat_age_seconds`), Verbindungspools
 (`db_pool_connections`) und Abrufe bei Rebrickable, BrickLink, Brickset, EZB …
-(`external_requests_total`, `external_request_duration_seconds`).
+(`external_requests_total`, `external_request_duration_seconds`). Namen, Arten und Labels: [`docs/ops/METRICS.md`](docs/ops/METRICS.md).
 
 - `app` liefert sie unter `/metrics`. Caddy gibt den Pfad nicht nach aussen
   (404). Ohne `METRICS_TOKEN` antwortet er nur einem Aufruf vom selben Rechner
