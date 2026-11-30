@@ -191,31 +191,31 @@ test('without BRICK_IMAGE and CADDY_IMAGE compose does not start, with digest ev
 });
 
 test('an update creates the new secret of the system role, the others stay', t => {
-  const alt = {
+  const previous = {
     db_password: 'su',
     db_app_password: 'app',
     db_migration_password: 'mig',
     session_secret: 's'.repeat(48),
   };
-  const r = run(t, { cosignResponse: signature(D1), secret: alt });
+  const r = run(t, { cosignResponse: signature(D1), secret: previous });
   assert.equal(r.code, 0, r.log);
   assert.match(r.secret('db_system_password'), /^[0-9a-f]{48}$/);
-  for (const [n, w] of Object.entries(alt)) assert.equal(r.secret(n), w, `${n} changed`);
+  for (const [n, w] of Object.entries(previous)) assert.equal(r.secret(n), w, `${n} changed`);
   const without = run(t, { cosignResponse: signature(D1) });
   assert.equal(without.code, 0, without.log);
   assert.equal(without.hasSecrets, false, 'without „./geheimnisse“ the update creates none');
 });
 
 test('… also that of the web system role, if only it is missing', t => {
-  const alt = {
+  const previous = {
     db_password: 'su',
     db_app_password: 'app',
     db_migration_password: 'mig',
     db_system_password: 'sys',
     session_secret: 's'.repeat(48),
   };
-  const r = run(t, { cosignResponse: signature(D1), secret: alt });
+  const r = run(t, { cosignResponse: signature(D1), secret: previous });
   assert.equal(r.code, 0, r.log);
   assert.match(r.secret('db_system_web_password'), /^[0-9a-f]{48}$/);
-  for (const [n, w] of Object.entries(alt)) assert.equal(r.secret(n), w, `${n} changed`);
+  for (const [n, w] of Object.entries(previous)) assert.equal(r.secret(n), w, `${n} changed`);
 });

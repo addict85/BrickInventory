@@ -169,9 +169,9 @@ test('the tile "image download (CDN)" shows the catalog queue', { concurrency: 1
     assert.equal(fresh.status, 'running', 'A FRESH follow-up must still count as activity');
 
     await redeliver(Date.now() - 10 * 60_000);
-    const alt = await tile();
+    const previous = await tile();
     assert.notEqual(
-      alt.status,
+      previous.status,
       'running',
       'A ten-minute-old state still counts as activity — then the ' +
         'tile stays on „läuft“ forever after an aborted run.',

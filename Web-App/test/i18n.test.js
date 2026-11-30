@@ -161,11 +161,11 @@ test('the roles are called Standard and Administrator, also in server error text
   assert.match(ERRORS.last_admin, /Administrator/, 'Server error text without role names — code renamed?');
   const serverDe = Object.fromEntries(Object.entries(ERRORS).map(([k, v]) => [`fehler.${k}`, v]));
   const serverEn = Object.fromEntries(Object.entries(EN).map(([k, v]) => [`fehler.${k}`, v]));
-  const alt = [
+  const previous = [
     ...Object.entries({ ...de, ...serverDe }).filter(([, v]) => /Verwalter|\bAdmins?\b|Admin-/.test(v)),
     ...Object.entries({ ...en, ...serverEn }).filter(([, v]) => /\b[Aa]dmins?\b/.test(v)),
   ].map(([k, v]) => `${k} = ${v}`);
-  assert.deepEqual(alt, [], 'Alter Rollenname „Verwalter“ bzw. „Admin“');
+  assert.deepEqual(previous, [], 'Alter Rollenname „Verwalter“ bzw. „Admin“');
 });
 
 test('catalog keys present', () => {

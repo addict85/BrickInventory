@@ -196,7 +196,7 @@ test('secrets with context', { concurrency: 1, timeout: 120_000 }, async t => {
     await db.run("UPDATE global_settings SET value = $1 WHERE key = 'smtp_pass'", [asV1('Smtp-Alt-2')]);
     const totp = zf.base32(crypto.randomBytes(20));
     await db.run('INSERT INTO second_factor (user_id, secret, active) VALUES ($1, $2, true)', [b, asV1(totp)]);
-    const fingerprint = idem.fingerprint('PUT', '/api/v2/x', { alt: true });
+    const fingerprint = idem.fingerprint('PUT', '/api/v2/x', { previous: true });
     await db.run(
       `INSERT INTO idempotency (user_id, key, request, status, response) VALUES ($1, 'alt-1', $2, 200, $3)`,
       [a, fingerprint, asV1('{"alt":true}')],

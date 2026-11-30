@@ -150,7 +150,7 @@ test('the five wirings via their real addresses', { concurrency: 1 }, async t =>
     const todayDate = new Date().toISOString().slice(0, 10);
     const yesterday = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
     await db.run(`DELETE FROM set_acquisitions WHERE set_number=$1`, [SN]);
-    await holdsSet(db, MAIN, SN, 1, { price: 100, am: yesterday });
+    await holdsSet(db, MAIN, SN, 1, { price: 100, addedAt: yesterday });
     await db.run(
       `INSERT INTO set_acquisitions (user_id,set_number,quantity,purchase_price,condition,created_at)
                   VALUES ($1,$2,1,100,'N',$3::timestamptz)`,

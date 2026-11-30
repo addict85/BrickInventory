@@ -223,13 +223,13 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
     await db.run(
       `DELETE FROM schema_migrations WHERE name IN ('0087-gutscheinnummer-verschluesselt.sql', '0088-geheimnisse-mit-kontext.sql')`,
     );
-    const alt = [
+    const previous = [
       [MAIN, NR1, '1357'],
       [FOREIGN, NR1, null],
       [MAIN, NR3, asV1('8642')],
     ];
     const ids = [];
-    for (const [uid, nr, pin] of alt)
+    for (const [uid, nr, pin] of previous)
       ids.push(
         (
           await db.get(

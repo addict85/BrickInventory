@@ -172,8 +172,8 @@ test('after reloading: the last import in the menu', async () => {
 });
 
 test('an old import stays out of the menu', async () => {
-  const alt = { ...DONE, finished_at: new Date(Date.now() - 25 * 3600_000).toISOString() };
-  const { w, d, settle } = await openUi({ '/v2/sets/import/csv/status': alt });
+  const previous = { ...DONE, finished_at: new Date(Date.now() - 25 * 3600_000).toISOString() };
+  const { w, d, settle } = await openUi({ '/v2/sets/import/csv/status': previous });
   try {
     await settle();
     assert.equal(d.getElementById('last-import').hidden, true);

@@ -57,11 +57,11 @@ export async function createStorage(
   const isNew = await places.addLocationOne(k.db, userId, n);
   if (isNew)
     return { location: { id: parseInt(String(isNew.id), 10), user_id: userId, name: isNew.name }, was_new: true };
-  const alt = await places.locationByName(k.db, userId, n);
+  const previous = await places.locationByName(k.db, userId, n);
   // Without a hit something other than a duplicate went wrong — better a
   // refusal than a silent "already there".
-  if (!alt) failDomain('internal', 'storage_unknown');
-  return { location: { id: parseInt(String(alt.id), 10), user_id: userId, name: alt.name }, was_new: false };
+  if (!previous) failDomain('internal', 'storage_unknown');
+  return { location: { id: parseInt(String(previous.id), 10), user_id: userId, name: previous.name }, was_new: false };
 }
 
 /** The assignment is an ID; the new name thus applies everywhere immediately. */
@@ -72,8 +72,8 @@ export async function renameStorage(
   name: string | undefined,
 ): Promise<Storage> {
   const isNew = nameOrError(name);
-  const alt = await places.locationName(k.db, id, userId);
-  if (!alt) failDomain('not_found', 'storage_unknown');
+  const previous = await places.locationName(k.db, id, userId);
+  if (!previous) failDomain('not_found', 'storage_unknown');
   // The refusal beforehand is easier to understand than the error at the index.
   const collision = await places.otherLocationSameNamed(k.db, userId, isNew, id);
   if (collision) failDomain('conflict', 'storage_duplicate');

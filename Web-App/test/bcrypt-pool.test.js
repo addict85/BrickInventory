@@ -5,7 +5,8 @@
  * the main thread computes as before.
  *
  * Counter-checks (measured 04.11.2026, each alone):
- *   A  newPool() always computes in the main thread (`hauptthread = true`) → red:
+ *   A  newPool() always computes in the main thread (`hauptthread = true`) → red (busy share
+ *      since 30.11.2026, robust under load):
  *      “computes in the worker …”, “the main thread stays responsive” and “the
  *      login checks via the pool”
  *   B  in naechster() `w.unref()` deleted → red: “an idle worker …”
@@ -21,7 +22,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { monitorEventLoopDelay } = require('node:perf_hooks');
+const { performance } = require('node:perf_hooks');
 const os = require('node:os');
 const fs = require('node:fs');
 
@@ -31,13 +32,12 @@ const _req = S.buildAndRequire();
 const { newPool } = _req('src/account/bcryptPool.js');
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
-/** Longest delay of the event loop (ms) while `work` runs. */
-async function longestDelay(work) {
-  const h = monitorEventLoopDelay({ resolution: 5 });
-  h.enable();
+/** Share of the time the main thread's event loop was busy (not waiting) while `work` ran. Load
+ *  elsewhere on the machine stretches both phases alike, unlike a delay measured in milliseconds. */
+async function busyShare(work) {
+  const before = performance.eventLoopUtilization();
   await work();
-  h.disable();
-  return h.max / 1e6;
+  return performance.eventLoopUtilization(before).utilization;
 }
 
 test('computes in the worker and correctly', async t => {
@@ -56,12 +56,14 @@ test('the main thread stays responsive', async t => {
   t.after(() => pool.finish());
   const hash = bcrypt.hashSync('Geheim-2026', 12);
   await pool.compare('aufwaermen', hash);
-  const vier = f => Promise.all([1, 2, 3, 4].map(() => f('Geheim-2026', hash)));
-  const inMainThread = await longestDelay(() => vier(bcrypt.compare));
-  const inPool = await longestDelay(() => vier(pool.compare));
-  console.log(`  ℹ longest event loop delay: main thread ${inMainThread.toFixed(0)} ms, pool ${inPool.toFixed(0)} ms`);
-  assert.ok(inMainThread >= 50, `Precondition: bcryptjs blocks the main thread (${inMainThread} ms)`);
-  assert.ok(inPool < inMainThread / 2, `the main thread stays responsive: ${inPool} ms versus ${inMainThread} ms`);
+  const four = f => Promise.all([1, 2, 3, 4].map(() => f('Geheim-2026', hash)));
+  const inMainThread = await busyShare(() => four(bcrypt.compare));
+  const inPool = await busyShare(() => four(pool.compare));
+  console.log(
+    `  ℹ event loop busy: main thread ${(inMainThread * 100).toFixed(0)} %, pool ${(inPool * 100).toFixed(0)} %`,
+  );
+  assert.ok(inMainThread >= 0.5, `Precondition: bcryptjs keeps the main thread busy (${inMainThread})`);
+  assert.ok(inPool < 0.25, `the main thread stays responsive: busy ${inPool} versus ${inMainThread}`);
 });
 
 test('without a worker file the main thread computes', async () => {

@@ -69,7 +69,7 @@ test('focus below fixed bars', { concurrency: 1, timeout: 400_000 }, async t => 
     return;
   }
   const { b } = app;
-  for (const [width, height, gross] of [
+  for (const [width, height, large] of [
     [390, 844, false],
     [320, 640, true],
   ]) {
@@ -79,10 +79,10 @@ test('focus below fixed bars', { concurrency: 1, timeout: 400_000 }, async t => 
       deviceScaleFactor: 1,
       mobile: true,
     });
-    if (gross) await b.tab('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    if (large) await b.tab('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
     for (const viewName of VIEWS) {
       const { findings, seen } = await tabGang(app, viewName);
-      await t.test(`${width} px${gross ? ', 200 %' : ''}: ${viewName}`, () => {
+      await t.test(`${width} px${large ? ', 200 %' : ''}: ${viewName}`, () => {
         // Since round 24 the empty build list only has the field and “add” (“recompute” only with a set).
         const atLeast = viewName === 'bauliste' ? 2 : 3;
         assert.ok(seen >= atLeast, `only ${seen} elements reached — does the tab walk still work?`);

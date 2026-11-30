@@ -46,7 +46,7 @@ test('acquisitions: account currency and CSV date', { concurrency: 1 }, async t 
 
   try {
     await t.test('the quantity increase takes the price in the account currency', async () => {
-      await holdsSet(db, uid, SN, 1, { price: 700, am: '2026-09-01T10:00:00Z' });
+      await holdsSet(db, uid, SN, 1, { price: 700, addedAt: '2026-09-01T10:00:00Z' });
       await changeSet(uid, SN, { quantity: 2 });
       const fresh = await db.get(
         `SELECT purchase_price, currency, price_estimated FROM set_acquisitions

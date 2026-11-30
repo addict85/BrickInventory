@@ -83,7 +83,7 @@ test('trash', { concurrency: 1 }, async t => {
 
   try {
     await t.test('set of the sub-account: delete, view, restore', async () => {
-      await holdsSet(db, sub, SN, 2, { price: 12.5, am: '2026-03-01T10:00:00Z' });
+      await holdsSet(db, sub, SN, 2, { price: 12.5, addedAt: '2026-03-01T10:00:00Z' });
       await holdsPart(db, sub, '3001', { setNumber: SN, quantity: 4, colorId: 4 });
       const prior = await rows(sub);
       assert.equal(prior.sets.length, 1);

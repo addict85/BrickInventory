@@ -280,7 +280,7 @@ async function giftAndMinifigs(_t, a) {
 
 async function brick320(_t, a) {
   const { b, until } = a;
-  const alt = await b.evaluate(`document.documentElement.getAttribute('data-theme')`);
+  const previous = await b.evaluate(`document.documentElement.getAttribute('data-theme')`);
   await b.evaluate(`(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('bim_rb_hint_dismissed')) localStorage.removeItem(k);
     document.documentElement.setAttribute('data-theme', 'brick'); return true; })()`);
   await size(b, 320, true);
@@ -299,7 +299,9 @@ async function brick320(_t, a) {
     assert.ok(Math.abs(m.closed - m.button) < 2 && m.band < 70, `× in its own row: ${JSON.stringify(m)}`);
     assert.ok(m.breit <= 320, `Page wider than the window: ${m.breit}`);
   } finally {
-    await b.evaluate(`document.documentElement.setAttribute('data-theme', ${JSON.stringify(alt || 'classic')}); true`);
+    await b.evaluate(
+      `document.documentElement.setAttribute('data-theme', ${JSON.stringify(previous || 'classic')}); true`,
+    );
     await size(b, 1280, false);
   }
 }
@@ -378,7 +380,7 @@ async function offlineBand(_t, a) {
 async function wertlinie(_t, a) {
   const { b } = a;
   await geh(a, '#/finanzen', `!!document.querySelector('#portfolio-chart svg polyline')`, 'Wertdiagramm');
-  const alt = await b.evaluate(`document.documentElement.getAttribute('data-theme')`);
+  const previous = await b.evaluate(`document.documentElement.getAttribute('data-theme')`);
   try {
     // Werkbank deliberately draws the line in brass (round 11).
     for (const design of ['classic', 'brick', 'farbfaecher', 'noppe', 'hochglanz']) {
@@ -390,7 +392,9 @@ async function wertlinie(_t, a) {
       if (design === 'noppe' || design === 'hochglanz') assert.equal(m.bar, m.line, `${design}: Marktwert-Leiste`);
     }
   } finally {
-    await b.evaluate(`document.documentElement.setAttribute('data-theme', ${JSON.stringify(alt || 'classic')}); true`);
+    await b.evaluate(
+      `document.documentElement.setAttribute('data-theme', ${JSON.stringify(previous || 'classic')}); true`,
+    );
   }
 }
 

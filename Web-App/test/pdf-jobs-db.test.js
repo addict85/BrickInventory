@@ -145,13 +145,13 @@ test('PDF jobs belong to whoever ordered them', { concurrency: 1 }, async t => {
 
     await t.test('expired runs do not lock anyone out permanently', async () => {
       await db.run(`DELETE FROM jobs WHERE type = 'pdf'`);
-      const alt1 = jobs.newJobId(Date.now()),
-        alt2 = jobs.newJobId(Date.now());
-      await jobPut(alt1, idA, 'running');
-      await jobPut(alt2, idA, 'running');
+      const old1 = jobs.newJobId(Date.now()),
+        old2 = jobs.newJobId(Date.now());
+      await jobPut(old1, idA, 'running');
+      await jobPut(old2, idA, 'running');
       // If a worker crashes in the middle of the run, the job stays at 'running'.
       await db.run(`UPDATE jobs SET created_at = NOW() - INTERVAL '1 day' WHERE dedupe_key = ANY($1)`, [
-        [alt1, alt2].map(jobs.pdfKey),
+        [old1, old2].map(jobs.pdfKey),
       ]);
       const r = await fetch(`${basis}/api/v2/sets/partslist-pdf`, {
         method: 'POST',

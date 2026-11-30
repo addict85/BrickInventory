@@ -43,7 +43,7 @@ function partsFilter(query: Record<string, unknown>): repo.PartsFilter {
 async function partsFallbackSource(k: PartsContext, set_number: string, ab: Degradations) {
   // Rebrickable knows some sets only without the version suffix.
   const n = withVersion(set_number),
-    alt = withoutVersion(n);
+    previous = withoutVersion(n);
   const invId = await ab.orElse('katalog_inventar', k.catalog.newestInventory(set_number), null);
   if (invId) {
     const csvParts = await k.partsList.inventoryAsParts(invId, set_number);
@@ -62,7 +62,7 @@ async function partsFallbackSource(k: PartsContext, set_number: string, ab: Degr
   // Fallback via runCatalogFollowUp-style lookups, only with a Rebrickable key.
   const rbKey = await k.settings.globalValue('rebrickable_api_key');
   if (rbKey) {
-    for (const sn of [n, alt]) {
+    for (const sn of [n, previous]) {
       const items = await ab.orElse('rebrickable_teile', k.catalog.allSetParts(sn), []);
       if (!items?.length) continue;
       const rbParts = items

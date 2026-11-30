@@ -167,18 +167,22 @@ test('the portfolio curve computes the same as the reference version', { concurr
 
   for (const period of ['week', 'month', 'year', 'max']) {
     await t.test(`period ${period}: same points as the reference version`, async () => {
-      const alt = await comparisonVersion(setQty, 'N', period, marketValue);
+      const previous = await comparisonVersion(setQty, 'N', period, marketValue);
       const fresh = (await financeOverview(u1, [u1, u2], period)).chart.points.map(p => p.value);
-      assert.equal(fresh.length, alt.length, `different number of points: ${fresh.length} instead of ${alt.length}`);
-      for (let i = 0; i < alt.length; i++)
-        assert.ok(Math.abs(fresh[i] - alt[i]) <= 0.01, `point ${i}: ${fresh[i]} instead of ${alt[i]}`);
+      assert.equal(
+        fresh.length,
+        previous.length,
+        `different number of points: ${fresh.length} instead of ${previous.length}`,
+      );
+      for (let i = 0; i < previous.length; i++)
+        assert.ok(Math.abs(fresh[i] - previous[i]) <= 0.01, `point ${i}: ${fresh[i]} instead of ${previous[i]}`);
     });
   }
 
   await t.test('a used copy follows the used price', async () => {
     await db.run(`UPDATE set_acquisitions SET condition = 'U'`);
     await db.run(`UPDATE price_cache SET condition = 'U'`);
-    const alt = await comparisonVersion(setQty, 'U', 'max', marketValue);
+    const previous = await comparisonVersion(setQty, 'U', 'max', marketValue);
     const fresh = (await financeOverview(u1, [u1, u2], 'max')).chart.points.map(p => p.value);
     // Sets 11–30 have no used history and follow the new one (the valuation's fallback).
     const fallback = await comparisonVersion(
@@ -187,7 +191,9 @@ test('the portfolio curve computes the same as the reference version', { concurr
       'max',
       0,
     );
-    const expected = alt.map((v, i) => (i === alt.length - 1 ? v : Math.round((v + fallback[i]) * 100) / 100));
+    const expected = previous.map((v, i) =>
+      i === previous.length - 1 ? v : Math.round((v + fallback[i]) * 100) / 100,
+    );
     assert.equal(fresh.length, expected.length);
     for (let i = 0; i < expected.length; i++)
       assert.ok(Math.abs(fresh[i] - expected[i]) <= 0.01, `point ${i}: ${fresh[i]} instead of ${expected[i]}`);

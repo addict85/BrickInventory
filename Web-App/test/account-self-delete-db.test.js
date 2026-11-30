@@ -115,7 +115,7 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
   const K = { ..._req('src/account/accounts.js'), ...require('./helpers/sources').testArea('account').accounts };
   const { verifyEmailToken } = _req('src/account/loginCheck.js');
   const { tokenDigest } = _req('src/account/deviceToken.js');
-  const registered = async (name, daysAlt) => {
+  const registered = async (name, ageDays) => {
     const raw = crypto.randomBytes(16).toString('hex');
     const id = await K.register({
       username: name,
@@ -124,12 +124,12 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
       tokenHash: tokenDigest(raw),
       until: new Date(Date.now() + 86_400_000),
     });
-    await db.run(`UPDATE users SET created_at = NOW() - make_interval(days => $2) WHERE id = $1`, [id, daysAlt]);
+    await db.run(`UPDATE users SET created_at = NOW() - make_interval(days => $2) WHERE id = $1`, [id, ageDays]);
     return { id, raw };
   };
 
   await t.test('unconfirmed registrations after seven days', async () => {
-    const alt = await registered(NAMES[3], 8),
+    const previous = await registered(NAMES[3], 8),
       fresh = await registered(NAMES[4], 6);
     const confirmed = await registered(NAMES[6], 8);
     assert.ok((await verifyEmailToken(confirmed.raw)).userId);
@@ -142,11 +142,11 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
 
     await _req('src/management/cleanup.js').cleanupDaily();
     const state = {
-      alt: await found(alt.id),
+      previous: await found(previous.id),
       fresh: await found(fresh.id),
       confirmed: await found(confirmed.id),
       address: await found(address),
     };
-    assert.deepEqual(state, { alt: false, fresh: true, confirmed: true, address: true });
+    assert.deepEqual(state, { previous: false, fresh: true, confirmed: true, address: true });
   });
 });

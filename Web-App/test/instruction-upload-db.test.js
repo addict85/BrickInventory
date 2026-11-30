@@ -57,10 +57,10 @@ test('upload an instruction', { concurrency: 1 }, async t => {
   const dir = path.join(DATA_DIR, 'uploads', String(uid));
   // Start empty: the same account number also exists in the copies of the other test files.
   fs.rmSync(dir, { recursive: true, force: true });
-  const altQuota = process.env.UPLOAD_QUOTA_MB;
+  const oldQuota = process.env.UPLOAD_QUOTA_MB;
   t.after(async () => {
-    if (altQuota === undefined) environment({ UPLOAD_QUOTA_MB: undefined });
-    else environment({ UPLOAD_QUOTA_MB: altQuota });
+    if (oldQuota === undefined) environment({ UPLOAD_QUOTA_MB: undefined });
+    else environment({ UPLOAD_QUOTA_MB: oldQuota });
     fs.rmSync(dir, { recursive: true, force: true });
     await db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});
     await db.run('DELETE FROM set_catalog WHERE set_number = $1', [SET]).catch(() => {});
@@ -107,9 +107,9 @@ test('upload an instruction', { concurrency: 1 }, async t => {
 
   await t.test('above the quota', async () => {
     environment({ UPLOAD_QUOTA_MB: String(1 / 1024) }); // 1 KB
-    const gross = Buffer.concat([PDF, Buffer.alloc(2048, 0x20)]);
+    const large = Buffer.concat([PDF, Buffer.alloc(2048, 0x20)]);
     const prior = files().length;
-    const r = await uploadIt(gross, 'application/pdf', 'gross.pdf');
+    const r = await uploadIt(large, 'application/pdf', 'gross.pdf');
     assert.equal(r.status, 413, JSON.stringify(r.body));
     assert.equal(r.body.code, 'upload_quota_full');
     assert.equal(files().length, prior, 'the file above the quota is still in the folder');

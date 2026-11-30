@@ -291,7 +291,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
         ).rows[0].id;
       const ids = {
         valid: await fresh('gueltig', [false, false, 'h1', '2 hours']),
-        alt: await fresh('altlink', [false, false, 'h2', '-2 hours']),
+        previous: await fresh('altlink', [false, false, 'h2', '-2 hours']),
         open: await fresh('offen', [false, true, 'h3', '2 hours']),
         fest: await fresh('fest', [true, false, null, '0 hours']),
       };
@@ -324,8 +324,8 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
         until: true,
         verification_token: null,
       });
-      assert.deepEqual(z[ids.alt], {
-        id: ids.alt,
+      assert.deepEqual(z[ids.previous], {
+        id: ids.previous,
         email: null,
         new_email: addr('altlink'),
         new_email_token: null,

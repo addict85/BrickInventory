@@ -109,9 +109,9 @@ test('3. the route rejects a list above the XML limit', async t => {
   // A VALID list just above the limit — the size is rejected,
   // not the content. The items are all unknown, the preview writes nothing.
   const on = item('99999', 5, 1);
-  const gross = '<INVENTORY>\n' + on.repeat(Math.ceil(XML_MAX_BYTES / on.length) + 10) + '</INVENTORY>';
-  assert.ok(Buffer.byteLength(gross) > XML_MAX_BYTES);
-  const tooLarge = await sendIt(gross);
+  const large = '<INVENTORY>\n' + on.repeat(Math.ceil(XML_MAX_BYTES / on.length) + 10) + '</INVENTORY>';
+  assert.ok(Buffer.byteLength(large) > XML_MAX_BYTES);
+  const tooLarge = await sendIt(large);
   assert.notEqual(tooLarge.status, 200, `Status ${tooLarge.status}: ${JSON.stringify(tooLarge.body).slice(0, 200)}`);
   assert.ok(tooLarge.status >= 400, `status ${tooLarge.status} instead of a refusal`);
 

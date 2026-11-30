@@ -15,8 +15,8 @@ const V1 = 'v1:',
 /** The keys, read and derived once. */
 const S = processWide('dataKey', () => ({
   loaded: null as Buffer | null,
-  alt: undefined as Buffer | null | undefined,
-  altV2: null as Buffer | null,
+  previous: undefined as Buffer | null | undefined,
+  oldV2: null as Buffer | null,
   v2: null as Buffer | null,
 }));
 
@@ -43,9 +43,9 @@ function readSecretKey(file: string): Buffer | null {
   return k;
 }
 
-function warnAlterLocation(alt: string, fresh: string): void {
+function warnAlterLocation(previous: string, fresh: string): void {
   log.warn(
-    `⚠️  [secret] The data key lies in the data folder (${alt}) and so in every backup of data/. ` +
+    `⚠️  [secret] The data key lies in the data folder (${previous}) and so in every backup of data/. ` +
       `Please move it: stop the server, move the file to ${fresh} (compose.yaml: ./schluessel/datenschluessel) ` +
       'and start again — steps in UPGRADE.md#datenschluessel-ort.',
   );
@@ -63,22 +63,23 @@ export function dataKey(): Buffer {
     return k;
   }
   const file = keyFile(),
-    alt = oldKeyFile();
+    previous = oldKeyFile();
   const k = readSecretKey(file),
-    altK = readSecretKey(alt);
-  if (k && altK && !k.equals(altK))
+    oldK = readSecretKey(previous);
+  if (k && oldK && !k.equals(oldK))
     throw new Error(
-      `Zwei verschiedene Datenschlüssel: ${file} und ${alt}. Den gültigen behalten, den anderen entfernen (UPGRADE.md).`,
+      `Zwei verschiedene Datenschlüssel: ${file} und ${previous}. Den gültigen behalten, den anderen entfernen (UPGRADE.md).`,
     );
   if (k) {
-    if (altK) log.warn(`⚠️  [secret] ${alt} is a copy of ${file} and lies in every backup of data/ — please delete it.`);
+    if (oldK)
+      log.warn(`⚠️  [secret] ${previous} is a copy of ${file} and lies in every backup of data/ — please delete it.`);
     S.loaded = k;
     return k;
   }
-  if (altK) {
-    warnAlterLocation(alt, file);
-    S.loaded = altK;
-    return altK;
+  if (oldK) {
+    warnAlterLocation(previous, file);
+    S.loaded = oldK;
+    return oldK;
   }
   // A missing Docker secret is a deployment error: a fresh key would lock away every stored secret.
   if (file.startsWith('/run/secrets/'))
@@ -105,28 +106,28 @@ export function dataKey(): Buffer {
 
 /** The previous key of a rotation: what only it opens stays readable until startup
  * rewrites it (scripts/rotate-data-key.sh). Missing file: no rotation. */
-export function altKey(): Buffer | null {
-  if (S.alt !== undefined) return S.alt;
+export function oldKey(): Buffer | null {
+  if (S.previous !== undefined) return S.previous;
   const k = config();
-  const raw = k.dataKeyAlt
-    ? Buffer.from(k.dataKeyAlt, 'base64')
-    : k.dataKeyAltFile
-      ? readSecretKey(k.dataKeyAltFile)
+  const raw = k.dataKeyOld
+    ? Buffer.from(k.dataKeyOld, 'base64')
+    : k.dataKeyOldFile
+      ? readSecretKey(k.dataKeyOldFile)
       : null;
   if (raw?.equals(dataKey())) {
     log.warn('⚠️ [secret] DATA_KEY_ALT is the same key as the current one — no rotation.');
-    S.alt = null;
+    S.previous = null;
     return null;
   }
-  S.alt = raw;
+  S.previous = raw;
   return raw;
 }
 
-function altV2Key(): Buffer | null {
-  const a = altKey();
+function oldV2Key(): Buffer | null {
+  const a = oldKey();
   if (!a) return null;
-  S.altV2 ??= Buffer.from(crypto.hkdfSync('sha256', a, Buffer.alloc(0), 'brickinventory/geheimnis/v2', 32));
-  return S.altV2;
+  S.oldV2 ??= Buffer.from(crypto.hkdfSync('sha256', a, Buffer.alloc(0), 'brickinventory/geheimnis/v2', 32));
+  return S.oldV2;
 }
 
 /** What and which row a ciphertext applies to (AAD in AES-GCM): copied into another
@@ -190,13 +191,13 @@ export function decrypt(value: string | null | undefined, k: Context): string | 
     return null;
   }
   const raw = Buffer.from(value.slice(V2.length), 'base64');
-  const plain = open(v2Key(), raw, k) ?? withAltKey(raw, k);
+  const plain = open(v2Key(), raw, k) ?? withOldKey(raw, k);
   if (plain === null) warn('Ein gespeichertes Geheimnis');
   return plain === null ? null : plain.toString('utf8');
 }
 
-function withAltKey(raw: Buffer, k: Context): Buffer | null {
-  const a = altV2Key();
+function withOldKey(raw: Buffer, k: Context): Buffer | null {
+  const a = oldV2Key();
   return a ? open(a, raw, k) : null;
 }
 
@@ -215,8 +216,8 @@ export function rekey(value: string | null | undefined, k: Context): string | nu
   if (!value) return undefined;
   if (isEncrypted(value)) {
     const raw = Buffer.from(value.slice(V2.length), 'base64');
-    if (!altV2Key() || open(v2Key(), raw, k) !== null) return undefined;
-    const plain = withAltKey(raw, k);
+    if (!oldV2Key() || open(v2Key(), raw, k) !== null) return undefined;
+    const plain = withOldKey(raw, k);
     return plain === null ? undefined : encrypt(plain.toString('utf8'), k);
   }
   const plain = readOldValue(value, k);
@@ -230,8 +231,8 @@ export function searchValue(purpose: string, value: string): string {
 }
 
 /** The same search value under the previous key while a rotation is running. */
-export function searchValueAlt(purpose: string, value: string): string | null {
-  const a = altKey();
+export function searchValueOld(purpose: string, value: string): string | null {
+  const a = oldKey();
   return a ? searchValueWith(a, purpose, value) : null;
 }
 
@@ -256,17 +257,17 @@ export function encryptBuffer(data: Buffer, k: Context): Buffer {
 /** Only BIENC2 with a matching context; otherwise null. */
 export function decryptBuffer(data: Buffer, k: Context): Buffer | null {
   const raw = data.subarray(HEADER2.length);
-  const plain = isEncryptedBuffer(data) ? (open(v2Key(), raw, k) ?? withAltKey(raw, k)) : null;
+  const plain = isEncryptedBuffer(data) ? (open(v2Key(), raw, k) ?? withOldKey(raw, k)) : null;
   if (plain === null) warn('Eine verschlüsselte Datei');
   return plain;
 }
 
 /** A BIENC2 file that only the previous key opens, with the new one; otherwise undefined. */
 export function rekeyBuffer(data: Buffer, k: Context): Buffer | undefined {
-  if (!isEncryptedBuffer(data) || !altV2Key()) return undefined;
+  if (!isEncryptedBuffer(data) || !oldV2Key()) return undefined;
   const raw = data.subarray(HEADER2.length);
   if (open(v2Key(), raw, k) !== null) return undefined;
-  const plain = withAltKey(raw, k);
+  const plain = withOldKey(raw, k);
   return plain === null ? undefined : encryptBuffer(plain, k);
 }
 
@@ -282,6 +283,6 @@ export function readOldBuffer(data: Buffer, k: Context): Buffer | null {
 export function _forgetKey() {
   S.loaded = null;
   S.v2 = null;
-  S.alt = undefined;
-  S.altV2 = null;
+  S.previous = undefined;
+  S.oldV2 = null;
 }

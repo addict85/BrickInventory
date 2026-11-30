@@ -39,12 +39,12 @@ const tests = () =>
 const METRICS = {
   /** A UI catch without message shows "empty" instead of "failed"; many are deliberate (storage). */
   uiSilentCatches: () => {
-    const { catches, silentInBrowser } = require('../test/helpers/catches');
+    const { catches, silentInBrowser } = require(path.join(WEB, 'test', 'helpers', 'catches'));
     return appModules().reduce((n, f) => n + catches(read(f)).filter(silentInBrowser).length, 0);
   },
   /** Catches in src/ that only report and carry on hide the error from the caller. */
   reportedOnlyCatches: () => {
-    const { catches, onlyReported } = require('../test/helpers/catches');
+    const { catches, onlyReported } = require(path.join(WEB, 'test', 'helpers', 'catches'));
     return files('src', /\.ts$/).reduce((n, f) => n + catches(read(f)).filter(onlyReported).length, 0);
   },
   /** Side effects whose failure is only logged; write paths throw instead (docs/architecture.md). */
@@ -57,7 +57,7 @@ const METRICS = {
   /** data-style overrides every theme and phone rule; styling belongs in styles.css. */
   inlineStylesIndexHtml: () =>
     [...read('public/index.html').matchAll(/<[a-zA-Z][^>]*?\sdata-style="([^"]*)"/g)].filter(
-      m => m[1].trim().replace(/;$/, '') !== 'display:none',
+      m => (m[1] ?? '').trim().replace(/;$/, '') !== 'display:none',
     ).length,
   /** A fixed pause is too short under load; tests wait for a condition (helpers/time.js). */
   fixedWaitsInTests: () =>
@@ -70,7 +70,7 @@ const METRICS = {
   testsWithRouterServer: () => tests().filter(f => /\brouterServer\(/.test(read(f))).length,
   /** Tests that read source text instead of running the code (test/helpers/structure-checks.js). */
   sourceReadingTests: () => {
-    const { STRUCTURE_FILES, STRUCTURE_CHECKS } = require('../test/helpers/structure-checks');
+    const { STRUCTURE_FILES, STRUCTURE_CHECKS } = require(path.join(WEB, 'test', 'helpers', 'structure-checks'));
     return Object.keys(STRUCTURE_FILES).length + Object.keys(STRUCTURE_CHECKS).length;
   },
 };
@@ -87,9 +87,12 @@ function pruneKnownViolations() {
     ],
     { cwd: WEB, encoding: 'utf8', maxBuffer: 1 << 28 },
   );
-  const now = new Set(JSON.parse(r.stdout).summary.violations.map(v => `${v.from} ${v.to} ${v.rule.name}`));
+  /** @typedef {{ from: string, to: string, rule: { name: string } }} Violation */
+  const key = (/** @type {Violation} */ v) => `${v.from} ${v.to} ${v.rule.name}`;
+  const now = new Set(JSON.parse(r.stdout).summary.violations.map(key));
+  /** @type {Violation[]} */
   const known = JSON.parse(fs.readFileSync(KNOWN, 'utf8'));
-  const kept = known.filter(v => now.has(`${v.from} ${v.to} ${v.rule.name}`));
+  const kept = known.filter(v => now.has(key(v)));
   fs.writeFileSync(KNOWN, `${JSON.stringify(kept, null, 2)}\n`);
   return known.length - kept.length;
 }
@@ -100,19 +103,21 @@ const DEPS_SCOPE = ['src', 'routes', 'jobs', 'db', 'clients', 'startup', 'server
 /** Every known key takes the smaller of baseline and measurement; keys without a measurement stay. */
 function lower(/** @type {Record<string, number>} */ baselines, /** @type {Record<string, number>} */ actual) {
   const out = { ...baselines };
-  for (const k of Object.keys(actual)) if (k in out) out[k] = Math.min(out[k], actual[k]);
+  for (const [k, v] of Object.entries(actual)) if (k in out) out[k] = Math.min(out[k] ?? v, v);
   return out;
 }
 
+/** @returns {Record<string, number>} */
 function measure() {
   return Object.fromEntries(Object.entries(METRICS).map(([k, f]) => [k, f()]));
 }
 
 function main() {
   const mode = process.argv[2];
+  /** @type {Record<string, number>} */
   const baselines = JSON.parse(fs.readFileSync(FILE, 'utf8'));
   const actual = measure();
-  const over = Object.keys(actual).filter(k => !(k in baselines) || actual[k] > baselines[k]);
+  const over = Object.keys(actual).filter(k => !((actual[k] ?? 0) <= (baselines[k] ?? -1)));
   for (const k of Object.keys(actual)) console.log(`${k}: ${actual[k]} (baseline ${baselines[k]})`);
   if (mode === '--update') {
     fs.writeFileSync(FILE, `${JSON.stringify(lower(baselines, actual), null, 2)}\n`);

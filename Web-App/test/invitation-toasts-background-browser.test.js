@@ -191,10 +191,10 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
       return b.evaluate(count);
     };
     // Without a price in the cache and without BrickLink access the fetch fails.
-    await holdsSet(db, app.uid, '60001-1', 1, { price: 20, am: '2026-06-03T10:00:00Z' });
+    await holdsSet(db, app.uid, '60001-1', 1, { price: 20, addedAt: '2026-06-03T10:00:00Z' });
     assert.deepEqual(await chars(1), { rot: 1, grau: 0 }, 'a single failure stays red');
     for (const nr of ['60002-1', '60003-1', '60004-1', '60005-1', '60006-1'])
-      await holdsSet(db, app.uid, nr, 1, { price: 20, am: '2026-06-03T10:00:00Z' });
+      await holdsSet(db, app.uid, nr, 1, { price: 20, addedAt: '2026-06-03T10:00:00Z' });
     assert.deepEqual(await chars(6), { rot: 0, grau: 6 }, 'if it is missing almost everywhere, it is no alarm');
     await db.run(`DELETE FROM set_acquisitions WHERE user_id = $1 AND set_number LIKE '6000_-1'`, [app.uid]);
     await db.run(`DELETE FROM sets WHERE user_id = $1 AND set_number LIKE '6000_-1'`, [app.uid]);

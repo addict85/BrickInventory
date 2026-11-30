@@ -112,7 +112,7 @@ test('account deletion without traces', { concurrency: 1 }, async t => {
   });
 
   await t.test('log rows older than one year disappear in the cleanup run', async () => {
-    const alt = (
+    const previous = (
       await db.get(
         `INSERT INTO admin_log (occurred_at, admin_id, target_id, target_name, action)
       VALUES (NOW() - INTERVAL '400 days', $1, $1, 'alt', 'account_created') RETURNING id`,
@@ -127,7 +127,7 @@ test('account deletion without traces', { concurrency: 1 }, async t => {
       )
     ).id;
     await cleanLogOn();
-    const ids = (await db.all('SELECT id FROM admin_log WHERE id = ANY($1)', [[alt, young]])).map(z => z.id);
+    const ids = (await db.all('SELECT id FROM admin_log WHERE id = ANY($1)', [[previous, young]])).map(z => z.id);
     assert.deepEqual(ids, [young]);
   });
 });

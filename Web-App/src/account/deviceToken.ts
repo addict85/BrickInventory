@@ -266,17 +266,17 @@ export const SWAP_LOCK_S = 30;
 
 /** The old one then applies at most OVERLAP_MS. A second swap replaces the unused
  * successor only from the same network (otherwise a copy: the family ends) and only after SWAP_LOCK_S. */
-export async function rotateToken(kx: AccountContext, alt: string, ip?: string | null): Promise<Swap | null> {
-  const altHash = tokenDigest(alt);
+export async function rotateToken(kx: AccountContext, previous: string, ip?: string | null): Promise<Swap | null> {
+  const oldHash = tokenDigest(previous);
   const fresh = crypto.randomBytes(32).toString('hex');
   const newHash = tokenDigest(fresh);
   let copy: { user_id: number; label: string | null } | null = null;
   // The swap comes without a session: the old token is the only credential.
   const result = await inSystemContext('tokentausch', () =>
     kx.transact(async t => {
-      const z = await repo.lockSwapSource(t.db, altHash);
+      const z = await repo.lockSwapSource(t.db, oldHash);
       if (!z) return null;
-      const open = z.replaced_by ? await repo.unusedSuccessor(t.db, z.replaced_by, altHash) : undefined;
+      const open = z.replaced_by ? await repo.unusedSuccessor(t.db, z.replaced_by, oldHash) : undefined;
       const area = ipArea(ip);
       if (open?.ip_range && area && open.ip_range !== area) {
         await repo.deleteFamily(t.db, z.user_id, z.created_at);
@@ -284,9 +284,9 @@ export async function rotateToken(kx: AccountContext, alt: string, ip?: string |
         return null;
       }
       if (open && open.age_s < SWAP_LOCK_S) return 'running' as const;
-      if (z.replaced_by) await repo.deleteUnusedSuccessor(t.db, z.replaced_by, altHash);
-      const row = await repo.createSuccessor(t.db, newHash, altHash, z, t.config.tokenIdleDays, ipArea(ip));
-      const before = await repo.limitTimePredecessor(t.db, altHash, newHash, OVERLAP_MS / 1000);
+      if (z.replaced_by) await repo.deleteUnusedSuccessor(t.db, z.replaced_by, oldHash);
+      const row = await repo.createSuccessor(t.db, newHash, oldHash, z, t.config.tokenIdleDays, ipArea(ip));
+      const before = await repo.limitTimePredecessor(t.db, oldHash, newHash, OVERLAP_MS / 1000);
       return {
         token: fresh,
         scope: z.scope,

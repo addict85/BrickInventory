@@ -86,8 +86,8 @@ export interface AppConfig {
   /** Path of the key file; null: <APP_ROOT>/schluessel/datenschluessel. */
   dataKeyFile: string | null;
   /** The previous key during a rotation (DATA_KEY_ALT or the file). */
-  dataKeyAlt: string;
-  dataKeyAltFile: string | null;
+  dataKeyOld: string;
+  dataKeyOldFile: string | null;
   entryTimeZone: string;
   priceHistoryDays: number;
   uploadQuotaMb: number;
@@ -261,8 +261,8 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     appVersion: text('APP_VERSION'),
     dataKey: readVariable(env, 'DATA_KEY', dataKey('openssl rand -base64 32'), '', f),
     dataKeyFile: text('DATA_KEY_FILE'),
-    dataKeyAlt: readVariable(env, 'DATA_KEY_ALT', dataKey('the previous DATA_KEY'), '', f),
-    dataKeyAltFile: text('DATA_KEY_ALT_FILE'),
+    dataKeyOld: readVariable(env, 'DATA_KEY_ALT', dataKey('the previous DATA_KEY'), '', f),
+    dataKeyOldFile: text('DATA_KEY_ALT_FILE'),
     entryTimeZone: zoneFrom(env, f),
     // 0 or less switches off trimming the price history.
     priceHistoryDays: int('PRICE_HISTORY_KEEP_DAYS', 1095, -1, 36_500),

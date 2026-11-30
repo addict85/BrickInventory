@@ -46,16 +46,16 @@ test('limits for forms with a file', { concurrency: 1 }, async t => {
     const many = new FormData();
     for (let i = 0; i < 30; i++) many.append(`f${i}`, 'x');
     many.append('file', file(), 'e.json');
-    const gross = new FormData();
-    gross.append('notiz', 'x'.repeat(100 * 1024));
-    gross.append('file', new Blob(['%PDF-1.4\n'], { type: 'application/pdf' }), 'g.pdf');
+    const large = new FormData();
+    large.append('notiz', 'x'.repeat(100 * 1024));
+    large.append('file', new Blob(['%PDF-1.4\n'], { type: 'application/pdf' }), 'g.pdf');
     const two = new FormData();
     two.append('file', file(), 'e.json');
     two.append('file', file(), 'f.json');
     assert.deepEqual(
       [
         await send('/api/v2/settings/import', many),
-        await send('/api/v2/vouchers/pdf', gross),
+        await send('/api/v2/vouchers/pdf', large),
         await send('/api/v2/settings/import', two),
       ],
       [

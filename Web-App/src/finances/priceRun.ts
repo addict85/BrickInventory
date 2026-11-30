@@ -334,12 +334,12 @@ async function fetchPriceForSet(
 }
 
 async function rememberStatus(k: FinancesContext, fresh: Record<string, unknown>): Promise<void> {
-  const alt = await k.jobQueue.readState(PRICE_STATUS).then(
+  const previous = await k.jobQueue.readState(PRICE_STATUS).then(
     r => (r ? JSON.parse(r) : {}),
     () => ({}),
   );
   await k.jobQueue
-    .setState(PRICE_STATUS, JSON.stringify({ ...alt, ...fresh, log: _log.slice(0, 15) }))
+    .setState(PRICE_STATUS, JSON.stringify({ ...previous, ...fresh, log: _log.slice(0, 15) }))
     .catch(logAndContinue('preis-job:stand'));
 }
 

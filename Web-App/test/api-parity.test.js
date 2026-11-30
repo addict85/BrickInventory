@@ -246,7 +246,7 @@ test('API parity web app ↔ Android', async t => {
     // CAUTION: the OLD addresses are here on purpose — what is checked is that
     // they NO longer answer. In a mass rewrite of paths, leave these
     // three lines out (happened to me once while updating).
-    for (const alt of [
+    for (const previous of [
       '/api/sets/75192-1/acquisitions',
       '/api/parts/3020/0/acquisitions',
       '/api/minifigs/sw0001/acquisitions',
@@ -274,11 +274,11 @@ test('API parity web app ↔ Android', async t => {
       '/api/settings/user/default-condition',
       '/api/settings/household',
     ]) {
-      const r = await get(alt);
+      const r = await get(previous);
       assert.equal(
         r.status,
         404,
-        `${alt} answers again — then the logic exists twice again, and ` +
+        `${previous} answers again — then the logic exists twice again, and ` +
           'that is exactly what the rework was meant to end',
       );
     }

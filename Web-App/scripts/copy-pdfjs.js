@@ -24,9 +24,9 @@ function copyPdfjs(target = ROOT, source = ROOT) {
   fs.mkdirSync(folder, { recursive: true });
   for (const d of FILES) fs.copyFileSync(path.join(pkg, 'build', d), path.join(folder, d));
   const boot = path.join(target, 'public', 'js', 'pdfjs-boot.js');
-  const alt = fs.readFileSync(boot, 'utf8');
-  const fresh = alt.replace(/(\/vendor\/pdfjs\/[\w.]+\.mjs\?v=)[\w.-]+/g, `$1${version}`);
-  if (fresh !== alt) fs.writeFileSync(boot, fresh);
+  const previous = fs.readFileSync(boot, 'utf8');
+  const fresh = previous.replace(/(\/vendor\/pdfjs\/[\w.]+\.mjs\?v=)[\w.-]+/g, `$1${version}`);
+  if (fresh !== previous) fs.writeFileSync(boot, fresh);
   return version;
 }
 

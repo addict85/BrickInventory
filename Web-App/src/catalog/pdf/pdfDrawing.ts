@@ -40,8 +40,8 @@ function afterColor(parts: PdfPart[]) {
   for (const p of parts) {
     const blNum = p.bl_part_number || p.part_number;
     const key = `${blNum}|${p.color_id || p.color_name || 0}`;
-    const alt = deduped.get(key);
-    if (alt) alt.quantity += Number(p.quantity) || 0;
+    const previous = deduped.get(key);
+    if (previous) previous.quantity += Number(p.quantity) || 0;
     else deduped.set(key, { ...p, part_number: blNum, quantity: Number(p.quantity) || 0 });
   }
 

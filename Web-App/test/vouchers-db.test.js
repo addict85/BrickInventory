@@ -354,13 +354,13 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
       assert.equal(erst.status, 200);
       await erst.arrayBuffer();
       assert.equal((await pdf(f3.ticket)).status, 403, 'a ticket is valid once');
-      const alt = await (
+      const previous = await (
         await jsonTo(`/api/v2/vouchers/${withPdf.id}/pdf-grant`, cookieGrandparent, 'POST', { password: PASS })
       ).json();
       const realTime = Date.now;
       Date.now = () => realTime() + 61_000;
       try {
-        assert.equal((await pdf(alt.ticket)).status, 403, 'a ticket is valid for 60 seconds');
+        assert.equal((await pdf(previous.ticket)).status, 403, 'a ticket is valid for 60 seconds');
       } finally {
         Date.now = realTime;
       }

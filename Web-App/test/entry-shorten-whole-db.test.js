@@ -37,7 +37,7 @@ test('trimming works completely or not at all', { concurrency: 1 }, async t => {
     )
   ).id;
   await db.run(`INSERT INTO parts (user_id, part_number, color_id, source) VALUES ($1, $2, 5, 'manual')`, [uid, PART]);
-  const alt = (
+  const previous = (
     await db.get(
       `INSERT INTO part_acquisitions (user_id, part_number, color_id, quantity, created_at)
                              VALUES ($1, $2, 5, 3, NOW() - INTERVAL '3 days') RETURNING id`,
@@ -51,7 +51,7 @@ test('trimming works completely or not at all', { concurrency: 1 }, async t => {
   );
   const fn = `kuerzen_sperre_${process.pid}`;
   await db.run(`CREATE FUNCTION ${fn}() RETURNS trigger LANGUAGE plpgsql AS $$
-                BEGIN IF OLD.id = ${alt} THEN RAISE EXCEPTION 'erzwungener Fehler'; END IF; RETURN NEW; END $$`);
+                BEGIN IF OLD.id = ${previous} THEN RAISE EXCEPTION 'erzwungener Fehler'; END IF; RETURN NEW; END $$`);
   await db.run(`CREATE TRIGGER ${fn} BEFORE UPDATE ON part_acquisitions FOR EACH ROW EXECUTE FUNCTION ${fn}()`);
   t.after(async () => {
     await db.run(`DROP TRIGGER IF EXISTS ${fn} ON part_acquisitions`).catch(() => {});

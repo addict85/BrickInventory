@@ -200,10 +200,10 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
     ipThrottle(d.account, 'token-rotieren', 120, 60 * 60 * 1000),
     async req => {
       const auth = String(req.headers.authorization || '');
-      const alt = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-      if (!alt || !(await d.account.checkToken(alt, { ip: req.ip, purpose: 'rotation' })).user)
+      const previous = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+      if (!previous || !(await d.account.checkToken(previous, { ip: req.ip, purpose: 'rotation' })).user)
         failDomain('not_signed_in', 'token_invalid');
-      const t = await d.account.rotateToken(alt, req.ip);
+      const t = await d.account.rotateToken(previous, req.ip);
       if (!t) failDomain('not_signed_in', 'token_invalid');
       return {
         token: t.token,

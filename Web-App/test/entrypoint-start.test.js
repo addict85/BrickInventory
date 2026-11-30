@@ -201,10 +201,10 @@ test('what the service created and uploaded only it reads', t => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-umask-'));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   const data = path.join(folder, 'data'),
-    alt = path.join(data, 'uploads', '3', 'rechnung.pdf');
-  fs.mkdirSync(path.dirname(alt), { recursive: true });
-  fs.writeFileSync(alt, '%PDF');
-  fs.chmodSync(alt, 0o644);
+    previous = path.join(data, 'uploads', '3', 'rechnung.pdf');
+  fs.mkdirSync(path.dirname(previous), { recursive: true });
+  fs.writeFileSync(previous, '%PDF');
+  fs.chmodSync(previous, 0o644);
   fs.mkdirSync(path.join(folder, 'bin'));
   fs.writeFileSync(path.join(folder, 'bin', 'su-exec'), '#!/bin/sh\nshift\nexec "$@"\n', { mode: 0o755 });
   const part = ep
@@ -217,7 +217,7 @@ test('what the service created and uploaded only it reads', t => {
   assert.equal(r.status, 0, r.stderr);
   const rights = p => (fs.statSync(p).mode & 0o777).toString(8);
   assert.deepEqual(
-    [rights(path.join(data, 'images', 'sets')), rights(alt), rights(path.dirname(alt))],
+    [rights(path.join(data, 'images', 'sets')), rights(previous), rights(path.dirname(previous))],
     ['700', '600', '700'],
   );
 });

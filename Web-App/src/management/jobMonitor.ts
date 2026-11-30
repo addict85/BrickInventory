@@ -33,11 +33,11 @@ async function readRunState<T>(k: ManagementContext, ab: Degradations, key: stri
   }
 }
 
-function blIdsTile(alt: Tile, mapped: number, total: number): Tile | null {
+function blIdsTile(previous: Tile, mapped: number, total: number): Tile | null {
   if (total <= 0) return null;
   return {
-    ...alt,
-    status: mapped < total ? (alt.status === 'running' ? 'running' : 'idle') : 'done',
+    ...previous,
+    status: mapped < total ? (previous.status === 'running' ? 'running' : 'idle') : 'done',
     progress: mapped,
     total: total,
     sub: mapped < total ? `${mapped} / ${total} gemappt` : `Alle ${total} gemappt`,
@@ -51,11 +51,11 @@ async function instructionJobs(k: ManagementContext, ab: Degradations) {
   return { open: z ? z.pending + z.running : 0, done: z?.done ?? 0, error: z?.error ?? 0 };
 }
 
-function instructionsTile(alt: Tile, a: { open: number; done: number; error: number }): Tile | null {
+function instructionsTile(previous: Tile, a: { open: number; done: number; error: number }): Tile | null {
   const total = a.open + a.done + a.error;
   if (total <= 0) return null;
   return {
-    ...alt,
+    ...previous,
     status: a.open > 0 ? 'running' : 'done',
     progress: a.done,
     total: total,

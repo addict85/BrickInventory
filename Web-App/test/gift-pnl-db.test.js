@@ -74,7 +74,7 @@ test('purchase price 0 is a gift: amount yes, percent no', { concurrency: 1 }, a
   });
 
   await holdsSet(db, uid, SET, 0);
-  await record(db, uid, SET, 2, { price: 0, am: '2026-01-05' });
+  await record(db, uid, SET, 2, { price: 0, addedAt: '2026-01-05' });
   await holdsPart(db, uid, PART, { colorId: COLOR, quantity: 10, price: 0 });
   await holdsMinifig(db, uid, FIGURE, { quantity: 1, price: 0 });
 

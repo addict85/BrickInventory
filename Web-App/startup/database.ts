@@ -1,5 +1,5 @@
 import type { Db } from '../db/database';
-import { altKey, dataKey } from '../src/infra/secret';
+import { oldKey, dataKey } from '../src/infra/secret';
 import { config } from '../src/infra/config';
 import type { Services } from './wiring';
 import { log } from '../src/infra/log';
@@ -55,17 +55,17 @@ export async function legacyStockUpgrade(d: Services): Promise<{ rekeyed: number
     (await d.factors.encryptLegacySecrets()) +
     (await d.idempotency.reencryptResponses());
   if (n) log.info(`[secret] ${n} secrets re-encrypted to v2 (with context)`);
-  const alt = await d.idempotency.deleteOldFingerprints();
-  if (alt) log.info(`[idempotency] ${alt} entries with the old fingerprint (SHA-256 of the body) deleted`);
+  const previous = await d.idempotency.deleteOldFingerprints();
+  if (previous) log.info(`[idempotency] ${previous} entries with the old fingerprint (SHA-256 of the body) deleted`);
   await d.jobQueue.setState(LEGACY_STOCK_BRAND, new Date().toISOString());
-  return { rekeyed: n, prints: alt };
+  return { rekeyed: n, prints: previous };
 }
 
 /** If the previous key is available (DATA_KEY_ALT_FILE), every start rewrites
  * everything only it opens with the new one. Concurrently running processes
  * do not disturb each other: every row is only replaced if it is unchanged. */
 export async function keySwitch(d: Services): Promise<number | null> {
-  if (!altKey()) return null;
+  if (!oldKey()) return null;
   const n = (await d.factors.encryptLegacySecrets({ all: true })) + (await d.vouchers.reencrypt({ all: true }));
   // Responses and fingerprints apply for 24 hours and depend on the key; recomputing is not worth it.
   await d.idempotency.forgetAll();

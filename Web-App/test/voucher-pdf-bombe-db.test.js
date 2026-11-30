@@ -222,12 +222,12 @@ test('voucher upload: bomb and oversize do not get into storage', { concurrency:
   });
 
   await t.test('8. a PDF over 2 MB is not accepted', async () => {
-    const gross = Buffer.concat([
+    const large = Buffer.concat([
       Buffer.from('%PDF-1.4\n%'),
       Buffer.alloc(2.5 * 1024 * 1024, 0x41),
       Buffer.from('\n%%EOF\n'),
     ]);
-    const r = await uploadIt(gross, '5045076374450099992');
+    const r = await uploadIt(large, '5045076374450099992');
     assert.ok(r.status >= 400, `Status ${r.status}: ${JSON.stringify(r.body)}`);
     assert.equal(r.row, undefined, 'The voucher was created anyway');
 

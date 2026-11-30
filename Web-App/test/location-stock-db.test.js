@@ -137,13 +137,13 @@ test('storage location stock against a real database', { concurrency: 1 }, async
     // and exactly that could miss a spelling. Now the row carries
     // an ID, there is nothing to rewrite — the check stays
     // nevertheless, because it checks the RESULT and not the path.
-    const amSet = await db.get(
+    const atSet = await db.get(
       `SELECT l.name AS storage FROM sets t
          LEFT JOIN storage_locations l ON l.id = t.storage_id
         WHERE t.set_number = $1`,
       ['10179-1'],
     );
-    assert.equal(amSet.storage, 'Kiste 3', 'The set is still in the old location — the rename was a loss');
+    assert.equal(atSet.storage, 'Kiste 3', 'The set is still in the old location — the rename was a loss');
     assert.ok((await L.locationsOf([U.grandchild])).some(o => o.name === 'Kiste 3'));
   });
 

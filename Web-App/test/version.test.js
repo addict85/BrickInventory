@@ -51,7 +51,7 @@ test('a build argument takes precedence, otherwise Git', () => {
 test('the server reports the built version', () => {
   const _req = require('./helpers/sources').buildAndRequire();
   const built = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist', 'version.json'), 'utf8')).version;
-  const alt = process.env.APP_VERSION;
+  const previous = process.env.APP_VERSION;
   environment({ APP_VERSION: undefined });
   try {
     const { appVersion } = _req('src/infra/appVersion.js');
@@ -59,8 +59,8 @@ test('the server reports the built version', () => {
     environment({ APP_VERSION: 'laufzeit-1' });
     assert.equal(appVersion(), 'laufzeit-1', 'APP_VERSION at runtime takes precedence');
   } finally {
-    if (alt === undefined) environment({ APP_VERSION: undefined });
-    else environment({ APP_VERSION: alt });
+    if (previous === undefined) environment({ APP_VERSION: undefined });
+    else environment({ APP_VERSION: previous });
   }
 });
 

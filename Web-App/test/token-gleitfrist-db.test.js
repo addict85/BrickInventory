@@ -139,15 +139,15 @@ test('the expiry date of the app token slides with use', { concurrency: 1 }, asy
     );
 
     // 4. Update legacy rows
-    const alt = 'a'.repeat(64);
-    await db.run('DELETE FROM api_tokens WHERE token = $1', [alt]);
+    const previous = 'a'.repeat(64);
+    await db.run('DELETE FROM api_tokens WHERE token = $1', [previous]);
     await db.run(
       `INSERT INTO api_tokens (token, user_id, label, expires_at, created_at, last_used)
        VALUES ($1,$2,'Altzeile',NULL, NOW() - INTERVAL '40 days', NOW() - INTERVAL '10 days')`,
-      [alt, uid],
+      [previous, uid],
     );
     await auth.tokensCleanup();
-    const followedUp = await db.get('SELECT expires_at, sliding FROM api_tokens WHERE token = $1', [alt]);
+    const followedUp = await db.get('SELECT expires_at, sliding FROM api_tokens WHERE token = $1', [previous]);
     assert.ok(followedUp, 'The legacy row must not be deleted — it is still valid');
     assert.equal(followedUp.sliding, true, 'A legacy row without a date was an app/QR token and slides');
     assert.equal(

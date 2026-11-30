@@ -141,10 +141,10 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
 
   try {
     // An access from before — after switching on it must be gone.
-    const alt = (await signIn(NAME)).body.token;
+    const previous = (await signIn(NAME)).body.token;
     const { token, codes } = await setUpAccount(NAME);
     assert.equal(
-      (await callFn('/second-factor', null, alt)).status,
+      (await callFn('/second-factor', null, previous)).status,
       401,
       'A token from before enabling stays valid — an intruder would stay in',
     );

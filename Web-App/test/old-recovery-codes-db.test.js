@@ -59,7 +59,7 @@ test('recovery codes of the old kind expire', { concurrency: 1, timeout: 120_000
     await db.run('DELETE FROM rate_limit_attempts').catch(() => {});
     await db.pool.end().catch(() => {});
   });
-  const alt = code => crypto.createHash('sha256').update(code.replace(/-/g, '')).digest('hex');
+  const previous = code => crypto.createHash('sha256').update(code.replace(/-/g, '')).digest('hex');
   const code = async (hash, deadline) =>
     db.run('INSERT INTO second_factor_codes (user_id, code_hash, old_valid_until) VALUES ($1, $2, $3)', [
       uid,
@@ -83,8 +83,8 @@ test('recovery codes of the old kind expire', { concurrency: 1, timeout: 120_000
 
   await t.test('a code of the old kind applies until the deadline, with mail and hint in the profile', async () => {
     const until = new Date(Date.now() + 3 * 86_400_000);
-    await code(alt('abcde12345'), until);
-    await code(alt('fghij67890'), until);
+    await code(previous('abcde12345'), until);
+    await code(previous('fghij67890'), until);
     sent.length = 0;
     assert.equal(await signIn('abcde-12345'), 200);
     await waitOnMail();
@@ -97,7 +97,7 @@ test('recovery codes of the old kind expire', { concurrency: 1, timeout: 120_000
   });
 
   await t.test('an expired code of the old kind no longer applies', async () => {
-    await code(alt('klmno13579'), new Date(Date.now() - 60_000));
+    await code(previous('klmno13579'), new Date(Date.now() - 60_000));
     assert.equal(await signIn('klmno-13579'), 401);
   });
 

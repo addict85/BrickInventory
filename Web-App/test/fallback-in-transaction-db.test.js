@@ -93,8 +93,8 @@ test('no substitute value in a transaction', { concurrency: 1 }, async t => {
     ).id;
     t.after(() => db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {}));
     await holdsSet(db, uid, SET, 1);
-    await record(db, uid, SET, 2_000_000_000, { am: '2026-01-02T12:00:00Z' });
-    await record(db, uid, SET, 2_000_000_000, { am: '2026-01-03T12:00:00Z' });
+    await record(db, uid, SET, 2_000_000_000, { addedAt: '2026-01-02T12:00:00Z' });
+    await record(db, uid, SET, 2_000_000_000, { addedAt: '2026-01-03T12:00:00Z' });
     const small = (await db.get('SELECT id FROM set_acquisitions WHERE user_id = $1 AND quantity = 1', [uid])).id;
 
     await assert.rejects(deleteAcquisition('set', uid, small, [SET]), (/** @type {any} */ e) => {

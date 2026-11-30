@@ -92,7 +92,7 @@ export async function replaceResponse(
   db: DbInterface,
   uid: number,
   key: string,
-  alt: string,
+  previous: string,
   fresh: string,
 ): Promise<number> {
   return (
@@ -100,7 +100,7 @@ export async function replaceResponse(
       await db.run('UPDATE idempotency SET response = $4 WHERE user_id = $1 AND key = $2 AND response = $3', [
         uid,
         key,
-        alt,
+        previous,
         fresh,
       ])
     ).changes || 0

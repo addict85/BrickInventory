@@ -67,18 +67,18 @@ test('without a key it is created under schluessel/, readable only by the owner'
 
 test('an old installation with data/.datenschluessel keeps running and is warned', t => {
   const root = installation(t),
-    alt = randomValue();
-  fs.writeFileSync(path.join(root, 'data', '.datenschluessel'), alt, { mode: 0o600 });
+    previous = randomValue();
+  fs.writeFileSync(path.join(root, 'data', '.datenschluessel'), previous, { mode: 0o600 });
   const fresh = path.join(root, 'schluessel', 'datenschluessel');
   const r = load(root, { DATA_KEY_FILE: fresh });
-  assert.equal(r.key, alt, r.error);
+  assert.equal(r.key, previous, r.error);
   assert.match(r.error, /lies in the data folder .*move the file.*UPGRADE\.md/s);
   assert.equal(fs.existsSync(fresh), false, 'a second key was created');
   // After the move: no more warning.
   fs.mkdirSync(path.dirname(fresh));
   fs.renameSync(path.join(root, 'data', '.datenschluessel'), fresh);
   const afterwards = load(root, { DATA_KEY_FILE: fresh });
-  assert.equal(afterwards.key, alt);
+  assert.equal(afterwards.key, previous);
   assert.doesNotMatch(afterwards.error, /Datenordner/);
 });
 

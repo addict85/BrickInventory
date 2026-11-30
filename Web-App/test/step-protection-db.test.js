@@ -173,8 +173,8 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
       ]) {
         const exact = await callFn(route, { method, token, body: { password: PASS, code: '123456' } });
         assert.deepEqual([exact.status, exact.body.code], [403, 'device_key_missing'], `${method} ${route}`);
-        const gross = route.replace(/[a-z-]+$/, x => x.toUpperCase());
-        for (const anders of [`${route}/`, `${route}//`, `${route}%2F`, gross]) {
+        const large = route.replace(/[a-z-]+$/, x => x.toUpperCase());
+        for (const anders of [`${route}/`, `${route}//`, `${route}%2F`, large]) {
           const r = await callFn(anders, { method, token, body: { password: PASS, code: '123456' } });
           if (r.status < 400 || ![403, 404, 400].includes(r.status)) open.push(`${method} ${anders} → ${r.status}`);
         }
@@ -241,11 +241,11 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
   });
 
   await t.test('a key without attestation applies until the cutoff date and gives way to an attested one', async () => {
-    const alt = (await signIn(NAME)).body.token;
+    const previous = (await signIn(NAME)).body.token;
     const z = await db.get(
       `SELECT user_id AS uid, date_trunc('milliseconds', created_at) AS since FROM api_tokens
       WHERE token = $1`,
-      [auth.tokenDigest(alt)],
+      [auth.tokenDigest(previous)],
     );
     const f = { uid: z.uid, since: z.since.toISOString() };
     await db.run('INSERT INTO device_keys (user_id, token_family, public_key) VALUES ($1, $2, $3)', [
@@ -254,12 +254,12 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
       deviceKeys().public_key,
     ]);
     assert.equal(
-      (await plaintext({ token: alt })).body.code,
+      (await plaintext({ token: previous })).body.code,
       'step_approval_required',
       'before the cut-off date it is valid',
     );
     assert.equal(await repo.keyThe(f, new Date(Date.now() - 1000)), null, 'after the cut-off date no longer');
-    const h = await deposit(callFn, alt);
+    const h = await deposit(callFn, previous);
     assert.equal(h.response.status, 200, JSON.stringify(h.response.body));
     assert.deepEqual(await repo.entryThe(f), { public_key: h.key.public_key, attested: true });
     assert.equal(await repo.keyThe(f, new Date(0)), h.key.public_key);
@@ -335,23 +335,23 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
   });
 
   await t.test('an old access can no longer store a key', async () => {
-    const alt = (await signIn(NAME)).body.token;
+    const previous = (await signIn(NAME)).body.token;
     await db.run(`UPDATE api_tokens SET created_at = NOW() - INTERVAL '1 hour' WHERE token = $1`, [
-      auth.tokenDigest(alt),
+      auth.tokenDigest(previous),
     ]);
-    const n = await callFn('/device/key/nonce', { method: 'POST', token: alt, body: {} });
+    const n = await callFn('/device/key/nonce', { method: 'POST', token: previous, body: {} });
     assert.deepEqual([n.status, n.body.code], [403, 'device_key_deadline']);
     // Even a nonce from back then does not help: it expires with the deadline of the family.
-    const altNonce = Buffer.alloc(32, 9);
+    const oldNonce = Buffer.alloc(32, 9);
     await db.run(
       `INSERT INTO device_nonces (nonce, user_id, token_family, expires_at) SELECT $2, user_id,
        date_trunc('milliseconds', created_at), NOW() + INTERVAL '1 hour' FROM api_tokens WHERE token = $1`,
-      [auth.tokenDigest(alt), altNonce.toString('base64url')],
+      [auth.tokenDigest(previous), oldNonce.toString('base64url')],
     );
     const r = await callFn('/device/key', {
       method: 'POST',
-      token: alt,
-      body: { chain: attestation.chain({ challenge: altNonce }).chain },
+      token: previous,
+      body: { chain: attestation.chain({ challenge: oldNonce }).chain },
     });
     assert.deepEqual([r.status, r.body.code], [403, 'device_key_deadline']);
   });

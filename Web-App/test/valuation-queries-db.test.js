@@ -21,13 +21,13 @@ const NR = i => `bwt-teil-${i}`;
 // Record all queries of this run.
 const seen = [];
 let count = false;
-const altQuery = db.pool.query.bind(db.pool);
+const oldQuery = db.pool.query.bind(db.pool);
 db.pool.query = (text, ...rest) => {
   if (count) {
     const sql = String(typeof text === 'string' ? text : text?.text || '').replace(/\s+/g, ' ');
     seen.push(sql);
   }
-  return altQuery(text, ...rest);
+  return oldQuery(text, ...rest);
 };
 const howOften = pattern => seen.filter(q => pattern.test(q)).length;
 
@@ -131,7 +131,7 @@ test('parts valuation: no lookup per part', async t => {
       'counter-check: the single query on bl_mapping was not counted',
     );
   } finally {
-    db.pool.query = altQuery;
+    db.pool.query = oldQuery;
     await cleanUp();
     await db.pool.end().catch(() => {});
   }

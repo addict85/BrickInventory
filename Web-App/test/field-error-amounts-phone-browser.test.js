@@ -160,9 +160,9 @@ async function setNumberFields(_t, a) {
   const fields =
     await b.evaluate(`['add-num', 'mk-num', 'pl-setnr', 'alert-new-set'].map(id => { const f = document.getElementById(id);
     return [id, f.inputMode || '', f.getAttribute('autocapitalize'), f.getAttribute('autocorrect'), f.spellcheck]; })`);
-  for (const [id, mode, gross, correction, spelling] of fields) {
+  for (const [id, mode, large, correction, spelling] of fields) {
     assert.notEqual(mode, 'numeric', `${id}: numeric keyboard without hyphen and letters`);
-    assert.equal(gross, 'off', `${id}: Grossschreibung`);
+    assert.equal(large, 'off', `${id}: Grossschreibung`);
     assert.equal(correction, 'off', `${id}: Autokorrektur`);
     assert.equal(spelling, false, `${id}: spell check`);
   }

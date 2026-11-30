@@ -271,10 +271,10 @@ export async function importWantedListCsv(k: WantedContext, owner: number, text:
     if (!setNumber) continue;
 
     const condition = String(csvFirst(row, 'condition', 'zustand', 'Zustand') || '').trim();
-    const am = csvDate(row.created_at || row.captured_at || row['Auf der Liste seit']);
+    const addedAt = csvDate(row.created_at || row.captured_at || row['Auf der Liste seit']);
 
     try {
-      const { was_new } = await addWantedItem(k, owner, setNumber, condition, am);
+      const { was_new } = await addWantedItem(k, owner, setNumber, condition, addedAt);
       if (was_new) {
         added++;
         results.push({ set_number: setNumber, action: 'added' });

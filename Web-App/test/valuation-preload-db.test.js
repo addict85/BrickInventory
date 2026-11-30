@@ -33,11 +33,11 @@ let count = false;
 // Counted in the pools of the app (runtime, system and web system role), not in the access of the test data.
 const access = require('./helpers/sources').testAccess();
 const pools = [...new Set([access.pool, access.systemPool, access.systemWebPool])];
-const altQuery = pools.map(p => p.query);
+const oldQuery = pools.map(p => p.query);
 for (const [i, p] of pools.entries())
   p.query = (text, ...rest) => {
     if (count) seen.push(String(typeof text === 'string' ? text : text?.text || '').replace(/\s+/g, ' '));
-    return altQuery[i].call(p, text, ...rest);
+    return oldQuery[i].call(p, text, ...rest);
   };
 /** The queries during fn, filtered on a pattern. */
 async function queryList(pattern, fn) {
@@ -63,7 +63,7 @@ test('valuation and set quantity without row-by-row queries', { concurrency: 1 }
   const parts = Array.from({ length: 12 }, (_, i) => `bw${ID}t${i}`);
   const minifigs = Array.from({ length: 6 }, (_, i) => `bw${ID}f${i}`);
   t.after(async () => {
-    for (const [i, p] of pools.entries()) p.query = altQuery[i];
+    for (const [i, p] of pools.entries()) p.query = oldQuery[i];
     await db.run('DELETE FROM users WHERE id = ANY($1)', [[uid, foreign]]);
     await db.run('DELETE FROM part_price_cache WHERE part_number = ANY($1)', [parts]);
     await db.run('DELETE FROM minifig_price_cache WHERE fig_number = ANY($1)', [minifigs.map(f => f + 'bl')]);

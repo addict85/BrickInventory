@@ -233,10 +233,11 @@ async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PE
   } catch (e: unknown) {
     throw new Error(`Backup before the migrations failed: ${errorMessage(e)}`);
   }
-  const alt = await client.query<{ nspname: string }>(`
+  const previous = await client.query<{ nspname: string }>(`
     SELECT nspname FROM pg_namespace WHERE nspname ~ '^vor_migration_[0-9]+$'
      ORDER BY nspname DESC OFFSET ${BACKUPS_KEPT}`);
-  for (const { nspname } of alt.rows) await client.query(`DROP SCHEMA ${client.escapeIdentifier(nspname)} CASCADE`);
+  for (const { nspname } of previous.rows)
+    await client.query(`DROP SCHEMA ${client.escapeIdentifier(nspname)} CASCADE`);
   await cleanOldBackupsOn(viaClient(client));
   log.info(`  💾 ${rows.length} tables with user data saved to ${schema}`);
   return schema;

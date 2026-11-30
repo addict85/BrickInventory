@@ -31,10 +31,10 @@ export async function loadSetMinifigs(
   const perNumber = new Map<string, SetFig>();
   for (const f of raw) {
     if (!f.fig_number) continue;
-    const alt = perNumber.get(f.fig_number);
+    const previous = perNumber.get(f.fig_number);
     perNumber.set(
       f.fig_number,
-      alt ? { ...alt, quantity: alt.quantity + (f.quantity || 1) } : { ...f, quantity: f.quantity || 1 },
+      previous ? { ...previous, quantity: previous.quantity + (f.quantity || 1) } : { ...f, quantity: f.quantity || 1 },
     );
   }
   // From the catalog the quantities are already merged; only what came from the source is written.

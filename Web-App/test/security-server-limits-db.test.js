@@ -280,10 +280,10 @@ test('server limits: slow requests, error texts, foreign hosts', {
   await t.test('the link alone confirms nothing, only the POST', async () => {
     await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'email-bestaetigen|%'");
     // A link from an older mail (?token=) becomes a fragment before the page loads.
-    const alt = await fetch(`${basis}/verify?token=${MAIL_TOKEN}`, { redirect: 'manual' });
-    assert.equal(alt.status, 303, 'an old link with ?token= is redirected');
-    assert.equal(alt.headers.get('location'), `/verify#token=${MAIL_TOKEN}`);
-    assert.equal(alt.headers.get('cache-control'), 'no-store');
+    const previous = await fetch(`${basis}/verify?token=${MAIL_TOKEN}`, { redirect: 'manual' });
+    assert.equal(previous.status, 303, 'an old link with ?token= is redirected');
+    assert.equal(previous.headers.get('location'), `/verify#token=${MAIL_TOKEN}`);
+    assert.equal(previous.headers.get('cache-control'), 'no-store');
     const page = await fetch(`${basis}/verify`, { redirect: 'manual' });
     assert.equal(page.status, 200);
     assert.match(page.headers.get('content-type'), /text\/html/);

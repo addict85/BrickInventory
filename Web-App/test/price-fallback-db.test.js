@@ -171,6 +171,6 @@ test('“BrickLink does not know the set” only applies for a while', { concurr
     (await reload()) && fetches.length > 0,
     'an old marker prevents the fetch — the set would stay without a price forever',
   );
-  const alt = await value();
-  assert.equal(alt.avg_price, 111);
+  const previous = await value();
+  assert.equal(previous.avg_price, 111);
 });

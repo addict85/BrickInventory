@@ -33,8 +33,8 @@ test('readSets delivers the last purchase', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
-  await holdsSet(db, uid, '10300-1', 1, { price: 199, am: '2024-03-02T10:00:00Z' });
-  await record(db, uid, '10300-1', 1, { price: 210, am: '2025-07-14T10:00:00Z' });
+  await holdsSet(db, uid, '10300-1', 1, { price: 199, addedAt: '2024-03-02T10:00:00Z' });
+  await record(db, uid, '10300-1', 1, { price: 210, addedAt: '2025-07-14T10:00:00Z' });
   const { readSets } = require('./helpers/sources').areaPage('sets');
   const { sets } = await readSets(uid, {});
   const s = sets.find(x => x.set_number === '10300-1');

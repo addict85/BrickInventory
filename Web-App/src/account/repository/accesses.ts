@@ -136,11 +136,11 @@ export function lockSwapSource(tx: DbInterface, hash: string) {
 }
 
 /** The still unused successor of a swap: when and from which network it was created. */
-export function unusedSuccessor(tx: DbInterface, successor: string, alt: string) {
+export function unusedSuccessor(tx: DbInterface, successor: string, previous: string) {
   return tx.get<{ age_s: number; ip_range: string | null }>(
     `SELECT EXTRACT(EPOCH FROM NOW() - rotated_at)::float AS age_s, ip_range
        FROM api_tokens WHERE token = $1 AND previous_token = $2`,
-    [successor, alt],
+    [successor, previous],
   );
 }
 
@@ -152,15 +152,15 @@ export async function deleteFamily(tx: DbInterface, userId: number, since: Date)
   ]);
 }
 
-export async function deleteUnusedSuccessor(tx: DbInterface, successor: string, alt: string): Promise<void> {
-  await tx.run('DELETE FROM api_tokens WHERE token = $1 AND previous_token = $2', [successor, alt]);
+export async function deleteUnusedSuccessor(tx: DbInterface, successor: string, previous: string): Promise<void> {
+  await tx.run('DELETE FROM api_tokens WHERE token = $1 AND previous_token = $2', [successor, previous]);
 }
 
 /** The successor inherits label, scope and deadlines; the sliding deadline starts again. */
 export function createSuccessor(
   tx: DbInterface,
   fresh: string,
-  alt: string,
+  previous: string,
   z: SwapSource,
   idleDays: number,
   area: string | null,
@@ -184,18 +184,18 @@ export function createSuccessor(
       z.never_expires,
       z.scope,
       area,
-      alt,
+      previous,
     ],
   );
 }
 
-export function limitTimePredecessor(tx: DbInterface, alt: string, fresh: string, seconds: number) {
+export function limitTimePredecessor(tx: DbInterface, previous: string, fresh: string, seconds: number) {
   return tx.get<{ expires_at: Date }>(
     `UPDATE api_tokens
         SET replaced_by = $2, sliding = FALSE, never_expires = FALSE,
             expires_at = LEAST(COALESCE(expires_at, 'infinity'::timestamptz), NOW() + make_interval(secs => $3))
       WHERE token = $1 RETURNING expires_at`,
-    [alt, fresh, seconds],
+    [previous, fresh, seconds],
   );
 }
 
@@ -353,8 +353,8 @@ export async function accountToLogin(db: DbInterface, name: string) {
 }
 
 /** Only if the old hash still applies: a password changed concurrently stays. */
-export async function replacePasswordHash(db: DbInterface, id: number, alt: string, fresh: string): Promise<void> {
-  await db.run('UPDATE users SET password_hash = $3 WHERE id = $1 AND password_hash = $2', [id, alt, fresh]);
+export async function replacePasswordHash(db: DbInterface, id: number, previous: string, fresh: string): Promise<void> {
+  await db.run('UPDATE users SET password_hash = $3 WHERE id = $1 AND password_hash = $2', [id, previous, fresh]);
 }
 
 export function passwordHash(db: DbInterface, id: number) {

@@ -22,10 +22,10 @@ const MAIN = 990501,
 
 const seen = [];
 let count = false;
-const altQuery = db.pool.query.bind(db.pool);
+const oldQuery = db.pool.query.bind(db.pool);
 db.pool.query = (text, ...rest) => {
   if (count) seen.push(String(typeof text === 'string' ? text : text?.text || '').replace(/\s+/g, ' '));
-  return altQuery(text, ...rest);
+  return oldQuery(text, ...rest);
 };
 const linkQueries = () => seen.filter(q => /account_links/.test(q)).length;
 
@@ -125,7 +125,7 @@ test('scope: remembered, and forgotten immediately on a change', async t => {
       'Counter-check: after reportHouseholdChange() nothing was reread (or the counter does not count)',
     );
   } finally {
-    db.pool.query = altQuery;
+    db.pool.query = oldQuery;
     if (listener) await listener.end().catch(() => {});
     await cleanUp();
     await db.pool.end().catch(() => {});

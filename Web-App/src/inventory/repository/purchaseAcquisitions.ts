@@ -9,7 +9,7 @@ export type NewEntry = {
   condition: string;
   estimated: boolean;
   currency: string | null;
-  am: string | null;
+  addedAt: string | null;
 };
 
 /** In one statement against the index, so that concurrent acquisitions
@@ -32,7 +32,7 @@ export async function addEntryAdd(
     'currency',
     'created_at',
   ];
-  const vals = [userId, ...key, e.quantity, e.price, e.condition, e.estimated, e.currency, e.am];
+  const vals = [userId, ...key, e.quantity, e.price, e.condition, e.estimated, e.currency, e.addedAt];
   const ph = vals.map((_, i) => `$${i + 1}`);
   ph[ph.length - 1] = `COALESCE(${ph[ph.length - 1]}::timestamptz, NOW())`;
   const target = [

@@ -338,8 +338,8 @@ test('Passkeys', { concurrency: 1 }, async t => {
 
   await t.test('a password change revokes passkeys only on request', async () => {
     const c = await register('pk_bert', authenticator());
-    const change = (cookie, alt, fresh, more = {}) =>
-      callFn('/change-password', { current: alt, newPassword: fresh, ...more }, cookie);
+    const change = (cookie, previous, fresh, more = {}) =>
+      callFn('/change-password', { current: previous, newPassword: fresh, ...more }, cookie);
     assert.equal((await change(c, PASS, 'zwischenPasswort-9')).status, 200);
     assert.equal(await count(ids.pk_bert), 1, 'without a request the passkeys stay');
     const c2 = (await callFn('/login', { username: 'pk_bert', password: 'zwischenPasswort-9', without_token: true }))

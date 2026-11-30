@@ -83,7 +83,7 @@ test('as superuser without NODE_ENV: startup refused', { timeout: 60_000 }, asyn
 });
 
 test('a 5xx names no internals without NODE_ENV', () => {
-  const alt = process.env.NODE_ENV;
+  const previous = process.env.NODE_ENV;
   environment({ NODE_ENV: undefined });
   try {
     const { handleRouteError } = _req('src/http/httpResponse.js');
@@ -106,6 +106,6 @@ test('a 5xx names no internals without NODE_ENV', () => {
     assert.equal(response.code, 'internal_error');
     assert.doesNotMatch(response.error, /geheim_intern/);
   } finally {
-    environment({ NODE_ENV: alt });
+    environment({ NODE_ENV: previous });
   }
 });

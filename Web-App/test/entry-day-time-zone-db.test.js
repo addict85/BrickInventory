@@ -44,13 +44,13 @@ test('acquisition day in the time zone of the installation', { concurrency: 1 },
   await db.run('DELETE FROM users WHERE username=$1', [NAME]);
   const uid = (await db.get(`INSERT INTO users (username,password_hash) VALUES ($1,'x') RETURNING id`, [NAME])).id;
   await db.run('INSERT INTO sets (user_id, set_number) VALUES ($1, $2)', [uid, SN]);
-  const purchase = am =>
+  const purchase = addedAt =>
     addPurchaseAtTag('set', uid, [SN], {
       quantity: 1,
       price: 10,
       condition: 'N',
       currency: 'CHF',
-      createdAt: am,
+      createdAt: addedAt,
     });
   const lines = () =>
     db.all(`SELECT day::text AS tag, quantity FROM set_acquisitions WHERE user_id=$1 ORDER BY day`, [uid]);

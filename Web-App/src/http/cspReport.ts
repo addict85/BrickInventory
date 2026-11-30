@@ -39,14 +39,14 @@ const field = (o: unknown, k: string): unknown =>
 /** report-uri sends { "csp-report": {…} }, report-to a list of { type, body }. */
 function violations(data: unknown): Violation[] {
   return (Array.isArray(data) ? data : [data]).slice(0, 5).flatMap((e: unknown) => {
-    const alt = field(e, 'csp-report');
-    if (alt)
+    const previous = field(e, 'csp-report');
+    if (previous)
       return [
         {
-          rule: field(alt, 'effective-directive') ?? field(alt, 'violated-directive'),
-          blocked: field(alt, 'blocked-uri'),
-          page: field(alt, 'document-uri'),
-          probe: field(alt, 'script-sample'),
+          rule: field(previous, 'effective-directive') ?? field(previous, 'violated-directive'),
+          blocked: field(previous, 'blocked-uri'),
+          page: field(previous, 'document-uri'),
+          probe: field(previous, 'script-sample'),
         },
       ];
     const b = field(e, 'type') === 'csp-violation' ? field(e, 'body') : null;

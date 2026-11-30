@@ -42,8 +42,8 @@ test('P&L: one purchase price, in the display currency', { concurrency: 1 }, asy
       [nr],
     );
   }
-  const withCurrency = async (nr, quantity, price, currency, am) => {
-    await record(db, uid, nr, quantity, { price, am });
+  const withCurrency = async (nr, quantity, price, currency, addedAt) => {
+    await record(db, uid, nr, quantity, { price, addedAt });
     await db.run(
       `UPDATE set_acquisitions SET currency = $1 WHERE id = (SELECT max(id) FROM set_acquisitions WHERE user_id = $2)`,
       [currency, uid],

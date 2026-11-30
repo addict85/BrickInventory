@@ -145,9 +145,14 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
   };
   const without = await smtpServer(null),
     withIt = await smtpServer(cert);
-  const alt = await smtpServer({ ...cert, minVersion: 'TLSv1', maxVersion: 'TLSv1.1', ciphers: 'DEFAULT@SECLEVEL=0' });
+  const previous = await smtpServer({
+    ...cert,
+    minVersion: 'TLSv1',
+    maxVersion: 'TLSv1.1',
+    ciphers: 'DEFAULT@SECLEVEL=0',
+  });
   t.after(async () => {
-    for (const s of [without, withIt, alt]) s.srv.close();
+    for (const s of [without, withIt, previous]) s.srv.close();
     fs.rmSync(dir, { recursive: true, force: true });
     await db.run('DELETE FROM global_settings WHERE key = ANY($1)', [KEY]);
     for (const z of prior) await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [z.key, z.value]);
@@ -225,12 +230,12 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     tls.DEFAULT_MIN_VERSION = 'TLSv1';
     tls.DEFAULT_CIPHERS = 'DEFAULT@SECLEVEL=0';
     try {
-      await put({ smtp_port: alt.port, smtp_tls_ca: cert.cert });
+      await put({ smtp_port: previous.port, smtp_tls_ca: cert.cert });
       const r = await mailer.sendMail({ to: 'ziel@example.org', subject: 'Alt', text: LINK });
       assert.equal(r.success, false);
-      assert.equal(alt.post.length, 0);
+      assert.equal(previous.post.length, 0);
       assert.deepEqual(
-        alt.recording.filter(z => /^AUTH/i.test(z.row)),
+        previous.recording.filter(z => /^AUTH/i.test(z.row)),
         [],
       );
     } finally {

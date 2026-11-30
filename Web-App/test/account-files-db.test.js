@@ -123,12 +123,12 @@ test('voucher PDFs encrypted, account files go with the account', { concurrency:
   });
 
   await t.test('the plaintext legacy data is encrypted at startup', async () => {
-    const alt = path.join(vouchers, '999999.pdf');
-    fs.writeFileSync(alt, original);
+    const previous = path.join(vouchers, '999999.pdf');
+    fs.writeFileSync(previous, original);
     const { encryptLegacyVoucherFiles, readVoucherPdf } = _req('src/vouchers/voucherFiles.js');
     assert.ok((await encryptLegacyVoucherFiles()) >= 1);
-    assert.notEqual(readable(fs.readFileSync(alt)).pin, PIN, 'the existing files stay plain text');
-    assert.ok((await readVoucherPdf(alt)).equals(original));
+    assert.notEqual(readable(fs.readFileSync(previous)).pin, PIN, 'the existing files stay plain text');
+    assert.ok((await readVoucherPdf(previous)).equals(original));
     assert.equal(await encryptLegacyVoucherFiles(), 0, 'a second run encrypts twice');
   });
 

@@ -206,7 +206,7 @@ test('mails without foreign text', { concurrency: 1 }, async t => {
   await t.test('the console shows the real link', async () => {
     await db.run("DELETE FROM global_settings WHERE key = 'smtp_host'");
     const lines = [];
-    const alt = console.log;
+    const previous = console.log;
     console.log = (...a) => {
       lines.push(a.join(' '));
     };
@@ -218,7 +218,7 @@ test('mails without foreign text', { concurrency: 1 }, async t => {
         link: 'https://lego.example.org/verify?token=abc123',
       });
     } finally {
-      console.log = alt;
+      console.log = previous;
     }
     const link = lines.find(z => z.includes('Link:'));
     assert.ok(link, lines.join('\n'));

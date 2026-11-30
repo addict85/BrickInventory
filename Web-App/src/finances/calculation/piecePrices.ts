@@ -64,11 +64,11 @@ async function questionPriceGuide(
   const qp = { guide_type: 'sold', new_or_used: condition, currency_code: currency, vat: 'N', ...extra };
   const g = await k.externalSources.sources.bricklinkRequest('GET', path, qp);
   if (hasPrice(g)) return g;
-  const alt = await attempts(
+  const previous = await attempts(
     'prices:alt',
     k.externalSources.sources.bricklinkRequest('GET', path, { ...qp, guide_type: 'stock' }),
   );
-  return alt.ok && hasPrice(alt.value) ? alt.value : g;
+  return previous.ok && hasPrice(previous.value) ? previous.value : g;
 }
 
 type Writer = (avg: number, qavg: number) => Promise<unknown>;

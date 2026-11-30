@@ -55,14 +55,14 @@ test('migration 0004 merges duplicates of a day', { concurrency: 1 }, async t =>
     );
     await c.query(MIGRATION);
     const sets = await c.query(
-      `SELECT quantity, purchase_price::float AS price, condition, to_char(created_at AT TIME ZONE 'UTC','DD HH24') AS am
+      `SELECT quantity, purchase_price::float AS price, condition, to_char(created_at AT TIME ZONE 'UTC','DD HH24') AS "addedAt"
          FROM set_acquisitions WHERE user_id = $1 ORDER BY created_at`,
       [uid],
     );
     await t.test('sets', () =>
       assert.deepEqual(sets.rows, [
-        { quantity: 2, price: 10, condition: 'U', am: '01 10' },
-        { quantity: 1, price: 30, condition: 'N', am: '05 10' },
+        { quantity: 2, price: 10, condition: 'U', addedAt: '01 10' },
+        { quantity: 1, price: 30, condition: 'N', addedAt: '05 10' },
       ]),
     );
     const parts = await c.query(

@@ -30,8 +30,11 @@ async function sensitiveKeys(k: ManagementContext, e: SettingsInput): Promise<st
   for (const key of GLOBAL_SETTINGS.filter(isSensitive)) {
     const fresh = e[key];
     if (fresh === undefined || (SECRET_KEYS.has(key) && isMasked(fresh))) continue;
-    const alt = String((await k.settings.globalValue(key)) ?? '');
-    if (String(fresh) === alt || (setup && alt === '' && !key.startsWith('smtp_') && key !== 'registration_enabled'))
+    const previous = String((await k.settings.globalValue(key)) ?? '');
+    if (
+      String(fresh) === previous ||
+      (setup && previous === '' && !key.startsWith('smtp_') && key !== 'registration_enabled')
+    )
       continue;
     sensitive.push(key);
   }
@@ -75,16 +78,16 @@ export async function saveSettings(kx: ManagementContext, e: SettingsInput, o: S
   if (e.currency !== undefined) await kx.settings.setUserSetting(o.uid, 'currency', e.currency);
   // Global values are only written by the system role (0117): then the whole transaction in its frame.
   const frame = <T>(f: () => Promise<T>) => (global ? inSystemContext('globale Einstellungen', f) : f());
-  const bricksetAlt = await frame(() =>
+  const bricksetOld = await frame(() =>
     kx.transact(async t => {
-      const alt =
+      const previous =
         global && e.api_limit_brickset !== undefined
           ? parseInt((await t.settings.globalValue('api_limit_brickset')) || '100', 10)
           : null;
       if (global) await writeGlobal(t, o.uid, e);
       for (const key of ACCOUNT_SETTINGS)
         if (key !== 'currency' && e[key] !== undefined) await t.settings.setUserSetting(o.uid, key, e[key]);
-      return alt;
+      return previous;
     }),
   );
   if (!global) return;
@@ -92,5 +95,5 @@ export async function saveSettings(kx: ManagementContext, e: SettingsInput, o: S
   await kx.settings.notifyGlobalChange();
   if (sensitive.some(k => !k.startsWith('smtp_')))
     kx.account.adminHintInBackground('settings_changed', { account: sensitive.join(', '), actor: o.name });
-  if (bricksetAlt !== null) await bricksetLimitSet(kx, bricksetAlt, parseInt(String(e.api_limit_brickset), 10));
+  if (bricksetOld !== null) await bricksetLimitSet(kx, bricksetOld, parseInt(String(e.api_limit_brickset), 10));
 }

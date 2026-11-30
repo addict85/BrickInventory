@@ -103,10 +103,10 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
   }
 
   await t.test('login methods only when the server supports them', async () => {
-    const alt = process.env.APP_BASE_URL;
+    const previous = process.env.APP_BASE_URL;
     t.after(() => {
-      if (alt === undefined) environment({ APP_BASE_URL: undefined });
-      else environment({ APP_BASE_URL: alt });
+      if (previous === undefined) environment({ APP_BASE_URL: undefined });
+      else environment({ APP_BASE_URL: previous });
     });
     const pathList = async () => {
       const b = (await callIt('GET', '/auth/registration-status')).body;

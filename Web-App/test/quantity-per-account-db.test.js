@@ -51,8 +51,8 @@ test('quantity per account with a way back', { concurrency: 1 }, async t => {
   const pk = _req('src/inventory/trash.js');
 
   await t.test('main account reduces the sub-account, undo brings the purchase back', async () => {
-    await holdsSet(db, uid, SN, 1, { price: 199.99, am: '2026-06-01T10:00:00Z' });
-    await holdsSet(db, kid, SN, 1, { price: 210, am: '2026-06-02T10:00:00Z' });
+    await holdsSet(db, uid, SN, 1, { price: 199.99, addedAt: '2026-06-01T10:00:00Z' });
+    await holdsSet(db, kid, SN, 1, { price: 210, addedAt: '2026-06-02T10:00:00Z' });
     const prior = await purchaseList(db, kid, SN);
     const r = await changeSet(uid, SN, { quantity_delta: -1, owner_user_id: kid });
     assert.equal(await quantityOf(db, [kid], SN), 0);
@@ -68,7 +68,7 @@ test('quantity per account with a way back', { concurrency: 1 }, async t => {
   });
 
   await t.test('older purchase stays, newer one comes back', async () => {
-    await record(db, uid, SN, 1, { price: 250, am: '2026-09-13T10:00:00Z' });
+    await record(db, uid, SN, 1, { price: 250, addedAt: '2026-09-13T10:00:00Z' });
     const prior = await purchaseList(db, uid, SN);
     const r = await changeSet(uid, SN, { quantity_delta: -1 });
     assert.deepEqual(
@@ -86,7 +86,7 @@ test('quantity per account with a way back', { concurrency: 1 }, async t => {
   });
 
   await t.test('shortened purchase: the same row grows again, even with a price changed in the meantime', async () => {
-    await record(db, uid, SN, 3, { price: 80, am: '2026-10-01T10:00:00Z' });
+    await record(db, uid, SN, 3, { price: 80, addedAt: '2026-10-01T10:00:00Z' });
     const prior = await purchaseList(db, uid, SN);
     const r = await changeSet(uid, SN, { quantity_delta: -1 });
     assert.deepEqual(
@@ -104,9 +104,9 @@ test('quantity per account with a way back', { concurrency: 1 }, async t => {
   });
 
   await t.test('the same purchase re-entered on the same day: the new row takes the quantity', async () => {
-    await record(db, uid, SN, 1, { price: 60, am: '2026-10-05T10:00:00Z' });
+    await record(db, uid, SN, 1, { price: 60, addedAt: '2026-10-05T10:00:00Z' });
     const r = await changeSet(uid, SN, { quantity_delta: -1 });
-    await record(db, uid, SN, 1, { price: 60, am: '2026-10-05T12:00:00Z' });
+    await record(db, uid, SN, 1, { price: 60, addedAt: '2026-10-05T12:00:00Z' });
     assert.equal((await pk.restore({ writer: uid }, r.trash)).type, 'set');
     const am5 = (await purchaseList(db, uid, SN)).filter(z => Number(z.purchase_price) === 60);
     assert.deepEqual(

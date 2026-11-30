@@ -103,18 +103,18 @@ test('storage location: detail and stock against a real database', async t => {
     // ── COUNTER-CHECK: the query in its earlier form ────────────────────
     // `SELECT s.*` without a resolved name. It delivers storage_id and no
     // storage — exactly the reported picture.
-    const alt = await db.get(`SELECT s.* FROM sets s WHERE s.user_id = ANY($1) AND s.set_number = $2 LIMIT 1`, [
+    const previous = await db.get(`SELECT s.* FROM sets s WHERE s.user_id = ANY($1) AND s.set_number = $2 LIMIT 1`, [
       writable,
       SN,
     ]);
     assert.equal(
-      alt.storage,
+      previous.storage,
       undefined,
       'The former form suddenly delivers a storage field — then this ' +
         'counter-check no longer checks what it should',
     );
     assert.ok(
-      alt.storage_id > 0,
+      previous.storage_id > 0,
       'The former form delivers no storage_id — then the situation is not the intended one',
     );
   });

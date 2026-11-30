@@ -135,16 +135,16 @@ export const RENAMED_VARIABLES: Readonly<Record<string, string>> = {
 /** The environment with every old name copied to its new one, unless the new one is set. */
 export function withRenamedVariables(env: Environment): Environment {
   const out: Environment = { ...env };
-  for (const [renamed, alt] of Object.entries(RENAMED_VARIABLES))
-    if (out[renamed] === undefined && env[alt] !== undefined) out[renamed] = env[alt];
+  for (const [renamed, previous] of Object.entries(RENAMED_VARIABLES))
+    if (out[renamed] === undefined && env[previous] !== undefined) out[renamed] = env[previous];
   return out;
 }
 
 /** Old names that are set: `OLD → NEW`, for the warning at startup. */
 export function renamedInUse(env: Environment): string[] {
   return Object.entries(RENAMED_VARIABLES)
-    .filter(([, alt]) => env[alt] !== undefined)
-    .map(([renamed, alt]) => `${alt} → ${renamed}`);
+    .filter(([, previous]) => env[previous] !== undefined)
+    .map(([renamed, previous]) => `${previous} → ${renamed}`);
 }
 
 export function developmentEnvironment(env: Environment): boolean {

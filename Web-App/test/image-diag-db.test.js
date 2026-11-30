@@ -111,7 +111,7 @@ test('the set image download reports every failure', async t => {
     net: async () => {
       throw new Error('ECONNRESET');
     },
-    gross: async () => {
+    large: async () => {
       throw new FetchError('zu-gross', 'zu gross');
     },
     small: async () => ({ status: 200, body: Buffer.from('<html>') }),
@@ -130,5 +130,5 @@ test('the set image download reports every failure', async t => {
     assert.equal(await downloadSetImage(`https://cdn.rebrickable.com/media/sets/${sn}.jpg`, sn), null, kind);
     reasons[kind] = lines.filter(l => l.includes(sn)).length;
   }
-  assert.deepEqual(reasons, { 'http-403': 1, 'http-404': 1, net: 1, gross: 1, small: 1 });
+  assert.deepEqual(reasons, { 'http-403': 1, 'http-404': 1, net: 1, large: 1, small: 1 });
 });

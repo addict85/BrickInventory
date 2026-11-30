@@ -48,7 +48,7 @@ export async function addPurchaseAtTag(
     condition: cond,
     estimated,
     currency: input.currency ?? null,
-    am: input.createdAt || null,
+    addedAt: input.createdAt || null,
   });
   return { merged };
 }

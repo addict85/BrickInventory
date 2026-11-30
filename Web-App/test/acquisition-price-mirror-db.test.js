@@ -80,7 +80,7 @@ test('the changed purchase price reaches the tile — web app AND app', { concur
     }
 
     // Opposite direction — and here lies the difference to before.
-    const alt = await setUp();
+    const previous = await setUp();
     // Another DAY, not merely an hour later: the index
     // idx_set_acq_tag_zustand allows only ONE entry per day and set. With
     // “+1 hour" the test depended on the time of the run — in the evening the
@@ -91,7 +91,7 @@ test('the changed purchase price reaches the tile — web app AND app', { concur
                   VALUES ($1,$2,200.00,'U',1, NOW() + INTERVAL '1 day')`,
       [uid, SN],
     );
-    const r2 = await fetch(`${base}/api/v2/sets/${SN}/acquisitions/${alt}`, {
+    const r2 = await fetch(`${base}/api/v2/sets/${SN}/acquisitions/${previous}`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ purchase_price: 50.0 }),

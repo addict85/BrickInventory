@@ -85,14 +85,14 @@ export async function clearCaches(k: ManagementContext, all: boolean) {
 }
 
 /** If there is quota left today, process right away instead of waiting until tomorrow. */
-export async function bricksetLimitSet(k: ManagementContext, alt: number, fresh: number) {
-  if (!(fresh > alt)) return;
+export async function bricksetLimitSet(k: ManagementContext, previous: number, fresh: number) {
+  if (!(fresh > previous)) return;
   // The new limit is saved; without a counter state the queue waits for the next run.
   const rl = await attempts('management:kontingentUebersicht', k.externalSources.quotaStatus('brickset'));
   if (!rl.ok) return;
   const rest = Math.max(0, fresh - (rl.value.count || 0));
   if (rest <= 0) return;
-  log.info(`[brickset] limit raised ${alt}→${fresh}, ${rest} fetches free — working through the queue`);
+  log.info(`[brickset] limit raised ${previous}→${fresh}, ${rest} fetches free — working through the queue`);
   await k.externalSources.brickset.now();
 }
 

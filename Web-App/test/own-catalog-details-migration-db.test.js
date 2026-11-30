@@ -72,13 +72,13 @@ test('migration 0093: own catalog details', { concurrency: 1 }, async t => {
     [anna],
   );
   // 0093 calls the trigger functions by their names of that time (0127 renamed them).
-  for (const [alt, fresh] of [
+  for (const [previous, fresh] of [
     ['merke_teilekatalog_alt', 'remember_parts_catalog_old'],
     ['merke_teilekatalog_neu', 'remember_parts_catalog_new'],
     ['merke_teilekatalog_beide', 'remember_parts_catalog_both'],
   ]) {
     const def = (await c.query(`SELECT pg_get_functiondef('public.${fresh}()'::regprocedure) AS d`)).rows[0].d;
-    await c.query(def.replace(`public.${fresh}(`, `${SCHEMA}.${alt}(`));
+    await c.query(def.replace(`public.${fresh}(`, `${SCHEMA}.${previous}(`));
   }
   await c.query(MIGRATION);
 

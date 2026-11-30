@@ -122,7 +122,7 @@ async function putImages(t, db, uid, req) {
       nr,
       `/images/sets/${nr}.jpg`,
     ]);
-    await holdsSet(db, uid, nr, 1, { price: 10, am: '2026-06-03T10:00:00Z' });
+    await holdsSet(db, uid, nr, 1, { price: 10, addedAt: '2026-06-03T10:00:00Z' });
   }
 }
 

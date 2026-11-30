@@ -47,9 +47,9 @@ test('a missing or outdated bundle is built, a fresh one is not touched', { time
   assert.equal(fs.statSync(target).mtimeMs, mtime);
 
   // A second file never checked before: writing after checking the same file is a file system race.
-  const alt = path.join(dir, 'alt.bundle.js');
-  fs.writeFileSync(alt, 'veraltet');
-  fs.utimesSync(alt, 1, 1);
-  assert.equal(placeBundleSafe(alt), true, 'an outdated bundle is rebuilt');
-  assert.equal(fs.statSync(alt).size, size, 'and matches the fresh build');
+  const previous = path.join(dir, 'alt.bundle.js');
+  fs.writeFileSync(previous, 'veraltet');
+  fs.utimesSync(previous, 1, 1);
+  assert.equal(placeBundleSafe(previous), true, 'an outdated bundle is rebuilt');
+  assert.equal(fs.statSync(previous).size, size, 'and matches the fresh build');
 });

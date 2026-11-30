@@ -15,18 +15,21 @@ const RENAMES = [
   ...SQL.matchAll(/^ALTER TRIGGER (\S+) ON (\S+) RENAME TO (\S+);$/gm),
 ].map(m => {
   if (m[0].startsWith('ALTER TABLE')) {
-    const [, t, alt, fresh] = m;
+    const [, t, previous, fresh] = m;
     return [
-      `ALTER TABLE ${t} RENAME CONSTRAINT ${fresh} TO ${alt}`,
-      `ALTER TABLE ${t} RENAME CONSTRAINT ${alt} TO ${fresh}`,
+      `ALTER TABLE ${t} RENAME CONSTRAINT ${fresh} TO ${previous}`,
+      `ALTER TABLE ${t} RENAME CONSTRAINT ${previous} TO ${fresh}`,
     ];
   }
   if (m[0].startsWith('ALTER INDEX')) {
-    const [, , alt, fresh] = m;
-    return [`ALTER INDEX ${fresh} RENAME TO ${alt}`, `ALTER INDEX ${alt} RENAME TO ${fresh}`];
+    const [, , previous, fresh] = m;
+    return [`ALTER INDEX ${fresh} RENAME TO ${previous}`, `ALTER INDEX ${previous} RENAME TO ${fresh}`];
   }
-  const [, alt, t, fresh] = m;
-  return [`ALTER TRIGGER ${fresh} ON ${t} RENAME TO ${alt}`, `ALTER TRIGGER ${alt} ON ${t} RENAME TO ${fresh}`];
+  const [, previous, t, fresh] = m;
+  return [
+    `ALTER TRIGGER ${fresh} ON ${t} RENAME TO ${previous}`,
+    `ALTER TRIGGER ${previous} ON ${t} RENAME TO ${fresh}`,
+  ];
 });
 
 // Objects a probe dropped beforehand, or the old migration dropped, are skipped.

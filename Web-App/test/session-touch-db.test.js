@@ -20,10 +20,10 @@ const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(
 
 const seen = [];
 let count = false;
-const altQuery = db.pool.query.bind(db.pool);
+const oldQuery = db.pool.query.bind(db.pool);
 db.pool.query = (text, ...rest) => {
   if (count) seen.push(String(typeof text === 'string' ? text : text?.text || '').replace(/\s+/g, ' '));
-  return altQuery(text, ...rest);
+  return oldQuery(text, ...rest);
 };
 const howOften = pattern => seen.filter(q => pattern.test(q)).length;
 const READ = /SELECT sess FROM "?user_sessions"?/;
@@ -131,7 +131,7 @@ test('session: always read, written only every few minutes', async t => {
       'startup/app.ts does not throttle its session store — then the web app keeps paying two queries per request',
     );
   } finally {
-    db.pool.query = altQuery;
+    db.pool.query = oldQuery;
     for (const s of server) await new Promise(r => s.close(r));
     await db.run("DELETE FROM user_sessions WHERE sess::text LIKE '%990601%'").catch(() => {});
     await db.pool.end().catch(() => {});
