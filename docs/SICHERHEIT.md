@@ -711,7 +711,7 @@ Reihenfolge nach Wirkung: 1 nimmt GitHub den Schlüssel, 2 verlangt einen
 zweiten Menschen, 3 gibt Zeit zum Bemerken. Ein Schlüssel in HSM oder Cloud-KMS
 für die APK-Signatur bleibt eine Entscheidung über Infrastruktur.
 
-Einzelheiten: `Android-App/README.md`, Abschnitte „Manipulationsschutz“ und
+Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz“ und
 „Daten auf dem Gerät“. Eine Änderung dieser Entscheidung gehört hierher.
 
 ## Bekannte Restrisiken
