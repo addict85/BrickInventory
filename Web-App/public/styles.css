@@ -1111,7 +1111,7 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 .chart-value{width:100%;height:auto;display:block}
 
 /* ── Wanted list: the row ── */
-.mk-row{position:relative;display:flex;gap:12px;align-items:center;padding:10px 44px 10px 10px;border:1px solid var(--bdr);
+.mk-row{position:relative;display:flex;gap:12px;align-items:center;padding:10px 58px 10px 10px;border:1px solid var(--bdr);
   border-radius:var(--rad);background:var(--sur);margin-bottom:8px;cursor:pointer}
 .mk-text{flex:1 1 10rem;min-width:0}
 .mk-title{font-weight:600}

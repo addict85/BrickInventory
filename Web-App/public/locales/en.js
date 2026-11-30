@@ -1738,7 +1738,7 @@ window.I18N_EN = {
   'startup.offline_title': 'Server not reachable',
   'startup.offline_text': 'Retrying automatically.',
   'startup.offline_button': 'Try again',
-  'startup.session_open': 'Could not check your sign-in',
+  'startup.session_open': 'The server has a problem right now',
   'startup.throttled_title': 'Too many requests',
   'startup.throttled_text': 'The server is not accepting further requests right now. Trying again in {sek} s.',
   'startup.next_attempt': 'Retrying in {sek} s.',
@@ -1787,4 +1787,6 @@ window.I18N_EN = {
   'finance.more': 'Purchase prices and price range',
   'finance.more_hint':
     '“Paid for valued items” only counts purchases with a market price – the profit is computed from it. “Paid in total” is every purchase price.',
+  'startup.session_open_text': 'Your data is safe.',
+  'startup.error_code': '(error code {code})',
 };

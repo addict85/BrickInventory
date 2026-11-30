@@ -151,17 +151,19 @@ let _sessionTimer;
  */
 export function sessionUnresolved(d, waitSec, retry) {
   clearInterval(_sessionTimer);
-  const reason = String(d.error || tRaw('api.unexpected'));
   let remaining = d.status === 429 ? Math.max(5, waitSec || 60) : 15;
   // Throttled, the server's message names minutes while the box counts seconds: two time statements for
   // the same wait. Then only the counter shows, under a title that names the reason.
   const throttled = d.status === 429;
+  // One sentence and the countdown; the status code only as a small detail for whoever reports it.
+  const title = throttled ? 'startup.throttled_title' : d.status ? 'startup.session_open' : 'startup.offline_title';
+  const code = !throttled && d.status ? ` ${tRaw('startup.error_code', { code: d.status })}` : '';
   const render = () =>
     showOffline(true, {
-      title: tRaw(throttled ? 'startup.throttled_title' : 'startup.session_open'),
+      title: tRaw(title),
       text: throttled
         ? tRaw('startup.throttled_text', { sek: remaining })
-        : `${reason}${/[.!?]$/.test(reason) ? '' : '.'} ${tRaw('startup.next_attempt', { sek: remaining })}`,
+        : `${tRaw('startup.session_open_text')} ${tRaw('startup.next_attempt', { sek: remaining })}${code}`,
     });
   const retryAgain = () => {
     clearInterval(_sessionTimer);

@@ -244,13 +244,16 @@ export function ownerBadges(item) {
 }
 
 /**
- * One badge per captured condition, from `conditions` from the server: the aggregate `condition` showed only
- * "used" for new and used, and the new acquisition was invisible although it is valued too.
+ * One badge per captured condition, from `conditions` from the server. New is the rule: on its own it is
+ * only read out, so the card shows a badge where the condition is the exception (as the app does).
+ * A table column passes `always`, where an empty cell would read as "unknown".
  * @param {{ conditions?: string[] | null, condition?: string | null } | null | undefined} item
  */
-export function condBadges(item) {
+export function condBadges(item, always = false) {
   const list =
     Array.isArray(item?.conditions) && item.conditions.length ? item.conditions : [item?.condition === 'U' ? 'U' : 'N'];
+  if (!always && list.every(c => c !== 'U'))
+    return html`<span class="vh">${tRaw('common.condition')}: ${tRaw('common.condition_badge_new')}</span>`;
   return html`${list.map((/** @type {string} */ c) =>
     c === 'U'
       ? html`<span class="cond-badge cond-used"><span class="vh">${tRaw('common.condition')}: </span>${tRaw('common.condition_used')}</span>`

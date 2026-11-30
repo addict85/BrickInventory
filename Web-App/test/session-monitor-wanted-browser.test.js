@@ -399,7 +399,7 @@ async function sessionUnresolved(_t, a) {
     assert.equal(z.button, true, '„Erneut versuchen“ is missing');
     type = 'network';
     await b.evaluate(`document.getElementById('start-again').click(); true`);
-    await until(`/Keine Verbindung zum Server/.test(${text('#start-offline-text')})`, 'Grund: kein Netz');
+    await until(`/Server nicht erreichbar/.test(${text('#start-offline-title')})`, 'Grund: kein Netz');
     assert.equal(await b.evaluate(`getComputedStyle(document.getElementById('login-screen')).display`), 'none');
     type = 'through';
     await b.evaluate(`document.getElementById('start-again').click(); true`);

@@ -1762,7 +1762,7 @@ window.I18N_DE = {
   'startup.offline_title': 'Server nicht erreichbar',
   'startup.offline_text': 'Ein neuer Versuch läuft von selbst.',
   'startup.offline_button': 'Erneut versuchen',
-  'startup.session_open': 'Anmeldung konnte nicht geprüft werden',
+  'startup.session_open': 'Der Server hat gerade ein Problem',
   'startup.throttled_title': 'Zu viele Anfragen',
   'startup.throttled_text': 'Der Server nimmt gerade keine weiteren Anfragen an. Neuer Versuch in {sek} s.',
   'startup.next_attempt': 'Neuer Versuch in {sek} s.',
@@ -1811,4 +1811,6 @@ window.I18N_DE = {
   'finance.more': 'Kaufpreise und Preisspanne',
   'finance.more_hint':
     '„Bezahlt für bewertete Teile“ zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. „Insgesamt bezahlt“ sind alle Kaufpreise.',
+  'startup.session_open_text': 'Deine Daten sind sicher.',
+  'startup.error_code': '(Fehlercode {code})',
 };
