@@ -16,12 +16,9 @@ let running = null;
 /** The formats of BOX_FORMATS this browser decodes; empty without BarcodeDetector. */
 async function boxFormats() {
   if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) return [];
-  try {
-    const supported = await window.BarcodeDetector.getSupportedFormats();
-    return BOX_FORMATS.filter(f => supported.includes(f));
-  } catch (_) {
-    return [];
-  }
+  // No catch: a failing query leaves the button hidden all the same, and the error reaches error-capture.
+  const supported = await window.BarcodeDetector.getSupportedFormats();
+  return BOX_FORMATS.filter(f => supported.includes(f));
 }
 
 function stopScan() {

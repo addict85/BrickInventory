@@ -23,8 +23,9 @@ const WORKFLOW = fs.readFileSync(
   path.join(__dirname, '..', '..', '.github', 'workflows', 'android-baseline-profile.yml'),
   'utf8',
 );
-const PROFILES = 'Android-App/app/src/release/generated/baselineProfiles';
 const OLD = 'HSPLch/brickinventoryapp/app/MainActivity;->**(**)**\n';
+/** Where the propose step installs the profile, as the step itself names it. */
+const PROFILES = () => script('Zweig und Pull-Request anlegen').match(/^TARGET=(\S+)$/m)[1];
 const NEW = 'HSPLch/brickinventoryapp/app/MainActivity;->onCreate(Landroid/os/Bundle;)V\nLch/a/B$C;\n';
 
 /** The `run: |` block of a step, unindented. */
@@ -105,8 +106,8 @@ test.describe('propose step', () => {
     const work = path.join(dir, 'work');
     git(dir, 'init', '-q', '--bare', '-b', 'main', origin);
     git(dir, 'init', '-q', '-b', 'main', work);
-    fs.mkdirSync(path.join(work, PROFILES), { recursive: true });
-    fs.writeFileSync(path.join(work, PROFILES, 'baseline-prof.txt'), OLD);
+    fs.mkdirSync(path.join(work, PROFILES()), { recursive: true });
+    fs.writeFileSync(path.join(work, PROFILES(), 'baseline-prof.txt'), OLD);
     git(work, 'add', '.');
     git(work, 'commit', '-q', '-m', 'start');
     git(work, 'remote', 'add', 'origin', origin);
@@ -136,7 +137,7 @@ test.describe('propose step', () => {
     });
     const branches = git(origin, 'branch', '--format=%(refname:short)').trim().split('\n');
     const pushed = branches.includes('baseline-profile/main')
-      ? git(origin, 'show', `baseline-profile/main:${PROFILES}/baseline-prof.txt`)
+      ? git(origin, 'show', `baseline-profile/main:${PROFILES()}/baseline-prof.txt`)
       : null;
     const gh = fs.existsSync(path.join(dir, 'gh-calls')) ? fs.readFileSync(path.join(dir, 'gh-calls'), 'utf8') : '';
     return { status: r.status, stderr: r.stderr, pushed, gh };
