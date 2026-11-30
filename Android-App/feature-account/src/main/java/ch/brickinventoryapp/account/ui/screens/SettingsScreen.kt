@@ -200,7 +200,7 @@ private fun DesignChoiceFields(design: DesignChoice?, error: Message?, onChoice:
     // "the server's default".
     val default = stringResource(design.default.title())
     SelectionField(
-        label = stringResource(R.string.monitoring_theme),
+        label = stringResource(R.string.settings_color_scheme),
         modifier = Modifier.fillMaxWidth(),
         options = listOf<Pair<Design?, String>>(null to stringResource(R.string.account_design_default, default)) +
             Design.entries.map { it to stringResource(it.title()) },
@@ -267,7 +267,8 @@ private fun SettingSwitch(title: Int, hint: Int, checked: Boolean, onChange: (Bo
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        // Room between the explanation and the switch: the text ran right up to it.
+        Column(Modifier.weight(1f).padding(end = Spacing.large)) {
             Text(stringResource(title), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(hint), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)

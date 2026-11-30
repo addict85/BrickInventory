@@ -9,6 +9,7 @@ import ch.brickinventoryapp.contract.Profile
 import ch.brickinventoryapp.contract.SeparatedAccount
 import ch.brickinventoryapp.contract.newCreated
 import ch.brickinventoryapp.contract.parentAccounts
+import ch.brickinventoryapp.model.domain.CsvFailedRowView
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.domain.CsvResultView
 import ch.brickinventoryapp.model.domain.HouseholdStatusView
@@ -38,7 +39,9 @@ fun HouseholdStatusResponse.asView() = HouseholdStatusView(
 
 fun LogRow.asView() = LogRowView(id, level, message, parseInstant(loggedAt))
 
-fun CsvImportResult.asView() = CsvResultView(total, newCreated, updated, errors)
+fun CsvImportResult.asView() = CsvResultView(total, newCreated, updated, errors,
+    failed = results.filter { !it.success }
+        .map { CsvFailedRowView(it.row, it.setNumber, it.error ?: it.code) })
 
 fun CsvImportStatus.asView() = CsvImportStatusView(
     status = status,

@@ -411,7 +411,7 @@ function catCard(s) {
     : html`<span class="image-ph" aria-hidden="true">${placeholderContent('set')}</span>`;
   const themeShort = s.theme_name ? s.theme_name.split(' › ').pop() : '';
   const ownedBadge = s.owned
-    ? html`<span class="ibadge owned-badge">${ico('ok')}${tRaw('catalog.owned_badge')}${s.owned_quantity > 1 ? html`${' ×'}${s.owned_quantity}` : ''}</span>`
+    ? html`<span class="ibadge owned-badge">${ico('ok')}${s.owned_quantity > 1 ? tRaw('catalog.owned_badge_n', { n: s.owned_quantity }) : tRaw('catalog.owned_badge')}</span>`
     : '';
   // The theme tone for the design "farbfaecher" (themes/farbfaecher.css reads it as --fan-hue). Always
   // set, not only with the design active: the variable costs nothing, and a query of the active design

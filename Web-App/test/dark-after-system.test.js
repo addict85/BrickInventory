@@ -13,6 +13,8 @@
  *      stays"
  *   D  (29.10.) folgtSystem() again with === 'system' → red: “without a choice the
  *      device follows the system” (data-dark was missing)
+ *   E  (30.11.2026) the line `if (!serverTheme) reapply();` after apply(cached) removed → red:
+ *      “first visit without a served or cached theme …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -85,4 +87,12 @@ test('a later theme from the server applies, the device stays dark', () => {
   assert.equal(theme(), 'brick');
   assert.equal(dark(), false);
   assert.equal(w.__bimDarkValue(), 'server');
+});
+
+test('first visit without a served or cached theme: dark before the first paint on a dark system', () => {
+  const { theme, dark, systemSwitch } = win({ server: '', dark: true });
+  assert.equal(dark(), true, 'the start skeleton paints light on a dark device');
+  assert.equal(theme(), '', 'no theme is invented before the server answers');
+  systemSwitch(false);
+  assert.equal(dark(), false);
 });

@@ -34,7 +34,14 @@ data class HouseholdStatusView(
 data class LogRowView(val id: Int?, val level: String?, val message: String?, val loggedAt: Instant?)
 
 /** What a CSV upload resulted in; [newCreated] applies to both response forms of the server. */
-data class CsvResultView(val total: Int, val newCreated: Int, val updated: Int, val errors: Int)
+data class CsvResultView(
+    val total: Int, val newCreated: Int, val updated: Int, val errors: Int,
+    /** The rows the server did not take over, so the user can fix exactly those. */
+    val failed: List<CsvFailedRowView> = emptyList(),
+)
+
+/** A row of a CSV file the server refused: its number, what it named and why. */
+data class CsvFailedRowView(val row: Int, val item: String, val reason: String)
 
 /** A state of the running CSV import; missing numbers are 0. */
 data class CsvImportStatusView(

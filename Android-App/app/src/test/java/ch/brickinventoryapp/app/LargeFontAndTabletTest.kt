@@ -85,6 +85,7 @@ import java.util.Locale
  *   parts-detail-as-dialog   parts detail as a dialog on the tablet too → red “tablet shows part …”
  *   parts-detail-close-on-right  close again to the right of the title → red “tablet shows part …”
  *   parts-tile-without-selection  open tile not marked → red “tablet shows part …”
+ * Seen red by hand: the side bar fixed at 80 dp → red “tab bar breaks …” and “tab label grows …”.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -166,6 +167,9 @@ class LargeFontAndTabletTest {
         }
         val visible = visibleLabels(targets)
         assertTrue("the chosen destination is not labeled", ctx.getString(R.string.nav_finance) in visible)
+        // At 200 % the phone gets the side bar: every destination keeps its name, not only the chosen one.
+        // Counter-check: navigationMode() without its font condition → red here (one label of five).
+        assertEquals("labelled destinations", targets.size, visible.size)
         visible.forEach { wholeOneRow(it, "Reiterleiste") }
         val sizes = visible.map { layout(textNode(it)).layoutInput.style.fontSize }.toSet()
         assertTrue("tab bar in different sizes: $sizes", sizes.size == 1)
@@ -224,7 +228,10 @@ class LargeFontAndTabletTest {
             val t = layout(textNode(text))
             val set = t.layoutInput.style.fontSize.value * t.layoutInput.density.fontScale
             assertTrue("“$text” in $set instead of at least ${1.5f * normal} points", set >= 1.5f * normal - 0.01f)
-            assertTrue("“$text” overflows", !t.hasVisualOverflow)
+            // Its drawn line, not the paragraph: in the side bar a shorter label gets the bar's width as
+            // paragraph and would count as overflowing although every letter stands inside.
+            val drawn = (0 until t.lineCount).maxOf { t.getLineRight(it) - t.getLineLeft(it) }
+            assertTrue("“$text” overflows", !t.didOverflowHeight && drawn <= t.size.width + 0.5f)
         }
     }
 

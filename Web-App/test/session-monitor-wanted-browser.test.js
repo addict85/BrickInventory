@@ -142,7 +142,7 @@ async function schrift200(_t, a) {
   await b.evaluate(
     `window.__ro = 0; addEventListener('error', e => { if (/ResizeObserver/.test(e.message)) window.__ro++; }); true`,
   );
-  const errorToasts = `[...document.querySelectorAll('#toasts .toast.error')].filter(t => /Unerwarteter Fehler/.test(t.textContent)).length`;
+  const errorToasts = `[...document.querySelectorAll('#toasts .toast.error')].filter(t => /Etwas ist schiefgelaufen/.test(t.textContent)).length`;
   // The event as Chrome sends it: without an error object.
   await b.evaluate(
     `dispatchEvent(new ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.' })); true`,
@@ -399,7 +399,7 @@ async function sessionUnresolved(_t, a) {
     assert.equal(z.button, true, '„Erneut versuchen“ is missing');
     type = 'network';
     await b.evaluate(`document.getElementById('start-again').click(); true`);
-    await until(`/Keine Verbindung zum Server/.test(${text('#start-offline-text')})`, 'Grund: kein Netz');
+    await until(`/Server nicht erreichbar/.test(${text('#start-offline-title')})`, 'Grund: kein Netz');
     assert.equal(await b.evaluate(`getComputedStyle(document.getElementById('login-screen')).display`), 'none');
     type = 'through';
     await b.evaluate(`document.getElementById('start-again').click(); true`);

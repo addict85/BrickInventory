@@ -207,7 +207,7 @@ test('index.html and templates: exactly the writing ones locked offline', async 
     await waitFor(() => d.querySelector('.mk-row'));
     for (const [name, chars] of [
       ['household', '[data-click="unlinkFromParent"]'],
-      ['data', '[data-click="deleteFromTrashPermanently"]'],
+      ['trash', '[data-click="deleteFromTrashPermanently"]'],
       ['app', '[data-click="revokeToken"]'],
       ['vouchers', '[data-click="deleteVoucher"]'],
       ['locations', '[data-click="deleteLocation"]'],

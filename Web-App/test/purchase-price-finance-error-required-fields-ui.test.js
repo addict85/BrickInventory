@@ -38,7 +38,7 @@ const VALUATION = {
   totals: { min: '650', avg: '700', max: '760' },
   sets: [SET],
 };
-// Only part of the positions valued: the tile is then called „Kaufsumme (bewertete Positionen)“.
+// Only part of the positions valued: the tile is then called „Bezahlt für bewertete Teile“.
 const OVERVIEW = overview({
   cards: {
     cost_basis: 629,
@@ -72,7 +72,7 @@ test('N1 purchase price tile: neutral while loading, the addition only with data
     assert.equal(extra(), '', 'no addition while loading');
     release?.(null);
     await settle();
-    assert.equal(title(), 'Kaufsumme (bewertete Positionen)');
+    assert.equal(title(), 'Bezahlt für bewertete Teile');
     assert.equal(extra(), 'Zum erfassten Kaufpreis');
     assert.match(text(d.getElementById('fin-paid')), /^829/);
   } finally {

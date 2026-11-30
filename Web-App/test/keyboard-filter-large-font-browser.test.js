@@ -443,7 +443,7 @@ async function emptyCollection(_t, a, kid) {
       return { text: ${text('#gallery .empty p')}, right: innerWidth - s.right, upper: s.top - w.top,
         title: getComputedStyle(document.querySelector('#tab-gallery .ph h1')).opacity }; })()`);
     assert.equal(m.title, '0', 'Test data: title invisible on the phone');
-    assert.match(m.text, /••• oben rechts/);
+    assert.match(m.text, /Mehr → Import und Export/);
     assert.ok(m.right < 40 && Math.abs(m.upper) < 20, `••• not at the top right: ${JSON.stringify(m)}`);
   } finally {
     await size(b, 1280, false);

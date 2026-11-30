@@ -18,6 +18,8 @@
  *      (error box and „Versuch 3 von 5“ in the row)
  *   J  the error box again for every status except 'laeuft' → red: the same
  *      test (error box for the aborted one)
+ *   K  (30.11.2026) condBadges without the `every(c => c !== 'U')` early return → red: “price on the tile
+ *      is labeled …” (a visible badge for new)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -157,7 +159,9 @@ test('price on the tile is labeled, condition and date named (de and en)', async
       await waitFor(() => d.querySelector('#gallery .sc'));
       const tile = d.querySelector('#gallery .sc');
       assert.equal(text(tile.querySelector('.price-badge .price-kind')), kind);
-      assert.match(text(tile.querySelector('.cond-new')), new RegExp(`: ${condition}$`));
+      // New is the rule: no visible badge, but the screen reader still hears the condition.
+      assert.equal(tile.querySelector('.cond-new'), null, 'a visible badge for new');
+      assert.match(text(tile.querySelector('.vh')), new RegExp(`: ${condition}$`));
       assert.match(text(tile.querySelector('.tile-date')), new RegExp(`^${bought} `));
       assert.equal(text(tile.querySelector('.sname')), unknownOne);
     } finally {

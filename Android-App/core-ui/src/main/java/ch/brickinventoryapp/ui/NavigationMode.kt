@@ -8,8 +8,14 @@ enum class NavigationMode { BAR_BOTTOM, SIDEBAR }
  * a bottom bar across the whole tablet width pulls five destinations far
  * apart. Without Android classes, so the threshold is testable.
  */
-fun navigationMode(windowWidthDp: Float): NavigationMode =
-    if (windowWidthDp >= MIDDLE_WIDTH_DP) NavigationMode.SIDEBAR else NavigationMode.BAR_BOTTOM
+fun navigationMode(windowWidthDp: Float, fontScale: Float = 1f): NavigationMode =
+    if (windowWidthDp >= MIDDLE_WIDTH_DP || fontScale >= RAIL_FONT_SCALE) NavigationMode.SIDEBAR else NavigationMode.BAR_BOTTOM
+
+/**
+ * From this font scale the five labels no longer fit a phone's bottom bar; the bar then dropped the
+ * names of the other destinations, and bookmark next to book read the same. The side bar keeps every name.
+ */
+const val RAIL_FONT_SCALE = 1.5f
 
 /** Lower bound of the width class „medium" per Material Design. */
 const val MIDDLE_WIDTH_DP = 600f

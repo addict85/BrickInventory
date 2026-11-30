@@ -16,6 +16,8 @@
  *      imgUrl(fullUrl(…), false) → red: “the purchase price detail dialog …”.
  *      `fullUrl(rawImgSrc)` alone stays green: fullUrl() now routes a
  *      CDN address via the proxy itself (bilder-proxy-oberflaeche D).
+ *   E  (30.11.2026) de.js reset.invalid_token back to “Ungültiger Token.” → red: “the German texts
+ *      … plain language”
  *   E  (16.11.2026) in en.js “email” once back to “e-mail” → red: “no text stands untranslated in both languages” (checkTerms); in de.js
  *      csv.import_title back to “CSV Import” → red: same place; settings.users_new back to “Neuen Benutzer
  *      erstellen” → red: same place
@@ -106,7 +108,6 @@ test('no text stands untranslated in both languages', () => {
     // languages, and a Germanized brand would be wrong.
     'wanted.pick_short',
     // “Server” is called that in both languages, as in the Android app's More page.
-    'nav.group_server',
     // “Total” is the one word for a sum in Swiss German and in English (owner decision, stage 4c).
     'finance.grand.total',
     'finance.sum',
@@ -284,5 +285,27 @@ test('the purchase price detail dialog loads the part image in full size via the
     assert.match(d.getElementById('man-detail-sub').textContent, /Dunkelbläulichgrau/);
   } finally {
     w.close();
+  }
+});
+
+test('the German texts the page loads speak plain language, not jargon', async () => {
+  // Terms a user should not have to know (UX review 30.11.2026). Exceptions name a field the way
+  // BrickLink labels it on its own page, where the administrator copies the value from.
+  const JARGON = /\bToken\b|\bHTTP\b|Timeout|Konsole|\bJobs?\b|Job-|\(Code \d|Material You|Verarbeite:/;
+  const BRICKLINK_LABELS = new Set(['settings.bl.tv', 'settings.bl.ts']);
+  const o = await openUi({}, { language: 'de' });
+  try {
+    await o.waitFor(() => o.d.documentElement.lang === 'de');
+    const texts = Object.entries(o.w.I18N_DE ?? {});
+    assert.ok(texts.length > 1000, `only ${texts.length} texts loaded — does the page still load de.js?`);
+    const hits = texts.filter(([k, v]) => !BRICKLINK_LABELS.has(k) && JARGON.test(String(v))).map(([k]) => k);
+    assert.deepEqual(hits, []);
+    assert.deepEqual(
+      [...BRICKLINK_LABELS].filter(k => !JARGON.test(String(o.w.I18N_DE[k]))),
+      [],
+      'an exception without its jargon is no exception any more',
+    );
+  } finally {
+    o.w.close();
   }
 });

@@ -194,9 +194,7 @@ G('btn-register')?.addEventListener('click', async () => {
     );
     return;
   }
-  // Order: too short BEFORE unequal — the same as in the app (LoginScreen.kt). Its comment already claimed
-  // before "the same three checks as in the web form, and in the same order"; neither was
-  // true until now, because the web app did not check the length at all.
+  // Too short BEFORE unequal, in the same order as the app (LoginScreen.kt).
   const rule = passwordRuleText(p);
   if (rule) {
     formError(err, rule, ['reg-pass']);
@@ -322,8 +320,9 @@ export async function checkAuth() {
   // The login mask is already usable while this question runs. Whoever has logged in meanwhile
   // would otherwise get the mask back from the late answer "no", although the session is valid.
   if (loggedInAccount) return;
-  // Only an explicit "not logged in" leads to the mask. Throttling, server errors or no network
-  // say nothing about the session; the mask would otherwise suggest it is gone.
+  // "Not logged in" (also as a bare 401) leads to the mask; throttling, server errors or no network say
+  // nothing about the session, and the mask would suggest it is gone.
+  if (d.status === 401) d.loggedIn = false;
   if (typeof d.loggedIn !== 'boolean') {
     sessionUnresolved(d, waitSec, checkAuth);
     return;
@@ -434,9 +433,7 @@ function showLogin(o = {}) {
     hint.textContent = o.expired ? o.hint || tRaw('auth.session_expired') : '';
   }
   formError(G('lerr'), '');
-  // The progress bar belongs to js/progress.js — that is also where it says what "reset" means for it
-  // (display off, both polls stopped, log cleared). Its internals used to be written out
-  // here.
+  // What "reset" means for the progress bar is decided in js/progress.js.
   resetGive();
   sessionStorage.removeItem('webToken');
   emptyCache();
@@ -528,9 +525,7 @@ function showApp() {
     }
     _updateLangSelect();
   });
-  // Since 16.10. the "settings" tab only carries what an admin sets (the owner's requirement) — it
-  // is therefore, like monitoring, only shown here. For everyone else it would be empty, and an empty
-  // tab is worse than none: one clicks it and searches.
+  // The server administration, like monitoring, only for admins: for everyone else it would be empty.
   if (loggedInAccount?.isAdmin) {
     const ns = G('ntab-settings');
     if (ns) ns.style.display = '';
@@ -566,10 +561,8 @@ function showApp() {
     G('btn-sav-rb').disabled = true;
     G('btn-sav-bs').disabled = true;
   }
-  // Without a Rebrickable key the collection opens anyway: a jump into the settings on every
-  // login takes the admin's start page away. A banner points it out once per session. First the
-  // settings, then amounts: otherwise the prices would briefly state in the default currency and then jump
-  // (UI check 6, N12).
+  // Without a Rebrickable key a banner points it out once per session instead of a jump into the settings.
+  // Settings before amounts: otherwise prices briefly show in the default currency and then jump.
   const bandDecided = settings
     .catch(() => {})
     .finally(() => {

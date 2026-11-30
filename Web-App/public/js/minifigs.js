@@ -618,7 +618,7 @@ function manualRow(p, isPart, kind) {
     <td data-style="max-width:200px">${name || '—'}</td>
     ${isPart ? html`<td><div data-style="display:flex;align-items:center;gap:5px">${p.color_hex ? html`<div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>` : ''}${colorName(/** @type {string | null | undefined} */ (p.color_name))}</div></td>` : ''}
     <td><span data-style="font-family:var(--mono);font-weight:600;color:var(--b700)">${p.quantity || 0}</span></td>
-    <td>${condBadges(p)}</td>
+    <td>${condBadges(p, true)}</td>
     <td class="price">${fmtMoney(price, accountCurrency)}</td>
     <td data-style="font-size:var(--fs-1);color:var(--mut)">${p.storage || ''}</td>
     <td>${manualDeleteButton(p, isPart, number)}${ownerBadges(p)}</td>

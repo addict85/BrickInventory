@@ -44,6 +44,7 @@ import java.util.Locale
  *      patch widget-never-stale
  *   I  widgetAge() always the time → red “numbers from an earlier day name the date …”;
  *      patch widget-stamp-time-only
+ *   J  the date again with FormatStyle.SHORT → red “numbers from an earlier day …” („27.11.26“)
  */
 class WidgetNumbersTest {
 
@@ -132,6 +133,8 @@ class WidgetNumbersTest {
     fun `numbers from an earlier day name the date, a time alone would read as today`() {
         val lastNight = widgetAge(at(27, 23), now = at(28, 9), zurich, swiss)
         assertTrue("date instead of time: ${lastNight.stamp}", lastNight.stamp!!.startsWith("27.11."))
+        // The full year, as everywhere else in the app and the web page: never „27.11.26“.
+        assertTrue("two-digit year: ${lastNight.stamp}", Regex("""^27\.11\.\d{4}$""").matches(lastNight.stamp!!))
         assertEquals("ten hours old is not yet stale", false, lastNight.stale)
     }
 

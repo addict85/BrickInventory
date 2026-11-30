@@ -60,7 +60,7 @@ function answers() {
 test('account and quantity distinguish equal entries', async () => {
   const { w, d } = await openUi(answers());
   try {
-    await view(w, 'data');
+    await view(w, 'trash');
     await waitFor(() => d.querySelectorAll('#trash-list .pk-row').length === 2);
     const lines = [...d.querySelectorAll('#trash-list .pk-row')];
     assert.match(text(lines[0]), /Menge 1 · anna \(ich\)/);
@@ -80,7 +80,7 @@ test('focus and toast after restoring in the trash', async () => {
     await waitFor(() => d.querySelector('#gallery .sc[data-arg="21318-1"] .delbtn'));
     d.querySelector('#gallery .sc[data-arg="21318-1"] .delbtn').click();
     assert.ok(await waitFor(() => d.querySelector('#toasts [data-trash="7"] .toast-action')), 'undo');
-    await view(w, 'data');
+    await view(w, 'trash');
     await waitFor(() => d.querySelectorAll('#trash-list .pk-row').length === 2);
     const button = d.querySelector('[data-click="restoreFromTrash"][data-arg="7"]');
     button.focus();

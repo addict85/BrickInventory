@@ -30,56 +30,23 @@ const read = p => fs.readFileSync(p, 'utf8');
  * The MAPPING — the only place where it stands.
  */
 const MAPPING = [
-  {
-    web: 'settings.group.profile',
-    icon: 'Person',
-    symbol: 'i-profile',
-  },
-  {
-    web: 'vouchers.group',
-    icon: 'Gutschein',
-    symbol: 'i-voucher',
-  },
-  {
-    web: 'alerts.group',
-    icon: 'Glocke',
-    symbol: 'i-alert',
-  },
-  {
-    web: 'storage.group',
-    icon: 'Kiste',
-    symbol: 'i-location',
-  },
-  {
-    web: 'household.group',
-    icon: 'Gruppe',
-    symbol: 'i-household',
-  },
-  {
-    web: 'settings.data_export',
-    icon: 'Datei+Pfeil',
-    symbol: 'i-data',
-  },
-  {
-    web: 'nav.settings',
-    icon: 'Zahnrad',
-    symbol: 'i-settings',
-  },
-  {
-    web: 'nav.monitoring',
-    icon: 'Diagramm',
-    symbol: 'i-monitoring',
-  },
-  {
-    web: 'settings.logout',
-    icon: 'Hinausgehen',
-    symbol: 'i-logout',
-  },
+  { web: 'more.vouchers', icon: 'Gutschein', symbol: 'i-voucher' },
+  { web: 'more.alerts', icon: 'Glocke', symbol: 'i-alert' },
+  { web: 'more.comparison', icon: 'Lupe', symbol: 'i-search' },
+  { web: 'more.partslist', icon: 'Liste', symbol: 'i-list' },
+  { web: 'more.locations', icon: 'Kiste', symbol: 'i-location' },
+  { web: 'more.household', icon: 'Gruppe', symbol: 'i-household' },
+  { web: 'more.data', icon: 'Pfeil in Ablage', symbol: 'i-import' },
+  { web: 'more.trash', icon: 'Eimer', symbol: 'i-delete' },
+  { web: 'more.profile', icon: 'Person', symbol: 'i-profile' },
+  { web: 'more.settings', icon: 'Zahnrad', symbol: 'i-settings' },
+  { web: 'more.monitor', icon: 'Diagramm', symbol: 'i-monitoring' },
+  { web: 'settings.logout', icon: 'Hinausgehen', symbol: 'i-logout' },
 ];
 
 /** Entries that exist only on ONE side — explicitly, with a reason. */
 const WEB_ONLY = {
-  'menu.app': 'Der Verweis auf die Android-App. In der App selbst wäre er sinnlos.',
+  'more.app': 'Der Verweis auf die Android-App. In der App selbst wäre er sinnlos.',
 };
 
 /** Web app: key → symbol ID of every menu entry, from the markup. */
@@ -98,7 +65,11 @@ function webMenu() {
 test('every menu entry is assigned', () => {
   const web = webMenu();
   // Self-proof: if the derivation finds nothing, the loops would be silently green.
-  assert.equal(web.length, 10, `${web.length} web entries derived instead of ten — does the derivation still work?`);
+  assert.equal(
+    web.length,
+    13,
+    `${web.length} web entries derived instead of thirteen — does the derivation still work?`,
+  );
 
   const webTo = new Set(MAPPING.map(z => z.web));
   const openWeb = web.filter(e => !webTo.has(e.key) && !(e.key in WEB_ONLY));

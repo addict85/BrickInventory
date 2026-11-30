@@ -177,7 +177,7 @@ private fun PinAndAmount(
             // and how high it may be is decided solely by the server.
             isError = amountMissing || NumericInput.priceInvalid(condition.amount),
             supportingText = {
-                if (NumericInput.priceInvalid(condition.amount)) Text(stringResource(R.string.record_price_invalid), Modifier.announce())
+                if (NumericInput.priceInvalid(condition.amount)) Text(stringResource(R.string.record_price_invalid, *NumericInput.amountExamples()), Modifier.announce())
                 else if (amountMissing) Text(stringResource(R.string.vouchers_amount_invalid), Modifier.announce())
             },
             singleLine = true,

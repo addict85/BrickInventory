@@ -28,6 +28,7 @@ import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.util.fmtDatum
+import ch.brickinventoryapp.model.util.fmtStatus
 import ch.brickinventoryapp.model.util.numbersLocale
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
@@ -52,9 +53,6 @@ import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
 import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 
 /** What the finances tab shows; the route collects it from the flows. */
@@ -197,6 +195,7 @@ private fun LazyListScope.financeOverviewItems(
         if (load is Load.Failure) item { PartialLoadFailed(load, onRefresh) }
     val asOf = overview?.asOf
     if (financeState.overviewStored && asOf != null) item { StoredOverviewNote(fmtDateTime(asOf, locale)) }
+    if (overview != null) item { FinanceHero(overview, fmtValue) }
     item {
         PortfolioChart(
             chart = overview?.chart,
@@ -206,7 +205,7 @@ private fun LazyListScope.financeOverviewItems(
             onPeriodChange = { actions.loadOverview(it) },
         )
     }
-    if (overview != null) financeSummaryCards(overview, fmtValue) { fmtDateTime(it, locale) }
+    if (overview != null) item { FinanceDetails(overview, fmtValue) { fmtDateTime(it, locale) } }
     if (onOpenVouchers != null) item { CrossLink(stringResource(R.string.vouchers_title), onOpenVouchers) }
 }
 
@@ -238,9 +237,8 @@ private fun chartTexts(o: FinanceOverviewView, locale: Locale, compact: Boolean,
     )
 }
 
-/** A moment as date and time of day, as the „Stand von“ line and the price age say it. */
-private fun fmtDateTime(at: Instant, locale: Locale): String =
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale).withZone(ZoneId.systemDefault()).format(at)
+/** A moment as date and time of day in the app's one form („28.10.2026, 06:00“), never a two-digit year. */
+private fun fmtDateTime(at: Instant, locale: Locale): String = fmtStatus(at.toEpochMilli(), locale)
 
 /**
  * Without a valuation: loading, failed (with a reason and a retry) or

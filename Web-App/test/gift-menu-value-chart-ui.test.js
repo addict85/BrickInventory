@@ -162,8 +162,8 @@ test('menu page: More marked, name in the header', async () => {
       ['more'],
     );
     assert.equal(d.getElementById('header-view').hidden, false);
-    assert.equal(text(d.getElementById('header-view')), 'Konto');
-    assert.match(d.title, /^Konto – /);
+    assert.equal(text(d.getElementById('header-view')), 'Konto & Einstellungen');
+    assert.match(d.title, /^Konto & Einstellungen – /);
     await switchTab(w, 'finance');
     assert.equal(d.getElementById('header-view').hidden, true, 'Name stays after the tab switch');
     assert.equal(d.querySelector('.ntab[aria-current="page"]')?.dataset.tab, 'finance');

@@ -4,14 +4,15 @@ Test: ch.brickinventoryapp.account.AccountViewModelTest
 Red: new codes and turning off send the code
 
 diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/AccountRepositoryImpl.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/AccountRepositoryImpl.kt
+index 7005088d..7c0ff440 100644
 --- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/AccountRepositoryImpl.kt
 +++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/account/AccountRepositoryImpl.kt
-@@ -163,7 +163,7 @@
+@@ -164,7 +164,7 @@ internal class AccountRepositoryImpl @Inject constructor(
          safeCall { api.secondFactorConfirm(SecondFactorRequest(code = code)) }.promised({ it.success }, { it.error }) { it.codes }
  
      override suspend fun disableSecondFactor(proof: StepUpProof): Outcome<Unit> =
--        safeCall { api.disableSecondFactor(SecondFactorRequest(password = proof.password, code = proof.code)) }.done()
+-        safeCall { api.disableSecondFactor(proof.asRequest()) }.done()
 +        safeCall { api.disableSecondFactor(SecondFactorRequest()) }.done()
  
      override suspend fun secondFactorNewCodes(proof: StepUpProof): Outcome<List<String>> =
-         safeCall { api.secondFactorNewCodes(SecondFactorRequest(password = proof.password, code = proof.code)) }
+         safeCall { api.secondFactorNewCodes(proof.asRequest()) }

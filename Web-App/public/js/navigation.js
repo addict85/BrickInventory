@@ -34,12 +34,10 @@ import { setScrollLabel } from './scrollbar.js';
 import { tRaw } from '../i18n.js';
 import { subscribe, emit } from './events.js';
 import { esc } from './escaping.js';
+import { toast } from './messages.js';
+import { api } from './api.js';
 
-// Mirror the tab's icon into the page title (left of the text), so that the same icon as in the nav tab appears
-// at the top. The source is the nav tab itself — emoji OR inline SVG —, that way both stay in sync automatically.
-/**
- * @param {string | undefined} tab
- */
+/** The nav tab's icon also before the page title, copied from the tab so both stay alike. @param {string | undefined} tab */
 function syncTabTitleIcon(tab) {
   const nav = document.querySelector(`.ntab[data-tab="${tab}"]`);
   const slot = document.querySelector(`.ptitle[data-tab-title="${esc(tab)}"] .ptitle-icon`);
@@ -66,9 +64,7 @@ const COLLECTION = ['gallery', 'parts', 'minifigs'];
 /** Pages reached through "More" (besides the VIEWS): while one is open, "More" stays marked in the bar. */
 const MORE_TABS = ['more', 'partslist', 'settings', 'monitor'];
 
-/**
- * @param {string | null | undefined} tab
- */
+/** @param {string | null | undefined} tab */
 function markGroup(tab) {
   // An own class instead of .active: `.ntab.active` everywhere names the open tab.
   const collection = document.querySelector('.ntab[data-tab="gallery"]');
@@ -113,10 +109,7 @@ function showSettingAccess() {
   );
 }
 
-/**
- * Open a tab — from the collection's switch or the menu.
- * @param {string} name
- */
+/** Open a tab — from the collection's switch or the menu. @param {string} name */
 export function openTab(name) {
   const fromMenu = fromList();
   closeMenu();
@@ -219,20 +212,13 @@ export function bindTabs() {
       if (tab !== 'monitor' && stopMonitor()) stopJobPolling();
     });
   });
-  // Fill all page title icons — runs on every bindTabs() call, i.e. also after login (showApp calls
-  // bindTabs again), when the content becomes visible. That way the icon appears left of the title on all tabs,
-  // not only after a click.
+  // On every bindTabs() call (also after login), so every title has its icon before the first click.
   queryAll('.ptitle[data-tab-title]').forEach(h => {
     syncTabTitleIcon(h.dataset.tabTitle);
   });
 }
 
-// Call moved to startApp() (js/init.js), which js/main.js calls AFTER all modules have been evaluated.
-// In the module body it ran too early: with mutual imports the translation object from i18n.js is then not
-// initialized yet, and t() throws.
-
-// The views behind the user menu, as in the Android app. Every view only loads what it shows: before,
-// the settings tab fetched five areas on every opening, of which one usually wanted to see one.
+// The views behind "More", as in the Android app; each loads only what it shows.
 /** @type {Record<string, () => unknown>} */
 const VIEWS = {
   profile: () => {
@@ -245,17 +231,16 @@ const VIEWS = {
   alerts: () => loadAlertOverview(),
   locations: () => loadLocationManagement(),
   household: () => loadHousehold(),
-  data: () => loadTrash(),
+  data: () => {},
+  trash: () => loadTrash(),
+  comparison: () => {},
   app: () => {
     loadTokens();
     loadTls();
   },
 };
 
-/**
- * Open a view from the menu.
- * @param {string} name
- */
+/** Open a view from the menu. @param {string} name */
 export function openView(name) {
   if (!VIEWS[name]) return;
   const surface = G('tab-' + name);
@@ -337,9 +322,7 @@ export function refreshPageName() {
  * @type {IntersectionObserver | null}
  */
 let _titleObserver = null;
-/**
- * @param {Element | null} surface
- */
+/** @param {Element | null} surface */
 function observeTitle(surface) {
   const header = G('header-view'),
     h1 = surface?.querySelector('.ptitle');
@@ -445,10 +428,7 @@ document.querySelector('.skip-link')?.addEventListener('click', ev => {
   field.focus();
 });
 
-/**
- * Close open import menus, except the one in which `except` lies.
- * @param {Node | null} except
- */
+/** Close open import menus, except the one in which `except` lies. @param {Node | null} except */
 function closeImportMenus(except, focusBack = false) {
   /** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll('details.import-menu[open]')).forEach(d => {
     if (except && d.contains(except)) return;
@@ -523,24 +503,16 @@ export function onScopeChange(view) {
   setScopeMode(view, el.value);
   collectionSubtitle(view);
   if (view === 'gallery') emit('collectionLoad');
-  // The parts and minifigures tabs each have TWO lists: the one from sets and the manually captured one. Only
-  // reloading loadParts() left the manual area unfiltered — it loads via an endpoint of its
-  // own.
+  // Parts and minifigures each have TWO lists (from sets, captured by hand) with their own endpoints.
   if (view === 'parts') {
     loadParts();
     loadManualParts();
   }
-  // The minifigures tab has the same two lists — yet only loadMinifigs() stood here. The manual
-  // cards thus depended on the account filter of the LAST load: loadManualFigsTable() sends the filter along,
-  // but was never called when switching. Exactly the gap the sentence above describes for both
-  // tabs.
   if (view === 'minifigs') {
     loadMinifigs();
     loadManualFigsTable();
   }
   if (view === 'finance') emit('financesLoad');
-  // The wishlist loads ONE list and has no metrics above it — unlike the gallery, where loadStats()
-  // mitmuss.
   if (view === 'wanted') loadWanted();
 }
 
@@ -566,15 +538,49 @@ subscribe('languageChanged', ({ realSwitch }) => {
   if (active === 'gallery') emit('collectionDraw');
 });
 
-/**
- * From a dialog to a menu page (set detail → price alerts). First the dialog closes via its own
- * close button, so that it cleans up as usual; only then the page.
- * @this {HTMLElement} @param {string} name
- */
+/** From a dialog to a page; the dialog's own close button runs first, so it cleans up as usual.
+ * @this {HTMLElement} @param {string} name */
 function viewFromDialog(name) {
   const close = this.closest('.ovl')?.querySelector('[data-dialog-close]');
   if (close instanceof HTMLElement) close.click();
   openView(name);
+}
+
+/** Opens the import menu on the page the rows end up in, next to its template and column help.
+ * @param {string} tab */
+export function importInto(tab) {
+  openTab(tab);
+  const menu = /** @type {HTMLDetailsElement | null} */ (G('tab-' + tab)?.querySelector('details.import-menu') ?? null);
+  if (!menu) return;
+  // After the click has bubbled: the document listener closes every import menu the click is outside of.
+  setTimeout(() => {
+    menu.open = true;
+    menu.querySelector('summary')?.focus();
+  });
+}
+
+/** Shop prices for one set; the address comes from the server's catalog entry, the one place
+ * that knows the provider. A name finds its set through the catalog search first. */
+export async function openComparison() {
+  const field = /** @type {HTMLInputElement | null} */ (G('comparison-query'));
+  const query = field?.value.trim() ?? '';
+  if (!query) {
+    field?.focus();
+    toast(tRaw('comparison.empty'), 'error');
+    return;
+  }
+  let number = /^\d{3,7}(-\d+)?$/.test(query) ? (query.includes('-') ? query : `${query}-1`) : '';
+  if (!number) {
+    const found = await api('GET', `/v2/catalog/sets?q=${encodeURIComponent(query)}&page_size=1`);
+    number = found?.sets?.[0]?.set_number ?? '';
+  }
+  const d = number ? await api('GET', `/v2/catalog/sets/${encodeURIComponent(number)}`) : null;
+  const url = d?.set?.price_comparison_url;
+  if (!url) {
+    toast(tRaw('comparison.unknown'), 'error');
+    return;
+  }
+  window.open(url, '_blank', 'noopener');
 }
 
 registerTarget({ view: openView });
@@ -585,6 +591,8 @@ registerActions({
   userMenu,
   openView,
   openTab,
+  importInto,
+  openComparison,
   viewFromDialog,
   onScopeChange,
   onStorageChange,

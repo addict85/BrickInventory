@@ -95,7 +95,11 @@ export function showChart(o) {
   _last = o;
   G('portfolio-current').textContent = o.cards.market_value > 0 ? fmtN(o.cards.market_value, o.currency) : '—';
   // With no history at all ("Max" empty) there is no period to choose from.
-  setPeriodButtons(!o.chart.enough_history && _chartPeriod === 'max');
+  const noHistory = !o.chart.enough_history && _chartPeriod === 'max';
+  setPeriodButtons(noHistory);
+  // Without any history the periods offer nothing to pick; disabled chips only looked broken.
+  const choice = /** @type {HTMLElement | null} */ (document.querySelector('.period-choice'));
+  if (choice) choice.hidden = noHistory;
   showPeriodChange(o);
   if (!o.chart.enough_history) {
     setHtml(el, chartEmpty());

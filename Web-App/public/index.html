@@ -336,6 +336,7 @@
     <div class="prog-footer" id="prog-footer" role="status" data-i18n="common.please_wait">Bitte warten…</div>
     <div id="csv-log" class="csv-log" data-style="display:none"></div>
     <div class="button-row-center">
+      <button class="btn bs btn-sm" id="btn-failed-rows" hidden data-click="downloadFailedRows" data-i18n="csv.failed_rows" data-ico="export">Fehler als CSV</button>
       <button class="btn bd btn-sm" id="btn-cancel-import" data-writing data-style="display:none" data-i18n="csv.cancel" data-ico="close">Abbrechen</button>
       <button class="btn bp btn-sm" id="btn-close-import" data-style="display:none" data-click="closeImportProgress" data-i18n="csv.close" data-ico="ok">Schliessen</button>
     </div>
@@ -386,30 +387,32 @@
                   aria-haspopup="true" aria-expanded="false"
                   aria-controls="umenu-pop"><svg class="ico ubadge-ico" aria-hidden="true"><use href="#i-profile"/></svg><span class="ubadge-name" id="ubadge">—</span><span class="ubadge-stripes" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></span><span class="vh" data-i18n="menu.open">Menü</span></button>
           <div class="umenu-pop" id="umenu-pop" role="menu" aria-labelledby="btn-umenu" data-style="display:none">
-            <div class="umenu-group-title" id="umenu-gr-collection" role="presentation" data-i18n="menu.group_collection">Rund um die Sammlung</div>
-            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-collection">
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="locations">
-                    <svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="storage.group">Lagerorte</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="alerts">
-                    <svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="alerts.group">Preisalarme</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="vouchers">
-                    <svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span data-i18n="vouchers.group">Gutscheine</span></button>
+            <div class="umenu-group-title" id="umenu-gr-prices" role="presentation" data-i18n="more.group_prices">Preise und Gutscheine</div>
+            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-prices">
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="vouchers" data-click="openView" data-arg="vouchers"><svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span data-i18n="more.vouchers">Gutscheine</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="alerts" data-click="openView" data-arg="alerts"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="more.alerts">Preisalarme</span></button>
             </div>
-            <div class="umenu-group-title" id="umenu-gr-account" role="presentation" data-i18n="menu.group_account">Mein Konto</div>
+            <div class="umenu-group-title" id="umenu-gr-tools" role="presentation" data-i18n="more.group_tools">Werkzeuge</div>
+            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-tools">
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="comparison" data-click="openView" data-arg="comparison"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="more.comparison">Preisvergleich</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="partslist" data-click="openTab" data-arg="partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="more.partslist">Bauliste</span></button>
+            </div>
+            <div class="umenu-group-title" id="umenu-gr-stock" role="presentation" data-i18n="more.group_stock">Bestand</div>
+            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-stock">
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="locations" data-click="openView" data-arg="locations"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="more.locations">Lagerorte</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="data" data-click="openView" data-arg="data"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span data-i18n="more.data">Import und Export</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="trash" data-click="openView" data-arg="trash"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="more.trash">Papierkorb</span></button>
+            </div>
+            <div class="umenu-group-title" id="umenu-gr-account" role="presentation" data-i18n="more.group_account">Konto</div>
             <div class="umenu-group" role="group" aria-labelledby="umenu-gr-account">
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="profile">
-                    <svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span><span data-i18n="settings.group.profile">Konto</span><small class="umenu-sub" data-i18n="menu.account_sub">Profil, Design, Anmeldung</small></span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="household">
-                    <svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="household.group">Haushalt</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="data">
-                    <svg class="ico" aria-hidden="true"><use href="#i-data"/></svg><span data-i18n="settings.data_export">Daten und Papierkorb</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="app">
-                    <svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="menu.app">Android-App</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></button>
             </div>
-            <div class="umenu-group-title admin-only" id="umenu-gr-management" role="presentation" data-style="display:none" data-i18n="menu.group_management">Verwaltung</div>
-            <div class="umenu-group admin-only" role="group" aria-labelledby="umenu-gr-management" data-style="display:none">
-            <button class="umenu-item admin-only" role="menuitem" tabindex="-1" data-style="display:none" data-click="openTab" data-arg="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span><span data-i18n="nav.settings">Einstellungen</span><small class="umenu-sub" data-i18n="menu.settings_sub">Für alle Konten</small></span></button>
-            <button class="umenu-item admin-only" role="menuitem" tabindex="-1" data-style="display:none" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="nav.monitoring">Hinter­grund­arbeiten</span></button>
+            <div class="umenu-group-title admin-only" id="umenu-gr-admin" role="presentation" data-style="display:none" data-i18n="more.group_admin">Verwaltung</div>
+            <div class="umenu-group admin-only" role="group" aria-labelledby="umenu-gr-admin" data-style="display:none">
+            <button class="umenu-item admin-only" role="menuitem" tabindex="-1" data-more-id="settings" data-style="display:none" data-click="openTab" data-arg="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="more.settings">Server-Verwaltung</span></button>
+            <button class="umenu-item admin-only" role="menuitem" tabindex="-1" data-more-id="monitor" data-style="display:none" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="more.monitor">Hintergrundarbeiten</span></button>
             </div>
             <hr class="umenu-divider">
             <button class="umenu-item umenu-logout" role="menuitem" tabindex="-1" id="btn-logout"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span data-i18n="settings.logout">Abmelden</span></button>
@@ -430,7 +433,7 @@
     <button type="button" class="ntab" data-tab="more" data-i18n-tab="nav.more"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg> <span class="tab-label">Mehr</span></button>
     <!-- Pages behind "More", as in the Android app: no place of their own in the bar. -->
     <button type="button" class="ntab ntab-sub" data-tab="partslist" data-i18n-tab="nav.partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span class="tab-label">Bauliste</span></button>
-    <button type="button" class="ntab ntab-sub" id="ntab-settings" data-tab="settings" data-i18n-tab="nav.settings" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> <span class="tab-label">Einstellungen</span></button>
+    <button type="button" class="ntab ntab-sub" id="ntab-settings" data-tab="settings" data-i18n-tab="more.settings" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> <span class="tab-label">Server-Verwaltung</span></button>
     <button type="button" class="ntab ntab-sub" id="ntab-monitor" data-tab="monitor" data-i18n-tab="nav.monitoring" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg> <span class="tab-label">Hinter­grund­arbeiten</span></button>
   </nav>
 
@@ -739,6 +742,21 @@
         <!-- margin-left:auto: … -->
         <select id="scope-finance" class="scope-select right-aligned" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="finance" data-style="display:none"></select>
       </div>
+      <!-- One leading figure: market value and profit; the purchase sums stand folded below. -->
+      <div class="fgrid fin-hero" id="fin-sum">
+        <div class="fstat hi"><div class="flbl" id="fin-value-title" data-i18n="finance.stat.value">Marktwert</div><div class="fval" id="fin-value">—</div><div class="fsub" id="fin-value-sub"></div></div>
+        <div class="fstat" id="fin-stat-pnl"><div class="flbl" data-i18n="finance.stat.pnl">Gewinn / Verlust</div><div class="fval" id="fin-total-pnl">—</div><div class="fsub" id="fin-pnl-sub"></div></div>
+      </div>
+      <details class="fin-more" id="fin-more">
+        <summary data-i18n="finance.more">Kaufpreise und Preisspanne</summary>
+        <p class="hint-paragraph" data-i18n="finance.more_hint">„Bezahlt für bewertete Teile“ zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. „Insgesamt bezahlt“ sind alle Kaufpreise.</p>
+        <div class="fgrid">
+          <div class="fstat"><div class="flbl" id="fin-cost-basis-title" data-i18n="finance.stat.purchase">Kaufsumme</div><div class="fval" id="fin-cost-basis">—</div><div class="fsub" id="fin-cost-basis-sub"></div></div>
+          <div class="fstat"><div class="flbl" data-i18n="finance.stat.paid">Insgesamt bezahlt</div><div class="fval" id="fin-paid">—</div><div class="fsub" id="fin-paid-sub"></div></div>
+        </div>
+        <p id="fin-basis" class="fin-basis" role="note" hidden></p>
+        <section id="fin-range" class="fin-range" aria-labelledby="fin-range-title" hidden></section>
+      </details>
       <!-- Portfolio Chart -->
       <div id="portfolio-chart-section" class="chart-card">
         <div class="chart-header">
@@ -771,15 +789,6 @@
         <span class="text-3-mut" data-i18n="parts.single_parts" data-ico="part">Einzel-Teile</span>
         <span class="value-primary" id="fin-parts-val">—</span>
       </div>
-      <!-- Key figures: the cost basis is always shown, total value and P&L only with market prices. -->
-      <div class="fgrid" id="fin-sum">
-        <div class="fstat"><div class="flbl" id="fin-cost-basis-title" data-i18n="finance.stat.purchase">Kaufsumme</div><div class="fval" id="fin-cost-basis">—</div><div class="fsub" id="fin-cost-basis-sub"></div></div>
-        <div class="fstat hi"><div class="flbl" id="fin-value-title" data-i18n="finance.stat.value">Marktwert</div><div class="fval" id="fin-value">—</div><div class="fsub" id="fin-value-sub"></div></div>
-        <div class="fstat" id="fin-stat-pnl"><div class="flbl" data-i18n="finance.stat.pnl">Gewinn/Verlust zum Kaufpreis</div><div class="fval" id="fin-total-pnl">—</div><div class="fsub" id="fin-pnl-sub"></div></div>
-        <div class="fstat"><div class="flbl" data-i18n="finance.stat.paid">Insgesamt bezahlt</div><div class="fval" id="fin-paid">—</div><div class="fsub" id="fin-paid-sub"></div></div>
-      </div>
-      <p id="fin-basis" class="fin-basis" role="note" hidden></p>
-      <section id="fin-range" class="fin-range" aria-labelledby="fin-range-title" hidden></section>
       <!-- Category filter — the same four chips as in the finances tab of the … -->
       <div id="fin-filter" class="chip-row" role="group" aria-label="Anzeigen" data-i18n="finance.filter.label" data-i18n-attr="aria-label">
         <button class="period-btn active" aria-pressed="true" data-kind=""      data-click="finFilter" data-arg="all"  data-i18n="finance.filter.all">Alle</button>
@@ -845,32 +854,34 @@
     <!-- The same groups and order as "More" in the Android app (MoreScreen.kt). -->
     <div class="tab" id="tab-more">
       <div class="ph"><div><h1 class="ptitle" data-tab-title="more"><span class="ptitle-icon"></span><span data-i18n="nav.more">Mehr</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.more">Was nicht in der Leiste steht: Preise, Werkzeuge, Bestand, Konto.</p></div></div>
+        <p class="ptitle-sub" data-i18n="page.sub.more">Was nicht in der Leiste steht: Preise, Werkzeuge, Bestand und Konto.</p></div></div>
       <div class="more-page">
         <section class="more-group" aria-labelledby="more-gr-prices">
-          <h2 class="more-title" id="more-gr-prices" data-i18n="nav.group_prices">Preise und Gutscheine</h2>
-          <button type="button" class="more-item" data-click="openView" data-arg="vouchers"><svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span data-i18n="vouchers.group">Gutscheine</span></button>
-          <button type="button" class="more-item" data-click="openView" data-arg="alerts"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="alerts.group">Preisalarme</span></button>
+          <h2 class="more-title" id="more-gr-prices" data-i18n="more.group_prices">Preise und Gutscheine</h2>
+          <button type="button" class="more-item" data-more-id="vouchers" data-click="openView" data-arg="vouchers"><svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span data-i18n="more.vouchers">Gutscheine</span></button>
+          <button type="button" class="more-item" data-more-id="alerts" data-click="openView" data-arg="alerts"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="more.alerts">Preisalarme</span></button>
         </section>
         <section class="more-group" aria-labelledby="more-gr-tools">
-          <h2 class="more-title" id="more-gr-tools" data-i18n="nav.group_tools">Werkzeuge</h2>
-          <button type="button" class="more-item" data-click="openTab" data-arg="partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="nav.partslist">Bauliste</span></button>
+          <h2 class="more-title" id="more-gr-tools" data-i18n="more.group_tools">Werkzeuge</h2>
+          <button type="button" class="more-item" data-more-id="comparison" data-click="openView" data-arg="comparison"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="more.comparison">Preisvergleich</span></button>
+          <button type="button" class="more-item" data-more-id="partslist" data-click="openTab" data-arg="partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="more.partslist">Bauliste</span></button>
         </section>
-        <section class="more-group" aria-labelledby="more-gr-manage">
-          <h2 class="more-title" id="more-gr-manage" data-i18n="nav.group_manage">Bestand verwalten</h2>
-          <button type="button" class="more-item" data-click="openView" data-arg="locations"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="storage.group">Lagerorte</span></button>
-          <button type="button" class="more-item" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="household.group">Haushalt</span></button>
-          <button type="button" class="more-item" data-click="openView" data-arg="data"><svg class="ico" aria-hidden="true"><use href="#i-data"/></svg><span data-i18n="settings.data_export">Daten und Papierkorb</span></button>
+        <section class="more-group" aria-labelledby="more-gr-stock">
+          <h2 class="more-title" id="more-gr-stock" data-i18n="more.group_stock">Bestand</h2>
+          <button type="button" class="more-item" data-more-id="locations" data-click="openView" data-arg="locations"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="more.locations">Lagerorte</span></button>
+          <button type="button" class="more-item" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></button>
+          <button type="button" class="more-item" data-more-id="data" data-click="openView" data-arg="data"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span data-i18n="more.data">Import und Export</span></button>
+          <button type="button" class="more-item" data-more-id="trash" data-click="openView" data-arg="trash"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="more.trash">Papierkorb</span></button>
         </section>
         <section class="more-group" aria-labelledby="more-gr-account">
-          <h2 class="more-title" id="more-gr-account" data-i18n="nav.group_account">Konto und App</h2>
-          <button type="button" class="more-item" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="settings.group.profile">Konto</span></button>
-          <button type="button" class="more-item" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="menu.app">Android-App</span></button>
+          <h2 class="more-title" id="more-gr-account" data-i18n="more.group_account">Konto</h2>
+          <button type="button" class="more-item" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></button>
+          <button type="button" class="more-item" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></button>
         </section>
-        <section class="more-group admin-only" aria-labelledby="more-gr-server" data-style="display:none">
-          <h2 class="more-title" id="more-gr-server" data-i18n="nav.group_server">Server</h2>
-          <button type="button" class="more-item" data-click="openTab" data-arg="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="nav.settings">Einstellungen</span></button>
-          <button type="button" class="more-item" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="nav.monitoring">Hinter­grund­arbeiten</span></button>
+        <section class="more-group admin-only" aria-labelledby="more-gr-admin" data-style="display:none">
+          <h2 class="more-title" id="more-gr-admin" data-i18n="more.group_admin">Verwaltung</h2>
+          <button type="button" class="more-item" data-more-id="settings" data-click="openTab" data-arg="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="more.settings">Server-Verwaltung</span></button>
+          <button type="button" class="more-item" data-more-id="monitor" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="more.monitor">Hintergrundarbeiten</span></button>
         </section>
         <div class="more-group">
           <button type="button" class="more-item more-logout" data-click="requiredLogout"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span data-i18n="settings.logout">Abmelden</span></button>
@@ -881,7 +892,7 @@
     <!-- ══ SETTINGS ══ -->
     <!-- ══ SETTINGS — ONLY WHAT AN ADMIN SETS ══ -->
     <div class="tab" id="tab-settings">
-      <div class="ph"><div><h1 class="ptitle" data-tab-title="settings"><span class="ptitle-icon"></span><span data-i18n="settings.title">Einstellungen</span></h1>
+      <div class="ph"><div><h1 class="ptitle" data-tab-title="settings"><span class="ptitle-icon"></span><span data-i18n="more.settings">Server-Verwaltung</span></h1>
         <p class="ptitle-sub" data-i18n="settings.storage_rule">Einzelne Werte gelten sofort, Abschnitte mit mehreren Feldern mit „Speichern“ – bestätigt wird jeweils an der Stelle: „Gespeichert ✓“.</p></div></div>
       <div id="settings-no-access" hidden></div>
 
@@ -903,7 +914,7 @@
         <div class="ssec" id="settings-design">
           <h2 class="stit" data-i18n="settings.general_title" data-ico="settings">Erscheinungsbild</h2>
           <div class="sform">
-            <div class="fg"><label for="mon-app-theme" data-i18n="settings.app_theme">App-Design</label>
+            <div class="fg"><label for="mon-app-theme" data-i18n="settings.app_theme">Farbschema für alle</label>
               <select id="mon-app-theme" data-change="saveAppDesign">
                 <option value="classic" data-i18n="settings.theme_classic">Klassisch</option>
                 <option value="brick" data-i18n="settings.theme_brick">Stein (Blau)</option>
@@ -913,7 +924,7 @@
                 <option value="hochglanz" data-i18n="settings.theme_hochglanz">Hochglanz</option>
               </select>
             </div>
-            <div class="text-small space-top-minus4" data-i18n="settings.app_theme_hint">Vorgabe für alle Konten (Web &amp; App). Jedes Konto kann unter „Konto“ ein eigenes Design wählen.</div>
+            <div class="text-small space-top-minus4" data-i18n="settings.app_theme_hint">Vorgabe für alle Konten (Web &amp; App). Jedes Konto kann unter „Konto &amp; Einstellungen“ ein eigenes Farbschema wählen.</div>
           </div>
         </div>
         <div class="ssec" id="settings-bl">
@@ -997,7 +1008,7 @@
         <div class="ssec full" id="settings-smtp">
           <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> E-Mail / SMTP <span class="ao" data-style="display:none" data-i18n="settings.admins_only" data-ico="warning">Nur Administratoren</span></h2>
           <div class="sform">
-            <div class="ibox space-bottom-075" data-i18n="settings.smtp.hint">Für Registrierungsbestätigungen und Passwort-Rücksetzungen. Ohne SMTP-Konfiguration werden Links in der Server-Konsole ausgegeben.</div>
+            <div class="ibox space-bottom-075" data-i18n="settings.smtp.hint">Für Registrierungsbestätigungen und Passwort-Rücksetzungen. Ohne Mailserver stehen die Links im Protokoll des Servers.</div>
             <div class="host-port">
               <div class="fg"><label for="smtp-host" data-i18n="settings.smtp.host">Mailserver (SMTP-Host)</label><input type="text" id="smtp-host" placeholder="mail.example.com" /></div>
               <div class="fg"><label for="smtp-port">Port</label><input inputmode="numeric" type="number" id="smtp-port" placeholder="587" /></div>
@@ -1061,8 +1072,8 @@
 
     <!-- ══ PROFILE (menu) ══ -->
     <div class="tab" id="tab-profile">
-      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg></span><span data-i18n="settings.group.profile">Konto</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.profile">Darstellung, Profil und Anmeldung deines Kontos.</p></div></div>
+      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg></span><span data-i18n="more.profile">Konto &amp; Einstellungen</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.profile">Hell/Dunkel, Farbschema, Profil und Anmeldung deines Kontos.</p></div></div>
 
       <!-- ── ACCOUNT (profile) ───────────────────────────────────────────────── -->
       <div class="account-nav" role="navigation" aria-label="Abschnitte" data-i18n="settings.sections" data-i18n-attr="aria-label">
@@ -1078,7 +1089,7 @@
         <h2 class="stit" id="account-t-appearance" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg> <span data-i18n="account.appearance">Darstellung</span></h2>
         <p class="hint-paragraph space-bottom-075" data-i18n="account.appearance_hint">Jede Änderung gilt sofort.</p>
         <div class="profile-grid">
-          <div class="fg"><label for="design-choice" data-i18n="settings.own_theme">Design</label>
+          <div class="fg"><label for="design-choice" data-i18n="settings.own_theme">Farbschema</label>
             <select id="design-choice" data-change="setOwnDesign" aria-describedby="design-hint">
               <option value="" data-i18n="settings.own_theme_default_short">Vorgabe</option>
               <option value="classic" data-i18n="settings.theme_classic">Klassisch</option>
@@ -1090,13 +1101,13 @@
             </select>
             <div class="text-small" id="design-hint"></div>
           </div>
-          <div class="fg"><label for="dark-choice" data-i18n="settings.dark.label">Darstellung auf diesem Gerät</label>
+          <div class="fg"><label for="dark-choice" data-i18n="settings.dark.label">Hell/Dunkel (dieses Gerät)</label>
             <select id="dark-choice" data-change="setDark" aria-describedby="dark-hint">
-              <option value="system" data-i18n="settings.dark.system">Wie das System (hell/dunkel)</option>
-              <option value="server" data-i18n="settings.dark.server">Ohne Dunkelmodus</option>
-              <option value="always" data-i18n="settings.dark.always">Immer dunkel</option>
+              <option value="system" data-i18n="settings.dark.system">Wie System</option>
+              <option value="server" data-i18n="settings.dark.server">Hell</option>
+              <option value="always" data-i18n="settings.dark.always">Dunkel</option>
             </select>
-            <div class="text-small" id="dark-hint" hidden data-i18n="settings.werkbank_hint">Werkbank gibt es nur dunkel — die Darstellung hell/dunkel wirkt bei diesem Design nicht.</div>
+            <div class="text-small" id="dark-hint" hidden data-i18n="settings.werkbank_hint">Werkbank gibt es nur dunkel — Hell/Dunkel wirkt bei diesem Farbschema nicht.</div>
           </div>
           <div class="fg"><label for="lang-select" data-i18n="settings.language">Sprache</label>
             <select id="lang-select" data-change="setLangFromEl">
@@ -1174,7 +1185,7 @@
       <!-- Danger zone — visible to all users -->
       <div class="sgroup-label text-danger" id="account-t-danger" tabindex="-1" data-i18n="settings.danger_zone" data-ico="warning">Gefahrenzone</div>
       <div class="ssec danger-zone">
-        <p class="text-medium space-bottom-075" data-i18n="settings.danger.hint">Gelöschtes liegt 30 Tage im Papierkorb (Menü → Daten und Papierkorb) und wird danach endgültig entfernt.</p>
+        <p class="text-medium space-bottom-075" data-i18n="settings.danger.hint">Gelöschtes liegt 30 Tage im Papierkorb (Mehr → Papierkorb) und wird danach endgültig entfernt.</p>
         <button class="btn bd" id="btn-dall" data-writing data-i18n="settings.delete_all_btn" data-ico="delete">Alle meine Daten löschen</button>
         <p class="text-medium space-top-125 space-bottom-075" data-i18n="settings.delete_account.hint">Das Konto selbst löschen: endgültig, ohne Papierkorb.</p>
         <button class="btn bd" id="btn-account-delete" data-writing data-i18n="settings.delete_account.btn" data-ico="delete">Konto endgültig löschen</button>
@@ -1228,7 +1239,7 @@
             <label class="row items-center gap-8 cursor-pointer space-top-075">
               <input class="w-auto" type="checkbox" id="vouchers-remove-empty" data-change="saveRemoveEmpty" />
               <span data-i18n="vouchers.remove_empty">Leere Gutscheine entfernen</span></label>
-            <p class="text-small" data-i18n="vouchers.remove_empty_hint">Karten mit 0.00 Guthaben verschwinden nach der Abfrage, auch nach der nächtlichen.</p>
+            <p class="text-small" data-i18n="vouchers.remove_empty_hint">Gutscheine ohne Restguthaben werden nach jeder Abfrage entfernt (auch nachts).</p>
           </div>
 
 
@@ -1398,7 +1409,7 @@
       <div class="ssec space-bottom-125 sform" id="household-invite-box" data-style="display:none">
             <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span data-i18n="household.invite_title">Konto einladen</span></h2>
             <div class="text-medium space-bottom-075" data-i18n="household.invite_hint">
-              Erzeuge einen Einladungscode. Im anderen Konto unter Menü → Haushalt → „Einladung annehmen“ eingeben. Der Code gilt 24 Stunden und nur einmal.
+              Erzeuge einen Einladungscode. Im anderen Konto unter Mehr → Haushalt → „Einladung annehmen“ eingeben. Der Code gilt 24 Stunden und nur einmal.
             </div>
             <button class="btn bp top-aligned" data-click="createHouseholdInvite">
               <svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> <span data-i18n="household.invite_create">Einladungscode erzeugen</span>
@@ -1432,8 +1443,8 @@
 
     <!-- ══ DATA (menu) ══ -->
     <div class="tab" id="tab-data">
-      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-data"/></svg></span><span data-i18n="settings.data_export">Daten und Papierkorb</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.data">Daten sichern und einlesen, Gelöschtes wiederherstellen.</p></div></div>
+      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg></span><span data-i18n="more.data">Import und Export</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.data">Daten als CSV sichern oder aus einer CSV-Datei einlesen.</p></div></div>
 
       <!-- Export data: visible to all users -->
 
@@ -1460,10 +1471,28 @@
           </div>
         </div>
 
+        <div class="ssec full">
+          <div>
+            <h2 class="stit" data-i18n="data.import_title" data-ico="import">Daten importieren</h2>
+            <p class="hint-paragraph" data-i18n="data.import_hint">Eine CSV-Datei liest du auf der Seite ein, zu der sie gehört. Dort gibt es auch eine Vorlage mit den passenden Spalten.</p>
+            <div class="row gap-10 flex-wrap items-center">
+              <button type="button" class="btn bs" data-click="importInto" data-arg="gallery" data-i18n="data.import_sets" data-ico="set">Sets importieren</button>
+              <button type="button" class="btn bs" data-click="importInto" data-arg="parts" data-i18n="data.import_parts" data-ico="import">Teile importieren</button>
+              <button type="button" class="btn bs" data-click="importInto" data-arg="minifigs" data-i18n="data.import_minifigs" data-ico="import">Minifiguren importieren</button>
+              <button type="button" class="btn bs" data-click="importInto" data-arg="wanted" data-i18n="data.import_wanted" data-ico="import">Merkliste importieren</button>
+            </div>
+          </div>
+        </div>
+
+    </div>
+
+
+    <div class="tab" id="tab-trash">
+      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg></span><span data-i18n="more.trash">Papierkorb</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.trash">Gelöschtes 30 Tage lang zurückholen.</p></div></div>
         <!-- Trash: deleted sets, manual parts and minifigs -->
         <div class="ssec full">
           <div>
-            <h2 class="stit" data-i18n="trash.title" data-ico="delete">Papierkorb</h2>
             <p class="hint-paragraph" data-i18n="trash.hint">Gelöschte Sets, manuell erfasste Teile und Minifiguren bleiben 30 Tage hier und lassen sich zurückholen. Danach werden sie endgültig entfernt.</p>
             <div id="trash-list" class="trash-list"></div>
             <div class="space-top-06">
@@ -1473,9 +1502,25 @@
         </div>
     </div>
 
+
+    <div class="tab" id="tab-comparison">
+      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></span><span data-i18n="more.comparison">Preisvergleich</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.comparison">Ladenpreise eines Sets bei Schweizer Händlern vergleichen.</p></div></div>
+        <div class="ssec full">
+          <form id="comparison-form" class="row gap-10 flex-wrap items-end" data-submit="btn-comparison">
+            <div class="fg comparison-field">
+              <label for="comparison-query" data-i18n="comparison.label">Setnummer oder Name</label>
+              <input id="comparison-query" type="search" autocomplete="off" placeholder="z. B. 75192 oder Millennium Falcon" data-i18n="comparison.placeholder" data-i18n-attr="placeholder">
+            </div>
+            <button type="button" class="btn bp" id="btn-comparison" data-click="openComparison" data-i18n="comparison.open" data-ico="extern">Preise vergleichen</button>
+          </form>
+          <p class="hint-paragraph" data-i18n="comparison.hint">Öffnet Toppreise.ch in einem neuen Tab.</p>
+        </div>
+    </div>
+
     <!-- ══ ANDROID APP (menu) ══ -->
     <div class="tab" id="tab-app">
-      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg></span><span data-i18n="menu.app">Android-App</span></h1>
+      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg></span><span data-i18n="more.app">Android-App</span></h1>
         <p class="ptitle-sub" data-i18n="page.sub.app">Die Android-App herunterladen und mit deinem Konto verbinden.</p></div></div>
 
       <!-- QR code for the Android app -->
@@ -1718,7 +1763,7 @@
       <!-- Camera preview for the barcode; only shown while a scan runs (barcode-scan.js). -->
       <div class="add-scan-box" id="add-scan-box" hidden><video id="add-scan-video" muted playsinline aria-label="Kamerabild für den Barcode" data-i18n="gallery.add.scan_video" data-i18n-attr="aria-label"></video><button type="button" class="btn bs btn-sm" id="btn-add-scan-stop" data-i18n="gallery.add.scan_stop">Scannen beenden</button></div>
       <div class="fg"><label for="add-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="add-qty" value="1" min="1" /></div>
-      <div class="fg"><label for="add-price"><span data-i18n="gallery.add.price">Kaufpreis (optional)</span> <span class="text-small" data-i18n="gallery.add.price_hint">(leer = Marktpreis)</span></label>
+      <div class="fg"><label for="add-price"><span data-i18n="gallery.add.price">Kaufpreis (optional)</span> <span class="text-small" data-i18n="gallery.add.price_hint">(leer = heutiger Marktpreis, Gewinn startet bei 0)</span></label>
         <span class="price-with-currency"><input inputmode="decimal" type="text" autocomplete="off" id="add-price" placeholder="z. B. 79,99" data-i18n="gallery.add.price_ph" data-i18n-attr="placeholder" data-i18n-amount="79.99" />
         <select id="add-currency" class="selection-compact" aria-label="Währung des Kaufpreises" data-i18n="capture.currency" data-i18n-attr="aria-label"><option value="EUR">EUR</option><option value="CHF">CHF</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="SEK">SEK</option><option value="NOK">NOK</option><option value="AUD">AUD</option><option value="CAD">CAD</option></select></span></div>
       <div class="fg"><label for="add-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="add-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>

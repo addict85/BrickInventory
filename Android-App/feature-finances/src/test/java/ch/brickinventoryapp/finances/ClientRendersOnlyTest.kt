@@ -1,13 +1,16 @@
 package ch.brickinventoryapp.finances
 
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
 import ch.brickinventoryapp.contract.FinanceOverviewResponse
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.decodeCompleted
+import ch.brickinventoryapp.finances.ui.screens.FinanceDetails
+import ch.brickinventoryapp.finances.ui.screens.FinanceHero
 import ch.brickinventoryapp.finances.ui.screens.financeGrandTotal
-import ch.brickinventoryapp.finances.ui.screens.financeSummaryCards
 import ch.brickinventoryapp.testing.Sources
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
@@ -78,11 +81,15 @@ class ClientRendersOnlyTest {
         compose.setContent {
             BrickInventoryManagerTheme {
                 LazyColumn {
-                    financeSummaryCards(overview, { "CHF ${it?.onRappen()?.toPlainString()}" }) { "" }
+                    item { FinanceHero(overview) { "CHF ${it?.onRappen()?.toPlainString()}" } }
+                    item { FinanceDetails(overview, { "CHF ${it?.onRappen()?.toPlainString()}" }) { "" } }
                     financeGrandTotal(overview) { "CHF ${it?.onRappen()?.toPlainString()}" }
                 }
             }
         }
+        compose.waitForIdle()
+        // The purchase sums and the range stand folded; opened, they show the server's numbers too.
+        compose.onNode(isToggleable()).performClick()
         compose.waitForIdle()
         assertEquals("the grand total is the server's", 1,
             compose.onAllNodesWithText("CHF 1719.04", useUnmergedTree = true).fetchSemanticsNodes().size)

@@ -38,6 +38,7 @@ const VIEW_DATA = Object.fromEntries(
     '/v2/auth/passkeys',
   ].map(p => [p, { success: true }]),
 );
+const NOTHING_TO_LOAD = new Set(['data', 'comparison']);
 const entries = d => [...d.querySelectorAll('.umenu-item[data-click="openView"]')];
 
 test('every menu entry opens its area and loads it', async () => {
@@ -45,7 +46,7 @@ test('every menu entry opens its area and loads it', async () => {
   try {
     await o.settle();
     const names = entries(o.d).map(e => e.dataset.arg);
-    assert.equal(names.length, 7, `${names.length} views in the menu instead of seven`);
+    assert.equal(names.length, 9, `${names.length} views in the menu instead of nine`);
     const error = [];
     for (const name of names) {
       const prior = o.calls.length;
@@ -53,7 +54,8 @@ test('every menu entry opens its area and loads it', async () => {
       await o.settle();
       const active = [...o.d.querySelectorAll('.tab.active')].map(t => t.id);
       if (active.join() !== `tab-${name}`) error.push(`${name}: aktiv ist ${active.join(', ') || 'nichts'}`);
-      if (o.calls.length === prior) error.push(`${name}: lädt nichts`);
+      // Import/export and the price comparison only show forms; there is nothing to fetch.
+      if (o.calls.length === prior && !NOTHING_TO_LOAD.has(name)) error.push(`${name}: loads nothing`);
     }
     assert.deepEqual(error, []);
     assert.deepEqual(
@@ -104,7 +106,7 @@ test('every menu entry keeps its icon, even after translating', async () => {
   try {
     await o.settle();
     const buttonList = [...o.d.querySelectorAll('#umenu-pop button')];
-    assert.equal(buttonList.length, 10, `${buttonList.length} entries instead of ten`);
+    assert.equal(buttonList.length, 13, `${buttonList.length} entries instead of thirteen`);
     const wrong = [];
     for (const k of buttonList) {
       const target = k.querySelector('svg.ico use')?.getAttribute('href');

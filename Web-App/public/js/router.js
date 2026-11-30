@@ -28,10 +28,22 @@ export const PATHS = {
   locations: 'lagerorte',
   household: 'haushalt',
   data: 'daten',
+  trash: 'trash',
+  comparison: 'compare',
   app: 'app',
 };
 const VIEW = Object.fromEntries(Object.entries(PATHS).map(([a, p]) => [p, a]));
-const VIEWS = new Set(['profile', 'vouchers', 'alerts', 'locations', 'household', 'data', 'app']);
+const VIEWS = new Set([
+  'profile',
+  'vouchers',
+  'alerts',
+  'locations',
+  'household',
+  'data',
+  'trash',
+  'comparison',
+  'app',
+]);
 const ONLY_ADMIN = new Set(['monitor', 'settings']);
 
 /** Sections of the settings: element ID ↔ path. */

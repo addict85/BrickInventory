@@ -196,6 +196,8 @@ class UiModelFigureTest {
             "PriceChartPoint.getPrice-_jXMShk",
             // The stored kind ("teil", "figur") becomes ItemKind; checked in TrashViewModelTest.
             "TrashEntry.getKind",
+            // The failed rows are picked from `results`; checked in CsvFailedRowsTest.
+            "CsvImportResult.getFailed",
         )
     }
 }

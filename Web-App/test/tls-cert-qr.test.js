@@ -11,6 +11,7 @@
  *   C  the drawQr() call in loadTls() removed → red: “the QR code carries …”
  *   D  certificateCode() without the `/^[0-9a-f]{64}$/` check → red: “a broken fingerprint
  *      line …” (a shortened code is drawn)
+ *   E  (30.11.2026) checkCode() with `hex.slice(0, 24)` (the start) → red: “the check code for the app …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -77,4 +78,12 @@ test('the QR code carries exactly the full SPKI fingerprint of the root', async 
 test('a broken fingerprint line draws no half code', async () => {
   const { texts } = await qrTexts(tls => ({ ...tls, fp_hex: tls.fp_hex?.slice(0, 40) }));
   assert.deepEqual(texts, []);
+});
+
+test('the check code for the app is the end of the same fingerprint, in blocks of four', async () => {
+  const { surface } = await qrTexts();
+  // What the app accepts (Transcript.of): the last 24 hex characters; spaces do not count.
+  const code = (expectedHex().slice(-24).toUpperCase().match(/.{4}/g) ?? []).join(' ');
+  assert.equal(code.length, 29);
+  assert.ok(surface.includes(code), `the page does not show ${code}`);
 });

@@ -60,6 +60,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -163,20 +164,25 @@ internal class AccountRepositoryImpl @Inject constructor(
         safeCall { api.secondFactorConfirm(SecondFactorRequest(code = code)) }.promised({ it.success }, { it.error }) { it.codes }
 
     override suspend fun disableSecondFactor(proof: StepUpProof): Outcome<Unit> =
-        safeCall { api.disableSecondFactor(SecondFactorRequest(password = proof.password, code = proof.code)) }.done()
+        safeCall { api.disableSecondFactor(proof.asRequest()) }.done()
 
     override suspend fun secondFactorNewCodes(proof: StepUpProof): Outcome<List<String>> =
-        safeCall { api.secondFactorNewCodes(SecondFactorRequest(password = proof.password, code = proof.code)) }
+        safeCall { api.secondFactorNewCodes(proof.asRequest()) }
             .promised({ it.success }, { it.error }) { it.codes }
 
     override suspend fun updateProfile(change: ProfileChange, proof: StepUpProof): Outcome<ProfileSaved> =
         safeCall {
             api.updateProfile(ProfileRequest(username = change.user, email = change.email, firstName = change.firstName,
-                lastName = change.lastName, passwordCurrent = proof.password, code = proof.code))
+                lastName = change.lastName, passwordCurrent = proof.password, code = proof.code, passkey = passkeyJson(proof.passkey)))
         }.promised({ it.success }) { ProfileSaved(newAddress = it.emailChanged == true, mailSent = it.emailSent == true) }
 
-    override suspend fun changePassword(current: String, newValue: String, code: String?): Outcome<Unit> =
-        safeCall { api.changePassword(PasswordChange(current = current, newPassword = newValue, code = code)) }.done()
+    override suspend fun changePassword(current: String, newValue: String, code: String?, passkey: String?): Outcome<Unit> =
+        safeCall {
+            api.changePassword(PasswordChange(current = current, newPassword = newValue, code = code, passkey = passkeyJson(passkey)))
+        }.done()
+
+    override suspend fun deleteAccount(proof: StepUpProof): Outcome<Unit> =
+        safeCall { api.deleteAccount(proof.asRequest()) }.promised({ it.success }) { }
 
     override suspend fun getTokens(): Outcome<List<DeviceView>> =
         safeCall { api.getTokens() }.promised({ it.success }, { it.error }) { r -> r.tokens.map { it.asDevice() } }
@@ -271,3 +277,10 @@ private data class SecondFactorRefusal(
 ) {
     fun asLoginResponse() = LoginResponse(success = false, error = error, secondFactor = true, neverExpires = false, cookieMissing = false)
 }
+
+/** The step-up proof in the wire format of the steps that take SecondFactorRequest. */
+private fun StepUpProof.asRequest() = SecondFactorRequest(password = password, code = code, passkey = passkeyJson(passkey))
+
+/** The assertion as a JSON object; something unreadable goes as no passkey, and the server asks again. */
+private fun passkeyJson(json: String?): JsonObject? =
+    json?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }

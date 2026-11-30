@@ -68,7 +68,12 @@ test('menu, PDF.js, themes, empty states, login', { timeout: 300_000 }, async t 
     const title = await b.evaluate(
       `[...document.querySelectorAll('#umenu-pop .umenu-group-title')].filter(e => e.getClientRects().length).map(e => e.textContent.trim())`,
     );
-    assert.equal(title.length, 3, JSON.stringify(title));
+    // The groups of the shared More list, the admin one included (this account is the admin).
+    const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'more-menu.json'), 'utf8'));
+    assert.deepEqual(
+      title,
+      spec.groups.map((/** @type {{ de: string }} */ g) => g.de),
+    );
     await b.evaluate(`document.getElementById('btn-umenu').click(); true`);
   });
 

@@ -152,6 +152,7 @@ class PartsPhotoVariantsTest {
     }
 
     @Test fun partDetailPhone() = partDetailPhoto("phone", false)
+    @Test fun partDetailPhoneDark() = partDetailPhoto("phone", true)
     @Test fun partDetailTablet() = partDetailPhoto("tablet", false)
 
     @Test

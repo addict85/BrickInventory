@@ -107,6 +107,15 @@ export function amountForField(v) {
 }
 
 /**
+ * An amount as the active locale writes it in a field hint ("1’299.00" de-CH, "1.299,00" de-DE), so the
+ * example in an error matches the amounts the user sees everywhere else.
+ * @param {number} v
+ */
+export function amountExample(v) {
+  return new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+}
+
+/**
  * Percent in the UI's form (de-DE "+51,1 %", en-GB "+51.1%"), so that it does not state in a second notation next to the amounts from
  * fmtN().
  * @param {number|string} v  percentage value (51.1, not 0.511)

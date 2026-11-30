@@ -101,7 +101,8 @@ fun fmtStatus(
     year: DateYear = DateYear.FULL,
 ): String {
     val time = Instant.ofEpochMilli(millis).atZone(zone)
-    return fmtDatum(time.toLocalDate().toString(), locale, year) + " " + timeOfDayFormat(locale, twentyFour).format(time)
+    // A comma between day and time, as the web page writes it (Intl: „27.10.2026, 06:00“).
+    return fmtDatum(time.toLocalDate().toString(), locale, year) + ", " + timeOfDayFormat(locale, twentyFour).format(time)
 }
 
 /**

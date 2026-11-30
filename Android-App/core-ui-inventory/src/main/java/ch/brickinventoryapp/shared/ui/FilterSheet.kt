@@ -115,10 +115,10 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
             SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.fillMaxWidth())
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically) { buttons() }
-        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,
+        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically) {
-            // Centered at reading width: left-aligned at 720 dp the row ended in the middle
-            // over the tiles, across 1200 dp a short query sat lost at the left.
+            // Flush with the grid's left edge, the buttons right after the field: centered, the bar
+            // floated over the tiles on the tablet and lined up with nothing.
             SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.searchFieldWidth(this))
             buttons()
         }

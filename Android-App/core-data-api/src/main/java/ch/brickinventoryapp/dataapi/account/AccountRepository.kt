@@ -33,5 +33,8 @@ interface AccountRepository : SignInRepository, DeviceAccessRepository, AccountS
     /** [proof] only counts for a new address; the server ignores it otherwise. */
     suspend fun updateProfile(change: ProfileChange, proof: StepUpProof = StepUpProof()): Outcome<ProfileSaved>
 
-    suspend fun changePassword(current: String, newValue: String, code: String? = null): Outcome<Unit>
+    suspend fun changePassword(current: String, newValue: String, code: String? = null, passkey: String? = null): Outcome<Unit>
+
+    /** Deletes the own account for good; [proof] is the step-up the server requires. */
+    suspend fun deleteAccount(proof: StepUpProof = StepUpProof()): Outcome<Unit>
 }

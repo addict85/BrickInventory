@@ -9,6 +9,8 @@
  *      server” (no hint after 8 s)
  *   B  knopf.onclick not set → red: “without server” (the login only came
  *      with the next tick, not immediately)
+ *   C  (30.11.2026) in checkAuth the line `if (d.status === 401) d.loggedIn = false;` removed → red:
+ *      “a bare 401 …” (no login, the error box with a countdown instead)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -48,5 +50,36 @@ test('without server: hint and try again', async () => {
     await tick(10);
   } finally {
     o.w.close();
+  }
+});
+
+test('a bare 401 on the session check shows the login, a server error one sentence and the code', async () => {
+  const unauthenticated = await openUi(
+    { '/v2/auth/me': { $status: 401, success: false, error: 'Nicht angemeldet', code: 'not_signed_in' } },
+    { loggedIn: false, browserLanguage: 'de-DE' },
+  );
+  try {
+    assert.ok(
+      await waitFor(() => unauthenticated.d.getElementById('login-screen').style.display === 'flex', 2000),
+      'a 401 does not lead to the login',
+    );
+    assert.ok(unauthenticated.d.getElementById('start-offline').hidden, 'the error box shows for a 401');
+  } finally {
+    unauthenticated.w.close();
+  }
+  const broken = await openUi(
+    { '/v2/auth/me': { $status: 500, success: false, error: 'boom', code: 'internal' } },
+    { loggedIn: false, browserLanguage: 'de-DE' },
+  );
+  try {
+    const box = broken.d.getElementById('start-offline');
+    assert.ok(await waitFor(() => !box.hidden, 2000), 'no box for a server error');
+    assert.equal(broken.d.getElementById('start-offline-title').textContent, 'Der Server hat gerade ein Problem');
+    assert.match(
+      broken.d.getElementById('start-offline-text').textContent,
+      /^Deine Daten sind sicher\. Neuer Versuch in 1[45] s\. \(Fehlercode 500\)$/,
+    );
+  } finally {
+    broken.w.close();
   }
 });

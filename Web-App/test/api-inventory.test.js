@@ -306,6 +306,8 @@ const C = {
   'POST /api/v2/auth/second-factor/disable': 'nur-v1',
   'POST /api/v2/auth/second-factor/codes': 'nur-v1',
   'DELETE /api/v2/auth/users/:id/second-factor': 'nur-v1',
+  // Deleting the own account: both UIs, behind the same step-up proof.
+  'DELETE /api/v2/auth/account': 'nur-v1',
   // Trash (src/inventory/trash.ts): only under v1, no old path beside it.
   'GET /api/v2/trash': 'nur-v1',
   'POST /api/v2/trash/:id/restore': 'nur-v1',
@@ -362,8 +364,6 @@ const C = {
   'GET /api/v2/auth/users': 'nur-web',
   'POST /api/v2/auth/users': 'nur-web',
   'DELETE /api/v2/auth/users/:id': 'nur-web',
-  // Delete the own account: final, with password and second factor; deliberately only in the web app.
-  'DELETE /api/v2/auth/account': 'nur-web',
   'PUT /api/v2/auth/users/:id/admin': 'nur-web',
   'PUT /api/v2/auth/users/:id/active': 'nur-web',
   'PUT /api/v2/auth/users/:id/approve': 'nur-web',

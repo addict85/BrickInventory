@@ -243,7 +243,8 @@ internal fun GalleryScreen(
     }
 
     if (showFilter) GalleryFilter(condition, events, onClose = { showFilter = false })
-    if (showAddDialog) GalleryRecord(condition, events, onClose = { showAddDialog = false })
+    if (showAddDialog) GalleryRecord(condition, events, onClose = { showAddDialog = false },
+        onScan = { showAddDialog = false; onScanBarcode() })
 }
 
 /** Search, filter button, scan and sort above the grid. */

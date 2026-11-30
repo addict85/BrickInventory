@@ -60,7 +60,7 @@ test('wishlist: without a name the number appears once, space stays on the right
     assert.equal(row.getAttribute('style'), null, 'the row carries an inline style again');
     assert.match(
       require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'styles.css'), 'utf8'),
-      /\.mk-row\{[^}]*padding:10px 44px 10px 10px/,
+      /\.mk-row\{[^}]*padding:10px 58px 10px 10px/,
       'no room on the right for the trash can',
     );
     assert.equal(tabbar(row).filter(el => el !== row).length, 0, 'the trash can is in the tab order');

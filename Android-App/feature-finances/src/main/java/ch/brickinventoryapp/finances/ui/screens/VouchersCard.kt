@@ -113,7 +113,7 @@ fun VouchersCard(
         // out of view. The balance query's progress stays here: with a query
         // every 30 seconds, four cards take a good minute and a half.
         condition.balanceRun?.let { BalanceRunRow(it, actions::cancelBalanceRun) }
-        EmptyOrError(condition, actions::reload)
+        EmptyOrError(condition, actions::reload, onAdd = { onNew(true) })
 
         val card: @Composable (VoucherView, Modifier) -> Unit = { g, m ->
             GuardedVoucherCard(g, condition, actions, guarded, m)
@@ -230,11 +230,10 @@ private fun BalanceRunRow(jobRun: BalanceRun, onCancel: () -> Unit) {
 
 /**
  * Without vouchers: the load error with its class's advice and a retry, otherwise the
- * empty state like every list (icon, title, what the page is for). No button of its own
- * for a bulk import: the file goes through the field in the form.
+ * empty state like every list (icon, title, what the page is for) and its one step.
  */
 @Composable
-private fun EmptyOrError(condition: VoucherUiState, onAgain: () -> Unit) {
+private fun EmptyOrError(condition: VoucherUiState, onAgain: () -> Unit, onAdd: () -> Unit) {
     if (condition.vouchers.isNotEmpty() || condition.fetch.loading) return
     val error = condition.fetch as? Load.Failure
     if (error != null) ErrorHint(error.message.sentence(), onAgain, error.kind)
@@ -243,6 +242,8 @@ private fun EmptyOrError(condition: VoucherUiState, onAgain: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         HintText(Icons.Default.Redeem, stringResource(R.string.vouchers_empty),
             stringResource(R.string.vouchers_empty_hint))
+        // One primary step, worded as on the web page and in the other empty lists.
+        Button(onClick = onAdd) { Text(stringResource(R.string.vouchers_add)) }
     }
 }
 

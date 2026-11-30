@@ -55,6 +55,8 @@ android {
     testFixtures.enable = true
     // ModuleBoundariesTest runs the same edge rule as the task moduleEdgesCheck.
     sourceSets.getByName("test").kotlin.directories.add("../build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/edges")
+    // MorePageTest compares the page with the list the web page renders too (shared/more-menu.json).
+    sourceSets.getByName("test").resources.directories.add("../../shared")
 
     namespace  = "ch.brickinventoryapp"
 

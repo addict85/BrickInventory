@@ -18,6 +18,9 @@ dependencies {
     implementation(project(":core-navigation"))
     implementation(project(":core-session"))
     implementation(project(":core-resources"))
+    // A passkey as step-up proof via the Credential Manager (screens/StepUpDialog.kt).
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
 
     testImplementation(project(":core-testing"))
     // The tests build the repositories themselves (core-data testFixtures).

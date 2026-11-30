@@ -1,0 +1,60 @@
+{
+  "$comment": "The page \"More\" of both apps: groups, entries, order and labels. The web (test/more-menu-parity-ui.test.js) and Android (MorePageTest) each render their page and compare it with this file. An entry with \"platforms\" exists only there, with the reason in \"why\".",
+  "groups": [
+    {
+      "id": "prices",
+      "de": "Preise und Gutscheine",
+      "en": "Prices and vouchers",
+      "items": [
+        { "id": "vouchers", "de": "Gutscheine", "en": "Vouchers" },
+        { "id": "alerts", "de": "Preisalarme", "en": "Price alerts" }
+      ]
+    },
+    {
+      "id": "tools",
+      "de": "Werkzeuge",
+      "en": "Tools",
+      "items": [
+        { "id": "comparison", "de": "Preisvergleich", "en": "Compare prices" },
+        { "id": "partslist", "de": "Bauliste", "en": "Build list" }
+      ]
+    },
+    {
+      "id": "stock",
+      "de": "Bestand",
+      "en": "Inventory",
+      "items": [
+        { "id": "locations", "de": "Lagerorte", "en": "Storage locations" },
+        { "id": "household", "de": "Haushalt", "en": "Household" },
+        { "id": "data", "de": "Import und Export", "en": "Import and export" },
+        { "id": "trash", "de": "Papierkorb", "en": "Trash" }
+      ]
+    },
+    {
+      "id": "account",
+      "de": "Konto",
+      "en": "Account",
+      "items": [
+        { "id": "profile", "de": "Konto & Einstellungen", "en": "Account & settings" },
+        {
+          "id": "app",
+          "de": "Android-App",
+          "en": "Android app",
+          "platforms": ["web"],
+          "why": "Download and pairing of the app; inside the app itself there is nothing to download or pair."
+        }
+      ]
+    },
+    {
+      "id": "admin",
+      "de": "Verwaltung",
+      "en": "Administration",
+      "adminOnly": true,
+      "items": [
+        { "id": "settings", "de": "Server-Verwaltung", "en": "Server administration" },
+        { "id": "monitor", "de": "Hintergrundarbeiten", "en": "Background jobs" }
+      ]
+    }
+  ],
+  "logout": { "de": "Abmelden", "en": "Sign out" }
+}

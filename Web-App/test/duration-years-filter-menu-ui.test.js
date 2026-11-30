@@ -1,7 +1,8 @@
 /**
  * UX review 12.11.2026, real bundle in jsdom: duration in the notation of the
  * language (“1,5 s”); year filter labeled as a year (“ab 2015”); a set without an
- * image has no zoom button; the menu stands in three groups, and the set detail
+ * image has no zoom button; the account menu and More show the groups of
+ * shared/more-menu.json (the same list the app's More page is checked against), and the set detail
  * leads to price alerts and storage locations (the dialog closes in doing so).
  *
  * Counter-checks (measured 12.11.2026, each alone, bundle rebuilt):
@@ -11,12 +12,16 @@
  *      …” (“2016” instead of “ab 2016”)
  *   C  on #m-img again tabindex="0" role="button" data-click → red: “set without
  *      image …” (a tab stop before the first opening)
- *   D  in index.html role="group" of the account group removed → red: “menu in
- *      groups …”; in viewFromDialog the click on the close button removed
+ *   D  in index.html role="group" of the account group removed → red: “the account menu
+ *      mirrors More …”; in viewFromDialog the click on the close button removed
  *      → red: “from the set detail …” (dialog stays open)
+ *   E  (30.11.2026) en.js more.trash “Bin” instead of “Trash” → red: “the account menu mirrors
+ *      More …”; the first Preisvergleich entry of the account menu with data-arg="alerts" → red: same
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { openUi, switchTab, waitFor } = require('./helpers/ui');
 
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -106,23 +111,30 @@ test('set without image: no button "enlarge image"', async () => {
   }
 });
 
-test('menu in groups with titles', async () => {
-  const o = await openUi();
-  try {
-    const groups = [...o.d.querySelectorAll('#umenu-pop [role="group"]')].map(g => ({
-      title: text(o.d.getElementById(g.getAttribute('aria-labelledby'))),
-      points: [...g.querySelectorAll('[role="menuitem"]')].map(b => b.dataset.arg),
-    }));
-    assert.deepEqual(groups, [
-      { title: 'Rund um die Sammlung', points: ['locations', 'alerts', 'vouchers'] },
-      { title: 'Mein Konto', points: ['profile', 'household', 'data', 'app'] },
-      { title: 'Verwaltung', points: ['settings', 'monitor'] },
-    ]);
-    // Account and settings say what they stand for.
-    assert.match(text(o.d.querySelector('[data-arg="profile"]')), /Profil, Design, Anmeldung/);
-    assert.match(text(o.d.querySelector('[data-arg="settings"]')), /Für alle Konten/);
-  } finally {
-    o.w.close();
+test('the account menu mirrors More, and both follow shared/more-menu.json', async () => {
+  const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'more-menu.json'), 'utf8'));
+  const label = el => text(el).replace(/\u00AD/g, '');
+  for (const language of ['de', 'en']) {
+    const o = await openUi({}, { language });
+    try {
+      await o.waitFor(() => o.d.documentElement.lang === language);
+      const expected = spec.groups.map(g => ({
+        title: g[language],
+        points: g.items.filter(i => !i.platforms || i.platforms.includes('web')).map(i => `${i.id}: ${i[language]}`),
+      }));
+      const menu = [...o.d.querySelectorAll('#umenu-pop [role="group"]')].map(g => ({
+        title: label(o.d.getElementById(g.getAttribute('aria-labelledby'))),
+        points: [...g.querySelectorAll('[role="menuitem"]')].map(b => `${b.dataset.arg}: ${label(b)}`),
+      }));
+      const more = [...o.d.querySelectorAll('#tab-more section.more-group')].map(g => ({
+        title: label(g.querySelector('.more-title')),
+        points: [...g.querySelectorAll('.more-item')].map(b => `${b.dataset.arg}: ${label(b)}`),
+      }));
+      assert.deepEqual(menu, expected, `${language}: account menu`);
+      assert.deepEqual(more, expected, `${language}: More`);
+    } finally {
+      o.w.close();
+    }
   }
 });
 

@@ -40,6 +40,10 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
     name: `r27_${process.pid}`,
     holding: async (db, uid) => {
       await patternHousehold(db, uid);
+      // A used copy beside each new one: a set only in new condition shows no badge, the
+      // baseline and contrast checks need a visible one in every row.
+      await db.run(`INSERT INTO set_acquisitions (user_id, set_number, quantity, purchase_price, condition, created_at)
+        SELECT user_id, set_number, 1, purchase_price, 'U', created_at FROM set_acquisitions WHERE condition = 'N'`);
       // An image delivered by the own server: only with an image is the zoom button usable.
       await db.run(`UPDATE set_catalog SET image_local = '/favicon.svg' WHERE set_number = '10294-1'`);
     },
@@ -255,12 +259,12 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
     await b.evaluate(`window.__bimApplyTheme('hochglanz'); true`);
     await until(
       `document.documentElement.dataset.theme === 'hochglanz' &&
-      getComputedStyle(document.querySelector('#fin-tbl .cond-new')).fontWeight === '800'`,
+      getComputedStyle(document.querySelector('#fin-tbl .cond-used')).fontWeight === '800'`,
       'Design „hochglanz“',
     );
     await settle();
     try {
-      for (const sel of ['#fin-tbl .cond-new', '.fin-footnote']) {
+      for (const sel of ['#fin-tbl .cond-used', '.fin-footnote']) {
         const r =
           await b.evaluate(`(() => { const e = document.querySelector('${sel}'); e.scrollIntoView({ block: 'center' });
           const r = e.getBoundingClientRect();

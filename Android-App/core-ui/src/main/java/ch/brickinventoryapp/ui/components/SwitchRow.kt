@@ -58,7 +58,8 @@ private fun SwitchRow(
         modifier.fillMaxWidth().heightIn(min = 48.dp)
             .toggleable(value = an, enabled = look.enabled, role = look.role, onValueChange = toggleOn),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+        // 16 dp before a trailing switch, as the settings rows: the hint ran right up to it.
+        horizontalArrangement = Arrangement.spacedBy(if (front) Spacing.medium else Spacing.large),
     ) {
         if (front) control()
         Column(Modifier.weight(1f)) {

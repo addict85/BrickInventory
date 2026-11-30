@@ -124,7 +124,7 @@
 
     <!-- ══════════════ Gallery screen ══════════════ -->
     <string name="gallery_search_placeholder">Suchen…</string>
-    <string name="gallery_no_sets">Keine Sets vorhanden</string>
+    <string name="gallery_no_sets">Noch keine Sets</string>
     <string name="gallery_empty_hint">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der kostenlose Rebrickable-Schlüssel: Trage ihn in der Web-App ein.</string>
     <string name="gallery_add_first">Erstes Set hinzufügen</string>
     <string name="gallery_no_results">Keine Treffer für „%1$s“</string>
@@ -296,9 +296,9 @@
         <item quantity="one">%1$d Kaufpreis in anderer Währung nicht eingerechnet</item>
         <item quantity="other">%1$d Kaufpreise in anderer Währung nicht eingerechnet</item>
     </plurals>
-    <string name="finance_avg_label">Alle zum Durchschnitt</string>
-    <string name="finance_min_label">Alle zum Tiefstpreis</string>
-    <string name="finance_max_label">Alle zum Höchstpreis</string>
+    <string name="finance_avg_label">Wert bei mittlerem Preis</string>
+    <string name="finance_min_label">Wert bei tiefstem Preis</string>
+    <string name="finance_max_label">Wert bei höchstem Preis</string>
     <string name="finance_filter_all">Alle</string>
     <string name="finance_filter_sets">Sets</string>
     <string name="finance_filter_parts">Teile</string>
@@ -408,8 +408,8 @@
     <string name="detail_section_price_history">Preisverlauf</string>
 
     <!-- ══════════════ Navigation & Main ══════════════ -->
-    <string name="settings_dark_label">Darstellung</string>
-    <string name="settings_light_system">System</string>
+    <string name="settings_dark_label">Hell/Dunkel</string>
+    <string name="settings_light_system">Wie System</string>
     <string name="settings_light_light">Hell</string>
     <string name="settings_light_dark">Dunkel</string>
     <string name="nav_collection">Sammlung</string>
@@ -419,14 +419,14 @@
     <string name="parts_breakdown">%1$s aus Sets · %2$s einzeln</string>
     <string name="nav_partslist">Bauliste</string>
     <string name="nav_finance">Finanzen</string>
-    <string name="nav_settings">Einstellungen</string>
+    <string name="nav_settings">Konto &amp; Einstellungen</string>
     <string name="nav_more">Mehr</string>
     <string name="nav_group_prices">Preise und Gutscheine</string>
-    <string name="nav_group_manage">Bestand verwalten</string>
-    <string name="nav_group_server">Server</string>
+    <string name="nav_group_manage">Bestand</string>
+    <string name="nav_group_server">Verwaltung</string>
     <string name="nav_monitoring">Hintergrundarbeiten</string>
     <string name="main_barcode_add_partslist">Zur Bauliste hinzufügen?</string>
-    <string name="main_barcode_add_set">Set hinzufügen?</string>
+    <string name="main_barcode_add_set">Set hinzufügen</string>
     <string name="main_barcode_unsure">Nicht sicher erkannt – bitte Bild und Namen prüfen</string>
     <string name="main_barcode_year">Jahr</string>
     <string name="main_barcode_pieces">Teile</string>
@@ -459,7 +459,7 @@
     <string name="parts_filter_spare">Nur Ersatzteile</string>
     <string name="common_quantity">Anzahl</string>
     <string name="common_unit_price">Kaufpreis je Stück (optional)</string>
-    <string name="common_unit_price_placeholder">Leer lassen: Der heutige Marktpreis wird übernommen</string>
+    <string name="common_unit_price_placeholder">Leer lassen: Der heutige Marktpreis gilt als Kaufpreis (Gewinn startet bei 0).</string>
     <string name="common_cancel">Abbrechen</string>
     <string name="common_loading">Lädt…</string>
     <string name="detail_price_loading">Preis wird geladen…</string>
@@ -659,7 +659,7 @@
     <string name="err_network">Keine Verbindung zum Server</string>
     <string name="err_timeout">Der Server hat nicht rechtzeitig geantwortet. Bitte gleich nochmals versuchen.</string>
     <string name="err_empty_response">Der Server hat keine Daten geschickt. Bitte nochmals versuchen.</string>
-    <string name="err_server">Der Server konnte die Anfrage nicht erledigen. Bitte später nochmals versuchen. (Code %1$d)</string>
+    <string name="err_server">Der Server hat gerade ein Problem. Bitte gleich noch einmal versuchen. (Fehlercode %1$d)</string>
     <string name="err_session_expired">Sitzung abgelaufen – bitte erneut anmelden</string>
     <string name="err_plaintext">Die Serveradresse ist unverschlüsselt (http). Die App verbindet sich nur über https – bitte unter „Server wechseln“ die https-Adresse eintragen oder den QR-Code neu scannen.</string>
     <string name="err_cancelled">Der Server hat die Anfrage abgelehnt.</string>
@@ -765,12 +765,7 @@
     <string name="account_design_default">Vorgabe: %1$s</string>
 
     <!-- ══════════════ CSV hochladen ══════════════ -->
-    <string name="csv_upload_title">CSV importieren</string>
-    <string name="csv_format_sets">Spalten in der Datei: set_number, quantity, purchase_price, condition, acquired_at</string>
-    <string name="csv_format_parts">Spalten in der Datei: part_number, quantity, color_id, color_name, unit_price, condition, acquired_at</string>
-    <string name="csv_format_figs">Spalten in der Datei: fig_number, bl_fig_number, quantity, unit_price, condition, acquired_at</string>
-    <string name="csv_format_wanted">Spalten in der Datei: set_number, condition, created_at</string>
-    <string name="csv_format_alerts">Spalten in der Datei: set_number, condition, richtung, schwelle, currency_code</string>
+    <string name="csv_upload_title">Import und Export</string>
     <string name="csv_desc_sets">Setnummer, Anzahl, Kaufpreis, Zustand und Kaufdatum</string>
     <string name="csv_desc_parts">Teilenummer, Anzahl, Farbe, Stückpreis, Zustand und Kaufdatum</string>
     <string name="csv_desc_figs">Figurennummer (Rebrickable oder BrickLink), Anzahl, Stückpreis, Zustand und Kaufdatum</string>
@@ -839,7 +834,7 @@
     <string name="wanted_add_submit">Auf die Merkliste</string>
     <string name="wanted_search">Suchen…</string>
     <string name="wanted_no_results">Kein gemerktes Set gefunden</string>
-    <string name="wanted_empty">Deine Merkliste ist leer</string>
+    <string name="wanted_empty">Noch nichts auf der Merkliste</string>
     <string name="wanted_owned">Schon vorhanden</string>
     <string name="wanted_alert_below">Alarm unter %1$s</string>
     <string name="wanted_alert_above">Alarm über %1$s</string>
@@ -867,7 +862,7 @@
     <!-- Gutscheine (LEGO-Geschenkkarten im eigenen Profil) -->
     <string name="vouchers_title">Gutscheine</string>
     <string name="secret_copy_warning">Auf dieser Android-Version sehen Tastatur und Kopier-Vorschau, was du kopierst, auch Nummer und PIN. Die App leert die Zwischenablage nach einer Minute wieder.</string>
-    <string name="vouchers_empty">Noch keine Gutscheine hinterlegt.</string>
+    <string name="vouchers_empty">Noch keine Gutscheine</string>
     <string name="vouchers_empty_hint">Lege LEGO-Geschenkkarten mit Nummer und PIN ab. Das Guthaben fragt die App bei LEGO ab, das Total steht dann hier.</string>
     <string name="vouchers_total">Total</string>
     <string name="vouchers_add">Gutschein hinzufügen</string>
@@ -922,7 +917,7 @@
     <string name="vouchers_balance_occupied">Die Abfrage ist belegt (eine Karte alle 30 Sekunden). Bitte später erneut.</string>
     <string name="vouchers_balance_all_done">%1$s abgefragt, %2$s nicht</string>
     <string name="vouchers_remove_empty">Leere Gutscheine entfernen</string>
-    <string name="vouchers_remove_empty_hint">Karten mit 0.00 Guthaben verschwinden nach der Abfrage, auch nach der nächtlichen.</string>
+    <string name="vouchers_remove_empty_hint">Gutscheine ohne Restguthaben werden nach jeder Abfrage entfernt (auch nachts).</string>
     <plurals name="vouchers_removed_empty">
         <item quantity="one">%1$d leerer Gutschein entfernt</item>
         <item quantity="other">%1$d leere Gutscheine entfernt</item>
@@ -964,7 +959,7 @@
     <string name="acq_price_estimated">Geschätzt: Marktpreis, kein bezahlter Betrag</string>
     <string name="acq_bought_at">Gekauft am</string>
     <string name="acq_purchase_date_edit">Kaufdatum ändern</string>
-    <string name="setup_qr_pin">Der Code nennt auch das Zertifikat des Servers. Die App merkt es sich für diese Adresse und nimmt danach nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast; dort steht unter Menü → Android-App → Server-Zertifikat derselbe Anfang.</string>
+    <string name="setup_qr_pin">Der Code nennt auch das Zertifikat des Servers. Die App merkt es sich für diese Adresse und nimmt danach nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast; dort steht unter Mehr → Android-App → Server-Zertifikat derselbe Anfang.</string>
     <string name="setup_legacy_stock_text">Gespeichert ist %1$s – eine Adresse ohne Verschlüsselung. Diese Version verbindet sich nur noch über https, damit im WLAN niemand deinen Zugang mitlesen kann.</string>
     <string name="setup_legacy_stock_step_qr">In der Web-App unter Einstellungen den QR-Code für die Android-App erzeugen und mit dem Knopf darunter scannen.</string>
     <string name="setup_legacy_stock_step_address">Oder unten die https-Adresse deines Servers eintragen, z. B. https://brick.fritz.box.</string>
@@ -973,8 +968,8 @@
     <string name="setup_qr_plaintext_declined">Dieser QR-Code nennt eine unverschlüsselte Adresse (http). Die App verbindet sich nur über https: Den Server auf https umstellen (README, „HTTPS mit eigener CA“) und den Code danach neu erzeugen.</string>
     <string name="setup_url_unreadable">Diese Adresse lässt sich nicht lesen. Beispiel: https://brick.fritz.box</string>
     <string name="setup_plaintext_declined">http wird nicht unterstützt. Bitte die https-Adresse des Servers eintragen.</string>
-    <string name="settings_system_colors">Systemfarben (Material You)</string>
-    <string name="settings_system_colors_hint">Farben aus dem Hintergrundbild statt der Farben des Designs. Formen und Schrift bleiben.</string>
+    <string name="settings_system_colors">Farben vom Hintergrundbild</string>
+    <string name="settings_system_colors_hint">Statt der Farben des Farbschemas. Formen und Schrift bleiben.</string>
     <string name="settings_preview_hide">Vorschau in der App-Übersicht verbergen</string>
     <string name="settings_preview_hide_hint">Kein Vorschaubild in der App-Übersicht und keine Bildschirmfotos der App.</string>
     <string name="settings_widget_values">Beträge im Widget zeigen</string>
@@ -982,8 +977,8 @@
     <string name="cert_title_first_contact">Diesem Server vertrauen?</string>
     <string name="cert_title_unknown">Unbekanntes Zertifikat</string>
     <string name="cert_title_changed">Das Zertifikat des Servers hat sich geändert</string>
-    <string name="cert_text_first_contact_type">Das ist die erste verschlüsselte Verbindung zu %1$s. Ein falsch ausgestelltes Zertifikat sähe genau gleich aus – deshalb gilt sie erst, wenn du den Fingerabdruck aus dem Browser am Computer abschreibst.</string>
-    <string name="cert_first_contact_input">Im Browser am Computer: Schloss neben der Adresse → Zertifikatdetails → oberstes Zertifikat → „Öffentlicher Schlüssel, SHA-256“. Die letzten 12 Paare abschreiben, z. B. 3F:A2:…</string>
+    <string name="cert_text_first_contact_type">Das ist die erste verschlüsselte Verbindung zu %1$s. Ein falsch ausgestelltes Zertifikat sähe genau gleich aus – deshalb gilt sie erst, wenn du den Prüfcode aus dem Browser am Computer abtippst.</string>
+    <string name="cert_first_contact_input">Im Browser am Computer: Schloss neben der Adresse → Zertifikatdetails → oberstes Zertifikat → „Öffentlicher Schlüssel, SHA-256“. Die letzten 24 Zeichen abtippen; Doppelpunkte und Leerzeichen sind egal.</string>
     <string name="cert_text_unknown">Die App kann nicht prüfen, wer hinter %1$s steht: Das Zertifikat ist selbst ausgestellt oder stammt von deiner eigenen Stelle. Bestätige es mit dem QR-Code oder dem Fingerabdruck aus der Web-App.</string>
     <string name="cert_text_changed">%1$s zeigt ein anderes Zertifikat als das bestätigte; es wurde nichts gesendet. Nur annehmen, wenn du den Server selbst umgestellt hast – sonst hört womöglich jemand mit.</string>
     <string name="cert_previous">Bisher bestätigt</string>
@@ -992,8 +987,8 @@
     <string name="cert_title_key_new">Der Server hat einen neuen Schlüssel</string>
     <string name="cert_text_key_new">%1$s zeigt ein Zertifikat derselben Stelle, aber mit einem neuen Schlüssel; es wurde nichts gesendet. Nach einer Erneuerung ist das normal – sonst kann es ein Zertifikat für jemand anderen sein.</string>
     <string name="cert_user_ca">Stattdessen eine auf dem Gerät installierte Zertifizierungsstelle verwenden</string>
-    <string name="cert_changed_input">In der Web-App unter Menü → Android-App → Server-Zertifikat, bei einer öffentlichen Stelle auch in den Zertifikatdetails des Browsers. Die letzten 12 Paare abschreiben, z. B. 3F:A2:…</string>
-    <string name="cert_key_new_input">Im Browser am Computer: Zertifikatdetails → oberstes Zertifikat → „Öffentlicher Schlüssel, SHA-256“. Die letzten 12 Paare des neuen Fingerabdrucks abschreiben, z. B. 3F:A2:…</string>
+    <string name="cert_changed_input">In der Web-App unter Mehr → Android-App → Server-Zertifikat steht der Prüfcode (24 Zeichen, z. B. 3FA2 81C0…). Hier abtippen; Leerzeichen sind egal.</string>
+    <string name="cert_key_new_input">Im Browser am Computer: Zertifikatdetails → oberstes Zertifikat → „Öffentlicher Schlüssel, SHA-256“. Die letzten 24 Zeichen des neuen Werts abtippen; Doppelpunkte sind egal.</string>
     <string name="cert_changed_qr">Oder einen neuen QR-Code aus der Web-App scannen.</string>
     <string name="cert_scan_qr">QR-Code scannen</string>
     <string name="cert_manual_compare">Manuell vergleichen</string>
@@ -1001,31 +996,31 @@
     <string name="scanner_camera_purpose_cert">Die Kamera liest den QR-Code mit dem Fingerabdruck des Server-Zertifikats.</string>
     <string name="cert_scan_compare_instead">Von Hand vergleichen</string>
     <string name="cert_scan_mismatch">Der QR-Code nennt einen anderen Fingerabdruck als der Server. Dem Zertifikat wird nicht vertraut. Stammt der Code aus der Web-App dieses Servers, leitet womöglich jemand die Verbindung um.</string>
-    <string name="cert_scan_not_code">Das ist kein Zertifikats-Code. Scanne den QR-Code unter Menü → Android-App → Server-Zertifikat in der Web-App.</string>
+    <string name="cert_scan_not_code">Das ist kein Zertifikats-Code. Scanne den QR-Code unter Mehr → Android-App → Server-Zertifikat in der Web-App.</string>
     <string name="cert_scan_unknown_version">Diesen Zertifikats-Code kennt diese App-Version nicht. Aktualisiere die App oder vergleiche den Fingerabdruck von Hand.</string>
-    <string name="cert_unknown_input">In der Web-App unter Menü → Android-App → Server-Zertifikat. Die letzten 12 Paare abschreiben, z. B. 3F:A2:…</string>
+    <string name="cert_unknown_input">In der Web-App unter Mehr → Android-App → Server-Zertifikat steht der Prüfcode (24 Zeichen, z. B. 3FA2 81C0…). Hier abtippen; Leerzeichen sind egal.</string>
     <string name="cert_input_wrong">Das passt nicht zum Fingerabdruck dieses Servers.</string>
-    <string name="cert_input_too_short">Noch zu kurz: %1$d von %2$d Zeichen. Abgeschrieben werden die letzten 12 Paare.</string>
+    <string name="cert_input_too_short">Zeichen bisher: %1$d von %2$d.</string>
     <string name="cert_input_counter">%1$d/%2$d</string>
-    <string name="cert_input_label">Letzte 12 Paare</string>
+    <string name="cert_input_label">Prüfcode (24 Zeichen)</string>
     <string name="cert_starts_with">Fingerabdruck beginnt mit (nur zur Orientierung)</string>
     <string name="cert_text_user_ca">Das Zertifikat von %1$s stammt von einer Stelle, die auf diesem Gerät installiert wurde – von dir oder von jemandem mit Zugriff auf das Gerät. Bestätige es mit dem QR-Code oder dem Fingerabdruck aus der Web-App.</string>
     <string name="cert_title_user_ca">Zertifikat einer installierten Zertifizierungsstelle</string>
     <string name="cert_title_code_mismatch">Der Server passt nicht zum QR-Code</string>
-    <string name="cert_text_code_mismatch">%1$s zeigt einen anderen Schlüssel als der eben gescannte QR-Code. Die Anmeldung wurde abgebrochen, nichts wurde gesendet. Das passiert, wenn jemand die Verbindung umleitet – oder wenn der Code alt ist. Erzeuge in der Web-App (Menü → Android-App) einen neuen QR-Code und scanne ihn noch einmal.</string>
+    <string name="cert_text_code_mismatch">%1$s zeigt einen anderen Schlüssel als der eben gescannte QR-Code. Die Anmeldung wurde abgebrochen, nichts wurde gesendet. Das passiert, wenn jemand die Verbindung umleitet – oder wenn der Code alt ist. Erzeuge in der Web-App (Mehr → Android-App) einen neuen QR-Code und scanne ihn noch einmal.</string>
     <string name="cert_aloud_code">Laut QR-Code</string>
     <string name="cert_from_server">Vom Server gezeigt</string>
-    <string name="setup_qr_pin_changed">Dieser Code nennt ein anderes Zertifikat als das für diesen Server bestätigte. Nur fortfahren, wenn du den Server selbst umgestellt hast – dann zeigt die Web-App unter Menü → Android-App → Server-Zertifikat den neuen Fingerabdruck; schreibe seine letzten 12 Paare unten ab, z. B. 3F:A2:…</string>
+    <string name="setup_qr_pin_changed">Dieser Code nennt ein anderes Zertifikat als das für diesen Server bestätigte. Nur fortfahren, wenn du den Server selbst umgestellt hast – dann zeigt die Web-App unter Mehr → Android-App → Server-Zertifikat den neuen Prüfcode. Tippe ihn unten ab.</string>
     <string name="setup_qr_pin_adopt">Neues Zertifikat annehmen und anmelden</string>
     <string name="setup_qr_pin_switch_declined">Der QR-Code nennt ein anderes Zertifikat als das bestätigte. Es wurde nichts geändert.</string>
-    <string name="setup_qr_pin_type">Der Code nennt auch das Zertifikat deiner eigenen Zertifizierungsstelle. Die App vertraut danach für diese Adresse nur noch diesem Schlüssel – ein fremder Code könnte aber genauso seinen nennen. Darum zur Sicherheit: Öffne die Web-App am Computer, gehe zu Menü → Android-App → Server-Zertifikat und schreibe die letzten 12 Paare des Fingerabdrucks unten ins Feld, z. B. 3F:A2:… Hier steht nur sein Anfang.</string>
-    <string name="setup_qr_pin_type_declined">Ohne die letzten 12 Paare des Fingerabdrucks aus der Web-App wird das Zertifikat aus dem QR-Code nicht übernommen. Es wurde nichts gesendet.</string>
+    <string name="setup_qr_pin_type">Der Code nennt auch das Zertifikat deiner eigenen Zertifizierungsstelle. Die App vertraut danach für diese Adresse nur noch diesem Schlüssel – ein fremder Code könnte aber genauso seinen nennen. Darum zur Sicherheit: Öffne die Web-App am Computer, gehe zu Mehr → Android-App → Server-Zertifikat und tippe den Prüfcode (24 Zeichen) unten ab.</string>
+    <string name="setup_qr_pin_type_declined">Ohne den Prüfcode aus der Web-App wird das Zertifikat aus dem QR-Code nicht übernommen. Es wurde nichts gesendet.</string>
     <string name="common_load_failed">Konnte nicht geladen werden</string>
     <string name="common_retry">Erneut versuchen</string>
     <string name="common_no_results">Nichts gefunden</string>
     <string name="common_no_results_hint">Suche oder Filter lockern.</string>
     <string name="cd_set_delete">%1$s löschen</string>
-    <string name="settings_light_fixed">Dieses Design ist immer dunkel; Hell und Dunkel wirken hier nicht.</string>
+    <string name="settings_light_fixed">Dieses Farbschema ist immer dunkel; Hell/Dunkel wirkt hier nicht.</string>
     <string name="vouchers_cd_menu">Aktionen für Gutschein %1$s</string>
     <string name="vouchers_menu_balance">Guthaben bei LEGO abfragen</string>
     <string name="vouchers_menu_pdf">PDF öffnen</string>
@@ -1035,17 +1030,17 @@
     <string name="vouchers_cd_balance">Guthaben von Gutschein %1$s abfragen</string>
     <string name="vouchers_cd_copy_pin">PIN von Gutschein %1$s kopieren</string>
     <string name="vouchers_cd_copy_number">Nummer %1$s kopieren</string>
-    <string name="nav_group_account">Konto und App</string>
+    <string name="nav_group_account">Konto</string>
     <string name="nav_group_tools">Werkzeuge</string>
     <string name="detail_pnl_tile">Gewinn/Verlust</string>
     <string name="finance_stat_purchase">Kaufsumme</string>
-    <string name="finance_stat_purchase_basis">Kaufsumme (bewertete Positionen)</string>
+    <string name="finance_stat_purchase_basis">Bezahlt für bewertete Teile</string>
     <string name="finance_stat_purchase_hint">Zum erfassten Kaufpreis</string>
     <string name="finance_stat_value">Marktwert</string>
     <string name="finance_stat_value_basis">Marktwert (bewertete Positionen)</string>
     <string name="finance_stat_value_hint">Zum mittleren BrickLink-Preis</string>
     <string name="finance_stat_value_of">Gesamter Marktwert: %1$s</string>
-    <string name="finance_stat_pnl">Gewinn/Verlust zum Kaufpreis</string>
+    <string name="finance_stat_pnl">Gewinn / Verlust</string>
     <string name="finance_stat_pnl_needs">Braucht Kauf- und Marktpreise</string>
     <string name="finance_pnl_vs_purchase">%1$s zum Kaufpreis</string>
     <string name="finance_stat_paid">Insgesamt bezahlt</string>
@@ -1065,14 +1060,14 @@
     <string name="chart_change_since">Entwicklung des Marktwerts seit %1$s</string>
     <string name="chart_too_few_title">Noch zu wenig Verlauf</string>
     <string name="chart_too_few_text">Der Wert wird bei jedem Laden der Preise festgehalten. Ab zwei Messpunkten erscheint hier die Kurve.</string>
-    <string name="finance_range_label">Heutige Preisspanne – günstigster bis teuerster Fall</string>
+    <string name="finance_range_label">Wert der Sammlung bei heutigen Preisen</string>
     <string name="wanted_add_first">Set merken</string>
     <string name="wanted_empty_hint">Merke dir Sets, die du noch kaufen willst. Die App zeigt ihren Marktpreis und meldet sich auf Wunsch, wenn er sich ändert.</string>
     <string name="wanted_all_alerts">Alle Preisalarme</string>
     <string name="error_login_text">Deine Sitzung ist abgelaufen.</string>
     <string name="error_login_title">Bitte neu anmelden</string>
-    <string name="error_server_text">Deine Daten sind sicher. Versuche es gleich noch einmal.</string>
-    <string name="error_server_title">Der Server meldet einen Fehler</string>
+    <string name="error_server_text">Deine Daten sind sicher.</string>
+    <string name="error_server_title">Der Server hat gerade ein Problem</string>
     <string name="error_offline_text">Prüfe WLAN oder mobile Daten und versuche es dann erneut.</string>
     <string name="error_offline_title">Keine Verbindung zum Server</string>
     <string name="widget_title">Sammlung</string>
@@ -1172,7 +1167,7 @@
     <string name="record_discard_text">Was du eingegeben hast, geht verloren.</string>
     <string name="record_discard">Verwerfen</string>
     <string name="record_quantity_invalid">Eine ganze Anzahl ab 1 eingeben.</string>
-    <string name="record_price_invalid">Einen Betrag wie 12,50 oder 1.299,00 eingeben.</string>
+    <string name="record_price_invalid">Einen Betrag wie %1$s oder %2$s eingeben.</string>
     <string name="record_number_invalid" tools:ignore="TypographyDashes">Das ist keine Setnummer. Erwartet wird z. B. 10294 oder 10294-1.</string>
     <string name="state_collapsed">eingeklappt</string>
     <string name="state_expanded">ausgeklappt</string>
@@ -1287,4 +1282,37 @@
     <string name="trash_clear_question">Papierkorb leeren?</string>
     <string name="trash_clear_confirm">Alle Einträge im Papierkorb werden endgültig gelöscht.</string>
     <string name="trash_cleared">Papierkorb geleert</string>
+    <string name="more_server_admin">Server-Verwaltung</string>
+    <string name="more_server_admin_hint">Öffnet die Web-App im Browser</string>
+    <string name="settings_color_scheme">Farbschema</string>
+    <string name="finance_details">Kaufpreise und Preisspanne</string>
+    <string name="finance_details_hint">„Bezahlt für bewertete Teile“ zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. „Insgesamt bezahlt“ sind alle Kaufpreise.</string>
+    <string name="error_code_detail">Fehlercode %1$s</string>
+    <string name="csv_columns_show">Technische Spaltennamen</string>
+    <string name="csv_columns_hint">Die erste Zeile der Datei nennt die Spalten so. Ältere Dateien mit „richtung“ und „schwelle“ gehen weiterhin.</string>
+    <string name="csv_export_title">Exportieren</string>
+    <string name="csv_export_hint">Die ganze Sammlung als ZIP mit CSV-Dateien sicherst du in der Web-App unter Mehr → Import und Export.</string>
+    <string name="csv_failed_rows_title">Nicht übernommene Zeilen</string>
+    <string name="csv_failed_row">Zeile %1$d · %2$s: %3$s</string>
+    <string name="csv_failed_rows_more">… (+%1$d)</string>
+    <string name="csv_failed_rows_save">Fehlerhafte Zeilen herunterladen</string>
+    <string name="csv_failed_rows_saved">Datei gespeichert</string>
+    <plurals name="catalog_owned_badge">
+        <item quantity="one">In Sammlung</item>
+        <item quantity="other">%1$d in Sammlung</item>
+    </plurals>
+    <string name="account_deleted">Dein Konto wurde gelöscht.</string>
+    <string name="account_delete_title">Konto löschen</string>
+    <string name="account_delete_text">Löscht dein Konto mit allen Sets, Teilen, Minifiguren, der Merkliste, Preisalarmen und Gutscheinen. Ohne Papierkorb: Das lässt sich nicht rückgängig machen.</string>
+    <string name="account_delete_button">Konto endgültig löschen…</string>
+    <string name="account_delete_confirm_title">Konto endgültig löschen?</string>
+    <string name="account_delete_confirm_text">Alle Daten dieses Kontos werden sofort gelöscht, auch auf allen anderen Geräten und in der Web-App. Danach meldet sich die App ab. Im nächsten Schritt bestätigst du mit deinem Passwort, deinem Code oder einem Passkey.</string>
+    <string name="account_delete_confirm">Weiter zum Bestätigen</string>
+    <string name="stepup_passkey">Mit Passkey bestätigen</string>
+    <string name="stepup_text_code_or_passkey">Gib einen Code aus deiner Authenticator-App oder einen Wiederherstellungscode ein – oder bestätige mit einem Passkey.</string>
+    <string name="csv_format_sets">set_number, quantity, purchase_price, condition, acquired_at</string>
+    <string name="csv_format_parts">part_number, quantity, color_id, color_name, unit_price, condition, acquired_at</string>
+    <string name="csv_format_figs">fig_number, bl_fig_number, quantity, unit_price, condition, acquired_at</string>
+    <string name="csv_format_wanted">set_number, condition, created_at</string>
+    <string name="csv_format_alerts">set_number, condition, direction, threshold, currency_code</string>
 </resources>

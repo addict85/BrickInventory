@@ -7,6 +7,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.Condition
@@ -25,8 +27,15 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * `condition`.
  */
 @Composable
-fun ConditionBadges(conditions: List<Condition>, fallback: Condition? = null) {
+fun ConditionBadges(conditions: List<Condition>, fallback: Condition? = null, exceptionOnly: Boolean = false) {
     val list = if (conditions.isNotEmpty()) conditions else listOf(fallback ?: Condition.NEW)
+    // On a tile, new is the rule: a badge on every card was noise. It is only read out there,
+    // and the exception („Gebraucht“) stays visible — as on the web page.
+    if (exceptionOnly && list.all { it == Condition.NEW }) {
+        val said = stringResource(R.string.condition_new)
+        Box(Modifier.semantics { contentDescription = said })
+        return
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         list.forEach { ConditionBadge(it) }
     }

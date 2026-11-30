@@ -9,8 +9,10 @@ import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.session.testing.testSession
+import ch.brickinventoryapp.state.ui.PasskeyAnswer
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running
@@ -67,6 +69,11 @@ import java.time.Instant
  *    removed): "profile loads with the account page …" red.
  *  - designPage without loadDesign() → "… the design with the settings …" red
  *    ("design fetched").
+ *  - deleteAccount() with `asked = false` → "deleting the account asks for the proof first …" red
+ *    (a DELETE before the dialog); its `sessionService.logout()` removed → same check red (not signed out).
+ *  - Patch step-up-passkey-any-rpid (no rpId check in passkeyStepUp): "a passkey for another server …" red.
+ *    StepUpGate.confirmWithPasskey() sending the code field instead of `passkey` → "with the second factor a
+ *    passkey proves …" red (no passkey in the body).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountViewModelTest {
@@ -77,6 +84,7 @@ class AccountViewModelTest {
     private lateinit var cacheDir: File
     private lateinit var channel: MessageChannel
     private lateinit var vm: AccountViewModel
+    private lateinit var session: Session
 
     @Volatile private var loggedOut = false
 
@@ -95,8 +103,9 @@ class AccountViewModelTest {
         cacheDir = File(System.getProperty("java.io.tmpdir"), "bim-konto-${System.nanoTime()}")
         cacheDir.mkdirs()
         channel = MessageChannel()
+        session = testSession()
         vm = AccountViewModel(testAccountRepository(server.api, tick), channel,
-                            testSession(), SessionFake { loggedOut = true })
+                            session, SessionFake { loggedOut = true })
     }
 
     @After
@@ -432,5 +441,67 @@ class AccountViewModelTest {
         until("neu geladen") { vm.accountState.value.profile != null }
         assertEquals("the error survives the reload", "t${R.string.account_email_not_sent}", vm.accountState.value.save.errorMessage.text)
         assertNull("no “saved”", vm.accountState.value.message)
+    }
+
+    // ── Deleting the own account ──────────────────────────────────────────────
+
+    @Test
+    fun `deleting the account asks for the proof first, sends it and signs out`() {
+        withoutFactor()
+        val before = server.requestCount
+        vm.deleteAccount()
+        until("dialog") { vm.stepUp.value?.kind == StepUpKind.PASSWORD }
+        assertEquals("nothing is deleted before the proof", before, server.requestCount)
+        server.enqueue(response("""{"success":true}"""))
+        vm.stepUpConfirm("Mein-Passwort-1")
+        until("signed out") { loggedOut }
+        val delete = server.takeRequest()
+        assertEquals("DELETE", delete.method)
+        assertTrue(delete.path.orEmpty(), delete.path.orEmpty().endsWith("/api/v2/auth/account"))
+        assertEquals("Mein-Passwort-1", JSONObject(delete.body.readUtf8()).getString("password"))
+        assertNull("the dialog closes", vm.stepUp.value)
+        assertEquals("t${R.string.account_deleted}", channel.text)
+    }
+
+    @Test
+    fun `with the second factor a passkey proves the step-up, its options passed on untouched`() {
+        session.loginChanged("https://brick.example.org", true)
+        withFactor()
+        vm.deleteAccount()
+        until("dialog") { vm.stepUp.value?.kind == StepUpKind.CODE }
+        server.enqueue(response("""{"success":true,"options":{"challenge":"Y2hhbGxlbmdl","rpId":"brick.example.org",
+            "userVerification":"required","allowCredentials":[]}}"""))
+        server.enqueue(response("""{"success":true}"""))
+        var asked: String? = null
+        vm.stepUpPasskey { options ->
+            asked = options
+            PasskeyAnswer.Response("""{"id":"cred-1","type":"public-key","response":{"signature":"c2ln"}}""")
+        }
+        until("signed out") { loggedOut }
+        val options = server.takeRequest()
+        assertEquals("second_factor", JSONObject(options.body.readUtf8()).getString("purpose"))
+        assertEquals("user verification stays required", "required", JSONObject(asked!!).getString("userVerification"))
+        val delete = server.takeRequest()
+        val body = JSONObject(delete.body.readUtf8())
+        assertEquals("cred-1", body.getJSONObject("passkey").getString("id"))
+        assertTrue("no code next to the passkey", body.isNull("code"))
+    }
+
+    @Test
+    fun `a passkey for another server is not asked for, and nothing is deleted`() {
+        session.loginChanged("https://brick.example.org", true)
+        withFactor()
+        vm.deleteAccount()
+        until("dialog") { vm.stepUp.value?.kind == StepUpKind.CODE }
+        server.enqueue(response("""{"success":true,"options":{"challenge":"Y2hhbGxlbmdl","rpId":"evil.example",
+            "userVerification":"required"}}"""))
+        var asked = false
+        val before = server.requestCount
+        vm.stepUpPasskey { asked = true; PasskeyAnswer.Response("""{"id":"cred-1"}""") }
+        until("reason") { vm.stepUp.value?.error != null }
+        assertFalse("the picker was opened for a foreign rpId", asked)
+        server.takeRequest()
+        assertEquals("only the options were fetched", before + 1, server.requestCount)
+        assertFalse(loggedOut)
     }
 }

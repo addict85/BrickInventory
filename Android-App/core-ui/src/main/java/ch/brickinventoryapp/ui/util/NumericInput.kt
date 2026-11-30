@@ -130,4 +130,10 @@ object NumericInput {
     /** Decimal numbers (prices). */
     fun priceKeyboard(imeAction: ImeAction = ImeAction.Done) =
         KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction)
+
+    /**
+     * The two amounts an input hint shows (149.95, 1299), written as the app writes amounts everywhere
+     * else: de-CH "1’299.00", de-DE "1.299,00". A fixed German example contradicted the Swiss amounts.
+     */
+    fun amountExamples(): Array<String> = arrayOf(fmtAmount(149.95), fmtAmount(1299.0))
 }

@@ -127,6 +127,7 @@
   }
   function reapply() {
     if (serverTheme) document.documentElement.setAttribute('data-theme', effective(serverTheme));
+    else effective('classic');
   }
   if (systemDark?.addEventListener) systemDark.addEventListener('change', reapply);
   window.__bimDark = value => {
@@ -175,6 +176,9 @@
     cached = localStorage.getItem(KEY);
   } catch (_) {}
   apply(cached);
+  // Neither served nor cached (first visit, cleared storage): the default theme, but already in the
+  // system's dark variant — otherwise the start skeleton flashes light on a dark device.
+  if (!serverTheme) reapply();
 
   // 2) Catch up with the server's value
   function sync() {

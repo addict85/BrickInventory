@@ -229,6 +229,18 @@
       "body_fields": []
     },
     {
+      "method": "DELETE",
+      "path": "/api/v2/auth/account",
+      "type": "Done",
+      "query": [],
+      "body": "SecondFactorRequest",
+      "body_fields": [
+        "password",
+        "code",
+        "passkey"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/api/v2/auth/change-password",
       "type": "GenericResponse",
