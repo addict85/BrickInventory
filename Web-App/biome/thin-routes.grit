@@ -1,0 +1,19 @@
+// A route reads the checked request, calls a service and returns its result; errors go to the
+// router's error path and the household rules are applied by the services, not by the route.
+language js
+
+or {
+  JsTryStatement() as $hit where {
+    register_diagnostic(span=$hit, message="Routes catch no errors: the router's error path answers.", severity="error")
+  },
+  JsTryFinallyStatement() as $hit where {
+    register_diagnostic(span=$hit, message="Routes catch no errors: the router's error path answers.", severity="error")
+  },
+  `sendError($...)` as $hit where {
+    register_diagnostic(span=$hit, message="Throw (failDomain, notFound) instead of answering in the route.", severity="error")
+  },
+  `$f($...)` as $hit where {
+    $f <: or { `scopeIds`, `writeTargetOrNull`, `scopeKind`, `asIds`, `storageAccounts`, `scopeFrom`, `writeAreaFrom` },
+    register_diagnostic(span=$hit, message="Routes do not resolve accounts; the service does.", severity="error")
+  }
+}

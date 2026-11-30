@@ -57,19 +57,6 @@ test('the Dockerfile builds jobs/ instead of copying it raw', () => {
   assert.doesNotMatch(runtime, /^COPY server\.ts/m, 'server.ts does not belong in the runtime image');
 });
 
-test('named exports instead of module.exports', () => {
-  // In .ts module.exports creates no named exports — but callers like
-  // src/sets/afterAdd.ts import by name (`import { fetchPriceForSet }`).
-  // csvImportWorker is the entry point of its own process
-  // (process.on('message')) and deliberately exports nothing.
-  const ENTRY_POINTS = new Set(['csvImportWorker.ts']);
-  for (const f of fs.readdirSync(JOBS).filter(f => f.endsWith('.ts'))) {
-    const src = fs.readFileSync(path.join(JOBS, f), 'utf8');
-    assert.doesNotMatch(src, /^module\.exports = /m, `${f}: still module.exports`);
-    if (!ENTRY_POINTS.has(f)) assert.match(src, /^export \{/m, `${f}: no named export`);
-  }
-});
-
 test('every job module can be loaded', () => {
   // Catches typos in export names and circular imports that the
   // type check does not see.

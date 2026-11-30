@@ -1,0 +1,13 @@
+// One unit-of-work form: services open it with k.transact(t => …) and the body gets the
+// transaction's context t; only src/infra/area.ts and db/ call .transaction() directly.
+language js
+
+or {
+  `$x.transaction($...)` as $hit where {
+    register_diagnostic(span=$hit, message="Open the unit of work with k.transact(t => …).", severity="error")
+  },
+  `$x.transact($f, $...)` as $hit where {
+    $f <: or { `() => $_`, `async () => $_` },
+    register_diagnostic(span=$hit, message="A transaction body takes its context t.", severity="error")
+  }
+}

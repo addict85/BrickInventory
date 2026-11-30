@@ -271,16 +271,3 @@ test('one price entry per set, condition, currency and day', { concurrency: 1 },
 
   await db2.pool.end().catch(() => {});
 });
-
-test('mail sending never switches off certificate verification', () => {
-  // Behavior: test/smtp-tls-pinning-db.test.js. Here only the ban in the source text.
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const { ROOT, withoutComments } = require('./helpers/sources');
-  const src = withoutComments(fs.readFileSync(path.join(ROOT, 'src/mail/transport.ts'), 'utf8'));
-  assert.doesNotMatch(
-    src,
-    /rejectUnauthorized:\s*(false|!)/,
-    'Certificate check can be switched off — SMTP credentials and reset links would go over an unverified connection',
-  );
-});

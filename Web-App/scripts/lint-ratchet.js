@@ -2,7 +2,7 @@
 /**
  * Lint and format as a ratchet: Biome (biome.json) finds hundreds of places in the
  * existing code that are only cleaned up bit by bit. Red is only what raises the
- * number above the limit in scripts/lint-limits.json; if it drops, the
+ * number above the limit in test/baselines.json; if it drops, the
  * script names the new number to update.
  */
 const { spawnSync } = require('node:child_process');
@@ -15,7 +15,7 @@ if (kind !== 'lint' && kind !== 'format') {
   console.error('Aufruf: node scripts/lint-ratchet.js lint|format');
   process.exit(2);
 }
-const limitsFile = process.env.LINT_LIMITS || path.join(__dirname, 'lint-limits.json');
+const limitsFile = process.env.LINT_LIMITS || path.join(__dirname, '..', 'test', 'baselines.json');
 const limit = JSON.parse(fs.readFileSync(limitsFile, 'utf8'))[kind];
 
 const biome = path.join(ROOT, 'node_modules', '@biomejs', 'biome', 'bin', 'biome');
@@ -64,5 +64,5 @@ if (actual > limit) {
   process.exit(1);
 }
 console.log(
-  `[${kind}] ${actual} ${was} (limit ${limit})${actual < limit ? ' — lower the limit in scripts/lint-limits.json' : ''}`,
+  `[${kind}] ${actual} ${was} (limit ${limit})${actual < limit ? ' — lower the limit in test/baselines.json' : ''}`,
 );

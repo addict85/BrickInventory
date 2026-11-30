@@ -1,0 +1,24 @@
+// Markup reaches the page only through setHtml()/insertHtml() in dom.js, which take escaped html``;
+// a raw innerHTML elsewhere is an injection point nobody reviews.
+language js
+
+or {
+  JsAssignmentExpression(left=$l) as $hit where {
+    $l <: contains or { `innerHTML`, `outerHTML` },
+    register_diagnostic(span=$hit, message="Markup only via setHtml()/insertHtml() (dom.js).", severity="error")
+  },
+  `$x.insertAdjacentHTML($...)` as $hit where {
+    register_diagnostic(span=$hit, message="Markup only via setHtml()/insertHtml() (dom.js).", severity="error")
+  },
+  `document.write($...)` as $hit where {
+    register_diagnostic(span=$hit, message="Markup only via setHtml()/insertHtml() (dom.js).", severity="error")
+  },
+  JsAssignmentExpression(left=$l) as $hit where {
+    $l <: r"window\._[a-zA-Z]\w*",
+    register_diagnostic(span=$hit, message="Shared UI state lives in state.js, not on window.", severity="error")
+  },
+  `window.$p` as $hit where {
+    $p <: r"_[a-zA-Z]\w*",
+    register_diagnostic(span=$hit, message="Shared UI state lives in state.js, not on window.", severity="error")
+  }
+}

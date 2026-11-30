@@ -1,10 +1,11 @@
 # Architektur der Web-App
 
-Kurzüberblick. Die Regeln selbst prüft `test/layers.test.js`; dieses Dokument
-sagt, wo was hingehört. Ändert sich die Rangfolge dort, ändert sie sich hier
-(der Test vergleicht beide). Jeder Name und Pfad in Backticks muss im Code
-vorkommen bzw. existieren; das prüft `test/layers.test.js` ebenfalls
-(„docs/architecture.md names only what exists“).
+Kurzüberblick. Die Regeln prüfen Werkzeuge: Importe und Schichten
+`.dependency-cruiser.cjs` (`npm run deps`), Verbote im Code Biome (`biome.json`,
+`biome/*.grit`); was kein Werkzeug ausdrückt, `test/layers.test.js` und
+`test/ratchets.test.js`. Dieses Dokument sagt, wo was hingehört. Ändert sich die
+Rangfolge (`LEVELS`), ändert sie sich hier; jeder Name und Pfad in Backticks muss
+im Code vorkommen bzw. existieren (`test/architecture-doc.test.js`).
 
 ## Prozesse
 
@@ -94,7 +95,7 @@ Absicht, solange es nur von unten gebraucht wird:
   `src/services.ts`) und rufen Dienste nur über `d`; von `startup/` importieren
   sie nichts. Einen Speicher der Dienste im Prozess gibt es nicht: HTTP-Seiten,
   Jobs und Tests bekommen ihre Dienste ebenso gereicht (`buildServices`,
-  `testServices()`); `test/ratchets.test.js` verbietet Holer und Fassaden.
+  `testServices()`).
 - Den Fehlerweg (`errorResponse`) hängt nur `startup/app.ts` an, einmal hinter
   allen Routern; ein Router hängt keinen eigenen an.
 - Mehrstufige Schreibvorgänge (Änderung und Protokoll, Zeile und Datei) sind ein
@@ -113,7 +114,8 @@ Absicht, solange es nur von unten gebraucht wird:
 - Zustand im Speicher gehört einem Zugang: Ein Bereich hält ihn in seinen Fächern
   (`k.compartments`, `src/infra/cache.ts`). Bewusst prozessweiter Zustand steht mit
   Grund in `REASONS` (`src/infra/processWide.ts`); modulweite `let` und leer
-  angelegte `Map`/`Set` zählt `test/ratchets.test.js`.
+  angelegte `Map`/`Set` verbietet `test/ratchets.test.js` (ausser den Savepoints
+  in `db/transaction.ts`).
 - Routen importieren nichts aus `db/`, `jobs/` oder `clients/`. Sie umhüllen
   nichts mit `try/catch`; der Fehlerweg des Routers antwortet. Ein `.catch(…)`
   gibt es nur dort, wo die Antwort einen Ersatzwert braucht (etwa der Token
@@ -139,19 +141,18 @@ Absicht, solange es nur von unten gebraucht wird:
   Aufrufrahmen; ein Weg in die Transaktion ist er nicht.
 - Die Zeit kommt über `k.clock` (`src/infra/clock.ts`, `buildServices(db, { clock })`),
   nicht über `Date.now()`: Tests stellen sie (`testClock().ago(ms)`), statt eine
-  Frist abzuwarten. Drosseln mit echten Zeitgebern bleiben bei der Systemzeit;
-  den Rest zählt `test/ratchets.test.js`.
+  Frist abzuwarten. Drosseln mit echten Zeitgebern bleiben bei der Systemzeit.
 - `config()` liest nur der Start (`startup/`, `server.ts`); Fachbereiche, Routen
   und Jobs bekommen die Konfiguration gereicht (`buildServices` → `k.config`,
   sonst als Parameter). Übrig sind Helfer des Prozesses in `src/infra`,
-  `src/http`, `db/` und der beim Laden gebaute bcrypt-Pool; ihre Zahl hält
+  `src/http`, `db/` und der beim Laden gebaute bcrypt-Pool; die Liste steht in
   `test/ratchets.test.js`.
 
 ## Aufrufrahmen: wer fragt
 
 „Wer fragt“ steht an einer Stelle: im Aufrufrahmen
 (`src/infra/accountContext.ts`), dem einzigen Kanal über `AsyncLocalStorage`
-(`test/ratchets.test.js` verbietet weitere). Die Anfrage setzt ihn einmal
+(`biome/one-channel.grit` verbietet weitere). Die Anfrage setzt ihn einmal
 (`rememberRequest`, aus Sitzung oder Token), ein Auftrag ebenso
 (`inNamesOfJob`), Arbeit über Konten betritt ausdrücklich den Systemrahmen
 (`inSystemContext`). Die Datenbankschicht setzt daraus je Transaktion
@@ -186,7 +187,7 @@ Eine Regel je Weg, damit ein Fehler nie wie ein Ergebnis aussieht:
   trägt der Fehler als `extra`; jede Fehlerantwort nennt dazu die Kennung der
   Anfrage (`request_id`, gleich dem Kopf `X-Request-Id`). Dienste geben keine
   Absage als Ergebnis zurück (`{ error }`, `{ ok: false }`), Routen rufen kein
-  `sendError` (`test/layers.test.js`; die eine Ausnahme ist die Uhr in
+  `sendError` (`biome/thin-routes.grit`; die eine Ausnahme ist die Uhr in
   `bodyDeadline`, die nach `next()` läuft). Alles andere fliegt weiter bis zum
   Fehlerweg der App oder des Auftrags.
 - **Lesepfade** mit Teilen, die ausfallen dürfen, nehmen `attempts()` oder
@@ -194,11 +195,12 @@ Eine Regel je Weg, damit ein Fehler nie wie ein Ergebnis aussieht:
 - **`logAndContinue`** nur für Nebenwirkungen ohne Folgen für das Ergebnis: Mail
   und Signal nebenher, Fortschritt und Stand, Aufräumen nach dem eigentlichen
   Fehler, Herunterfahren. Einen Ersatzwert liefert `reportAndDeliver` und nennt
-  sein Warum im Code. `test/ratchets.test.js` zählt beide, dazu jeden Fang in
+  sein Warum im Code. `test/baselines.json` begrenzt beide, dazu jeden Fang in
   `src/`, der nur meldet und weiterläuft (`catch (e) { reportError(…) }`, auch
   mit `return x` danach): Er ist ein Ersatzwert ohne Namen. Wer dort direkt in
-  die Konsole schreibt, nennt sein Warum als „Exception:“. Die Oberfläche hat
-  eine eigene Ratsche für Fänge ohne Meldung (`public/js`).
+  die Konsole schreibt, nennt sein Warum als „Exception:“. Stumme Fänge im Server
+  verbietet `biome/silent-catch.grit`; die Oberfläche hat eine eigene Grenze für
+  Fänge ohne Meldung (`uiSilentCatches`).
 - Ein Signal ist eine **Fehlerklasse** (`StreamClosed`, `JobLost` …), keine
   Zeichenkette, die der Fänger vergleicht.
 - Der Transaktionswächter (kein Ersatzwert in einer laufenden Transaktion) ist
@@ -270,7 +272,7 @@ Er ist **keine Grenze gegen eingeschleustes SQL**:
 
 Ein Bereich importiert nur Bereiche tieferer Stufen, auch mit `import type`;
 Bereiche derselben Stufe kennen einander nicht. Die Kanten löst der Übersetzer
-auf (`tsc --explainFiles`). Von unten nach oben:
+auf (dependency-cruiser, `npm run deps`). Von unten nach oben:
 
 | Stufe | Bereiche |
 |---|---|
@@ -382,7 +384,7 @@ und die Kotlin-Typen der App (aus `docs/openapi-v2.json`); alle Erzeugnisse und
 rot, wenn danach etwas vom Stand im Baum abweicht. Der
 Vertrag ist die einzige Eingabeprüfung und liefert das Fachformat: Was eine
 Route liest, hat der Vertrag schon umgeformt (`.transform()` im Schema); eine Route wandelt
-ihre geprüfte Eingabe nicht nach (`test/layers.test.js`).
+ihre geprüfte Eingabe nicht nach.
 
 Was die App vom Server braucht (Routen, Abfrage, Rumpffelder, die Felder ihrer
 Modelle), steht in `shared/app-interface.json`. Der Android-Lauf erzeugt und
@@ -463,7 +465,7 @@ explizit in `public/js/main.js` (Importliste), die Schichten in
 - **Typen:** `tsconfig.frontend.json` prüft die Module streng (JSDoc, `strict`),
   die Routentypen kommen aus `frontend-types/contract.d.ts` (aus dem API-Vertrag erzeugt).
 
-Die Schichten prüft `test/frontend-architecture.test.js`, das Verhalten prüfen
+Die Schichten prüft dependency-cruiser (`npm run deps`), das Verhalten prüfen
 die jsdom-Tests über `test/helpers/ui.js` (echtes `index.html`,
 echtes Bündel, Antworten gegen den Vertrag) und die Chrome-Tests über
 `test/helpers/app-browser.js`.

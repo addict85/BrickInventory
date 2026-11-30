@@ -118,29 +118,3 @@ test('both listeners go through the check', () => {
     w.close();
   }
 });
-
-test('no leftover debugging in the delivered state', () => {
-  // The second finding from the same console
-  const dir = path.join(__dirname, '..', 'public', 'js');
-  const files = fs.readdirSync(dir).filter(n => n.endsWith('.js') && n !== 'app.bundle.js');
-  assert.ok(files.length >= 10, `Only ${files.length} scripts — does the search still match?`);
-
-  const traces = [];
-  for (const name of files) {
-    fs.readFileSync(path.join(dir, name), 'utf8')
-      .split('\n')
-      .forEach((z, i) => {
-        if (/^\s*\/\//.test(z)) return;
-        for (const m of z.matchAll(/console\.log\(\s*['"`]\[/g)) {
-          void m;
-          traces.push(`${name}:${i + 1}  ${z.trim().slice(0, 80)}`);
-        }
-      });
-  }
-  assert.deepEqual(
-    traces,
-    [],
-    'These console.log calls look like debugging and are in the ' +
-      'shipped state. They sit between the real messages.',
-  );
-});

@@ -1,8 +1,8 @@
 /**
- * Late require() calls between server modules no longer exist.
+ * Tests load only modules that exist in dist/; late require() between server modules is a
+ * dependency-cruiser rule (no-late-require).
  *
- * Counter-check (31.10.2026): `const { konfig } = require('./konfig')` in
- * src/infra/appPaths.ts → red.
+ * Counter-check: `_req('src/infra/gone.js')` at the top of a test file → red “no test fetches …”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,36 +11,6 @@ const path = require('node:path');
 
 const { ROOT, buildAndRequire, withoutComments } = require('./helpers/sources');
 const DIST = path.join(ROOT, 'dist');
-
-/** All .ts sources of the server (without tests, scripts and frontend). */
-function quellFiles() {
-  const out = [];
-  (function walk(d) {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (['node_modules', 'dist', '.git', 'public', 'test', 'scripts', 'types'].includes(e.name)) continue;
-      const abs = path.join(d, e.name);
-      if (e.isDirectory()) walk(abs);
-      else if (e.name.endsWith('.ts')) out.push(abs);
-    }
-  })(ROOT);
-  return out;
-}
-
-test('no server module fetches another one via late require()', () => {
-  const files = quellFiles();
-  assert.ok(files.length > 100, `Only ${files.length} source files found — the check would test nothing`);
-  const hits = [];
-  for (const file of files) {
-    // `import x = require('./y')` is an import (TypeScript checks it), not a late call.
-    const src = withoutComments(fs.readFileSync(file, 'utf8')).replace(
-      /^\s*import\s+\w+\s*=\s*require\([^)]*\);?/gm,
-      '',
-    );
-    for (const m of src.matchAll(/\brequire\(\s*['"](\.[^'"]*)['"]/g))
-      hits.push(`${path.relative(ROOT, file)}: require('${m[1]}')`);
-  }
-  assert.deepEqual(hits, [], 'Use an import instead of require() — then tsc checks path and name.');
-});
 
 // ═══════════════════════════════════════════════════════════════════════════
 // The same question for the TESTS: do they load modules that still exist?

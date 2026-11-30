@@ -4,6 +4,54 @@
     {
       "path": "./biome/transaction-body.grit",
       "includes": ["server.ts", "src/**", "jobs/**", "routes/**", "db/**", "startup/**", "clients/**"]
+    },
+    {
+      "path": "./biome/silent-catch.grit",
+      "includes": ["server.ts", "src/**", "jobs/**", "routes/**", "db/**", "startup/**", "clients/**"]
+    },
+    {
+      "path": "./biome/relative-import-type.grit",
+      "includes": ["server.ts", "src/**", "jobs/**", "routes/**", "db/**", "startup/**", "clients/**"]
+    },
+    {
+      "path": "./biome/server-bans.grit",
+      "includes": ["server.ts", "src/**", "jobs/**", "routes/**", "db/**", "startup/**", "clients/**"]
+    },
+    {
+      "path": "./biome/one-transaction-form.grit",
+      "includes": ["server.ts", "src/**", "jobs/**", "routes/**", "startup/**", "clients/**", "!src/infra/area.ts"]
+    },
+    {
+      "path": "./biome/one-channel.grit",
+      "includes": [
+        "server.ts",
+        "src/**",
+        "jobs/**",
+        "routes/**",
+        "db/**",
+        "startup/**",
+        "clients/**",
+        "!src/infra/accountContext.ts",
+        "!src/infra/event.ts"
+      ]
+    },
+    {
+      "path": "./biome/thin-routes.grit",
+      "includes": ["routes/**", "!routes/api/middleware.ts"]
+    },
+    {
+      "path": "./biome/ui-markup.grit",
+      "includes": ["public/js/**", "!public/js/dom.js", "!public/js/monitor.js", "!public/js/logviewer.js"]
+    },
+    {
+      "path": "./biome/ui-api-wrapper.grit",
+      "includes": [
+        "public/js/**",
+        "!public/js/api.js",
+        "!public/js/state.js",
+        "!public/js/theme-boot.js",
+        "!public/js/logviewer.js"
+      ]
     }
   ],
   "files": {
@@ -51,7 +99,8 @@
         "noNonNullAssertion": "off"
       },
       "suspicious": {
-        "noRedundantUseStrict": "off"
+        "noRedundantUseStrict": "off",
+        "noExplicitAny": "error"
       }
     }
   },
@@ -97,6 +146,183 @@
               "level": "error",
               "options": {
                 "maxAllowedComplexity": 20
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "server.ts",
+        "src/**",
+        "routes/**",
+        "startup/**",
+        "jobs/**",
+        "db/**",
+        "clients/**",
+        "!src/infra/config.ts",
+        "!src/infra/configChecks.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noProcessEnv": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["server.ts", "src/**", "routes/**", "startup/**", "jobs/**", "db/**", "clients/**"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": {
+              "level": "error",
+              "options": {
+                "maxLines": 100
+              }
+            }
+          },
+          "style": {
+            "noExcessiveLinesPerFile": {
+              "level": "error",
+              "options": {
+                "maxLines": 550
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["routes/**"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": {
+              "level": "error",
+              "options": {
+                "maxLines": 160
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["jobs/**", "!jobs/jobWorker.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noExcessiveLinesPerFile": {
+              "level": "error",
+              "options": {
+                "maxLines": 100
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["db/rows.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noExcessiveLinesPerFile": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["public/js/**"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": {
+              "level": "error",
+              "options": {
+                "maxLines": 100
+              }
+            }
+          },
+          "style": {
+            "noExcessiveLinesPerFile": {
+              "level": "error",
+              "options": {
+                "maxLines": 750
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["public/js/charts.js", "public/js/logviewer.js", "public/js/mobile.js", "public/js/theme-boot.js"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": {
+              "level": "error",
+              "options": {
+                "maxLines": 160
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["public/js/actions.js"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": {
+              "level": "error",
+              "options": {
+                "maxLines": 280
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "server.ts",
+        "src/**",
+        "routes/**",
+        "startup/**",
+        "jobs/**",
+        "db/**",
+        "clients/**",
+        "!src/images/thumbs.ts",
+        "!src/management/dataExport.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noCommonJs": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["public/js/**", "!public/js/logviewer.js"],
+      "javascript": {
+        "globals": ["QRCode", "__ALLOWED_STYLES__"]
+      },
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUndeclaredVariables": "error"
+          },
+          "suspicious": {
+            "noConsole": {
+              "level": "error",
+              "options": {
+                "allow": ["warn", "error", "info"]
               }
             }
           }

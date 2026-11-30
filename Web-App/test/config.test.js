@@ -3,19 +3,15 @@
  * CSV worker had its own defaults (brickinv instead of brickinventory) and
  * connected outside Docker to a different database.
  *
- * Counter-checks (measured on 27.10.):
- *   A  in jobs/csvImportWorker.ts again `process.env.PGUSER || 'brickinv'`
- *      → red: “nobody else reads the connection variables"
+ * Only src/infra/config.ts reads process.env: Biome's noProcessEnv (biome.json) rejects every
+ * other reader. Counter-checks (measured on 27.10.):
  *   B  in databaseConnection the line for DATABASE_URL removed →
  *      red: “DATABASE_URL takes precedence"
  *   C  in standardPasswordInUse the branch for connectionString set to
  *      `return false` → red: “the example password is recognized"
  *
- * Since 30.10. ONLY src/infra/config.ts reads the environment; an invalid value
- * ends the start with one message per variable. Counter-checks (D–F measured in one
- * run):
- *   D  in src/http/fileUpload.ts again `Number(process.env.UPLOAD_QUOTA_MB)`
- *      → red: “nobody except the configuration reads process.env”
+ * An invalid value ends the start with one message per variable. Counter-checks (E–F measured
+ * in one run):
  *   E  in ganzzahl() the bounds check `n < min || n > max` removed → red:
  *      “invalid values: all at once, with names” (PORT=0 got through)
  *   F  the import of startup/checkConfig removed from server.ts → red:
@@ -36,7 +32,6 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const _req = require('./helpers/sources').buildAndRequire();
 const { databaseConnection, standardPasswordInUse, loadConfig, ConfigError, VARIABLES } = _req('src/infra/config.js');
-const { withoutComments } = require('./helpers/sources');
 const { spawnSync } = require('node:child_process');
 
 test('without values the same defaults as compose.yaml', () => {
@@ -62,49 +57,6 @@ test('DATABASE_URL takes precedence', () => {
     connectionString: 'postgres://a:b@c/d',
   });
   assert.equal(databaseConnection({ PGPORT: '6543', PGUSER: 'u' }).port, 6543);
-});
-
-test('nobody else reads the connection variables', () => {
-  const findings = [];
-  const via = dir => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) {
-        if (!['node_modules', 'dist', 'test', 'public', '.git'].includes(e.name)) via(p);
-        continue;
-      }
-      if (!e.name.endsWith('.ts')) continue;
-      const rel = path.relative(ROOT, p);
-      if (/^src\/infra\/config\w*\.ts$/.test(rel.split(path.sep).join('/'))) continue;
-      const s = fs.readFileSync(p, 'utf8');
-      for (const m of s.matchAll(/process\.env\.(PGHOST|PGPORT|PGUSER|PGPASSWORD|PGDATABASE|DATABASE_URL)\b/g))
-        findings.push(`${rel}: ${m[1]}`);
-    }
-  };
-  via(ROOT);
-  assert.deepEqual(findings, []);
-});
-
-test('nobody except the configuration reads process.env', () => {
-  const findings = [];
-  const via = dir => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) {
-        if (!['node_modules', 'dist', 'test', 'public', 'scripts', '.git'].includes(e.name)) via(p);
-        continue;
-      }
-      if (!e.name.endsWith('.ts')) continue;
-      const rel = path.relative(ROOT, p);
-      if (/^src\/infra\/config\w*\.ts$/.test(rel.split(path.sep).join('/'))) continue;
-      const lines = withoutComments(fs.readFileSync(p, 'utf8')).split('\n');
-      lines.forEach((z, i) => {
-        if (/process\.env\b/.test(z.replace(/\/\/.*$/, ''))) findings.push(`${rel}:${i + 1}`);
-      });
-    }
-  };
-  via(ROOT);
-  assert.deepEqual(findings, []);
 });
 
 test('invalid values: all at once, with names', () => {

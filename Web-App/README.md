@@ -262,19 +262,21 @@ Ohne `npm run dev` geht es auch gebaut: `npm run build`, dann
 
 ```bash
 npm run dev             # tsx watch, baut das Frontend-Bündel selbst
-npm run typecheck       # Server; :frontend Oberfläche, :tests Tests (Ratsche)
-npm run lint            # Biome, Ratsche: Funde dürfen nur weniger werden
-npm run format:check  # Biome, Ratsche: nicht formatierte Dateien
+npm run typecheck       # Server; :frontend Oberfläche, :tests Tests
+npm run lint            # Biome mit den Regeln in biome.json und biome/*.grit
+npm run format:check    # Biome: nicht formatierte Dateien
+npm run deps            # dependency-cruiser: Schichten und Importe (.dependency-cruiser.cjs)
+npm run baselines       # Zahlen, die nur sinken dürfen (test/baselines.json)
 npm test                # siehe „Tests“
 npm run check-contract  # Vertrag gegen einen laufenden Server (BASE_URL), nur von Hand
 ```
 
-Lint und Format sind Ratschen (`scripts/lint-limits.json`): Neuer Code ist
-sauber und formatiert (`npx biome format --write <datei>`), der Bestand wird
-nach und nach nachgezogen. Den Bestand auf einmal formatiert `npm run
-format:all`; danach `format` in `scripts/lint-limits.json` auf 0 setzen,
-den Commit-Hash in `.git-blame-ignore-revs` (Wurzel) eintragen und
-`git config blame.ignoreRevsFile .git-blame-ignore-revs` empfehlen.
+Grenzen, die nur sinken dürfen, stehen in einer Datei: `test/baselines.json`
+(Lint- und Formatfunde, Testtypen, stumme Fänge der Oberfläche, `rawHtml()` …).
+`npm run baselines:update` senkt jede auf den gemessenen Wert und hebt keine an;
+`test/ratchets.test.js` ist rot, sobald ein Wert darüber liegt. Bekannte
+Import-Kanten zwischen Ansichten stehen in
+`.dependency-cruiser-known-violations.json`; das Update streicht verschwundene.
 
 **Fassungen.** Massgeblich ist, was ausgeliefert und in der CI geprüft wird:
 
@@ -466,7 +468,7 @@ set_number,quantity
 ```bash
 export TEST_DATABASE_URL=postgres://tester:tester@127.0.0.1:5432/cattest
 REQUIRE_DB=1 npm test                         # ganze Suite, parallel
-REQUIRE_DB=1 npm test -- test/ratchets.test.js   # einzelne Dateien, gleicher Aufbau
+REQUIRE_DB=1 npm test -- test/layers.test.js     # einzelne Dateien, gleicher Aufbau
 npm run test:serial                          # alles nacheinander auf der Basis-DB
 ```
 
@@ -494,14 +496,14 @@ Dateien (Datenbankrolle, Sicherung) Superuser-Rechte.
 Ohne `REQUIRE_DB=1` (bzw. mit `SKIP_BROWSER=1`) ist ein grüner Lauf kein Beleg:
 Die betroffenen Dateien überspringen sich dann selbst.
 
-**Aufbau** (flach in `test/`; die Zahlen nennt `ls test/*.test.js` bzw. die Ratschen):
+**Aufbau** (flach in `test/`):
 
 | Art | Woran erkennbar |
 |---|---|
 | mit Datenbank | Name endet auf `-db.test.js` |
 | im echten Chrome (Layout, Tastatur, CSP) | Name endet auf `-browser.test.js`, `helpers/app-browser` |
 | Oberfläche in jsdom | `helpers/oberflaeche` (Antworten gegen den API-Vertrag geprüft) |
-| liest nur Quelltext (Struktur, Verbote) | Ratschen in `test/ratchets.test.js`, dürfen nur sinken |
+| liest nur Quelltext (Struktur) | aufgeführt in `test/helpers/structure-checks.js`; ihre Zahl steht in `test/baselines.json` |
 
 **Abdeckung:** `npm run coverage` (= `npm test -- --coverage`) misst Server
 (`dist/`) und Oberfläche (über ein Mess-Bündel mit Sourcemap bis `public/js/`)

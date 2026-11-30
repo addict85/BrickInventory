@@ -2,7 +2,7 @@
 /**
  * Type check of the tests (tsconfig.test.json, checkJs without strict) as a ratchet:
  * red only when the number of messages rises above "testTypes" in
- * scripts/lint-limits.json. LINT_LIMITS=<file> for the test.
+ * test/baselines.json. LINT_LIMITS=<file> for the test.
  */
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -10,7 +10,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 const limit = JSON.parse(
-  fs.readFileSync(process.env.LINT_LIMITS || path.join(__dirname, 'lint-limits.json'), 'utf8'),
+  fs.readFileSync(process.env.LINT_LIMITS || path.join(__dirname, '..', 'test', 'baselines.json'), 'utf8'),
 ).testTypes;
 const r = spawnSync(
   process.execPath,

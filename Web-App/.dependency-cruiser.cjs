@@ -1,0 +1,214 @@
+// Layer and import rules of the server and the UI (npm run deps). A dependency that breaks one is
+// rejected here instead of by a regex in a test; docs/architecture.md describes the layers.
+const path = require('node:path');
+const { CORE, BUILDING_BLOCKS, appModule } = require('./scripts/build-frontend');
+const { LEVELS, FINANCE_LAYERS } = require('./scripts/layers');
+
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const areaPath = a => (a.endsWith('.ts') ? `^${esc(a)}$` : `^${esc(a)}/`);
+const any = list => list.map(areaPath).join('|');
+const LOWER = new Set([...CORE, ...BUILDING_BLOCKS]);
+const views = () => `^public/js/(${appModule().filter(f => !LOWER.has(f)).map(esc).join('|')})$`;
+
+const SERVER = '^(src|routes|jobs|db|clients|startup)/|^server\\.ts$';
+const EXPRESS = '(^|/)node_modules/(@types/)?express(-serve-static-core)?/';
+const REPOSITORY = '^src/.+/repository(/|\\.ts$)';
+/** Leaves without imports (row types, read contracts); repositories may read them. */
+const LEAVES = '^src/([^/]+/(readContract|rows)|jobQueue/jobs)\\.ts$';
+
+const levelRules = LEVELS.slice(0, -1).flatMap((level, i) =>
+  level.map(area => ({
+    name: `level:${area}`,
+    comment: `${area} imports only areas of lower levels (LEVELS).`,
+    severity: 'error',
+    from: { path: areaPath(area) },
+    to: { path: any(LEVELS.slice(i).flat().filter(a => a !== area)) },
+  })),
+);
+
+const financeRules = FINANCE_LAYERS.slice(0, -1).map((layer, i) => ({
+  name: `finance-layer:${layer}`,
+  comment: 'A finance layer imports only layers below it (FINANCE_LAYERS).',
+  severity: 'error',
+  from: { path: `^src/finances/calculation/${layer}\\.ts$` },
+  to: { path: `^src/finances/calculation/(${FINANCE_LAYERS.slice(i + 1).join('|')})\\.ts$` },
+}));
+
+const config = {
+  forbidden: [
+    ...levelRules,
+    ...financeRules,
+    {
+      name: 'no-circular',
+      comment: 'A cycle makes the load order a gamble; a type cycle is the same entanglement.',
+      severity: 'error',
+      from: { path: `${SERVER}|^public/` },
+      to: { circular: true },
+    },
+    {
+      name: 'not-to-unresolvable',
+      severity: 'error',
+      from: { path: `${SERVER}|^public/js/` },
+      to: { couldNotResolve: true, pathNot: '^(@simplewebauthn/server/helpers|csv-parse/sync|/vendor/.*)$' },
+    },
+    {
+      name: 'no-late-require',
+      comment: 'An import lets tsc check path and name; a late require() between own modules hides both.',
+      severity: 'error',
+      from: { path: SERVER },
+      to: { dependencyTypes: ['require'], path: SERVER },
+    },
+    {
+      name: 'inner-layers-not-to-routes',
+      comment: 'Domain code needing a route pulls in the HTTP machinery; the function belongs lower.',
+      severity: 'error',
+      from: { path: '^(src|jobs|clients|db)/' },
+      to: { path: '^routes/' },
+    },
+    {
+      name: 'route-not-to-route',
+      comment: 'A route importing a route drags its router along; shared code lives in src/<area>/.',
+      severity: 'error',
+      from: { path: '^routes/', pathNot: '^routes/(api/index|auth|api/settings)\\.ts$' },
+      to: { path: '^routes/', pathNot: '^routes/api/middleware\\.ts$' },
+    },
+    {
+      name: 'route-assembly',
+      comment: 'Only the assemblies take their sub-routers: auth.ts its auth/, settings.ts settingsGlobal.ts.',
+      severity: 'error',
+      from: { path: '^routes/(auth|api/settings)\\.ts$' },
+      to: { path: '^routes/', pathNot: '^routes/(auth/|api/settingsGlobal\\.ts$|api/middleware\\.ts$)' },
+    },
+    {
+      name: 'routes-not-to-data-or-jobs',
+      comment: 'Routes reach data, jobs and remote services through src/<area>/ services only.',
+      severity: 'error',
+      from: { path: '^routes/' },
+      to: { path: '^(db|jobs|clients|startup)/' },
+    },
+    {
+      name: 'not-to-jobs',
+      comment: 'Background work is enqueued as a job (src/jobQueue); startup/wiring.ts sets up its execution.',
+      severity: 'error',
+      from: { path: '^(src|clients|db)/' },
+      to: { path: '^jobs/' },
+    },
+    {
+      name: 'jobs-not-to-db',
+      comment: 'jobs/ reaches the database only through src/jobQueue and the domain services.',
+      severity: 'error',
+      from: { path: '^jobs/' },
+      to: { path: '^(db|startup)/' },
+    },
+    {
+      name: 'worker-knows-no-domain',
+      severity: 'error',
+      from: { path: '^jobs/jobWorker\\.ts$' },
+      to: { path: '^src/', pathNot: '^src/(jobQueue|infra)/' },
+    },
+    {
+      name: 'startup-not-to-routes',
+      comment: 'Only the app assembly (startup/app.ts) mounts routes.',
+      severity: 'error',
+      from: { path: '^startup/', pathNot: '^startup/app\\.ts$' },
+      to: { path: '^routes/' },
+    },
+    {
+      name: 'express-only-at-http-edge',
+      comment: 'Services answer with an error kind; only src/http, src/<area>/http and the routes know Express.',
+      severity: 'error',
+      from: { path: '^(src|db|clients|jobs|startup)/', pathNot: '^(src/http/|src/[^/]+/http/|startup/app\\.ts$)' },
+      to: { path: EXPRESS },
+    },
+    {
+      name: 'outer-layers-not-to-repositories',
+      comment: 'Routes, jobs, clients and the startup take services, never the SQL of an area.',
+      severity: 'error',
+      from: { path: '^(routes|jobs|clients|startup)/|^server\\.ts$' },
+      to: { path: REPOSITORY, dependencyTypesNot: ['type-only'] },
+    },
+    {
+      name: 'foreign-repository',
+      comment: "An area's repository is its inside; other areas use its services.",
+      severity: 'error',
+      from: { path: '^src/([^/]+)/' },
+      to: { path: REPOSITORY, pathNot: '^src/$1/', dependencyTypesNot: ['type-only'] },
+    },
+    {
+      name: 'repository-knows-no-services',
+      severity: 'error',
+      from: { path: REPOSITORY },
+      to: { path: '^src/', pathNot: `${REPOSITORY}|${LEAVES}|^src/(infra|contract)/` },
+    },
+    {
+      name: 'leaves-stay-leaves',
+      comment: 'A repository may read a leaf only while the leaf depends on nothing.',
+      severity: 'error',
+      from: { path: LEAVES },
+      to: { path: SERVER },
+    },
+    {
+      name: 'area-only-via-index',
+      comment: 'Another area is reached through its index.ts, so how an area cuts its files stays its business.',
+      severity: 'error',
+      from: { path: '^src/([^/]+)/' },
+      to: { path: '^src/(?!infra/|contract/|http/)[^/]+/(?!index\\.ts$|http/).+', pathNot: '^src/$1/' },
+    },
+    {
+      name: 'outer-only-via-index',
+      severity: 'error',
+      from: { path: '^(routes|jobs|startup)/|^server\\.ts$' },
+      to: { path: '^src/(?!infra/|contract/|http/)[^/]+/(?!index\\.ts$|http/).+' },
+    },
+    {
+      name: 'http-side-only-from-outside',
+      comment: 'A service importing an HTTP side depends on the request again.',
+      severity: 'error',
+      from: { path: '^(src|jobs|clients|db)/', pathNot: '^src/(http|[^/]+/http)/' },
+      to: { path: '^src/(http|[^/]+/http)/' },
+    },
+    {
+      name: 'src-http-knows-only-infra',
+      severity: 'error',
+      from: { path: '^src/http/' },
+      to: { path: '^(src|db|clients|jobs)/', pathNot: '^src/(http|infra|contract)/' },
+    },
+    {
+      name: 'clients-only-via-sources',
+      comment: 'Key, quota and throttle of a remote service are attached in src/externalSources/sources.ts.',
+      severity: 'error',
+      from: { pathNot: '^(clients/|src/externalSources/sources\\.ts$)' },
+      to: { path: '^clients/' },
+    },
+    {
+      name: 'queue-knows-no-domain',
+      comment: 'Kinds and payload shapes are registered by the areas; the queue stays generic.',
+      severity: 'error',
+      from: { path: '^src/jobQueue/' },
+      to: { path: '^(src|clients)/', pathNot: '^src/(jobQueue|infra|settings)/' },
+    },
+    {
+      name: 'ui-core-imports-no-view',
+      comment: 'Core and building blocks call views via events.js or targets.js, not via import.',
+      severity: 'error',
+      from: { path: `^public/(i18n\\.js|js/(${[...CORE, ...BUILDING_BLOCKS].map(esc).join('|')}))$` },
+      to: { path: views() },
+    },
+    {
+      name: 'ui-view-to-view',
+      comment: 'Views notify each other via events.js; what several share is a building block. Known edges: baseline.',
+      severity: 'error',
+      from: { path: views() },
+      to: { path: views() },
+    },
+  ],
+  options: {
+    parser: 'swc',
+    // swc keeps type-only imports as edges; tsPreCompilationDeps would need the tsc API TypeScript 7 lacks.
+    doNotFollow: { path: 'node_modules' },
+    exclude: { path: '^(dist|coverage|test)/|app\\.bundle\\.js$' },
+    tsConfig: { fileName: path.join(__dirname, 'tsconfig.json') },
+  },
+};
+
+module.exports = config;
