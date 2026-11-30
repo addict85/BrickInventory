@@ -217,6 +217,16 @@ jobs:
       - name: Formatierung
         run: npm run format:check
 
+      # One command derives everything from the contract (shared/README.md). A diff here means
+      # a generated file was edited by hand or the contract changed without regenerating.
+      - name: Vertrag erzeugt und eingecheckt
+        run: |
+          set -eu
+          npm run contract
+          git diff --exit-code -- . ../shared ../Android-App/core-contract
+          untracked=$(git ls-files --others --exclude-standard -- . ../shared ../Android-App/core-contract)
+          [ -z "$untracked" ] || { echo "::error::generated but not checked in: $untracked"; exit 1; }
+
       # A separate step, so a build error does not appear as a red test.
       - name: Bauen
         run: npm run build

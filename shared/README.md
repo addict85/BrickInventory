@@ -77,3 +77,31 @@ Erzeugnissen.
 zwei führt; das Stein-Design hat im Web eine Grundplatte, die die App nicht hat.
 Dieselbe Regel wie beim Korpus: Ein Fall, der nur auf einer Seite gelten kann,
 wäre der Beweis, dass die Apps unterschiedlich antworten.
+
+## `app-interface.json` — die Kette des API-Vertrags
+
+Der Vertrag zwischen Server und App hat genau eine Quelle: die zod-Schemas in
+`Web-App/src/contract/`. Alles andere ist daraus erzeugt, von **einem** Befehl:
+
+```
+npm run contract          (im Ordner Web-App, scripts/contract.js)
+
+Web-App/src/contract/*.ts (zod, von Hand)
+   └─→ Web-App/docs/openapi-v2.json
+          ├─→ Web-App/frontend-types/contract.d.ts        (Typen der Oberfläche)
+          └─→ Android-App/core-contract/src/main/java/…/Contract*.kt
+              Android-App/core-contract/src/testFixtures/…/ContractSamples.kt
+
+Android-App/*/src/main/java (Retrofit-Schnittstellen und Modelle, von Hand)
+   └─→ shared/app-interface.json   (welche Routen die App ruft, welche Felder sie liest)
+```
+
+Die erste Hälfte fliesst vom Server zur App: Die App bekommt ihre Leitungstypen,
+ohne sie abzuschreiben. Die zweite Hälfte fliesst zurück: Die Web-Suite prüft den
+Server gegen `app-interface.json` (`Web-App/test/app-interface.test.js`,
+`contract-read-db.test.js`, `contract-write-db.test.js`), ohne Kotlin zu lesen.
+
+Die Erzeugnisse liegen im Baum, weil der Android-Build kein Node kennt. **Nicht
+von Hand ändern**: Die Web-CI ruft `npm run contract` und ist rot, sobald danach
+`git diff` etwas zeigt; der Android-Lauf vergleicht `app-interface.json` mit
+`node Android-App/tools/contract/app-interface.js --check`.

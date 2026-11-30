@@ -375,8 +375,11 @@ was sie liest und schreibt (`DYNAMIC`); dafür gelten dieselben Regeln.
 
 `src/contract/` beschreibt jede Route mit zod: Antwort und, für jede
 schreibende Route, die Eingabe. Daraus entstehen die Routentypen (tsc),
-`docs/openapi-v2.json` (`npm run contract:openapi`), die Typen der Oberfläche
-(`frontend-types/contract.d.ts`) und die Kotlin-Antworttypen der App (aus `docs/openapi-v2.json`). Der
+`docs/openapi-v2.json`, die Typen der Oberfläche (`frontend-types/contract.d.ts`)
+und die Kotlin-Typen der App (aus `docs/openapi-v2.json`); alle Erzeugnisse und
+`shared/app-interface.json` schreibt ein Befehl, `npm run contract`
+(`scripts/contract.js`, Kette in `shared/README.md`). Die Web-CI ruft ihn und ist
+rot, wenn danach etwas vom Stand im Baum abweicht. Der
 Vertrag ist die einzige Eingabeprüfung und liefert das Fachformat: Was eine
 Route liest, hat der Vertrag schon umgeformt (`.transform()` im Schema); eine Route wandelt
 ihre geprüfte Eingabe nicht nach (`test/layers.test.js`).

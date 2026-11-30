@@ -4,7 +4,7 @@
 /* Writes the app's Kotlin types (core-contract) from docs/openapi-v2.json, without network or Gradle:
  * responses from the schemas, bodies of the routes the app sends, one file per OpenAPI tag plus
  * test builders (testFixtures). Names and domain types: contract-kotlin-mapping.js. Checked in;
- * --check only compares (exit 1 on a deviation; --pruefen is the old spelling). Call: npm run contract:kotlin */
+ * written by scripts/contract.js (npm run contract). */
 const fs = require('node:fs');
 const path = require('node:path');
 const STANDARD = require('./contract-kotlin-mapping.js');
@@ -477,7 +477,7 @@ function file(
   const optIn = /@EncodeDefault/.test(body) ? '@file:OptIn(ExperimentalSerializationApi::class)\n' : '';
   return (
     '// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.\n' +
-    '// Do not edit by hand: npm run contract:kotlin (in the Web-App folder).\n' +
+    '// Do not edit by hand: npm run contract (in the Web-App folder).\n' +
     `@file:Suppress(${suppress})\n` +
     optIn +
     `\npackage ${pkg}\n\n` +
@@ -502,15 +502,6 @@ const present = () =>
       : [],
   );
 
-/** Writes the files and removes generated ones the contract no longer has. @param {Map<string, string>} want */
-function write(want) {
-  for (const n of present()) if (!want.has(n)) fs.rmSync(path.join(SOURCE_ROOT, n));
-  for (const [n, text] of want) {
-    fs.mkdirSync(path.dirname(path.join(SOURCE_ROOT, n)), { recursive: true });
-    fs.writeFileSync(path.join(SOURCE_ROOT, n), text);
-  }
-}
-
 /** Names of the files that deviate from [want] or are left over. @param {Map<string, string>} want */
 function stale(want) {
   const old = present().filter(n => !want.has(n));
@@ -521,19 +512,19 @@ function stale(want) {
   return [...old, ...differ.map(([n]) => n)];
 }
 
-if (require.main === module) {
-  const want = files(JSON.parse(fs.readFileSync(SOURCE_FILE, 'utf8')));
-  // --check does not write, it only reports a deviation (test and CI).
-  if (process.argv.includes('--check') || process.argv.includes('--pruefen')) {
-    const wrong = stale(want);
-    if (wrong.length) {
-      console.error(`outdated: ${wrong.join(', ')} — npm run contract:kotlin`);
-      process.exit(1);
+/** Writes only the changed files (an unchanged run must not make Gradle recompile core-contract)
+ * and removes generated ones the contract no longer has. @param {Map<string, string>} want */
+function write(want) {
+  for (const n of stale(want)) {
+    const f = path.join(SOURCE_ROOT, n);
+    const text = want.get(n);
+    if (text === undefined) fs.rmSync(f);
+    else {
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, text);
     }
-  } else {
-    write(want);
-    console.log(`written: ${want.size} files under ${path.relative(ROOT, SOURCE_ROOT)}`);
+    console.log(`written: ${path.relative(ROOT, f)}`);
   }
 }
 
-module.exports = { SOURCE_FILE, SOURCE_ROOT, MAIN, create, files, write, present, collect, className };
+module.exports = { SOURCE_FILE, SOURCE_ROOT, MAIN, create, files, write, stale, present, collect, className };

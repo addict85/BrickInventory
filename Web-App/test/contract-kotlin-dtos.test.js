@@ -1,11 +1,11 @@
 /**
  * The app's Kotlin types (core-contract, package contract) are generated from docs/openapi-v2.json
  * and checked in — responses and bodies, one set, no hand-written types beside them.
- * If the file deviates from the contract, this test is red until `npm run contract:kotlin`
+ * If the file deviates from the contract, this test is red until `npm run contract`
  * rewrites it.
  *
  * Counter-checks (measured 14.11.2026):
- *   A  in Contract.kt the field year_min deleted from CatalogMetaResponse → red:
+ *   A  in ContractCatalog.kt the field year_min deleted from CatalogMetaResponse → red:
  *      “the checked-in Kotlin types are generated from openapi-v2.json”
  *   B  in the generator leerwert() without a branch for lists (always `null`) → red: “lists,
  *      references …”, “a domain type replaces …” and A
@@ -28,16 +28,13 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
 
-const { create, files } = require('../scripts/contract-kotlin-dtos.js');
+const { create, files, stale, SOURCE_FILE } = require('../scripts/contract-kotlin-dtos.js');
 
 test('the checked-in Kotlin types are generated from openapi-v2.json', () => {
-  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'contract-kotlin-dtos.js'), '--check'], {
-    encoding: 'utf8',
-  });
-  assert.equal(r.status, 0, r.stderr);
+  const doc = JSON.parse(fs.readFileSync(SOURCE_FILE, 'utf8'));
+  assert.deepEqual(stale(files(doc)), [], 'outdated Kotlin contract types: run `npm run contract`');
 });
 
 /** An empty mapping, overridden as needed. @param {Record<string, any>} [more] */

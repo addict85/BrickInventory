@@ -7,7 +7,7 @@
  * against the contract. The file is checked in;
  * test/contract-frontend-types.test.js checks that it matches openapi-v2.json.
  *
- *   npm run contract:frontend
+ *   npm run contract
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -116,13 +116,8 @@ function formatted(text) {
     [biome, 'format', `--stdin-file-path=${path.relative(ROOT, TARGET_FILE)}`],
     { cwd: ROOT, input: text, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   );
-  if (r.status !== 0) throw new Error(`biome format scheiterte (Exit ${r.status}):\n${r.stderr}`);
+  if (r.status !== 0) throw new Error(`biome format failed (exit ${r.status}):\n${r.stderr}`);
   return r.stdout;
-}
-
-if (require.main === module) {
-  fs.writeFileSync(TARGET_FILE, formatted(create(JSON.parse(fs.readFileSync(SOURCE_FILE, 'utf8')))));
-  console.log(`written: ${path.relative(ROOT, TARGET_FILE)}`);
 }
 
 module.exports = { SOURCE_FILE, TARGET_FILE, create, formatted };
