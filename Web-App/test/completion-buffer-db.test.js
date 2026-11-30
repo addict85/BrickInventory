@@ -57,7 +57,7 @@ test('shutdown: buffers written, ticks ended', { concurrency: 1 }, async t => {
 
   B.rememberUsed(`https://cdn.rebrickable.com/media/sets/${tokenId}.jpg`, `${tokenId}-1`);
   F.rememberMissing(`fehlt:${tokenId}`, '404');
-  console.log(`letzte Zeile ${tokenId}`);
+  P.log.info(`letzte Zeile ${tokenId}`);
 
   await closeBufferAndTicks(testAccess(), require('./helpers/sources').testServices());
 
@@ -83,7 +83,7 @@ test('shutdown: buffers written, ticks ended', { concurrency: 1 }, async t => {
   });
 
   await t.test('afterwards the log no longer writes to the database', async () => {
-    console.log(`nach dem Abschluss ${tokenId}`);
+    P.log.info(`nach dem Abschluss ${tokenId}`);
     await P.emptyLog();
     const z = await db.get('SELECT 1 AS ja FROM app_logs WHERE message LIKE $1', [`%nach dem Abschluss ${tokenId}%`]);
     assert.equal(z, undefined);

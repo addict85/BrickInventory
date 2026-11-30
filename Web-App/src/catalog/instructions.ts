@@ -8,6 +8,7 @@ import { withVersion, withoutVersion } from '../infra/setNumber';
 import { pathSegment } from '../infra/foreignAddresses';
 import { attempts } from '../infra/result';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 const PDF_START = Buffer.from('%PDF-');
 
@@ -81,7 +82,7 @@ export async function scrapeInstructionsFromFallback(k: CatalogContext, setNumbe
           logAndContinue('instructions:collectAndBuildPDF'),
         );
       });
-      console.log(`[brickinstructions] Fallback triggered for ${n}`);
+      log.info(`[brickinstructions] Fallback triggered for ${n}`);
       return 1;
     }
   } catch (e) {
@@ -163,7 +164,7 @@ async function bdpFallback(k: CatalogContext, n: string, ownTick: boolean): Prom
     const relPath = `/data/instructions/${pdfName}`;
     const ok = await k.externalSources.sources.downloadFile(bdpUrl, pdfDest, undefined, PDF_START);
     if (ok) {
-      console.log(`[instr] BDP fallback downloaded: ${bdpUrl}`);
+      log.info(`[instr] BDP fallback downloaded: ${bdpUrl}`);
       await k.instructions.rememberInstruction(n, bdpUrl, `Anleitung ${n} (BDP)`, relPath);
       if (!ownTick) await sleep(5000);
       return true;
@@ -254,12 +255,12 @@ async function collectAndBuildPDF(
       break;
     }
   }
-  console.log(`  Building PDF for ${setNumber}: ${imageBuffers.length} pages`);
+  log.info(`  Building PDF for ${setNumber}: ${imageBuffers.length} pages`);
   await sleep(100);
   const ok = await buildImagePDF_fromBuffers(imageBuffers, pdfDest);
   if (ok) {
     await k.instructions.setInstructionFile(relPath, setNumber);
-    console.log(`  ✅ PDF ready for ${setNumber}`);
+    log.info(`  ✅ PDF ready for ${setNumber}`);
   }
 }
 

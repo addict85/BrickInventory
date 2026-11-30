@@ -9,6 +9,7 @@ import path from 'node:path';
 import { PART_IMAGES_DIR, MINIFIG_IMAGES_DIR, SET_IMAGES_DIR } from '../infra/appPaths';
 import { attempts } from '../infra/result';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 // "Missing" = image_local set, file missing. Unrecoverable
 // entries are cleared so that the UIs fall back to the CDN address.
@@ -103,14 +104,14 @@ async function _redownloadMissingImages(k: CatalogContext, run?: JobRun) {
       cleared,
       thumbs: thumbsCreated,
     });
-    console.log(
-      `[img-redl] fertig: ${redownloaded} neu geladen, ${cleared} geleert (von ${total} fehlenden), ${thumbsCreated} Vorschauen erzeugt`,
+    log.info(
+      `[img-redl] done: ${redownloaded} reloaded, ${cleared} cleared (of ${total} missing), ${thumbsCreated} previews created`,
     );
     return { total, redownloaded, cleared, thumbs: thumbsCreated };
   } catch (e) {
     await _redownloadSetStatus(k, { running: false, phase: 'error', error: errorMessage(e) });
     if (run?.signal?.aborted) throw e;
-    console.error('[img-redl] Fehler:', errorMessage(e));
+    log.error('[img-redl] error:', errorMessage(e));
     return { error: errorMessage(e) };
   }
 }
@@ -155,7 +156,7 @@ async function catchUpPreviews(k: CatalogContext, withoutPreview: string[]): Pro
     const r = await attempts('teile-enrich:vorschau', () => k.images.createPreview(web));
     if (r.ok && r.value) thumbsCreated++;
   }
-  console.log(`[img-redl] ${thumbsCreated} fehlende Vorschauen erzeugt (von ${withoutPreview.length})`);
+  log.info(`[img-redl] ${thumbsCreated} missing previews created (of ${withoutPreview.length})`);
   return thumbsCreated;
 }
 

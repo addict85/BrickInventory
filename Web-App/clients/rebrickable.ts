@@ -29,6 +29,7 @@ import {
   hostAllowed,
   pathSegment,
 } from '../src/infra/foreignAddresses';
+import { log } from '../src/infra/log';
 
 const BASE = 'https://rebrickable.com/api/v3';
 
@@ -66,7 +67,7 @@ async function rebrickableJson<T extends z.ZodType>(kl: Rb, path: string, schema
   const key = await getRbKey(kl);
   if (!key) return null;
   if (!(await dailyQuotaFree(kl))) {
-    console.log(`[rebrickable] Tageslimit erreicht — ${path} übersprungen`);
+    log.info(`[rebrickable] daily limit reached — ${path} skipped`);
     return null;
   }
   await kl.method.throttle.foreground.waitForSlot();
@@ -112,7 +113,7 @@ async function httpsGetRobust(
     }
     if (r.status === 429) {
       const wait = parseThrottleWait(r.body.toString('utf-8'));
-      console.log(`[rebrickable] 429 throttled, waiting ${wait}ms...`);
+      log.info(`[rebrickable] 429 throttled, waiting ${wait}ms...`);
       kl.method.throttle.foreground.throttle(wait);
       if (attempt < 3) {
         await sleep(wait);
@@ -197,8 +198,8 @@ async function fetchSetParts(kl: Rb, n: string): Promise<{ parts: RbSetPart[]; r
   let pages = 0;
   while (url && pages++ < 40) {
     if (!(await dailyQuotaFree(kl))) {
-      console.error(
-        `[rebrickable] Tageslimit (${(await kl.method.quotaStatus('rebrickable')).limit}/Tag) erreicht — ${n} übersprungen`,
+      log.error(
+        `[rebrickable] daily limit (${(await kl.method.quotaStatus('rebrickable')).limit}/day) reached — ${n} skipped`,
       );
       break;
     }
@@ -207,16 +208,16 @@ async function fetchSetParts(kl: Rb, n: string): Promise<{ parts: RbSetPart[]; r
     try {
       ({ status, body } = await httpsGetRobust(kl, url, { Authorization: `key ${key}` }, 60000));
     } catch (e) {
-      console.error(`  Parts page ${pages} failed: ${errorMessage(e)}`);
+      log.error(`  Parts page ${pages} failed: ${errorMessage(e)}`);
       break;
     }
     if (status === 403) {
-      console.log(`  Parts HTTP 403 for ${n} — set not found or access denied, skipping`);
+      log.info(`  Parts HTTP 403 for ${n} — set not found or access denied, skipping`);
       return { parts: allParts, refused: true };
     }
     if (status === 404) break;
     if (status !== 200) {
-      console.error(`  Parts HTTP ${status}`);
+      log.error(`  Parts HTTP ${status}`);
       break;
     }
     let data: z.output<typeof SetPartPage>;
@@ -229,8 +230,7 @@ async function fetchSetParts(kl: Rb, n: string): Promise<{ parts: RbSetPart[]; r
     allParts.push(...(data.results || []));
     // Otherwise a foreign `next` would receive the key.
     url = data.next && hostAllowed(String(data.next), ALLOWED_REBRICKABLE_HOSTS) ? data.next : null;
-    if (data.next && !url)
-      console.error(`  Parts page ${pages}: next zeigt auf einen fremden Host, ${n} bleibt unvollständig`);
+    if (data.next && !url) log.error(`  Parts page ${pages}: next points to a foreign host, ${n} stays incomplete`);
     if (url) await sleep(500);
   }
   return { parts: allParts, refused: false };
@@ -283,7 +283,7 @@ async function downloadFile(url: string, destPath: string, maxBytes = DOWNLOAD_M
       },
     });
   } catch (e) {
-    console.warn(`[download] ${errorMessage(e)}`);
+    log.warn(`[download] ${errorMessage(e)}`);
     return false;
   }
   if (reply.status !== 200) {
@@ -293,7 +293,7 @@ async function downloadFile(url: string, destPath: string, maxBytes = DOWNLOAD_M
   try {
     await pipeline(reply.stream(), fs.createWriteStream(destPath));
   } catch (e) {
-    console.warn(`[download] Abgebrochen: ${errorMessage(e)}`);
+    log.warn(`[download] Abgebrochen: ${errorMessage(e)}`);
     await fs.promises.rm(destPath, { force: true });
     return false;
   }
@@ -302,7 +302,7 @@ async function downloadFile(url: string, destPath: string, maxBytes = DOWNLOAD_M
     return false;
   }
   if (start && !(await beginsWith(destPath, start))) {
-    console.warn(`[download] Anfang der Datei passt nicht, verworfen: ${url}`);
+    log.warn(`[download] the start of the file does not match, dropped: ${url}`);
     await fs.promises.rm(destPath, { force: true });
     return false;
   }
@@ -345,7 +345,7 @@ async function getSetMinifigs(kl: Rb, setNumber: string) {
       image_url: m.set_img_url || null,
     }));
   } catch (e) {
-    console.log(`  Minifigs fetch failed for ${n}: ${errorMessage(e)}`);
+    log.info(`  Minifigs fetch failed for ${n}: ${errorMessage(e)}`);
     return [];
   }
 }
@@ -384,8 +384,8 @@ async function fetchMinifigParts(
   const key = await getRbKey(kl);
   if (!key) return null;
   if (!(await dailyQuotaFree(kl))) {
-    console.error(
-      `[rebrickable] Tageslimit (${(await kl.method.quotaStatus('rebrickable')).limit}/Tag) erreicht — Minifig-Teile für ${figNumber} übersprungen`,
+    log.error(
+      `[rebrickable] daily limit (${(await kl.method.quotaStatus('rebrickable')).limit}/day) reached — minifig parts for ${figNumber} skipped`,
     );
     return null;
   }

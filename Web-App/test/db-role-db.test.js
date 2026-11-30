@@ -338,7 +338,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       );
     const ban = warning(url(alt));
     assert.equal(ban.status, 1, `production starts as superuser: ${ban.stdout}`);
-    assert.match(ban.stderr, /Superuser — Start verweigert.*DB_SUPERUSER_ALLOWED=1/);
+    assert.match(ban.stderr, /superuser — start refused.*DB_SUPERUSER_ALLOWED=1/);
     assert.match(
       warning(url(alt), { DB_SUPERUSER_ALLOWED: '1' }).stdout,
       /WARNUNG=true/,
@@ -905,7 +905,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     );
     const asOwner = warning(url(fresh, MIG, MIG_PW));
     assert.equal(asOwner.status, 1, `owner as runtime role: ${asOwner.stdout}`);
-    assert.match(asOwner.stderr, /gehört den Tabellen oder hat BYPASSRLS.*Start verweigert.*DB_SUPERUSER_ALLOWED=1/s);
+    assert.match(asOwner.stderr, /owns the tables or has BYPASSRLS.*start refused.*DB_SUPERUSER_ALLOWED=1/s);
     const asSys = warning(url(fresh, SYS, SYS_PW));
     assert.equal(asSys.status, 1, `system role as runtime role: ${asSys.stdout}`);
     assert.match(

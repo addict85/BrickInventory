@@ -13,6 +13,7 @@ import { NO_COLOR } from '../../infra/validate';
 import { attempts } from '../../infra/result';
 import type { FinancesContext } from '../context';
 import type { Clock } from '../../infra/clock';
+import { log } from '../../infra/log';
 
 /** Whose DATA is calculated; whose SETTINGS apply is said by `viewerId`. */
 export type { Scope } from '../../household';
@@ -222,7 +223,7 @@ export async function fetchPrice(
     ask: c => k.catalog.priceGuide(setNumber, c, guideType, currency),
     remember: async (c, g) => {
       const p = await savePrice(k, setNumber, c, currency, g);
-      console.log(`  Price ${setNumber} cond=${c}: avg=${p.avg} qty_avg=${p.qavg}`);
+      log.info(`  Price ${setNumber} cond=${c}: avg=${p.avg} qty_avg=${p.qavg}`);
       return { min_price: p.min, avg_price: p.avg, max_price: p.max, qty_avg_price: p.qavg };
     },
   };

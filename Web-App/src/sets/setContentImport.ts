@@ -1,5 +1,6 @@
 import { errorMessage } from '../infra/error';
 import type { SetsContext } from './context';
+import { log } from '../infra/log';
 
 /** Catalog and inventory in one transaction; throws on errors, the job then retries. */
 export async function importMinifigs(k: SetsContext, setNumber: string, userId: number): Promise<number> {
@@ -10,7 +11,7 @@ export async function importMinifigs(k: SetsContext, setNumber: string, userId: 
     await t.inventory.setContent.enterMinifigs(userId, setNumber, numbers);
     await t.catalog.rememberSetFigs(setNumber, minifigs, fromSource);
   });
-  console.log(`[minifigs] ${setNumber}: ${minifigs.length} importiert`);
+  log.info(`[minifigs] ${setNumber}: ${minifigs.length} imported`);
   return minifigs.length;
 }
 
@@ -31,11 +32,11 @@ export async function importParts(k: SetsContext, setNumber: string, userId: num
     } catch (e) {
       // The fixed order makes deadlocks rare, but does not rule them out entirely.
       if (!errorMessage(e)?.includes('deadlock') || attempt >= 3) throw e;
-      console.warn(`[parts] Deadlock bei ${n}, Versuch ${attempt}/3`);
+      log.warn(`[parts] deadlock at ${n}, attempt ${attempt}/3`);
       await new Promise(r => setTimeout(r, 200 * attempt));
     }
   }
   await k.catalog.enqueueSetPartImages(n, rows);
-  console.log(`[parts] ${n}: ${rows.length} importiert`);
+  log.info(`[parts] ${n}: ${rows.length} imported`);
   return rows.length;
 }

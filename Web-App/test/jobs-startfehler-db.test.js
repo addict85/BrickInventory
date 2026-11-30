@@ -76,7 +76,7 @@ test('a failed start of the job process ends it', { concurrency: 1, timeout: 90_
 
   await t.test('the process ends with exit code 1', () => {
     assert.equal(end, 1, log.slice(-1500));
-    assert.match(log, /Start gescheitert: .*Testfehler: planAll/);
+    assert.match(log, /start failed: .*Testfehler: planAll/);
   });
 
   await t.test('no sign of life without a worker', async () => {

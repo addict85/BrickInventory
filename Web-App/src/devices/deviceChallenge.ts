@@ -11,6 +11,7 @@ import { applicableList, REVOCATION_STATE } from './attestation/revocationList';
 import type { DevicesContext } from './context';
 import { processWide } from '../infra/processWide';
 import { failDomain } from '../infra/errorTexts';
+import { log } from '../infra/log';
 
 export type { Family };
 
@@ -89,7 +90,7 @@ export type Registration = 'neu' | 'gleich';
 
 /** The reason belongs in the log: the app cannot fix it, the operator (fingerprint) can. */
 function attestationRejected(f: Family, reason: string): never {
-  console.warn(`[geraet] Attestation von Konto ${f.uid} abgewiesen: ${reason}`);
+  log.warn(`[device] attestation of account ${f.uid} rejected: ${reason}`);
   failDomain('invalid', 'device_key_attestation');
 }
 

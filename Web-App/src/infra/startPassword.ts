@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR } from './appPaths';
+import { log } from './log';
 
 export function startPasswordFile(): string {
   return path.join(DATA_DIR, 'admin-startpasswort.txt');
@@ -24,5 +25,5 @@ export function removeStartPassword(): void {
   const file = startPasswordFile();
   if (!fs.existsSync(file)) return;
   fs.rmSync(file, { force: true });
-  console.log(`[start] Startpasswort-Datei ${file} gelöscht: Das Passwort wurde geändert.`);
+  log.info(`[start] start password file ${file} deleted: the password was changed.`);
 }

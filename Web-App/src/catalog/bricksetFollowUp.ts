@@ -3,6 +3,7 @@ import { logAndContinue, reportError } from '../infra/error';
 import { type Payload, checkAbort, type JobRun, JobMove } from '../jobQueue';
 import * as imageState from './imageState';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 /** Once the daily quota is used up, the whole kind waits until the
  * configured time of day; the attempt then does not count. */
@@ -25,7 +26,7 @@ async function bricksetFollowUp(k: CatalogContext, n: Payload<'brickset'>, run?:
 
   checkAbort(run);
   // If the quota runs out midway, setAngaben queues the set again itself.
-  if (await imageState.fillFromBrickset(k, sn)) console.log(`[brickset] Retry OK: ${sn}`);
+  if (await imageState.fillFromBrickset(k, sn)) log.info(`[brickset] Retry OK: ${sn}`);
   checkAbort(run);
   if ((await instructionCount(k, sn)) === 0) {
     await loadSetInstructions(k, sn).catch(logAndContinue('brickset-retry:setAnleitungenLaden'));

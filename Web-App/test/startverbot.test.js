@@ -79,7 +79,7 @@ test('example database password: startup refused', { timeout: 30_000 }, async ()
   ]) {
     const { code, log } = await launch(env);
     assert.equal(code, 1, `the server keeps running with the example password: ${log.slice(-400)}`);
-    assert.match(log, /Beispielpasswort .*Start verweigert/);
+    assert.match(log, /example password .*start refused/);
   }
 });
 
@@ -98,7 +98,7 @@ test('without NODE_ENV no public session secret', { timeout: 30_000 }, async () 
   for (const secret of [undefined, 'brickinventory-manager-dev-secret']) {
     const { code, log } = await launch({ ...without, SESSION_SECRET: secret });
     assert.equal(code, 1, log.slice(-400));
-    assert.match(log, /SESSION_SECRET .*Start verweigert/);
+    assert.match(log, /SESSION_SECRET .*start refused/);
   }
   // Explicitly in development the development secret applies; the start
   // then only fails at the database, which does not exist here.
@@ -110,8 +110,8 @@ test('without NODE_ENV no public session secret', { timeout: 30_000 }, async () 
 test('example value and too short session secret: startup refused', { timeout: 30_000 }, async () => {
   const env = { DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x', APP_BASE_URL: 'https://lego.example.org' };
   for (const [secret, reason] of /** @type {[string, RegExp][]} */ ([
-    ['change-me-to-a-long-random-string', /Beispielwert/],
-    ['nur-31-zeichen-lang-1234567890x', /zu kurz \(nötig sind mindestens 32 Zeichen/],
+    ['change-me-to-a-long-random-string', /example value/],
+    ['nur-31-zeichen-lang-1234567890x', /too short \(at least 32 characters/],
   ])) {
     const { code, log } = await launch({ ...env, SESSION_SECRET: secret });
     assert.equal(code, 1, log.slice(-400));
@@ -123,18 +123,18 @@ test('without APP_BASE_URL in production: startup refused, only explicitly allow
   const db = { DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x' };
   const without = await launch(db);
   assert.equal(without.code, 1, without.log.slice(-400));
-  assert.match(without.log, /APP_BASE_URL fehlt im Betrieb: .*Start verweigert/);
+  assert.match(without.log, /APP_BASE_URL is missing in operation: .*start refused/);
   assert.doesNotMatch(without.log, /Database initialisation failed/, 'the ban comes before the database');
   // With the exception it starts up to the database, reported loudly.
   const allowed = await launch({ ...db, APP_BASE_URL_MISSING_OK: '1' });
   assert.match(
     allowed.log,
-    /❌ \[start\] APP_BASE_URL fehlt im Betrieb \(APP_BASE_URL_MISSING_OK=1\): Der Host-Filter/,
+    /❌ \[start\] APP_BASE_URL is missing in operation \(APP_BASE_URL_MISSING_OK=1\): the host filter/,
   );
   assert.match(allowed.log, /Database initialisation failed/);
   for (const env of [{ APP_BASE_URL: 'https://lego.example.org' }, { ROLE: 'jobs' }, { NODE_ENV: 'development' }]) {
     const r = await launch({ ...db, ...env });
-    assert.doesNotMatch(r.log, /APP_BASE_URL fehlt/, JSON.stringify(env));
+    assert.doesNotMatch(r.log, /APP_BASE_URL is missing/, JSON.stringify(env));
     assert.match(r.log, /Database initialisation failed/, JSON.stringify(env));
   }
 });

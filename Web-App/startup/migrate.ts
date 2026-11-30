@@ -5,6 +5,7 @@ import { wireProcess } from './wiring';
 import { warnAtSuperuser } from './database';
 import { cleanOldBackupsOn } from '../db/migrate';
 import { errorMessage } from '../src/infra/error';
+import { log } from '../src/infra/log';
 
 async function migrate(): Promise<void> {
   const { db } = wireProcess();
@@ -17,7 +18,7 @@ async function migrate(): Promise<void> {
       );
     await db.initSchemaOnce();
     const removed = await cleanOldBackupsOn(db);
-    if (removed) console.log(`[migration] ${removed} abgelaufene Kopie(n) vor Migrationen entfernt`);
+    if (removed) log.info(`[migration] ${removed} expired pre-migration cop(y/ies) removed`);
   } finally {
     await db.pool.end();
   }
@@ -26,7 +27,7 @@ async function migrate(): Promise<void> {
 migrate().then(
   () => process.exit(0),
   (e: unknown) => {
-    console.error('❌ [migration] gescheitert:', errorMessage(e));
+    log.error('❌ [migration] failed:', errorMessage(e));
     process.exit(1);
   },
 );

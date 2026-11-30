@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import type { ClientBase } from 'pg';
 import { reportError, errorMessage, logAndContinue } from '../src/infra/error';
 import type { DbInterface } from './types';
+import { log } from '../src/infra/log';
 
 /** How long a migration waits for a lock and how often it tries. */
 export interface LockPeriod {
@@ -29,7 +30,7 @@ async function withLockPeriod<T>(was: string, deadline: LockPeriod, work: () => 
         `${was}: nach ${deadline.deadlineMs / 1000} s keine Sperre erhalten – eine andere Verbindung hält die ` +
         'Tabelle (welche, zeigt pg_stat_activity).';
       if (attempt >= deadline.attempts) throw new Error(`${reason} Aufgegeben nach ${attempt} Versuchen.`);
-      console.warn(`  ⏳ ${reason} Versuch ${attempt + 1}/${deadline.attempts} …`);
+      log.warn(`  ⏳ ${reason} Versuch ${attempt + 1}/${deadline.attempts} …`);
     }
   }
 }
@@ -91,7 +92,7 @@ async function runMigrations(
       throw new Error(`Migration ${file} fehlgeschlagen: ${(e as Error).message}`);
     }
     applied.push(file);
-    console.log(`  ✅ Migration angewandt: ${file}`);
+    log.info(`  ✅ migration applied: ${file}`);
   }
   return applied;
 }
@@ -237,7 +238,7 @@ async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PE
      ORDER BY nspname DESC OFFSET ${BACKUPS_KEPT}`);
   for (const { nspname } of alt.rows) await client.query(`DROP SCHEMA ${client.escapeIdentifier(nspname)} CASCADE`);
   await cleanOldBackupsOn(viaClient(client));
-  console.log(`  💾 ${rows.length} Tabellen mit Nutzerdaten nach ${schema} gesichert`);
+  log.info(`  💾 ${rows.length} tables with user data saved to ${schema}`);
   return schema;
 }
 

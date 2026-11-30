@@ -4,6 +4,7 @@ import { config } from '../src/infra/config';
 import { startJobWorker } from '../jobs/startJobs';
 import { FOLLOWUP_RUNS, type FollowUpStep } from '../src/management';
 import type { Services } from './wiring';
+import { log } from '../src/infra/log';
 
 /** The healthcheck of the `jobs` service (compose.yaml) looks at the age of this file. */
 export const HEARTBEAT_FILE = '/tmp/brickinventory-jobs.lebt';
@@ -34,7 +35,7 @@ export function renewHeartbeat(d: Services, worker: JobsRun['worker']): Promise<
  * second job process would be harmless, because each claims jobs with SKIP LOCKED. */
 export async function startJobs(d: Services): Promise<JobsRun> {
   const takenOver = await d.jobQueue.registerProcess();
-  if (takenOver) console.log(`[auftraege] ${takenOver} Aufträge eines beendeten Prozesses übernommen`);
+  if (takenOver) log.info(`[jobs] ${takenOver} jobs of an ended process taken over`);
   await d.jobQueue.reportStartState({ ready: false, step: 'CSV wird geladen...', progress: 0, total: 6 });
   await d.jobQueue.planAll();
   await d.jobQueue.pullPlanBefore('csv_sync', 0, { onStart: true });

@@ -6,6 +6,7 @@ import type { Client, Pool } from 'pg';
 import { runMigrations, openMigrations } from './migrate';
 import { LOCKS } from '../src/infra/lockNamespaces';
 import { logAndContinue } from '../src/infra/error';
+import { log } from '../src/infra/log';
 
 /** What happens after loading the base into an empty database (the first
  * account). The database layer knows no accounts; whoever creates the access passes it along. */
@@ -30,14 +31,14 @@ export async function initSchema(ownConnection: () => Promise<Client>, firstStar
     await c.query(fs.readFileSync(path.join(__dirname, 'base.sql'), 'utf8'));
     await c.query('COMMIT');
   } catch (e) {
-    await c.query('ROLLBACK').catch((r: Error) => console.warn('[schema] ROLLBACK gescheitert:', r.message));
+    await c.query('ROLLBACK').catch((r: Error) => log.warn('[schema] ROLLBACK failed:', r.message));
     throw e;
   } finally {
-    await c.end().catch((r: Error) => console.warn('[schema] Verbindung schliessen:', r.message));
+    await c.end().catch((r: Error) => log.warn('[schema] Verbindung schliessen:', r.message));
   }
   if (firstStart) await firstStart();
-  else console.warn('⚠️  [schema] Leere Datenbank ohne Erststart: kein erstes Konto angelegt.');
-  console.log('✅ PostgreSQL schema ready');
+  else log.warn('⚠️  [schema] empty database without a first start: no first account created.');
+  log.info('✅ PostgreSQL schema ready');
   return true;
 }
 
@@ -67,8 +68,8 @@ export async function initSchemaOnce(
     // freshly created, empty database.
     const applied = await runMigrations(client, { backup: !fresh });
     await writeEntryTimeZone(client, timeZone);
-    if (applied.length) console.log(`✅ ${applied.length} Migration(en) angewandt`);
-    else if (!fresh) console.log('✅ Schema aktuell — keine offenen Migrationen');
+    if (applied.length) log.info(`✅ ${applied.length} migration(s) applied`);
+    else if (!fresh) log.info('✅ schema up to date — no pending migrations');
   } finally {
     // Cleanup after the actual result: its error counts, not one from here.
     for (const sql of [
@@ -117,7 +118,7 @@ async function checkOnlyStatus(client: import('pg').ClientBase, timeZone: string
       sys.release();
     }
   }
-  console.log('✅ Schema aktuell (eingespielt vom Dienst migration)');
+  log.info('✅ schema up to date (applied by the migration service)');
 }
 
 /** An existing database without a migration from MINIMUM_VERSION on stops the start

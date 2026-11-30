@@ -67,7 +67,7 @@ test('startBans without NODE_ENV', () => {
 test('MAIL_CONSOLE_WITH_TOKEN=1 without NODE_ENV: startup refused', { timeout: 40_000 }, async () => {
   const r = await start({ DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x', MAIL_CONSOLE_WITH_TOKEN: '1' });
   assert.notEqual(r.code, 0, r.log.slice(-400));
-  assert.match(r.log, /❌ \[mail\] MAIL_CONSOLE_WITH_TOKEN=1 .*Start verweigert/);
+  assert.match(r.log, /❌ \[mail\] MAIL_CONSOLE_WITH_TOKEN=1 .*start refused/);
   assert.doesNotMatch(r.log, /Database initialisation failed/, 'the ban comes before the database');
 });
 
@@ -79,7 +79,7 @@ test('as superuser without NODE_ENV: startup refused', { timeout: 60_000 }, asyn
   assert.equal(isSuper, true, 'precondition: the test DB connects as superuser');
   const r = await start({ DATABASE_URL: URL_DB });
   assert.equal(r.code, 1, r.log.slice(-600));
-  assert.match(r.log, /als Superuser — Start verweigert/);
+  assert.match(r.log, /as superuser — start refused/);
 });
 
 test('a 5xx names no internals without NODE_ENV', () => {

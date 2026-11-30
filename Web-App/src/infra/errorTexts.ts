@@ -1,5 +1,6 @@
 /** The error messages in ONE place, in both languages: the route knows
  * the requester's language, the service does not. */
+import { log } from './log';
 
 export type Language = 'de' | 'en';
 
@@ -715,7 +716,7 @@ export function errorText(code: ErrorCode, language: Language = 'de', vars?: Rec
   // An error message must not crash itself: a missing entry passes through
   // as a code in plaintext and tells the log what is missing.
   if (!entry) {
-    console.error(`[fehlerTexte] Unbekannter Fehlercode: ${String(code)}`);
+    log.error(`[fehlerTexte] Unbekannter Fehlercode: ${String(code)}`);
     return String(code);
   }
   let text: string = entry[language] || entry.de;

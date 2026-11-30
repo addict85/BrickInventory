@@ -7,6 +7,7 @@ import { checkAbort, jobKind, type JobRun, type Login } from '../jobQueue';
 import { errorMessage } from '../infra/error';
 import { checkBalance, voucherList } from './service';
 import type { VoucherContext } from './context';
+import { log } from '../infra/log';
 
 const EMPTY = z.object({});
 
@@ -91,7 +92,7 @@ export async function nightlyBalances(k: VoucherContext, run?: JobRun, pause: Pa
     });
     if (report.stopped) break;
   }
-  console.log(
+  log.info(
     `[vouchers] nightly balances: ${report.checked} checked, ${report.removed} empty removed, ${report.failed} failed` +
       (report.stopped ? ', stopped by bot protection' : '') +
       (report.errors.length ? ` (${report.errors.join('; ')})` : ''),
