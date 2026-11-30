@@ -6,7 +6,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import ch.brickinventoryapp.resources.R
 
-// The fonts of the designs with their own face (Nunito for noppe, Plus Jakarta Sans for the
+// The fonts of the designs with their own face (Nunito for `noppe`, Plus Jakarta Sans for the
 // brands). Apart from the colours: a font change touches no colour scheme.
 
 /**

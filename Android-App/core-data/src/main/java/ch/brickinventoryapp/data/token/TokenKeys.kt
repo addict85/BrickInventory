@@ -9,7 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
  * companion delegates here, so `TokenStore.AUTH_TOKEN_ENC` keeps working for tests and migrations.
  * The stored names (`token_herkunft`, `angemeldet_am` …) stay: renaming them loses the sign-in.
  */
-interface TokenPreferenceKeys {
+internal interface TokenPreferenceKeys {
     /** Plaintext of older versions: read until the start takes it over to [SERVER_URL_SECRET]. */
     val SERVER_URL: Preferences.Key<String>
     /** Earlier versions: under the pins' key, which also works locked. Like [SERVER_URL]. */
@@ -41,7 +41,7 @@ interface TokenPreferenceKeys {
 }
 
 /** The one instance; see [TokenPreferenceKeys]. */
-object TokenKeys : TokenPreferenceKeys {
+internal object TokenKeys : TokenPreferenceKeys {
     override val SERVER_URL = stringPreferencesKey("server_url")
     override val SERVER_URL_ENC = stringPreferencesKey("server_url_enc")
     override val SERVER_URL_SECRET = stringPreferencesKey("server_url_geheim")

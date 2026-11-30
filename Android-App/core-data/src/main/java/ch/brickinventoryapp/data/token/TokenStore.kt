@@ -66,7 +66,7 @@ class TokenStore @Inject constructor(
     /** For a token that a server switch discards without it having been readable (saveServerUrl). */
     private val redemption: Provider<RedemptionPlanner> = Provider { RedemptionPlanner {} },
 ) : TokenMirror, TokenAdoption, CacheOwner, RedemptionSource, Credentials, LoginState, SessionEnd {
-    companion object : TokenPreferenceKeys by TokenKeys {
+    internal companion object : TokenPreferenceKeys by TokenKeys {
         /**
          * Stands in the mirror while the device is locked: not blank (signed in stays signed in),
          * but never a token. The interceptor refuses it (di/ServerClient) instead of sending it.
