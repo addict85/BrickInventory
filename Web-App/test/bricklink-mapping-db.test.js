@@ -47,9 +47,9 @@ const columnsOf = async table =>
     .map(r => r.column_name)
     .sort();
 
-const tableDa = async name => !!(await db.get(`SELECT to_regclass($1) AS t`, [name]))?.t;
+const tableFound = async name => !!(await db.get(`SELECT to_regclass($1) AS t`, [name]))?.t;
 
-const dbDa = async t => {
+const dbFound = async t => {
   try {
     await db.run('SELECT 1');
     return true;
@@ -60,7 +60,7 @@ const dbDa = async t => {
 };
 
 test('after the whole chain the numbers are only in bl_mapping', { concurrency: 1 }, async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
 
   await db.run('DROP SCHEMA public CASCADE');
   await db.run('CREATE SCHEMA public');
@@ -89,7 +89,7 @@ test('after the whole chain the numbers are only in bl_mapping', { concurrency: 
     'minifigs.bl_fig_number is still there after all migrations',
   );
   assert.ok(
-    !(await tableDa('rb_bl_mapping')),
+    !(await tableFound('rb_bl_mapping')),
     'rb_bl_mapping still exists — its content is in bl_mapping as kind part',
   );
 
@@ -126,7 +126,7 @@ test('after the whole chain the numbers are only in bl_mapping', { concurrency: 
 });
 
 test('the read paths deliver the BrickLink number from the mapping', { concurrency: 1 }, async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
 
   await db.run('DROP SCHEMA public CASCADE');
   await db.run('CREATE SCHEMA public');

@@ -26,30 +26,30 @@ async function seed() {
     client.release();
   }
 
-  for (const name of ['ich', 'kind', 'fremd']) {
+  for (const name of ['me', 'kind', 'stranger']) {
     await db.run(`INSERT INTO users (username, password_hash) VALUES ($1,'x')`, [name]);
     U[name] = (await db.get('SELECT id FROM users WHERE username=$1', [name])).id;
   }
-  await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1,$2)', [U.ich, U.kind]);
+  await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1,$2)', [U.me, U.kind]);
 
   // The same part in TWO sets — the most important statement hangs on this.
   for (const [uid, sn] of [
-    [U.ich, '10179-1'],
-    [U.ich, '75192-1'],
+    [U.me, '10179-1'],
+    [U.me, '75192-1'],
     [U.kind, '21318-1'],
-    [U.fremd, '10030-1'],
+    [U.stranger, '10030-1'],
   ]) {
     await holdsSet(db, uid, sn, 1);
   }
   for (const [uid, sn, num, color] of [
-    [U.ich, '10179-1', '3001', 4],
-    [U.ich, '75192-1', '3001', 4],
+    [U.me, '10179-1', '3001', 4],
+    [U.me, '75192-1', '3001', 4],
     // THE SAME part in another color. Without this line the
     // counter-check „Farbbedingung wirkungslos" stayed green: in the seed 3001 existed
     // only in one color, so no color error could hit anything.
-    [U.ich, '10179-1', '3001', 5],
-    [U.ich, '10179-1', '3002', 4],
-    [U.fremd, '10030-1', '3001', 4],
+    [U.me, '10179-1', '3001', 5],
+    [U.me, '10179-1', '3002', 4],
+    [U.stranger, '10030-1', '3001', 4],
   ]) {
     // The name stands in the catalog since migration 0034.
     await db.run(
@@ -86,7 +86,7 @@ test('storage location against a real database', async t => {
     ..._req('src/household/household.js'),
     ...require('./helpers/sources').testArea('household'),
   };
-  const writable = await household.writeScope(U.ich);
+  const writable = await household.writeScope(U.me);
 
   await t.test('a part lies at ONE place, not at one per set', async () => {
     // The same part is in two sets and thus in two rows. If setting
@@ -98,7 +98,7 @@ test('storage location against a real database', async t => {
       `SELECT t.color_id, l.name AS storage
          FROM parts t LEFT JOIN storage_locations l ON l.id = t.storage_id
         WHERE t.user_id=$1 AND t.part_number=$2 ORDER BY t.color_id`,
-      [U.ich, '3001'],
+      [U.me, '3001'],
     );
     assert.deepEqual(
       rows.map(r => [parseInt(r.color_id, 10), r.storage]),
@@ -120,7 +120,7 @@ test('storage location against a real database', async t => {
           `SELECT l.name AS storage FROM parts t
          LEFT JOIN storage_locations l ON l.id = t.storage_id
         WHERE t.user_id=$1`,
-          [U.fremd],
+          [U.stranger],
         )
       )?.storage ?? null;
     await L.setLocation('part', writable, ['3001', '4'], 'Kiste 9');
@@ -130,7 +130,7 @@ test('storage location against a real database', async t => {
           `SELECT l.name AS storage FROM parts t
          LEFT JOIN storage_locations l ON l.id = t.storage_id
         WHERE t.user_id=$1`,
-          [U.fremd],
+          [U.stranger],
         )
       )?.storage ?? null;
     assert.equal(later, prior, 'A foreign row was changed');
@@ -156,7 +156,7 @@ test('storage location against a real database', async t => {
       `SELECT l.name AS storage FROM parts t
          LEFT JOIN storage_locations l ON l.id = t.storage_id
         WHERE t.user_id=$1 AND t.part_number=$2`,
-      [U.ich, '3002'],
+      [U.me, '3002'],
     );
     assert.equal(r.storage, null, 'Clearing did not remove the location');
   });
@@ -176,7 +176,7 @@ test('storage location against a real database', async t => {
     await L.setLocation('set', writable, ['10179-1'], 'Kiste 3');
     await L.setLocation('set', writable, ['75192-1'], 'Regal B');
 
-    const locations = await L.storages(await household.scopeIds(U.ich, 'all'));
+    const locations = await L.storages(await household.scopeIds(U.me, 'all'));
     const card = Object.fromEntries(locations.map(o => [o.location, o]));
     // „Kiste 3" has a set AND two part rows — one place, not two
     // entries. Delivering two separate lists would mean that every UI
@@ -195,7 +195,7 @@ test('storage location against a real database', async t => {
 
   await t.test('the overview follows the scope', async () => {
     await L.setLocation('set', await household.writeScope(U.kind), ['21318-1'], 'Kinderzimmer');
-    const upper = (await L.storages(await household.scopeIds(U.ich, 'all'))).map(o => o.location);
+    const upper = (await L.storages(await household.scopeIds(U.me, 'all'))).map(o => o.location);
     const lower = (await L.storages(await household.scopeIds(U.kind, 'all'))).map(o => o.location);
     assert.ok(upper.includes('Kinderzimmer'), 'The main account does not see the location of the child');
     assert.ok(

@@ -1,3 +1,4 @@
+import { log } from '../../infra/log';
 import type { Row, DbInterface } from '../../../db/database';
 /** Tokens are only stored as SHA-256 in the table; every function takes the hash, never the plaintext. */
 
@@ -136,8 +137,8 @@ export function lockSwapSource(tx: DbInterface, hash: string) {
 
 /** The still unused successor of a swap: when and from which network it was created. */
 export function unusedSuccessor(tx: DbInterface, successor: string, alt: string) {
-  return tx.get<{ alter_s: number; ip_range: string | null }>(
-    `SELECT EXTRACT(EPOCH FROM NOW() - rotated_at)::float AS alter_s, ip_range
+  return tx.get<{ age_s: number; ip_range: string | null }>(
+    `SELECT EXTRACT(EPOCH FROM NOW() - rotated_at)::float AS age_s, ip_range
        FROM api_tokens WHERE token = $1 AND previous_token = $2`,
     [successor, alt],
   );
@@ -347,7 +348,7 @@ export async function accountToLogin(db: DbInterface, name: string) {
     }>
   >('SELECT * FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1) LIMIT 2', [name]);
   if (hits.length > 1)
-    console.warn('[anmeldung] Name passt auf zwei Konten (Benutzername und Adresse) — Anmeldung abgewiesen');
+    log.warn('[anmeldung] Name passt auf zwei Konten (Benutzername und Adresse) — Anmeldung abgewiesen');
   return hits.length === 1 ? hits[0] : undefined;
 }
 

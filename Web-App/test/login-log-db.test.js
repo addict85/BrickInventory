@@ -20,6 +20,8 @@
  *      red: “an unknown name is only stored as an HMAC …” (part 1)
  *   H  reportLogin() removed in checkCredentials() → red: “a
  *      successful login …”
+ *   I  log.warn in reportLoginEvent() back to console.warn → red: “an unknown name …”
+ *      (no warning line: console no longer reaches the log)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -83,11 +85,8 @@ test('login events in the log', { concurrency: 1 }, async t => {
     err: z => lines.push(z),
     now: () => Date.now(),
   });
-  // The login events still go through console in src/account; server.ts forwards it the same way.
-  const unforward = log.forwardConsole();
   log.logToDatabase(db.pool);
   t.after(async () => {
-    unforward();
     back();
     await emptyCounter();
     await db

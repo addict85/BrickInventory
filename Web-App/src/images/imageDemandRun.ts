@@ -1,3 +1,4 @@
+import { log } from '../infra/log';
 import fs from 'node:fs';
 import path from 'node:path';
 import { reportError } from '../infra/error';
@@ -49,13 +50,13 @@ function pause(): number {
 /** Per set of services instead of per batch, so that the first step of a follow-up batch
  * also keeps its distance. There is no waiting before the VERY FIRST step. */
 async function pauseBeforeWork(k: ImagesContext): Promise<void> {
-  const tick = k.compartments.slot('image_demand:letzteArbeit', () => ({ am: 0 }));
+  const tick = k.compartments.slot('image_demand:lastWork', () => ({ at: 0 }));
   const expected = pause();
-  if (tick.am) {
-    const since = k.clock.now() - tick.am;
+  if (tick.at) {
+    const since = k.clock.now() - tick.at;
     if (since < expected) await wait(expected - since);
   }
-  tick.am = k.clock.now();
+  tick.at = k.clock.now();
 }
 
 /** A failure is remembered, otherwise every unreadable file would cost a futile run
@@ -120,43 +121,43 @@ export function message(e: StackResult): string {
 /** In the database too, because the tile reads in another process. */
 export const lastRun: { time: number | null; result: StackResult | null } = { time: null, result: null };
 
-function rememberRun(k: ImagesContext, erg: StackResult): void {
+function rememberRun(k: ImagesContext, result: StackResult): void {
   lastRun.time = k.clock.now();
-  lastRun.result = erg;
+  lastRun.result = result;
 }
 
 /** Once per tick, not per batch: the tile reads minutes, and that spares an SD card. */
-async function saveRun(k: ImagesContext, erg: StackResult): Promise<void> {
+async function saveRun(k: ImagesContext, result: StackResult): Promise<void> {
   // await: the next tick reads the state via ANOTHER process; without await the tile would report "not
   // run yet".
   await k.jobQueue
     // The keys are what run_state already holds; the job monitor reads `zeit` from there.
-    .setState(RUN_KEY, JSON.stringify({ zeit: k.clock.now(), ergebnis: erg }))
+    .setState(RUN_KEY, JSON.stringify({ zeit: k.clock.now(), ergebnis: result }))
     .catch(e => reportError('bild-job:setzeZustand', e));
 }
 
 /** A 404 from the CDN needs no attention, everything else does (somethingToDo). */
-type StackStatus = { erg: StackResult; reasons: string[]; somethingToDo: boolean; work: number };
+type StackStatus = { result: StackResult; reasons: string[]; somethingToDo: boolean; work: number };
 
 /** The file is there, at most the preview is missing. Do not touch known failures:
  * every webp image would otherwise cost a run on EVERY pass. */
 async function onlyPreview(k: ImagesContext, setNumber: string, preview: string, st: StackStatus): Promise<void> {
   if (fs.existsSync(preview)) {
-    st.erg.skipped++;
+    st.result.skipped++;
     return;
   }
   if (isKnownMissing(k, 'thumb:' + preview)) {
-    st.erg.knownMissing++;
+    st.result.knownMissing++;
     return;
   }
   // Wait here too: a resize costs more than a download.
   await pauseBeforeWork(k);
   st.work++;
   if (await createPreview(k, `/images/sets/${setNumber}.jpg`, preview)) {
-    st.erg.preview++;
+    st.result.preview++;
     return;
   }
-  st.erg.noPreview++;
+  st.result.noPreview++;
   st.somethingToDo = true;
   st.reasons.push(`${setNumber}: Vorschau fehlgeschlagen`);
 }
@@ -171,9 +172,9 @@ async function afterFailure(
   const status = info.status;
   // Throttling is NOT a negative result: the images exist, and stubbornly asking again extends the block.
   if (status === 403 || status === 429) {
-    const bis = new Date(k.clock.now() + THROTTLE_PAUSE_MS);
-    await k.jobQueue.pauseKind('image_demand', bis, `CDN drosselt (HTTP ${status})`);
-    console.error(`[image-queue] CDN drosselt (HTTP ${status}) — Pause bis ${bis.toLocaleTimeString()}`);
+    const until = new Date(k.clock.now() + THROTTLE_PAUSE_MS);
+    await k.jobQueue.pauseKind('image_demand', until, `CDN drosselt (HTTP ${status})`);
+    log.error(`[image-queue] CDN drosselt (HTTP ${status}) — Pause bis ${until.toLocaleTimeString()}`);
     return true;
   }
   // ONLY a 404/410 means "the image does not exist"; timeouts and network dropouts must not
@@ -181,7 +182,7 @@ async function afterFailure(
   const hardMissing = info.status === 404 || info.status === 410;
   if (hardMissing) rememberMissing(k, 'set:' + setNumber, `HTTP ${status} vom CDN`);
   else st.somethingToDo = true;
-  st.erg.notLoaded++;
+  st.result.notLoaded++;
   st.reasons.push(
     `${setNumber}: Download fehlgeschlagen` +
       (status ? ` (HTTP ${status})` : ' (kein Statuscode — vorübergehend?)') +
@@ -194,9 +195,9 @@ type ImageRequest = Awaited<ReturnType<typeof takeImageRequests>>[number];
 
 /** One note of the batch; `stop`: the CDN throttles and the rest goes back. */
 async function workRow(k: ImagesContext, r: ImageRequest, st: StackStatus): Promise<'next' | 'stop'> {
-  const erg = st.erg;
+  const result = st.result;
   if (!r.set_number) {
-    erg.withoutNumber++; // no storage location without a set number
+    result.withoutNumber++; // no storage location without a set number
     return 'next';
   }
   // The file check is here and not at queuing: 25,000 file accesses in one request would block
@@ -206,12 +207,12 @@ async function workRow(k: ImagesContext, r: ImageRequest, st: StackStatus): Prom
   if (fs.existsSync(file)) {
     // no second download
     await onlyPreview(k, r.set_number, preview, st);
-    if (!(await reportSetImageLoaded(k, r.set_number, r.url))) erg.withoutEntry = (erg.withoutEntry ?? 0) + 1;
+    if (!(await reportSetImageLoaded(k, r.set_number, r.url))) result.withoutEntry = (result.withoutEntry ?? 0) + 1;
     return 'next';
   }
   // Do not fetch images known to be missing, just like the button "fetch catalog images".
   if (isKnownMissing(k, 'set:' + r.set_number)) {
-    erg.knownMissing++;
+    result.knownMissing++;
     // Name it: without a set number there is no way to image-diag.
     const reason = reasonFor(k, 'set:' + r.set_number);
     st.reasons.push(`${r.set_number}: als fehlend bekannt` + (reason ? ` (${reason})` : ''));
@@ -230,22 +231,22 @@ async function workRow(k: ImagesContext, r: ImageRequest, st: StackStatus): Prom
   // original file.
   await createPreview(k, local, preview);
   // Only the entry makes the UI load the file instead of the proxy.
-  if (!(await reportSetImageLoaded(k, r.set_number, r.url))) erg.withoutEntry = (erg.withoutEntry ?? 0) + 1;
-  erg.fetched++;
+  if (!(await reportSetImageLoaded(k, r.set_number, r.url))) result.withoutEntry = (result.withoutEntry ?? 0) + 1;
+  result.fetched++;
   return 'next';
 }
 
 async function workStack(k: ImagesContext): Promise<StackResult> {
-  const erg = emptyResult();
+  const result = emptyResult();
   const pause = await k.jobQueue.readPause('image_demand');
-  if (pause && new Date(pause.until_at).getTime() > k.clock.now()) return erg; // CDN has throttled, see below
+  if (pause && new Date(pause.until_at).getTime() > k.clock.now()) return result; // CDN has throttled, see below
   const rows = await takeImageRequests(k, NOTE_VALID_MS, BATCH);
   if (!rows.length) {
-    rememberRun(k, erg);
-    return erg;
+    rememberRun(k, result);
+    return result;
   }
 
-  const st: StackStatus = { erg, reasons: [], somethingToDo: false, work: 0 };
+  const st: StackStatus = { result, reasons: [], somethingToDo: false, work: 0 };
   for (let idx = 0; idx < rows.length; idx++) {
     if ((await workRow(k, rows[idx]!, st)) === 'next') continue;
     // Put back ALL unprocessed notes: the batch came via DELETE … RETURNING, the rest would otherwise
@@ -256,22 +257,22 @@ async function workStack(k: ImagesContext): Promise<StackResult> {
       rest.map(x => x.url),
       rest.map(x => x.set_number),
     );
-    erg.setAside = rest.length;
+    result.setAside = rest.length;
     break;
   }
   // Rows put back are NOT processed.
-  erg.total = rows.length - erg.setAside;
-  erg.work = st.work;
+  result.total = rows.length - result.setAside;
+  result.work = st.work;
   const { reasons, somethingToDo } = st;
   // With few cases by name: with the set number, GET /api/v2/admin/image-diag/:setNumber answers the
   // question in one response.
   if (reasons.length && reasons.length <= 5) {
-    (somethingToDo ? console.error : console.warn)(`[image-queue] ${reasons.join(' · ')}`);
+    (somethingToDo ? log.error : log.warn)(`[image-queue] ${reasons.join(' · ')}`);
   }
   // Record it here: whoever executes the batch has worked, no matter where it was called from. Only the tick
   // writes to the database.
-  rememberRun(k, erg);
-  return erg;
+  rememberRun(k, result);
+  return result;
 }
 
 /** The abort depends on real work, not on touched notes. */
@@ -303,7 +304,7 @@ export async function processImageDemand(kx: ImagesContext, k: JobContext): Prom
   for (;;) {
     if (k.ended) throw new JobInterrupted();
     const e = await tickPass(kx);
-    if (e.total || e.setAside) console.log(`[image-queue] ${message(e)}`);
+    if (e.total || e.setAside) log.info(`[image-queue] ${message(e)}`);
     const pause = await kx.jobQueue.readPause('image_demand');
     if (pause && new Date(pause.until_at).getTime() > kx.clock.now())
       throw new JobMove(new Date(pause.until_at), pause.reason ?? 'CDN drosselt');

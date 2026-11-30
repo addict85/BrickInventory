@@ -159,55 +159,59 @@ test('preview, corrections and color translation', { concurrency: 1 }, async t =
     assert.equal(b.preview, true, 'With preview: true it must be a preview');
     assert.equal(b.created, 0, 'A preview writes nothing');
 
-    const nach = new Map(b.items.map(p => [p.blId, p]));
+    const afterwards = new Map(b.items.map(p => [p.blId, p]));
     assert.equal(
-      nach.get('3001').name,
+      afterwards.get('3001').name,
       'Brick 2 x 4',
       'The name from part_catalog is missing — then the preview shows only numbers, ' +
         'and the owner cannot tell at item 57 that it is the wrong brick.',
     );
     assert.equal(
-      nach.get('3001').image,
+      afterwards.get('3001').image,
       'https://cdn.example/3001-rot.png',
       'The image depends on part AND colour (a red 2x4 looks different from a ' +
         'blue one). The colour image is missing here.',
     );
-    assert.equal(nach.get('3001').colorName, 'Red');
-    assert.equal(nach.get('3001').colorHex, 'C91A09');
+    assert.equal(afterwards.get('3001').colorName, 'Red');
+    assert.equal(afterwards.get('3001').colorHex, 'C91A09');
 
     // 3002 is ONLY in rb_parts (the CSV sync), not in part_catalog.
     // The resolution therefore leaves it OPEN — stage 3 reads part_catalog, and
     // it should: it is a guess, and widening it to the 50,000 rows of
     // rb_parts would mean many more items on the strength of a guess …
-    assert.equal(nach.get('3002').outcome, 'open', 'Level 3 reads part_catalog; 3002 is not there and stays open');
     assert.equal(
-      nach.get('3002').name,
+      afterwards.get('3002').outcome,
+      'open',
+      'Level 3 reads part_catalog; 3002 is not there and stays open',
+    );
+    assert.equal(
+      afterwards.get('3002').name,
       'Brick 2 x 2',
       'The fallback to rb_parts (CSV comparison) does not work — then every part ' +
         'that has not been in any set yet stays nameless.',
     );
     assert.equal(
-      nach.get('3002').image,
+      afterwards.get('3002').image,
       'https://cdn.example/3002.png',
       'Without a colour image the general part image must step in',
     );
     assert.equal(
-      nach.get('3002').nameGuessed,
+      afterwards.get('3002').nameGuessed,
       true,
       'The name was found under the BrickLink number, not via a ' +
         'mapping. Without this flag the row looks like a hit.',
     );
-    assert.equal(nach.get('3001').nameGuessed, false, '3001 is mapped — nothing is guessed there.');
+    assert.equal(afterwards.get('3001').nameGuessed, false, '3001 is mapped — nothing is guessed there.');
 
     // 9999 is in no catalog. Empty is the HONEST answer here.
     assert.equal(
-      nach.get('9999').name ?? null,
+      afterwards.get('9999').name ?? null,
       null,
-      `For 9999 it says „${nach.get('9999').name}" — no catalogue in ` +
+      `For 9999 it says „${afterwards.get('9999').name}" — no catalogue in ` +
         'this tree knows that. A guessed name is worse than an empty cell.',
     );
     assert.notEqual(
-      nach.get('9999').nameGuessed,
+      afterwards.get('9999').nameGuessed,
       true,
       'Calling an empty row „geraten“ would be a claim about nothing',
     );

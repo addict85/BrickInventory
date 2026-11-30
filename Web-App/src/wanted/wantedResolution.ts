@@ -330,10 +330,10 @@ export async function backfillColors(k: WantedContext, up: Resolution[]): Promis
   const open = up.filter(a => a.rbColor !== null && a.rbColorName === null).map(a => a.rbColor as number);
   if (!open.length) return up;
   const rows = await k.wantedList.colorsToIds([...new Set(open)]);
-  const nach = new Map(rows.map(z => [Number(z.id), z]));
+  const byId = new Map(rows.map(z => [Number(z.id), z]));
   return up.map(a => {
     if (a.rbColor === null || a.rbColorName !== null) return a;
-    const z = nach.get(a.rbColor);
+    const z = byId.get(a.rbColor);
     return z ? { ...a, rbColorName: z.name ?? null, rbColorHex: z.rgb ?? null } : a;
   });
 }

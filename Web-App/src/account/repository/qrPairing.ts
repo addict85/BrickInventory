@@ -26,7 +26,7 @@ export async function createQrPairing(
   db: DbInterface,
   hash: string,
   uid: number,
-  bis: Date,
+  until: Date,
   days: number | null,
   atMost: number,
 ): Promise<number | null> {
@@ -35,7 +35,7 @@ export async function createQrPairing(
       WHERE (SELECT COUNT(*) FROM qr_login_tokens
               WHERE expires_at > NOW() AND picked_up_at IS NULL AND rejected_at IS NULL) < $5
       RETURNING id::int AS id`,
-    [hash, uid, bis, days, atMost],
+    [hash, uid, until, days, atMost],
   );
   return z?.id ?? null;
 }

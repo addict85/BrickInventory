@@ -131,24 +131,16 @@ G('btn-required')?.addEventListener('click', async () => {
     err = G('required-err');
   formError(err, '');
   const rule = passwordRuleText(newValue);
-  if (rule) {
-    formError(err, rule, ['required-new']);
-    return;
-  }
-  if (newValue !== G('required-repeat').value) {
-    formError(err, tRaw('settings.password.mismatch'), ['required-repeat']);
-    return;
-  }
+  if (rule) return formError(err, rule, ['required-new']);
+  if (newValue !== G('required-repeat').value)
+    return formError(err, tRaw('settings.password.mismatch'), ['required-repeat']);
   const d = await withStepUp(
     proof => api('POST', '/v2/auth/change-password', { newPassword: newValue, ...proof }),
     'current',
   );
-  if (!d) return;
-  if (!d.success) {
-    formError(err, d.error || tRaw('settings.error'), ['required-new']);
-    return;
-  }
-  location.reload();
+  // No answer means the step-up dialog was cancelled: nothing to show.
+  if (d?.success) location.reload();
+  else if (d) formError(err, d.error || tRaw('settings.error'), ['required-new']);
 });
 
 // The mail's token is in the fragment (#token=), which no browser sends: in no log, no referer.

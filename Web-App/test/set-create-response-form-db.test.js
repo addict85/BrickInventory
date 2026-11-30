@@ -48,12 +48,12 @@ test('a newly created set is answered the same in both routes', { concurrency: 1
 
   const USER = `neu-form-${process.pid}`;
   const basis = 96000 + (process.pid % 900);
-  const DA = `${basis}-1`; // exists, for step 1
+  const EXISTING = `${basis}-1`; // exists, for step 1
   const NEW_A = `${basis + 100}-1`; // does not exist, for the stream
   const NEW_B = `${basis + 200}-1`; // does not exist, for the token route
 
   const cleanUp = async () => {
-    for (const sn of [DA, NEW_A, NEW_B]) {
+    for (const sn of [EXISTING, NEW_A, NEW_B]) {
       await db.run(`DELETE FROM sets WHERE set_number=$1`, [sn]).catch(() => {});
       await db.run(`DELETE FROM set_acquisitions WHERE set_number=$1`, [sn]).catch(() => {});
     }
@@ -63,11 +63,11 @@ test('a newly created set is answered the same in both routes', { concurrency: 1
   await db.run(`INSERT INTO users (username,password_hash) VALUES ($1,'x')`, [USER]);
   const uid = (await db.get(`SELECT id FROM users WHERE username=$1`, [USER])).id;
   await cleanUp();
-  await holdsSet(db, uid, DA, 0); // quantity 0: the acquisition behind it carries it
+  await holdsSet(db, uid, EXISTING, 0); // quantity 0: the acquisition behind it carries it
   await db.run(
     `INSERT INTO set_acquisitions (user_id,set_number,purchase_price,condition,quantity)
                 VALUES ($1,$2,10,'N',1)`,
-    [uid, DA],
+    [uid, EXISTING],
   );
 
   const { base, srv } = testServer(_req, { session: { userId: uid }, t });
@@ -79,7 +79,7 @@ test('a newly created set is answered the same in both routes', { concurrency: 1
     // nothing: the routes would then not have to add it in the first place. The
     // „exists" branch runs purely on the database and needs no network.
     const { acquireSet } = require('./helpers/sources').areaPage('sets');
-    const original = await acquireSet({ requester: uid, setNumber: DA });
+    const original = await acquireSet({ requester: uid, setNumber: EXISTING });
     assert.equal(original.action, 'exists', 'the setup of the test is no longer right');
     assert.equal(
       'success' in original,

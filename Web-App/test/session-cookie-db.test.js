@@ -93,8 +93,8 @@ async function pass(server, head) {
   assert.equal(login.status, 200, `${raw}\n${server.log()}`);
   const put = login.headers.get('set-cookie');
   const cookie = put.split(';')[0];
-  const ich = async () => (await fetch(`${server.basis}/api/v2/auth/me`, { headers: { cookie, ...head } })).json();
-  const signedIn = await ich();
+  const me = async () => (await fetch(`${server.basis}/api/v2/auth/me`, { headers: { cookie, ...head } })).json();
+  const signedIn = await me();
   // A bearer header next to it must not switch off the origin check.
   const foreign = await fetch(`${server.basis}/api/v2/auth/logout`, {
     method: 'POST',
@@ -113,7 +113,7 @@ async function pass(server, head) {
     signedIn,
     foreign: foreign.status,
     remove: ab.headers.get('set-cookie'),
-    afterwards: await ich(),
+    afterwards: await me(),
   };
 }
 

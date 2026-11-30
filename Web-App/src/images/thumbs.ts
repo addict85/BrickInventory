@@ -1,5 +1,6 @@
 // sharp computes outside the event loop.
 
+import { log } from '../infra/log';
 import { reportError, errorMessage, withoutMissingFile } from '../infra/error';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -109,7 +110,7 @@ export async function previewFrom(localPath: string) {
     return thumbWeb;
   } catch (e) {
     // Do NOT fail silently.
-    console.error(`[thumb] Vorschau fehlgeschlagen für ${localPath}: ${errorMessage(e)}`);
+    log.error(`[thumb] Vorschau fehlgeschlagen für ${localPath}: ${errorMessage(e)}`);
     try {
       const rest = fs
         .readdirSync(path.dirname(fsPath))

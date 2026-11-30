@@ -207,7 +207,7 @@ Eine Regel je Weg, damit ein Fehler nie wie ein Ergebnis aussieht:
 
 ## Beobachtbarkeit
 
-- **Protokoll** (`src/infra/log.ts`): Jede `console`-Zeile wird eine JSON-Zeile
+- **Protokoll** (`src/infra/log.ts`): Jede Zeile von `log.info(…)` usw. wird eine JSON-Zeile
   auf stdout/stderr (`jsonRow`) und landet gepuffert in `app_logs`. Die Kennung
   der Anfrage (`rid`) setzt `startup/app.ts` als erste Middleware aus
   `X-Request-Id` (nur harmlose Zeichen, sonst eine eigene, `requestId`). Ein

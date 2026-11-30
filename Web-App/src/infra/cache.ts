@@ -2,7 +2,7 @@
  * (insertion order of the Map): clearing everything at once would bring the full
  * load of recomputation precisely at the moment of highest load. */
 export class Cache<K, V> {
-  private readonly entries = new Map<K, { value: V; bis: number }>();
+  private readonly entries = new Map<K, { value: V; until: number }>();
 
   constructor(
     private readonly max: number,
@@ -12,7 +12,7 @@ export class Cache<K, V> {
   hole(k: K): V | undefined {
     const e = this.entries.get(k);
     if (!e) return undefined;
-    if (e.bis <= Date.now()) {
+    if (e.until <= Date.now()) {
       this.entries.delete(k);
       return undefined;
     }
@@ -26,7 +26,7 @@ export class Cache<K, V> {
       const oldest = this.entries.keys().next();
       if (!oldest.done) this.entries.delete(oldest.value);
     }
-    this.entries.set(k, { value, bis: Date.now() + deadlineMs });
+    this.entries.set(k, { value, until: Date.now() + deadlineMs });
   }
 
   remove(k: K): void {

@@ -1,6 +1,7 @@
 /** Image proxy for foreign CDNs: images come via the own server so that the
  * CSP needs no foreign sources and every image is fetched only once.
  * The fetch is done by clients/imageCdn.ts; cache, throttle and response live here. */
+import { log } from '../../infra/log';
 import path from 'node:path';
 import { APP_ROOT, PUBLIC_DIR, SET_IMAGES_DIR } from '../../infra/appPaths';
 import fs from 'node:fs';
@@ -89,7 +90,7 @@ async function fromCdn(
     if (time) imgProxyFailures.timeout++;
     else imgProxyFailures.error++;
     imgProxyFailures.lastError = errorMessage(e);
-    console.error(`[img-proxy] ${time ? 'Zeitüberschreitung nach 25 s' : 'Verbindungsfehler'}: ${errorMessage(e)}`);
+    log.error(`[img-proxy] ${time ? 'Zeitüberschreitung nach 25 s' : 'Verbindungsfehler'}: ${errorMessage(e)}`);
     if (await spare()) return null;
     if (!res.headersSent) res.status(time ? 504 : 502).end();
     return null;
@@ -110,8 +111,8 @@ function noteCdnRefusal(d: ImageServices, status: number, url: string, cacheKey:
   else imgProxyFailures.other++;
   imgProxyFailures.lastError = `HTTP ${status} — ${url}`;
   const message = `[img-proxy] CDN antwortete ${status} (auch ohne Referer): ${url}`;
-  if (status === 404) console.info(message);
-  else console.error(message);
+  if (status === 404) log.info(message);
+  else log.error(message);
 }
 
 /** What the proxy has completely becomes the set image: a second fetch from the CDN
@@ -158,7 +159,7 @@ function intoCache(
     fs.promises.unlink(tmpFile).catch(withoutMissingFile('bild-proxy:unlink'));
     imgProxyFailures.other++;
     imgProxyFailures.lastError = `${reason}: ${url}`;
-    console.error(`[img-proxy] ${reason} — weder gecacht noch verkleinert: ${url}`);
+    log.error(`[img-proxy] ${reason} — weder gecacht noch verkleinert: ${url}`);
   };
   // The decompressed stream counts: compressed data must not grow arbitrarily either.
   body.on('data', (chunk: Buffer) => {
@@ -181,7 +182,7 @@ function intoCache(
       // Only complete: a truncated one would go out with 200 permanently.
       const st = await fs.promises.stat(tmpFile);
       if (!enc && expected > 0 && st.size !== expected) {
-        console.error(`[img-proxy] unvollständig (${st.size}/${expected} Bytes), nicht gecacht: ${url}`);
+        log.error(`[img-proxy] unvollständig (${st.size}/${expected} Bytes), nicht gecacht: ${url}`);
         await fs.promises.unlink(tmpFile).catch(withoutMissingFile('bild-proxy:unlink'));
         return;
       }
@@ -216,7 +217,7 @@ function unpacked(raw: Readable, enc: string, res: Response, url: string, expect
     body = raw.pipe(dec);
     // The announced length applies to the compressed body.
     res.removeHeader('Content-Length');
-    console.log(`[img-proxy] entpacke ${enc}: ${url}`);
+    log.info(`[img-proxy] entpacke ${enc}: ${url}`);
   }
   let sentToClient = 0;
   body.on('data', (c: Buffer) => {
@@ -226,13 +227,13 @@ function unpacked(raw: Readable, enc: string, res: Response, url: string, expect
     if (!enc && expected > 0 && sentToClient !== expected) {
       imgProxyFailures.other++;
       imgProxyFailures.lastError = `Länge weicht ab: ${sentToClient}/${expected} — ${url}`;
-      console.error(`[img-proxy] an den Client gingen ${sentToClient} von ${expected} Bytes: ${url}`);
+      log.error(`[img-proxy] an den Client gingen ${sentToClient} von ${expected} Bytes: ${url}`);
     }
   });
   return body;
 }
 
-const readDa = (file: string) =>
+const readable = (file: string) =>
   fs.promises.access(file).then(
     () => true,
     () => false,
@@ -296,7 +297,7 @@ async function setImagePlan(d: ImageServices, uid: number, url: string, cacheFil
   const setNumber = setNumberFromImageAddress(String(url || ''));
   const setMissing = setNumber ? await setImageMissing(d, setNumber, url) : false;
   const store = setMissing && !!setNumber && (await d.images.setNumberInScope(uid, setNumber));
-  const originalMissing = store && !(await readDa(cacheFile));
+  const originalMissing = store && !(await readable(cacheFile));
   if (store && setNumber && !originalMissing) await setImageFromCache(d, url, setNumber, cacheFile);
   return { setNumber, setMissing, store, originalMissing };
 }
@@ -398,7 +399,7 @@ function forward(
     r.discard();
     imgProxyFailures.other++;
     imgProxyFailures.lastError = `Kein Bild (${mime}) — ${url}`;
-    console.warn(`[img-proxy] Antwort ist kein Bild (${mime}): ${url}`);
+    log.warn(`[img-proxy] Antwort ist kein Bild (${mime}): ${url}`);
     return res.status(415).end();
   }
 
@@ -432,7 +433,7 @@ function forward(
   // Abort while scrolling: the CDN connection must go back to the pool immediately.
   res.on('close', () => {
     if (res.writableFinished || !res.destroyed) return;
-    console.log(`[img-proxy] Client hat abgebrochen, Verbindung freigegeben: ${url}`);
+    log.info(`[img-proxy] Client hat abgebrochen, Verbindung freigegeben: ${url}`);
     raw.destroy();
   });
 

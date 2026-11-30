@@ -109,8 +109,8 @@ async function checkOnlyStatus(client: import('pg').ClientBase, timeZone: string
         'base schema and migrations are applied by the migration service as the migration role (UPGRADE.md#migrationsrolle).',
     );
   // Usually the migration service has already written the same value; otherwise the system role.
-  const da = await client.query("SELECT value FROM global_settings WHERE key = 'erfassung_zeitzone'");
-  if (da.rows[0]?.value !== timeZone) {
+  const zone = await client.query("SELECT value FROM global_settings WHERE key = 'erfassung_zeitzone'");
+  if (zone.rows[0]?.value !== timeZone) {
     const sys = await systemPool.connect();
     try {
       await writeEntryTimeZone(sys, timeZone);
@@ -125,9 +125,9 @@ async function checkOnlyStatus(client: import('pg').ClientBase, timeZone: string
  * before a migration touches it: the newer ones assume tables that are
  * missing there and would otherwise write half a schema. */
 async function checkMinimumVersion(client: import('pg').ClientBase): Promise<void> {
-  const { rows } = await client.query(`SELECT to_regclass('public.schema_migrations') IS NOT NULL AS da`);
+  const { rows } = await client.query(`SELECT to_regclass('public.schema_migrations') IS NOT NULL AS present`);
   const newEnough =
-    rows[0].da &&
+    rows[0].present &&
     (await client.query('SELECT 1 FROM schema_migrations WHERE name >= $1 LIMIT 1', [MINIMUM_VERSION])).rows.length > 0;
   if (!newEnough)
     throw new Error(

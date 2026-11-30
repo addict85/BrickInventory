@@ -23,12 +23,12 @@ const path = require('node:path');
  *                     (The condition has been in the key since migration 0040;
  *                     before that the rule applied without it, and two purchases of one
  *                     day became one row with a mixed price.)
- * @param [opt.anywayIfDa]  true: an already existing sets row is fine
+ * @param [opt.anywayIfPresent]  true: an already existing sets row is fine
  */
 async function holdsSet(db, userId, setNumber, quantity = 1, opt = {}) {
   await db.run(
     `INSERT INTO sets (user_id, set_number) VALUES ($1,$2)` +
-      (opt.anywayIfDa ? ' ON CONFLICT (user_id, set_number) DO NOTHING' : ''),
+      (opt.anywayIfPresent ? ' ON CONFLICT (user_id, set_number) DO NOTHING' : ''),
     [userId, setNumber],
   );
   if (quantity > 0) await record(db, userId, setNumber, quantity, opt);
@@ -95,7 +95,7 @@ async function haltRow(db, userId, setNumber) {
  * @param [opt.am]         date the entry was added; idx_part_acq_tag_zustand allows only one entry per
  *                       account, part, color, day and condition.
  * @param [opt.storageId]  storage location
- * @param [opt.anywayIfDa]  without effect for parts; only for parity with holdsSet
+ * @param [opt.anywayIfPresent]  without effect for parts; only for parity with holdsSet
  */
 async function holdsPart(db, userId, partNumber, opt = {}) {
   const { setNumber = null, quantity = 1, colorId = 0 } = opt;

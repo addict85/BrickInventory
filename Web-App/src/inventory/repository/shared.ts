@@ -159,7 +159,7 @@ export async function copySetContent(
   table: 'parts' | 'minifigs',
   sn: string,
   fromValue: number,
-  nach: number,
+  toValue: number,
 ): Promise<number> {
   const sql = {
     parts: `INSERT INTO parts (user_id, set_number, part_number, color_id, source)
@@ -171,7 +171,7 @@ export async function copySetContent(
                 WHERE user_id = $2 AND set_number = $3 AND COALESCE(source,'set') <> 'manual'
                   AND NOT EXISTS (SELECT 1 FROM minifigs WHERE user_id = $1 AND set_number = $3)`,
   }[table];
-  return (await tx.run(sql, [nach, fromValue, sn])).changes ?? 0;
+  return (await tx.run(sql, [toValue, fromValue, sn])).changes ?? 0;
 }
 
 /** Without quantity: it arises from the acquisition that moves along right away. */

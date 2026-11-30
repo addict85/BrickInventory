@@ -95,7 +95,7 @@ export class JobLost extends Error {
  * decides whether it counts as an attempt (and thus ends at some point). */
 export class JobMove extends Error {
   constructor(
-    readonly bis: Date,
+    readonly dueAt: Date,
     readonly reason: string,
     readonly counts = false,
   ) {

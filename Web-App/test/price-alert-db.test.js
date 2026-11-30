@@ -28,7 +28,7 @@ async function seed() {
     client.release();
   }
   for (const [name, mail] of [
-    ['ich', 'ich@example.test'],
+    ['me', 'me@example.test'],
     ['noMail', null],
   ]) {
     await db.run(`INSERT INTO users (username, email, password_hash) VALUES ($1,$2,'x')`, [name, mail]);
@@ -107,7 +107,7 @@ test('price alert against a real database', async t => {
       // `message` the GERMAN sentence — a test on it would break on every
       // rephrasing without the behavior changing.
       await assert.rejects(
-        () => A.setAlert(U.ich, SN, 'EUR', input),
+        () => A.setAlert(U.me, SN, 'EUR', input),
         (/** @type {any} */ e) => String(e.code || '').startsWith('alert_'),
         `${field}=${value} was accepted`,
       );
@@ -115,7 +115,7 @@ test('price alert against a real database', async t => {
   });
 
   await t.test('the TRANSITION is reported, not the state', async () => {
-    await A.setAlert(U.ich, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
+    await A.setAlert(U.me, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
 
     // 1. Above the threshold — nothing to report.
     await setPrice(250);
@@ -134,8 +134,8 @@ test('price alert against a real database', async t => {
     // 4. Back above — the marker falls.
     await setPrice(260);
     assert.equal(await check(SN), 0);
-    const nach = (await A.alertsFor(U.ich, SN))[0];
-    assert.equal(nach.triggered, false, 'the marker was not reset');
+    const after = (await A.alertsFor(U.me, SN))[0];
+    assert.equal(after.triggered, false, 'the marker was not reset');
 
     // 5. Below again — again a message. Exactly this is swallowed by a
     //    blocking period („at most once a week"), and exactly this is the
@@ -148,16 +148,16 @@ test('price alert against a real database', async t => {
     // After check 5 the marker stands. Whoever changes the threshold wants an
     // answer — even if the old one has already reported once.
     await setPrice(150);
-    await A.setAlert(U.ich, SN, 'EUR', { direction: 'below', threshold: 160, condition: 'N' });
-    assert.equal((await A.alertsFor(U.ich, SN))[0].triggered, false);
+    await A.setAlert(U.me, SN, 'EUR', { direction: 'below', threshold: 160, condition: 'N' });
+    assert.equal((await A.alertsFor(U.me, SN))[0].triggered, false);
     assert.equal(await check(SN), 1, 'after the change it was not reported again');
   });
 
   await t.test('the currency belongs to the threshold', async () => {
     // 200 CHF are not 200 EUR. If there is no price in THE currency of the
     // alert, it is not wrong — only not answerable (yet).
-    await db.run('DELETE FROM price_alerts WHERE user_id=$1', [U.ich]);
-    await A.setAlert(U.ich, SN, 'CHF', { direction: 'below', threshold: 200, condition: 'N' });
+    await db.run('DELETE FROM price_alerts WHERE user_id=$1', [U.me]);
+    await A.setAlert(U.me, SN, 'CHF', { direction: 'below', threshold: 200, condition: 'N' });
     await setPrice(10, 'N', 'EUR'); // cheap, but in the wrong currency
     assert.equal(await check(SN), 0, 'a price in a foreign currency triggered');
     await setPrice(10, 'N', 'CHF');
@@ -167,9 +167,9 @@ test('price alert against a real database', async t => {
   await t.test('the condition separates the alerts', async () => {
     // New and used are often a multiple apart. An alert
     // on „new" must not be triggered by a used price.
-    await db.run('DELETE FROM price_alerts WHERE user_id=$1', [U.ich]);
+    await db.run('DELETE FROM price_alerts WHERE user_id=$1', [U.me]);
     await db.run('DELETE FROM price_cache WHERE set_number=$1', [SN]);
-    await A.setAlert(U.ich, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
+    await A.setAlert(U.me, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
     await setPrice(50, 'U');
     assert.equal(await check(SN), 0, 'the used price triggered the new-condition alert');
     await setPrice(150, 'N');
@@ -191,11 +191,11 @@ test('price alert against a real database', async t => {
     // although no mail ever arrived.
     await db.run('DELETE FROM price_alerts', []);
     await db.run('DELETE FROM price_cache WHERE set_number=$1', [SN]);
-    await A.setAlert(U.ich, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
+    await A.setAlert(U.me, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
     sendingError = 'SMTP weg';
     await setPrice(100, 'N');
     assert.equal(await check(SN), 0);
-    assert.equal((await A.alertsFor(U.ich, SN))[0].triggered, false, 'after a failed send the marker must not be set');
+    assert.equal((await A.alertsFor(U.me, SN))[0].triggered, false, 'after a failed send the marker must not be set');
     sendingError = null;
     // And on the next run it is tried again.
     assert.equal(await check(SN), 1, 'the second attempt did not happen');
@@ -207,12 +207,12 @@ test('price alert against a real database', async t => {
     // ago.
     await db.run('DELETE FROM price_alerts', []);
     await db.run('DELETE FROM price_cache WHERE set_number=$1', [SN]);
-    await A.setAlert(U.ich, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
+    await A.setAlert(U.me, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
     await setPrice(100, 'N');
     assert.equal(await check(SN), 1);
 
     for (const without of [undefined, null, '', '   ', 'kein Datum']) {
-      const r = await A.triggeredSince(U.ich, without);
+      const r = await A.triggeredSince(U.me, without);
       assert.deepEqual(r.alerts, [], `since=${JSON.stringify(without)} returned messages`);
       assert.ok(r.now instanceof Date, "the server's timestamp is missing");
     }
@@ -224,13 +224,13 @@ test('price alert against a real database', async t => {
     // same message would come again on every hourly run.
     await db.run('DELETE FROM price_alerts', []);
     await db.run('DELETE FROM price_cache WHERE set_number=$1', [SN]);
-    const prior = (await A.triggeredSince(U.ich, null)).now;
+    const prior = (await A.triggeredSince(U.me, null)).now;
 
-    await A.setAlert(U.ich, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
+    await A.setAlert(U.me, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
     await setPrice(100, 'N');
     assert.equal(await check(SN), 1);
 
-    const first = await A.triggeredSince(U.ich, prior);
+    const first = await A.triggeredSince(U.me, prior);
     // The timestamps here too: a full CI run failed on this subtest
     // once, and the report did not show WHICH
     // of the two assertions broke. Both therefore name their values.
@@ -251,7 +251,7 @@ test('price alert against a real database', async t => {
     assert.equal(typeof first.alerts[0].last_price, 'number');
     assert.equal(first.alerts[0].last_price, 100);
 
-    const second = await A.triggeredSince(U.ich, first.now);
+    const second = await A.triggeredSince(U.me, first.now);
     // The timestamps stand in the message, and that has a reason: exactly
     // this assertion turned red for me ONCE in a full run and
     // no longer in four repetitions. Without the three values the
@@ -270,17 +270,17 @@ test('price alert against a real database', async t => {
     // The finding, and why it turned the CI red twice
     await db.run('DELETE FROM price_alerts', []);
     await db.run('DELETE FROM price_cache WHERE set_number=$1', [SN]);
-    await A.setAlert(U.ich, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
+    await A.setAlert(U.me, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
 
     const WITH_MICRO = '2026-09-19 20:29:58.527431+00';
     const MS_ONLY = new Date('2026-09-19T20:29:58.527Z');
     await db.run(
       `UPDATE price_alerts SET triggered = TRUE, last_triggered_at = $1::timestamptz,
               last_price = 100 WHERE user_id = $2`,
-      [WITH_MICRO, U.ich],
+      [WITH_MICRO, U.me],
     );
 
-    const r = await A.triggeredSince(U.ich, MS_ONLY);
+    const r = await A.triggeredSince(U.me, MS_ONLY);
     assert.deepEqual(
       r.alerts,
       [],
@@ -291,7 +291,7 @@ test('price alert against a real database', async t => {
 
     // And the opposite direction must keep working: a message from the
     // NEXT millisecond is really new and belongs delivered.
-    const r2 = await A.triggeredSince(U.ich, new Date('2026-09-19T20:29:58.526Z'));
+    const r2 = await A.triggeredSince(U.me, new Date('2026-09-19T20:29:58.526Z'));
     assert.equal(r2.alerts.length, 1, 'A message after the marker was swallowed — the truncation goes too far');
   });
 
@@ -302,12 +302,12 @@ test('price alert against a real database', async t => {
     // set an alert.
     await db.run('DELETE FROM price_alerts', []);
     await db.run('DELETE FROM price_cache WHERE set_number=$1', [SN]);
-    const prior = (await A.triggeredSince(U.ich, null)).now;
-    await A.setAlert(U.ich, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
+    const prior = (await A.triggeredSince(U.me, null)).now;
+    await A.setAlert(U.me, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
     await setPrice(100, 'N');
     assert.equal(await check(SN), 1);
 
-    assert.equal((await A.triggeredSince(U.ich, prior)).alerts.length, 1);
+    assert.equal((await A.triggeredSince(U.me, prior)).alerts.length, 1);
     assert.deepEqual((await A.triggeredSince(U.noMail, prior)).alerts, [], 'a foreign account saw the message');
   });
 
@@ -317,15 +317,15 @@ test('price alert against a real database', async t => {
     await db.run('DELETE FROM price_cache WHERE set_number=$1', [SN]);
     sent = [];
 
-    let mark = (await A.triggeredSince(U.ich, null)).now;
-    await A.setAlert(U.ich, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
+    let mark = (await A.triggeredSince(U.me, null)).now;
+    await A.setAlert(U.me, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
 
     /** A price run: set the price, check, fetch. Returns [mails, messages]. */
     const run = async price => {
       sent = [];
       await setPrice(price);
       const mails = await check(SN);
-      const r = await A.triggeredSince(U.ich, mark);
+      const r = await A.triggeredSince(U.me, mark);
       mark = r.now;
       return [mails, r.alerts.length];
     };
@@ -349,13 +349,13 @@ test('price alert against a real database', async t => {
     // For completeness: whoever does NOT fetch misses nothing. The
     // message stays ready as long as the marker is older — the phone
     // may be off.
-    const subsequent = await A.triggeredSince(U.ich, new Date(Date.now() - 60_000));
+    const subsequent = await A.triggeredSince(U.me, new Date(Date.now() - 60_000));
     assert.equal(subsequent.alerts.length, 1, 'a message expires when the app is not fetching right now');
   });
 
   await t.test('deleting without an alert is not an error', async () => {
-    assert.equal(await A.deleteAlert(U.ich, SN, 'N'), 1);
-    assert.equal(await A.deleteAlert(U.ich, SN, 'N'), 0, 'the second call must not throw');
+    assert.equal(await A.deleteAlert(U.me, SN, 'N'), 1);
+    assert.equal(await A.deleteAlert(U.me, SN, 'N'), 0, 'the second call must not throw');
   });
 
   await db.pool.end().catch(() => {});

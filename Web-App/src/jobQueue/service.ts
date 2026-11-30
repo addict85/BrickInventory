@@ -102,9 +102,9 @@ export async function failed(k: JobsContext, a: JobRow, error: string, immediate
 
 /** E.g. after throttling by the remote side.
  * @returns true if the attempt counted and it was the last one (then 'error') */
-export async function moved(k: JobsContext, a: JobRow, bis: Date, reason: string, counts: boolean): Promise<boolean> {
+export async function moved(k: JobsContext, a: JobRow, dueAt: Date, reason: string, counts: boolean): Promise<boolean> {
   const final = counts && a.attempts >= a.max_attempts;
-  const z = await k.jobs.setMoved(a, final, bis, reason, counts);
+  const z = await k.jobs.setMoved(a, final, dueAt, reason, counts);
   await reportStatus(k, z);
   return final && !!z;
 }

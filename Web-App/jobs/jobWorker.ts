@@ -153,7 +153,7 @@ async function afterError(
     return;
   }
   if (e instanceof JobMove) {
-    if (await d.moved(a, e.bis, e.reason, e.counts)) {
+    if (await d.moved(a, e.dueAt, e.reason, e.counts)) {
       if (payload) await d.inNamesOfJob(a, async () => b?.givenUp?.(payload, e.reason, a));
       await followUpPlan(d, a);
     }

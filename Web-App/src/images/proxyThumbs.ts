@@ -1,3 +1,4 @@
+import { log } from '../infra/log';
 import type { Client } from 'pg';
 import { errorMessage, reportError } from '../infra/error';
 import fs from 'node:fs';
@@ -21,7 +22,7 @@ const THUMB_MAX_PARALLEL = 1;
 const THUMB_MAX_QUEUE = 40;
 /** Queue and lock connection per set of services; the lock itself applies to the server. */
 const state = (k: ImagesContext) =>
-  k.compartments.slot('vorschauen', () => ({
+  k.compartments.slot('thumbnails', () => ({
     running: 0,
     _thumbQueue: [] as [string, string][],
     _thumbInFlight: new Set<string>(),
@@ -109,7 +110,7 @@ export async function createProxyPreview(k: ImagesContext, srcFile: string, thum
       return true;
     } catch (e) {
       // No silent false: a permanently failing generator would stay invisible.
-      console.error(`[img-proxy] Vorschau fehlgeschlagen für ${srcFile}: ${errorMessage(e)}`);
+      log.error(`[img-proxy] Vorschau fehlgeschlagen für ${srcFile}: ${errorMessage(e)}`);
       rememberMissing(k, 'thumb:' + thumbFile);
       imgProxyFailures.other++;
       imgProxyFailures.lastError = `Vorschau fehlgeschlagen: ${errorMessage(e)}`;

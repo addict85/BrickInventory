@@ -98,9 +98,9 @@ export function jobStatus(db: DbInterface, id: string, uid: number) {
   );
 }
 
-/** Whatever was due later gets its turn by `bis`. */
-export function pullAppointmentsBefore(db: DbInterface, kind: string, bis: Date) {
-  return db.run(`UPDATE jobs SET due_at = $1 WHERE type = $2 AND status = 'pending' AND due_at > NOW()`, [bis, kind]);
+/** Whatever was due later gets its turn by `dueBy`. */
+export function pullAppointmentsBefore(db: DbInterface, kind: string, dueBy: Date) {
+  return db.run(`UPDATE jobs SET due_at = $1 WHERE type = $2 AND status = 'pending' AND due_at > NOW()`, [dueBy, kind]);
 }
 
 export async function writeResult(db: DbInterface, id: string, result: Record<string, unknown> | null): Promise<void> {

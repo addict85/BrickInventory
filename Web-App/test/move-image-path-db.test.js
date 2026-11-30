@@ -19,17 +19,17 @@ test('a moved set takes the image paths of all its components along', { concurre
 
   const p = String(process.pid).slice(-5);
   const FROM_VALUE = `mv_von_${p}`,
-    NACH = `mv_nach_${p}`;
+    TO_VALUE = `mv_nach_${p}`;
   const SN = `81${p}-1`,
     PN = `pt${p}`,
     FN = `fig${p}`;
   const PATH_PART = `/img/parts/${PN}.png`;
   const PATH_MINIFIG = `/img/minifigs/${FN}.png`;
 
-  await db.run(`DELETE FROM users WHERE username IN ($1,$2)`, [FROM_VALUE, NACH]);
-  await db.run(`INSERT INTO users (username,password_hash) VALUES ($1,'x'),($2,'x')`, [FROM_VALUE, NACH]);
+  await db.run(`DELETE FROM users WHERE username IN ($1,$2)`, [FROM_VALUE, TO_VALUE]);
+  await db.run(`INSERT INTO users (username,password_hash) VALUES ($1,'x'),($2,'x')`, [FROM_VALUE, TO_VALUE]);
   const ofId = (await db.get(`SELECT id FROM users WHERE username=$1`, [FROM_VALUE])).id;
-  const nachId = (await db.get(`SELECT id FROM users WHERE username=$1`, [NACH])).id;
+  const toId = (await db.get(`SELECT id FROM users WHERE username=$1`, [TO_VALUE])).id;
 
   try {
     await holdsSet(db, ofId, SN, 0); // quantity 0: the acquisition behind it carries it
@@ -60,7 +60,7 @@ test('a moved set takes the image paths of all its components along', { concurre
     // Like the collection: in one transaction via its context; two foreign accounts only in the system frame.
     const { inSystemContext } = _req('src/infra/accountContext.js');
     const collection = require('./helpers/sources').testContext('collection');
-    await inSystemContext('Testdaten', () => collection.transact(tt => tt.sets.setEntriesReassign(SN, ofId, nachId)));
+    await inSystemContext('Testdaten', () => collection.transact(tt => tt.sets.setEntriesReassign(SN, ofId, toId)));
 
     // Read via the same JOIN that the UIs use — i.e.
     // via the effect. A query on parts.image_local no longer exists,
@@ -72,14 +72,14 @@ test('a moved set takes the image paths of all its components along', { concurre
          LEFT JOIN part_color_catalog pcc ON pcc.part_number = p.part_number
                                          AND pcc.color_id    = p.color_id
         WHERE p.user_id=$1 AND p.part_number=$2`,
-      [nachId, PN],
+      [toId, PN],
     );
     const minifig = await db.get(
       `SELECT mc.image_local
          FROM minifigs m
          LEFT JOIN minifigs_catalog mc ON mc.fig_number = m.fig_number
         WHERE m.user_id=$1 AND m.fig_number=$2`,
-      [nachId, FN],
+      [toId, FN],
     );
 
     assert.ok(part, 'The part never arrived in the target account');
@@ -107,13 +107,13 @@ test('a moved set takes the image paths of all its components along', { concurre
         'one of them the image is missing afterwards.',
     );
   } finally {
-    for (const uid of [ofId, nachId]) {
+    for (const uid of [ofId, toId]) {
       await db.run(`DELETE FROM set_acquisitions WHERE user_id=$1`, [uid]).catch(() => {});
       await db.run(`DELETE FROM parts WHERE user_id=$1`, [uid]).catch(() => {});
       await db.run(`DELETE FROM minifigs WHERE user_id=$1`, [uid]).catch(() => {});
       await db.run(`DELETE FROM sets WHERE user_id=$1`, [uid]).catch(() => {});
     }
-    await db.run(`DELETE FROM users WHERE username IN ($1,$2)`, [FROM_VALUE, NACH]).catch(() => {});
+    await db.run(`DELETE FROM users WHERE username IN ($1,$2)`, [FROM_VALUE, TO_VALUE]).catch(() => {});
     // The catalog rows hang on no account and would otherwise remain.
     await db.run(`DELETE FROM part_color_catalog WHERE part_number=$1`, [PN]).catch(() => {});
     await db.run(`DELETE FROM minifigs_catalog WHERE fig_number=$1`, [FN]).catch(() => {});

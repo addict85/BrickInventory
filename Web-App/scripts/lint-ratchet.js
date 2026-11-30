@@ -37,10 +37,10 @@ try {
 // Own rules (biome/*.grit) report as "plugin"; they count like any other lint rule.
 const isLint = (/** @type {{ category: string }} */ d) => d.category.startsWith('lint/') || d.category === 'plugin';
 const findings = report.diagnostics.filter(d => (kind === 'lint' ? isLint(d) : d.category === 'format'));
-const fremd = report.diagnostics.filter(d => !isLint(d) && d.category !== 'format');
-if (fremd.length) {
+const foreign = report.diagnostics.filter(d => !isLint(d) && d.category !== 'format');
+if (foreign.length) {
   console.error(
-    `[${kind}] Biome reports errors outside the rules:\n${fremd.map(d => `${d.category}: ${d.location?.path ?? ''}`).join('\n')}`,
+    `[${kind}] Biome reports errors outside the rules:\n${foreign.map(d => `${d.category}: ${d.location?.path ?? ''}`).join('\n')}`,
   );
   process.exit(2);
 }

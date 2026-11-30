@@ -97,9 +97,9 @@ test('2. req.body is always an object, even without a matching parser', async ()
 
   // It must stand AFTER the parsers — before them it would achieve nothing, because the
   // parser overwrites afterwards.
-  const nachParser = code.indexOf('req.body === undefined');
+  const afterParser = code.indexOf('req.body === undefined');
   const atJson = code.indexOf('express.json(');
-  assert.ok(atJson >= 0 && nachParser > atJson, 'The assertion comes before the parsers — there it has no effect.');
+  assert.ok(atJson >= 0 && afterParser > atJson, 'The assertion comes before the parsers — there it has no effect.');
 });
 
 /**

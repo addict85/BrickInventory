@@ -86,9 +86,9 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
     const sid = idFrom(cookie);
     assert.ok(sid, cookie);
     assert.ok(await signedIn(cookie));
-    const da = await lines();
-    assert.ok(da.includes(sessionDigest(sid)), 'the row carries the hash');
-    assert.ok(!da.includes(sid), 'the row does not carry the ID from the cookie');
+    const found = await lines();
+    assert.ok(found.includes(sessionDigest(sid)), 'the row carries the hash');
+    assert.ok(!found.includes(sid), 'the row does not carry the ID from the cookie');
   });
 
   await t.test('a stolen row is no cookie', async () => {

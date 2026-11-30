@@ -1,4 +1,5 @@
 /** Login, token and profile under /api/v2/auth; the sub-routers from routes/auth/ hang behind it. */
+import { log } from '../src/infra/log';
 import { guardFor } from './api/middleware';
 import { cookieStaysFrom, sessionCookieName, sessionCookieOptions } from '../src/http/sessionCookie';
 import { reportError } from '../src/infra/error';
@@ -258,7 +259,7 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
     const uid = signedInUserId(req);
     await requireStepUp(d.account, req, res);
     await d.account.removeAccount(uid, null);
-    console.log(`[konto] Konto ${uid} hat sich selbst gelöscht`);
+    log.info(`[konto] Konto ${uid} hat sich selbst gelöscht`);
     req.session.destroy(() => res.clearCookie(sessionCookieName(), sessionCookieOptions()).json({ success: true }));
   });
 

@@ -1276,7 +1276,7 @@ test('rawHtml() becomes fewer, never more; no template with ${…} and no .join(
 test('no UI file over 1000 lines, the big ones become smaller', () => {
   // A collective file attracts new things because they already lie there (Biome format).
   // Counter-check (09.11.2026): blank lines appended to finanzen.js → red.
-  const LIMIT_LARGEST = 730,
+  const LIMIT_LARGEST = 728,
     LIMIT_VIA_600 = 10;
   const lengths = ui().map(f => ({
     f: path.relative(WEB, f),
@@ -1618,6 +1618,7 @@ test('paths named in test comments exist', () => {
 // Counter-checks (23.11.2026): `const fehlerZahl = 1;` added to test/app-scrollbar.test.js → the
 // test ban red (app-scrollbar.test.js: fehlerZahl); `getuid` taken out of EXTERNAL → red
 // (backup-encrypted.test.js: getuid); `'zuLaden'` added to STORED → red „exception without an occurrence“.
+// `const fremd` back in src/http/contractRouter.ts → red (the word list knows fremd, bis, ich, da, nach).
 // The helper reads nested templates and regex literals (samples below): before, both hid code.
 test('German identifiers: none in the server, none in the tests', () => {
   const { germanIdentifiers, isGerman } = require('./helpers/german-identifiers');
@@ -1774,16 +1775,14 @@ test('German identifiers: none in the server, none in the tests', () => {
   );
 
   // Keys of compartments and process events: in-memory names of the code, not stored values, yet
-  // the search above skips strings. A ratchet, the rest lives in src/images and src/account (other work).
-  // Counter-check: `slot('themenbaum'` back in src/catalog/service.ts → red (14 of 13).
-  const KEYS_LIMIT = 13;
+  // the search above skips strings. Counter-check: `slot('blickfeld'` back in
+  // src/images/imageScope.ts → red (src/images/imageScope.ts: blickfeld).
   const KEY = /\b(?:slot|processEvent)\(\s*'([^']+)'/g;
   const keys = sources()
     .flatMap(f => [...fs.readFileSync(f, 'utf8').matchAll(KEY)].map(m => `${path.relative(WEB, f)}: ${m[1]}`))
     .filter(k => k.split(': ')[1].split(/[:_]/).some(isGerman));
   assert.ok(isGerman('haushaltStand') && !isGerman('themeTree'), 'self-proof: the word list applies to keys');
-  assert.ok(keys.length <= KEYS_LIMIT, `German keys: ${keys.length}, allowed ${KEYS_LIMIT}:\n${keys.join('\n')}`);
-  if (keys.length < KEYS_LIMIT) console.log(`  ℹ German keys: ${keys.length} (limit ${KEYS_LIMIT}) — lower the limit`);
+  assert.deepEqual(keys, [], 'keys of compartments and process events in English');
 });
 
 test('no German assertion messages', () => {

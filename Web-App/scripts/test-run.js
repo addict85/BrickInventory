@@ -122,10 +122,10 @@ async function withFollowUp(
     return r.code || 1;
   }
   console.log(`[test-run] deadline exceeded, rerun one by one: ${r.deadline.join(', ')}`);
-  const nach = await run(r.deadline, 1, env, deadline * 2);
-  console.log(`[test-run] rerun ${nach.code === 0 ? 'green' : 'RED'}: ${r.deadline.length} files`);
-  if (nach.code === 0) trailing.push(...r.deadline);
-  return r.other > 0 ? r.code || 1 : nach.code;
+  const rerun = await run(r.deadline, 1, env, deadline * 2);
+  console.log(`[test-run] rerun ${rerun.code === 0 ? 'green' : 'RED'}: ${r.deadline.length} files`);
+  if (rerun.code === 0) trailing.push(...r.deadline);
+  return r.other > 0 ? r.code || 1 : rerun.code;
 }
 
 /** At the end of the run, not between hundreds of test lines. */
@@ -157,21 +157,21 @@ async function reportsCoverage() {
  * @param {string[]} browser @param {string[]} all @param {(f: string) => string} source
  */
 function withoutTool(browser, all, source) {
-  let chromeDa = true;
+  let chromeFound = true;
   // The same search as the browser tests; the path as an expression, so that tsc does not check the test helper too.
   try {
-    chromeDa = !!require(path.join(ROOT, 'test', 'helpers', 'app-browser.js')).chrome();
+    chromeFound = !!require(path.join(ROOT, 'test', 'helpers', 'app-browser.js')).chrome();
   } catch {
     /* REQUIRE_BROWSER=1: red instead of silent */
   }
-  const caddyDa =
+  const caddyFound =
     process.env.REQUIRE_CADDY === '1' ||
     !!process.env.CADDY_BIN ||
     spawnSync('caddy', ['version'], { stdio: 'ignore' }).status === 0;
   const caddy = all.filter(f => /CADDY_BIN/.test(source(f))).length;
   return (
-    `skipped: ${chromeDa ? 0 : browser.length} browser files without Chrome (CHROME_BIN, SKIP_BROWSER=1), ` +
-    `${caddyDa ? 0 : caddy} Caddy files without Caddy (CADDY_BIN, REQUIRE_CADDY=1)`
+    `skipped: ${chromeFound ? 0 : browser.length} browser files without Chrome (CHROME_BIN, SKIP_BROWSER=1), ` +
+    `${caddyFound ? 0 : caddy} Caddy files without Caddy (CADDY_BIN, REQUIRE_CADDY=1)`
   );
 }
 

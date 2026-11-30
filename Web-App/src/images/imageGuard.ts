@@ -1,5 +1,6 @@
 /** Jimp decodes without a limit; a small image with huge dimensions would be
  * a decompression bomb. */
+import { log } from '../infra/log';
 import { reportError } from '../infra/error';
 import fs from 'node:fs';
 
@@ -61,7 +62,7 @@ export async function readableImage(filePath: string) {
     // An empty or truncated file is not an image: otherwise the fallback
     // "unknown format" would let it through.
     if (bytesRead < 10) {
-      console.warn(`[image-guard] ${bytesRead} Byte gelesen — keine Bilddatei: ${filePath}`);
+      log.warn(`[image-guard] ${bytesRead} Byte gelesen — keine Bilddatei: ${filePath}`);
       return false;
     }
     const dim = imageSize(buf.subarray(0, bytesRead));
@@ -71,7 +72,7 @@ export async function readableImage(filePath: string) {
     if (!dim.width || !dim.height) return true;
     const pixels = dim.width * dim.height;
     if (pixels > MAX_PIXELS) {
-      console.error(
+      log.error(
         `[image-guard] abgelehnt: ${dim.width}×${dim.height} = ${Math.round(pixels / 1e6)} MP > ${MAX_PIXELS / 1e6} MP — ${filePath}`,
       );
       return false;

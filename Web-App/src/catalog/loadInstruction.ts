@@ -80,19 +80,19 @@ async function pauseOnThrottle(k: CatalogContext, e: unknown, run?: JobRun): Pro
   if (asFetchError(e).isCloudflare || msg.includes('1015')) {
     const level = (await k.jobQueue.readPause('instructions'))?.level ?? 0;
     const stepped = level < CF_PAUSES_MS.length;
-    const bis = stepped ? new Date(k.clock.now() + CF_PAUSES_MS[level]!) : nextTag(k.clock.date());
+    const pausedUntil = stepped ? new Date(k.clock.now() + CF_PAUSES_MS[level]!) : nextTag(k.clock.date());
     const reason = stepped
       ? `Cloudflare-Sperre: ${Math.round(CF_PAUSES_MS[level]! / 60000)} min warten (Versuch ${level + 1})`
       : 'Cloudflare-Sperre: bis morgen pausiert';
-    await k.jobQueue.pauseKind('instructions', bis, reason, stepped ? level + 1 : 0);
+    await k.jobQueue.pauseKind('instructions', pausedUntil, reason, stepped ? level + 1 : 0);
     await run?.progress?.({ text: reason });
     log.info(`[instr-queue] ${reason}`);
-    throw new JobMove(bis, reason);
+    throw new JobMove(pausedUntil, reason);
   }
   if (msg.includes('Tageslimit') || msg.includes('rate limit') || msg.includes('429')) {
-    const bis = nextTag(k.clock.date());
-    await k.jobQueue.pauseKind('instructions', bis, 'Tageskontingent erschöpft');
-    throw new JobMove(bis, 'Tageskontingent erschöpft');
+    const pausedUntil = nextTag(k.clock.date());
+    await k.jobQueue.pauseKind('instructions', pausedUntil, 'Tageskontingent erschöpft');
+    throw new JobMove(pausedUntil, 'Tageskontingent erschöpft');
   }
 }
 

@@ -55,9 +55,9 @@ function pathArgsOk(req: Request, res: Response, checked: Checked): boolean {
     }
     checked.pathArgs[name] = r.data;
   }
-  const fremd = Object.keys(req.params ?? {}).find(name => !Object.hasOwn(PATH, name));
-  if (fremd) sendError(req, res, 'invalid', 'input_invalid', { field: fremd.slice(0, 40) });
-  return !fremd;
+  const unknownParam = Object.keys(req.params ?? {}).find(name => !Object.hasOwn(PATH, name));
+  if (unknownParam) sendError(req, res, 'invalid', 'input_invalid', { field: unknownParam.slice(0, 40) });
+  return !unknownParam;
 }
 
 function queryArgsOk(route: Route, req: Request, res: Response, checked: Checked): boolean {
@@ -122,8 +122,8 @@ function contractErrors(req: Request, status: number, key: string, body: unknown
     const sent = JSON.parse(JSON.stringify(body ?? null));
     check('Antwort', route.response, sent);
     // Strict only here: a field outside the contract would be missing in OpenAPI and the UI's types.
-    const fremd = !error.length && route.response ? unknownFields(route.response, sent) : [];
-    if (fremd.length) error.push(`Antwort: nicht im Vertrag: ${fremd.join(', ')}`);
+    const extra = !error.length && route.response ? unknownFields(route.response, sent) : [];
+    if (extra.length) error.push(`Antwort: nicht im Vertrag: ${extra.join(', ')}`);
     if (!route.form) check('Anfrage', route.input, req.body ?? {});
   }
   // The error path has a shape too; without a check a 404 without a code went unnoticed.

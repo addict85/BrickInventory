@@ -18,7 +18,7 @@ export function requestsPerMinute(): number {
 }
 
 const setImageLoaded = (k: ImagesContext) =>
-  k.compartments.slot('setBildGeladen', () => event<[setNumber: string, source: string | null]>('setBildGeladen'));
+  k.compartments.slot('setImageLoaded', () => event<[setNumber: string, source: string | null]>('setImageLoaded'));
 /** The entry on the set is made by the catalog (higher); it listens here instead of the images calling it. */
 export function atSetImageLoaded(k: ImagesContext, fn: (setNumber: string, source: string | null) => unknown) {
   return setImageLoaded(k).listen(fn);
@@ -36,13 +36,13 @@ export async function imageDemandKick(k: ImagesContext): Promise<void> {
 
 /** One INSERT per image request drained the pool with a tile wall. Whatever is in the buffer
  * during a crash is requested again by the next call. */
-const buffer = (k: ImagesContext) => k.compartments.slot('image_demand:puffer', () => new Map<string, string>()); // url → set_number
-const ticks = (k: ImagesContext) => k.compartments.slot('image_demand:takte', (): NodeJS.Timeout[] => []);
+const buffer = (k: ImagesContext) => k.compartments.slot('image_demand:buffer', () => new Map<string, string>()); // url → set_number
+const ticks = (k: ImagesContext) => k.compartments.slot('image_demand:ticks', (): NodeJS.Timeout[] => []);
 
 /** Once per set in 15 minutes, at most 5000 remembered: the image proxy asks for every
  * tile, and an account with invented numbers would otherwise fill the notes. */
 export function imageOnceReserve(k: ImagesContext, url: string, setNumber: string): void {
-  const remembered = k.compartments.slot('image_demand:vorgemerkt', () => new Cache<string, true>(5000, 15 * 60_000));
+  const remembered = k.compartments.slot('image_demand:remembered', () => new Cache<string, true>(5000, 15 * 60_000));
   if (remembered.hole(setNumber)) return;
   remembered.set(setNumber, true);
   rememberUsed(k, url, setNumber);

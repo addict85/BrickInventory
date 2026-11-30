@@ -80,9 +80,9 @@ test('both paths of the parts list deliver the same types', async t => {
 
     // ── The rule: same fields, same types ───────────────────────────
     const kind = v => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
-    const nach = list => new Map(list.map(p => [`${p.part_number}|${p.color_id}`, p]));
-    const a = nach(live.parts),
-      b = nach(summary.parts);
+    const after = list => new Map(list.map(p => [`${p.part_number}|${p.color_id}`, p]));
+    const a = after(live.parts),
+      b = after(summary.parts);
 
     assert.ok(a.size > 0, 'the live query returned no parts — then the comparison checks nothing');
     assert.deepEqual([...a.keys()].sort(), [...b.keys()].sort(), 'both paths must return the same parts');

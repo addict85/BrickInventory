@@ -35,15 +35,15 @@ async function seed() {
   } finally {
     client.release();
   }
-  await db.run(`INSERT INTO users (username, password_hash) VALUES ('ich','x')`);
-  U.ich = (await db.get(`SELECT id FROM users WHERE username='ich'`)).id;
+  await db.run(`INSERT INTO users (username, password_hash) VALUES ('me','x')`);
+  U.me = (await db.get(`SELECT id FROM users WHERE username='me'`)).id;
 
   // Two wishlist items for the SAME set, in both conditions — the most
   // important statement depends on that.
   for (const c of ['N', 'U']) {
-    await db.run(`INSERT INTO wanted (user_id, set_number, condition) VALUES ($1,'10179-1',$2)`, [U.ich, c]);
+    await db.run(`INSERT INTO wanted (user_id, set_number, condition) VALUES ($1,'10179-1',$2)`, [U.me, c]);
   }
-  await db.run(`INSERT INTO wanted (user_id, set_number, condition) VALUES ($1,'75192-1','N')`, [U.ich]);
+  await db.run(`INSERT INTO wanted (user_id, set_number, condition) VALUES ($1,'75192-1','N')`, [U.me]);
 
   // Prices: new 500, used 300 — and in a DIFFERENT currency a
   // deviating value, so that a missing currency comparison stands out.
@@ -84,7 +84,7 @@ test('wishlist: market price from the cache', async t => {
     // not to the Number() in the wishlist code. The check
     // stays here anyway: if the parser went away, both UIs would later
     // compare text, and that would otherwise only show up when sorting.
-    const list = await M.wantedItemsOf([U.ich], undefined, 'EUR');
+    const list = await M.wantedItemsOf([U.me], undefined, 'EUR');
     const fresh = list.find(w => w.set_number === '10179-1' && w.condition === 'N');
     assert.equal(typeof fresh.market_price, 'number', `market_price is ${typeof fresh.market_price}`);
     assert.equal(fresh.market_price, 500);
@@ -94,7 +94,7 @@ test('wishlist: market price from the cache', async t => {
   await t.test('2. every condition gets ITS price', async () => {
     // Without the condition clause in the JOIN the used wishlist item would show
     // the new price — and nobody could tell from the number.
-    const list = await M.wantedItemsOf([U.ich], undefined, 'EUR');
+    const list = await M.wantedItemsOf([U.me], undefined, 'EUR');
     const card = Object.fromEntries(
       list.filter(w => w.set_number === '10179-1').map(w => [w.condition, w.market_price]),
     );
@@ -102,7 +102,7 @@ test('wishlist: market price from the cache', async t => {
   });
 
   await t.test("3. the reader's currency decides", async () => {
-    const chf = await M.wantedItemsOf([U.ich], undefined, 'CHF');
+    const chf = await M.wantedItemsOf([U.me], undefined, 'CHF');
     const fresh = chf.find(w => w.set_number === '10179-1' && w.condition === 'N');
     assert.equal(fresh.market_price, 999, 'The price comes from the wrong currency.');
     assert.equal(fresh.currency, 'CHF');
@@ -112,7 +112,7 @@ test('wishlist: market price from the cache', async t => {
     // 0 would be "worthless", null is "none there yet" — the UIs show
     // a dash for it. The difference is that between a statement and
     // a missing statement.
-    const list = await M.wantedItemsOf([U.ich], undefined, 'EUR');
+    const list = await M.wantedItemsOf([U.me], undefined, 'EUR');
     const without = list.find(w => w.set_number === '75192-1');
     assert.equal(without.market_price, null);
   });
@@ -122,7 +122,7 @@ test('wishlist: market price from the cache', async t => {
     // on whether the set filter is set. Exactly there a transposed number
     // would arise, and it would be silent: Postgres would get the currency as
     // set number and return nothing.
-    const one = await M.wantedItemsOf([U.ich], '10179-1', 'EUR');
+    const one = await M.wantedItemsOf([U.me], '10179-1', 'EUR');
     assert.equal(one.length, 2, `${one.length} rows instead of 2 — parameter order shifted?`);
     assert.ok(one.every(w => w.set_number === '10179-1'));
     assert.equal(one.find(w => w.condition === 'U').market_price, 300);

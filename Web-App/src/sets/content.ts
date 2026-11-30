@@ -79,9 +79,9 @@ function mergedRows(parts: ListedPart[], catalog: Map<string, CatalogPart>) {
     const cat = catalog.get(key);
     const quantity = parseInt(String(p.total_quantity), 10) || 0;
     const image = cat?.image_local || (cat?.image_url ? proxyImageUrl(cat.image_url) : null) || p.rb_image_url || null;
-    const da = rows.get(key);
-    if (da) {
-      da.total_quantity += quantity;
+    const found = rows.get(key);
+    if (found) {
+      found.total_quantity += quantity;
       continue;
     }
     rows.set(key, {

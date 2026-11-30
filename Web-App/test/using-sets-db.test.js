@@ -115,16 +115,16 @@ test('the list of using sets follows the viewport', async t => {
       'was accepted — then the piece count exists twice again',
   );
 
-  const nach = Object.fromEntries(inHousehold.map(s => [s.set_number, s]));
-  assert.equal(nach['75192-1'].quantity, 15, 'The piece count of a set part is the catalogue number of the set');
-  assert.equal(nach['10305-1'].quantity, 7);
-  assert.equal(nach['21058-1'].quantity, 3);
+  const afterwards = Object.fromEntries(inHousehold.map(s => [s.set_number, s]));
+  assert.equal(afterwards['75192-1'].quantity, 15, 'The piece count of a set part is the catalogue number of the set');
+  assert.equal(afterwards['10305-1'].quantity, 7);
+  assert.equal(afterwards['21058-1'].quantity, 3);
   assert.equal(
-    nach['21058-1'].owner_user_id,
+    afterwards['21058-1'].owner_user_id,
     kind,
     'The owner must come along — otherwise the household view does not show whom the set belongs to',
   );
-  assert.equal(nach['75192-1'].set_name, 'Millennium Falcon', 'Without the name the dialog only shows a number');
+  assert.equal(afterwards['75192-1'].set_name, 'Millennium Falcon', 'Without the name the dialog only shows a number');
 
   // The manual position (42 pieces, without a set) must be in no sum.
   const sum = inHousehold.reduce((n, s) => n + s.quantity, 0);

@@ -15,9 +15,9 @@ async function bricksetFollowUp(k: CatalogContext, n: Payload<'brickset'>, run?:
       k.externalSources.quotaStatus('brickset'),
     ]);
     if (Math.max(0, limit - (status.count || 0)) <= 0) {
-      const bis = await k.externalSources.brickset.dueFrom(false);
-      await k.jobQueue.pauseKind('brickset', bis, 'Brickset-Tageskontingent erschöpft');
-      throw new JobMove(bis, 'Brickset-Tageskontingent erschöpft');
+      const pausedUntil = await k.externalSources.brickset.dueFrom(false);
+      await k.jobQueue.pauseKind('brickset', pausedUntil, 'Brickset-Tageskontingent erschöpft');
+      throw new JobMove(pausedUntil, 'Brickset-Tageskontingent erschöpft');
     }
   } catch (e) {
     if (e instanceof JobMove) throw e;

@@ -40,7 +40,7 @@ export function buildDeviceRouter(d: Pick<Services, 'account' | 'devices'>) {
     if (!f) failDomain('forbidden', 'app_token_only');
     const r = await d.devices.resolveOne(f, req.input.challenge, req.input.signature);
     if (!r) failDomain('invalid', 'step_signature_invalid');
-    return { action: r.action, valid_until: r.bis };
+    return { action: r.action, valid_until: r.validUntil };
   });
   return router;
 }

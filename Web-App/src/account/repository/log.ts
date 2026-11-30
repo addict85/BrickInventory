@@ -1,6 +1,7 @@
 /**
  * Log of admin actions on other accounts (migration 0049).
  */
+import { log } from '../../infra/log';
 import type { DbInterface } from '../../../db/database';
 
 export type AdminAction =
@@ -34,7 +35,7 @@ export async function logEntry(
      VALUES ($1, $2, (SELECT username FROM users WHERE id = $2), $3, $4)`,
     [adminId, targetId, action, details],
   );
-  console.log(`[verwaltung] Konto ${adminId}: ${action} für Konto ${targetId}`);
+  log.info(`[verwaltung] Konto ${adminId}: ${action} für Konto ${targetId}`);
 }
 
 export async function lastEntries(db: DbInterface, count = 200) {

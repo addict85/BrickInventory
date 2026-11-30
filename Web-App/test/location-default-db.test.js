@@ -28,12 +28,12 @@ async function seed() {
     client.release();
   }
 
-  for (const name of ['ich', 'kind']) {
+  for (const name of ['me', 'kind']) {
     await db.run(`INSERT INTO users (username, password_hash) VALUES ($1,'x')`, [name]);
     U[name] = (await db.get('SELECT id FROM users WHERE username=$1', [name])).id;
   }
-  await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1,$2)', [U.ich, U.kind]);
-  await holdsSet(db, U.ich, '10179-1', 1);
+  await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1,$2)', [U.me, U.kind]);
+  await holdsSet(db, U.me, '10179-1', 1);
 }
 
 async function dbReachable() {
@@ -55,22 +55,22 @@ test('storage location default against a real database', async t => {
   const holding = require('./helpers/sources').testArea('inventory');
   const L = { ..._req('src/inventory/storageLocation.js'), ...holding.locationService, setDefault: holding.setDefault };
 
-  const estrich = (await L.createStorage(U.ich, 'Estrich')).location;
-  const cellar = (await L.createStorage(U.ich, 'Keller')).location;
+  const attic = (await L.createStorage(U.me, 'Estrich')).location;
+  const cellar = (await L.createStorage(U.me, 'Keller')).location;
   const foreign = (await L.createStorage(U.kind, 'Kinderzimmer')).location;
 
   await t.test('without a star there is no default', async () => {
     // The initial state, and it is a statement of its own: a UI
     // that got a place here would preselect something on the first capture
     // that nobody set.
-    assert.equal(await L.defaultOf(U.ich), null);
+    assert.equal(await L.defaultOf(U.me), null);
   });
 
   await t.test('the star sets the default and it reads back', async () => {
-    const isSet = await L.setDefault(U.ich, estrich.id);
+    const isSet = await L.setDefault(U.me, attic.id);
     assert.equal(isSet.name, 'Estrich');
-    const parsed = await L.defaultOf(U.ich);
-    assert.equal(parsed?.id, estrich.id);
+    const parsed = await L.defaultOf(U.me);
+    assert.equal(parsed?.id, attic.id);
     assert.equal(parsed?.name, 'Estrich');
   });
 
@@ -78,13 +78,13 @@ test('storage location default against a real database', async t => {
     // A default with exactly one value: two at the same time would be a
     // question without an answer when capturing. That this holds without any effort is the
     // gain from storing it in user_settings (one key, one value).
-    await L.setDefault(U.ich, cellar.id);
-    assert.equal((await L.defaultOf(U.ich))?.name, 'Keller');
+    await L.setDefault(U.me, cellar.id);
+    assert.equal((await L.defaultOf(U.me))?.name, 'Keller');
     const n = (
-      await db.get(`SELECT COUNT(*)::int c FROM user_settings WHERE user_id=$1 AND key=$2`, [U.ich, L.DEFAULT_KEY])
+      await db.get(`SELECT COUNT(*)::int c FROM user_settings WHERE user_id=$1 AND key=$2`, [U.me, L.DEFAULT_KEY])
     ).c;
     assert.equal(n, 1, `${n} rows for the default — there may be exactly one`);
-    await L.setDefault(U.ich, estrich.id);
+    await L.setDefault(U.me, attic.id);
   });
 
   await t.test('a foreign place is rejected', async () => {
@@ -93,37 +93,37 @@ test('storage location default against a real database', async t => {
     // What is checked is `e.code` and not the text: the first draft searched for
     // „storage_unknown" in the MESSAGE, and that one is in German …
     await assert.rejects(
-      () => L.setDefault(U.ich, foreign.id),
+      () => L.setDefault(U.me, foreign.id),
       (/** @type {any} */ e) => String(e.code) === 'storage_unknown',
       'A foreign location could be set as the own default',
     );
-    assert.equal((await L.defaultOf(U.ich))?.name, 'Estrich', 'The rejected assignment changed the existing default');
+    assert.equal((await L.defaultOf(U.me))?.name, 'Estrich', 'The rejected assignment changed the existing default');
   });
 
   await t.test('RENAME: the default stays and has a new name', async () => {
     // The statement this file exists for. There is NO line in
     // benenneOrtUm that updates the default — it does not need one, because
     // the ID is stored. With the name this would be red.
-    await L.renameStorage(U.ich, estrich.id, 'Dachboden');
-    const v = await L.defaultOf(U.ich);
-    assert.equal(v?.id, estrich.id, 'The default points into nothing after the rename');
+    await L.renameStorage(U.me, attic.id, 'Dachboden');
+    const v = await L.defaultOf(U.me);
+    assert.equal(v?.id, attic.id, 'The default points into nothing after the rename');
     assert.equal(
       v?.name,
       'Dachboden',
       'The default still carries the old name — then capture shows a ' + 'location the selection list no longer knows',
     );
-    await L.renameStorage(U.ich, estrich.id, 'Estrich');
+    await L.renameStorage(U.me, attic.id, 'Estrich');
   });
 
   await t.test('DELETE: the default is gone, not broken', async () => {
     // The second statement. A place can only be deleted when nothing lies
     // in it (loescheOrt) — hence an own, empty place for this probe.
-    const crate = (await L.createStorage(U.ich, 'Kiste 7')).location;
-    await L.setDefault(U.ich, crate.id);
-    assert.equal((await L.defaultOf(U.ich))?.name, 'Kiste 7');
-    await L.deleteStorage(U.ich, crate.id);
+    const crate = (await L.createStorage(U.me, 'Kiste 7')).location;
+    await L.setDefault(U.me, crate.id);
+    assert.equal((await L.defaultOf(U.me))?.name, 'Kiste 7');
+    await L.deleteStorage(U.me, crate.id);
     assert.equal(
-      await L.defaultOf(U.ich),
+      await L.defaultOf(U.me),
       null,
       'After deleting the location the default still reports something — so it ' +
         'does not heal itself, and the UI preselects a location that ' +
@@ -132,7 +132,7 @@ test('storage location default against a real database', async t => {
     // The orphaned row in user_settings may stay: it is silent (the
     // JOIN finds nothing) and is overwritten with the next star. Cleaning
     // it up would be exactly the code that this design saves.
-    const rest = (await db.get(`SELECT value FROM user_settings WHERE user_id=$1 AND key=$2`, [U.ich, L.DEFAULT_KEY]))
+    const rest = (await db.get(`SELECT value FROM user_settings WHERE user_id=$1 AND key=$2`, [U.me, L.DEFAULT_KEY]))
       ?.value;
     assert.equal(
       rest,
@@ -143,12 +143,12 @@ test('storage location default against a real database', async t => {
   });
 
   await t.test('the star can be switched off again', async () => {
-    await L.setDefault(U.ich, cellar.id);
-    assert.equal((await L.defaultOf(U.ich))?.name, 'Keller');
-    assert.equal(await L.setDefault(U.ich, null), null);
-    assert.equal(await L.defaultOf(U.ich), null, 'The star could not be deleted');
+    await L.setDefault(U.me, cellar.id);
+    assert.equal((await L.defaultOf(U.me))?.name, 'Keller');
+    assert.equal(await L.setDefault(U.me, null), null);
+    assert.equal(await L.defaultOf(U.me), null, 'The star could not be deleted');
     const n = (
-      await db.get(`SELECT COUNT(*)::int c FROM user_settings WHERE user_id=$1 AND key=$2`, [U.ich, L.DEFAULT_KEY])
+      await db.get(`SELECT COUNT(*)::int c FROM user_settings WHERE user_id=$1 AND key=$2`, [U.me, L.DEFAULT_KEY])
     ).c;
     assert.equal(n, 0, 'The setting is still there');
   });

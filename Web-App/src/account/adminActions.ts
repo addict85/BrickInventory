@@ -50,8 +50,8 @@ export async function setActive(k: AccountContext, actor: number, target: number
 
 /** Deletion by an administrator: for an administrator only after the deadline; the own account immediately. */
 export async function accountRemoveBy(k: AccountContext, target: number, actor: number | null): Promise<Date | null> {
-  const fremd = actor !== null && actor !== target && (await k.accounts.accountExists(target));
-  const effectiveFrom = fremd ? await announceTeardown(k, actor, target, 'delete') : null;
+  const byOther = actor !== null && actor !== target && (await k.accounts.accountExists(target));
+  const effectiveFrom = byOther ? await announceTeardown(k, actor, target, 'delete') : null;
   if (!effectiveFrom) await removeAccount(k, target, actor);
   return effectiveFrom;
 }
@@ -62,8 +62,8 @@ export async function unlockRegistration(k: AccountContext, actor: number, targe
     const r = await t.accounts.switchRegistrationFree(target);
     if (r === 'ok') await rememberAdminAction(t, actor, target, 'account_unlocked');
     return r;
-  }).catch(duplicateAs('vergeben' as const));
-  if (r !== 'ok') failDomain('conflict', r === 'vergeben' ? 'email_taken' : 'account_not_pending');
+  }).catch(duplicateAs('taken' as const));
+  if (r !== 'ok') failDomain('conflict', r === 'taken' ? 'email_taken' : 'account_not_pending');
 }
 
 /** A captured administrator session must not immediately take over another account
@@ -112,19 +112,19 @@ async function announceTeardown(
 
 async function announce(k: AccountContext, u: Takeover): Promise<Date> {
   const cancelToken = crypto.randomBytes(32).toString('base64url');
-  const bis = await accessTransaction(k, async t => {
+  const until = await accessTransaction(k, async t => {
     const b = await t.takeovers.scheduleTermination(u, TAKEOVER_HOURS, tokenDigest(cancelToken));
     await rememberAdminAction(t, u.initiated_by, u.target_id, 'takeover_announced', u.type);
     return b;
   });
-  const details = { actor: await accountDisplayName(k, u.initiated_by), was: u.type, bis: bis.toISOString() };
+  const details = { actor: await accountDisplayName(k, u.initiated_by), was: u.type, until: until.toISOString() };
   // Only the target gets the link: with it, it cancels, even deactivated and without login.
   hintInBackground(k, u.target_id, 'takeover_announced', undefined, { ...details, cancelToken });
   adminHintInBackground(k, 'admin_takeover_announced', {
     ...details,
     account: await accountDisplayName(k, u.target_id),
   });
-  return bis;
+  return until;
 }
 
 async function afterTheTakeover(k: AccountContext, u: Takeover): Promise<void> {

@@ -105,7 +105,7 @@ test('admins: at the same time one always stays active', { concurrency: 1 }, asy
   });
 
   await t.test('concurrent deletion', async () => {
-    await simultaneous((target, ich) => remove(target, ich).then(r => (r === true ? 'ok' : r)));
+    await simultaneous((target, actor) => remove(target, actor).then(r => (r === true ? 'ok' : r)));
   });
 
   await t.test('revocation against deactivation, concurrently', async () => {

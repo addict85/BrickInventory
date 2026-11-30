@@ -50,7 +50,7 @@ const columnsOf = async table =>
     .map(r => r.column_name)
     .sort();
 
-const dbDa = async t => {
+const dbFound = async t => {
   try {
     await db.run('SELECT 1');
     return true;
@@ -61,7 +61,7 @@ const dbDa = async t => {
 };
 
 test('after the whole chain parts and minifigs only carry the inventory', { concurrency: 1 }, async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
 
   await db.run('DROP SCHEMA public CASCADE');
   await db.run('CREATE SCHEMA public');
@@ -133,7 +133,7 @@ test('after the whole chain parts and minifigs only carry the inventory', { conc
 });
 
 test('the parts list delivers description and storage location from the catalogs', { concurrency: 1 }, async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
 
   // Fresh, FULLY migrated database — the state of a real
   // installation after the upgrade.
@@ -172,19 +172,19 @@ test('the parts list delivers description and storage location from the catalogs
 
   // ── The description arrives ────────────────────────────────────────────
   const all = await handlers.partsQuery(uid, { exclude_manual: '1' });
-  const nach = nr => all.parts.find(p => String(p.part_number) === nr);
+  const afterwards = nr => all.parts.find(p => String(p.part_number) === nr);
   assert.equal(all.parts.length, 2, `Expected 2 parts, got ${all.parts.length}: ${JSON.stringify(all.parts)}`);
-  assert.equal(nach('3001')?.part_name, 'Brick 2x4', 'The part name does not arrive from part_catalog');
-  assert.equal(nach('3001')?.color_name, 'Red', 'The colour name does not arrive from part_color_catalog');
-  assert.equal(nach('3001')?.color_hex, 'C91A09', 'The colour code does not arrive');
-  assert.equal(nach('3001')?.category_name, 'Bricks', 'The category does not arrive');
-  assert.equal(nach('3001')?.image_url, 'http://cdn/3001r.png', 'The image does not arrive');
+  assert.equal(afterwards('3001')?.part_name, 'Brick 2x4', 'The part name does not arrive from part_catalog');
+  assert.equal(afterwards('3001')?.color_name, 'Red', 'The colour name does not arrive from part_color_catalog');
+  assert.equal(afterwards('3001')?.color_hex, 'C91A09', 'The colour code does not arrive');
+  assert.equal(afterwards('3001')?.category_name, 'Bricks', 'The category does not arrive');
+  assert.equal(afterwards('3001')?.image_url, 'http://cdn/3001r.png', 'The image does not arrive');
   // Quantity: 6 parts per set, 2 sets in the stock.
-  assert.equal(nach('3001')?.total_quantity, 12, 'The quantity is no longer multiplied by the set count');
+  assert.equal(afterwards('3001')?.total_quantity, 12, 'The quantity is no longer multiplied by the set count');
 
   // ── is_spare from set_parts_catalog, as a real boolean ─────────────
-  assert.equal(nach('3001')?.is_spare, false, 'A required part is reported as a spare part');
-  assert.equal(nach('3002')?.is_spare, true, 'The spare-part flag does not arrive from set_parts_catalog');
+  assert.equal(afterwards('3001')?.is_spare, false, 'A required part is reported as a spare part');
+  assert.equal(afterwards('3002')?.is_spare, true, 'The spare-part flag does not arrive from set_parts_catalog');
   const onlySpare = await handlers.partsQuery(uid, { exclude_manual: '1', spare: '1' });
   assert.deepEqual(
     onlySpare.parts.map(p => String(p.part_number)),
@@ -225,7 +225,7 @@ test('the parts list delivers description and storage location from the catalogs
 });
 
 test('the figure list delivers name and image from minifigs_catalog', { concurrency: 1 }, async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
 
   await db.run('DROP SCHEMA public CASCADE');
   await db.run('CREATE SCHEMA public');

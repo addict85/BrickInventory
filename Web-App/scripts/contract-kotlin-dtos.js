@@ -296,29 +296,29 @@ function unite(shapes) {
       const t = renamed(x.ktType);
       return { ...x, ktType: domain ? withSlotType(t, domain) : t };
     });
-    const da = from.get(name);
-    if (!da) {
+    const found = from.get(name);
+    if (!found) {
       from.set(name, { ...f, name, fields });
       continue;
     }
-    if (da.isRequest !== f.isRequest) throw new Error(`${name}: request and response in one shape (${f.name})`);
-    if (da.enumValues || f.enumValues) throw new Error(`${name}: enumeration cannot be merged`);
-    const all = new Map(da.fields.map(x => [x.json, x]));
+    if (found.isRequest !== f.isRequest) throw new Error(`${name}: request and response in one shape (${f.name})`);
+    if (found.enumValues || f.enumValues) throw new Error(`${name}: enumeration cannot be merged`);
+    const all = new Map(found.fields.map(x => [x.json, x]));
     for (const x of fields) {
       const y = all.get(x.json);
       all.set(
         x.json,
         y
-          ? mergedField(x, y, (ky, kx) => `${name}.${x.json}: ${ky} in ${da.sources.join(', ')}, ${kx} in ${f.name}`)
+          ? mergedField(x, y, (ky, kx) => `${name}.${x.json}: ${ky} in ${found.sources.join(', ')}, ${kx} in ${f.name}`)
           : { ...x, required: false },
       );
     }
     for (const [json, y] of all) if (!fields.some(x => x.json === json)) all.set(json, { ...y, required: false });
     from.set(name, {
-      ...da,
+      ...found,
       fields: [...all.values()],
-      sources: [...da.sources, f.name],
-      tags: new Set([...da.tags, ...f.tags]),
+      sources: [...found.sources, f.name],
+      tags: new Set([...found.tags, ...f.tags]),
     });
   }
   return from;

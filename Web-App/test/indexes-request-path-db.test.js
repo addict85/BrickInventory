@@ -49,7 +49,7 @@ test('request path: the three indexes exist and the planner can take them', asyn
     await db.initSchema();
 
     // ── 1. Created ─────────────────────────────────────────────────────────
-    const da = (
+    const found = (
       await db.all('SELECT indexname AS "indexName" FROM pg_indexes WHERE schemaname = $1 AND indexname = ANY($2)', [
         'public',
         EXPECTED,
@@ -58,9 +58,9 @@ test('request path: the three indexes exist and the planner can take them', asyn
       .map(r => r.indexName)
       .sort();
     assert.deepEqual(
-      da,
+      found,
       [...EXPECTED].sort(),
-      `db/database.ts does not create all expected indexes — found: ${da.join(', ') || '(none)'}`,
+      `db/database.ts does not create all expected indexes — found: ${found.join(', ') || '(none)'}`,
     );
 
     // COUNTER-CHECK: the query must not simply confirm everything.

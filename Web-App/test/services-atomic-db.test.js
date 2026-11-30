@@ -54,10 +54,10 @@ const withLimit =
   name =>
   async (...a) => {
     const s = limit;
-    const ich = s ? ++s.n : 0;
-    if (ich === 2) s.secondDa();
+    const turn = s ? ++s.n : 0;
+    if (turn === 2) s.secondPresent();
     const z = await origRepo[name](...a);
-    if (ich === 1) await s.secondOne;
+    if (turn === 1) await s.secondOne;
     return z;
   };
 replace('src/vouchers/repository/vouchers.js', {
@@ -131,9 +131,9 @@ test('services write all or nothing', { concurrency: 1, timeout: 60_000 }, async
 
   await t.test('two concurrent changes lose none', async () => {
     const z = await G.createVoucher(user, { number: '6000444455556666', pin: '111', amount: 10 });
-    let secondDa;
-    limit = { n: 0, secondOne: new Promise(r => (secondDa = r)) };
-    limit.secondDa = secondDa;
+    let secondPresent;
+    limit = { n: 0, secondOne: new Promise(r => (secondPresent = r)) };
+    limit.secondPresent = secondPresent;
     try {
       await Promise.all([
         G.changeVoucher(user, z.id, { amount: 42 }),

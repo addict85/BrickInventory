@@ -29,7 +29,7 @@ const express = require(path.join(__dirname, '..', 'node_modules', 'express'));
 
 test.after(() => db.pool.end().catch(() => {}));
 
-async function dbDa(t) {
+async function dbFound(t) {
   try {
     await db.initSchema();
     return true;
@@ -40,7 +40,7 @@ async function dbDa(t) {
 }
 
 test('ipThrottle: the sixth attempt from the same /64 is rejected', async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
   const clean = () => db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'v6-probe|%'`);
   await clean();
   t.after(clean);
@@ -64,7 +64,7 @@ test('ipThrottle: the sixth attempt from the same /64 is rejected', async t => {
 });
 
 test('login: spraying from a /64 hits the per-address limit', async t => {
-  if (!(await dbDa(t))) return;
+  if (!(await dbFound(t))) return;
   const clean = () =>
     db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE '%2001:db8:5:%' OR key LIKE '%v6\\_spray\\_%'`);
   await clean();

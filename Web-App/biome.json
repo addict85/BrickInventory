@@ -68,24 +68,7 @@
         "jobs/**",
         "db/**",
         "clients/**",
-        "!src/infra/log.ts",
-        "!routes/auth.ts",
-        "!src/account/accountNotice.ts",
-        "!src/account/accounts.ts",
-        "!src/account/bcryptPool.ts",
-        "!src/account/deviceToken.ts",
-        "!src/account/http/stream.ts",
-        "!src/account/loginLimiter.ts",
-        "!src/account/repository/accesses.ts",
-        "!src/account/repository/log.ts",
-        "!src/account/startAdmin.ts",
-        "!src/images/fitPreviews.ts",
-        "!src/images/http/imageProxy.ts",
-        "!src/images/imageDemandRun.ts",
-        "!src/images/imageGuard.ts",
-        "!src/images/proxyThumbs.ts",
-        "!src/images/setImages.ts",
-        "!src/images/thumbs.ts"
+        "!src/infra/log.ts"
       ],
       "linter": {
         "rules": {

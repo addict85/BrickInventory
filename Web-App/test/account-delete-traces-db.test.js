@@ -104,9 +104,11 @@ test('account deletion without traces', { concurrency: 1 }, async t => {
     await db.run('CREATE SCHEMA vor_migration_20200101000000000');
     await db.run('CREATE TABLE vor_migration_20200101000000000.users (id int)');
     assert.ok((await cleanOldBackupsOn(db)) >= 1);
-    const da = (await db.all(`SELECT nspname FROM pg_namespace WHERE nspname ~ '^vor_migration_'`)).map(z => z.nspname);
-    assert.ok(!da.includes('vor_migration_20200101000000000'), da.join(', '));
-    assert.ok(da.includes(schema), 'the fresh copy stays');
+    const found = (await db.all(`SELECT nspname FROM pg_namespace WHERE nspname ~ '^vor_migration_'`)).map(
+      z => z.nspname,
+    );
+    assert.ok(!found.includes('vor_migration_20200101000000000'), found.join(', '));
+    assert.ok(found.includes(schema), 'the fresh copy stays');
   });
 
   await t.test('log rows older than one year disappear in the cleanup run', async () => {

@@ -21,8 +21,8 @@ export async function create(
 ): Promise<{ token: string; pairing: number }> {
   await k.qrPairing.cleanQrPairingsOn();
   const nonce = crypto.randomBytes(32).toString('base64url');
-  const bis = new Date(k.clock.now() + QR_TTL_MS);
-  const pairing = await k.qrPairing.createQrPairing(tokenDigest(nonce), uid, bis, days, OPEN_PAIRINGS_AT_MOST);
+  const until = new Date(k.clock.now() + QR_TTL_MS);
+  const pairing = await k.qrPairing.createQrPairing(tokenDigest(nonce), uid, until, days, OPEN_PAIRINGS_AT_MOST);
   if (pairing === null) failDomain('unavailable', 'server_busy');
   return { token: `bim:${nonce}`, pairing };
 }

@@ -78,8 +78,8 @@ export function buildContext<D extends Access<D> & object, A extends { db: D }, 
 ): Context<A, Z> {
   const perDb = new WeakMap<D, Context<A, Z>>();
   const over = (db: D): Context<A, Z> => {
-    const da = perDb.get(db);
-    if (da) return da;
+    const found = perDb.get(db);
+    if (found) return found;
     const t = buildContext(rebuild(a, db), access);
     perDb.set(db, t);
     return t;
@@ -106,8 +106,8 @@ export function buildArea<B extends Access<B> & object, A extends { db: B }, Z e
     const d: Area<D, B> = Object.assign(services(k), {
       over: (db: B): Area<D, B> => {
         if (db === abh.db) return d;
-        const da = perDb.get(db);
-        if (da) return da;
+        const found = perDb.get(db);
+        if (found) return found;
         const fresh = build(rebuild(abh, db));
         perDb.set(db, fresh);
         return fresh;

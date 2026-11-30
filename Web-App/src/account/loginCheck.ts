@@ -226,8 +226,8 @@ async function checkSecondFactor(
 /** Whoever logs in with an old-style code learns the deadline. Before login the request
  * carries no account for row-level security yet, hence the system frame. */
 async function oldCodesReport(k: AccountContext, uid: number): Promise<void> {
-  const bis = (await inSystemContext('anmeldung: alte Codes', () => k.factors.status(uid))).old_codes_until;
-  if (bis) hintInBackground(k, uid, 'old_codes_expiry', undefined, { bis });
+  const until = (await inSystemContext('anmeldung: alte Codes', () => k.factors.status(uid))).old_codes_until;
+  if (until) hintInBackground(k, uid, 'old_codes_expiry', undefined, { until });
 }
 
 /** Above the daily limit only with code or passkey and an active factor. Decided before the password check

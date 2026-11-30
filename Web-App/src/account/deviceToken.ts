@@ -1,4 +1,5 @@
 /** Device tokens: issue, check, swap, revoke, clean up. */
+import { log } from '../infra/log';
 import crypto from 'node:crypto';
 import * as V from '../infra/validate';
 import * as repo from './repository/accesses';
@@ -142,7 +143,7 @@ async function reportReuse(k: AccountContext, hash: string): Promise<boolean> {
   const z = await k.accesses.lockFamily(hash, REUSE_GRACE_PERIOD_S);
   if (!z) return false;
   emptyTokenCache(k);
-  console.warn(`[tokens] ersetzter Token erneut benutzt — Familie von Konto ${z.user_id} gesperrt`);
+  log.warn(`[tokens] ersetzter Token erneut benutzt — Familie von Konto ${z.user_id} gesperrt`);
   hintInBackground(k, z.user_id, 'token_reused', z.label ?? undefined);
   return true;
 }
@@ -282,7 +283,7 @@ export async function rotateToken(kx: AccountContext, alt: string, ip?: string |
         copy = { user_id: z.user_id, label: z.label };
         return null;
       }
-      if (open && open.alter_s < SWAP_LOCK_S) return 'laeuft' as const;
+      if (open && open.age_s < SWAP_LOCK_S) return 'running' as const;
       if (z.replaced_by) await repo.deleteUnusedSuccessor(t.db, z.replaced_by, altHash);
       const row = await repo.createSuccessor(t.db, newHash, altHash, z, t.config.tokenIdleDays, ipArea(ip));
       const before = await repo.limitTimePredecessor(t.db, altHash, newHash, OVERLAP_MS / 1000);
@@ -300,10 +301,10 @@ export async function rotateToken(kx: AccountContext, alt: string, ip?: string |
   if (result || copy) emptyTokenCache(kx);
   if (copy) {
     const k: { user_id: number; label: string | null } = copy;
-    console.warn(`[tokens] zweiter Tausch aus einem anderen Netz — Familie von Konto ${k.user_id} gesperrt`);
+    log.warn(`[tokens] zweiter Tausch aus einem anderen Netz — Familie von Konto ${k.user_id} gesperrt`);
     hintInBackground(kx, k.user_id, 'token_reused', k.label ?? undefined);
   }
-  if (result === 'laeuft') failDomain('conflict', 'token_swap_running');
+  if (result === 'running') failDomain('conflict', 'token_swap_running');
   return result;
 }
 
@@ -331,14 +332,14 @@ export async function tokensCleanup(k: AccountContext) {
   };
   // Safety net beside migration 0126: a row without a fixed end gets one.
   const g = await step('ohne Ende', () => k.accesses.boundUnlimited(k.config.tokenMaxDays));
-  if (g) console.log(`[tokens] ${g} Token ohne festes Ende auf ${k.config.tokenMaxDays} Tage begrenzt`);
+  if (g) log.info(`[tokens] ${g} Token ohne festes Ende auf ${k.config.tokenMaxDays} Tage begrenzt`);
   const m = await step('Altzeilen nachziehen', () => k.accesses.pullOldRowsAfter(k.config.tokenIdleDays));
   if (m)
-    console.log(`[tokens] ${m} Token ohne Ablaufdatum auf die Gleitfrist von ${k.config.tokenIdleDays} Tagen gesetzt`);
+    log.info(`[tokens] ${m} Token ohne Ablaufdatum auf die Gleitfrist von ${k.config.tokenIdleDays} Tagen gesetzt`);
   const expired = await step('abgelaufene', () => k.accesses.deleteExpired());
   const n = await step('ungenutzte', () => k.accesses.deleteUnused(k.config.tokenIdleDays));
   await step('verbrauchte', () => k.accesses.deleteOrphanedConsumed());
-  if (n) console.log(`[tokens] ${n} Token seit über ${k.config.tokenIdleDays} Tagen ungenutzt — entfernt`);
+  if (n) log.info(`[tokens] ${n} Token seit über ${k.config.tokenIdleDays} Tagen ungenutzt — entfernt`);
   if (without.length) throw new Error(`Token-Aufräumen ohne: ${without.join(', ')}`);
   return expired + n;
 }

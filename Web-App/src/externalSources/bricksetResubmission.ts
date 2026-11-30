@@ -56,8 +56,8 @@ export async function bricksetNow(k: ForeignSourcesContext, sn?: string): Promis
   await k.jobQueue.resubmission.now('brickset', sn ? key(sn) : undefined);
 }
 
-export function bricksetPrefer(k: ForeignSourcesContext, bis: Date): Promise<void> {
-  return k.jobQueue.resubmission.prefer('brickset', bis);
+export function bricksetPrefer(k: ForeignSourcesContext, dueBy: Date): Promise<void> {
+  return k.jobQueue.resubmission.prefer('brickset', dueBy);
 }
 
 export function bricksetNumbers(k: ForeignSourcesContext) {

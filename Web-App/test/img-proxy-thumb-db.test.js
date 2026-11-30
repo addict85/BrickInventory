@@ -91,7 +91,7 @@ test('?thumb=1: original at once, the preview once in the background', { concurr
   const queue = () =>
     require('./helpers/sources')
       .testContext('images')
-      .compartments.slot('vorschauen', () => null);
+      .compartments.slot('thumbnails', () => null);
   const drained = () => until(() => !queue() || (queue().running === 0 && queue()._thumbQueue.length === 0), 10000);
   // The first request fills the disk cache (and queues its own preview, which is removed again).
   assert.ok((await get()).equals(IMAGE));
@@ -121,7 +121,7 @@ test('?thumb=1: original at once, the preview once in the background', { concurr
     // Until the background queue is empty: only then would a second preview have been written.
     const queue = require('./helpers/sources')
       .testContext('images')
-      .compartments.slot('vorschauen', () => null);
+      .compartments.slot('thumbnails', () => null);
     assert.ok(
       await until(() => queue.running === 0 && queue._thumbQueue.length === 0, 5000),
       'the queue does not drain',
@@ -194,7 +194,7 @@ test('one preview at a time, at most 40 waiting, gen=0 creates nothing', { concu
   const queue = () =>
     require('./helpers/sources')
       .testContext('images')
-      .compartments.slot('vorschauen', () => null);
+      .compartments.slot('thumbnails', () => null);
   const { queueThumb } = _req('src/images/proxyThumbs.js');
   let most = 0,
     waiting = 0;

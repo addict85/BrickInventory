@@ -41,8 +41,8 @@ export function removeContent(k: InventoryContext, uids: number[], sn: string) {
 }
 
 /** Only if the target has no contents yet: otherwise the summary would count it twice. */
-export function copy(k: InventoryContext, table: 'parts' | 'minifigs', sn: string, fromValue: number, nach: number) {
-  return sharedRepo.copySetContent(k.db, table, sn, fromValue, nach);
+export function copy(k: InventoryContext, table: 'parts' | 'minifigs', sn: string, fromValue: number, toValue: number) {
+  return sharedRepo.copySetContent(k.db, table, sn, fromValue, toValue);
 }
 
 /** Without quantity: it arises from the acquisition below. */

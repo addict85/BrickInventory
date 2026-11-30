@@ -127,18 +127,24 @@ test('error messages do not move neighbors', { concurrency: 1, timeout: 300_000 
         await b.evaluate(`(() => { ${f.trigger} return true; })()`);
         await until(`!document.getElementById(${JSON.stringify(f.field + '-error')})?.hidden`, `${f.name}: message`);
         await settle();
-        const nach = await b.evaluate(SITUATION(f.field));
-        assert.ok(nach.message, 'Message visible');
-        assert.ok(nach.message.y >= nach.field.u - 1, `Message below the field (${nach.message.y} < ${nach.field.u})`);
+        const after = await b.evaluate(SITUATION(f.field));
+        assert.ok(after.message, 'Message visible');
         assert.ok(
-          nach.message.x <= nach.field.x + 1,
-          `Message starts at the field (${nach.message.x} > ${nach.field.x})`,
+          after.message.y >= after.field.u - 1,
+          `Message below the field (${after.message.y} < ${after.field.u})`,
+        );
+        assert.ok(
+          after.message.x <= after.field.x + 1,
+          `Message starts at the field (${after.message.x} > ${after.field.x})`,
         );
         // Directly below, not below the whole form: at most one element row (60 px) in between.
-        assert.ok(nach.message.y - nach.field.u < 60, `Message ${nach.message.y - nach.field.u} px below the field`);
-        assert.equal(nach.parts.length, ago.parts.length);
+        assert.ok(
+          after.message.y - after.field.u < 60,
+          `Message ${after.message.y - after.field.u} px below the field`,
+        );
+        assert.equal(after.parts.length, ago.parts.length);
         const moved = ago.parts
-          .map((a, i) => ({ a, z: nach.parts[i] }))
+          .map((a, i) => ({ a, z: after.parts[i] }))
           .filter(({ a, z }) => {
             if (Math.abs(a.x - z.x) > 0.5) return true;
             const onLine = a.y < ago.field.u - 1;

@@ -5,10 +5,10 @@ import type { ImagesContext } from './context';
  * logged-in account (set images since 0105: the catalog search shows them for everyone). */
 export const fileMaster = (setNumber: string) => String(setNumber).replace(/[^a-z0-9-]/gi, '_');
 
-type State = { numbers: Set<string>; instructions: Set<string>; am: number };
+type State = { numbers: Set<string>; instructions: Set<string>; at: number };
 /** Per set of services; a household change clears it because it shifts the scope. */
 const marker = (k: ImagesContext) =>
-  k.compartments.slot('blickfeld', () => {
+  k.compartments.slot('imageScope', () => {
     const m = new Map<number, State>();
     k.household.atHouseholdChange(() => m.clear());
     return m;
@@ -21,7 +21,7 @@ const HITS_MS = 60_000,
 
 async function load(k: ImagesContext, uid: number): Promise<State> {
   const rows = await k.imageScope.setsInScope(await k.household.scopeIds(uid));
-  const s: State = { numbers: new Set(), instructions: new Set(), am: k.clock.now() };
+  const s: State = { numbers: new Set(), instructions: new Set(), at: k.clock.now() };
   for (const z of rows) {
     s.numbers.add(fileMaster(z.set_number));
     if (z.owned) s.instructions.add(fileMaster(z.set_number));
@@ -39,10 +39,10 @@ async function inScope(
   kind: 'numbers' | 'instructions',
 ): Promise<boolean> {
   const s = marker(k).get(uid);
-  const alter = s ? k.clock.now() - s.am : Infinity;
+  const age = s ? k.clock.now() - s.at : Infinity;
   const inside = !!s?.[kind].has(master);
-  if (inside && alter < HITS_MS) return true;
-  if (s && !inside && alter < REJECTION_MS) return false;
+  if (inside && age < HITS_MS) return true;
+  if (s && !inside && age < REJECTION_MS) return false;
   return (await load(k, uid))[kind].has(master);
 }
 
