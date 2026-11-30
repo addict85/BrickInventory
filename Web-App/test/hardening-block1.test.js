@@ -81,7 +81,6 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
       req.session.visit = 1;
       res.json({});
     });
-    app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
     app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
     const srv = app.listen(0);
     t.after(() => new Promise(r => srv.close(r)));

@@ -16,6 +16,7 @@ import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
 import ch.brickinventoryapp.account.ui.screens.SettingsRoute
 import ch.brickinventoryapp.account.ui.screens.TrashRoute
 import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
@@ -100,7 +101,7 @@ private fun NavGraphBuilder.subpages(navigation: AccountNavigation) {
     }
 
     composable<AccountTarget.CsvImport> {
-        CsvImportRoute(hiltViewModel<SettingsViewModel>(), snackbarHostState) { navController.popBackStack() }
+        CsvImportRoute(hiltViewModel<CsvUploadViewModel>(), snackbarHostState) { navController.popBackStack() }
     }
 
     composable<AccountTarget.Trash> {

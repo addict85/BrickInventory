@@ -5,14 +5,11 @@ import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
-import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
-import ch.brickinventoryapp.model.file.FileReader
-import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.shown
@@ -61,11 +58,8 @@ class SettingsViewModelTest {
     private lateinit var paths: PathServer
     private lateinit var t: TestServices
 
-    private val noReader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null }
-
     private fun vm() = t.track(SettingsViewModel(t.area(), t.sync, testAccountRepository(t.api),
-        testManagementRepository(t.api), t.alerts(), t.parts(),
-        noReader)).shown { it.alarmOverview }.shown { it.storageState }
+        t.alerts(), t.parts())).shown { it.alarmOverview }.shown { it.storageState }
 
     @Before
     fun setUp() {

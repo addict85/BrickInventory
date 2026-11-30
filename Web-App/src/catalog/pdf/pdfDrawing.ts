@@ -17,7 +17,7 @@ export type PdfSet = Payload<'pdf'>['sets'][number];
  * like `/images/../../…` would otherwise read foreign files into the PDF. */
 function pdfImagePath(p: PdfPart): string | null {
   let src = p.image_local || p.image_url || '';
-  const m = src.match(/\/api\/(?:v[12]\/)?img-proxy\?url=(.+)/);
+  const m = src.match(/\/api\/v2\/img-proxy\?url=(.+)/);
   if (m) {
     try {
       src = decodeURIComponent(m[1] ?? '');

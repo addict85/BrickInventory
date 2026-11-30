@@ -65,8 +65,7 @@ export function buildSetsStorageRouter(d: Pick<Services, 'account' | 'finances' 
     return { ...(await d.sets.locationsWithDefault(req.apiUser.user_id, req.queryArgs.owner)) };
   });
 
-  /** `{ id: null }` turns the default off — one endpoint, because it is a
-   * setting with exactly one value. */
+  /** `{ id: null }` turns the default off — one endpoint, because it is a setting with exactly one value. */
   router.endpoint('PUT /api/v2/storage/default', requireToken, async req => {
     // If the field is missing, the client means the same as null.
     return { preset: await d.inventory.setDefault(req.apiUser.user_id, req.input.id ?? null) };

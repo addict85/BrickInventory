@@ -59,8 +59,6 @@ function testServer(_req, { session = {}, t } = {}) {
 function routerServer(_req, { session = {}, apiAccount, routes, t }) {
   const express = require('express');
   const app = express();
-  // As in buildApp: /api/v1 is the alias of /api/v2, the routers hang under /api/v2.
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use(express.json());
   app.use((/** @type {any} */ req, /** @type {any} */ _res, /** @type {Function} */ next) => {
     req.session = session;
@@ -68,8 +66,7 @@ function routerServer(_req, { session = {}, apiAccount, routes, t }) {
     next();
   });
   app.use(_req('src/http/rememberAccount.js').rememberRequest);
-  for (const [path, mod] of Object.entries(routes))
-    app.use(path.replace(/^\/api\/v1(?=\/|$)/, '/api/v2'), require('./sources').routerFrom(_req, mod));
+  for (const [path, mod] of Object.entries(routes)) app.use(path, require('./sources').routerFrom(_req, mod));
   const srv = app.listen(0);
   const close = () => new Promise(r => srv.close(r));
   if (t && typeof t.after === 'function') t.after(close);

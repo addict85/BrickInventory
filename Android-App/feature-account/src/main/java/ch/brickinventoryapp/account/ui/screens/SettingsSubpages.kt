@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.model.file.FileRef
@@ -138,8 +139,8 @@ fun AccountRoute(
 
 /** CSV import. */
 @Composable
-fun CsvImportRoute(
-    vm: SettingsViewModel,
+internal fun CsvImportRoute(
+    vm: CsvUploadViewModel,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
 ) {

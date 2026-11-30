@@ -34,12 +34,10 @@ export function tokenDigest(token: string): string {
 
 const TAG_MS = 86_400_000;
 
-/** Device accesses have no fixed end; this deadline limits how long a
- * forgotten device stays valid. */
+/** Device accesses have no fixed end; this deadline limits how long a forgotten device stays valid. */
 
-/** From 30 days on every response reports the rotation; an unlimited token only applies
- * to the swap after 60 days — so a stolen copy dies as soon as the
- * real device swaps, and a device that never swaps stands out. */
+/** From 30 days on every response reports the rotation; an unlimited token only applies to the swap after 60 days — so
+ * a stolen copy dies as soon as the real device swaps, and a device that never swaps stands out. */
 export const ROTATION_DUE_DAYS = 30;
 export const ROTATION_REQUIRED_DAYS = 60;
 /** In case the response of the swap gets lost. */
@@ -63,8 +61,7 @@ export function rotationRequired(u: TokenUser, now = Date.now()): boolean {
   return u.never_expires === true && daysSince(u.rotated_at, now) >= ROTATION_REQUIRED_DAYS;
 }
 
-/** /24 or /48: enough to recognize a foreign network; the exact address
- * is not stored. */
+/** /24 or /48: enough to recognize a foreign network; the exact address is not stored. */
 export function ipArea(ip: string | null | undefined): string | null {
   if (!ip) return null;
   const v4 = /^(?:::ffff:)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/i.exec(ip);
@@ -86,8 +83,7 @@ export interface TokenCheck {
   reason?: 'token_rotation_required' | 'too_many_requests';
 }
 
-/** `zweck: 'rotation'` lets an unlimited token through even after the
- * mandatory deadline — only for the swap itself. */
+/** `zweck: 'rotation'` lets an unlimited token through even after the mandatory deadline — only for the swap itself. */
 /** For the stream: is the access still alive? Asked with the plaintext; the hash stays in the account. */
 export async function tokenValid(k: AccountContext, plaintext: string): Promise<boolean> {
   return !!(await k.accesses.validToken(tokenDigest(plaintext)));
@@ -159,9 +155,8 @@ export async function userForToken(
   return (await checkToken(k, token, o)).user;
 }
 
-/** At most once per day and token, without holding up the request path. The
- * decision is made on the record read, so it holds across several workers;
- * the WHERE clause catches the race. */
+/** At most once per day and token, without holding up the request path. The decision is made on the record read, so it
+ * holds across several workers; the WHERE clause catches the race. */
 function _touchLastUsed(k: AccountContext, entry: CacheEntry, ip?: string | null): void {
   const now = k.clock.now();
   const u = entry.user;

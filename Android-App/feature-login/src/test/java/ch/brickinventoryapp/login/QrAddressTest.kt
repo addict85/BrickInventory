@@ -8,7 +8,9 @@ import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.login.ui.qrAddressInvalid
 import ch.brickinventoryapp.login.ui.qrSwitchesServer
+import ch.brickinventoryapp.login.ui.viewmodel.LoginSession
 import ch.brickinventoryapp.login.ui.viewmodel.LoginViewModel
+import ch.brickinventoryapp.login.ui.viewmodel.QrPinRules
 import ch.brickinventoryapp.model.address.AddressError
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.network.util.NetworkPolicy
@@ -145,9 +147,10 @@ class QrAddressTest {
         val viewport = ScopeService(StorageStore(),
             testHouseholdRepository(t.api),
             testPartsRepository(t.api))
-        val vm = t.track(LoginViewModel(t.session, viewport, t.hints, logout,
-            testAccountRepository(t.api), store, CertificateQuestion(), { false }, SavedStateHandle(), NetworkAddressRules))
-        vm.loginWithQrToken("https://brick.meinserver.ch@evil.example", "bim:x")
+        val vm = t.track(LoginViewModel(LoginSession(t.session, viewport, store, logout, NetworkAddressRules),
+            QrPinRules(store, { false }, NetworkAddressRules, CertificateQuestion()), testAccountRepository(t.api), t.hints,
+            SavedStateHandle()))
+        vm.qr.loginWithQrToken("https://brick.meinserver.ch@evil.example", "bim:x")
         assertFalse(vm.saveServerUrl("https://brick.meinserver.ch@evil.example"))
         assertEquals(emptyList<String>(), store.log.toList())
         assertEquals("nothing signed out", 0, logout.logouts)

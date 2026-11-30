@@ -259,7 +259,6 @@ data class JobsResponse(
     @SerialName("jobs") val jobs: Map<String, JobStatus>,
     @SerialName("schedules") val schedules: Map<String, JobSchedule>,
     @SerialName("degraded") val degraded: List<String> = emptyList(),
-    @SerialName("v1_calls") val v1Calls: JobsResponseV1Calls,
     @SerialName("proxy_hint") val proxyHint: JobsResponseProxyHint? = null,
 )
 
@@ -274,22 +273,6 @@ data class JobsResponseProxyHintVars(
     @SerialName("ip") val ip: String,
     @SerialName("minutes") val minutes: Int = 0,
     @SerialName("count") val count: Int = 0,
-)
-
-@Serializable
-data class JobsResponseV1Calls(
-    @SerialName("days") val days: Int,
-    @SerialName("sunset") val sunset: String,
-    @SerialName("total") val total: Int,
-    @SerialName("rows") val rows: List<JobsResponseV1CallsRowsEntry>,
-)
-
-@Serializable
-data class JobsResponseV1CallsRowsEntry(
-    @SerialName("route") val route: String,
-    @SerialName("client") val client: String,
-    @SerialName("calls") val calls: Int,
-    @SerialName("last_day") val lastDay: String,
 )
 
 @Serializable

@@ -33,6 +33,6 @@ test('out of the image folder', () => {
 
 test('foreign addresses and nonsense', () => {
   assert.equal(pdfImagePath({ image_url: 'https://cdn.example/x.png' }), null);
-  assert.equal(pdfImagePath({ image_local: '/api/img-proxy?url=%E0%A4%A' }), null, 'kaputte Kodierung');
+  assert.equal(pdfImagePath({ image_local: '/api/v2/img-proxy?url=%E0%A4%A' }), null, 'broken encoding');
   assert.equal(pdfImagePath({}), null);
 });

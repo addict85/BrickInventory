@@ -2,7 +2,7 @@
  * The route gets body and query as the contract checked them
  * (req.eingabe, req.abfrage from checkInput): converted, without unknown
  * fields. Inputs and queries are closed; an unknown field is 400
- * with the code field_unknown. The query stands in docs/openapi.json.
+ * with the code field_unknown. The query stands in docs/openapi-v2.json.
  *
  * Counter-checks (measured 05.11.2026):
  *   A  in checkInput `geprueft.eingabe = r.data` deleted → red: “the
@@ -38,7 +38,6 @@ test('checked input and query', { concurrency: 1 }, async t => {
   router.endpoint('GET /api/v2/catalog/sets', show);
   const app = express();
   app.use(express.json());
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use('/api/v2', router);
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
@@ -99,7 +98,7 @@ test('every input and query is closed', () => {
 });
 
 test('the query is in the OpenAPI description', () => {
-  const doc = _req('src/contract/openapi.js').openapi(2);
+  const doc = _req('src/contract/openapi.js').openapi();
   const query = doc.paths['/api/v2/sets'].get.parameters.filter(p => p.in === 'query');
   assert.deepEqual(query.map(p => p.name).sort(), [
     'accounts',

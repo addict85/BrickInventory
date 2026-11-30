@@ -1,14 +1,9 @@
 import { z } from 'zod';
-import { v1Keys, v1Values } from './v1';
 import { type Route, time, Success, WITHOUT_BODY } from './base';
 
 /** The steps the app puts behind its step guard (src/devices/deviceChallenge.ts). */
 export const ACTIONS = ['voucher', 'admin', 'second_factor'] as const;
-const Action = v1Values(z.enum(ACTIONS), {
-  voucher: 'gutschein',
-  admin: 'verwaltung',
-  second_factor: 'zweiter_faktor',
-});
+const Action = z.enum(ACTIONS);
 
 export const StepChallenge = z.looseObject({
   success: z.literal(true),
@@ -27,10 +22,6 @@ export const StepApproval = z.looseObject({
 /** Base64 of the nonce; the app uses its bytes as the attestation challenge. */
 export const KeyNonce = z.looseObject({ success: z.literal(true), nonce: z.string() });
 
-// v1 names of fields whose v2 name also exists unchanged elsewhere (v1.ts).
-v1Keys(StepChallenge, { message: 'nachricht' });
-v1Keys(StepApproval, { action: 'aktion' });
-
 export const routes = {
   'POST /api/v2/device/key/nonce': { response: KeyNonce, secret: true, input: WITHOUT_BODY },
   'POST /api/v2/device/key': {
@@ -45,7 +36,7 @@ export const routes = {
   'POST /api/v2/device/step/challenge': {
     response: StepChallenge,
     secret: true,
-    input: v1Keys(z.strictObject({ action: Action }), { action: 'aktion' }),
+    input: z.strictObject({ action: Action }),
   },
   'POST /api/v2/device/step/approval': {
     response: StepApproval,

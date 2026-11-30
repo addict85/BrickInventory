@@ -64,7 +64,6 @@ test('a route with a step brand only answers if the entrance checked exactly its
     if (s !== undefined) res.locals.step = s === 'keiner' ? null : s;
     next();
   });
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use('/api/v2', r);
   const srv = app.listen(0);
   t.after(() => new Promise(x => srv.close(x)));

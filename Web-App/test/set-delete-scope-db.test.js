@@ -55,7 +55,6 @@ test('deleting in the household: forward allowed, backward not', { concurrency: 
       req.session = req.headers.authorization ? {} : { userId };
       next();
     });
-    app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
     app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));
     return app;
   };

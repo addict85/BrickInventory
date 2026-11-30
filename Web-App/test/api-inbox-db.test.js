@@ -1,5 +1,5 @@
 /**
- * Under /api/v1 exactly what is meant for it is reachable without login
+ * Under /api/v2 exactly what is meant for it is reachable without login
  * (log in, register, reset, design, startup state) — every other
  * route answers 401, even one that forgot its own protection.
  * Measured on the real server: every route from the source text is called
@@ -64,7 +64,7 @@ const freePort = () =>
     });
   });
 
-test('entrance to /api/v1', { concurrency: 1, timeout: 180_000 }, async t => {
+test('entrance to /api/v2', { concurrency: 1, timeout: 180_000 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   t.after(() => db.pool.end().catch(() => {}));
 

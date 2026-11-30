@@ -3,7 +3,6 @@
 import { csvImportReport } from '../infra/csvExport';
 import { DomainError } from '../infra/errorTexts';
 import { z } from 'zod';
-import { v1Keys } from '../contract/v1';
 import type { JobRow, JobContext, Progress } from '../jobQueue';
 import { SetCsvPayload } from '../sets';
 import { importWantedXml } from './wantedXmlImport';
@@ -23,7 +22,6 @@ export const WantedCorrection = z.object({
   condition: z.string().max(16).nullish(),
   purchase_price: z.number().nullish(),
 });
-v1Keys(WantedCorrection, { quantity: 'menge', condition: 'zustand', purchase_price: 'kaufpreis' });
 export const WantedCorrections = z.array(WantedCorrection).max(100_000);
 
 const ImportPayloadSchema = z.discriminatedUnion('source', [

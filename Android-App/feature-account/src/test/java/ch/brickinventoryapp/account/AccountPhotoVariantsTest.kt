@@ -83,7 +83,7 @@ class AccountPhotoVariantsTest {
 
     @Test
     fun csvImport() {
-        val vm = world.settings()
+        val vm = world.csvUpload()
         studio.show("csv-import") {
             CsvImportRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }

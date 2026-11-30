@@ -1,6 +1,5 @@
-/** Here we only read from the request and answer; the rules live in
- * src/devices/deviceChallenge.ts. Browser sessions stay with password and
- * second factor: they have no keystore. */
+/** Here we only read from the request and answer; the rules live in src/devices/deviceChallenge.ts. Browser sessions
+ * stay with password and second factor: they have no keystore. */
 import type { Request, Response, NextFunction } from 'express';
 import { familyFrom, type StepAction } from '../../devices';
 import { reportError } from '../../infra/error';

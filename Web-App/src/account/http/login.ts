@@ -17,8 +17,7 @@ export async function secondFactorRequired(account: AccountServices, req: Reques
   return uid !== null && (await account.openFactorRequired(uid, admin));
 }
 
-/** req.ip instead of X-Forwarded-For: Express only evaluates the header when it comes from
- * a trusted proxy. */
+/** req.ip instead of X-Forwarded-For: Express only evaluates the header when it comes from a trusted proxy. */
 export function address(req: Request): string {
   return req.ip || req.socket?.remoteAddress || '?';
 }
@@ -34,8 +33,7 @@ export function login(
   return account.checkCredentials({ ip: address(req) }, username, password, code, passkeyResponse);
 }
 
-/** New session id against session fixation; save immediately so the next
- * request already knows the new id. */
+/** New session id against session fixation; save immediately so the next request already knows the new id. */
 export async function establishSession(
   account: AccountServices,
   req: Request,

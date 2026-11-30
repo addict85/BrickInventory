@@ -95,15 +95,13 @@ export function buildPartsRouter(
     return { ...result };
   });
 
-  /** Per part-color pair `gesamt` (scope) and `lose` (not in a set);
-   * which number applies is decided by the human. */
+  /** Per part-color pair `gesamt` (scope) and `lose` (not in a set); which number applies is decided by the human. */
   router.endpoint('POST /api/v2/parts/owned', requireToken, async req => {
     const parts = req.input.parts ?? [];
     return { holding: await d.parts.ownedQuantities(viewOf(req), parts) };
   });
 
-  /** Hits ALL rows of the part-color pair: whoever enters "Box 3" means the
-   * part, not one of its set rows. */
+  /** Hits ALL rows of the part-color pair: whoever enters "Box 3" means the part, not one of its set rows. */
   router.endpoint('PUT /api/v2/parts/:partNumber/:colorId/storage', requireToken, async req => {
     const location = normalizeLocation(req.input.storage);
     const n = await d.inventory.locationService.setLocation(

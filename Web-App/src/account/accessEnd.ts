@@ -32,9 +32,8 @@ export function accessTransaction<T>(k: AccountContext, fn: (t: AccountContext) 
   return inSystemFrame(k.db, 'zugangsdaten', () => k.transact(fn));
 }
 
-/** Password, accesses and passkeys together, in the system frame (also without login: forgotten
- * password). The caches clear once more after the COMMIT, because a request in
- * between may have picked up the old state again. */
+/** Password, accesses and passkeys together, in the system frame (also without login: forgotten password). The caches
+ * clear once more after the COMMIT, because a request in between may have picked up the old state again. */
 export async function withAccessEnd<T>(
   k: AccountContext,
   account: number | ((r: T) => number | null),

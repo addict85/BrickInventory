@@ -1,14 +1,14 @@
 # Glossary
 
 One English term per concept in the server code, the database and the API v2.
-The German term is what users see in the interface (and what older code,
-migrations before 0127 and the API v1 wire fields still say).
+The German term is what users see in the interface (and what older code and
+migrations before 0127 still say).
 
 | Concept (German, UI) | Code / DB / API v2 | Not |
 |---|---|---|
 | Auftrag | job | task, order |
 | Auftragsart | job kind (`jobKind`, `jobKinds`; column `jobs.type`) | job type, art |
-| Auftragsstatus | job status (stored values are still the v1 ones, `src/jobQueue`) | state |
+| Auftragsstatus | job status (`src/jobQueue`) | state |
 | Erfassung | acquisition | entry, purchase |
 | Bestand | holding (what an account owns) | stock, inventory |
 | Vorrat (eines Lagerorts) | stock | holding |

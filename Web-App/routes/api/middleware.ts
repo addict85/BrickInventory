@@ -1,5 +1,4 @@
-/** requireApiAdmin bundles login and is_admin, so no admin endpoint
- * accidentally omits the check. */
+/** requireApiAdmin bundles login and is_admin, so no admin endpoint accidentally omits the check. */
 import { reportError } from '../../src/infra/error';
 import express from 'express';
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
@@ -30,9 +29,8 @@ export function bearerToken(req: { headers: { authorization?: string | undefined
   return auth.startsWith('Bearer ') ? auth.slice(7) : null;
 }
 
-/** Everything else requires login right at the entrance: a new route that
- * forgets its own protection is thereby closed, not open. Exact paths instead of
- * patterns, so the Caddyfile (`@anmeldung`) and the app's sign-in screens can be held
+/** Everything else requires login right at the entrance: a new route that forgets its own protection is thereby closed,
+ * not open. Exact paths instead of patterns, so the Caddyfile (`@anmeldung`) and the app's sign-in screens can be held
  * against this list (test/public-entrance-db.test.js). */
 export const PUBLIC_ROUTES: ReadonlyArray<string> = [
   'GET /settings/theme',

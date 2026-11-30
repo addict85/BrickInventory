@@ -56,8 +56,7 @@ async function downloadImage(
 async function loadPartImage(k: CatalogContext, p: repo.ImageRequest): Promise<void> {
   const rawUrl = p.image_url || '';
   let cdnUrl = rawUrl;
-  // Every spelling: rows and older apps still carry /api/img-proxy and /api/v1/img-proxy.
-  const m = rawUrl.match(/\/api\/(?:v[12]\/)?img-proxy\?url=(.+)/);
+  const m = rawUrl.match(/\/api\/v2\/img-proxy\?url=(.+)/);
   if (m) cdnUrl = decodeURIComponent(m[1] ?? '');
   if (!cdnUrl.startsWith('http')) {
     console.warn(`[img-dl] skipping invalid URL for ${p.id}: ${rawUrl.substring(0, 80)}`);

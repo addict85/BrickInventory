@@ -1,5 +1,4 @@
-/** /api/v2/admin — every route through requireApiAdmin, so no handler can
- * forget the check. */
+/** /api/v2/admin — every route through requireApiAdmin, so no handler can forget the check. */
 import { guardFor } from './middleware';
 import { proxyHintStatus } from '../../src/http/proxyHint';
 import { pageFrom } from '../../src/infra/page';
@@ -169,9 +168,8 @@ export function buildAdminRouter(
     return {};
   });
 
-  /** Requests an image URL from the SERVER (with, without referer, without headers)
-   * to distinguish "missing", "hotlink protection" and "unreachable". POST,
-   * because a foreign page could trigger a GET with a Lax cookie via a link. */
+  /** Requests an image URL from the SERVER (with, without referer, without headers) to distinguish "missing", "hotlink
+   * protection" and "unreachable". POST, because a foreign page could trigger a GET with a Lax cookie via a link. */
   router.endpoint('POST /api/v2/admin/img-probe', requireApiAdmin, async req => {
     return { ...(await d.management.imageProbe(req.input.url ?? '')) };
   });

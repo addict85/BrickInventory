@@ -1,11 +1,9 @@
-/** An event stream (SSE) for a route: headers, heartbeat, a watch over the
- * access and an end that clears everything exactly once. Every stream must unsubscribe
- * on shutdown, otherwise httpServer.close() waits for it. */
+/** An event stream (SSE) for a route: headers, heartbeat, a watch over the access and an end that clears everything
+ * exactly once. Every stream must unsubscribe on shutdown, otherwise httpServer.close() waits for it. */
 import type { Request, Response } from 'express';
 import { registerSse } from '../../http/sseRegistry';
-import { sseAccessEnded, watchViaAccess } from './accessWatch';
+import { SSE_ACCESS_ENDED, watchViaAccess } from './accessWatch';
 import type { AccountServices } from '../area';
-import { lineToV1 } from '../../http/apiV1Alias';
 
 export interface Stream {
   send(data: object): void;
@@ -50,7 +48,7 @@ export function openStream(account: AccountServices, req: Request, res: Response
   };
   deregister.push(
     watchViaAccess(account, req, () => {
-      res.write(sseAccessEnded(!!res.locals.apiV1));
+      res.write(SSE_ACCESS_ENDED);
       end();
     }),
   );
@@ -61,7 +59,7 @@ export function openStream(account: AccountServices, req: Request, res: Response
   req.on('close', end);
   const send = (data: object) => {
     if (closed || res.destroyed) return;
-    const json = JSON.stringify(lineToV1(res, data));
+    const json = JSON.stringify(data);
     if (o.onlyChanges && json === lastUsed) return;
     lastUsed = json;
     if (!res.write(`data: ${json}\n\n`) && o.backpressure) {

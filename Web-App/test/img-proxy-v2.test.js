@@ -1,18 +1,15 @@
 /**
- * The image proxy moved to /api/v2 like every other route, so neither the web app nor a current
- * app version produces /api/v1 traffic for images. The older addresses stay served for installed
- * apps; stored rows are rewritten by migration 0141. Address building, server and migration run for
- * real; that the old addresses are built nowhere (web; the app via shared/app-interface.json) and the
- * migration names every table with image_url stays structure.
+ * The image proxy lives under /api/v2 like every other route; the old addresses are gone with
+ * API v1 (test/api-v1-removed-db.test.js), and migration 0141 rewrote the stored rows to v2.
+ * Address building and migration run for real; that no old address is built anywhere (web; the
+ * app via shared/app-interface.json) and the migration names every table with image_url stays
+ * structure.
  *
- * Counter-checks (measured 29.11.2026, each on its own):
- *   A  in routes/imgProxy.ts the line app.get(IMG_PROXY_PATH_V1, …) removed → red: “the server serves
- *      all three addresses” (404 for /api/v1/img-proxy)
- *   B  IMG_PROXY_PATH back to '/api/v1/img-proxy' → red: “built addresses take the v2 form …”, “the
- *      server serves all three …” (no v2 route) and “only the v2 address is built”
- *   C  in proxyImageUrl() the upgrade of old stored forms removed → red: the same test
+ * Counter-checks (measured 29.11.2026 and 30.11.2026, each on its own):
+ *   B  IMG_PROXY_PATH back to '/api/v1/img-proxy' → red: “built addresses take the v2 form”
+ *      and “only the v2 address is built”
  *   D  in migration 0141 the second UPDATE of set_catalog (unversioned form) removed → red:
- *      “migration 0141 rewrites old proxy addresses …” (mig-2 keeps /api/img-proxy)
+ *      “migration 0141 rewrites old proxy addresses ...” (mig-2 keeps /api/img-proxy)
  *   E  IMG_PROXY in public/js/images.js back to '/api/v1/img-proxy' → red: “only the v2 address is built”
  */
 const test = require('node:test');
@@ -36,35 +33,11 @@ const MIGRATION = path.join(ROOT, 'db', 'migrations', '0141-img-proxy-to-v2.sql'
 
 const withoutComments = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*(\/\/|--|\*).*$/gm, '');
 
-test('built addresses take the v2 form, old stored forms leave as v2, all are recognised', () => {
-  const { proxyImageUrl, isProxyPath } = _req('src/images/images.js');
+test('built addresses take the v2 form', () => {
+  const { proxyImageUrl } = _req('src/images/images.js');
   const cdn = 'https://cdn.rebrickable.com/media/sets/10305-1.jpg';
   assert.equal(proxyImageUrl(cdn), `${V2}?url=${encodeURIComponent(cdn)}`);
-  assert.equal(proxyImageUrl('/api/v1/img-proxy?url=a'), `${V2}?url=a`);
-  assert.equal(proxyImageUrl('/api/img-proxy?url=b&thumb=1'), `${V2}?url=b&thumb=1`);
   assert.equal(proxyImageUrl('/images/sets/1-1.jpg'), '/images/sets/1-1.jpg', 'a local path stays');
-  for (const p of [V2, ...OLD]) assert.equal(isProxyPath(`${p}?url=x`), true, `${p} no longer counts as proxy`);
-});
-
-test('the server serves all three addresses', async t => {
-  if (!(await dataOrSkip(t, _req, { runMigrate: false }))) return;
-  const app = require('express')();
-  app.use((req, _res, next) => {
-    Object.assign(req, { session: { userId: 1 } });
-    next();
-  });
-  _req('routes/imgProxy.js').registerImgProxy(app, require('./helpers/sources').testServices());
-  const srv = app.listen(0);
-  t.after(() => srv.close());
-  const status = p =>
-    fetch(`http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (srv.address()).port}${p}`).then(
-      r => r.status,
-    );
-  // All answer like the proxy (rejected without a valid account), an unknown address with 404.
-  const fresh = await status(V2);
-  assert.notEqual(fresh, 404, 'the v2 address is not registered');
-  for (const p of OLD) assert.equal(await status(p), fresh, `${p} answers differently than ${V2}`);
-  assert.equal(await status('/api/v3/img-proxy'), 404);
 });
 
 test('migration 0141 rewrites old proxy addresses and nothing else', async t => {
@@ -115,7 +88,6 @@ test('migration 0141 names every table with image_url', async t => {
 });
 
 test('only the v2 address is built', () => {
-  // The old paths may only stand where they are defined as phase-out constants.
   const files = [];
   const run = (d, extension) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -136,8 +108,6 @@ test('only the v2 address is built', () => {
   const built = [];
   for (const [rel, src] of files)
     for (const m of src.matchAll(/['"`]\/api\/(?:v1\/)?img-proxy[^'"`]*['"`]/g)) {
-      const line = src.slice(0, m.index).split('\n').pop();
-      if (/(IMG_PROXY_(PATH_)?(V1|LEGACY)|OLD_IMAGE_PROXY)\s*=/.test(line)) continue;
       built.push(`${rel}: ${m[0]}`);
     }
   assert.deepEqual(built.sort(), [], `These places still build an old proxy address; ${V2} is built.`);
@@ -149,6 +119,6 @@ test('the app builds the v2 address and nowhere an old one', () => {
   assert.deepEqual(
     addresses.filter(a => OLD.some(o => a === o || a.startsWith(`${o}?`))),
     [],
-    `${V2} is built; the server still serves an installed older version.`,
+    `${V2} is built; the server no longer serves the old addresses.`,
   );
 });

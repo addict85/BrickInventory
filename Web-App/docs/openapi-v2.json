@@ -3,7 +3,7 @@
   "info": {
     "title": "BrickInventory API",
     "version": "2",
-    "description": "API v2, generated from src/contract/ (npm run contract:openapi). Do not edit by hand. /api/v1 is a deprecated alias until 2027-06-30."
+    "description": "API v2, generated from src/contract/ (npm run contract:openapi). Do not edit by hand."
   },
   "paths": {
     "/api/v2/": {
@@ -18955,60 +18955,6 @@
               "type": "string"
             }
           },
-          "v1_calls": {
-            "type": "object",
-            "properties": {
-              "days": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "sunset": {
-                "type": "string"
-              },
-              "total": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "rows": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "route": {
-                      "type": "string"
-                    },
-                    "client": {
-                      "type": "string"
-                    },
-                    "calls": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "last_day": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "route",
-                    "client",
-                    "calls",
-                    "last_day"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            },
-            "required": [
-              "days",
-              "sunset",
-              "total",
-              "rows"
-            ],
-            "additionalProperties": false
-          },
           "proxy_hint": {
             "anyOf": [
               {
@@ -19061,8 +19007,7 @@
           "db",
           "success",
           "jobs",
-          "schedules",
-          "v1_calls"
+          "schedules"
         ],
         "additionalProperties": {}
       },

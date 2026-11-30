@@ -73,12 +73,6 @@ export interface Tables {
     token_family: Date;
     consumed_at: Date;
   };
-  api_v1_calls: {
-    day: Date;
-    route: string;
-    client: string;
-    count: number;
-  };
   app_logs: {
     id: string;
     level: string;

@@ -48,33 +48,33 @@ const ALLOWED = new Map([]);
 
 /** Prefix off: /api/v2/sets/x and /api/sets/x both become /sets/x. */
 function withoutPrefix(entryRow) {
-  return entryRow.replace(/ \/api(\/v1)?/, ' ');
+  return entryRow.replace(/ \/api(\/v2)?/, ' ');
 }
 
 test('no unjustified route on either API surface', () => {
   const web = new Set();
   for (const r of webRouter()) for (const x of routesFrom(r.file, r.mount)) web.add(x);
 
-  const v1 = new Set();
-  const v1Dir = path.join(ROOT, 'routes/api');
-  for (const f of fs.readdirSync(v1Dir)) {
+  const api = new Set();
+  const apiDir = path.join(ROOT, 'routes/api');
+  for (const f of fs.readdirSync(apiDir)) {
     if (!f.endsWith('.ts') || f === 'index.ts' || f === 'middleware.ts') continue;
-    for (const x of routesFrom(path.join(v1Dir, f), '/api')) v1.add(x);
+    for (const x of routesFrom(path.join(apiDir, f), '/api')) api.add(x);
   }
 
   // Self-proof: if the pattern no longer matches (renamed `router`, different
   // spelling of the mount point), both sets would be empty and the test
   // green without having checked anything.
   assert.ok(web.size >= 30, `Only ${web.size} web app routes found — pattern outdated?`);
-  assert.ok(v1.size >= 80, `Only ${v1.size} v1 routes found — pattern outdated?`);
+  assert.ok(api.size >= 80, `Only ${api.size} api routes found — pattern outdated?`);
 
   // Compare both sides without prefix: since the move the
   // web app routers themselves hang under /api/v2/<bereich>, and a comparison of the raw
   // addresses would find no overlap at all anymore — the test would be green
   // without checking anything.
   const webN = new Set([...web].map(withoutPrefix));
-  const v1N = new Set([...v1].map(withoutPrefix));
-  const twice = [...webN].filter(r => v1N.has(r)).sort();
+  const apiN = new Set([...api].map(withoutPrefix));
+  const twice = [...webN].filter(r => apiN.has(r)).sort();
   const unjustified = twice.filter(r => !ALLOWED.has(r));
   assert.deepEqual(
     unjustified,
@@ -92,13 +92,13 @@ test('no unjustified route on either API surface', () => {
   );
 });
 
-test('every router hangs under /api/v1', () => {
+test('every router hangs under /api/v2', () => {
   const STILL_NOT = new Map([]);
 
   const mountings = webRouter();
   // Self-proof: if the pattern finds no mount points, everything below
   // checks nothing and would still be green.
-  // One: auth. Settings, sets, parts and minifigures were absorbed into the v1 router.
+  // One: auth. Settings, sets, parts and minifigures were absorbed into the API router.
   assert.ok(
     mountings.length >= 1,
     `Only ${mountings.length} router mount points found in server.ts — pattern outdated?`,
@@ -111,7 +111,7 @@ test('every router hangs under /api/v1', () => {
   assert.deepEqual(
     beside,
     [],
-    `These routers are NOT mounted under /api/v1 and are not listed as a justified exception either:\n  ${beside.join('\n  ')}\nEither remount them or add them to STILL_NOT with WHY not yet.`,
+    `These routers are NOT mounted under /api/v2 and are not listed as a justified exception either:\n  ${beside.join('\n  ')}\nEither remount them or add them to STILL_NOT with WHY not yet.`,
   );
 
   // And the exception must not be left lying around: if it is there although the router
@@ -127,22 +127,9 @@ test('every router hangs under /api/v1', () => {
 /**
  * Also the routes that are DIRECTLY in server.ts.
  */
-test('the directly registered routes are under /api/v1 too', () => {
-  // The ONE exception, and it is not negligence:
-  // The ONE exception — and it is a phase-out address, not a second
-  // equal one.
-  const WITHOUT_VERSION = new Map([
-    [
-      'GET /api/v1/img-proxy',
-      'Phase-out address: installed app versions build it and rows from before migration 0141 carry it; ' +
-        'the v1 alias marks it deprecated but does not rewrite it. Built is only /api/v2/img-proxy ' +
-        '(test/img-proxy-v2.test.js).',
-    ],
-    [
-      'GET /api/img-proxy',
-      'Phase-out address from before /api/v1, for the same installed apps and rows; it ends with /api/v1.',
-    ],
-  ]);
+test('the directly registered routes are under /api/v2 too', () => {
+  // Empty since API v1 went: every directly registered address is versioned.
+  const WITHOUT_VERSION = new Map([]);
 
   // All .ts of the server tree, not only server.ts.
   const files = [path.join(ROOT, 'server.ts')];
@@ -176,21 +163,21 @@ test('the directly registered routes are under /api/v1 too', () => {
         path,
         `app.${m[1]}(${m[2]}, …) registers a route under an identifier ` +
           'whose value cannot be found here. Without it this check ' +
-          'cannot tell whether the address is under /api/v1.',
+          'cannot tell whether the address is under /api/v2.',
       );
       found.push(`${m[1].toUpperCase()} ${path}`);
     }
   }
   // Self-proof: if the pattern finds nothing, everything below checks nothing.
-  // TWO is the MEASURED state (the two addresses of the image proxy); health
-  // and startup-status hang in the router routes/health.ts.
-  assert.ok(found.length >= 2, `Only ${found.length} directly registered API routes found — pattern outdated?`);
+  // ONE is the MEASURED state (the image proxy); health and startup-status
+  // hang in the router routes/health.ts.
+  assert.ok(found.length >= 1, `Only ${found.length} directly registered API routes found — pattern outdated?`);
 
   const beside = found.filter(r => !r.split(' ')[1].startsWith('/api/v2') && !WITHOUT_VERSION.has(r)).sort();
   assert.deepEqual(
     beside,
     [],
-    `These addresses are registered directly on the app, are not under /api/v1 and have no recorded reason:\n  ${beside.join('\n  ')}\nEither move them or add them to WITHOUT_VERSION with WHY they must stay unversioned.`,
+    `These addresses are registered directly on the app, are not under /api/v2 and have no recorded reason:\n  ${beside.join('\n  ')}\nEither move them or add them to WITHOUT_VERSION with WHY they must stay unversioned.`,
   );
 
   // The same opposite direction as above: an exception for a route that

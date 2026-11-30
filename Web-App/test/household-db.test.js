@@ -48,7 +48,6 @@ async function startApi() {
   });
   // Since an earlier round the entry routes only live in the shared
   // factory — one address for web app AND app.
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   _srv = app.listen(0);
   _base = `http://localhost:${_srv.address().port}`;
@@ -447,7 +446,7 @@ test('household against a real database', async t => {
     //   500 invalid input syntax for type integer: "{"2"}" …
     for (const mode of ['all', 'own', 'subs']) {
       const q = mode === 'all' ? '' : `?accounts=${mode}`;
-      // Addresses under /api/v1 since stage 5 (merged) — the statement
+      // Addresses under /api/v2 since stage 5 (merged) — the statement
       // of this test is unchanged: every endpoint answers in EVERY
       // account filter, and the currency comes from the asking account.
       for (const ep of [

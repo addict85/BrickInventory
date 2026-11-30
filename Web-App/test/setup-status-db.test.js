@@ -96,7 +96,6 @@ test('the entry lets only the state through without a session', async t => {
   if (!(await dataOrSkip(t, _req, { runMigrate: false }))) return;
   const app = express();
   const mw = _req('routes/api/middleware.js');
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use('/api/v2', mw.guardFor(require('./helpers/sources').testServices().account).loginAtInbox);
   app.use('/api/v2', (req, res) => res.json({ success: true, path: req.path }));
   const srv = app.listen(0);

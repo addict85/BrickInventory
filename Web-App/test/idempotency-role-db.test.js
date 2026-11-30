@@ -2,7 +2,7 @@
  * The idempotency middleware answers from storage before the route checks its
  * administrator guard (requireApiAdmin). A stored administrator response
  * must therefore not be delivered to an app token of the same account.
- * Checked on the real chain in front of /api/v1 (apiInbox) with real tokens.
+ * Checked on the real chain in front of /api/v2 (apiInbox) with real tokens.
  *
  * Counter-check (measured 13.11.2026):
  *   A  in middleware.ts the role not passed to fingerprint() → red:

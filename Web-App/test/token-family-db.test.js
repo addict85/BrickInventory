@@ -60,7 +60,6 @@ test('token family with reuse detection', { concurrency: 1 }, async t => {
 
   const app = express();
   app.use(express.json());
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
   const srv = app.listen(0);
   const basis = `http://localhost:${srv.address().port}/api/v2/auth`;

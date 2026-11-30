@@ -260,7 +260,6 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
     req.apiUser = { user_id: uid, username: NAME, is_admin: 1 };
     next();
   });
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   for (const r of routerMounts())
     app.use(r.mount, require('./helpers/sources').routerFrom(_req, `routes/${r.name}.js`));
@@ -323,7 +322,7 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
   // Every route with page_size: page 2 of size 1 is empty, total still counts
   // the whole list, and without page_size everything comes.
   const { openapi } = _req('src/contract/openapi.js');
-  const paged = Object.entries(openapi(2).paths)
+  const paged = Object.entries(openapi().paths)
     .filter(([p, ops]) => !p.includes('{') && ops.get?.parameters?.some(x => x.name === 'page_size'))
     .map(([p]) => p);
   const pagesError = [];

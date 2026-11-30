@@ -5,13 +5,8 @@ import { DAILY_JOBS } from './timesOfDay';
 import { imgDlPending, imgDlReset, tile, tiles } from './tiles';
 import { PDF_JOB_DIR } from '../infra/appPaths';
 import { reportError } from '../infra/error';
-import { v1CallsSince } from '../infra/apiV1Usage';
-import { SUNSET_DAY } from '../contract/version';
 import { Degradations } from '../infra/result';
 import type { ManagementContext } from './context';
-
-/** Long enough that a phone used once a month still shows up before /api/v1 is removed. */
-const V1_DAYS = 30;
 
 // One deadline for both tiles; three minutes at a tick of twenty seconds.
 const JOB_FRESH_MS = 3 * 60_000;
@@ -283,11 +278,9 @@ export async function jobMonitor(k: ManagementContext) {
   if (instruction) jobs.instrQueue = instruction;
   [jobs.bricksetRetry, jobs.imgDl] = await Promise.all([bricksetTile(k, ab), imageTile(k, ab)]);
   jobs.pdfJobs = pdfTile();
-  const v1 = await ab.orElse('api_v1_calls', v1CallsSince(k.db, V1_DAYS), []);
   return {
     jobs,
     schedules: await schedules(k),
-    v1_calls: { days: V1_DAYS, sunset: SUNSET_DAY, total: v1.reduce((n, r) => n + r.calls, 0), rows: v1 },
     db: {
       instrQueue: { pending: instructions.open, done: instructions.done, failed: instructions.error },
       blMapping: { mapped: mapped, total: blTotal },

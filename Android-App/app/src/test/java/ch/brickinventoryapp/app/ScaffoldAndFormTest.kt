@@ -68,7 +68,6 @@ import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailActions
 import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailScreen
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.data.testing.testAccountRepository
-import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.login.ui.screens.LoginActions
@@ -78,8 +77,6 @@ import ch.brickinventoryapp.login.ui.screens.SetupScreen
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.BrickLinkView
 import ch.brickinventoryapp.model.domain.CatalogDetailView
-import ch.brickinventoryapp.model.file.FileReader
-import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.util.PASSWORD_MIN_CHARS
 import ch.brickinventoryapp.network.util.NetworkAddressRules
@@ -256,13 +253,8 @@ class ScaffoldAndFormTest {
         try {
             world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[
                 {"set_number":"75192-1","condition":"N","direction":"above","threshold":750.0,"currency_code":"CHF"}]}"""
-            val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
-                testAccountRepository(world.t.api, world.t.io),
-                testManagementRepository(world.t.api), world.t.alerts(),
-                testPartsRepository(world.t.api),
-                object : FileReader {
-                    override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null
-                }))
+            val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
+                world.t.alerts(), testPartsRepository(world.t.api)))
             show {
                 PriceAlarmsRoute(vm = vm,
                     imageLoader = coil3.ImageLoader.Builder(ctx).build(), serverUrl = "",
@@ -340,13 +332,8 @@ class ScaffoldAndFormTest {
         try {
             world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[
                 {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF","name":"Millennium Falcon"}]}"""
-            val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync,
-                testAccountRepository(world.t.api, world.t.io),
-                testManagementRepository(world.t.api), world.t.alerts(),
-                testPartsRepository(world.t.api),
-                object : FileReader {
-                    override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null
-                }))
+            val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
+                world.t.alerts(), testPartsRepository(world.t.api)))
             show {
                 PriceAlarmsRoute(vm = vm,
                     imageLoader = coil3.ImageLoader.Builder(ctx).build(), serverUrl = "",

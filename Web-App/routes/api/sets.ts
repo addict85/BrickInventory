@@ -56,8 +56,7 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'set
     return { set_number: sn, ...(await d.sets.setPriceHistory(req.apiUser.user_id, viewOf(req), sn)) };
   });
 
-  /** MUST come before /sets/:setNumber: otherwise Express reads "household-members"
-   * as a set number. */
+  /** MUST come before /sets/:setNumber: otherwise Express reads "household-members" as a set number. */
   router.endpoint('GET /api/v2/sets/household-members', requireToken, async req => {
     return { members: await d.household.householdMembers(req.apiUser.user_id) };
   });
@@ -110,8 +109,7 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'set
     return { trash };
   });
 
-  /** The same implementation as the webapp path (src/sets/setMove.ts), so the app
-   * does not get rules of its own. */
+  /** The same implementation as the webapp path (src/sets/setMove.ts), so the app does not get rules of its own. */
   router.endpoint('POST /api/v2/sets/:sn/move', requireToken, async req => {
     const e = req.input;
     return {

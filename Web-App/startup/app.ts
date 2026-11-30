@@ -26,7 +26,6 @@ import { rememberRequest } from '../src/http/rememberAccount';
 import { proxyTrust } from '../src/infra/proxyTrust';
 import { proxyHint } from '../src/http/proxyHint';
 import { onlyOwnOrigin, onlyOwnHost } from '../src/http/origin';
-import { apiV1Alias } from '../src/http/apiV1Alias';
 import { API_VERSION, API_MIN_APP, checkAppVersion } from '../src/http/apiVersion';
 import { PUBLIC_DIR } from '../src/infra/appPaths';
 import { sendStartPage } from '../src/profile/http/startPage';
@@ -127,8 +126,6 @@ function baselineProtection(app: express.Express, k: AppConfig): void {
     next();
   });
 
-  // Before everything that reads the path: from here on there is only /api/v2.
-  app.use(apiV1Alias);
   app.use(onlyOwnHost);
   // Before the origin check: browsers send CSP reports without a reliable origin.
   app.use(buildCspReportRouter());

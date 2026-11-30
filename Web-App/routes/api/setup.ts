@@ -1,6 +1,5 @@
-/** Public while the setup runs: the login page uses it to check
- * what is missing before there is an account. The answers are switches and the
- * root certificate — both are already available under /ca.crt. */
+/** Public while the setup runs: the login page uses it to check what is missing before there is an account. The answers
+ * are switches and the root certificate — both are already available under /ca.crt. */
 import { isAdmin, ipThrottle } from '../../src/account/http/login';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';

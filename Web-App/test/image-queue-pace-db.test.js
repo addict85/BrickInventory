@@ -397,7 +397,6 @@ test('ANOTHER process sees that the job has run', { concurrency: 1 }, async t =>
     /** @type {any} */ (req).apiUser = { user_id: uid, is_admin: 1 };
     next();
   });
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   const srv = app.listen(0);
   try {

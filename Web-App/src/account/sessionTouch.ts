@@ -3,8 +3,7 @@
 // At most a quarter of the idle deadline, otherwise a working session would drop out.
 export const touchMs = (idleMs: number) => Math.min(5 * 60 * 1000, Math.floor(idleMs / 4));
 
-/** Clear on overflow instead of evicting one by one: a discarded entry
- * costs exactly one additional UPDATE. */
+/** Clear on overflow instead of evicting one by one: a discarded entry costs exactly one additional UPDATE. */
 const MAX_SESSIONS = 1000;
 
 /** S: the store's session data; only passed through here, hence `never` at the bound. */

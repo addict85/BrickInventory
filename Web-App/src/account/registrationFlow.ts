@@ -1,6 +1,5 @@
-/** Registration, new confirmation link and forgotten password. Every path
- * answers the same whether the account exists or not; the feedback goes by
- * mail to the address, not to the requester. */
+/** Registration, new confirmation link and forgotten password. Every path answers the same whether the account exists
+ * or not; the feedback goes by mail to the address, not to the requester. */
 import crypto from 'node:crypto';
 import { logAndContinue, reportAndDeliver } from '../infra/error';
 import { mailBasisUrl } from '../infra/baseUrl';

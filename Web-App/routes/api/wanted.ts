@@ -2,8 +2,6 @@
  * only scope, write permission and error translation. */
 import type express from 'express';
 import { publicError } from '../../src/infra/error';
-import { lineToV1 } from '../../src/http/apiV1Alias';
-import { translate, v1Keys, v1Values } from '../../src/contract/v1';
 import { accountGate, viewOf, guardFor } from './middleware';
 import { watchViaAccess } from '../../src/account/http/accessWatch';
 import { errorText, responseLanguage, failDomain } from '../../src/infra/errorTexts';
@@ -11,7 +9,7 @@ import type { Correction } from '../../src/wanted';
 import { csvReceive, xmlReceive } from '../../src/http/fileUpload';
 import { WantedCorrections, type ImportInput } from '../../src/collection';
 import type { CsvImportReport } from '../../src/infra/csvExport';
-import { z } from 'zod';
+import type { z } from 'zod';
 import type { WantedXmlResult } from '../../src/contract/wanted';
 
 import { jsonOrNull } from '../../src/infra/validate';
@@ -25,24 +23,15 @@ type WantedXmlReport = Pick<
 
 /** Corrections as a field of the multipart request: with 224 items the address would be
  * longer than any proxy lets through. @returns null if they are invalid */
-function correctionsFrom(raw: string | undefined, v1: boolean): Correction[] | undefined | null {
+function correctionsFrom(raw: string | undefined): Correction[] | undefined | null {
   if (raw === undefined || raw.trim() === '') return undefined;
   const value = jsonOrNull(raw)?.value;
-  // The JSON inside the form field is not seen by the alias; v1 clients name its fields in German.
-  const parsed = WantedCorrections.safeParse(v1 ? translate(WantedCorrections, value, 'v2') : value);
+  const parsed = WantedCorrections.safeParse(value);
   return parsed.success ? parsed.data : null;
 }
 
-/** An intermediate state line; v1 names the field, the count and the writing phase in German. */
-const PROGRESS = v1Keys(
-  z.looseObject({ phase: v1Values(z.string(), { write: 'schreiben' }), done: z.number(), total: z.number() }),
-  { done: 'fertig' },
-);
-const PROGRESS_LINE = v1Keys(z.looseObject({ progress: PROGRESS }), { progress: 'fortschritt' });
-
-/** The intermediate states as NDJSON lines. If the access ends, the stream ends; the
- * job keeps running on its own. The headers are out: an error comes
- * as the last LINE, otherwise the client waits for a report that never comes. */
+/** The intermediate states as NDJSON lines. If the access ends, the stream ends; the job keeps running on its own. The
+ * headers are out: an error comes as the last LINE, otherwise the client waits for a report that never comes. */
 async function importInStream(
   d: Pick<Services, 'settings' | 'household' | 'account' | 'wanted' | 'collection'>,
   req: express.Request,
@@ -55,16 +44,16 @@ async function importInStream(
   // For proxies that buffer themselves (nginx & relatives).
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders?.();
-  const row = (o: unknown, schema?: z.ZodType) => {
+  const row = (o: unknown) => {
     if (res.writableEnded) return;
-    res.write(JSON.stringify(lineToV1(res, o as object, schema)) + '\n');
+    res.write(JSON.stringify(o) + '\n');
     (res as unknown as { flush?: () => void }).flush?.();
   };
   const watch = watchViaAccess(d.account, req, () => {
     row({ success: false, error: errorText('access_ended', responseLanguage(req)), code: 'access_ended' });
     res.end();
   });
-  await d.collection.runImport(uid, 'wanted_xml', eingabe, { progress: f => row({ progress: f }, PROGRESS_LINE) }).then(
+  await d.collection.runImport(uid, 'wanted_xml', eingabe, { progress: f => row({ progress: f }) }).then(
     r => row({ success: true, ...r }),
     (e: unknown) => row({ success: false, ...publicError(e, 'wanted-import:strom', req) }),
   );
@@ -91,8 +80,7 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
     return { item: entries, ...page };
   });
 
-  /** All three paths (catalog, set number, barcode) end up here, so the rules
-   * do not depend on the path. */
+  /** All three paths (catalog, set number, barcode) end up here, so the rules do not depend on the path. */
   router.endpoint('POST /api/v2/wanted', requireToken, async req => {
     const { set_number, condition, owner_user_id } = req.input;
     if (!set_number) failDomain('invalid', 'set_number_required');
@@ -109,8 +97,7 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
     return { ...r, owner_user_id: to };
   });
 
-  /** The condition is in the path because it belongs to the key: the same set can be
-   * wanted new AND used. */
+  /** The condition is in the path because it belongs to the key: the same set can be wanted new AND used. */
   router.endpoint('DELETE /api/v2/wanted/:setNumber/:condition', requireToken, async req => {
     const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner_user_id);
     const route = await d.wanted.removeWantedItem(owner, req.pathArgs.setNumber, req.pathArgs.condition);
@@ -156,10 +143,9 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
     },
   );
 
-  /** The preview is the DEFAULT: without `schreiben=1` nothing is created, because
-   * the third confidence level of the mapping is only a guess. The computation happens
-   * in the job (src/collection/wantedXmlImport.ts); with `strom=1` its intermediate
-   * states go out as NDJSON lines instead of one JSON response (app). */
+  /** The preview is the DEFAULT: without `schreiben=1` nothing is created, because the third confidence level of the
+   * mapping is only a guess. The computation happens in the job (src/collection/wantedXmlImport.ts); with `strom=1` its
+   * intermediate states go out as NDJSON lines instead of one JSON response (app). */
   router.endpoint(
     'POST /api/v2/wanted-list/import/xml',
     requireToken,
@@ -170,7 +156,7 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
       const xml = req.file.buffer.toString('utf-8');
       // Without <INVENTORY> there is no wanted list — a better answer than "0 items".
       if (!/<INVENTORY[\s>]/i.test(xml)) failDomain('unprocessable', 'no_wanted_list');
-      const corrections = correctionsFrom(req.input.corrections, !!res.locals.apiV1);
+      const corrections = correctionsFrom(req.input.corrections);
       if (corrections === null) failDomain('invalid', 'corrections_invalid');
       const eingabe = {
         xml,

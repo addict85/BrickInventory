@@ -170,7 +170,7 @@ Siehe *Release signieren* und `docs/ANDROID-RELEASE.md`.
 - **Finanzen** – Portfolio-Wert mit BrickLink-Preisen
 
 ## API
-Die App kommuniziert ausschliesslich über `/api/v1/` mit Bearer-Token-Authentifizierung.
+Die App kommuniziert ausschliesslich über `/api/v2/` mit Bearer-Token-Authentifizierung.
 Token-Verwaltung erfolgt über das Web-Interface unter Einstellungen → Mobile API.
 
 ## Datenschutz: mit wem die App spricht
@@ -453,15 +453,17 @@ Das Baseline Profile (`app/src/release/generated/baselineProfiles/baseline-prof.
 erzeugt das Modul `baselineprofile` auf einem Emulator, den Gradle anlegt:
 `./gradlew :app:generateBaselineProfile`. Ohne Server nimmt es nur den Start auf; für die
 Reiter Server und Zugang als Argumente mitgeben
-(`-Pandroid.testInstrumentationRunnerArguments.server=…`, ebenso `user`, `password`).
+(`-Pandroid.testInstrumentationRunnerArguments.server=https://…`, ebenso `user`, `password`
+und `fingerprint`: der SHA-256 des Wurzelschlüssels in Hex, wenn der Server eine eigene CA
+hat). Ab einem Server bricht der Generator ab, wenn die Anmeldung die Reiter nicht erreicht.
 Die eingecheckte Fassung ist von Hand gesetzt (Start, Anmeldung, Hauptreiter), bis ein
 Lauf mit Emulator sie ersetzt. Das macht jede Nacht der Workflow
-`android-baseline-profile.yml`: Er nimmt das Profil auf, legt es als Artefakt
-`baseline-profile` ab und schlägt es als Pull-Request auf dem Zweig
-`baseline-profile/<basis>` vor. Vorgeschlagen wird nur, wenn die Repository-Variable
-`BASELINE_PROFILE_SERVER` und die Geheimnisse `BASELINE_PROFILE_USER` und
-`BASELINE_PROFILE_PASSWORD` gesetzt sind; ohne sie nimmt der Lauf nur den Start auf, und
-ein solches Profil ersetzt die Regeln für die Hauptreiter nicht.
+`android-baseline-profile.yml`: Er startet im Runner einen eigenen Testserver (Postgres als
+Dienst, Web-App aus `Web-App/`, davor Caddy mit einer CA nur für `10.0.2.2` aus
+`scripts/setup-ca.sh`), legt mit `Web-App/scripts/profile-account.js` ein Wegwerfkonto mit
+Beispielsammlung an – Name und Passwort zufällig, nur in diesem Lauf –, nimmt das Profil auf,
+legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf dem Zweig
+`baseline-profile/<basis>` vor. Geheimnisse oder Variablen im Repository braucht er nicht.
 
 - `SourceRatchetTest` hält fest, wie viele Testfunktionen Quelltext lesen,
   wie oft Tests in Echtzeit warten und wie viele Namen voll qualifiziert stehen;

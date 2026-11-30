@@ -100,8 +100,6 @@ import ch.brickinventoryapp.contract.JobStatusSubPartsEntry
 import ch.brickinventoryapp.contract.JobsResponse
 import ch.brickinventoryapp.contract.JobsResponseProxyHint
 import ch.brickinventoryapp.contract.JobsResponseProxyHintVars
-import ch.brickinventoryapp.contract.JobsResponseV1Calls
-import ch.brickinventoryapp.contract.JobsResponseV1CallsRowsEntry
 import ch.brickinventoryapp.contract.KeyNonceResponse
 import ch.brickinventoryapp.contract.LogEntries
 import ch.brickinventoryapp.contract.LogResponse
@@ -1601,7 +1599,6 @@ fun testJobsResponse(
     jobs: Map<String, JobStatus> = emptyMap(),
     schedules: Map<String, JobSchedule> = emptyMap(),
     degraded: List<String> = emptyList(),
-    v1Calls: JobsResponseV1Calls = testJobsResponseV1Calls(),
     proxyHint: JobsResponseProxyHint? = null,
 ): JobsResponse = JobsResponse(
     db = db,
@@ -1609,7 +1606,6 @@ fun testJobsResponse(
     jobs = jobs,
     schedules = schedules,
     degraded = degraded,
-    v1Calls = v1Calls,
     proxyHint = proxyHint,
 )
 
@@ -1629,30 +1625,6 @@ fun testJobsResponseProxyHintVars(
     ip = ip,
     minutes = minutes,
     count = count,
-)
-
-fun testJobsResponseV1Calls(
-    days: Int = 0,
-    sunset: String = "",
-    total: Int = 0,
-    rows: List<JobsResponseV1CallsRowsEntry> = emptyList(),
-): JobsResponseV1Calls = JobsResponseV1Calls(
-    days = days,
-    sunset = sunset,
-    total = total,
-    rows = rows,
-)
-
-fun testJobsResponseV1CallsRowsEntry(
-    route: String = "",
-    client: String = "",
-    calls: Int = 0,
-    lastDay: String = "",
-): JobsResponseV1CallsRowsEntry = JobsResponseV1CallsRowsEntry(
-    route = route,
-    client = client,
-    calls = calls,
-    lastDay = lastDay,
 )
 
 fun testKeyNonceResponse(

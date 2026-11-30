@@ -220,6 +220,12 @@ test('the security run checks code, dependencies, image and the running server',
   assert.match(zap, /NODE_ENV: production/, 'ZAP does not check the server as it runs in production');
   assert.match(zap, /docker_name: \S+@sha256:[0-9a-f]{64}/, 'the ZAP image is not pinned by digest');
   assert.ok(fs.existsSync(path.join(ROOT_CERT, '.github', 'zap-rules.tsv')), 'the ZAP rules are missing');
+  // Counter-check (30.11.2026): security.yml waiting on /api/v1/health again → red
+  // (ZAP waited for a 404 until its timeout, v1 is gone).
+  const stale = fs
+    .readdirSync(REAL_LOCATION)
+    .filter(f => /\.ya?ml$/.test(f) && fs.readFileSync(path.join(REAL_LOCATION, f), 'utf8').includes('/api/v1'));
+  assert.deepEqual(stale, [], 'workflows asking a removed /api/v1 address');
 });
 
 /** The entries of .github/dependabot.yml, one block per `- package-ecosystem:`. */
@@ -359,7 +365,8 @@ test('checkouts keep no credentials, except where the job writes', () => {
 // handover job deleted → red „android.yml:handover“ is in the list of jobs without own rights;
 // `pull-requests: write` added to the contract job → red, writing rights list names „contract“.
 // (30.11.2026) `pull-requests: write` added to the generate job of android-baseline-profile.yml
-// → red, its writing rights list names „generate“.
+// → red, its writing rights list names „generate“; `if: needs.generate.outputs.signed-in == 'true'`
+// back on its propose job → red „propose waits for a server …“.
 test('the token starts read-only or empty at the top, and android.yml names every job’s rights', () => {
   const loose = [];
   for (const file of fs.readdirSync(REAL_LOCATION).filter(n => n.endsWith('.yml'))) {
@@ -392,6 +399,9 @@ test('the token starts read-only or empty at the top, and android.yml names ever
     ['propose'],
     'Jobs of android-baseline-profile.yml with writing rights:',
   );
+  // The job starts its own test server: nothing configured outside the repository gates the proposal.
+  assert.doesNotMatch(profile, /BASELINE_PROFILE_|secrets\.|vars\./, 'the profile run reads repository settings');
+  assert.doesNotMatch(jobOf(profile, 'propose').split('\n    steps:')[0], /\n {4}if:/, 'propose waits for a server …');
 });
 
 // Counter-checks (measured 03.11.2026, each individually): `provenance: mode=max`

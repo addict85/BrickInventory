@@ -25,8 +25,6 @@ export const REASONS = {
   indexHtml: 'index.html liegt einmal auf der Platte; das Design wird kurz gemerkt, statt je Seite zu fragen',
   metrics: 'counters and series of this process: every process is scraped on its own (/metrics)',
   placeholderImage: 'Inhalt einer Datei aus public/, für jeden Zugang derselbe und beim Blättern dutzendfach gebraucht',
-  v1Names: 'die v1-Namen hängen an den Schemas des Vertrags, die es je Prozess einmal gibt',
-  apiV1Usage: 'v1 calls of this process, counted in memory and added to api_v1_calls once a minute',
 } as const;
 
 const compartments = new Compartments();

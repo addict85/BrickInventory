@@ -180,7 +180,6 @@ test('Passkeys', { concurrency: 1 }, async t => {
     '/api/v2',
     _req('routes/api/middleware.js').guardFor(require('./helpers/sources').testServices().account).loginAtInbox,
   );
-  app.use(_req('src/http/apiV1Alias.js').apiV1Alias);
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
   const srv = app.listen(0);

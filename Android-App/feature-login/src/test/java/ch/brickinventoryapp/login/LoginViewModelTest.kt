@@ -11,7 +11,9 @@ import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.PasskeyQuery
 import ch.brickinventoryapp.login.ui.PasskeyResult
 import ch.brickinventoryapp.login.ui.QrAccount
+import ch.brickinventoryapp.login.ui.viewmodel.LoginSession
 import ch.brickinventoryapp.login.ui.viewmodel.LoginViewModel
+import ch.brickinventoryapp.login.ui.viewmodel.QrPinRules
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
@@ -46,7 +48,8 @@ import java.util.concurrent.ConcurrentHashMap
  * The sign-in ViewModel, run against a PathServer without network and a store in
  * memory.
  *
- * Counter-checks (measured 28.10.2026, kotlinc against LoginViewModel.kt):
+ * Counter-checks (measured 28.10.2026, kotlinc against LoginViewModel.kt; the functions named
+ * below now live in its collaborators LoginSession, PasswordSignIn, QrSignIn and QrPinRules):
  *   A  in loggedIn() loginBegins() AFTER the token → red “a sign-in
  *      clears the filters, stores the token …” (the order is recorded)
  *   B  on the second factor the error shown even without a code → red “the
@@ -156,8 +159,8 @@ class LoginViewModelTest {
             testHouseholdRepository(t.api),
             testPartsRepository(t.api))
         val logout = SessionFake { store.log += "abmelden" }
-        return t.track(LoginViewModel(t.session, viewport, t.hints, logout,
-            testAccountRepository(t.api), store, question, { it in roots }, saved, NetworkAddressRules))
+        return t.track(LoginViewModel(LoginSession(t.session, viewport, store, logout, NetworkAddressRules),
+            QrPinRules(store, { it in roots }, NetworkAddressRules, question), testAccountRepository(t.api), t.hints, saved))
     }
 
     @Before
@@ -194,7 +197,7 @@ class LoginViewModelTest {
             "token_info":{"scope":"voll","never_expires":false}}"""
         val vm = vm()
         vm.setFullAccess(true)
-        vm.login("brickfan", "geheim")
+        vm.password.login("brickfan", "geheim")
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         assertEquals(listOf("filter-leer", "token:abc", "name:brickfan"), store.log)
         assertTrue(paths.bodyBytes.single(), "\"scope\":\"voll\"" in paths.bodyBytes.single())
@@ -213,7 +216,7 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/login"] = """{"success":true,"token":"abc","user":{"id":1,"username":"brickfan","is_admin":true},
             "token_info":{"scope":"app","never_expires":false}}"""
         val vm = vm()
-        vm.login("brickfan", "geheim")
+        vm.password.login("brickfan", "geheim")
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         assertTrue(paths.bodyBytes.single(), "\"scope\":\"app\"" in paths.bodyBytes.single())
         assertFalse(t.session.state.value.isAdmin)
@@ -224,12 +227,12 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/login"] = """{"success":false,"second_factor":true,"error":"Code fehlt"}"""
         paths.codes["/api/v2/auth/login"] = 401
         val vm = vm()
-        vm.login("brickfan", "geheim")
+        vm.password.login("brickfan", "geheim")
         assertTrue("Codefeld", vm.loginState.value.codeNeeded)
         assertNull("Without an entered code this is no error", vm.loginState.value.login.errorMessage)
         assertFalse("No passkey button without `passkey: true`", vm.loginState.value.passkeyInsteadOfCode)
 
-        vm.login("brickfan", "geheim", code = "123456")
+        vm.password.login("brickfan", "geheim", code = "123456")
         assertTrue("Sentence of the server", vm.loginState.value.login.errorMessage != null)
         assertEquals("Code fehlt", vm.loginState.value.login.errorMessage.text)
         assertTrue(store.log.none { it.startsWith("token:") })
@@ -240,7 +243,7 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/qr-login"] = """{"success":false,"error":"Ungültiges oder abgelaufenes Token"}"""
         t.session.loggedIn(admin = false)
         val vm = vm()
-        vm.loginWithQrToken("https://server/", "einmalig")
+        vm.qr.loginWithQrToken("https://server/", "einmalig")
         assertTrue("Response", paths.requestsTo("qr-login").isNotEmpty() && !vm.loginState.value.login.running)
         assertNull(vm.loginState.value.login.errorMessage)
         assertEquals("The same server: no sign-out", "url:https://server", store.log.first())
@@ -254,8 +257,8 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/qr-login"] = """{"success":true,"waiting":true,"pickup":"h","code":"123456","expires_in":300}"""
         paths.responses["/api/v2/auth/qr-login/collect"] = """{"success":true,"waiting":false,"token":"abc","user":{"id":1,"username":"brickfan"}}"""
         val vm = vm(roots = setOf(fp))
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp)
-        vm.decideQrAccount(true)
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp)
+        vm.qr.decideQrAccount(true)
         assertTrue("signed in", t.session.state.value.isLoggedIn && store.log.any { it.startsWith("vergiss:") })
         val p = store.log.toList()
         assertEquals("vor:brick.example.org:443=$fp", p.first())
@@ -270,8 +273,8 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/qr-login"] = """{"success":true,"waiting":true,"pickup":"h","code":"123456","expires_in":300}"""
         paths.responses["/api/v2/auth/qr-login/collect"] = """{"success":true,"waiting":false,"token":"abc","user":{"id":1,"username":"brickfan"}}"""
         val vm = vm()
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fpOld)
-        vm.decideQrAccount(true)
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fpOld)
+        vm.qr.decideQrAccount(true)
         assertTrue("signed in", t.session.state.value.isLoggedIn && store.log.any { it.startsWith("vergiss:") })
         val p = store.log.toList()
         val held = p.indexOf("leaf:brick.example.org:443=$fpOld")
@@ -304,13 +307,13 @@ class LoginViewModelTest {
     fun `after the yes to the first contact the QR code signs in without a new scan`() {
         firstContactOnFirstQrLogin()
         val vm = vm()
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x")
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x")
         assertTrue("Waits for the dialog instead of „Keine Verbindung“", vm.loginState.value.login.running)
         assertNull(vm.loginState.value.login.errorMessage)
 
         assertTrue(question.confirm(pinsTheStore, fp))
         assertEquals("Second attempt", 2, paths.requests.count { it == "POST /api/v2/auth/qr-login" })
-        vm.decideQrAccount(true)
+        vm.qr.decideQrAccount(true)
         assertTrue("signed in: ${store.log}", t.session.state.value.isLoggedIn)
         assertNull(vm.loginState.value.login.errorMessage)
     }
@@ -319,7 +322,7 @@ class LoginViewModelTest {
     fun `after the no to the first contact it stays at one attempt`() {
         firstContactOnFirstQrLogin()
         val vm = vm()
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x")
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x")
         question.discard()
         assertEquals(1, paths.requests.count { it == "POST /api/v2/auth/qr-login" })
         assertFalse(vm.loginState.value.login.running)
@@ -331,7 +334,7 @@ class LoginViewModelTest {
     fun `a failed QR code leaves no pin`() {
         paths.responses["/api/v2/auth/qr-login"] = """{"success":false,"error":"Ungültiges oder abgelaufenes Token"}"""
         val vm = vm(roots = setOf(fp))
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp)
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp)
         assertTrue("Response", store.log.any { it.startsWith("vergiss:") })
         assertTrue(paths.requestsTo("qr-login").isNotEmpty())
         assertTrue("Nothing permanent: ${store.log}", store.pins.isEmpty())
@@ -345,30 +348,30 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/qr-login/collect"] = """{"success":true,"waiting":false,"token":"abc","user":{"id":1,"username":"brickfan"}}"""
         store.pins["brick.example.org:443"] = fpOld
         val vm = vm()
-        assertEquals("The screen gets the previous one", fpOld, vm.previousPin("brick.example.org", fp))
-        assertNull("The same one is no switch", vm.previousPin("https://brick.example.org/", fpOld))
+        assertEquals("The screen gets the previous one", fpOld, vm.pins.previousPin("brick.example.org", fp))
+        assertNull("The same one is no switch", vm.pins.previousPin("https://brick.example.org/", fpOld))
 
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp)
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp)
         assertEquals("t${R.string.setup_qr_pin_switch_declined}", vm.loginState.value.login.errorMessage.text)
         assertTrue("Nothing without confirmation: ${store.log}", store.log.isEmpty())
         assertTrue(paths.requestsTo("qr-login").isEmpty())
         assertEquals(fpOld, store.pins["brick.example.org:443"])
 
         // A tap with a wrongly typed-off value is just as insufficient.
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
             pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09")
         assertEquals("t${R.string.setup_qr_pin_switch_declined}", vm.loginState.value.login.errorMessage.text)
         assertTrue("Copied wrongly: nothing", paths.requestsTo("qr-login").isEmpty())
 
         // 16 characters (64 bits) are no longer enough.
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
             pinSwitchInput = "07:07:07:07:07:07:07:07")
         assertEquals("t${R.string.setup_qr_pin_switch_declined}", vm.loginState.value.login.errorMessage.text)
 
         // The last 24 hex characters of the new fingerprint, as typed off from the web app.
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
             pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07")
-        vm.decideQrAccount(true)
+        vm.qr.decideQrAccount(true)
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         assertEquals("After confirmation and sign-in the new one applies", fp, store.pins["brick.example.org:443"])
     }
@@ -378,37 +381,37 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/qr-login"] = """{"success":true,"waiting":true,"pickup":"h","code":"123456","expires_in":300}"""
         paths.responses["/api/v2/auth/qr-login/collect"] = """{"success":true,"waiting":false,"token":"abc","user":{"id":1,"username":"brickfan"}}"""
         val vm = vm(roots = setOf(fpOld))
-        assertTrue("Own root: type off", vm.mustTypeIn("https://brick.example.org/", fp))
-        assertFalse("System root: its chain must be publicly valid anyway", vm.mustTypeIn("https://brick.example.org/", fpOld))
-        assertFalse("Without a fingerprint nothing to type off", vm.mustTypeIn("https://brick.example.org/", null))
+        assertTrue("Own root: type off", vm.pins.mustTypeIn("https://brick.example.org/", fp))
+        assertFalse("System root: its chain must be publicly valid anyway", vm.pins.mustTypeIn("https://brick.example.org/", fpOld))
+        assertFalse("Without a fingerprint nothing to type off", vm.pins.mustTypeIn("https://brick.example.org/", null))
 
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp)
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp)
         assertEquals("t${R.string.setup_qr_pin_type_declined}", vm.loginState.value.login.errorMessage.text)
         assertTrue("A tap is not enough: ${store.log}", store.log.isEmpty())
         assertTrue(paths.requestsTo("qr-login").isEmpty())
 
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
             pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09")
         assertTrue("Copied wrongly: nothing", paths.requestsTo("qr-login").isEmpty())
 
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
             pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07")
-        vm.decideQrAccount(true)
+        vm.qr.decideQrAccount(true)
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         assertEquals(fp, store.pins["brick.example.org:443"])
-        assertFalse("The confirmed pin applies to the next code without typing off", vm.mustTypeIn("https://brick.example.org/", fp))
+        assertFalse("The confirmed pin applies to the next code without typing off", vm.pins.mustTypeIn("https://brick.example.org/", fp))
     }
 
     @Test
     fun `a token without expiry only via https`() {
         paths.responses["/api/v2/auth/login"] = """{"success":true,"token":"abc","user":{"id":1,"username":"brickfan"}}"""
         store.url = "http://localhost:3000"
-        vm().login("brickfan", "geheim")
+        vm().password.login("brickfan", "geheim")
         assertTrue("http sign-in", paths.requestsTo("/auth/login").size == 1)
         assertTrue(paths.bodyBytes.last(), paths.bodyBytes.last().contains("\"never_expires\":false"))
 
         store.url = "https://brick.example.org"
-        vm().login("brickfan", "geheim")
+        vm().password.login("brickfan", "geheim")
         assertTrue("https sign-in", paths.requestsTo("/auth/login").size == 2)
         assertTrue(paths.bodyBytes.last(), paths.bodyBytes.last().contains("\"never_expires\":true"))
     }
@@ -417,7 +420,7 @@ class LoginViewModelTest {
     fun `after sign-out the form is empty`() {
         paths.responses["/api/v2/auth/login"] = """{"success":false,"error":"Falsches Passwort"}"""
         val vm = vm()
-        vm.login("brickfan", "falsch")
+        vm.password.login("brickfan", "falsch")
         assertTrue("Error", vm.loginState.value.login.errorMessage != null)
         t.session.loggedOut()
         assertNull(vm.loginState.value.login.errorMessage)
@@ -439,7 +442,7 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/qr-login"] = """{"success":true,"waiting":true,"pickup":"h","code":"123456","expires_in":300}"""
         paths.responses["/api/v2/auth/qr-login/collect"] = """{"success":true,"waiting":false,"token":"abc","user":{"id":1,"username":"brickfan"}}"""
         val vm = vm()
-        vm.loginWithQrToken("http://nas:3000", "bim:x")
+        vm.qr.loginWithQrToken("http://nas:3000", "bim:x")
         assertEquals("t${R.string.setup_qr_plaintext_declined}", vm.loginState.value.login.errorMessage.text)
         assertTrue("Nothing saved: ${store.log}", store.log.isEmpty())
         assertTrue("The code did not go out", paths.requestsTo("qr-login").isEmpty())
@@ -475,12 +478,12 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/qr-login/collect"] = """{"success":true,"waiting":false,"token":"neu","user":{"id":2,"username":"anna"}}"""
         t.session.loggedIn(admin = false)
         val vm = vm()
-        vm.loginWithQrToken("https://neu.example", "einmalig")
+        vm.qr.loginWithQrToken("https://neu.example", "einmalig")
         assertEquals("https://neu.example", vm.loginState.value.qrAccount?.server)
         assertEquals("Before the yes only the pairing target", listOf("ziel:https://neu.example"), store.log.toList())
         assertTrue(t.session.state.value.isLoggedIn)
 
-        vm.decideQrAccount(true)
+        vm.qr.decideQrAccount(true)
         val p = store.log.toList()
         assertEquals("First end the pairing, then sign out, then the new address: $p",
             listOf("ziel:https://neu.example", "ziel:null", "abmelden", "url:https://neu.example"), p.take(4))
@@ -494,8 +497,8 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/qr-login/discard"] = """{"success":true}"""
         t.session.loggedIn(admin = false)
         val vm = vm()
-        vm.loginWithQrToken("https://neu.example", "einmalig")
-        vm.decideQrAccount(false)
+        vm.qr.loginWithQrToken("https://neu.example", "einmalig")
+        vm.qr.decideQrAccount(false)
         assertEquals("Not signed out, no new address, no token",
             listOf("ziel:https://neu.example", "ziel:null"), store.log.toList())
         assertEquals("https://server", store.url)
@@ -509,7 +512,7 @@ class LoginViewModelTest {
         paths.codes["/api/v2/auth/qr-login"] = 410
         t.session.loggedIn(admin = false)
         val vm = vm()
-        vm.loginWithQrToken("https://neu.example", "einmalig")
+        vm.qr.loginWithQrToken("https://neu.example", "einmalig")
         assertEquals("Error of the server", "Code abgelaufen", vm.loginState.value.login.errorMessage.text)
         assertEquals(listOf("ziel:https://neu.example", "ziel:null"), store.log.toList())
         assertTrue(t.session.state.value.isLoggedIn)
@@ -522,7 +525,7 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/qr-login"] = """{"success":true,"waiting":true,"pickup":"h","code":"123456","expires_in":300}"""
         paths.responses["/api/v2/auth/qr-login/collect"] = previewResponse
         val vm = vm()
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x")
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x")
         assertEquals(QrAccount("brickfan", "https://brick.example.org"), vm.loginState.value.qrAccount)
         assertTrue("No token before the yes: ${store.log}", store.log.none { it.startsWith("token:") })
         assertFalse(t.session.state.value.isLoggedIn)
@@ -530,7 +533,7 @@ class LoginViewModelTest {
 
         paths.responses["/api/v2/auth/qr-login/collect"] =
             """{"success":true,"waiting":false,"token":"abc","username":"brickfan","user":{"id":1,"username":"brickfan"}}"""
-        vm.decideQrAccount(true)
+        vm.qr.decideQrAccount(true)
         assertTrue(paths.bodyBytes.last(), "\"preview\":false" in paths.bodyBytes.last())
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         assertTrue(store.log.toString(), store.log.containsAll(listOf("token:abc", "name:brickfan")))
@@ -544,9 +547,9 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/qr-login/collect"] = previewResponse
         paths.responses["/api/v2/auth/qr-login/discard"] = """{"success":true}"""
         val vm = vm(roots = setOf(fp))
-        vm.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp)
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp)
         assertEquals("brickfan", vm.loginState.value.qrAccount?.user)
-        vm.decideQrAccount(false)
+        vm.qr.decideQrAccount(false)
         assertEquals(1, paths.requestsTo("qr-login/discard").size)
         assertEquals("""{"pickup":"h"}""", paths.bodyBytes.last())
         assertEquals("Only the preview was fetched", 1, paths.requestsTo("qr-login/collect").size)
@@ -576,7 +579,7 @@ class LoginViewModelTest {
         val fake = FakePasskey(passkeyResponse)
         val vm = vm()
         vm.setFullAccess(true)
-        vm.loginPasskey(fake)
+        vm.password.loginPasskey(fake)
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         assertEquals(listOf("filter-leer", "token:pk-token", "name:brickfan"), store.log)
         assertTrue(fake.options.single(), "\"challenge\":\"ch-123\"" in fake.options.single())
@@ -592,7 +595,7 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/passkey/login/options"] = optionsBody
         store.url = "https://brick.example.org"
         val vm = vm()
-        vm.loginPasskey(FakePasskey(PasskeyResult.Cancelled))
+        vm.password.loginPasskey(FakePasskey(PasskeyResult.Cancelled))
         assertTrue("Options fetched", paths.requestsTo("options").isNotEmpty() && !vm.loginState.value.login.running)
         assertNull(vm.loginState.value.login.errorMessage)
         assertTrue(paths.requests.toString(), paths.requests.none { it == "POST /api/v2/auth/passkey/login" })
@@ -604,14 +607,14 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/passkey/login/options"] = optionsBody
         store.url = "https://brick.example.org"
         val vm = vm()
-        vm.loginPasskey(FakePasskey(PasskeyResult.NoPasskey))
+        vm.password.loginPasskey(FakePasskey(PasskeyResult.NoPasskey))
         assertTrue("Satz", vm.loginState.value.login.errorMessage != null)
         assertEquals("t${R.string.login_passkey_none}", vm.loginState.value.login.errorMessage.text)
 
         paths.responses["/api/v2/auth/passkey/login/options"] = """{"success":false,"error":"Passkeys brauchen eine Domain"}"""
         paths.codes["/api/v2/auth/passkey/login/options"] = 503
         val fake = FakePasskey(passkeyResponse)
-        vm.loginPasskey(fake)
+        vm.password.loginPasskey(fake)
         // The server's sentence, from the error layer as with the password.
         assertTrue("Error of the server", vm.loginState.value.login.errorMessage.text == "Passkeys brauchen eine Domain")
         assertTrue("Without options the Credential Manager is not asked", fake.options.isEmpty())
@@ -624,13 +627,13 @@ class LoginViewModelTest {
         paths.responses["/api/v2/auth/passkey/login/options"] = optionsBody
         store.url = "https://brick.example.org"
         val vm = vm()
-        vm.login("brickfan", "geheim")
+        vm.password.login("brickfan", "geheim")
         assertTrue("Codefeld", vm.loginState.value.codeNeeded)
         assertTrue("The server offers the passkey", vm.loginState.value.passkeyInsteadOfCode)
 
         paths.codes.remove("/api/v2/auth/login")
         paths.responses["/api/v2/auth/login"] = """{"success":true,"token":"abc","user":{"id":1,"username":"brickfan"}}"""
-        vm.passkeyInsteadOfCode("brickfan", "geheim", FakePasskey(passkeyResponse))
+        vm.password.passkeyInsteadOfCode("brickfan", "geheim", FakePasskey(passkeyResponse))
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         val options = paths.bodyBytes[paths.requests.indexOf("POST /api/v2/auth/passkey/login/options")]
         assertTrue(options, "\"purpose\":\"second_factor\"" in options)
@@ -652,7 +655,7 @@ class LoginViewModelTest {
         for (foreign in listOf("opfer.example", "example.org", "evil.brick.example.org", "BRICK.EXAMPLE.ORG")) {
             val fake = foreignOptions(foreign)
             val vm = vm()
-            vm.loginPasskey(fake)
+            vm.password.loginPasskey(fake)
             assertTrue("rejected $foreign", vm.loginState.value.login.errorMessage != null)
             assertEquals(foreign, R.string.login_passkey_rpid_foreign, (vm.loginState.value.login.errorMessage as Message.Resource).id)
             assertTrue("$foreign reached the Credential Manager", fake.options.isEmpty())
@@ -666,12 +669,12 @@ class LoginViewModelTest {
     fun `options without rpId never go to the Credential Manager, not even for the second factor`() {
         val fake = foreignOptions(null)
         val vm = vm()
-        vm.loginPasskey(fake)
+        vm.password.loginPasskey(fake)
         assertTrue("rejected", vm.loginState.value.login.errorMessage != null)
         assertEquals("t${R.string.login_passkey_rpid_missing}", vm.loginState.value.login.errorMessage.text)
 
         val second = foreignOptions("opfer.example")
-        vm.passkeyInsteadOfCode("brickfan", "geheim", second)
+        vm.password.passkeyInsteadOfCode("brickfan", "geheim", second)
         assertTrue("rejected", (vm.loginState.value.login.errorMessage as? Message.Resource)?.id == R.string.login_passkey_rpid_foreign)
         assertTrue(fake.options.isEmpty() && second.options.isEmpty())
         assertTrue(paths.requests.toString(), paths.requests.none { it.startsWith("POST /api/v2/auth/login") })
@@ -682,7 +685,7 @@ class LoginViewModelTest {
         foreignOptions("brick.example.org")
         val switch = PasskeyQuery { store.url = "https://anders.example"; passkeyResponse }
         val vm = vm()
-        vm.loginPasskey(switch)
+        vm.password.loginPasskey(switch)
         assertTrue("rejected", vm.loginState.value.login.errorMessage != null)
         assertEquals("t${R.string.login_passkey_error}", vm.loginState.value.login.errorMessage.text)
         assertTrue(paths.requests.toString(), paths.requests.none { it == "POST /api/v2/auth/passkey/login" })
