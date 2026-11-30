@@ -1276,7 +1276,7 @@ test('rawHtml() becomes fewer, never more; no template with ${…} and no .join(
 test('no UI file over 1000 lines, the big ones become smaller', () => {
   // A collective file attracts new things because they already lie there (Biome format).
   // Counter-check (09.11.2026): blank lines appended to finanzen.js → red.
-  const LIMIT_LARGEST = 730,
+  const LIMIT_LARGEST = 728,
     LIMIT_VIA_600 = 10;
   const lengths = ui().map(f => ({
     f: path.relative(WEB, f),
