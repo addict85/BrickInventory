@@ -4,6 +4,8 @@ import ch.brickinventoryapp.contract.UpdateQuantityRequest
 import ch.brickinventoryapp.data.api.MinifigsApi
 import ch.brickinventoryapp.data.api.PartsApi
 import ch.brickinventoryapp.data.api.SetsApi
+import ch.brickinventoryapp.data.collection.adoptGalleryRow
+import ch.brickinventoryapp.data.collection.galleryRow
 import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.dataapi.stock.Baseline.DiscardedChange
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,6 +40,9 @@ sealed class SendOutcome {
 fun interface EditingSender {
     /** [key] goes along as Idempotency-Key; it is the same on every retry. */
     suspend fun send(b: Editing, key: String): SendOutcome
+
+    /** After an accepted edit has left the outbox: bring what the server now knows into the store. */
+    suspend fun settled(b: Editing, key: String, area: String) = Unit
 }
 
 /**
@@ -128,6 +134,7 @@ class Reconcile @Inject constructor(
                 SendOutcome.Accepted -> {
                     outbox.remove(p.id)
                     affected += p.editing.kind
+                    sender.settled(p.editing, p.key, area)
                 }
                 is SendOutcome.Rejected -> discard(area, p, e.message, e.httpCode, affected)
                 SendOutcome.Later -> {
@@ -162,12 +169,29 @@ class ServerSender @Inject constructor(
     private val sets: SetsApi,
     private val parts: PartsApi,
     private val figures: MinifigsApi,
+    private val store: OfflineStore,
 ) : EditingSender {
+    /** The set number the server created, per outbox key, until [settled] has used it. */
+    private val created = ConcurrentHashMap<String, String>()
+
+    /**
+     * A set added offline has only its number and quantity locally; the full gallery reload after
+     * the send takes seconds. Its server row carries name and image at once.
+     */
+    override suspend fun settled(b: Editing, key: String, area: String) {
+        val number = created.remove(key) ?: return
+        if (b !is Editing.RecordSet) return
+        sets.galleryRow(number)?.let { store.adoptGalleryRow(it, area, replaces = b.wish.setNumber) }
+    }
+
     override suspend fun send(b: Editing, key: String): SendOutcome = when (b) {
         is Editing.SetQuantity -> classify(safeCall {
             sets.updateSetQuantity(b.setNumber, UpdateQuantityRequest(quantityDelta = b.step), key)
         })
-        is Editing.RecordSet -> classify(safeCall { sets.addSet(b.wish.asRequest(), key) })
+        is Editing.RecordSet -> safeCall { sets.addSet(b.wish.asRequest(), key) }.let { r ->
+            if (r is Outcome.Success && r.data.success && r.data.setNumber.isNotBlank()) created[key] = r.data.setNumber
+            classify(r)
+        }
         is Editing.CreateWantedItem -> classify(safeCall { sets.createWantedItem(b.wish.asRequest(), key) })
         is Editing.DeleteWantedItem -> deleteClassify(safeCall {
             sets.deleteWantedItem(b.setNumber, b.condition.identifier, b.owner, key)

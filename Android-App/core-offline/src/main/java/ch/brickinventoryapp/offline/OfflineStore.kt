@@ -297,12 +297,20 @@ class OfflineStore(
         }
     }
 
-    /** Take over one row of a keyed compartment (one period of the history); the other rows stay. */
-    suspend fun <T : Any> adoptOne(domain: Domain<T>, item: T, area: String) {
+    /**
+     * Take over one row of a keyed compartment (one period of the history, one set); the other rows
+     * stay. [replaces]: the key a local row had before the server normalized it („7820“ → „7820-1“).
+     * Edits still waiting lie over the row, as in [adopt], so a queued change does not vanish.
+     */
+    suspend fun <T : Any> adoptOne(domain: Domain<T>, item: T, area: String, replaces: String? = null) {
         stock.cleanOther(area)
         lists.lock(area, domain.kind).withLock {
-            val others = lists.decode(domain, stock.read(area, domain.kind)).list.filterNot { domain.key(it) == domain.key(item) }
-            stock.replace(area, domain.kind, lists.encode(domain, others + item), clock())
+            val key = domain.key(item)
+            val others = lists.decode(domain, stock.read(area, domain.kind)).list
+                .filterNot { domain.key(it) == key || domain.key(it) == replaces }
+            var row = listOf(item)
+            for (w in outbox.all(area).map { it.editing }.filter { it.kind == domain.kind }) row = domain.apply(row, w)
+            stock.replace(area, domain.kind, lists.encode(domain, others + row.filter { domain.key(it) == key }), clock())
         }
     }
 

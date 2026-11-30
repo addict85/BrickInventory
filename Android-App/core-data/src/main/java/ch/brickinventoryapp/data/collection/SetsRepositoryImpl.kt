@@ -62,7 +62,7 @@ internal class SetsRepositoryImpl @Inject constructor(
                 if (a is Outcome.Success && a.data.success) row = api.galleryRow(a.data.setNumber)
             }
         }
-        if (r is Outcome.Success && !r.buffered) row?.let { store.adoptGalleryRow(it, before) }
+        if (r is Outcome.Success && !r.buffered) row?.let { store.adoptGalleryRow(it, before, replaces = setNumber) }
         return r.promised({ it.success }) { it.asRecorded() }
     }
 
@@ -128,6 +128,6 @@ internal suspend fun SetsApi.galleryRow(setNumber: String): SetView? =
     }
 
 /** Replaces the set's row in the store, unless the account changed while fetching. */
-internal suspend fun OfflineStore.adoptGalleryRow(row: SetView, before: String?) {
-    if (before != null && area() == before) adoptOne(Slots.SETS, row, before)
+internal suspend fun OfflineStore.adoptGalleryRow(row: SetView, before: String?, replaces: String? = null) {
+    if (before != null && area() == before) adoptOne(Slots.SETS, row, before, replaces)
 }

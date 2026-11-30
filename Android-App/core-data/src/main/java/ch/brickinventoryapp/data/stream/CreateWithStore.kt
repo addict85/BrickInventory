@@ -35,7 +35,7 @@ internal class CreateWithStore @Inject constructor(
                 // The stream has already supplemented the set: its server row carries name and image,
                 // the bare local row only the number until the gallery reload ends.
                 val row = api.galleryRow(number)
-                if (row != null) store.adoptGalleryRow(row, before)
+                if (row != null) store.adoptGalleryRow(row, before, replaces = setNumber)
                 else store.applyChange(Editing.RecordSet(EntryRequest(setNumber = number, quantity = quantity,
                     purchasePrice = purchasePrice, condition = condition, owner = ownerUserId, storageLocation = storage)), before)
             }

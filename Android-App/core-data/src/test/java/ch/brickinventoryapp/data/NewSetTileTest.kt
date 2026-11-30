@@ -5,12 +5,17 @@ import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.data.collection.SetsRepositoryImpl
 import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
+import ch.brickinventoryapp.data.local.Reconcile
+import ch.brickinventoryapp.data.local.ReconcileOutcome
+import ch.brickinventoryapp.data.local.ServerSender
 import ch.brickinventoryapp.data.stream.CreateWithStore
 import ch.brickinventoryapp.data.stream.SetCreateSseClient
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.testing.OutboxStorage
@@ -38,11 +43,16 @@ import java.util.Collections
  *   B  in CreateWithStore always the bare RecordSet again → red “the streamed add …”
  *      (name null when Done arrives)
  *   C  adoptGalleryRow() without the area comparison → red “a row fetched while the account …”
+ *   D  (stage 6f) Reconcile without the call of sender.settled() → red “a set sent from the
+ *      outbox …” (only the bare local row „7820“, no server row)
+ *   E  adoptOne() without laying the waiting edits over the row → red “a set sent from the
+ *      outbox …” (quantity 1 instead of 3 while the +2 still waits)
  */
 class NewSetTileTest {
 
     @Volatile private var area: String? = "a"
-    private val store = OfflineStore(StorageInventory(), OutboxStorage(), { area })
+    private val outbox = OutboxStorage()
+    private val store = OfflineStore(StorageInventory(), outbox, { area })
     private val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
     /** Without the row the GET answers 404, as for a set the server does not show. */
@@ -54,6 +64,7 @@ class NewSetTileTest {
                 val path = request.path.orEmpty()
                 requests += "${request.method} $path"
                 return when {
+                    request.method == "PUT" -> TestApi.response("""{"success":false}""", 503)
                     path == "/api/v2/sets" -> TestApi.response(ADDED)
                     path == "/api/v2/sets/add-stream" -> MockResponse().setHeader("Content-Type", "text/event-stream")
                         .setBody("data: {\"step\":\"meta\",\"set\":\"7820-1\"}\n\ndata: {\"step\":\"done\",$ADDED_FIELDS," +
@@ -115,6 +126,19 @@ class NewSetTileTest {
         SetsRepositoryImpl(api, store, RetryPolicy.ONCE).addSet("7820-1")
         assertEquals("the new account's gallery stays", listOf("10001-1"),
             store.read(Slots.SETS)?.list?.map { it.setNumber })
+    }
+
+    @Test
+    fun `a set sent from the outbox gets the server's tile right after the send`() = runBlocking {
+        store.queue.buffer(Editing.RecordSet(EntryRequest(setNumber = "7820", quantity = 1)))
+        // A later change of the same set waits behind an item the server cannot take yet.
+        store.queue.buffer(Editing.SetQuantity("7820-1", 2))
+        val sent = Reconcile(store, outbox, ServerSender(api, api, api, store)).send()
+        assertEquals("the quantity change waits", ReconcileOutcome.LATER, sent)
+        assertEquals(listOf("7820-1"), store.read(Slots.SETS)?.list?.map { it.setNumber })
+        assertEquals("Mail Van", tile()?.name)
+        assertEquals(IMAGE, tile()?.imageUrl)
+        assertEquals("the waiting +2 lies over the server's row", 3, tile()?.quantity)
     }
 
     private companion object {
