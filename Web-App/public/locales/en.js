@@ -54,6 +54,7 @@ window.I18N_EN = {
   'catalog.pieces_n': '{n} pieces',
   'catalog.pieces_n_one': '{n} piece',
   'catalog.owned': 'Owned',
+  'catalog.add_key': '+ adds',
   'catalog.add_to_gallery': 'Add to collection',
   'nav.wanted': 'Wishlist',
   'wanted.title': 'Wishlist',
@@ -1482,7 +1483,7 @@ window.I18N_EN = {
   'setup.finish': 'Done',
   'trash.title': 'Trash',
   'trash.hint':
-    'Deleted sets, manually added parts and minifigures stay here for 30 days and can be restored. After that they are removed for good.',
+    'Deleted sets, manually added parts and minifigures land here. Once the period is over they are removed for good.',
   'trash.empty': 'The trash is empty.',
   'trash.load_error': 'Could not load the trash.',
   'trash.restore': 'Restore',

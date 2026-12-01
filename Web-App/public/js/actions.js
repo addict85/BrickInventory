@@ -200,12 +200,11 @@ import { deleteManualPart } from './parts.js';
       !el.hasAttribute('tabindex')
     )
       return;
-    // The card's delete cross is a mouse shortcut (aria-hidden, no button allowed inside the card); Delete
-    // is its keyboard path.
+    // The card's corner button (delete cross, catalog plus) is a mouse shortcut (aria-hidden, no button
+    // allowed inside the card); the key named in aria-keyshortcuts is its keyboard path.
+    const shortcut = ev.key === 'Delete' || ev.key === '+';
     const cross =
-      ev.key === 'Delete' && el.matches('[aria-keyshortcuts~="Delete"]')
-        ? el.querySelector(':scope > .ca > .delbtn')
-        : null;
+      shortcut && el.matches(`[aria-keyshortcuts~="${ev.key}"]`) ? el.querySelector(':scope > .ca > .delbtn') : null;
     // Only disabled when the button itself is missing (offline); without hovering the corner is just empty.
     if (cross && getComputedStyle(cross).display !== 'none') {
       ev.preventDefault();

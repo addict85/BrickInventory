@@ -105,7 +105,7 @@ async function measureMove(withDebounce) {
     window.locale = () => 'de-CH'; window.toast = () => {}; window.reportHits = () => {};
     window.PARTS_ICON_SVG = ''; window.setScrollLabel = () => {};
     window.imgUrl = s => s;
-    window.imageTag = o => '<img src="' + o.src + '" alt="">'; window.placeholderContent = () => '';
+    window.imageTag = o => '<img src="' + o.src + '" alt="">'; window.placeholderContent = () => ''; window.ico = () => '';
     window.thumbUrl = s => s; window.fullUrl = s => s; window.detailRow = () => '';
   `);
 

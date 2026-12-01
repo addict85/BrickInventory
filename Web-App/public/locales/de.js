@@ -56,6 +56,7 @@ window.I18N_DE = {
   'catalog.owned_badge': 'In Sammlung',
   'catalog.pieces_n': '{n} Teile',
   'catalog.pieces_n_one': '{n} Teil',
+  'catalog.add_key': '+ fügt hinzu',
   'catalog.add_to_gallery': 'Zur Sammlung hinzufügen',
   'nav.wanted': 'Merkliste',
   'wanted.title': 'Merkliste',
@@ -1504,7 +1505,7 @@ window.I18N_DE = {
   'setup.finish': 'Fertig',
   'trash.title': 'Papierkorb',
   'trash.hint':
-    'Gelöschte Sets, manuell erfasste Teile und Minifiguren bleiben 30 Tage hier und lassen sich zurückholen. Danach werden sie endgültig entfernt.',
+    'Hierher kommen gelöschte Sets, manuell erfasste Teile und Minifiguren. Nach Ablauf der Frist werden sie endgültig entfernt.',
   'trash.empty': 'Der Papierkorb ist leer.',
   'trash.load_error': 'Papierkorb konnte nicht geladen werden.',
   'trash.restore': 'Wiederherstellen',

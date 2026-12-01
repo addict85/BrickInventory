@@ -100,10 +100,12 @@ fun CatalogDetailScreen(
     locationDefault: String = "",
     /** The watchlist item for this set, if it's already on the watchlist. */
     wanted: WantedItemView? = null,
+    /** Opened from a catalog card's plus: the add dialog is open from the start. */
+    startAdding: Boolean = false,
 ) {
     val detail = loaded.dataOrNull()
     LaunchedEffect(setNumber) { actions.load(setNumber) }
-    var open by rememberSaveable { mutableStateOf<CatalogDialog?>(null) }
+    var open by rememberSaveable { mutableStateOf(if (startAdding) CatalogDialog.ADD else null) }
     val ctx = LocalContext.current
     val addresses = LocalAddressRules.current
     // `stringResource` instead of `ctx.getString` in the callback: a context grabbed from
