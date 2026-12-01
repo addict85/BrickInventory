@@ -8,10 +8,9 @@ import ch.brickinventoryapp.model.domain.Money
 import java.text.DecimalFormatSymbols
 
 /**
- * Number fields — one version for keyboard and allowed characters, for set number,
- * prices and quantities.
- * Keyboard choice and character filter belong together: the keyboard is only a request, text
- * still comes in via clipboard or hardware keyboard regardless.
+ * Number fields — one version for keyboard and allowed characters, for set number, prices and quantities.
+ * Keyboard choice and character filter belong together: the keyboard is only a request, text still comes in
+ * via clipboard or hardware keyboard regardless.
  */
 @Suppress("TooManyFunctions") // Every filter next to its keyboard, so fields use them as a pair.
 object NumericInput {
@@ -35,12 +34,8 @@ object NumericInput {
         input.filter { it.isDigit() }
 
     /**
-     * Price: digits and ONE decimal separator.
-     *
-     * Both period and comma are allowed (German keyboards produce the comma), but only
-     * once — „12.3.4" would otherwise be typeable and only surface on conversion. Exception: a
-     * pasted amount with thousands grouping ("1.299,00") is turned into a plain number
-     * ("1299,00"); cutting at the second separator would have made it 1,299.
+     * Price: digits and one decimal separator, period or comma (German keyboards give a comma). „12.3.4“ would
+     * only fail on conversion; a pasted „1.299,00“ becomes „1299,00“ instead of being cut to 1,299.
      */
     fun price(input: String, group: Char = groupSeparator()): String {
         val raw = input.filter { it.isDigit() || it == '.' || it == ',' }
@@ -59,10 +54,9 @@ object NumericInput {
     }
 
     /**
-     * An amount, read like the web app's readAmount: "1.299,00" and "1,299.50" are 1299
-     * resp. 1299.5, "149,95" is 149.95. A single separator before exactly three digits is
-     * a thousands separator only if it is the app language's grouping character. `null` for
-     * empty or unreadable input.
+     * An amount, read like the web app's readAmount: "1.299,00" and "1,299.50" are 1299 resp. 1299.5,
+     * "149,95" is 149.95. A single separator before exactly three digits is a thousands separator only if it
+     * is the app language's grouping character. `null` for empty or unreadable input.
      */
     fun readAmount(raw: String, group: Char = groupSeparator()): Double? =
         split(raw, group)?.let { (whole, _, after) -> (whole.ifEmpty { "0" } + if (after.isEmpty()) "" else ".$after").toDouble() }

@@ -1,12 +1,11 @@
-package ch.brickinventoryapp.ui
+package ch.brickinventoryapp.auth
 
-import ch.brickinventoryapp.ui.components.ConfirmationDeadline
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * How long a device-lock confirmation lasts (ui/components/StepGuard).
+ * How long a device-lock confirmation lasts (core-auth StepGuard).
  * The prompt itself (BiometricPrompt) needs a device; the voucher page checks
  * expiry with a step guard that never confirms.
  *

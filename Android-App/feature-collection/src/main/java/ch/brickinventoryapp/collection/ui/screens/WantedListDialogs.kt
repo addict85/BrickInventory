@@ -23,10 +23,9 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.NumericInput
 
 /**
- * Quantity, purchase price and condition before taking over — no default is
- * reliably right for a set just bought. The same fields in the same order
- * as in the catalog dialog. The condition is pre-filled with the watchlist item's;
- * which watchlist item is fulfilled is decided by the server.
+ * Quantity, purchase price and condition before taking over — no default is reliably right for a set just
+ * bought. The same fields in the same order as in the catalog dialog. The condition is pre-filled with the
+ * watchlist item's; which watchlist item is fulfilled is decided by the server.
  */
 @Composable
 internal fun AdoptionDialog(
@@ -83,11 +82,10 @@ internal fun AdoptionDialog(
 }
 
 /**
- * The entry mask as a dialog, like AddSetDialog in the gallery — a card
- * would cost room on every screen. Number, condition, account; quantity and purchase price
- * only on taking over, a watchlist item has neither. The cursor goes into the
- * number field right away; the short pause before it is needed because the field isn't
- * laid out yet on the first pass.
+ * The entry mask as a dialog, like AddSetDialog in the gallery — a card would cost room on every screen.
+ * Number, condition, account; quantity and purchase price only on taking over, a watchlist item has neither.
+ * The cursor goes into the number field right away; the short pause before it is needed because the field
+ * isn't laid out yet on the first pass.
  */
 @Composable
 internal fun WantedItemAddDialog(

@@ -5,10 +5,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * What holds key material or the token in memory registers here. When the device locks
- * (screen off with a secure lock screen) everything is dropped; whoever reads out the RAM
- * of a locked phone then finds ciphertext only. [restore] runs after unlocking for holders
- * that cannot reload lazily (the token mirror of the interceptor).
+ * What holds key material or the token in memory registers here. When the device locks (screen off with a secure lock
+ * screen) everything is dropped; whoever reads out the RAM of a locked phone then finds ciphertext only. [restore] runs
+ * after unlocking for holders that cannot reload lazily (the token mirror of the interceptor).
  */
 @Singleton
 class LockWipe @Inject constructor() {

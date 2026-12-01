@@ -15,11 +15,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The light falloff of a glossy surface — light at the top, shadow at the bottom, the same
- * stops as in `themes/hochglanz.css`. The light rim is narrow (0.34 at 30%),
- * so it doesn't eat away the lid color on the phone; that color is the theme's
- * defining beat. Numbers instead of design-tokens.json, because a gradient of white and
- * black proportions is not a color, but sits on top of every base color.
+ * The light falloff of a glossy surface — light at the top, shadow at the bottom, the same stops as in
+ * `themes/hochglanz.css`. The light rim is narrow (0.34 at 30%), so it doesn't eat away the lid color on the
+ * phone; that color is the theme's defining beat. Numbers instead of design-tokens.json, because a gradient
+ * of white and black proportions is not a color, but sits on top of every base color.
  */
 val LacquerHistory = Brush.verticalGradient(
     0.00f to Color.White.copy(alpha = 0.34f),
@@ -84,11 +83,9 @@ data class StudsMass(
 }
 
 /**
- * Stud lid for brick cards: a narrow colored strip with studs; the
- * card's clipping rounds it off at the top. A stud is a rectangle with a round
- * top edge, as in `themes/noppe.css` (13 × 6, radius 4, spacing 7). `gloss` curves
- * the lid — a parameter instead of a second building block, because it's the same
- * lid in a different material.
+ * Stud lid for brick cards: a narrow colored strip with studs; the card's clipping rounds it off at the top. A stud is
+ * a rectangle with a round top edge, as in `themes/noppe.css` (13 × 6, radius 4, spacing 7). `gloss` curves the lid — a
+ * parameter instead of a second building block, because it's the same lid in a different material.
  */
 @Composable
 fun BrickStudCap(

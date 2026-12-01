@@ -12,10 +12,9 @@ import org.junit.runner.RunWith
 import java.util.regex.Pattern
 
 /**
- * The app's Baseline Profile: cold start, then, signed in, the main tabs. Without a server
- * the app opens setup, so the tabs need one: it comes as instrumentation arguments (`server`,
- * `user`, `password`, `fingerprint`; README), never from the repository. Without them only
- * start-up is recorded. The emulator runs in English, hence the English labels.
+ * The app's Baseline Profile: cold start, then, signed in, the main tabs. Without a server the app opens setup, so the
+ * tabs need one: it comes as instrumentation arguments (`server`, `user`, `password`, `fingerprint`; README), never
+ * from the repository. Without them only start-up is recorded. The emulator runs in English, hence the English labels.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {

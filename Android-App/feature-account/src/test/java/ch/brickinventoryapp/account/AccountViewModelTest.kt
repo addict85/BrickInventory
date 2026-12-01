@@ -5,6 +5,7 @@ import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
 import ch.brickinventoryapp.data.testing.RowsServer
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.testAccountRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.text.Message
@@ -105,7 +106,7 @@ class AccountViewModelTest {
         channel = MessageChannel()
         session = testSession()
         vm = AccountViewModel(testAccountRepository(server.api, tick), channel,
-                            session, SessionFake { loggedOut = true })
+                            session, SessionFake { loggedOut = true }, testPasskeyOrigin())
     }
 
     @After

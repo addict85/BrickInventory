@@ -33,10 +33,9 @@ import coil3.request.ImageRequest
 const val IMAGE_FALLBACK = "bild-ersatz"
 
 /**
- * Every image area of a set, part or figure. As long as the image is loading, missing
- * or never arrives, the same placeholder sits below it (brick silhouette on
- * surfaceContainer): an empty white area in the gallery and detail looked like an
- * error in the app, and every spot had its own placeholder.
+ * Every image area of a set, part or figure. As long as the image is loading, missing or never arrives, the
+ * same placeholder sits below it (brick silhouette on surfaceContainer): an empty white area in the gallery
+ * and detail looked like an error in the app, and every spot had its own placeholder.
  */
 @Composable
 fun ProductImage(

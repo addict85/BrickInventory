@@ -85,10 +85,9 @@ enum class ReconcileOutcome {
 }
 
 /**
- * Sends the outbox in order. An item leaves the outbox only when
- * the server has accepted or refused it; on „later“ it stays in front and
- * everything behind it waits, so that the order holds. The lock prevents
- * a second run (worker and app at once) from sending the same item once more.
+ * Sends the outbox in order. An item leaves the outbox only when the server has accepted or refused it; on
+ * „later“ it stays in front and everything behind it waits, so that the order holds. The lock prevents a
+ * second run (worker and app at once) from sending the same item once more.
  */
 @Singleton
 class Reconcile @Inject constructor(

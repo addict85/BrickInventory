@@ -50,12 +50,8 @@ fun CsvImportBanner(
     progress: CsvProgress,
     running: Boolean,
     /**
-     * Cancel — visible only while the import runs.
-     *
-     * The web app has always had the button (`collection.js`, btn-cancel-import).
-     * The app showed the same bar and no way out: an accidentally
-     * started import of hundreds of sets fetches the master data for each and
-     * had to be sat out.
+     * Cancel, visible while the import runs: an import of hundreds of sets started by mistake would otherwise
+     * have to be sat out, as the web app already allows.
      */
     onCancel: () -> Unit,
 ) {

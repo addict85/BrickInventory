@@ -37,12 +37,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Entering sets: barcode and text recognition, entering via the set number
- * (gallery, catalog) and the "checking" display.
- *
- * Tied to the destination that scans or enters (EntryFrame): the scanner
- * hands its result back there, checking and confirmation sit above that
- * destination, and no other destination reads the results.
+ * Entering sets by barcode, text recognition or number. Tied to the destination that scans (EntryFrame):
+ * the scanner hands its result back there, and no other destination reads it.
  */
 @HiltViewModel
 class EntryViewModel @Inject constructor(
@@ -76,10 +72,8 @@ class EntryViewModel @Inject constructor(
     internal val entryState: StateFlow<EntryUiState> = entryVm.state
 
     /**
-     * A scan's running check, so it can be canceled —
-     * the other end hangs if you want to keep scanning anyway. Creating
-     * itself isn't here: it already writes and can't be
-     * canceled without consequences.
+     * A scan's running check, so it can be canceled — the other end hangs if you want to keep scanning
+     * anyway. Creating itself isn't here: it already writes and can't be canceled without consequences.
      */
     private var entryJob: Job? = null
 
@@ -275,12 +269,8 @@ class EntryViewModel @Inject constructor(
     }
 
     /**
-     * Add a set by its set number (gallery, catalog).
-     *
-     * Whether it is already in view is answered by the server in the call itself
-     * (`action = "exists"`, without writing); the check display shows the
-     * steps of the event stream and disappears with the answer, not only
-     * after the reload.
+     * Add a set by number. The server answers „already there“ in the same call (`action = "exists"`), so the
+     * check display follows the event stream and closes with the answer, not after a reload.
      */
     fun addSet(wish: EntryRequest) {
         viewModelScope.launch {

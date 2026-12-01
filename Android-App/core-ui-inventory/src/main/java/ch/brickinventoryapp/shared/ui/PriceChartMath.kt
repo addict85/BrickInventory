@@ -6,9 +6,8 @@ import ch.brickinventoryapp.model.util.fmtDatum
 import ch.brickinventoryapp.ui.util.appNumberLocale
 
 /**
- * Computation for the price chart, without Compose and thus testable. The zeros
- * the server pads at the front mean „no value“ and are not drawn; the
- * x-axis follows the date, not the index. The same rules as on the web
+ * Computation for the price chart, without Compose and thus testable. The zeros the server pads at the front
+ * mean „no value“ and are not drawn; the x-axis follows the date, not the index. The same rules as on the web
  * (`public/js/admin.js`, priceChartSVG).
  */
 
@@ -96,10 +95,9 @@ object PriceChartMath {
     }
 
     /**
-     * A shared scale across all lines, because the gap between new and
-     * used price is the interesting comparison. 15% margin, so no line sticks to the
-     * edge; equal values span 10% of the value. The edges land on
-     * round values (see [step]), so the axis reads 790/800/810 instead of 787/801/816.
+     * A shared scale across all lines, because the gap between new and used price is the interesting
+     * comparison. 15% margin, so no line sticks to the edge; equal values span 10% of the value. The edges
+     * land on round values (see [step]), so the axis reads 790/800/810 instead of 787/801/816.
      */
     fun bounds(lines: List<ChartLine>): ChartBounds? {
         val pts = lines.flatMap { it.points }

@@ -48,10 +48,9 @@ class PreviewMemory(
         const val LIMIT_WARM_UP = MAX_BYTES / 5 * 4
 
         /**
-         * Timestamp for speculatively fetched images, shortly after the epoch: cleanup removes
-         * the oldest first, and a warmed image should go before one that was really
-         * viewed. If it is viewed later, the tap in
-         * NetworkModule rewrites it with `speculative = false` and gives it a real stamp.
+         * Timestamp for speculatively fetched images, shortly after the epoch: cleanup removes the oldest
+         * first, and a warmed image should go before one that was really viewed. If it is viewed later, the
+         * tap in NetworkModule rewrites it with `speculative = false` and gives it a real stamp.
          */
         private const val SPECULATIVE_TIME = 1000L
 
@@ -73,13 +72,8 @@ class PreviewMemory(
     private fun binding(file: File) = "vorschau/${file.name}"
 
     /**
-     * Does this address belong to a thumbnail? Two forms from util/ImageUrls.kt:
-     *
-     * - the proxy with `&thumb=1`
-     * - a locally stored file that the server named `_thumb`
-     *
-     * The full resolution stays out: it is viewed individually in the detail, not
-     * in tables.
+     * Thumbnails only (proxy with `&thumb=1`, or a stored `_thumb` file): the full resolution is viewed one at a
+     * time in the detail and would only crowd the cache for tables.
      */
     fun isPreview(address: String): Boolean =
         address.contains("${PREVIEW_FEATURE}=1") || address.contains("_$PREVIEW_FEATURE.")

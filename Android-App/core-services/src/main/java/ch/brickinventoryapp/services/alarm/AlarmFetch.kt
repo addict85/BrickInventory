@@ -31,11 +31,10 @@ internal object AlarmFetch {
         data class Fetched(val messages: List<PriceAlertView>, val newBrand: String) : Outcome
 
         /**
-         * First run — there was no marker yet. Deliberately without a notification: a freshly
-         * set-up app shouldn't open with thresholds that were crossed weeks
-         * ago. The server returns an empty list without `since` anyway; the
-         * distinction is written here on purpose, so it is visible in the code and not just a
-         * side effect of a server response.
+         * First run — there was no marker yet. Deliberately without a notification: a freshly set-up app
+         * shouldn't open with thresholds that were crossed weeks ago. The server returns an empty list
+         * without `since` anyway; the distinction is written here on purpose, so it is visible in the code
+         * and not just a side effect of a server response.
          */
         data class Marked(val newBrand: String) : Outcome
 
@@ -44,13 +43,8 @@ internal object AlarmFetch {
     }
 
     /**
-     * Run one pass. The query is a parameter so a unit test can supply it
-     * without Retrofit and the disk cache — otherwise exactly what is decided here would only be observable in production. As with
-     * the server's mail dispatch (`utils/preisalarm.ts`): whoever decides gets the how
-     * handed in.
-     *
-     * @param brand the time of the last successful run, empty on the
-     *         very first one
+     * Run one pass with the [question] handed in, so a unit test can observe the decisions without Retrofit and
+     * the disk cache. [brand] is the time of the last successful run, empty on the first.
      */
     suspend fun fetch(brand: String?, question: Question): Outcome {
         val r = question(brand?.takeIf { it.isNotBlank() })
@@ -68,11 +62,9 @@ internal object AlarmFetch {
     }
 
     /**
-     * The text of a notification — here, not in the worker, so it can be tested without
-     * Android. Two decimal places and the alert's own currency, not the
-     * current account currency: the threshold was set in that currency, and 200 CHF
-     * is not 200 EUR. The amount in the form of [numbers] („199,50 CHF“), as everywhere
-     * in the app and in the web UI.
+     * The text of a notification — here, not in the worker, so it can be tested without Android. Two decimal places and
+     * the alert's own currency, not the current account currency: the threshold was set in that currency, and 200 CHF
+     * is not 200 EUR. The amount in the form of [numbers] („199,50 CHF“), as everywhere in the app and in the web UI.
      */
     fun text(a: PriceAlertView, below: String, over: String, numbers: Locale): String {
         val direction = if (a.direction == AlarmDirection.BELOW) below else over

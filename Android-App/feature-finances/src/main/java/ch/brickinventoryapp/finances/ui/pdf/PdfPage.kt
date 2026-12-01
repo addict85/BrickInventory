@@ -16,14 +16,8 @@ import kotlin.math.sqrt
 internal const val PDF_BITMAP_MAX_PX = 8_000_000
 
 /**
- * Dimensions of the page bitmap: the desired width, capped at [PDF_BITMAP_MAX_PX].
- *
- * @param widthPx desired width in pixels
- * @param ratio height divided by width of the PDF page
- * @return (width, height) in pixels, both at least 1
- *
- * Capped with the square root, so that both sides shrink equally and the
- * ratio is preserved. A function of its own, so the calculation can be checked without a device.
+ * Bitmap size for a PDF page: the desired width, capped at [PDF_BITMAP_MAX_PX] via the square root so both
+ * sides shrink alike and the [ratio] stays. A pure function so the cap is checked without a device.
  */
 internal fun bitmapDimensions(widthPx: Int, ratio: Float): Pair<Int, Int> {
     var w = widthPx.coerceAtLeast(1)

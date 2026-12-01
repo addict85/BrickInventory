@@ -64,11 +64,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * The parts tab: list, filter, entering and editing manual parts, plus the dialog
- * "which sets is this part in". The figures have their own [MinifigsViewModel].
- *
- * The [PartsFilter] lives in the [SavedStateHandle] and survives a process death; account and
- * storage location do not, they apply only in memory (the view).
+ * The parts tab: list, filter, manual parts and „in which sets“. The [PartsFilter] survives process death in
+ * the [SavedStateHandle]; account and storage location are view state and stay in memory.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel

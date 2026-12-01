@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

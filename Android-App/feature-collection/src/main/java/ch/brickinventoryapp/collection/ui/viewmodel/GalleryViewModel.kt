@@ -47,11 +47,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 /**
- * The set collection: list, filters, key figures.
- *
- * Search, theme and sorting live in the [SavedStateHandle] and are the inputs, with account and
- * storage filter; the source is the store, or, over selected accounts, the account view.
- * [galleryState] builds the screen's state from them.
+ * The set collection. Search, theme and sorting live in the [SavedStateHandle]; with account and storage
+ * filter they pick the source (store, or the account view across accounts) for [galleryState].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel

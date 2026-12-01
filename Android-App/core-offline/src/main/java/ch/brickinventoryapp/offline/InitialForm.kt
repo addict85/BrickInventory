@@ -19,10 +19,9 @@ import kotlinx.serialization.json.jsonObject
 import java.time.LocalDate
 
 /**
- * How an outbox item lies on disk (version 1). A waiting item
- * exists only here; if its form hung on the domain types, a change there would make it
- * unreadable after the update. Amounts lie as numbers as in version 1. An incompatible change gets a
- * new version next to it, version 1 stays readable.
+ * How an outbox item lies on disk (version 1). A waiting item exists only here; if its form hung on the
+ * domain types, a change there would make it unreadable after the update. Amounts lie as numbers as in
+ * version 1. An incompatible change gets a new version next to it, version 1 stays readable.
  */
 internal object InitialForm {
     private val form = StoreShape(ItemF1.serializer(), ::asForm, ::asEditing)

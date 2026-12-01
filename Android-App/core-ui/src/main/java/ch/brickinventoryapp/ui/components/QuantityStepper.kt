@@ -23,10 +23,9 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.Spacing
 
 /**
- * „Anzahl“ with minus and plus — one component for the set and part pages and the
- * set capture: the barcode dialog had a text field where the detail page had a
- * stepper, and the same quantity looked like two different things.
- * What a step writes is decided by the caller.
+ * „Anzahl“ with minus and plus — one component for the set and part pages and the set capture: the barcode
+ * dialog had a text field where the detail page had a stepper, and the same quantity looked like two
+ * different things. What a step writes is decided by the caller.
  */
 @Composable
 fun QuantityStepper(quantity: Int, onFewer: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier) {

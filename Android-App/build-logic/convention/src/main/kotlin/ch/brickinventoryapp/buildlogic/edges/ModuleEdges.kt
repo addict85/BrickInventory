@@ -29,14 +29,18 @@ object ModuleEdges {
         "core-data" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-network", "core-security", "core-offline"),
         // It depends on core-data, never the other way round.
         "core-services" to setOf("core-resources", "core-data-api", "core-data"),
-        "core-ui" to setOf("core-model", "core-ui-state", "core-resources"),
+        // Proof of presence on the device (app lock, step guard, Keystore keys): below the UI, so the
+        // design system draws it without holding it.
+        "core-auth" to setOf("core-model"),
+        "core-ui" to setOf("core-model", "core-ui-state", "core-resources", "core-auth"),
         // Only presentation: with data or state it would become the detour on which areas know each other after all.
         "core-ui-inventory" to setOf("core-model", "core-ui-state", "core-resources", "core-ui"),
         // The session lies below the state: it knows neither filters nor ViewModels, and the data layer
         // only through core-data-api; Hilt in the app brings the implementation.
         "core-session" to setOf("core-model", "core-resources", "core-network", "core-data-api"),
         // The state lies below the UI: screens read it, it knows no Compose component.
-        "core-state" to setOf("core-model", "core-ui-state", "core-resources", "core-network", "core-data-api", "core-security", "core-session"),
+        // Trust decisions come through core-data-api (TrustRepository), not from core-security.
+        "core-state" to setOf("core-model", "core-ui-state", "core-resources", "core-network", "core-data-api", "core-session"),
         // The environment of the areas (NavController, images, snackbar) above the state.
         "core-navigation" to setOf("core-model", "core-ui-state", "core-session", "core-state"),
         // Only the source reader: fixtures that need a module live in its testFixtures.
@@ -60,7 +64,7 @@ object ModuleEdges {
      * UI below the state, and via it an area would reach what it should not know.
      */
     val withoutUi: Set<String> = setOf(
-        "core-model", "core-ui-state", "core-contract", "core-network", "core-security", "core-offline", "core-data-api", "core-data", "core-services",
+        "core-model", "core-ui-state", "core-contract", "core-network", "core-security", "core-auth", "core-offline", "core-data-api", "core-data", "core-services",
         "core-session", "core-state",
     )
 

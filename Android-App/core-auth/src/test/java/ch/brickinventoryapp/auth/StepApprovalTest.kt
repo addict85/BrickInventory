@@ -1,10 +1,8 @@
-package ch.brickinventoryapp.ui
+package ch.brickinventoryapp.auth
 
 import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.model.step.StepBinding
 import ch.brickinventoryapp.model.step.StepResponse
-import ch.brickinventoryapp.ui.components.StepApproval
-import ch.brickinventoryapp.ui.components.StepFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,7 +40,7 @@ class StepApprovalTest {
     private fun signature(with: PrivateKey) =
         Signature.getInstance(StepApproval.SIGNATURE_SCHEME).apply { initSign(with) }
 
-    /** A server that checks like `routes/api/device.ts`: signature over exactly its message. */
+    /** A server that checks like `src/devices/deviceChallenge.ts`: signature over exactly its message. */
     private class Server(private val key: PublicKey, var challenge: StepResponse) : StepBinding {
         val releases = mutableListOf<String>()
         override suspend fun challenge(action: StepAction) = challenge
@@ -79,7 +77,7 @@ class StepApprovalTest {
     fun `with a challenge it continues only when the server accepts the signature`() = runBlocking {
         val server = Server(device.public, open)
         val a = StepFlow(server, approval).confirm(StepAction.VOUCHER) { signature(device.private) }
-        assertEquals(StepFlow.Outbox.Next, a)
+        assertEquals(StepFlow.Verdict.Next, a)
         assertEquals(listOf("c1"), server.releases)
     }
 
@@ -88,14 +86,14 @@ class StepApprovalTest {
         // The server knows a different key than the device (new fingerprint, foreign device).
         val server = Server(pair().public, open)
         val a = StepFlow(server, StepApproval({ device.public })).confirm(StepAction.VOUCHER) { signature(device.private) }
-        assertEquals(StepFlow.Outbox.Rejected("abgelehnt"), a)
+        assertEquals(StepFlow.Verdict.Rejected("abgelehnt"), a)
     }
 
     @Test
     fun `a callback without CryptoObject does not let through and does not ask the server`() = runBlocking {
         val server = Server(device.public, open)
         val a = StepFlow(server, approval).confirm(StepAction.VOUCHER) { null }
-        assertEquals(StepFlow.Outbox.Cancelled, a)
+        assertEquals(StepFlow.Verdict.Cancelled, a)
         assertEquals(emptyList<String>(), server.releases)
     }
 
@@ -104,16 +102,16 @@ class StepApprovalTest {
         val server = Server(device.public, StepResponse.Rejected("Bitte neu anmelden."))
         var asked = 0
         val a = StepFlow(server, approval).confirm(StepAction.ADMIN) { asked++; signature(device.private) }
-        assertEquals(StepFlow.Outbox.Rejected("Bitte neu anmelden."), a)
+        assertEquals(StepFlow.Verdict.Rejected("Bitte neu anmelden."), a)
         assertEquals(0, asked)
     }
 
     @Test
     fun `a step without an action at the server stays with the check on the device`() = runBlocking {
         val server = Server(device.public, StepResponse.NotBound)
-        assertEquals(StepFlow.Outbox.Next,
+        assertEquals(StepFlow.Verdict.Next,
             StepFlow(server, approval).confirm(StepAction.LOCAL) { signature(device.private) })
-        assertEquals(StepFlow.Outbox.Cancelled,
+        assertEquals(StepFlow.Verdict.Cancelled,
             StepFlow(server, approval).confirm(StepAction.LOCAL) { signature(pair().private) })
         assertEquals(emptyList<String>(), server.releases)
     }

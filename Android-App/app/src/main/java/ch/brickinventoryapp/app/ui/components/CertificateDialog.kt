@@ -36,9 +36,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.Transcript
 import ch.brickinventoryapp.security.fingerprintReadable
 import ch.brickinventoryapp.security.fingerprintStart

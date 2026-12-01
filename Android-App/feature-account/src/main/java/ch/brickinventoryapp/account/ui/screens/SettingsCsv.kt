@@ -38,10 +38,9 @@ import ch.brickinventoryapp.uistate.running
 import kotlinx.coroutines.launch
 
 /**
- * Upload a CSV file — sets, parts, minifigures, watchlist or price alerts,
- * via the same addresses as the web app. The progress afterward comes over the
- * existing channel: the import keeps running on the server even if the app
- * is closed.
+ * Upload a CSV file — sets, parts, minifigures, watchlist or price alerts, via the same addresses as the web
+ * app. The progress afterward comes over the existing channel: the import keeps running on the server even if
+ * the app is closed.
  */
 // The headline-first ListItem is deprecated since Material3 1.5; its successor lays rows out
 // with other paddings and alignment (photos differ). Moving is a design step of its own.

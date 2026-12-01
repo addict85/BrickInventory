@@ -140,10 +140,9 @@ internal fun startRoute(target: StartTarget): Any = when (target) {
 }
 
 /**
- * Four inventory destinations and “More” — Material provides at most five; the rest stands
- * grouped on “More”. Icons without description: the label stands next to them,
- * otherwise TalkBack reads twice. The wishlist holds data of its own; the price comparison
- * only opens toppreise.ch and sits as an action on set detail and scan result instead.
+ * Four inventory destinations and “More” — Material provides at most five; the rest stands grouped on “More”. Icons
+ * without description: the label stands next to them, otherwise TalkBack reads twice. The wishlist holds data of its
+ * own; the price comparison only opens toppreise.ch and sits as an action on set detail and scan result instead.
  */
 @Composable
 internal fun tabTheBar(): List<Tab> {

@@ -27,10 +27,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The addresses of all tiles in the own collection, for warming up — from the same
- * sources as the tabs: the store, with the account filter the account view.
- * Here and not in the warmer, because only here is the account filter known; the catalog stays
- * out, it would crowd out the own collection.
+ * The addresses of all tiles in the own collection, for warming up — from the same sources as the tabs: the
+ * store, with the account filter the account view. Here and not in the warmer, because only here is the
+ * account filter known; the catalog stays out, it would crowd out the own collection.
  */
 internal suspend fun imageAddressesTheCollection(
     sets: SetsRepository, parts: PartsRepository, figures: MinifigsRepository, accountView: AccountView,

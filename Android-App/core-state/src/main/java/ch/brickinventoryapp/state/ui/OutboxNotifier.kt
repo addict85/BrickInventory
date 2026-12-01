@@ -19,10 +19,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Makes the outbox visible: the number of open changes for the bar, a
- * hint as soon as something was stored offline or the server rejected it,
- * and the server state of the affected lists into the store once something was sent —
- * the local assumption is thereby replaced.
+ * Makes the outbox visible: the number of open changes for the bar, a hint as soon as something was stored
+ * offline or the server rejected it, and the server state of the affected lists into the store once something
+ * was sent — the local assumption is thereby replaced.
  */
 interface OutboxNotifier {
     /** The number of open changes; 0 until [launch] has run. */

@@ -4,12 +4,13 @@ import android.content.Context
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.data.testing.StorageSessionStore
 import ch.brickinventoryapp.data.testing.TestAppLanguage
+import ch.brickinventoryapp.data.testing.testTrustRepository
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.model.appearance.Design
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.security.CertificateQuestion
-import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.session.StoreAccountValues
 import ch.brickinventoryapp.session.testing.testSession
@@ -143,7 +144,7 @@ class RenderingAndTrustTest {
         val question = CertificateQuestion()
         val store = StorageTrust()
         var drops = 0
-        val vm = TrustViewModel(store, { drops++ }, question)
+        val vm = TrustViewModel(testTrustRepository(store, question)) { drops++ }
         question.report(CertificateUnresolved("brick.example:443", "AB:CD", CertificateUnresolved.Kind.FIRST_CONTACT))
         assertEquals("AB:CD", vm.certificate.value?.fingerprint)
 
@@ -162,7 +163,7 @@ class RenderingAndTrustTest {
         val question = CertificateQuestion()
         val store = StorageTrust()
         var drops = 0
-        val vm = TrustViewModel(store, { drops++ }, question)
+        val vm = TrustViewModel(testTrustRepository(store, question)) { drops++ }
         val fp = "0123456789ABCDEF0123456789ABCDEF"
         question.report(CertificateUnresolved("brick.example:443", fp, CertificateUnresolved.Kind.UNKNOWN_CA))
 
@@ -185,7 +186,7 @@ class RenderingAndTrustTest {
         val question = CertificateQuestion()
         val store = StorageTrust()
         var drops = 0
-        val vm = TrustViewModel(store, { drops++ }, question)
+        val vm = TrustViewModel(testTrustRepository(store, question)) { drops++ }
         val bytes = ByteArray(32) { (it * 5 + 1).toByte() }
         val fp = Base64.getEncoder().encodeToString(bytes)
         val hex = bytes.joinToString("") { "%02x".format(it) }
@@ -218,7 +219,7 @@ class RenderingAndTrustTest {
         val question = CertificateQuestion()
         val store = StorageTrust()
         var drops = 0
-        val vm = TrustViewModel(store, { drops++ }, question)
+        val vm = TrustViewModel(testTrustRepository(store, question)) { drops++ }
         val root = Base64.getEncoder().encodeToString(ByteArray(32) { (it * 3 + 2).toByte() })
         val leafBytes = ByteArray(32) { (it * 5 + 1).toByte() }
         val leaf = Base64.getEncoder().encodeToString(leafBytes)
@@ -253,7 +254,7 @@ class RenderingAndTrustTest {
     fun `user CAs only after confirmation, every change discards the connections`() {
         val store = StorageTrust()
         var drops = 0
-        val vm = TrustViewModel(store, { drops++ }, CertificateQuestion())
+        val vm = TrustViewModel(testTrustRepository(store)) { drops++ }
         vm.userCa.requests()
         assertTrue(vm.userCa.question.value)
         assertFalse("only the confirmation switches on", store.caOn)

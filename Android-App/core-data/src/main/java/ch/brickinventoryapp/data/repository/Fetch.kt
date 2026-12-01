@@ -17,10 +17,9 @@ import kotlinx.serialization.json.Json
 import retrofit2.Response
 
 /*
- * What the repositories need in common, as functions instead of a base class:
- * a repository gets the store only if it has an offline stock. A
- * default in the constructor would silently give the others a store whose outbox is never
- * sent.
+ * What the repositories need in common, as functions instead of a base class: a repository gets the store
+ * only if it has an offline stock. A default in the constructor would silently give the others a store whose
+ * outbox is never sent.
  */
 
 /**
@@ -66,11 +65,10 @@ internal suspend fun <R, T> allPages(
 private const val MAX_PAGES = 500
 
 /**
- * Writing with an outbox: online directly; without a connection — or if something
- * is already waiting, so that the order holds — into the outbox and applied
- * locally. Then the result is [Outcome.Success.buffered] with [spare].
- * The direct attempt and the buffered one carry the same Idempotency-Key:
- * if the first arrived and only the response did not, the second does not act twice.
+ * Writing with an outbox: online directly; without a connection — or if something is already waiting, so that
+ * the order holds — into the outbox and applied locally. Then the result is [Outcome.Success.buffered] with
+ * [spare]. The direct attempt and the buffered one carry the same Idempotency-Key: if the first arrived and
+ * only the response did not, the second does not act twice.
  */
 internal suspend fun <T> OfflineStore.write(
     editing: Editing,

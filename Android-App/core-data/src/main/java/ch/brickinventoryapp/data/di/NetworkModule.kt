@@ -79,10 +79,9 @@ internal object NetworkModule {
             .newBuilder()
             // ── Persistent store of the thumbnails ──
             //
-            // First in the chain so that the tap sees the end result — the
-            // offline fallback below is the inner one. It complements the
-            // LRU cache under `cacheDir`, which Android may empty at any time; this
-            // store lies under `filesDir` and only cleans up itself (PreviewMemory).
+            // First in the chain so that the tap sees the end result — the offline fallback below is the
+            // inner one. It complements the LRU cache under `cacheDir`, which Android may empty at any time;
+            // this store lies under `filesDir` and only cleans up itself (PreviewMemory).
             .addInterceptor(previewTap(preview))
             // Only the own server (util/ImageHosts.kt); redirects are checked by
             // the guard itself, OkHttp would otherwise follow them past it.
@@ -146,9 +145,8 @@ internal object NetworkModule {
         coil3.ImageLoader.Builder(context)
             // ── In Coil 3 the network is a separate component ──
             //
-            // Without this fetcher Coil 3 silently loads no images.
-            // OkHttpNetworkFetcherFactory(Call.Factory) is a free function;
-            // `OkHttpNetworkFetcher.factory` is only the Java view. Via the client,
+            // Without this fetcher Coil 3 silently loads no images. OkHttpNetworkFetcherFactory(Call.Factory)
+            // is a free function; `OkHttpNetworkFetcher.factory` is only the Java view. Via the client,
             // authentication, timeouts and the offline fallback hang on the image path.
             .components { add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(client)) }
             .memoryCache {

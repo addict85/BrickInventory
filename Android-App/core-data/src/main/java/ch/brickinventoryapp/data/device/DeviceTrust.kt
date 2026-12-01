@@ -16,10 +16,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 private const val AN = "an"
 
 /**
- * Whom this device trusts: remembered pins, pins held from a scanned code and the switch
- * for user CAs. In the DevicesStore's synchronous mirror, because every connection setup asks;
- * its own class because the takeover of older plaintext and the in-memory pins concern
- * only trust, not display or widget.
+ * Whom this device trusts: remembered pins, pins held from a scanned code and the switch for user CAs. In the
+ * DevicesStore's synchronous mirror, because every connection setup asks; its own class because the takeover
+ * of older plaintext and the in-memory pins concern only trust, not display or widget.
  */
 internal class DeviceTrust(
     mirror: Lazy<SharedPreferences>,
@@ -63,10 +62,9 @@ internal class DeviceTrust(
     }
 
     /**
-     * Once before the first connection setup (the latch waits for it): user CAs
-     * off, even if they were on before. Whoever needs them is asked on the first
-     * TLS error (CertificateQuestion) — a silent permission from an
-     * older version should not keep applying.
+     * Once before the first connection setup (the latch waits for it): user CAs off, even if they were on
+     * before. Whoever needs them is asked on the first TLS error (CertificateQuestion) — a silent permission
+     * from an older version should not keep applying.
      */
     private fun adoptOldCaStatus() {
         if (designMirror.getBoolean(USER_CA_FROM_APPLIED, false)) return
@@ -76,10 +74,9 @@ internal class DeviceTrust(
     @Volatile private var trustChecked = false
 
     /**
-     * Take over plaintext pins and switches of older versions once, encrypted, and
-     * delete them. Afterwards the mark shows: plaintext that appears later was not written by the app
-     * and is discarded, not taken over. If encrypting fails, the plaintext
-     * stays and does not count — the next read attempts it again.
+     * Take over plaintext pins and switches of older versions once, encrypted, and delete them. Afterwards
+     * the mark shows: plaintext that appears later was not written by the app and is discarded, not taken
+     * over. If encrypting fails, the plaintext stays and does not count — the next read attempts it again.
      */
     @Synchronized
     private fun trustAdoptPlaintext() {

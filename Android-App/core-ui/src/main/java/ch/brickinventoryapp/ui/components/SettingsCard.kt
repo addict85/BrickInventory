@@ -9,10 +9,9 @@ import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.Spacing
 
 /**
- * The frame of a settings section. Public in core-ui, because settings
- * and vouchers share it — a second implementation would eventually look different.
- * Without [title], no header: if the card is alone on its page, the bar
- * above it already names it, and the same title twice read like an error.
+ * The frame of a settings section. Public in core-ui, because settings and vouchers share it — a second
+ * implementation would eventually look different. Without [title], no header: if the card is alone on its
+ * page, the bar above it already names it, and the same title twice read like an error.
  */
 @Composable
 fun SettingsCard(

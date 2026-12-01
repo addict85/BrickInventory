@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.security
 
-import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.CodeCheck
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

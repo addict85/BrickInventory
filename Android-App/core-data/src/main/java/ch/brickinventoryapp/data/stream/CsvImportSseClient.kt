@@ -38,10 +38,9 @@ class CsvImportSseClient @Inject constructor(
         /** Status change from the server (incl. idle state when no import runs). */
         data class Status(val status: CsvImportStatusView) : Event()
         /**
-         * Connection error. [technical] is exclusively for the log: the caller
-         * (CsvImportWorker via followStream) falls back to polling, the user is
-         * shown nothing — hence no translatable
-         * text but the cause in technical form.
+         * Connection error. [technical] is exclusively for the log: the caller (CsvImportWorker via
+         * followStream) falls back to polling, the user is shown nothing — hence no translatable text but the
+         * cause in technical form.
          */
         data class Failed(val technical: String?) : Event()
     }

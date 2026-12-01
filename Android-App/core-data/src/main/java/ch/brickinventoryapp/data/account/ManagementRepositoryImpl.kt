@@ -65,12 +65,8 @@ internal class ManagementRepositoryImpl @Inject constructor(
         safeCall { api.getLog(minutes) }.promised({ it.success }) { r -> r.logs.map { it.asView() } }
 
     /**
-     * Set the schedule of a job — daily (HH:MM) or as an interval (minutes).
-     *
-     * Exactly ONE of the two: the server reads `time` for daily jobs and
-     * `minutes` for the price job and rejects everything else. Hence two
-     * named parameters here instead of a free body — which one applies is decided
-     * visibly by the caller.
+     * Set a job's schedule, daily (HH:MM) or as an interval in minutes. Exactly one: the server rejects anything
+     * else, so two named parameters make the caller's choice visible.
      */
     override suspend fun setJobSchedule(name: String, time: String?, minutes: Int?): Outcome<Unit> =
         safeCall {
@@ -102,12 +98,8 @@ internal class ManagementRepositoryImpl @Inject constructor(
     override suspend fun setCacheTtl(hours: Int): Outcome<Unit> = safeCall { api.setCacheTtl(mapOf("ttl" to hours.toString())) }.managed { }
 
     /**
-     * Clear the cache — only prices, or everything.
-     *
-     * `everything = false` sends an EMPTY body and not `all=false`: the
-     * server checks `req.body?.all` for truth, so both would be the same —
-     * but an empty body says the same more briefly and cannot accidentally
-     * be read as „everything".
+     * Clear the cache, prices only or everything. „Prices only“ sends an empty body rather than `all=false`: the
+     * server tests `req.body?.all` for truth, and an empty body cannot be misread as „everything“.
      */
     override suspend fun clearCache(everything: Boolean): Outcome<Unit> =
         safeCall { api.clearCache(if (everything) mapOf("all" to true) else emptyMap()) }.managed { }

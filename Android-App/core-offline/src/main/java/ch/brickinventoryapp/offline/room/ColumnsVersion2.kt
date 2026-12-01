@@ -8,10 +8,9 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
 /**
- * The filter columns of a row as it lay as JSON in version 2 — frozen:
- * a migration runs against old data, even years after a rename in the
- * model. Therefore it reads only the fields the columns need, directly from the
- * JSON instead of via today's model classes. null: the row is not readable.
+ * The filter columns of a row as it lay as JSON in version 2 — frozen: a migration runs against old data,
+ * even years after a rename in the model. Therefore it reads only the fields the columns need, directly from
+ * the JSON instead of via today's model classes. null: the row is not readable.
  */
 internal object ColumnsVersion2 {
 

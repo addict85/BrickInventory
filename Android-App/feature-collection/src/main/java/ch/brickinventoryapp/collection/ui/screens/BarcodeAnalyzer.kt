@@ -26,10 +26,9 @@ internal class ScanCallbacks(
 )
 
 /**
- * The scanner's decisions per frame, without camera and ML Kit: a value counts once it was read
- * [CONFIRM_NEEDED] times in a row; text recognition runs only on frames without a barcode and at
- * most every [OCR_INTERVAL_MS], so the analysis thread gets free in between and focus doesn't
- * feel sluggish. The barcode reader runs on every frame regardless.
+ * The scanner's decisions per frame, without camera and ML Kit: a value counts once it was read [CONFIRM_NEEDED] times
+ * in a row; text recognition runs only on frames without a barcode and at most every [OCR_INTERVAL_MS], so the analysis
+ * thread gets free in between and focus doesn't feel sluggish. The barcode reader runs on every frame regardless.
  */
 internal class ScanDecider(private val ocrEnabled: Boolean, private val now: () -> Long = System::currentTimeMillis) {
     /** What to do with a frame. */

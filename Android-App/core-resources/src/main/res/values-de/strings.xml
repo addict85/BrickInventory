@@ -981,7 +981,7 @@
     <string name="cert_title_unknown">Unbekanntes Zertifikat</string>
     <string name="cert_title_changed">Das Zertifikat des Servers hat sich geändert</string>
     <string name="cert_text_first_contact_type">Das ist die erste verschlüsselte Verbindung zu %1$s. Ein falsch ausgestelltes Zertifikat sähe genau gleich aus – deshalb gilt sie erst, wenn du den QR-Code aus der Web-App scannst: am Computer unter Mehr → Android-App.</string>
-    <string name="cert_first_contact_input">Im Browser am Computer: Schloss neben der Adresse → Zertifikatdetails → oberstes Zertifikat → „Öffentlicher Schlüssel, SHA-256“. Die letzten 24 Zeichen abtippen; Doppelpunkte und Leerzeichen sind egal.</string>
+    <string name="cert_first_contact_input">Im Browser am Computer: Schloss neben der Adresse → Zertifikatdetails → oberstes Zertifikat → „Öffentlicher Schlüssel, SHA-256“. Die letzten 32 Zeichen abtippen; Doppelpunkte und Leerzeichen sind egal.</string>
     <string name="cert_text_unknown">Die App kann nicht prüfen, wer hinter %1$s steht: Das Zertifikat ist selbst ausgestellt oder stammt von deiner eigenen Stelle. Bestätige es mit dem QR-Code oder dem Fingerabdruck aus der Web-App.</string>
     <string name="cert_text_changed">%1$s zeigt ein anderes Zertifikat als das bestätigte; es wurde nichts gesendet. Nur annehmen, wenn du den Server selbst umgestellt hast – sonst hört womöglich jemand mit.</string>
     <string name="cert_previous">Bisher bestätigt</string>
@@ -990,8 +990,8 @@
     <string name="cert_title_key_new">Der Server hat einen neuen Schlüssel</string>
     <string name="cert_text_key_new">%1$s zeigt ein Zertifikat derselben Stelle, aber mit einem neuen Schlüssel; es wurde nichts gesendet. Nach einer Erneuerung ist das normal – sonst kann es ein Zertifikat für jemand anderen sein.</string>
     <string name="cert_user_ca">Stattdessen eine auf dem Gerät installierte Zertifizierungsstelle verwenden</string>
-    <string name="cert_changed_input">In der Web-App unter Mehr → Android-App → Server-Zertifikat steht der Prüfcode (24 Zeichen, z. B. 3FA2 81C0…). Hier abtippen; Leerzeichen sind egal.</string>
-    <string name="cert_key_new_input">Im Browser am Computer: Zertifikatdetails → unterstes Zertifikat (das des Servers) → „Öffentlicher Schlüssel, SHA-256“. Die letzten 24 Zeichen des neuen Werts abtippen; Doppelpunkte sind egal.</string>
+    <string name="cert_changed_input">In der Web-App unter Mehr → Android-App → Server-Zertifikat steht der Prüfcode (32 Zeichen, z. B. 3FA2 81C0…). Hier abtippen; Leerzeichen sind egal.</string>
+    <string name="cert_key_new_input">Im Browser am Computer: Zertifikatdetails → unterstes Zertifikat (das des Servers) → „Öffentlicher Schlüssel, SHA-256“. Die letzten 32 Zeichen des neuen Werts abtippen; Doppelpunkte sind egal.</string>
     <string name="cert_changed_qr">Oder einen neuen QR-Code aus der Web-App scannen.</string>
     <string name="cert_scan_qr">QR-Code scannen</string>
     <string name="cert_manual_compare">Ohne QR-Code</string>
@@ -1002,11 +1002,11 @@
     <string name="cert_scan_not_code">Das ist kein QR-Code der Web-App. Scanne den Code unter Mehr → Android-App.</string>
     <string name="cert_scan_without_leaf">Dieser QR-Code nennt kein Server-Zertifikat: Die Web-App läuft ohne https oder ist älter als die App. Vergleiche ohne QR-Code.</string>
     <string name="cert_scan_unknown_version">Diesen Zertifikats-Code kennt diese App-Version nicht. Aktualisiere die App oder vergleiche den Fingerabdruck von Hand.</string>
-    <string name="cert_unknown_input">In der Web-App unter Mehr → Android-App → Server-Zertifikat steht der Prüfcode (24 Zeichen, z. B. 3FA2 81C0…). Hier abtippen; Leerzeichen sind egal.</string>
+    <string name="cert_unknown_input">In der Web-App unter Mehr → Android-App → Server-Zertifikat steht der Prüfcode (32 Zeichen, z. B. 3FA2 81C0…). Hier abtippen; Leerzeichen sind egal.</string>
     <string name="cert_input_wrong">Das passt nicht zum Fingerabdruck dieses Servers.</string>
     <string name="cert_input_too_short">Zeichen bisher: %1$d von %2$d.</string>
     <string name="cert_input_counter">%1$d/%2$d</string>
-    <string name="cert_input_label">Prüfcode (24 Zeichen)</string>
+    <string name="cert_input_label">Prüfcode (32 Zeichen)</string>
     <string name="cert_starts_with">Fingerabdruck beginnt mit (nur zur Orientierung)</string>
     <string name="cert_text_user_ca">Das Zertifikat von %1$s stammt von einer Stelle, die auf diesem Gerät installiert wurde – von dir oder von jemandem mit Zugriff auf das Gerät. Bestätige es mit dem QR-Code oder dem Fingerabdruck aus der Web-App.</string>
     <string name="cert_title_user_ca">Zertifikat einer installierten Zertifizierungsstelle</string>
@@ -1017,7 +1017,7 @@
     <string name="setup_qr_pin_changed">Dieser Code nennt ein anderes Zertifikat als das für diesen Server bestätigte. Nur fortfahren, wenn du den Server selbst umgestellt hast – dann zeigt die Web-App unter Mehr → Android-App → Server-Zertifikat den neuen Prüfcode. Tippe ihn unten ab.</string>
     <string name="setup_qr_pin_adopt">Neues Zertifikat annehmen und anmelden</string>
     <string name="setup_qr_pin_switch_declined">Der QR-Code nennt ein anderes Zertifikat als das bestätigte. Es wurde nichts geändert.</string>
-    <string name="setup_qr_pin_type">Der Code nennt auch das Zertifikat deiner eigenen Zertifizierungsstelle. Die App vertraut danach für diese Adresse nur noch diesem Schlüssel – ein fremder Code könnte aber genauso seinen nennen. Darum zur Sicherheit: Öffne die Web-App am Computer, gehe zu Mehr → Android-App → Server-Zertifikat und tippe den Prüfcode (24 Zeichen) unten ab.</string>
+    <string name="setup_qr_pin_type">Der Code nennt auch das Zertifikat deiner eigenen Zertifizierungsstelle. Die App vertraut danach für diese Adresse nur noch diesem Schlüssel – ein fremder Code könnte aber genauso seinen nennen. Darum zur Sicherheit: Öffne die Web-App am Computer, gehe zu Mehr → Android-App → Server-Zertifikat und tippe den Prüfcode (32 Zeichen) unten ab.</string>
     <string name="setup_qr_pin_type_declined">Ohne den Prüfcode aus der Web-App wird das Zertifikat aus dem QR-Code nicht übernommen. Es wurde nichts gesendet.</string>
     <string name="common_load_failed">Konnte nicht geladen werden</string>
     <string name="common_retry">Erneut versuchen</string>

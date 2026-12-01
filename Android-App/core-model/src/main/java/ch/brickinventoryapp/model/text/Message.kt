@@ -1,10 +1,9 @@
 package ch.brickinventoryapp.model.text
 
 /**
- * A sentence in building blocks, for the snackbar as for error fields in the state. ViewModel
- * and data layer name resource and values; the sentence is formed only by the UI in
- * the language it is currently showing. A finished string in the state would stay in the
- * old language after a language switch, and a test could only compare text.
+ * A sentence in building blocks, for the snackbar as for error fields in the state. ViewModel and data layer name
+ * resource and values; the sentence is formed only by the UI in the language it is currently showing. A finished string
+ * in the state would stay in the old language after a language switch, and a test could only compare text.
  */
 
 sealed interface Message {

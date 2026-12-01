@@ -21,10 +21,9 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 
 /**
- * One badge per captured condition. `condition` is an aggregate with a single value
- * and would hide the new-condition entry next to a used one. Which ones exist
- * is decided by the server (`conditions`); older responses without the field fall back to
- * `condition`.
+ * One badge per captured condition. `condition` is an aggregate with a single value and would hide the
+ * new-condition entry next to a used one. Which ones exist is decided by the server (`conditions`); older
+ * responses without the field fall back to `condition`.
  */
 @Composable
 fun ConditionBadges(conditions: List<Condition>, fallback: Condition? = null, exceptionOnly: Boolean = false) {

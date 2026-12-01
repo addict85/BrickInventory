@@ -34,11 +34,10 @@ fun interface DeviceLock {
 }
 
 /**
- * The token under a key that only works while the device is unlocked ([onlyUnlocked]):
- * whoever reads out a locked device gets the ciphertext, but no plaintext. If it
- * can't encrypt, it throws; a weaker fallback would be exactly what a locked
- * device would expose. [legacyStock] only still reads what earlier versions without a condition
- * stored, until the next unlock re-encrypts it (TokenStore.levelTokenHigh).
+ * The token under a key that only works while the device is unlocked ([onlyUnlocked]): whoever reads out a
+ * locked device gets the ciphertext, but no plaintext. If it can't encrypt, it throws; a weaker fallback
+ * would be exactly what a locked device would expose. [legacyStock] only still reads what earlier versions
+ * without a condition stored, until the next unlock re-encrypts it (TokenStore.levelTokenHigh).
  */
 class UnlockVault(
     private val onlyUnlocked: TokenEncryption,
@@ -78,10 +77,9 @@ sealed interface VaultFinding {
 }
 
 /**
- * Only these errors mean „token gone“: wrong key or corrupted
- * ciphertext (AEADBadTag is a BadPadding), a key that became invalid or
- * unreadable, unreadable Base64. Everything else may succeed on the next
- * attempt and must not trigger a sign-out.
+ * Only these errors mean „token gone“: wrong key or corrupted ciphertext (AEADBadTag is a BadPadding), a key
+ * that became invalid or unreadable, unreadable Base64. Everything else may succeed on the next attempt and
+ * must not trigger a sign-out.
  */
 internal fun vaultErrorPermanent(e: Throwable): Boolean = when (e) {
     is javax.crypto.BadPaddingException -> true
@@ -111,10 +109,9 @@ internal const val VAULT_FOLLOW_UP_MS = 30_000L
 internal const val VAULT_FOLLOW_UP_ATTEMPTS = 20
 
 /**
- * The token from the store for [report]. A locked Keystore reports „no token“ once
- * right after startup — the sign-in screen instead of a hanging start —,
- * but deletes nothing, and reports the token afterwards once it can be opened.
- * [old]: the plaintext from a version before encryption.
+ * The token from the store for [report]. A locked Keystore reports „no token“ once right after startup — the
+ * sign-in screen instead of a hanging start —, but deletes nothing, and reports the token afterwards once it
+ * can be opened. [old]: the plaintext from a version before encryption.
  */
 suspend fun readToken(
     vault: TokenEncryption,

@@ -25,6 +25,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
+import ch.brickinventoryapp.auth.SecretClipboard
+import ch.brickinventoryapp.auth.forTarget
+import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.model.util.otpauthAddress
 import ch.brickinventoryapp.resources.R
@@ -35,7 +38,6 @@ import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.charByChar
-import ch.brickinventoryapp.ui.components.forTarget
 import ch.brickinventoryapp.ui.components.readAloudAs
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
@@ -43,8 +45,6 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
-import ch.brickinventoryapp.ui.util.SecretClipboard
-import ch.brickinventoryapp.ui.util.secretCopyable
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
 
@@ -93,12 +93,9 @@ internal fun openWithSelection(ctx: Context, uri: String, title: String): Boolea
 }
 
 /**
- * Second factor: set up, disable, new recovery codes.
- *
- * On the phone it needs no QR code: the otpauth link opens the
- * authenticator app. Always via the system's picker: the link carries the
- * secret, and an app registered as the default for it would otherwise get it
- * unnoticed. If none is set, the key stays for typing in by hand (from API 33 also for copying).
+ * Second factor: set up, disable, new recovery codes. The otpauth link always goes through the system
+ * picker: it carries the secret, and a default handler would get it unnoticed. Without an app the key stays
+ * for typing (from API 33 also copying).
  */
 @Composable
 internal fun SecondFactorCard(

@@ -1,6 +1,6 @@
 // What protects secrets: the token vault in the Keystore, store keys and
-// encrypted stores, TLS trust towards the app's own server, secret
-// clipboard, password and passkey rules. Knows neither repositories nor
+// encrypted stores, TLS trust towards the app's own server,
+// password and passkey rules. Knows neither repositories nor
 // Room: core-offline and core-data build on it, never the other way round (moduleEdgesCheck).
 plugins {
     alias(libs.plugins.brickinventory.android.library)

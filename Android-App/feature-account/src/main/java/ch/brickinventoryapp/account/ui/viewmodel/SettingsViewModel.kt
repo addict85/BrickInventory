@@ -40,11 +40,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Settings and management: currency and condition, overview of price alerts,
- * own storage locations. The CSV import is its own destination (CsvUploadViewModel).
- *
- * What's tied to the device (language, design in the dark, notifications, prewarming)
- * lives in AppViewModel; this ViewModel only talks to the server.
+ * Settings that live on the server: currency, condition, price alerts, storage locations. What belongs to the
+ * device (language, dark design, notifications) is in AppViewModel.
  */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -133,10 +130,9 @@ class SettingsViewModel @Inject constructor(
     private val waitingThresholds = mutableMapOf<Pair<String, Condition>, Job>()
 
     /**
-     * Saves while typing, debounced like in the set detail (AlarmInput.QUIET_MS): every
-     * alert field behaves the same, without a save button. In the ViewModel, so the
-     * input survives leaving the page.
-     * An empty field doesn't delete here — the trash icon next to it is for that.
+     * Saves while typing, debounced like in the set detail (AlarmInput.QUIET_MS): every alert field behaves
+     * the same, without a save button. In the ViewModel, so the input survives leaving the page. An empty
+     * field doesn't delete here — the trash icon next to it is for that.
      */
     override fun setAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String) {
         val key = setNumber to condition

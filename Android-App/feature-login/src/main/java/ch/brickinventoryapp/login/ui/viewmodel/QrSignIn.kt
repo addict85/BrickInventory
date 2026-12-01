@@ -86,10 +86,9 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
     }
 
     /**
-     * The pin is only remembered once the browser confirms the pairing and the
-     * shown account has been accepted: a rejected, expired or planted
-     * code must leave behind no key and no token. Waiting for the yes stays
-     * in this coroutine, so that the held pin is valid until it is collected.
+     * The pin is only remembered once the browser confirms the pairing and the shown account has been
+     * accepted: a rejected, expired or planted code must leave behind no key and no token. Waiting for the
+     * yes stays in this coroutine, so that the held pin is valid until it is collected.
      */
     private suspend fun pairQr(response: QrPairing, target: QrTarget) {
         val pickup = response.pickup

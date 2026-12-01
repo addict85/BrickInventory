@@ -44,23 +44,20 @@ import javax.inject.Inject
 
 /**
  * How large an instruction manual may be — the same value as `limits.fileSize` in
- * `routes/sets.ts`. The app must know the limit before it sends 80 MB over
+ * `src/http/fileUpload.ts`. The app must know the limit before it sends 80 MB over
  * the mobile network.
  */
 internal const val INSTRUCTION_MAX_BYTES = 50L * 1024 * 1024
 
 /**
- * The types the server accepts (INSTR_EXT_BY_MIME in `routes/sets.ts`). It
+ * The types the server accepts (`src/http/fileUpload.ts`). It
  * derives the file extension from them; the app already filters the selection.
  */
 internal val INSTRUCTION_TYPES = arrayOf("application/pdf", "image/jpeg", "image/png")
 
 /**
- * The detail view of a set: master data, price and history, purchases,
- * price alerts, instructions, quantity and storage location.
- *
- * Which set, lives in the [SavedStateHandle] (navigation argument `setNumber`):
- * after a process death the view opens the same set again.
+ * The detail view of a set. The set number comes from the [SavedStateHandle], so after process death the
+ * same set opens again.
  */
 @HiltViewModel
 class SetDetailViewModel @Inject constructor(

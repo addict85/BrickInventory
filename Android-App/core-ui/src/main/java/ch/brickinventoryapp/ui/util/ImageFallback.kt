@@ -10,14 +10,9 @@ import ch.brickinventoryapp.model.util.resolveFullUrlViaProxy
 import ch.brickinventoryapp.model.util.resolveThumbUrl
 
 /**
- * Preview image with fallback to full resolution: after a CSV import the
- * server generates the `_thumb` files afterwards, and until then responds to
- * the preview with 404. Like data-orig in the web app, it switches on the
- * first error instead of requesting the same missing file again. Returns: the
- * address to load and a callback for `AsyncImagePainter.State.Error`.
- *
- * @param fullViaProxy Fallback via resolveFullUrlViaProxy() (parts, minifigures)
- *         instead of resolveFullUrl()
+ * Preview image that falls back to the full resolution: after a CSV import the server answers 404 for
+ * `_thumb` until it has generated it. It switches on the first error instead of asking for the missing file
+ * again; [fullViaProxy] for parts and figures.
  */
 @Composable
 fun rememberTileImageWithFallback(

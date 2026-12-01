@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ch.brickinventoryapp.auth.SecretClipboard
 import ch.brickinventoryapp.finances.ui.VoucherUiState
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.file.FileRef
@@ -15,7 +16,6 @@ import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.Subpage
 import ch.brickinventoryapp.ui.components.UndoMessage
-import ch.brickinventoryapp.ui.util.SecretClipboard
 
 /**
  * Vouchers — the first entry of the list, because they are needed in the

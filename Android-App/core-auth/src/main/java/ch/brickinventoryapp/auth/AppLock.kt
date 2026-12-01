@@ -1,14 +1,13 @@
-package ch.brickinventoryapp.ui.components
+package ch.brickinventoryapp.auth
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Locks the app if it has sat in the background longer than the chosen minutes.
- * [clock] runs monotonically (elapsedRealtime): a changed clock extends nothing, and
- * because it survives the process, a return even after the process ended is counted correctly.
- * After a device restart, though, it starts over; [devicesStart] (BOOT_COUNT)
+ * Locks the app if it has sat in the background longer than the chosen minutes. [clock] runs monotonically
+ * (elapsedRealtime): a changed clock extends nothing, and because it survives the process, a return even after the
+ * process ended is counted correctly. After a device restart, though, it starts over; [devicesStart] (BOOT_COUNT)
  * detects this reliably, even when the new clock already stands past the old timestamp.
  */
 class AppLock(private val clock: () -> Long, private val store: Store, private val devicesStart: () -> Int? = { null }) {

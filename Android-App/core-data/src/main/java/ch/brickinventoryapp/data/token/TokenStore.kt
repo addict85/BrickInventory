@@ -45,10 +45,9 @@ import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
- * Server, token, origin and generation of the signed-in account including the
- * in-memory mirrors for the interceptor. Separate from the DevicesStore;
- * all writes of the token run here under a [TokenLimit]. The details' cipher
- * ([TokenDetails]), the sign-in date ([SignInExpiry]) and what older versions left
+ * Server, token, origin and generation of the signed-in account including the in-memory mirrors for the
+ * interceptor. Separate from the DevicesStore; all writes of the token run here under a [TokenLimit]. The
+ * details' cipher ([TokenDetails]), the sign-in date ([SignInExpiry]) and what older versions left
  * ([LegacyTokenTakeover]) each have a class of their own: they keep no state of the mirrors.
  */
 @Singleton

@@ -18,7 +18,6 @@ dependencies {
     implementation(project(":core-ui-state"))
     implementation(project(":core-data-api"))
     implementation(project(":core-session"))
-    implementation(project(":core-security"))
     // NetworkPolicy and the rule for who reports a 401.
     implementation(project(":core-network"))
     implementation(project(":core-resources"))
@@ -37,6 +36,8 @@ dependencies {
     testImplementation(project(":core-testing"))
     // The tests assemble real repositories and the preview store; the main code sees only core-data-api.
     testImplementation(project(":core-data"))
+    // Trust tests hand real pin stores and certificate questions to the repository.
+    testImplementation(project(":core-security"))
     // The test servers answer in the wire format.
     testImplementation(project(":core-contract"))
     testImplementation(testFixtures(project(":core-contract")))

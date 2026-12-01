@@ -30,10 +30,9 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.ui.theme.Shapes
 
 /**
- * A button that looks small ([surface] in [form]) and yet has a 48 × 48 dp tap area.
- * Material only enlarges the layout around small buttons; the node that
- * taps and TalkBack see would stay as small as the shape. Here it is the whole area,
- * the ripple shows on the shape.
+ * A button that looks small ([surface] in [form]) and yet has a 48 × 48 dp tap area. Material only enlarges
+ * the layout around small buttons; the node that taps and TalkBack see would stay as small as the shape. Here
+ * it is the whole area, the ripple shows on the shape.
  */
 @Composable
 fun SmallerButton(

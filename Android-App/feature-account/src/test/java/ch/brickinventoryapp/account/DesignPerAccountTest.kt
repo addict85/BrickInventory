@@ -4,6 +4,7 @@ import ch.brickinventoryapp.account.ui.DesignChoice
 import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.session.loadSettings
@@ -56,7 +57,7 @@ class DesignPerAccountTest {
         paths.server.shutdown()
     }
 
-    private fun vm() = t.track(AccountViewModel(testAccountRepository(t.api), t.messages, t.session, SessionFake()))
+    private fun vm() = t.track(AccountViewModel(testAccountRepository(t.api), t.messages, t.session, SessionFake(), testPasskeyOrigin()))
 
     @Test
     fun `the account shows default and own design`() {
@@ -94,7 +95,7 @@ class DesignPerAccountTest {
         assertNull(vm.accountState.value.design)
     }
 
-    /** /settings names the admin's default in app_theme (`routes/api/settings.ts`), not the account's. */
+    /** /settings names the admin's default in app_theme (`src/settings/settings.ts`), not the account's. */
     @Test
     fun `the settings do not overwrite the account's design`() {
         paths.responses["/api/v2/settings"] = """{"success":true,"settings":{"currency":"CHF","app_theme":"classic"}}"""

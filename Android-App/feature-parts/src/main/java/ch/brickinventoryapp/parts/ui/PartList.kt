@@ -106,10 +106,9 @@ internal class PartList @Inject constructor(
     )
 
     /**
-     * "Can I build this?" — the same list with `present` set, or
-     * null on an error. [onlyLose] counts only parts that are not stuck in any
-     * set (otherwise one would have to take apart a different set); [withSubAccounts]
-     * false queries only one's own account.
+     * "Can I build this?" — the same list with `present` set, or null on an error. [onlyLose] counts only
+     * parts that are not stuck in any set (otherwise one would have to take apart a different set);
+     * [withSubAccounts] false queries only one's own account.
      */
     override suspend fun withInventory(
         parts: List<PlPart>,

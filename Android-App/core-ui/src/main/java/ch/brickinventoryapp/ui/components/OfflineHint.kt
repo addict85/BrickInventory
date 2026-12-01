@@ -45,10 +45,9 @@ val LocalOpenChanges = compositionLocalOf { 0 }
 val LocalOfflineHints = staticCompositionLocalOf<MutableIntState?> { null }
 
 /**
- * A banner over a list that doesn't come from the server but from
- * disk storage, together with the changes waiting for the next connection.
- * Without a surface it got lost between the switcher and the search field; with `null`, nothing.
- * [onAgain] fetches the list again: pull-to-refresh alone cannot be seen.
+ * A banner over a list that doesn't come from the server but from disk storage, together with the changes
+ * waiting for the next connection. Without a surface it got lost between the switcher and the search field;
+ * with `null`, nothing. [onAgain] fetches the list again: pull-to-refresh alone cannot be seen.
  */
 @Composable
 fun OfflineHint(state: Long?, modifier: Modifier = Modifier, onAgain: (() -> Unit)? = null) {

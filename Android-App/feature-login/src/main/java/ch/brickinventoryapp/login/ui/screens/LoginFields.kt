@@ -142,10 +142,9 @@ private fun CredentialFields(
 }
 
 /**
- * Without the checkbox, a token without admin rights, even for an admin account. Checking the
- * box asks for the device lock: a token with scope "voll" can do anything. Collapsed under
- * „Was diese App darf“ (the name says what it controls): open, it pushed the sign-in button
- * out of the first frame at 200 %.
+ * Without the checkbox, a token without admin rights, even for an admin account. Checking the box asks for
+ * the device lock: a token with scope "voll" can do anything. Collapsed under „Was diese App darf“ (the name
+ * says what it controls): open, it pushed the sign-in button out of the first frame at 200 %.
  */
 @Composable
 private fun FullAccessSection(fullAccess: Boolean, onFullAccess: (Boolean) -> Unit) {

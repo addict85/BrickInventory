@@ -1,11 +1,15 @@
 package ch.brickinventoryapp.buildlogic
 
+import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.testing.Test
+import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 /** What `./gradlew <module>:pitest` mutates and how many killed mutants it demands. */
 abstract class MutationExtension {
@@ -25,6 +29,29 @@ abstract class MutationExtension {
  * whenever the code they patched was refactored. gradle-pitest-plugin needs the java plugin, which an
  * Android library lacks, so pitest runs as a JavaExec on the classpath of testDebugUnitTest.
  */
+/**
+ * One line per module for the CI summary ($GITHUB_STEP_SUMMARY), else the log. Here rather than in a
+ * script beside the workflow: the run that writes the report also reads it, so a run without a report
+ * cannot pass as a score. Test strength (killed among covered) is what the threshold demands.
+ */
+internal fun summarize(module: String, report: File) {
+    if (!report.isFile) throw GradleException("$module: no pitest report ($report)")
+    val mutations = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(report).getElementsByTagName("mutation")
+    val all = (0 until mutations.length).map { mutations.item(it) as Element }
+    val killed = all.count { it.getAttribute("detected") == "true" }
+    val covered = all.count { it.getAttribute("status") != "NO_COVERAGE" }
+    val line = "| $module | $killed | $covered | ${all.size} | ${100 * killed / maxOf(covered, 1)} % | ${100 * killed / maxOf(all.size, 1)} % |"
+    val summary = System.getenv("GITHUB_STEP_SUMMARY")?.let(::File)
+    if (summary == null) {
+        println("pitest $line")
+        return
+    }
+    if (summary.length() == 0L || !summary.readText().contains("| Modul | getötet |")) {
+        summary.appendText("| Modul | getötet | erreicht | Mutanten | Teststärke | Punktzahl |\n|---|---:|---:|---:|---:|---:|\n")
+    }
+    summary.appendText(line + "\n")
+}
+
 class MutationConvention : Plugin<Project> {
     override fun apply(target: Project) {
         val ext = target.extensions.create("mutation", MutationExtension::class.java)
@@ -73,6 +100,8 @@ class MutationConvention : Plugin<Project> {
                         "--testStrengthThreshold=${threshold.get()}",
                     ) + skip.orEmpty()
                 }
+                val module = project.name
+                task.doLast { summarize(module, report.get().asFile.resolve("mutations.xml")) }
             }
         }
     }

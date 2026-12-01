@@ -103,10 +103,9 @@ internal fun CatalogAddDialog(
 }
 
 /**
- * Condition and price alert for a watchlist item. No quantity and no purchase price:
- * a watchlist item has neither, those are only asked when taking it over. The
- * alert is optional and sits under its own heading — whoever just wants to watchlist
- * it leaves the field empty.
+ * Condition and price alert for a watchlist item. No quantity and no purchase price: a watchlist item has
+ * neither, those are only asked when taking it over. The alert is optional and sits under its own heading —
+ * whoever just wants to watchlist it leaves the field empty.
  */
 @Composable
 internal fun WantedItemDialog(

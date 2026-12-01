@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.ui.components
+package ch.brickinventoryapp.auth
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException

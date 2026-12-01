@@ -19,10 +19,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Set up a server, sign in (password, second factor, passkey, QR), create an account,
- * forgot password. Bound to the Activity, because the QR path
- * leaves setup while sign-in is still running.
- * Password sign-in, QR pairing with its pin rules and the account forms are collaborators on one page state.
+ * Set up a server, sign in (password, second factor, passkey, QR), create an account, forgot password. Bound
+ * to the Activity, because the QR path leaves setup while sign-in is still running. Password sign-in, QR
+ * pairing with its pin rules and the account forms are collaborators on one page state.
  */
 @HiltViewModel
 internal class LoginViewModel @Inject constructor(

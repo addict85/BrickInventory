@@ -18,10 +18,9 @@ import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
 /**
- * A row of a local list: the server model as JSON ([content]) and
- * next to it the columns the server filters by. Without network the
- * same query answers the search here; a new display field still needs no
- * migration, only a new filter does.
+ * A row of a local list: the server model as JSON ([content]) and next to it the columns the server filters
+ * by. Without network the same query answers the search here; a new display field still needs no migration,
+ * only a new filter does.
  */
 @Entity(tableName = "stock", primaryKeys = ["area", "kind", "key"])
 internal data class InventoryRow(
@@ -189,10 +188,9 @@ internal val MIGRATION_1_2 = object : Migration(1, 2) {
 }
 
 /**
- * 2 → 3: filter columns. The stored lists stay and get their values
- * from the JSON next to them — otherwise the search without network would find nothing until the next
- * sync. Reading goes via [ColumnsVersion2], never via today's
- * models; an unreadable row would be dropped on reading anyway, here it goes right away.
+ * 2 → 3: filter columns. The stored lists stay and get their values from the JSON next to them — otherwise
+ * the search without network would find nothing until the next sync. Reading goes via [ColumnsVersion2],
+ * never via today's models; an unreadable row would be dropped on reading anyway, here it goes right away.
  */
 internal val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {

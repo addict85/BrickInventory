@@ -61,9 +61,8 @@ fun withContrast(color: Color, against: Color, target: Float = TEXT_CONTRAST): C
 /**
  * The cap color of a tile in the `noppe` design.
  *
- * Position modulo six, exactly like `.sc:nth-child(6n+…)` in `themes/noppe.css`.
- * It means NOTHING and only gives rhythm — the explicit difference to
- * [slotsTone] below, where the color IS the theme.
+ * Position modulo six, exactly like `.sc:nth-child(6n+…)` in `themes/noppe.css`. It means NOTHING and only
+ * gives rhythm — the explicit difference to [slotsTone] below, where the color IS the theme.
  */
 fun brickTone(position: Int): Color =
     BrickColors[((position % BrickColors.size) + BrickColors.size) % BrickColors.size]
@@ -71,9 +70,8 @@ fun brickTone(position: Int): Color =
 /**
  * The tone of a LEGO theme in the `farbfaecher` design.
  *
- * Theme number modulo twelve, exactly like `--slots-tone` in the web app. Without
- * a number there is no tone — then the stripe stays off instead of showing a
- * wrong one (the same rule as applyTheme(): no information changes nothing).
+ * Theme number modulo twelve, exactly like `--slots-tone` in the web app. Without a number there is no tone — then the
+ * stripe stays off instead of showing a wrong one (the same rule as applyTheme(): no information changes nothing).
  */
 fun slotsTone(themeNumber: Int?): Color? =
     themeNumber?.let { FanColors[((it % FanColors.size) + FanColors.size) % FanColors.size] }

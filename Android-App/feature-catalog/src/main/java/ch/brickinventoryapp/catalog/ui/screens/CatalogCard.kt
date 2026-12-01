@@ -70,7 +70,7 @@ fun CatalogSetCard(
     val isStud = LocalIsStudTheme.current
     val isGloss = LocalIsGloss.current
     // The theme tone of the `farbfaecher` design — the same formula as
-    // --faecher-ton in `js/katalog.js`. Without a theme number there is no
+    // --fan-hue in `public/js/catalog-card.js`. Without a theme number there is no
     // stripe, instead of a wrong one.
     val tone = if (LocalIsColorSlotsTheme.current) slotsTone(set.themeId) else null
     val ownership = set.ownedQuantity.coerceAtLeast(1)

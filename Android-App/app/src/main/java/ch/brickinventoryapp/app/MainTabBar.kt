@@ -36,10 +36,9 @@ import ch.brickinventoryapp.ui.theme.TabColors
 import ch.brickinventoryapp.ui.theme.tabColors
 
 /**
- * The bottom bar: Material's NavigationBar, every destination labelled in one size. Labels
- * shrink at most to one and a half times the normal size, otherwise the bar would override the
- * system setting; if even that does not fit, only the selected destination keeps its label and
- * grows wider, the others carry their name for TalkBack and as a tooltip.
+ * The bottom bar: Material's NavigationBar, every destination labelled in one size. Labels shrink at most to one and a
+ * half times the normal size, otherwise the bar would override the system setting; if even that does not fit, only the
+ * selected destination keeps its label and grows wider, the others carry their name for TalkBack and as a tooltip.
  */
 @Composable
 internal fun TabBar(

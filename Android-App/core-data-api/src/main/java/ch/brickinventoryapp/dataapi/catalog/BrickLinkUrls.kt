@@ -3,10 +3,9 @@ package ch.brickinventoryapp.dataapi.catalog
 import java.net.URLEncoder
 
 /**
- * URL building for external BrickLink links — pure JVM logic (no android.net.Uri),
- * so that it is checkable in JUnit unit tests.
- * The catalog link is meanwhile resolved by the server (`bricklink.url`), because only it knows whether a
- * number is a set, gear or book; setForSale() is the fallback for older servers.
+ * URL building for external BrickLink links — pure JVM logic (no android.net.Uri), so that it is checkable in
+ * JUnit unit tests. The catalog link is meanwhile resolved by the server (`bricklink.url`), because only it
+ * knows whether a number is a set, gear or book; setForSale() is the fallback for older servers.
  */
 object BrickLinkUrls {
 
@@ -33,11 +32,9 @@ object BrickLinkUrls {
     fun setForSale(setNumber: String): String = forSale(setNumber, "SET")
 
     /**
-     * Fallback level when the item cannot be determined unambiguously —
-     * especially for collectible minifigures, which BrickLink lists under a completely
-     * different number (Rebrickable 71021-1 → BrickLink col325). This
-     * mapping exists in neither of the two data sources; the search is
-     * the best that can be offered.
+     * Fallback level when the item cannot be determined unambiguously — especially for collectible minifigures, which
+     * BrickLink lists under a completely different number (Rebrickable 71021-1 → BrickLink col325). This mapping exists
+     * in neither of the two data sources; the search is the best that can be offered.
      */
     fun searchFor(number: String): String {
         val bare = number.replace(Regex("-\\d+$"), "")

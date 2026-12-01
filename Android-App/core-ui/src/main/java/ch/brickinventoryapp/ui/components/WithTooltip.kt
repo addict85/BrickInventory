@@ -18,10 +18,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 
 /**
- * Every plain icon button shows its name on a long press: TalkBack reads out the
- * description, whoever can see only had the icon — filter and sort are
- * both lines. [text] is the same description as on the icon. The outer frame
- * takes [modifier] (e.g. `align`), because TooltipBox doesn't pass it on to its parent.
+ * Every plain icon button shows its name on a long press: TalkBack reads out the description, whoever can see
+ * only had the icon — filter and sort are both lines. [text] is the same description as on the icon. The
+ * outer frame takes [modifier] (e.g. `align`), because TooltipBox doesn't pass it on to its parent.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

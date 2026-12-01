@@ -45,7 +45,7 @@ import org.junit.Test
  *
  * The stillness now lives in the viewport loader. It covers both paths, because
  * both end up there. That's exactly what the web app has always done
- * (`js/katalog.js`, `_ladeSichtbareSeiten`, 150 ms) — and exactly why
+ * (`public/js/catalog.js`, 150 ms) — and exactly why
  * the web app is fast.
  *
  * ── How it's checked ───────────────────────────────────────────────────────

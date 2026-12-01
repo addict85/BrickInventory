@@ -1,9 +1,6 @@
 package ch.brickinventoryapp.ui.components
 
 import android.app.KeyguardManager
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
-import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
-import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,34 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
-import androidx.fragment.app.FragmentActivity
+import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.Spacing
 
 /** The activity's app lock; without a provider, settings shows no choice. */
 val LocalAppLock = staticCompositionLocalOf<AppLock?> { null }
-
-/**
- * Fingerprint or screen lock, bound to a dedicated Keystore key: only
- * its signature lifts the lock (AppUnlocking), not the callback alone.
- * Without a screen lock there is no such key and nothing to ask; then it just continues.
- */
-fun unlockWithDevicesLock(activity: FragmentActivity, title: String, subtitle: String, next: () -> Unit) {
-    if (activity.getSystemService<KeyguardManager>()?.isDeviceSecure != true) return next()
-    // Since minSdk 30 the key can authorize both (KeystoreKey).
-    val info = BiometricPrompt.PromptInfo.Builder().setTitle(title).setSubtitle(subtitle)
-        .setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL).build()
-    AppUnlocking(AppLockKey) { signature, response ->
-        val callback = object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) =
-                response(result.cryptoObject?.signature)
-        }
-        BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback)
-            .authenticate(info, BiometricPrompt.CryptoObject(signature))
-    }.unlock(next)
-}
 
 /** Covers the app until unlocked; asks on its own when it appears. */
 @Composable

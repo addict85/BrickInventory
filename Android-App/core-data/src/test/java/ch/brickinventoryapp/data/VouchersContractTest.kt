@@ -69,7 +69,7 @@ class VouchersContractTest {
     }
 
     /**
-     * ONE service in the backend, both apps on it — the router `routes/api/vouchers.ts`.
+     * ONE service in the backend, both apps on it — the service `src/vouchers/service.ts`.
      * Other addresses would mean two implementations.
      */
     @Test

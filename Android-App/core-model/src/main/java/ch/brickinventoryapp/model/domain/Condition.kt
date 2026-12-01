@@ -12,10 +12,9 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * Condition of an item. On the wire it is called "N" or "U" ([identifier]); in code
- * stands the type, so that no comparison with a letter rebuilds the rule.
- * Unknown reads as [NEW], as in the server (`=== 'U' ? 'U' : 'N'`): a new
- * value shall not discard the whole list.
+ * Condition of an item. On the wire it is called "N" or "U" ([identifier]); in code stands the type, so that
+ * no comparison with a letter rebuilds the rule. Unknown reads as [NEW], as in the server (`=== 'U' ? 'U' :
+ * 'N'`): a new value shall not discard the whole list.
  */
 @Serializable(with = StateSerializer::class)
 enum class Condition(val identifier: String) {

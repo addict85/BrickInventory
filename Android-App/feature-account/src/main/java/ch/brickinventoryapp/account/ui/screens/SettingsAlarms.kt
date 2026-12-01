@@ -295,10 +295,9 @@ private val AMOUNT_WIDTH = 320.dp
 private val PHONE_CARD = 420.dp
 
 /**
- * "Active" or "Triggered" readable without color: word and shape (filled/outlined) carry
- * it each on their own. Color only as an extra, and not green against red — with
- * red-green color blindness that would be the same thing twice. `secondaryContainer` brings
- * every design its own "highlighted, not urgent" look.
+ * "Active" or "Triggered" readable without color: word and shape (filled/outlined) carry it each on their
+ * own. Color only as an extra, and not green against red — with red-green color blindness that would be the
+ * same thing twice. `secondaryContainer` brings every design its own "highlighted, not urgent" look.
  */
 @Composable
 private fun AlarmStateBadge(triggered: Boolean) {

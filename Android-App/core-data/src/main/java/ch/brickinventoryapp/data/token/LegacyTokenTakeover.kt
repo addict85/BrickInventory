@@ -58,10 +58,9 @@ internal class LegacyTokenTakeover(
     }
 
     /**
-     * A ciphertext under the weaker key of earlier versions goes under the one that
-     * only works unlocked. In the same edit as the reading: a swap in between would otherwise
-     * be overwritten by the old token. The caller deletes the old key only after
-     * writing: if the edit fails, a ciphertext without a key would otherwise remain.
+     * A ciphertext under the weaker key of earlier versions goes under the one that only works unlocked. In the same
+     * edit as the reading: a swap in between would otherwise be overwritten by the old token. The caller deletes the
+     * old key only after writing: if the edit fails, a ciphertext without a key would otherwise remain.
      */
     private fun rekey(prefs: MutablePreferences): Boolean {
         val secret = prefs[TokenStore.AUTH_TOKEN_ENC]?.takeIf(vault::stale) ?: return false

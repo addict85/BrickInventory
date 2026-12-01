@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.ui.components
+package ch.brickinventoryapp.auth
 
 import ch.brickinventoryapp.model.step.KeyNonce
 import ch.brickinventoryapp.model.step.StepBinding
@@ -24,27 +24,27 @@ class KeyBinding(
     private val key: AttestableKey,
     private val keystore: CoroutineDispatcher = Dispatchers.Default,
 ) {
-    sealed interface Outbox {
-        data object Bound : Outbox
+    sealed interface Verdict {
+        data object Bound : Verdict
         /** The device cannot generate a key with attestation. */
-        data object WithoutAttestation : Outbox
-        data class Rejected(val message: String?) : Outbox
+        data object WithoutAttestation : Verdict
+        data class Rejected(val message: String?) : Verdict
     }
 
-    suspend fun bind(): Outbox {
+    suspend fun bind(): Verdict {
         val nonce = when (val n = binding.keyNonce()) {
             is KeyNonce.Nonce -> n.value
-            is KeyNonce.Rejected -> return Outbox.Rejected(n.message)
+            is KeyNonce.Rejected -> return Verdict.Rejected(n.message)
         }
         val challenge = runCatching { Base64.getUrlDecoder().decode(nonce) }.getOrNull()
-            ?: return Outbox.Rejected(null)
+            ?: return Verdict.Rejected(null)
         val chain = withContext(keystore) { runCatching { key.createWithAttestation(challenge) }.getOrNull() }
         // Without attestation, the Keystore only supplies the key's self-signed certificate.
-        if (chain == null || chain.size < 2) return Outbox.WithoutAttestation
+        if (chain == null || chain.size < 2) return Verdict.WithoutAttestation
         return when (val r = binding.depositChain(chain)) {
-            StepResponse.Free -> Outbox.Bound
-            is StepResponse.Rejected -> Outbox.Rejected(r.message)
-            is StepResponse.Challenge, StepResponse.NotBound -> Outbox.Rejected(null)
+            StepResponse.Free -> Verdict.Bound
+            is StepResponse.Rejected -> Verdict.Rejected(r.message)
+            is StepResponse.Challenge, StepResponse.NotBound -> Verdict.Rejected(null)
         }
     }
 }

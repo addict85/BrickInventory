@@ -1,11 +1,9 @@
-package ch.brickinventoryapp.ui
+package ch.brickinventoryapp.auth
 
 import ch.brickinventoryapp.model.step.KeyNonce
 import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.model.step.StepBinding
 import ch.brickinventoryapp.model.step.StepResponse
-import ch.brickinventoryapp.ui.components.AttestableKey
-import ch.brickinventoryapp.ui.components.KeyBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -59,7 +57,7 @@ class KeyBindingTest {
     fun `the server's nonce becomes the challenge, the whole chain goes to the server`() {
         val server = Server(KeyNonce.Nonce(nonce))
         val keystore = Keystore { listOf(sheet, between) }
-        assertEquals(KeyBinding.Outbox.Bound, bind(server, keystore))
+        assertEquals(KeyBinding.Verdict.Bound, bind(server, keystore))
         assertArrayEquals(nonceBytes, keystore.challenges.single())
         val sent = server.chains.single()
         assertEquals(2, sent.size)
@@ -71,7 +69,7 @@ class KeyBindingTest {
     fun `a device without attestation gets a message and sends nothing`() {
         for (keystore in listOf(Keystore { error("attestation not supported") }, Keystore { listOf(sheet) })) {
             val server = Server(KeyNonce.Nonce(nonce))
-            assertEquals(KeyBinding.Outbox.WithoutAttestation, bind(server, keystore))
+            assertEquals(KeyBinding.Verdict.WithoutAttestation, bind(server, keystore))
             assertTrue(server.chains.isEmpty())
         }
     }
@@ -79,7 +77,7 @@ class KeyBindingTest {
     @Test
     fun `a refusal of the server arrives with its sentence`() {
         val server = Server(KeyNonce.Nonce(nonce), StepResponse.Rejected("nicht bestätigt"))
-        assertEquals(KeyBinding.Outbox.Rejected("nicht bestätigt"), bind(server, Keystore { listOf(sheet, between) }))
+        assertEquals(KeyBinding.Verdict.Rejected("nicht bestätigt"), bind(server, Keystore { listOf(sheet, between) }))
     }
 
     @Test
@@ -87,7 +85,7 @@ class KeyBindingTest {
         val keystore = Keystore { listOf(sheet, between) }
         for (rejection in listOf(KeyNonce.Rejected("Bitte neu anmelden."), KeyNonce.Rejected(null))) {
             val server = Server(rejection)
-            assertEquals(KeyBinding.Outbox.Rejected(rejection.message), bind(server, keystore))
+            assertEquals(KeyBinding.Verdict.Rejected(rejection.message), bind(server, keystore))
             assertTrue(server.chains.isEmpty())
         }
         assertTrue(keystore.challenges.isEmpty())

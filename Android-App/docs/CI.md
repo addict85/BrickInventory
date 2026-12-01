@@ -18,7 +18,7 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
 7. Mutationstests der Sicherheitsmodule: `:core-security:pitest :core-network:pitest`
    (`build-logic/…/Mutation.kt`); rot unter der Schwelle im Build-Skript des
    Moduls, die Punktzahl steht in der Zusammenfassung des Laufs
-   (`tools/mutation-score.py`). core-data hat keinen pitest-Lauf: Die
+   (schreibt die pitest-Aufgabe selbst). core-data hat keinen pitest-Lauf: Die
    Robolectric-Tests laufen in pitest in Zeitüberschreitungen; Token-Ablage und
    Serververtrauen prüfen dort die Robolectric-Tests; ihre Gegenproben stehen im Kopf.
 

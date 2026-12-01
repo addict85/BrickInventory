@@ -41,11 +41,10 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import kotlin.math.roundToInt
 
 /**
- * Minus, factor, plus — at the bottom in the middle: the header already carries back,
- * print and download, and more buttons would leave the title little room; the
- * bottom is where the thumb is. Always visible, because here the bar is the reliable way to
- * zoom — the gesture can lose against scrolling. The factor stands there as a
- * number, not as a color.
+ * Minus, factor, plus — at the bottom in the middle: the header already carries back, print and download, and
+ * more buttons would leave the title little room; the bottom is where the thumb is. Always visible, because
+ * here the bar is the reliable way to zoom — the gesture can lose against scrolling. The factor stands there
+ * as a number, not as a color.
  */
 @Composable
 internal fun ZoomBar(zoom: Float, setZoom: (Float) -> Unit, modifier: Modifier = Modifier) {

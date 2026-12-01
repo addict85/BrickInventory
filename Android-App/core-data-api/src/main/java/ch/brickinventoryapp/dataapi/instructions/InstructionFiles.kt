@@ -34,10 +34,9 @@ interface InstructionFiles {
 }
 
 /**
- * Where the viewer stores a PDF: instructions encrypted in the cache
- * ([InstructionStore]). A confidential PDF gets no file (null) and stays in
- * memory ([loadPdfIntoMemory]). The name is SHA-256 of the address: with 32 bits
- * (hashCode) two addresses would easily share a file.
+ * Where the viewer stores a PDF: instructions encrypted in the cache ([InstructionStore]). A confidential PDF
+ * gets no file (null) and stays in memory ([loadPdfIntoMemory]). The name is SHA-256 of the address: with 32
+ * bits (hashCode) two addresses would easily share a file.
  */
 fun pdfStore(cacheDir: File, pdfUrl: String, confidential: Boolean): File? {
     if (confidential) return null

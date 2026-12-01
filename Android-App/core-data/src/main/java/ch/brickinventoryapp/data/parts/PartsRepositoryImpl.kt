@@ -102,10 +102,9 @@ internal class PartsRepositoryImpl @Inject constructor(
         safeCall { api.getPartsCategories(accounts?.request) }.promised({ it.success }, { null }) { r -> r.categories.map { it.asView() } }
 
     /**
-     * „Can I build this?“ — which parts of a list are already there. Without
-     * cache like getSetsWithPart(): the response depends on a freely
-     * assembled list; one entry per list would be a store nobody
-     * invalidates when a part is added.
+     * „Can I build this?“ — which parts of a list are already there. Without cache like getSetsWithPart():
+     * the response depends on a freely assembled list; one entry per list would be a store nobody invalidates
+     * when a part is added.
      */
     override suspend fun getOwnedParts(parts: List<PartialKey>,
                               accounts: AccountSelection?): Outcome<Map<PartialKey, PartInventory>> =
@@ -130,10 +129,9 @@ internal class PartsRepositoryImpl @Inject constructor(
 
     // ── The supply of storage locations ──
     //
-    // Separate from getLocations(): there the occupied locations (for the filter), here the
-    // selectable ones (for select field and settings); a freshly created location stands
-    // only here. Without cache, because the list changes exactly when
-    // someone enters something here.
+    // Separate from getLocations(): there the occupied locations (for the filter), here the selectable ones
+    // (for select field and settings); a freshly created location stands only here. Without cache, because
+    // the list changes exactly when someone enters something here.
 
     override fun observeLocationStock(): Flow<Local<StockLocationView>> =
         store.observe(Slots.STORAGE_LOCATIONS)
@@ -218,11 +216,7 @@ internal class PartsRepositoryImpl @Inject constructor(
         }.done()
 
     /**
-     * Change the color of a manually added part afterwards.
-     *
-     * @param colorId   the old color — it says which row is meant.
-     * @param newColor the new color.
-     * @param owner     owner of the card; null = own account.
+     * Change a manual part's colour; [colorId] is the old colour that names the row, [owner] null is the own account.
      */
     override suspend fun setPartColor(partNumber: String, colorId: Int, newColor: Int,
                              colorName: String?, colorHex: String?,

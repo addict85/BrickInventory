@@ -138,16 +138,9 @@ private fun PurchaseRow(acq: PurchaseView, currency: CurrencyCode) {
 // show purchase prices the same way.
 
 /**
- * The footer of a tile for a manually captured entry: the price, as on
- * the web app's `man-tile` and in the same order:
- *
- *   avg_purchase_price ?? unit_price ?? purchase_price
- *
- * The first is quantity-weighted across all captured purchases; the second is only the most recently
- * written single price.
- *
- * @param price    raw amount; null = none stored, then it says „noch kein Preis“
- * @param currency currency code from settings
+ * Price footer of a manually captured tile, in the web app's order `avg_purchase_price ?? unit_price ??
+ * purchase_price`: the quantity-weighted average first, the last single price only as fallback. Without a
+ * [price] it says „noch kein Preis“.
  */
 @Composable
 fun ManualTileFooter(price: Money?, currency: CurrencyCode) {
@@ -163,10 +156,9 @@ fun ManualTileFooter(price: Money?, currency: CurrencyCode) {
 }
 
 /**
- * Quantity, purchase price and condition — what every manual capture has, whether part or
- * figure; one implementation, so both dialogs look alike. The state stays
- * with the caller in `rememberSaveable`, so it survives a rotation. The number
- * stays outside: it's the real difference between the two dialogs.
+ * Quantity, purchase price and condition — what every manual capture has, whether part or figure; one
+ * implementation, so both dialogs look alike. The state stays with the caller in `rememberSaveable`, so it
+ * survives a rotation. The number stays outside: it's the real difference between the two dialogs.
  */
 @Composable
 fun EntryFields(
@@ -213,10 +205,9 @@ fun CountField(value: String, onValue: (String) -> Unit, hint: String) {
 }
 
 /**
- * The purchase-price field of every capture. The hint sits as a help line instead of a
- * placeholder: that one disappeared on the first keystroke. The currency stands at the end
- * so nobody wonders whether „12“ means francs or euros — as a trailing text, because
- * Material's `suffix` stays hidden while the empty field shows its label.
+ * The purchase-price field of every capture. The hint sits as a help line instead of a placeholder: that one
+ * disappeared on the first keystroke. The currency stands at the end so nobody wonders whether „12“ means francs or
+ * euros — as a trailing text, because Material's `suffix` stays hidden while the empty field shows its label.
  */
 @Composable
 fun PurchasePriceField(
@@ -309,10 +300,9 @@ data class ManualTileItem(
 )
 
 /**
- * The tile of a manually captured part or figure — one implementation, so
- * badges and footer don't need to be ported in just one of them. Only the
- * three differences go in (color dot, color row, label); size, shape, placeholder image
- * and order belong to the tile.
+ * The tile of a manually captured part or figure — one implementation, so badges and footer don't need to be
+ * ported in just one of them. Only the three differences go in (color dot, color row, label); size, shape,
+ * placeholder image and order belong to the tile.
  */
 @Composable
 fun ManualTile(

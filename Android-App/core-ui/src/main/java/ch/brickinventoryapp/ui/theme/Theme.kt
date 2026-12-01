@@ -23,9 +23,8 @@ val LocalIsColorSlotsTheme = staticCompositionLocalOf { false }
 /**
  * Does the tile carry a stud lid in the `noppe` theme?
  *
- * Like [LocalIsColorSlotsTheme]: the tile itself should keep the same
- * markup in every theme, and only this Local decides whether the
- * lid is added.
+ * Like [LocalIsColorSlotsTheme]: the tile itself should keep the same markup in every theme, and only this
+ * Local decides whether the lid is added.
  */
 val LocalIsStudTheme = staticCompositionLocalOf { false }
 
@@ -89,10 +88,9 @@ internal fun colorScheme(theme: Design, dark: Boolean = false): ColorScheme =
     }.let { supplementRoles(it, dark = theme == Design.WORKBENCH) }
 
 /**
- * Surfaces with their own color that don't follow from a single material role:
- * app bar, detail page bar, and the market value and purchase price value tiles.
- * In the dark always container roles (Material 3): the light brand tones as a
- * surface would glow on black, and the purchase price tile outshone the market value.
+ * Surfaces with their own color that don't follow from a single material role: app bar, detail page bar, and
+ * the market value and purchase price value tiles. In the dark always container roles (Material 3): the light
+ * brand tones as a surface would glow on black, and the purchase price tile outshone the market value.
  */
 data class AccentSurfaces(
     val bar: Color, val onBar: Color,
@@ -102,10 +100,9 @@ data class AccentSurfaces(
 )
 
 /**
- * One accent per design: only light "brick" carries colored bars and the web's
- * petrol tile; otherwise bars on surface, market value in the main color and
- * purchase price neutral, so that the page's most important value also stands
- * out most (primaryContainer was as pale as the neutral tile in `farbfaecher` and `noppe`).
+ * One accent per design: only light "brick" carries colored bars and the web's petrol tile; otherwise bars on
+ * surface, market value in the main color and purchase price neutral, so that the page's most important value
+ * also stands out most (primaryContainer was as pale as the neutral tile in `farbfaecher` and `noppe`).
  */
 internal fun accentSurfaces(theme: Design, dark: Boolean, s: ColorScheme): AccentSurfaces {
     val brick = theme == Design.BRICK && !dark
@@ -144,12 +141,8 @@ internal fun statusColorsFor(theme: Design, dark: Boolean = false): StatusColors
 }
 
 /**
- * Fills the roles the palettes above don't name, from their own colors.
- *
- * Material3 fills missing roles with its purple base palette. Dialogs, menus,
- * snackbar, switches and text fields read exactly these roles and were
- * therefore tinted purple in every design. The steps lie between surface and
- * onSurface: darker in the light, lighter in the dark — as Material intends.
+ * Fills the roles the palettes leave open from their own colours, between surface and onSurface. Material3
+ * would fill them with its purple base, and dialogs, menus, snackbar and fields read exactly these roles.
  */
 internal fun supplementRoles(s: ColorScheme, dark: Boolean): ColorScheme {
     fun level(share: Float) = lerp(s.surface, s.onSurface, share)

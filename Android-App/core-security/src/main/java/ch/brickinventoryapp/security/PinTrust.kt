@@ -1,5 +1,7 @@
 package ch.brickinventoryapp.security
 
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.sheetPinKey
 import java.net.Socket
 import java.security.cert.CertPathValidator
 import java.security.cert.CertificateException
@@ -13,11 +15,9 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509ExtendedTrustManager
 
 /**
- * Pinning for the app's own server: if a pin is remembered (QR field `fp` or
- * confirmed first contact), a certificate of the shown chain must carry it,
- * and the chain must be unbroken up to that point — then it is trusted even without
- * a known CA. Without a pin, trust is never silent. Other hosts (image CDN) only
- * get the system CAs ([foreignHosts]).
+ * Pinning for the app's own server: if a pin is remembered (QR field `fp` or confirmed first contact), a certificate of
+ * the shown chain must carry it, and the chain must be unbroken up to that point — then it is trusted even without a
+ * known CA. Without a pin, trust is never silent. Other hosts (image CDN) only get the system CAs ([foreignHosts]).
  */
 // The pinning needs it: it checks the chain via PKIX up to the pin or via
 // ChoiceTrust, and rejects whatever the user hasn't confirmed.
@@ -162,9 +162,8 @@ class PinTrust(
 }
 
 /**
- * Trust for a server that no longer has to be the configured one: the
- * deferred revocation after a server change. [pin] under [key] applies
- * just as for the app's own server. A deviation asks no one (its own
+ * Trust for a server that no longer has to be the configured one: the deferred revocation after a server
+ * change. [pin] under [key] applies just as for the app's own server. A deviation asks no one (its own
  * [CertificateQuestion]) and remembers nothing — it only aborts the handshake.
  */
 fun trustJob(
@@ -182,10 +181,9 @@ fun trustJob(
 }
 
 /**
- * Does a certificate of the chain carry the pin, and is everything below it
- * validly signed from there? Just finding the pin somewhere in the chain would not suffice:
- * the certificate of an internal CA is public, an attacker could attach it to
- * their own chain.
+ * Does a certificate of the chain carry the pin, and is everything below it validly signed from there? Just
+ * finding the pin somewhere in the chain would not suffice: the certificate of an internal CA is public, an
+ * attacker could attach it to their own chain.
  */
 fun fitsToPin(chain: Array<X509Certificate>, pin: String): Boolean {
     val i = chain.indexOfFirst { spkiFingerprint(it) == pin }
@@ -199,10 +197,9 @@ fun fitsToPin(chain: Array<X509Certificate>, pin: String): Boolean {
 }
 
 /**
- * May the leaf identify a server? The PKIX check up to the pin does not ask about the
- * purpose; without this check, a certificate for code signing or email would also pass
- * under a pinned, in-house CA. Without an EKU extension, every
- * purpose is allowed (RFC 5280).
+ * May the leaf identify a server? The PKIX check up to the pin does not ask about the purpose; without this
+ * check, a certificate for code signing or email would also pass under a pinned, in-house CA. Without an EKU
+ * extension, every purpose is allowed (RFC 5280).
  */
 internal fun forServer(sheet: X509Certificate): Boolean {
     val purposes = runCatching { sheet.extendedKeyUsage }.getOrElse { return false } ?: return true

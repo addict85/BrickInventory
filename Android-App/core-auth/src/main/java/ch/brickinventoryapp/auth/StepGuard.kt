@@ -1,39 +1,19 @@
-package ch.brickinventoryapp.ui.components
+package ch.brickinventoryapp.auth
 
 import android.app.KeyguardManager
 import android.os.SystemClock
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.paneTitle
-import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.fragment.app.FragmentActivity
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.lifecycleScope
 import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.model.step.StepBinding
-import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.theme.windowSurface
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.security.Signature
@@ -41,8 +21,8 @@ import kotlin.coroutines.resume
 
 /**
  * Asks for the screen lock before a sensitive step (voucher PIN, recovery codes, management):
- * whoever briefly holds the unlocked phone shouldn't get
- * further there. [next] only runs after confirmation.
+ * whoever briefly holds the unlocked phone shouldn't get further there. [next] only runs after
+ * confirmation.
  */
 fun interface StepGuard {
     fun confirm(reason: String, next: () -> Unit)
@@ -58,19 +38,11 @@ fun StepGuard.forTarget(action: StepAction): StepGuard {
 }
 
 /**
- * Without a provider, nothing happens: if an activity forgot it, the protection
- * would otherwise be silently off. MainActivity sets [DevicesStepProtection], tests their own.
+ * Strong biometrics, otherwise the device's PIN, pattern or password. Confirmed is only what the Keystore
+ * releases and, for a [StepAction] with an identifier, what the server accepts with the signature over its
+ * challenge ([StepFlow]). Without a lock [withoutLock] warns instead of letting it through silently.
+ * [subtitle] comes from outside: below Android 13 the activity carries the system language, not the app's.
  */
-val LocalStepGuard = staticCompositionLocalOf { StepGuard { _, _ -> } }
-
-/**
- * Fingerprint (strong biometrics), otherwise the device's PIN, pattern or password. Without
- * a lock, there's nothing to check; then [withoutLock] warns, instead of silently letting it through.
- * Confirmed is only what the Keystore releases and, for a [StepAction] with
- * an identifier, what the server accepts with the signature over its challenge ([StepFlow]).
- */
-// [subtitle] and [noKey] come from outside: below Android 13 the
-// activity carries the system language instead of the app's, core-ui doesn't know the localized context.
 class DevicesStepProtection(
     private val activity: FragmentActivity,
     private val noKey: () -> Unit = {},
@@ -85,7 +57,7 @@ class DevicesStepProtection(
     private val deadlines = mutableMapOf<StepAction, ConfirmationDeadline>()
     private val flow = StepFlow(binding, StepApproval(DevicesKey::public))
 
-    /** The follow-up question without a screen lock; MainActivity shows it with [WithoutLockWarning]. */
+    /** The follow-up question without a screen lock; the activity shows it as a dialog. */
     val withoutLock = WithoutLock()
 
     /** On leaving the app (MainActivity.onStop): asked again afterwards. */
@@ -96,9 +68,9 @@ class DevicesStepProtection(
         if (activity.getSystemService<KeyguardManager>()?.isDeviceSecure != true) return
         activity.lifecycleScope.launch {
             when (val a = KeyBinding(binding, DevicesKey).bind()) {
-                KeyBinding.Outbox.Bound -> Unit
-                KeyBinding.Outbox.WithoutAttestation -> withoutAttestation()
-                is KeyBinding.Outbox.Rejected -> a.message?.let(declined)
+                KeyBinding.Verdict.Bound -> Unit
+                KeyBinding.Verdict.WithoutAttestation -> withoutAttestation()
+                is KeyBinding.Verdict.Rejected -> a.message?.let(declined)
             }
         }
     }
@@ -120,9 +92,9 @@ class DevicesStepProtection(
         val signature = runCatching { DevicesKey.signature() }.getOrNull() ?: return noKey()
         activity.lifecycleScope.launch {
             when (val a = flow.confirm(action) { unlock(reason, signature) }) {
-                StepFlow.Outbox.Next -> { deadline.confirmed(); next() }
-                StepFlow.Outbox.Cancelled -> Unit
-                is StepFlow.Outbox.Rejected -> declined(a.message)
+                StepFlow.Verdict.Next -> { deadline.confirmed(); next() }
+                StepFlow.Verdict.Cancelled -> Unit
+                is StepFlow.Verdict.Rejected -> declined(a.message)
             }
         }
     }
@@ -150,73 +122,27 @@ class DevicesStepProtection(
 }
 
 /**
- * A step that waits without a screen lock: whoever uses a device without a
- * lock should know that PIN, codes and management are there open to anyone who
- * briefly has the phone. A yes counts as a confirmation until the deadline.
+ * A step that waits without a screen lock: whoever uses a device without a lock should know that
+ * PIN, codes and management are open to anyone who briefly has the phone. A yes counts as a
+ * confirmation until the deadline.
  */
 class WithoutLock {
     class Waiting(val reason: String, val next: () -> Unit)
 
-    var waiting by mutableStateOf<Waiting?>(null)
-        private set
+    private val _waiting = MutableStateFlow<Waiting?>(null)
+    val waiting: StateFlow<Waiting?> = _waiting.asStateFlow()
 
     fun question(reason: String, next: () -> Unit) {
-        waiting = Waiting(reason, next)
+        _waiting.value = Waiting(reason, next)
     }
 
     fun proceed() {
-        val w = waiting ?: return
-        waiting = null
+        val w = _waiting.value ?: return
+        _waiting.value = null
         w.next()
     }
 
     fun cancel() {
-        waiting = null
-    }
-}
-
-/** The follow-up question for [WithoutLock]; tapping away cancels it, an overlapping tap doesn't count. */
-@Composable
-fun WithoutLockWarning(withoutLock: WithoutLock) {
-    val w = withoutLock.waiting ?: return
-    val title = stringResource(R.string.step_without_lock_title)
-    AlertDialog(
-        containerColor = windowSurface(),
-        onDismissRequest = withoutLock::cancel,
-        modifier = Modifier.semantics { paneTitle = title },
-        title = { Text(title, Modifier.semantics { heading() }) },
-        text = {
-            OverlayGuard()
-            Text(stringResource(R.string.step_without_lock_text, w.reason))
-        },
-        confirmButton = {
-            TextButton(onClick = withoutLock::proceed) { Text(stringResource(R.string.step_without_lock_next)) }
-        },
-        dismissButton = {
-            TextButton(onClick = withoutLock::cancel) { Text(stringResource(R.string.common_cancel)) }
-        },
-    )
-}
-
-/**
- * Shows [content] only after confirmation and asks on its own when it opens.
- * If the app leaves the foreground, the area is locked again.
- */
-@Composable
-fun StepLock(reason: String, action: StepAction = StepAction.LOCAL, content: @Composable () -> Unit) {
-    // A page behind the screen lock is sensitive: no tap slipped in underneath.
-    OverlayGuard()
-    val basis = LocalStepGuard.current
-    val protection = remember(basis, action) { basis.forTarget(action) }
-    var unlocked by remember { mutableStateOf(false) }
-    val question = { protection.confirm(reason) { unlocked = true } }
-    LaunchedEffect(protection) { if (!unlocked) question() }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { unlocked = false }
-    if (unlocked) {
-        content()
-    } else {
-        Box(Modifier.fillMaxSize(), Alignment.Center) {
-            Button(onClick = question) { Text(stringResource(R.string.step_unlock)) }
-        }
+        _waiting.value = null
     }
 }

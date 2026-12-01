@@ -5,9 +5,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
-import ch.brickinventoryapp.ui.util.secretCopyable
 
 /**
  * On Android 13, the keyboard and the copy preview see what's copied. Where copying

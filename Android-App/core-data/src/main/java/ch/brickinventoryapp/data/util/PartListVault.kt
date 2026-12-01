@@ -10,10 +10,9 @@ import javax.inject.Inject
 internal const val PART_LIST_FILE = "teileliste.bin"
 
 /**
- * The parts list carries the whole inventory. On disk it therefore lies only
- * AES-GCM encrypted; plaintext exists only in memory while an app reads it via
- * the PartListsProvider. The binding to the purpose lets no other store
- * under this name count as the parts list.
+ * The parts list carries the whole inventory. On disk it therefore lies only AES-GCM encrypted; plaintext
+ * exists only in memory while an app reads it via the PartListsProvider. The binding to the purpose lets no
+ * other store under this name count as the parts list.
  */
 class PartListVault(private val cipher: StoreCipher) {
     @Inject constructor(store: StoreKey) : this(StoreCipher { store.forTarget(PURPOSE) })

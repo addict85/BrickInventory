@@ -44,10 +44,9 @@ import ch.brickinventoryapp.ui.components.searchFieldWidth
 import ch.brickinventoryapp.ui.theme.Spacing
 
 /**
- * Search, and next to it a „Filter“ button — the header above gallery, parts and
- * minifigs. The filters live in the sheet, so five rows of them do not push the
- * grid down on the phone; the number on the button says whether and how many of
- * them currently apply.
+ * Search, and next to it a „Filter“ button — the header above gallery, parts and minifigs. The filters live
+ * in the sheet, so five rows of them do not push the grid down on the phone; the number on the button says
+ * whether and how many of them currently apply.
  */
 @Composable
 fun SearchWithFilter(

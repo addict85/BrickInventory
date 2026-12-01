@@ -261,10 +261,9 @@ private fun SetDetailTopBar(title: String, onBack: () -> Unit, onDelete: () -> U
 }
 
 /**
- * Two columns from "expanded" on — image and prices on the left, details, alert and
- * manuals on the right: single-column, a row's label and value sat an
- * arm's length apart on the tablet. Single-column, the prices come before the details:
- * the value is the first question about a set, not the entry date.
+ * Two columns from "expanded" on — image and prices on the left, details, alert and manuals on the right:
+ * single-column, a row's label and value sat an arm's length apart on the tablet. Single-column, the prices
+ * come before the details: the value is the first question about a set, not the entry date.
  */
 @Composable
 private fun SetDetailColumns(modifier: Modifier, left: LazyListScope.() -> Unit, right: LazyListScope.() -> Unit) {

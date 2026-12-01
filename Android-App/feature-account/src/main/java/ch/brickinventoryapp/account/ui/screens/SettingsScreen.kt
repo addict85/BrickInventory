@@ -115,10 +115,9 @@ internal fun SettingsRoute(
 }
 
 /**
- * Settings — the one place for what can be set: this device, the account (the way to
- * profile and security, the design and the price choices; every choice applies right away),
- * server and privacy. The categories with their own page sit on "More" (MoreScreen.kt);
- * signing out too, so it is not offered twice.
+ * Settings — the one place for what can be set: this device, the account (the way to profile and security,
+ * the design and the price choices; every choice applies right away), server and privacy. The categories with
+ * their own page sit on "More" (MoreScreen.kt); signing out too, so it is not offered twice.
  */
 @Composable
 fun SettingsScreen(

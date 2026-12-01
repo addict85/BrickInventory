@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.ui.util
+package ch.brickinventoryapp.auth
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

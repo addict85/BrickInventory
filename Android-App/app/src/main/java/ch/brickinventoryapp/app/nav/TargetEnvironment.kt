@@ -31,10 +31,9 @@ import coil3.ImageLoader
 data class Tab(val target: Any, val symbol: @Composable () -> Unit, val label: String)
 
 /**
- * The environment of all areas: it fulfils every navigation interface and
- * connects the areas that do not know each other (catalog → adding and
- * wishlist item, parts list → scan). The few ViewModels of the activity come via
- * [activity], read only when shown — so the graph can be built without Hilt.
+ * The environment of all areas: it fulfils every navigation interface and connects the areas that do not know
+ * each other (catalog → adding and wishlist item, parts list → scan). The few ViewModels of the activity come
+ * via [activity], read only when shown — so the graph can be built without Hilt.
  */
 class TargetEnvironment(
     override val navController: NavHostController,

@@ -7,10 +7,9 @@ import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The lists of an area as rows of the [stock], with one lock per area and list. The
- * [OfflineStore] and its [OutboxQueue] both change lists, so locking, applying and the row
- * form live here once; reading, changing and writing a list must not overtake each other,
- * otherwise the later write overwrites the earlier one (lost change).
+ * The lists of an area as rows of the [stock], with one lock per area and list. The [OfflineStore] and its
+ * [OutboxQueue] both change lists, so locking, applying and the row form live here once; reading, changing and writing
+ * a list must not overtake each other, otherwise the later write overwrites the earlier one (lost change).
  */
 internal class AreaLists(
     private val stock: LocalInventory,

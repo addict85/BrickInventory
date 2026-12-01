@@ -4,7 +4,7 @@ import android.app.KeyguardManager
 import android.content.Context
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.ui.components.AppLock
+import ch.brickinventoryapp.auth.AppLock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

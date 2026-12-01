@@ -250,10 +250,9 @@ internal fun LazyListScope.financeSetRows(valuation: ValuationView, showSets: Bo
 }
 
 /**
- * The tab's filter bar — additive. „Alle“ is not a fourth state, but
- * the empty selection: selected when nothing is restricted; a click clears the
- * selection. The remaining three toggle their row kind individually. The
- * set lives in FinanceUiState; why, is stated there.
+ * The tab's filter bar — additive. „Alle“ is not a fourth state, but the empty selection: selected when
+ * nothing is restricted; a click clears the selection. The remaining three toggle their row kind
+ * individually. The set lives in FinanceUiState; why, is stated there.
  */
 internal fun LazyListScope.financeCategoryFilter(
     active: Set<String>,

@@ -66,7 +66,7 @@ class AlarmInputTest {
     fun `zero and negative are no alert`() {
         // A threshold of 0 is no threshold but an alert that never
         // or always reports. The server rejects it as well
-        // (pruefeEingabe in `utils/preisalarm.ts`).
+        // (checkInput in `src/finances/priceAlert.ts`).
         for (raw in listOf("0", "0.00", "-5", "-0.01")) {
             assert(AlarmInput.number(raw) == null) {
                 "\"$raw\" gave ${AlarmInput.number(raw)} instead of null"

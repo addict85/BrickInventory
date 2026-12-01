@@ -34,10 +34,9 @@ internal fun SavedStateHandle.storeTypeIn(origin: ScannerOrigin) {
 }
 
 /**
- * Binds an entry flow to destination [entry]: a returned scan is resolved
- * there, check display and confirmation sit above this destination, and an
- * already-existing set opens [onPresent]. The ViewModel belongs to the destination,
- * not the Activity — no other destination reads its results.
+ * Binds an entry flow to destination [entry]: a returned scan is resolved there, check display and
+ * confirmation sit above this destination, and an already-existing set opens [onPresent]. The ViewModel
+ * belongs to the destination, not the Activity — no other destination reads its results.
  */
 @Composable
 internal fun EntryFrame(

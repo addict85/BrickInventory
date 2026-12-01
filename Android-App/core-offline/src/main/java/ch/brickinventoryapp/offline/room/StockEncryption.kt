@@ -11,10 +11,9 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * The stock database (inventory, purchase prices, outbox) lies encrypted with SQLCipher;
- * its key is derived from the [StoreKey]. Preparation happens
- * only on first opening, on Room's thread: keystore and the one-time takeover
- * of a plaintext legacy stock do not belong on the main thread.
+ * The stock database (inventory, purchase prices, outbox) lies encrypted with SQLCipher; its key is derived
+ * from the [StoreKey]. Preparation happens only on first opening, on Room's thread: keystore and the one-time
+ * takeover of a plaintext legacy stock do not belong on the main thread.
  */
 internal class EncryptedInventoryFactory(
     private val context: Context,

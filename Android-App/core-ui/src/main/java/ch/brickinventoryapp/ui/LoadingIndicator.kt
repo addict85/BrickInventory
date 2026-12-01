@@ -1,10 +1,9 @@
 package ch.brickinventoryapp.ui
 
 /**
- * What a screen with loaded content shows. A loading error, an empty
- * collection and a search with no results all need something different: „try
- * again“, „capture something“, „loosen the filter“. An error must not
- * look like an empty list.
+ * What a screen with loaded content shows. A loading error, an empty collection and a search with no results
+ * all need something different: „try again“, „capture something“, „loosen the filter“. An error must not look
+ * like an empty list.
  */
 enum class LoadingIndicator { LIST, LOADS, ERROR, NO_HITS, EMPTY }
 

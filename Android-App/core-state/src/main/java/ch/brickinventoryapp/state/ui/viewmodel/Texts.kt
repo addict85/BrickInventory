@@ -6,9 +6,8 @@ import ch.brickinventoryapp.network.util.reportsTheSessionLayer
 /**
  * Texts and error messages for the extracted ViewModels.
  *
- * An interface instead of the Context, so a ViewModel can be built
- * and run without a device: the test supplies an implementation that returns the
- * resource number. The implementation for the device is AppTexts.
+ * An interface instead of the Context, so a ViewModel can be built and run without a device: the test
+ * supplies an implementation that returns the resource number. The implementation for the device is AppTexts.
  */
 interface Texts {
     fun text(id: Int, vararg args: Any?): String

@@ -80,10 +80,9 @@ internal class AccountRepositoryImpl @Inject constructor(
     // in-memory mirror of the TokenStore), also for the SSE streams.
 
     /**
-     * If the server requires the second factor, it answers with 401 and
-     * `zweiter_faktor: true`. That is bent here into an ordinary response with
-     * success=false (like the voucher balance), otherwise
-     * flag and sentence would be lost in safeCall. [passkey] replaces the code.
+     * If the server requires the second factor, it answers with 401 and `zweiter_faktor: true`. That is bent
+     * here into an ordinary response with success=false (like the voucher balance), otherwise flag and
+     * sentence would be lost in safeCall. [passkey] replaces the code.
      */
     override suspend fun login(serverUrl: String, username: String, password: String, code: String?,
                       scope: String, passkey: JsonObject?): Outcome<LoginReply> {

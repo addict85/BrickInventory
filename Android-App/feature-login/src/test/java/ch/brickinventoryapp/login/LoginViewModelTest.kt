@@ -15,10 +15,10 @@ import ch.brickinventoryapp.login.ui.viewmodel.LoginSession
 import ch.brickinventoryapp.login.ui.viewmodel.LoginViewModel
 import ch.brickinventoryapp.login.ui.viewmodel.QrPinRules
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.CertificateQuestion
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.PinStore
 import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.state.testing.StorageStore
@@ -399,7 +399,7 @@ class LoginViewModelTest {
 
         // A tap with a wrongly typed-off value is just as insufficient.
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
-            pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09")
+            pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09:09:09:09:09")
         assertEquals("t${R.string.setup_qr_pin_switch_declined}", vm.loginState.value.login.errorMessage.text)
         assertTrue("Copied wrongly: nothing", paths.requestsTo("qr-login").isEmpty())
 
@@ -407,10 +407,13 @@ class LoginViewModelTest {
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
             pinSwitchInput = "07:07:07:07:07:07:07:07")
         assertEquals("t${R.string.setup_qr_pin_switch_declined}", vm.loginState.value.login.errorMessage.text)
-
-        // The last 24 hex characters of the new fingerprint, as typed off from the web app.
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
             pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07")
+        assertTrue("24 characters (96 bits) neither", paths.requestsTo("qr-login").isEmpty())
+
+        // The last 32 hex characters of the new fingerprint, as typed off from the web app.
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
+            pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07:07:07:07:07")
         vm.qr.decideQrAccount(true)
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         assertEquals("After confirmation and sign-in the new one applies", fp, store.pins["brick.example.org:443"])
@@ -431,11 +434,11 @@ class LoginViewModelTest {
         assertTrue(paths.requestsTo("qr-login").isEmpty())
 
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
-            pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09")
+            pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09:09:09:09:09")
         assertTrue("Copied wrongly: nothing", paths.requestsTo("qr-login").isEmpty())
 
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
-            pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07")
+            pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07:07:07:07:07")
         vm.qr.decideQrAccount(true)
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         assertEquals(fp, store.pins["brick.example.org:443"])

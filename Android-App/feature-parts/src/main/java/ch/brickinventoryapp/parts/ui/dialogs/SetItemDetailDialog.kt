@@ -37,10 +37,9 @@ import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
 
 /**
- * Detail for a part / figure from a set, on the phone as a sheet from the bottom:
- * an image with zoom and the sets that use it, with a link to the set detail. A sheet
- * instead of a dialog, because storage location and list need room and swiping
- * down closes it as everywhere else.
+ * Detail for a part / figure from a set, on the phone as a sheet from the bottom: an image with zoom and the
+ * sets that use it, with a link to the set detail. A sheet instead of a dialog, because storage location and
+ * list need room and swiping down closes it as everywhere else.
  */
 @Composable
 internal fun SetItemDetailDialog(
@@ -247,10 +246,9 @@ private fun UsedInSets(
         items(sets, key = { it.setNumber + "-" + it.ownerUserId }) { s ->
             // ── Image, number, name, quantity ──
             //
-            // First the small image, then number, then name — as in the
-            // finances tab. TableRow exists for that; a row of its
-            // own would have a fixed corner radius and no fallback to the full
-            // resolution without a thumbnail.
+            // First the small image, then number, then name — as in the finances tab. TableRow exists for
+            // that; a row of its own would have a fixed corner radius and no fallback to the full resolution
+            // without a thumbnail.
             val (imageUrl, onImageError) =
                 rememberTileImageWithFallback(serverUrl, s.imageLocal, s.imageUrl)
             TableRow(
