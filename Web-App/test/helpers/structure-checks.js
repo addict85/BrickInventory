@@ -98,7 +98,6 @@ const STRUCTURE_CHECKS = {
   'mail-language.test.js: 1. every mail function accepts the language': 'signature rule over every mail function',
   'manual-acq-refresh.test.js: no create path writes directly into an acquisition table':
     'ban on direct writes outside the acquisition service',
-  'media-auth.test.js: the SQL migrations end up in the build': 'the build copies the migrations',
   'media-auth.test.js: data-self handlers take the element as the FIRST argument':
     'signature rule over every data-self handler',
   'pg-notify.test.js: no scheduler asks for triggers any more': 'ban on polling the trigger table',
