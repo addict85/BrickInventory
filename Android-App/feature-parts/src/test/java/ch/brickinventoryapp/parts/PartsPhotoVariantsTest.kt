@@ -184,7 +184,7 @@ class PartsPhotoVariantsTest {
         world.paths.responses["/api/v2/parts/3001/5/acquisitions"] = """{"success":true,"acquisitions":[
             {"id":21,"quantity":8,"purchase_price":0.96,"condition":"N","created_at":"2026-05-02T10:00:00Z"},
             {"id":22,"quantity":4,"purchase_price":0.48,"condition":"U","created_at":"2026-09-12T10:00:00Z"}],
-            "totals":{"quantity":12,"amount":1.44,"priced_rows":2}}"""
+            "totals":{"quantity":12,"amount":9.6,"average_price":0.8,"priced_rows":2}}"""
         val vm = world.purchases()
         val parts = world.parts()
         studio.show("single-part-detail", dark = dark, device = device) {
