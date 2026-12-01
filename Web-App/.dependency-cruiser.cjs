@@ -13,8 +13,8 @@ const views = () => `^public/js/(${appModule().filter(f => !LOWER.has(f)).map(es
 const SERVER = '^(src|routes|jobs|db|clients|startup)/|^server\\.ts$';
 const EXPRESS = '(^|/)node_modules/(@types/)?express(-serve-static-core)?/';
 const REPOSITORY = '^src/.+/repository(/|\\.ts$)';
-/** Leaves without imports (row types, read contracts); repositories may read them. */
-const LEAVES = '^src/([^/]+/(readContract|rows)|jobQueue/jobs)\\.ts$';
+/** Leaves without imports (row types, read contracts and models); repositories may read them. */
+const LEAVES = '^src/([^/]+/(readContract|readModel|rows)|jobQueue/jobs)\\.ts$';
 
 const levelRules = LEVELS.slice(0, -1).flatMap((level, i) =>
   level.map(area => ({
@@ -152,7 +152,23 @@ const config = {
       comment: 'Another area is reached through its index.ts, so how an area cuts its files stays its business.',
       severity: 'error',
       from: { path: '^src/([^/]+)/' },
-      to: { path: '^src/(?!infra/|contract/|http/)[^/]+/(?!index\\.ts$|http/).+', pathNot: '^src/$1/' },
+      to: { path: '^src/(?!infra/|contract/|http/)[^/]+/(?!index\\.ts$|http/|readModel\\.ts$).+', pathNot: '^src/$1/' },
+    },
+    {
+      name: 'read-model-implemented-by-owner',
+      comment:
+        "A lower area's read model (src/<area>/readModel.ts) is its published port: only the owner of the tables implements it, in its repository.",
+      severity: 'error',
+      from: { path: '^src/([^/]+)/', pathNot: '^src/[^/]+/repository/financeReadModel\\.ts$' },
+      to: { path: '^src/([^/]+)/readModel\\.ts$', pathNot: '^src/$1/' },
+    },
+    {
+      name: 'finances-read-no-holding-sql',
+      comment:
+        'Finances read inventory and wanted list through their read model, not through SQL on those tables (db/inventoryView.ts, db/stockQuantity.ts).',
+      severity: 'error',
+      from: { path: '^src/finances/' },
+      to: { path: '^db/(inventoryView|stockQuantity)\\.ts$' },
     },
     {
       name: 'outer-only-via-index',

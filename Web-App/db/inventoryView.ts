@@ -36,11 +36,6 @@ export const partAcquisitions = (accounts?: AccountFilter) =>
 export const figAcquisitions = (accounts?: AccountFilter) =>
   `(SELECT ${ACQUISITION}, fig_number, unit_price FROM minifig_acquisitions${only(accounts)})`;
 
-/** Wanted list (src/wanted); the name mirrors src/finances's FinancesReadContract.wantedList,
- * which is out of this phase's scope — see the Phase 2a report. */
-export const wantedList = (accounts?: AccountFilter) =>
-  `(SELECT user_id, set_number, condition FROM wanted${only(accounts)})`;
-
 /** Own instructions (src/sets): user_id, set_number. */
 export const instructions = (accounts?: AccountFilter) =>
   `(SELECT user_id, set_number FROM instructions${only(accounts)})`;

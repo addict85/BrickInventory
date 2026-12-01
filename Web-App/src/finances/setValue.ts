@@ -108,7 +108,7 @@ export async function getSetValue(
   setNumber: string,
   currency: string,
 ): Promise<SetValue> {
-  const acqs = await k.setValueOf.setEntriesToValue(userId, setNumber);
+  const acqs = await k.holdings.setEntriesToValue(userId, setNumber);
   const prices = await loadConditionPrices(k, [setNumber], currency);
   return valueSet(setNumber, acqs, prices, 'N', 1);
 }

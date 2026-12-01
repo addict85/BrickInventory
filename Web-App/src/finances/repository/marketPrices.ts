@@ -1,5 +1,4 @@
 import type { DbInterface } from '../../../db/database';
-import type { FinancesReadContract } from '../readContract';
 import { marketPriceSql } from '../../../db/moneySql';
 
 export type State = 'N' | 'U';
@@ -12,26 +11,6 @@ export function setPriceFromCache(db: DbInterface, setNumber: string, condition:
        WHERE set_number=$1 AND condition IN ('N','U') AND currency_code=$3 AND ${marketPriceSql()} IS NOT NULL
        ORDER BY (condition = $2) DESC LIMIT 1`,
     [setNumber, condition, currency],
-  );
-}
-
-export function partEntryState(
-  db: DbInterface,
-  l: FinancesReadContract,
-  userId: number,
-  partNumber: string,
-  colorId: number,
-) {
-  return db.get<{ any_used: number | null; cnt: string }>(
-    `SELECT MAX(CASE WHEN condition='U' THEN 1 ELSE 0 END) AS any_used, COUNT(*) AS cnt FROM ${l.partAcquisitions()} e WHERE user_id=$1 AND part_number=$2 AND color_id=$3`,
-    [userId, partNumber, colorId],
-  );
-}
-
-export function minifigEntryState(db: DbInterface, l: FinancesReadContract, userId: number, figNumber: string) {
-  return db.get<{ any_used: number | null; cnt: string }>(
-    `SELECT MAX(CASE WHEN condition='U' THEN 1 ELSE 0 END) AS any_used, COUNT(*) AS cnt FROM ${l.figAcquisitions()} e WHERE user_id=$1 AND fig_number=$2`,
-    [userId, figNumber],
   );
 }
 

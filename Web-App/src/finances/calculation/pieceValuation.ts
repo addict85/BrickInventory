@@ -1,6 +1,6 @@
 /** Value of minifigures and parts: per condition, from the price cache or the parts of a figure.
  * Apart from the sets because pieces have their own sources (manual acquisitions, estimates). */
-import type * as repo from '../repository/valuation';
+import type * as repo from '../readModel';
 import type { CachedPriceRow } from '../repository/priceCache';
 import { asIds, type Viewer } from '../../household';
 import { hasPrice, marketPriceFrom } from '../../catalog';
@@ -159,7 +159,7 @@ export async function traceMinifigs(k: FinancesContext, viewerId: number, idsCho
     k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY),
     priceTtlHours(k),
   ]);
-  const manualFigs = await k.valuation.manualMinifigsToValuation(uids);
+  const manualFigs = await k.holdings.manualMinifigsToValuation(uids);
   if (!manualFigs.length)
     return {
       response: {
@@ -240,7 +240,7 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
     k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY),
     priceTtlHours(k),
   ]);
-  const manualParts = await k.valuation.manualPartsToValuation(uids);
+  const manualParts = await k.holdings.manualPartsToValuation(uids);
   if (!manualParts.length)
     return {
       response: {

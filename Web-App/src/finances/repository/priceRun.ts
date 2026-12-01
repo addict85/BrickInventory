@@ -1,48 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import type { FinancesReadContract } from '../readContract';
 import { marketPriceSql } from '../../../db/moneySql';
-
-export interface PriceSpace {
-  user_id: number;
-  set_number: string;
-}
-
-export async function inventoryPlaces(db: DbInterface, l: FinancesReadContract): Promise<PriceSpace[]> {
-  return db.all<PriceSpace>(`SELECT DISTINCT user_id, set_number FROM ${l.setHoldings()} s`);
-}
-
-export async function wantedListsPlaces(db: DbInterface, l: FinancesReadContract): Promise<PriceSpace[]> {
-  return db.all<PriceSpace>(`SELECT DISTINCT user_id, set_number FROM ${l.wantedList()} w`);
-}
-
-type StateRow = { set_number: string; c: string | null };
-
-export async function recordedStates(
-  db: DbInterface,
-  l: FinancesReadContract,
-  userId: number,
-  setNumbers: string[],
-): Promise<StateRow[]> {
-  return db.all<StateRow>(
-    `SELECT set_number, COALESCE(condition,'N') AS c
-       FROM ${l.setAcquisitions('= $1')} e WHERE set_number = ANY($2)
-      GROUP BY set_number, COALESCE(condition,'N')`,
-    [userId, setNumbers],
-  );
-}
-
-export async function desiredStates(
-  db: DbInterface,
-  l: FinancesReadContract,
-  userId: number,
-  setNumbers: string[],
-): Promise<StateRow[]> {
-  return db.all<StateRow>(
-    `SELECT DISTINCT set_number, COALESCE(condition,'N') AS c
-       FROM ${l.wantedList('= $1')} w WHERE set_number = ANY($2)`,
-    [userId, setNumbers],
-  );
-}
 
 /** Once a day. @returns number of new points */
 export async function writeDailyStatus(db: DbInterface): Promise<number> {

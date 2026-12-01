@@ -12,15 +12,15 @@ import { effectiveCondition } from './condition';
 import { traceMinifigs, traceParts, type ItemTrace } from './pieceValuation';
 import type { Scope } from './prices';
 import { countFlagged } from './queries';
-import type { loadSetEntries } from '../repository/acquisitions';
+import type { HeldSet, SetEntryRow } from '../readModel';
 import { toCents, inTenThousandths, sumFrom } from '../../infra/money';
 import type * as repo from '../repository/profitLoss';
 import { marketPriceFrom } from '../../catalog';
 import type { FinancesContext } from '../context';
 import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
-type PnlSet = Awaited<ReturnType<typeof repo.setsWithEntries>>[number];
-type Acquisition = Awaited<ReturnType<typeof loadSetEntries>>[number];
+type PnlSet = HeldSet;
+type Acquisition = SetEntryRow;
 type PriceRow = Awaited<ReturnType<typeof repo.latestMarketPrices>>[number];
 /** Per set: market price now and first known, purchase price, quantity, range and trace. */
 type MarketValues = {
@@ -199,9 +199,9 @@ const estimatedIn = (rows: Array<{ price_estimated?: boolean | null; purchase_pr
 
 /** The set rows of /pnl, for all sets in scope or only `only`: the gallery asks for one page. */
 async function setRows(k: FinancesContext, uids: number[], currency: string, only?: string[]) {
-  const sets = await k.profitLoss.setsWithEntries(uids, only);
+  const sets = await k.holdings.setsWithEntries(uids, only);
   // From the acquisitions, so that gallery, detail and finances show the same numbers.
-  const acqRows = sets.length ? await k.acquisitions.loadSetEntries(uids, currency, only) : [];
+  const acqRows = sets.length ? await k.holdings.loadSetEntries(uids, currency, only) : [];
   const perSet = new Map<string, Acquisition[]>();
   for (const a of acqRows) {
     const l = perSet.get(a.set_number);
