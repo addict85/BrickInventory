@@ -119,6 +119,21 @@ export const TokenRevocation = z.looseObject({
   deleted: z.number().int(),
 });
 
+/** A browser session in the device list; `device` is "Firefox · Windows" or null when unknown. */
+export const BrowserSession = z.looseObject({
+  session_id: z.string(),
+  device: z.string().nullable(),
+  signed_in_at: time.nullable(),
+  last_used: time,
+  expires_at: time,
+  current: z.boolean(),
+});
+
+export const SessionsResponse = z.looseObject({
+  success: z.boolean(),
+  sessions: z.array(BrowserSession),
+});
+
 export const TokensResponse = z.looseObject({
   success: z.boolean(),
   tokens: z.array(AppToken),
@@ -301,6 +316,7 @@ export const routes = {
   'GET /api/v2/auth/second-factor': { response: SecondFactorState },
   'GET /api/v2/auth/me': { response: MeResponse },
   'GET /api/v2/settings/tokens': { small: true, response: TokensResponse },
+  'GET /api/v2/settings/sessions': { small: true, response: SessionsResponse },
   'POST /api/v2/auth/login': { response: LoginResponse, input: Credentials, secret: true },
   'POST /api/v2/auth/qr-login': {
     response: QrMessage,
@@ -358,6 +374,7 @@ export const routes = {
     step: 'second_factor',
   },
   'DELETE /api/v2/settings/tokens/:tokenId': { response: TokenRevocation, ...legacyConfirmation() },
+  'DELETE /api/v2/settings/sessions/:sessionId': { response: TokenRevocation, input: WITHOUT_BODY },
   'POST /api/v2/auth/rotate-token': { input: WITHOUT_BODY, response: TokenRotation, secret: true },
   'GET /api/v2/auth/users': { small: true, response: AccountList },
   'POST /api/v2/auth/users': {

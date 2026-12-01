@@ -30,6 +30,7 @@ import ch.brickinventoryapp.contract.BrickLinkRef
 import ch.brickinventoryapp.contract.BricklinkLinks
 import ch.brickinventoryapp.contract.BricksetQueueEntry
 import ch.brickinventoryapp.contract.BricksetQueueResponse
+import ch.brickinventoryapp.contract.BrowserSession
 import ch.brickinventoryapp.contract.CacheStatsResponse
 import ch.brickinventoryapp.contract.CacheTtlResponse
 import ch.brickinventoryapp.contract.CatalogMetaResponse
@@ -185,6 +186,7 @@ import ch.brickinventoryapp.contract.SecondFactorCodes
 import ch.brickinventoryapp.contract.SecondFactorSetupResponse
 import ch.brickinventoryapp.contract.SecondFactorStateResponse
 import ch.brickinventoryapp.contract.SeparatedAccount
+import ch.brickinventoryapp.contract.SessionsResponse
 import ch.brickinventoryapp.contract.SetAggregate
 import ch.brickinventoryapp.contract.SetExistsResponse
 import ch.brickinventoryapp.contract.SetInfoResponse
@@ -625,6 +627,22 @@ fun testBricksetQueueResponse(
     pageSize = pageSize,
     count = count,
     entries = entries,
+)
+
+fun testBrowserSession(
+    sessionId: String = "",
+    device: String? = null,
+    signedInAt: String? = null,
+    lastUsed: String = "",
+    expiresAt: String = "",
+    current: Boolean = false,
+): BrowserSession = BrowserSession(
+    sessionId = sessionId,
+    device = device,
+    signedInAt = signedInAt,
+    lastUsed = lastUsed,
+    expiresAt = expiresAt,
+    current = current,
 )
 
 fun testCacheStatsResponse(
@@ -2893,6 +2911,14 @@ fun testSeparatedAccount(
     via = via,
 )
 
+fun testSessionsResponse(
+    success: Boolean = false,
+    sessions: List<BrowserSession> = emptyList(),
+): SessionsResponse = SessionsResponse(
+    success = success,
+    sessions = sessions,
+)
+
 fun testSetAggregate(
     setNumber: String = "",
     condition: Condition = Condition.NEW,
@@ -2978,6 +3004,7 @@ fun testSetItem(
     purchasePriceEstimated: Boolean? = null,
     usedCount: Int = 0,
     instructions: List<Instruction> = emptyList(),
+    instructionsFetch: String? = null,
     bricklink: BrickLinkRef? = null,
     priceComparisonUrl: String? = null,
     purchaseTotal: Double? = null,
@@ -3012,6 +3039,7 @@ fun testSetItem(
     purchasePriceEstimated = purchasePriceEstimated,
     usedCount = usedCount,
     instructions = instructions,
+    instructionsFetch = instructionsFetch,
     bricklink = bricklink,
     priceComparisonUrl = priceComparisonUrl,
     purchaseTotal = purchaseTotal,

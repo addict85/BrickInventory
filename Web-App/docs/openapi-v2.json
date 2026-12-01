@@ -11605,6 +11605,87 @@
         }
       }
     },
+    "/api/v2/settings/sessions": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true
+      }
+    },
+    "/api/v2/settings/sessions/{sessionId}": {
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenRevocation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/settings/sessions/end-others": {
       "post": {
         "tags": [
@@ -15666,6 +15747,44 @@
           "page_size",
           "count",
           "entries"
+        ],
+        "additionalProperties": {}
+      },
+      "BrowserSession": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "device": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signed_in_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_used": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "session_id",
+          "device",
+          "signed_in_at",
+          "last_used",
+          "expires_at",
+          "current"
         ],
         "additionalProperties": {}
       },
@@ -23023,6 +23142,25 @@
         ],
         "additionalProperties": {}
       },
+      "SessionsResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowserSession"
+            }
+          }
+        },
+        "required": [
+          "success",
+          "sessions"
+        ],
+        "additionalProperties": {}
+      },
       "SetCsvImportStarted": {
         "type": "object",
         "properties": {
@@ -23373,6 +23511,20 @@
             "items": {
               "$ref": "#/components/schemas/Instruction"
             }
+          },
+          "instructions_fetch": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "unreachable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "bricklink": {
             "anyOf": [

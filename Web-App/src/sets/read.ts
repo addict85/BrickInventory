@@ -146,5 +146,6 @@ export async function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, set
     price_comparison_url: priceComparison,
     image_local: resolveImageLocal(set.image_local),
     instructions: mergeInstructions(shared, uploaded),
+    instructions_fetch: shared.length ? null : await sk.catalog.instructionFetchState(setNumber),
   };
 }

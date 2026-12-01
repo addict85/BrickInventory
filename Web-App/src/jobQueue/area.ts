@@ -59,6 +59,7 @@ export function createJobs(a: Omit<JobsDependencies, 'compartments' | 'kinds'>, 
       isAborted: bound(k)(importJob.isAborted),
       /** Jobs that an account tracks via their key. */
       ownJob: bound(k)(own.ownJob),
+      sharedJob: bound(k)(own.sharedJob),
       deleteOwn: bound(k)(own.deleteOwn),
       countRunning: bound(k)(own.countRunning),
       deleteEnded: bound(k)(own.deleteEnded),

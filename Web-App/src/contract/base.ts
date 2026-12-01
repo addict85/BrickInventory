@@ -62,6 +62,8 @@ export const PATH = {
   kind: inPath(/^[a-z_]{1,40}$/),
   // Exactly the identifier from GET /settings/tokens: a prefix would match several accesses.
   tokenId: inPath(/^[0-9a-f]{16}$/),
+  // The digest from GET /settings/sessions, never the session id or its stored hash.
+  sessionId: inPath(/^[0-9a-f]{32}$/),
   barcode: inPath(/^[A-Za-z0-9-]{1,64}$/),
 } as const;
 type Names<P extends string> = P extends `${string}/:${infer N}/${infer R}`

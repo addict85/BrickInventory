@@ -7,6 +7,11 @@ export function ownJob(k: JobsContext, kind: JobKind, key: string, uid: number) 
   return k.ownRows.ownRow(kind, key, uid);
 }
 
+/** A job without an account, read by its key: only its state, nothing of its payload. */
+export function sharedJob(k: JobsContext, kind: JobKind, key: string) {
+  return k.ownRows.sharedRow(kind, key);
+}
+
 export async function deleteOwn(k: JobsContext, kind: JobKind, key: string, uid: number) {
   await k.ownRows.deleteOwnRow(kind, key, uid);
 }

@@ -267,6 +267,7 @@ data class SetItem(
     @SerialName("purchase_price_estimated") val purchasePriceEstimated: Boolean? = null,
     @SerialName("used_count") val usedCount: Int,
     @SerialName("instructions") val instructions: List<Instruction>,
+    @SerialName("instructions_fetch") val instructionsFetch: String? = null,
     @SerialName("bricklink") val bricklink: BrickLinkRef? = null,
     @SerialName("price_comparison_url") val priceComparisonUrl: String? = null,
     @SerialName("purchase_total") val purchaseTotal: Double?,

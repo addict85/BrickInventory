@@ -137,6 +137,7 @@ export const WRITING_ACTIONS = new Set([
   'reimportParts',
   'retryBricksetQueueEntry',
   'revokeOtherTokens',
+  'revokeSession',
   'revokeToken',
   'saveJobMinutes',
   'saveJobTime',

@@ -187,8 +187,9 @@ async function generateQrCode() {
 
 G('btn-gen-qr').onclick = generateQrCode;
 
-// Sign individual devices out one at a time: otherwise the only option for a lost phone was changing the
-// password, which throws out every access. The browser itself hangs off the session, not off a token.
+// Sign individual devices out one at a time: otherwise the only option for a lost phone or laptop was
+// changing the password, which throws out every access. Browsers are sessions, apps are tokens; the
+// list shows both, because to the user both are simply "a device that is signed in".
 
 /**
  * "—" if never used: `new Date(null)` would be 1970-01-01.
@@ -199,34 +200,71 @@ function tokenDate(value) {
   return fmtDate(value, 'datetime');
 }
 
-export async function loadTokens() {
-  const target = G('tokens-tbl');
-  if (!target) return;
-  const d = await api('GET', '/v2/settings/tokens');
-  if (!d.success) {
-    setHtml(target, html`<p data-style="color:var(--mut)">${d.error || t('settings.error')}</p>`);
-    return;
-  }
-  if (!d.tokens.length) {
-    setHtml(target, html`<p data-style="color:var(--mut)">${tRaw('tokens.none')}</p>`);
-    return;
-  }
-  setHtml(
-    target,
-    html`<div class="tw"><table class="dt" aria-label="${tRaw('tokens.title')}"><thead><tr>
-      <th>${tRaw('tokens.col.label')}</th><th>${tRaw('tokens.col.created')}</th>
-      <th>${tRaw('tokens.col.last_used')}</th><th>${tRaw('tokens.col.scope')}</th><th>${tRaw('tokens.col.ip')}</th>
-      <th>${tRaw('tokens.col.expires')}</th><th>${tRaw('users.col.actions')}</th></tr></thead><tbody>${d.tokens.map(
-        tk => html`<tr>
-      <td><strong>${tk.label || '—'}</strong>${tk.current ? html` <span class="rb ra">${tRaw('tokens.current')}</span>` : ''}</td>
+/** Both lists in one go; null with the first refusal, which the caller shows. */
+async function signedInDevices() {
+  const [tokens, sessions] = await Promise.all([
+    api('GET', '/v2/settings/tokens'),
+    api('GET', '/v2/settings/sessions'),
+  ]);
+  if (!tokens.success) return { error: tokens };
+  if (!sessions.success) return { error: sessions };
+  return { tokens: tokens.tokens ?? [], sessions: sessions.sessions ?? [] };
+}
+
+/** @param {boolean} current */
+const currentBadge = current => (current ? html` <span class="rb ra">${tRaw('tokens.current')}</span>` : '');
+
+/** @param {import('../../frontend-types/contract').BrowserSession} s */
+function sessionRow(s) {
+  const name = s.device || tRaw('tokens.kind.browser');
+  return html`<tr>
+      <td><strong>${name}</strong> <span class="rb ru">${tRaw('tokens.kind.browser')}</span>${currentBadge(s.current)}</td>
+      <td>${tokenDate(s.signed_in_at)}</td>
+      <td>${tokenDate(s.last_used)}</td>
+      <td>${tRaw('tokens.scope.full')}</td>
+      <td>—</td>
+      <td>${tokenDate(s.expires_at)}</td>
+      <td>${s.current ? '' : html`<button class="btn bd btn-sm" data-click="revokeSession"${genuine()} data-arg="${s.session_id}" data-arg2="${name}" aria-label="${tRaw('confirm.btn.device_logout')}: ${name}">${ico('logout')}</button>`}</td>
+    </tr>`;
+}
+
+/** @param {import('../../frontend-types/contract').AppToken} tk */
+function tokenRow(tk) {
+  return html`<tr>
+      <td><strong>${tk.label || '—'}</strong> <span class="rb ru">${tRaw('tokens.kind.app')}</span>${currentBadge(tk.current)}</td>
       <td>${tokenDate(tk.created_at)}</td>
       <td>${tokenDate(tk.last_used)}</td>
       <td>${tk.scope === 'voll' ? tRaw('tokens.scope.full') : tRaw('tokens.scope.app')}</td>
       <td>${tk.ip_range || '—'}</td>
       <td>${tk.never_expires ? tRaw('tokens.never') : tokenDate(tk.expires_at)}${tk.hard_expires_at ? html` <span class="rb ra" title="${tokenDate(tk.hard_expires_at)}">${tRaw('tokens.fixed')}</span>` : ''}</td>
-      <td>${tk.current ? '' : html`<button class="btn bd btn-sm" data-click="revokeToken"${genuine()} data-arg="${tk.token_id}" data-arg2="${tk.label || ''}" aria-label="${tRaw('common.delete')}">${ico('delete')}</button>`}</td>
-    </tr>`,
-      )}</tbody></table></div>`,
+      <td>${tk.current ? '' : html`<button class="btn bd btn-sm" data-click="revokeToken"${genuine()} data-arg="${tk.token_id}" data-arg2="${tk.label || ''}" aria-label="${tRaw('confirm.btn.device_logout')}: ${tk.label || '—'}">${ico('logout')}</button>`}</td>
+    </tr>`;
+}
+
+export async function loadTokens() {
+  const target = G('tokens-tbl');
+  if (!target) return;
+  const d = await signedInDevices();
+  if (d.error) {
+    setHtml(target, html`<p data-style="color:var(--mut)">${d.error.error || t('settings.error')}</p>`);
+    return;
+  }
+  // This device first, then browsers and apps by last use.
+  const sessions = [...d.sessions].sort((a, b) => Number(b.current) - Number(a.current));
+  const tokens = [...d.tokens].sort((a, b) => Number(b.current) - Number(a.current));
+  const rows = [...sessions.map(sessionRow), ...tokens.map(tokenRow)];
+  const onlyThis = sessions.length + tokens.length === [...sessions, ...tokens].filter(x => x.current).length;
+  setHtml(
+    target,
+    html`${
+      rows.length
+        ? html`<div class="tw"><table class="dt" aria-label="${tRaw('tokens.title')}"><thead><tr>
+      <th>${tRaw('tokens.col.label')}</th><th>${tRaw('tokens.col.created')}</th>
+      <th>${tRaw('tokens.col.last_used')}</th><th>${tRaw('tokens.col.scope')}</th><th>${tRaw('tokens.col.ip')}</th>
+      <th>${tRaw('tokens.col.expires')}</th><th>${tRaw('users.col.actions')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+        : ''
+    }
+    ${onlyThis ? html`<p class="text-mut space-top-075">${tRaw('tokens.none')}</p>` : ''}`,
   );
 }
 
@@ -313,14 +351,34 @@ async function revokeToken(tokenId, label) {
   } else showError(d);
 }
 
+/**
+ * A browser session of this account on another device; the own one ends with "Abmelden".
+ * @param {string} sessionId
+ * @param {string} label
+ */
+async function revokeSession(sessionId, label) {
+  const yes = await confirmDelete(
+    tRaw('tokens.revoke.title'),
+    tRaw('tokens.revoke.text', { name: label || '—' }),
+    'key',
+    { button: 'confirm.btn.device_logout', kind: 'bp' },
+  );
+  if (!yes) return;
+  const d = await api('DELETE', `/v2/settings/sessions/${encodeURIComponent(sessionId)}`);
+  if (d.success) {
+    toast(tRaw('tokens.revoked'), 'success');
+    loadTokens();
+  } else showError(d);
+}
+
 /** All remaining browser and app access in ONE request, after one question. */
 async function revokeOtherTokens() {
-  const d = await api('GET', '/v2/settings/tokens');
-  if (!d.success) {
-    showError(d);
+  const d = await signedInDevices();
+  if (d.error) {
+    showError(d.error);
     return;
   }
-  const others = d.tokens.filter(tk => !tk.current);
+  const others = [...d.tokens, ...d.sessions].filter(x => !x.current);
   const yes = await confirmDelete(
     tRaw('tokens.revoke_others.title'),
     tRaw('tokens.revoke_others.text', { n: others.length }),
@@ -344,6 +402,7 @@ registerActions({
   rejectQrPairing,
   confirmQrPairing,
   revokeOtherTokens,
+  revokeSession,
   revokeToken,
 });
 

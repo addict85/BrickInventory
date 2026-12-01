@@ -11,8 +11,20 @@ import { deleteFinal } from './deletion.js';
 import { t, tRaw } from '../i18n.js';
 import { jumpTo } from './targets.js';
 
-/** @param {import('../../frontend-types/contract').Instruction[]} instr @param {string} sn */
-export function renderInstructions(instr, sn) {
+/** Without instructions the server says why: still searching, the source unreachable, or none exist.
+ * @param {'pending' | 'unreachable' | null | undefined} fetch */
+const emptyText = fetch =>
+  tRaw(
+    fetch === 'unreachable'
+      ? 'instr.fetch_unreachable'
+      : fetch === 'pending'
+        ? 'instr.fetch_pending'
+        : 'instr.none_auto',
+  );
+
+/** @param {import('../../frontend-types/contract').Instruction[]} instr @param {string} sn
+ * @param {'pending' | 'unreachable' | null} [fetch] */
+export function renderInstructions(instr, sn, fetch) {
   const items = instr
     .map(i => {
       const href = i.local_path || i.url;
@@ -60,7 +72,7 @@ export function renderInstructions(instr, sn) {
       <h3 class="area-title" data-style="margin:0">${tRaw('instr.section_title')} ${instr.length ? html`(${instr.length})` : ''}</h3>
       ${loggedInAccount?.isAdmin || !instr.some(i => !i.is_manual) ? html`<button data-click="redownloadInstr" data-arg="${sn}" class="btn bs btn-sm" data-style="margin-left:8px;font-size:var(--fs-0);padding:3px 8px">${tRaw('instr.reload')}</button>` : ''}
     </div>
-    ${items ? rawHtml(items) : html`<div data-style="color:var(--mut);font-size:var(--fs-2)">${tRaw('instr.none_auto')}</div>`}
+    ${items ? rawHtml(items) : html`<div data-style="color:var(--mut);font-size:var(--fs-2)" role="status">${emptyText(fetch)}</div>`}
     ${uploadForm}`,
   );
 }

@@ -127,6 +127,8 @@ export const SetItem = z.looseObject({
   purchase_price_estimated: z.boolean().nullable().optional(),
   used_count: z.number().int(),
   instructions: z.array(Instruction),
+  /** Only in the detail, without shared instructions: still searching, or the source was unreachable. */
+  instructions_fetch: z.enum(['pending', 'unreachable']).nullable().optional(),
   bricklink: BrickLinkRef.nullable().optional(),
   price_comparison_url: z.string().nullable().optional(),
   /** The purchase price of the whole quantity and the tile's numbers, computed by the server. */

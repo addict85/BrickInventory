@@ -973,6 +973,8 @@ input.search-field{width:220px}
 .wanted-box:not([open]){padding-block:.5rem}
 /* Field, select and buttons of a row equally high — like the fields (38 px). */
 .wanted-capture > .btn{height:max(38px,2.6em);box-sizing:border-box}
+/* The set field searches names: wide enough for a suggestion line, on the phone a row of its own. */
+.wanted-capture > .fg:first-child{flex:1 1 16rem;min-width:min(16rem,100%)}
 /* Secrets hidden, with a button to show them next to them. */
 .secret-field{display:flex;gap:6px;align-items:stretch}
 .secret-field input{flex:1;min-width:0}

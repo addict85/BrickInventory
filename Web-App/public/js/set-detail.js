@@ -203,7 +203,7 @@ export async function openModal(sn) {
 
   setQuantitiesField(set.quantity);
 
-  renderInstructions(set.instructions || [], sn);
+  renderInstructions(set.instructions || [], sn, set.instructions_fetch);
   // From here on, the alert handlers mean THIS dialog.
   setAlertField('m');
   G('set-modal').classList.add('open');

@@ -275,6 +275,39 @@ export async function deleteSessionsOfAccount(
     ]);
 }
 
+export interface SessionRow {
+  sid: string;
+  device: string | null;
+  signed_in_ms: string | null;
+  is_admin: boolean;
+  expire: Date;
+}
+
+/** The account's browser sessions; `sid` is the stored hash, never the cookie value. */
+export function sessionsOfAccount(db: DbInterface, userId: number): Promise<SessionRow[]> {
+  return db.all<SessionRow>(
+    `SELECT sid, sess::jsonb->>'device' AS device, sess::jsonb->>'angemeldetAm' AS signed_in_ms,
+            COALESCE(sess::jsonb->>'isAdmin' = 'true', false) AS is_admin, expire
+       FROM user_sessions WHERE sess::jsonb->>'userId' = $1 AND expire > NOW() ORDER BY expire DESC`,
+    [String(userId)],
+  );
+}
+
+/** Deletes one session and moves the account's others to the new version, so that only the ended one
+ * fails the version check if a running request writes it back. */
+export async function endSessionRow(db: DbInterface, userId: number, sid: string, version: number): Promise<number> {
+  const gone = (
+    await db.run("DELETE FROM user_sessions WHERE sid = $2 AND sess::jsonb->>'userId' = $1", [String(userId), sid])
+  ).changes;
+  if (gone)
+    await db.run(
+      `UPDATE user_sessions SET sess = jsonb_set(sess::jsonb, '{sitzungsVersion}', to_jsonb($2::int))::json
+        WHERE sess::jsonb->>'userId' = $1`,
+      [String(userId), version],
+    );
+  return gone || 0;
+}
+
 /** null: account missing or locked. */
 export async function sessionVersion(db: DbInterface, uid: number): Promise<number | null> {
   const r = await db.get<{ v: number | null }>(

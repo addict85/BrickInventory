@@ -261,6 +261,15 @@ export type BricksetQueueResponse = {
   entries: BricksetQueueEntry[];
   [feld: string]: unknown;
 };
+export type BrowserSession = {
+  session_id: string;
+  device: string | null;
+  signed_in_at: string | null;
+  last_used: string;
+  expires_at: string;
+  current: boolean;
+  [feld: string]: unknown;
+};
 export type CacheStatsResponse = {
   db_pool: Record<string, unknown>;
   success: boolean;
@@ -1949,6 +1958,11 @@ export type SeparatedAccount = {
   via: string | null;
   [feld: string]: unknown;
 };
+export type SessionsResponse = {
+  success: boolean;
+  sessions: BrowserSession[];
+  [feld: string]: unknown;
+};
 export type SetCsvImportStarted = {
   success: boolean;
   total: number;
@@ -2011,6 +2025,7 @@ export type SetItem = {
   purchase_price_estimated?: boolean | null;
   used_count: number;
   instructions: Instruction[];
+  instructions_fetch?: 'pending' | 'unreachable' | null;
   bricklink?: {
     type: string;
     number: string;
@@ -2736,6 +2751,8 @@ export type Route =
   | { m: 'POST'; p: '/v2/settings/household/unlink'; a: HouseholdUnlinked }
   | { m: 'POST'; p: '/v2/settings/import'; a: BackupRestored }
   | { m: 'GET'; p: '/v2/settings/raw'; a: RawSettings }
+  | { m: 'GET'; p: '/v2/settings/sessions'; a: SessionsResponse }
+  | { m: 'DELETE'; p: `/v2/settings/sessions/${string}`; a: TokenRevocation }
   | { m: 'POST'; p: '/v2/settings/sessions/end-others'; a: OthersEnded }
   | { m: 'GET'; p: '/v2/settings/setup'; a: Setup }
   | { m: 'POST'; p: '/v2/settings/setup/complete'; a: DELETE_api_v2_trash_id }

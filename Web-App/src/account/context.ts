@@ -151,6 +151,8 @@ const sessionAccess = (db: Db) => ({
     capSessions: asSystem(db, SYSTEM_ROLE_ONLY, accesses.capSessions),
     capTokens: asSystem(db, 'Anmeldung: Die Sitzung des neuen Tokens trägt noch kein Konto', accesses.capTokens),
     deleteSessionsOfAccount: asSystem(db, SYSTEM_ROLE_ONLY, accesses.deleteSessionsOfAccount),
+    sessionsOfAccount: asSystem(db, SYSTEM_ROLE_ONLY, accesses.sessionsOfAccount),
+    endSessionRow: asSystem(db, SYSTEM_ROLE_ONLY, accesses.endSessionRow),
     sessionVersion: asSystem(db, WITHOUT_ACCOUNT, accesses.sessionVersion),
     countSessionVersionHigh: asSystem(db, ACCESS, accesses.countSessionVersionHigh),
     boundUnlimited: asSystem(db, ALL_ACCOUNTS, accesses.boundUnlimited),

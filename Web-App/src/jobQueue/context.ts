@@ -80,6 +80,7 @@ export const access = (db: Db, l: JobsReadContract) => ({
   },
   ownRows: {
     ownRow: bound(db)(jobs.ownRow),
+    sharedRow: asSystem(db, QUEUE, jobs.sharedRow),
     countRunningRows: bound(db)(jobs.countRunningRows),
     deleteOwnRow: bound(db)(jobs.deleteOwnRow),
     deleteEndedRows: asSystem(db, 'Aufräumen über alle Konten', jobs.deleteEndedRows),
