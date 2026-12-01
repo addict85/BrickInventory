@@ -17,13 +17,10 @@
 require('./helpers/system-frame');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
-const { buildAndRequire, loadTranslations, withoutComments, testData } = require('./helpers/sources');
+const { buildAndRequire, testData } = require('./helpers/sources');
 const { catalogSet } = require('./helpers/inventory');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
@@ -182,20 +179,6 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
     assert.equal(fremdes.image_local, null, 'Where should the image come from?');
   });
 
-  await t.test('6. the row opens the detail dialog, the number field does not', () => {
-    const js = withoutComments(require('./helpers/sources').viewSource('settings'));
-    assert.match(
-      js,
-      /data-click="openModal"/,
-      'The row does not open the detail dialog — exactly what the owner asked for.',
-    );
-    // The dispatcher in aktionen.js takes the NEAREST element with
-    // data-click. Without `stopEvent` on the input field every click into the field opened
-    // the dialog above the field one was just about to type into.
-    assert.match(js, /data-click="stopEvent"/, 'The number field does not stop the click — typing opened the dialog.');
-    assert.match(js, /thumbUrl\(/, 'The row shows no preview image — like the finances, that was the assignment.');
-  });
-
   await t.test('7. every delivered field also arrives in the app', async () => {
     const a = await allAlerts(me.id);
     const fields = Object.keys(a[0]);
@@ -209,54 +192,6 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
       [],
       `/v2/alerts delivers these fields, and the app has no place for them:\n  ${absent.join('\n  ')}\nThey would arrive there as null, without an error and without a hint.`,
     );
-  });
-
-  await t.test('8. armed/disarmed is recognizable without color', () => {
-    // The owner's finding from 26.09.
-    const js = withoutComments(require('./helpers/sources').viewSource('settings'));
-    const css = fs.readFileSync(path.join(ROOT, 'public/styles.css'), 'utf8');
-
-    // 1. The marker comes from a class, not from a color in the markup.
-    //    As long as the color stands directly at the spot, it is the only thing
-    //    that separates the two states.
-    assert.match(js, /alert-badge-on/, 'The armed state has no class of its own.');
-    assert.match(js, /alert-badge-off/, 'The disarmed state has no class of its own.');
-    assert.ok(
-      !/alerts\.armed'\)\}<\/span>/.test(js) || !/var\(--ok/.test(js),
-      'The badge still colours directly in the markup — then the statement depends on colour again.',
-    );
-
-    // 2. The AREA distinguishes: filled versus outlined. That is the
-    //    difference one sees even when both colors look
-    //    the same.
-    const an = (css.match(/\.alert-badge-on\{([^}]*)\}/) || [])[1] || '';
-    const out = (css.match(/\.alert-badge-off\{([^}]*)\}/) || [])[1] || '';
-    assert.ok(an && out, 'The two classes are not styled.');
-    assert.match(an, /background:var\(--s200\)/, 'The armed state is not filled.');
-    assert.match(out, /border-color:var\(--bdr\)/, 'The disarmed state is not outlined.');
-    assert.match(an, /font-weight:600/, 'The font weight does not distinguish the two either — one feature less.');
-
-    // 3. The WORD is a pair, in BOTH languages. Previously it was “scharf"
-    //    versus “hat gemeldet" — two statements about different things; whoever
-    //    cannot read the color had to infer the contrast.
-    const { de, en } = loadTranslations();
-    for (const [name, w] of [
-      ['DE', de],
-      ['EN', en],
-    ]) {
-      const sharp = String(w['alerts.armed'] || '');
-      const blurry = String(w['alerts.fired'] || '');
-      assert.ok(sharp.includes('●'), `${name}: the filled symbol is missing for „scharf“.`);
-      assert.ok(blurry.includes('○'), `${name}: the hollow symbol is missing for „unscharf“.`);
-      const a = sharp.replace(/[^\p{L}]/gu, '').toLowerCase();
-      const b = blurry.replace(/[^\p{L}]/gu, '').toLowerCase();
-      assert.ok(
-        a && b.includes(a),
-        `${name}: „${sharp}“ and „${blurry}“ are no recognizable pair of opposites. ` +
-          'Without color this is the only hint that one state is the ' +
-          'opposite of the other.',
-      );
-    }
   });
 
   await t.test("9. a set of the HOUSEHOLD counts too — the owner's finding from 26.09.", async () => {

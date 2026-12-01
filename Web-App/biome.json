@@ -2,6 +2,20 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "plugins": [
     {
+      "path": "./biome/password-check.grit",
+      "includes": [
+        "server.ts",
+        "src/**",
+        "jobs/**",
+        "routes/**",
+        "db/**",
+        "startup/**",
+        "clients/**",
+        "!src/account/bcryptPool.ts",
+        "!src/account/passwordHash.ts"
+      ]
+    },
+    {
       "path": "./biome/outbound-http.grit",
       "includes": [
         "server.ts",

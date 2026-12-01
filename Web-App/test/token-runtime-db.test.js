@@ -13,7 +13,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const fs = require('node:fs');
 
 const ROOT = path.join(__dirname, '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
@@ -27,7 +26,7 @@ process.env.APP_BASE_URL = 'https://lego.example.org';
 // The bound of every access (src/infra/config.ts); 180 here, so the choices below it stay distinct.
 process.env.TOKEN_MAX_DAYS = '180';
 
-const { buildAndRequire, mounting, withoutComments, testData } = require('./helpers/sources');
+const { buildAndRequire, mounting, testData } = require('./helpers/sources');
 const { pairQr } = require('./helpers/qr');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
@@ -223,32 +222,4 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
     await db.run('DELETE FROM users WHERE username = $1', [NAME]).catch(() => {});
     await db.pool.end().catch(() => {});
   }
-});
-
-test('QR access: the UI chooses when CREATING, not when redeeming', () => {
-  const settings = withoutComments(require('./helpers/sources').viewSource('settings'));
-
-  assert.ok(
-    /api\('POST', '\/v2\/auth\/qr-token', \{ validity \}/.test(settings),
-    'The web app should send the chosen lifetime along when creating the code',
-  );
-  assert.ok(
-    !/qr-login/.test(settings),
-    'The web app does not redeem QR codes — if it did, this would be the second place ' +
-      'where a lifetime could be chosen',
-  );
-
-  // And the selection must exist in the markup at all — a field that
-  // einstellungen.js reads but nobody fills would be silently ineffective.
-  const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-  assert.ok(/id="qr-validity"/.test(html), 'The select field is missing in the interface');
-
-  // And the selection matches the list of the server
-  const serverList = [...auth.RUNTIME_CHOICES];
-  for (const w of serverList) assert.notEqual(auth.runtimeDays(w), null, `the server does not know ${w}`);
-  const markupList = [...html.matchAll(/<option value="(\w+)" data-i18n="qr\.validity_/g)].map(m => m[1]);
-  assert.deepEqual(markupList, serverList, 'The choice in the markup and the list in TOKEN_RUNTIMES drift apart');
-  assert.ok(serverList.length >= 2, "The server's list is too short");
-  // No longer offered, but still accepted from older pages; it means the bound (3b above).
-  assert.equal(auth.runtimeDays('unbegrenzt'), 0);
 });

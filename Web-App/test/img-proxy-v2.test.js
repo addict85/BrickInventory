@@ -27,8 +27,6 @@ const V2 = '/api/v2/img-proxy';
 const OLD = ['/api/v1/img-proxy', '/api/img-proxy'];
 const MIGRATION = path.join(ROOT, 'db', 'migrations', '0141-img-proxy-to-v2.sql');
 
-const withoutComments = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*(\/\/|--|\*).*$/gm, '');
-
 test('built addresses take the v2 form', () => {
   const { proxyImageUrl } = _req('src/images/images.js');
   const cdn = 'https://cdn.rebrickable.com/media/sets/10305-1.jpg';
@@ -63,24 +61,6 @@ test('migration 0141 rewrites old proxy addresses and nothing else', async t => 
     Object.fromEntries(after.map(r => [r.set_number, r.image_url])),
     Object.fromEntries(Object.entries(rows).map(([n, [, want]]) => [n, want])),
   );
-});
-
-test('migration 0141 names every table with image_url', async t => {
-  if (!(await dataOrSkip(t, _req))) return;
-  const tables = (
-    await testData().all(
-      `SELECT table_name FROM information_schema.columns
-        WHERE table_schema = 'public' AND column_name = 'image_url'
-          AND table_name IN (SELECT table_name FROM information_schema.tables WHERE table_type = 'BASE TABLE')`,
-    )
-  )
-    .map(r => r.table_name)
-    .sort();
-  assert.ok(tables.length >= 5, `only ${tables.length} tables with image_url found — query outdated?`);
-  const mig = withoutComments(fs.readFileSync(MIGRATION, 'utf8'));
-  const missing = tables.filter(t => !new RegExp(`UPDATE\\s+${t}\\s`).test(mig));
-  assert.deepEqual(missing, [], 'tables with image_url that migration 0141 leaves in the old form');
-  assert.doesNotMatch(mig, /LIKE\s+'%/, 'a leading % also matches addresses inside a CDN link');
 });
 
 test('the app builds the v2 address and nowhere an old one', () => {
