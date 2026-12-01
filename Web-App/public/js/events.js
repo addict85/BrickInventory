@@ -4,8 +4,7 @@
 
 /**
  * Name → payload. A new event is entered here; a typo in the name or a wrong payload is then
- * caught by type checking. The event names themselves stay German (chosen before the English
- * migration); renaming them touches every call site across the app and is its own round.
+ * caught by type checking.
  * @typedef {object} Events
  * @property {string} sessionEnded        Path of the call that ended with 401
  * @property {undefined} passwordChangeRequired

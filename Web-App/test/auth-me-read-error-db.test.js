@@ -10,6 +10,9 @@
  * next(e) → red: “with session …” (500 internal_error; the session version is no longer
  * cached without a listen connection, src/account/sessionVersion.ts).
  *
+ * Counter-check (measured 01.12.2026): answerMe in routes/auth.ts writing the refusal itself again
+ * (res.status(401).json({ success: false, … })) → red: “a refused token …” (no request_id).
+ *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 const test = require('node:test');
@@ -78,5 +81,15 @@ test('/auth/me on a read error', { concurrency: 1 }, async t => {
     tokenCache.emptyTokenCache();
     const r = await withError(() => me(head));
     assert.deepEqual([r.status, r.body.code], [503, 'server_busy']);
+  });
+
+  await t.test('a refused token goes through the one error path: 401 with code and request_id', async () => {
+    const r = await me({ authorization: 'Bearer bim:unbekannt' });
+    assert.deepEqual(
+      [r.status, r.body.success, r.body.code, r.body.loggedIn, r.body.user],
+      [401, false, 'token_invalid', false, null],
+    );
+    assert.equal(typeof r.body.request_id, 'string');
+    assert.ok(r.body.error);
   });
 });

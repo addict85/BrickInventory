@@ -34,7 +34,7 @@ import java.util.UUID
  * schema version migrates on that encrypted file without losing an outbox item. Robolectric runs
  * Room on the host's plain SQLite, so StockMigrationTest never sees the cipher.
  *
- * Counter-checks (not measurable locally, no emulator; CI job geraetetests):
+ * Counter-checks (not measurable locally, no emulator; CI job device-tests):
  *   EncryptedInventoryFactory with FrameworkSQLiteOpenHelperFactory instead of SQLCipher →
  *     red “the file on disk is encrypted”;
  *   KINDS_RENAMED_IN_4 left out of MIGRATION_3_4 → red “every version migrates …” (kind TEILE stays);

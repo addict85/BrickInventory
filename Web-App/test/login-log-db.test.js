@@ -92,7 +92,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
     await db
       .run(`DELETE FROM app_logs WHERE message LIKE $1 OR (message LIKE '%[login]%' AND message ~ $2)`, [
         `%prot-test-${P}%`,
-        `"konto":(${uid}|${zfId})\\M`,
+        `"account":(${uid}|${zfId})\\M`,
       ])
       .catch(() => {});
     await db.run('DELETE FROM users WHERE username = ANY($1)', [[NAME, FACTOR]]).catch(() => {});
@@ -109,18 +109,18 @@ test('login events in the log', { concurrency: 1 }, async t => {
   const signIn = (username, password, code) =>
     callFn('/login', { username, password, without_token: true, ...(code ? { code } : {}) });
   /** The warning lines of an event as parsed JSON. */
-  const eventList = kind => lines.map(z => JSON.parse(z)).filter(z => z.context?.ereignis === kind);
+  const eventList = kind => lines.map(z => JSON.parse(z)).filter(z => z.context?.event === kind);
   const waitOnMails = async n => {
     for (let i = 0; i < 60 && mails.length < n; i++) await new Promise(r => setTimeout(r, 25));
   };
 
   await t.test('an unknown name: line without name and password', async () => {
     assert.equal(await signIn(`niemand_${P}`, WRONG), 401);
-    const [z] = eventList('anmeldung_fehlgeschlagen');
+    const [z] = eventList('login_failed');
     assert.equal(z?.level, 'warn', 'no warning line');
     // Depending on the machine, localhost is 127.0.0.1 or ::1 (shortened to the /64).
     assert.match(z.context.address, /^(127\.0\.0\.1|0:0:0:0::\/64)$/);
-    assert.equal(z.context.konto, 'unbekannt');
+    assert.equal(z.context.account, 'unknown');
     assert.ok(
       !lines.join('\n').includes(`niemand_${P}`) && !lines.join('\n').includes(WRONG),
       'Name or password in the log',
@@ -145,11 +145,11 @@ test('login events in the log', { concurrency: 1 }, async t => {
   await t.test('a successful login: exactly one info line with account and address', async () => {
     infos.length = 0;
     assert.equal(await signIn(NAME, PASS), 200);
-    const success = infos.map(z => JSON.parse(z)).filter(z => /^\[login\] anmeldung_erfolgreich/.test(z.message));
+    const success = infos.map(z => JSON.parse(z)).filter(z => /^\[login\] login_succeeded/.test(z.message));
     assert.equal(success.length, 1, infos.join('\n'));
-    assert.equal(success[0].context.konto, uid);
+    assert.equal(success[0].context.account, uid);
     assert.match(success[0].context.address, /^(127\.0\.0\.1|0:0:0:0::\/64)$/);
-    assert.equal(success[0].context.zugang, 'passwort');
+    assert.equal(success[0].context.method, 'password');
     assert.ok(
       ![...infos, ...lines].join('\n').includes(NAME) && !infos.join('\n').includes(PASS),
       'Name or password in the log',
@@ -161,7 +161,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
     lines.length = 0;
     for (let i = 0; i < 5; i++) assert.equal(await signIn(NAME, WRONG), 401);
     assert.deepEqual(
-      eventList('anmeldung_fehlgeschlagen').map(z => z.context.konto),
+      eventList('login_failed').map(z => z.context.account),
       [uid, uid, uid, uid, uid],
     );
     await waitOnMails(1);
@@ -172,7 +172,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
     lines.length = 0;
     assert.equal(await signIn(NAME, PASS), 429);
     assert.deepEqual(
-      eventList('anmeldung_gesperrt').map(z => z.context.konto),
+      eventList('login_locked').map(z => z.context.account),
       [uid],
     );
   });
@@ -190,7 +190,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
     const right = zf.hotp(zf.fromBase32(g), zf.timeStep());
     assert.equal(await signIn(FACTOR, PASS, right === '000000' ? '000001' : '000000'), 401);
     assert.deepEqual(
-      eventList('second_factor_wrong').map(z => z.context.konto),
+      eventList('second_factor_wrong').map(z => z.context.account),
       [zfId],
     );
   });
@@ -201,8 +201,8 @@ test('login events in the log', { concurrency: 1 }, async t => {
     const wrong = right === '000000' ? '000001' : '000000';
     lines.length = 0;
     assert.equal(await callFn('/second-factor/confirm', { code: wrong }), 400);
-    const [z] = eventList('bestaetigung_fehlgeschlagen');
-    assert.deepEqual([z?.context.konto, z?.context.kind], [uid, 'faktor']);
+    const [z] = eventList('confirmation_failed');
+    assert.deepEqual([z?.context.account, z?.context.kind], [uid, 'factor']);
     assert.ok(!lines.join('\n').includes(`"${wrong}"`), 'the code is in the log');
   });
 
@@ -210,8 +210,8 @@ test('login events in the log', { concurrency: 1 }, async t => {
     console.warn(`prot-test-${P}`);
     await log.emptyLog();
     const r = await db.all(
-      `SELECT level, message FROM app_logs WHERE message LIKE '%bestaetigung_fehlgeschlagen%' AND message LIKE $1`,
-      [`%"konto":${uid}%`],
+      `SELECT level, message FROM app_logs WHERE message LIKE '%confirmation_failed%' AND message LIKE $1`,
+      [`%"account":${uid}%`],
     );
     assert.ok(r.length >= 1 && r[0].level === 'warn', JSON.stringify(r));
   });

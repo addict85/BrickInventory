@@ -252,9 +252,9 @@ export const ProfileSaved = GenericResponse.extend({
   emailSent: z.boolean().optional(),
 });
 
-/** Inputs of the account routes: type and length; the rules (USERNAME_RE, password)
- * are still checked by the route. Free text is limited, the columns are `text`;
- * `label` is missing because tokenLabel() shortens or replaces every value. */
+/** Inputs of the account routes: type and length. The rules (USERNAME_RE, password) are the account
+ * area's (registrationFlow, checkProfileChange): their refusals name the field. Free text is limited,
+ * the columns are `text`; `label` is missing because tokenLabel() shortens or replaces every value. */
 const txt = (n: number) => z.string().max(n).optional();
 const optionalText = (n: number) => z.string().max(n).nullable().optional();
 /** For an admin account: from when the change applies (src/account/adminActions.ts). */

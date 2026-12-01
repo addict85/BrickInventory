@@ -7,8 +7,8 @@
  * Counter-checks (measured 11.11.2026):
  *   A  in checkDescription() the check for 'software' deleted → red:
  *      “a software key …”
- *   B  in checkLinks() `if (!anker) return 'fremde_wurzel'` deleted → red:
- *      “a foreign root …” (TypeError → kette_unlesbar instead of fremde_wurzel)
+ *   B  in checkLinks() `if (!anker) return 'unknown_root'` deleted → red:
+ *      “a foreign root …” (TypeError → chain_unreadable instead of unknown_root)
  *   C  the package check `packages[0] !== e.pkg` deleted → red: “a foreign package …”
  *   D  in checkLinks() `!c.verify(...)` deleted → red: “a slipped-in leaf …”
  *   E  in checkDescription() the check for noAuthRequired deleted → red:
@@ -24,7 +24,7 @@
  *      a leading zero …”
  *   J  in checkBoot() the check for BOOT_VERIFIED deleted → red:
  *      “a device with unverified boot …”
- *   K  in checkBoot() `if (!gesperrt[0]) return 'bootloader_offen'` deleted →
+ *   K  in checkBoot() `if (!gesperrt[0]) return 'bootloader_unlocked'` deleted →
  *      red: “an open bootloader …”
  *   L  in checkDescription() the patch level line deleted → red: “a
  *      patch level below the minimum …”
@@ -76,33 +76,33 @@ test("a chain like the keystore's goes through, with challenge and key of the le
 });
 
 test('a software key is rejected', () => {
-  assert.equal(reason(T.chain({ challenge: NONCE, confidence: 0 })), 'nur_software');
+  assert.equal(reason(T.chain({ challenge: NONCE, confidence: 0 })), 'software_only');
 });
 
 test('a foreign root is rejected, even with an otherwise valid chain', () => {
   const foreign = T.newRoot('Fremde Wurzel');
-  assert.equal(reason(T.chain({ challenge: NONCE, root: foreign })), 'fremde_wurzel');
+  assert.equal(reason(T.chain({ challenge: NONCE, root: foreign })), 'unknown_root');
   // The Google roots do not accept the test chain either.
   const google = expectation({ roots: G.GOOGLE_ROOTS.map(p => new X509Certificate(p)) });
-  assert.equal(reason(T.chain({ challenge: NONCE }), google), 'fremde_wurzel');
+  assert.equal(reason(T.chain({ challenge: NONCE }), google), 'unknown_root');
 });
 
 test('a foreign package or a foreign signature is rejected', () => {
-  assert.equal(reason(T.chain({ challenge: NONCE, pkg: 'com.boese.app' })), 'fremdes_paket');
-  assert.equal(reason(T.chain({ challenge: NONCE, digest: Buffer.alloc(32, 7) })), 'fremde_signatur');
+  assert.equal(reason(T.chain({ challenge: NONCE, pkg: 'com.boese.app' })), 'foreign_package');
+  assert.equal(reason(T.chain({ challenge: NONCE, digest: Buffer.alloc(32, 7) })), 'foreign_signature');
   assert.equal(
     reason(T.chain({ challenge: NONCE }), expectation({ digests: [] })),
-    'fremde_signatur',
+    'foreign_signature',
     'Without a configured fingerprint the server accepts no app',
   );
 });
 
 test('a key without lock, with a timeout or imported is rejected', () => {
-  assert.equal(reason(T.chain({ challenge: NONCE, withoutLock: true })), 'ohne_sperre');
-  assert.equal(reason(T.chain({ challenge: NONCE, alsoWithoutLogin: true })), 'ohne_sperre');
-  assert.equal(reason(T.chain({ challenge: NONCE, deadline: 300 })), 'sperre_mit_frist');
+  assert.equal(reason(T.chain({ challenge: NONCE, withoutLock: true })), 'no_screen_lock');
+  assert.equal(reason(T.chain({ challenge: NONCE, alsoWithoutLogin: true })), 'no_screen_lock');
+  assert.equal(reason(T.chain({ challenge: NONCE, deadline: 300 })), 'lock_with_timeout');
   assert.equal(reason(T.chain({ challenge: NONCE, provenance: 2 })), 'importiert');
-  assert.equal(reason(T.chain({ challenge: NONCE, curve: 2 })), 'kein_ec_p256');
+  assert.equal(reason(T.chain({ challenge: NONCE, curve: 2 })), 'not_ec_p256');
 });
 
 test('a slipped-in leaf (signed by a stranger) and a chain without extension are rejected', () => {
@@ -110,9 +110,9 @@ test('a slipped-in leaf (signed by a stranger) and a chain without extension are
   const foreign = T.chain({ challenge: NONCE });
   // Leaf from one chain, intermediate from another: same names, wrong signature.
   assert.equal(reason({ chain: [foreign.chain[0], original.chain[1], original.chain[2]] }), 'glied_0_signatur');
-  assert.equal(reason(T.chain({ challenge: NONCE, withoutExtension: true })), 'ohne_attestation');
-  assert.equal(reason({ chain: [] }), 'kette_laenge');
-  assert.equal(reason({ chain: ['AAAA'] }), 'kette_unlesbar');
+  assert.equal(reason(T.chain({ challenge: NONCE, withoutExtension: true })), 'no_attestation');
+  assert.equal(reason({ chain: [] }), 'chain_length');
+  assert.equal(reason({ chain: ['AAAA'] }), 'chain_unreadable');
 });
 
 test('the KeyDescription reads challenge, level and app identifier', () => {
@@ -149,7 +149,7 @@ const series = b64 => A.serialNumber(new X509Certificate(Buffer.from(b64, 'base6
 test('a chain with a revoked serial number is rejected, regardless of the link', () => {
   const k = T.chain({ challenge: NONCE });
   assert.equal(reason(k), 'angenommen');
-  for (const link of k.chain) assert.equal(reason(k, expectation({ revoked: new Set([series(link)]) })), 'widerrufen');
+  for (const link of k.chain) assert.equal(reason(k, expectation({ revoked: new Set([series(link)]) })), 'revoked');
   assert.equal(reason(k, expectation({ revoked: new Set(['abc', '1']) })), 'angenommen');
 });
 
@@ -162,18 +162,18 @@ test("the serial number stands as in Google's list: hex lower case, without the 
 });
 
 test('a device with unverified boot, unlocked bootloader or without RootOfTrust is rejected', () => {
-  assert.equal(reason(T.chain({ challenge: NONCE, bootState: 2 })), 'boot_unverifiziert');
-  assert.equal(reason(T.chain({ challenge: NONCE, bootState: 1 })), 'boot_unverifiziert', 'SelfSigned');
-  assert.equal(reason(T.chain({ challenge: NONCE, bootState: 3 })), 'boot_unverifiziert', 'Failed');
-  assert.equal(reason(T.chain({ challenge: NONCE, openBootloader: true })), 'bootloader_offen');
-  assert.equal(reason(T.chain({ challenge: NONCE, withoutRootOfTrust: true })), 'ohne_root_of_trust');
+  assert.equal(reason(T.chain({ challenge: NONCE, bootState: 2 })), 'boot_unverified');
+  assert.equal(reason(T.chain({ challenge: NONCE, bootState: 1 })), 'boot_unverified', 'SelfSigned');
+  assert.equal(reason(T.chain({ challenge: NONCE, bootState: 3 })), 'boot_unverified', 'Failed');
+  assert.equal(reason(T.chain({ challenge: NONCE, openBootloader: true })), 'bootloader_unlocked');
+  assert.equal(reason(T.chain({ challenge: NONCE, withoutRootOfTrust: true })), 'no_root_of_trust');
 });
 
 test('a patch level below the minimum is rejected, without a minimum every one is accepted', () => {
   const k = T.chain({ challenge: NONCE, patch: 202608 });
   assert.equal(reason(k), 'angenommen');
   assert.equal(reason(k, expectation({ patchAtLeast: 202608 })), 'angenommen');
-  assert.equal(reason(k, expectation({ patchAtLeast: 202609 })), 'patchstand_alt');
+  assert.equal(reason(k, expectation({ patchAtLeast: 202609 })), 'patch_level_old');
 });
 
 test("Google's list is read; a list in a different shape throws instead of half applying", () => {

@@ -35,11 +35,11 @@ async function braked(
 ): Promise<ConfirmationRejection | null> {
   const locked = await confirmationLocked(k, kind, uid, method);
   if (locked) {
-    reportLoginEvent('bestaetigung_gesperrt', { account: uid, kind, method });
+    reportLoginEvent('confirmation_locked', { account: uid, kind, method });
     return { kind: 'too_many', ...locked };
   }
   if (!(await check())) {
-    reportLoginEvent('bestaetigung_fehlgeschlagen', { account: uid, kind, method });
+    reportLoginEvent('confirmation_failed', { account: uid, kind, method });
     // Whoever guesses in a running session has captured an access: the owner learns about it (1×/day).
     if (await confirmationFailed(k, kind, uid, method)) {
       reportLoginEvent('confirmation_throttled', { account: uid, kind, method });
@@ -64,7 +64,7 @@ export async function confirmSetupThrottled(
   let codes: string[] | null = null;
   const refusal = await braked(
     k,
-    'faktor',
+    'factor',
     uid,
     method,
     async () => {
@@ -92,7 +92,7 @@ export async function checkStepUp(
     return tagged(
       await braked(
         k,
-        'faktor',
+        'factor',
         uid,
         method,
         async () =>
@@ -107,7 +107,7 @@ export async function checkStepUp(
   if (!password) return { kind: 'invalid', code: 'current_password_required', stepUp: 'password' };
   const r = await braked(
     k,
-    'passwort',
+    'password',
     uid,
     method,
     async () => {

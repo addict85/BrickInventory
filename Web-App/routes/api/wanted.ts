@@ -1,10 +1,10 @@
 /** /api/v2/wanted — the wanted list. The rules sit in src/wanted/; here
  * only scope, write permission and error translation. */
 import type express from 'express';
-import { publicError } from '../../src/infra/error';
+import { failedRow } from '../../src/infra/error';
 import { accountGate, viewOf, guardFor } from './middleware';
 import { watchViaAccess } from '../../src/account/http/accessWatch';
-import { errorText, responseLanguage, failDomain } from '../../src/infra/errorTexts';
+import { failDomain } from '../../src/infra/errorTexts';
 import type { Correction } from '../../src/wanted';
 import { csvReceive, xmlReceive } from '../../src/http/fileUpload';
 import { WantedCorrections, type ImportInput } from '../../src/collection';
@@ -51,12 +51,12 @@ async function importInStream(
     (res as unknown as { flush?: () => void }).flush?.();
   };
   const watch = watchViaAccess(d.account, req, () => {
-    row({ success: false, error: errorText('access_ended', responseLanguage(req)), code: 'access_ended' });
+    row(failedRow({ code: 'access_ended' }, 'wanted-import:stream', req));
     res.end();
   });
   await d.collection.runImport(uid, 'wanted_xml', eingabe, { progress: f => row({ progress: f }) }).then(
     r => row({ success: true, ...r }),
-    (e: unknown) => row({ success: false, ...publicError(e, 'wanted-import:stream', req) }),
+    (e: unknown) => row(failedRow(e, 'wanted-import:stream', req)),
   );
   watch();
   if (!res.writableEnded) res.end();

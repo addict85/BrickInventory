@@ -262,7 +262,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   (90 Tage), Tausch über `/auth/token-rotieren` mit 5 min Überlappung;
   „unbegrenzt“ nur über HTTPS und mit Tauschpflicht nach 60 Tagen;
   Geräteliste mit Scope, Netz und Ablauf: `src/account/deviceToken.ts` —
-  `token-scope-rotation-db`, `token-gleitfrist-db`.
+  `token-scope-rotation-db`, `token-grace-period-db`.
 - Scope `voll` prägt die Anmeldung nur mit zweitem Faktor (Code oder Passkey) oder
   über die Passkey-Anmeldung; ein Passwort allein gibt `app`, auch wenn `voll`
   verlangt war. Verwalterrouten verlangen mit dem Token zusätzlich die
@@ -387,7 +387,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
 ### Uploads (4)
 - Typ aus dem Inhalt, Endung aus dem MIME-Typ, Name zufällig, Kontingent je
   Konto: `routes/api/sets.ts`, `src/http/fileUpload.ts` — `upload-limits-db`.
-- Gutschein-PDF höchstens 2 MB, Entpackgrenze: `src/vouchers/pdfParsing.ts` — `voucher-pdf-bombe-db`.
+- Gutschein-PDF höchstens 2 MB, Entpackgrenze: `src/vouchers/pdfParsing.ts` — `voucher-pdf-bomb-db`.
 - Gutschein-PDFs verschlüsselt, Konto löschen entfernt Uploads und
   Gutscheine: `src/vouchers/voucherFiles.ts` — `account-files-db`.
 
@@ -410,10 +410,10 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - Bild-Proxy: Cache-Schlüssel ohne Zeitstempel im Anfrageteil, CDN-Abrufe je
   Konto gedrosselt (`IMAGE_FETCHES_PER_MINUTE`), Cache gedeckelt
   (`IMAGE_CACHE_MAX_MB`), Antworten `Cache-Control: private`:
-  `routes/imgProxy.ts`, `src/images/imgCacheServe.ts` — `image-proxy-deckel`.
+  `routes/imgProxy.ts`, `src/images/imgCacheServe.ts` — `image-proxy-cap`.
   Hinaus geht nur ein Bildtyp aus einer Liste (JPEG, PNG, GIF, WebP, AVIF),
   nie der rohe Kopf des CDN; sonst JPEG (`bildTyp`) — `img-cache-serve`,
-  `image-proxy-deckel`.
+  `image-proxy-cap`.
 - Nummern als kodiertes Pfadsegment (`pfadSegment`) — `foreign-paths-db`.
 
 ### Eingaben (2, 3)

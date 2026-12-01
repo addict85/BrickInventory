@@ -193,12 +193,12 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
       log = '';
     };
     await db.run("DELETE FROM run_state WHERE key = 'attestation_widerruf'");
-    await attempt('widerrufsliste_fehlt');
+    await attempt('revocation_list_missing');
     await attestation.storeRevocationList(db, [], new Date(Date.now() - 8 * 86_400_000));
-    await attempt('widerrufsliste_fehlt');
+    await attempt('revocation_list_missing');
     const root = new X509Certificate(attestation.ROOT_CERT.certBytes);
     await attestation.storeRevocationList(db, ['1', root.serialNumber.toLowerCase().replace(/^0+/, '')]);
-    await attempt('widerrufen');
+    await attempt('revoked');
     await attestation.storeRevocationList(db, ['1']);
   });
 

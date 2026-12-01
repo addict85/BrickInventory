@@ -23,8 +23,11 @@ const WINDOW_MIN = WINDOW_MS / 60000;
 /** A reserved slot whose check was never reported expires after this. */
 const RUNNING_EXPIRY_S = 60;
 
-// einzelwert(): if the name arrives twice, Express returns an array.
-const _key = (ip: string, name: string) => `login|${throttleAddress(ip)}|${singleValue(name).toLowerCase()}`;
+// singleValue(): if the name arrives twice, Express returns an array.
+const _entered = (name: string) => singleValue(name).toLowerCase();
+/** Per address and the name AS ENTERED, not per account: this lock answers with its own 429, which must
+ * not tell that a username and an address belong to one account. Only the HMAC: a name is sometimes a password. */
+const _key = (ip: string, name: string) => `login|${throttleAddress(ip)}|${namedDigest(_entered(name))}`;
 const _addressKey = (ip: string) => `login-adresse|${throttleAddress(ip)}`;
 const _nameKey = (name: string) => `login-name|${singleValue(name).toLowerCase()}`;
 /** The known row lives 30 days and the reading role reads the table: it only
@@ -53,8 +56,10 @@ function namedDigest(name: string): string {
 
 export type Lock = { code: ErrorCode; vars: { minutes: number } };
 
-/** Occupies the attempt; loginFailed, loginSucceeded or giveLoginSpaceFree release it. */
-export async function loginAllowed(k: AccountContext, ip: string, username: string): Promise<Lock | null> {
+/** Occupies the attempt; loginFailed, loginSucceeded, brakedAttempt or giveLoginSpaceFree release it.
+ * @returns a lock the requester caused (address, or address and entered name), `'braked'` when the
+ *   account's own brake holds, or null */
+export async function loginAllowed(k: AccountContext, ip: string, username: string): Promise<Lock | 'braked' | null> {
   const key = await accountKey(k, username);
   // Known: only the lock per address and account. Total lock and waiting time could otherwise
   // be turned against the owner; behind a proxy everyone shares one address.
@@ -67,7 +72,7 @@ export async function loginAllowed(k: AccountContext, ip: string, username: stri
   );
   if (!total.ok) return { code: 'too_many_failed_attempts', vars: { minutes: total.state.waitMin } };
   const address = await k.throttle.reserve(
-    _key(ip, key),
+    _key(ip, username),
     WINDOW_MIN,
     RUNNING_EXPIRY_S,
     s => s.count + s.running < MAX_ATTEMPTS,
@@ -77,23 +82,31 @@ export async function loginAllowed(k: AccountContext, ip: string, username: stri
     return { code: 'too_many_failed_attempts', vars: { minutes: address.state.waitMin } };
   }
   if (known) return null;
-  let rest = 0;
   const account = await k.throttle.reserve(_nameKey(key), WINDOW_MIN, RUNNING_EXPIRY_S, s => {
-    rest = waitTimeSeconds(s.count) - s.sinceLast;
+    const rest = waitTimeSeconds(s.count) - s.sinceLast;
     // In the waiting-time phase at most one attempt at a time per account.
     return rest <= 0 && (s.count < MAX_ATTEMPTS || s.running === 0);
   });
-  if (!account.ok) {
-    await k.throttle.releaseSlot(_key(ip, key));
-    await k.throttle.releaseSlot(_addressKey(ip));
-    return { code: 'too_many_failed_attempts', vars: { minutes: Math.max(1, Math.ceil(Math.max(rest, 1) / 60)) } };
-  }
-  return null;
+  // A 429 here would hold for every name of the account and so link them; the caller answers like a failed login.
+  return account.ok ? null : 'braked';
+}
+
+/** An attempt under the account's brake counts where the requester can see it (address, entered name),
+ * like a failed attempt on an unknown name; the account's counters stay as they are. */
+export async function brakedAttempt(k: AccountContext, ip: string, username: string): Promise<void> {
+  await k.throttle.countAttempt(_key(ip, username), WINDOW_MIN);
+  await k.throttle.countAttempt(_addressKey(ip), WINDOW_MIN);
+}
+
+/** Under the account's brake only the requester's two slots are occupied. */
+export async function giveBrakedSpaceFree(k: AccountContext, ip: string, username: string): Promise<void> {
+  await k.throttle.releaseSlot(_key(ip, username));
+  await k.throttle.releaseSlot(_addressKey(ip));
 }
 
 export async function giveLoginSpaceFree(k: AccountContext, ip: string, username: string): Promise<void> {
   const key = await accountKey(k, username);
-  await k.throttle.releaseSlot(_key(ip, key));
+  await k.throttle.releaseSlot(_key(ip, username));
   await k.throttle.releaseSlot(_nameKey(key));
   await k.throttle.releaseSlot(_addressKey(ip));
 }
@@ -105,7 +118,7 @@ export async function loginFailed(
   username: string,
 ): Promise<{ n: number; dailyLimit: boolean }> {
   const key = await accountKey(k, username);
-  await k.throttle.countAttempt(_key(ip, key), WINDOW_MIN);
+  await k.throttle.countAttempt(_key(ip, username), WINDOW_MIN);
   const n = await k.throttle.countAttempt(_nameKey(key), WINDOW_MIN);
   await k.throttle.countAttempt(_addressKey(ip), WINDOW_MIN);
   const tag = await k.throttle.countAttempt(await _tagKey(k, ip, key), ACCOUNT_WINDOW_MIN);
@@ -154,12 +167,12 @@ export async function deleteDailyLimit(k: AccountContext, uid: number): Promise<
 }
 
 export type LoginEvent =
-  | 'anmeldung_fehlgeschlagen'
-  | 'anmeldung_gesperrt'
+  | 'login_failed'
+  | 'login_locked'
   | 'login_daily_limit'
   | 'second_factor_wrong'
-  | 'bestaetigung_fehlgeschlagen'
-  | 'bestaetigung_gesperrt'
+  | 'confirmation_failed'
+  | 'confirmation_locked'
   | 'confirmation_throttled';
 /** One warning line per event for log, app_logs and fail2ban; never password, code
  * or entered name, because a password sometimes lands in the name field. */
@@ -168,31 +181,31 @@ export function reportLoginEvent(
   details: { ip?: string; account?: number | null; kind?: Brake; method?: string },
 ): void {
   const { ip, account, kind, method } = details;
-  // The keys are the fields of the security events that monitoring reads; they stay as they are.
+  // Monitoring (fail2ban, app_logs) filters on these keys and values: a rename is a change for its filters.
   log.warn(`[login] ${event}`, {
-    ereignis: event,
+    event,
     ...(ip ? { address: throttleAddress(ip) } : {}),
-    konto: account ?? 'unbekannt',
+    account: account ?? 'unknown',
     ...(kind ? { kind } : {}),
-    ...(method ? { zugang: method } : {}),
+    ...(method ? { method } : {}),
   });
 }
 
 /** Only the success shows whether someone got in after failed attempts, and from where; never the name. */
-export type LoginMethod = 'passwort' | 'passwort+code' | 'passwort+passkey' | 'passkey' | 'qr';
+export type LoginMethod = 'password' | 'password+code' | 'password+passkey' | 'passkey' | 'qr';
 export function reportLogin(details: { ip?: string | undefined; account: number; method: LoginMethod }): void {
   const { ip, account, method } = details;
-  log.info('[login] anmeldung_erfolgreich', {
-    ereignis: 'anmeldung_erfolgreich',
+  log.info('[login] login_succeeded', {
+    event: 'login_succeeded',
     ...(ip ? { address: throttleAddress(ip) } : {}),
-    konto: account,
-    zugang: method,
+    account,
+    method,
   });
 }
 
 export async function loginSucceeded(k: AccountContext, ip: string, username: string): Promise<void> {
   const key = await accountKey(k, username);
-  await k.throttle.forgetCounter(_key(ip, key));
+  await k.throttle.forgetCounter(_key(ip, username));
   await k.throttle.forgetCounter(_nameKey(key));
   // Only release: a success does not reset the address counter after failed attempts against other accounts.
   await k.throttle.releaseSlot(_addressKey(ip));
@@ -227,18 +240,18 @@ export function countRequest(
 
 /** Per account and access: a captured access does not lock the owner's emergency brakes.
  * Codes count separately and longer; only a correct code resets them. */
-export type Brake = 'passwort' | 'faktor';
+export type Brake = 'password' | 'factor';
 const FACTOR_WINDOW_MIN = 60;
 const _confirmationKey = (kind: Brake, uid: number, method: string) =>
-  `${kind === 'faktor' ? 'faktor' : 'passwort'}-bestaetigen|${uid}|${method}`;
-const window = (kind: Brake) => (kind === 'faktor' ? FACTOR_WINDOW_MIN : WINDOW_MIN);
+  `${kind === 'factor' ? 'faktor' : 'passwort'}-bestaetigen|${uid}|${method}`;
+const window = (kind: Brake) => (kind === 'factor' ? FACTOR_WINDOW_MIN : WINDOW_MIN);
 
 /** Across all accesses of an account, so several captured accesses do not guess several times;
  * only accesses that guessed wrong themselves get locked. */
 export const MAX_CONFIRMATION_PER_ACCOUNT = 20;
 const ACCOUNT_WINDOW_MIN = 24 * 60;
 const _accountConfirmationKey = (kind: Brake, uid: number) =>
-  `${kind === 'faktor' ? 'faktor' : 'passwort'}-bestaetigen-konto|${uid}`;
+  `${kind === 'factor' ? 'faktor' : 'passwort'}-bestaetigen-konto|${uid}`;
 
 export async function confirmationLocked(
   k: AccountContext,

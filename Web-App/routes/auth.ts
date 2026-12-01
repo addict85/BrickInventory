@@ -2,19 +2,12 @@
 import { log } from '../src/infra/log';
 import { guardFor } from './api/middleware';
 import { cookieStaysFrom, sessionCookieName, sessionCookieOptions } from '../src/http/sessionCookie';
-import { reportError } from '../src/infra/error';
-import {
-  login,
-  establishSession,
-  userId,
-  signedInUserId,
-  ipThrottle,
-  secondFactorRequired,
-} from '../src/account/http/login';
+import { login, establishSession, userId, signedInUserId, ipThrottle } from '../src/account/http/login';
 import type { Request, Response } from 'express';
 import { reportAccessChange } from '../src/account/http/accessWatch';
 import { requireStepUp, stepUpNotNeeded } from '../src/account/http/stepUp';
-import { errorText, responseLanguage, failDomain, notFound, DomainError } from '../src/infra/errorTexts';
+import { failDomain, notFound, DomainError } from '../src/infra/errorTexts';
+import { whoAmI } from '../src/account/http/me';
 import { buildUserRouter } from './auth/users';
 import { buildSecondFactorRouter } from './auth/secondFactor';
 import { buildRegistrationRouter } from './auth/registration';
@@ -23,14 +16,10 @@ import { buildPasskeyRouter } from './auth/passkey';
 import { contractRouter } from '../src/http/contractRouter';
 import {
   assertLoginAllowed,
-  USERNAME_RE,
-  emailValid,
-  rotationDue,
   OVERLAP_MS,
-  nameValid,
   devicesNameContentValid,
   reportLogin,
-  emailBecomesChanged,
+  checkProfileChange,
   type SignedIn,
   type TokenWish,
 } from '../src/account';
@@ -38,7 +27,7 @@ import type { Services } from '../src/services';
 import { grantOnboardingProof } from '../src/account/http/onboardingProof';
 type Refusal = Extract<Awaited<ReturnType<typeof login>>, { ok: false }>['refusal'];
 /** The same path after password and passkey. Token OR session: the session would carry the rights past the
- * token's scope. keks_fehlt always, also as false: then the UI does not guess "without HTTPS" on a 401. */
+ * token's scope. cookie_missing always, also as false: then the UI does not guess "without HTTPS" on a 401. */
 async function signedInResponses(
   d: Pick<Services, 'account'>,
   req: Request,
@@ -77,81 +66,6 @@ function loginRejections(refusal: Refusal): never {
   throw new DomainError(kind, code, vars, extra);
 }
 
-type CheckedToken = NonNullable<Awaited<ReturnType<Services['account']['checkToken']>>['user']>;
-
-/** is_admin is the right of THIS token: with scope `app` always false. */
-async function tokenUser(d: Pick<Services, 'account'>, res: Response, u: CheckedToken) {
-  const due = rotationDue(u);
-  if (due) res.setHeader('X-Token-Rotation', 'faellig');
-  return {
-    success: true,
-    loggedIn: true,
-    user: {
-      id: u.user_id,
-      username: u.username,
-      is_admin: u.is_admin === true,
-      mustChangePassword: u.must_change_password === true,
-      secondFactorRequired: await d.account.openFactorRequired(u.user_id, u.is_admin === true),
-    },
-    token_expires: u.expires_at,
-    token_last_used: u.last_used,
-    token_info: {
-      scope: u.scope,
-      expires_at: u.expires_at,
-      hard_expires_at: u.hard_expires_at ?? null,
-      never_expires: u.never_expires === true,
-      rotated_at: u.rotated_at,
-      rotation_due: due,
-    },
-  } as const;
-}
-
-async function sessionUser(d: Pick<Services, 'account'>, req: Request, uid: number) {
-  const user = await d.account.accountShortOf(uid);
-  if (!user) return null;
-  return {
-    success: true,
-    loggedIn: true,
-    user: {
-      id: user.id,
-      username: user.username,
-      is_admin: user.is_admin,
-      mustChangePassword: user.must_change_password,
-      secondFactorRequired: await secondFactorRequired(d.account, req),
-    },
-  } as const;
-}
-
-/** Session first, then the token; a refused token says why (429 when throttled). */
-async function answerMe(d: Pick<Services, 'account'>, req: Request, res: Response, token: string | null) {
-  const session = req.session?.userId ? await sessionUser(d, req, req.session.userId) : null;
-  if (session) return res.json(session);
-  const p = token ? await d.account.checkToken(token, { ip: req.ip }) : { user: null };
-  if (p.user) return res.json(await tokenUser(d, res, p.user));
-  if (!token) return res.json({ success: true, loggedIn: false, user: null });
-  const code = 'reason' in p && p.reason ? p.reason : 'token_invalid';
-  const throttled = code === 'too_many_requests';
-  return res.status(throttled ? 429 : 401).json({
-    success: false,
-    loggedIn: false,
-    user: null,
-    code,
-    error: errorText(code, responseLanguage(req), throttled ? { minutes: 1 } : undefined),
-  });
-}
-
-/** The same regex as login/register: otherwise a foreign email could be entered as
- * username, and the login searches "username OR email". */
-function checkProfileInput(
-  user: Parameters<typeof emailBecomesChanged>[0],
-  e: { username?: unknown; email?: string | null | undefined; first_name?: unknown; last_name?: unknown },
-): void {
-  if (e.username !== undefined && !USERNAME_RE.test(String(e.username || '')))
-    failDomain('invalid', 'username_invalid');
-  if (!nameValid(e.first_name) || !nameValid(e.last_name)) failDomain('invalid', 'name_invalid');
-  if (emailBecomesChanged(user, e.email) && !emailValid(e.email)) failDomain('invalid', 'email_invalid');
-}
-
 export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account' | 'factors' | 'profile'>) {
   const { requireLoginOrToken } = guardFor(d.account);
   const router = contractRouter('/api/v2/auth');
@@ -166,7 +80,7 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
     const check = await login(d.account, req, username, password, secondCode, passkey);
     if (!check.ok) loginRejections(check.refusal);
     // A full-scope token carries admin rights: a password alone (phishable) mints only `app`.
-    const wish = check.method === 'passwort' ? { ...req.input, scope: 'app' } : req.input;
+    const wish = check.method === 'password' ? { ...req.input, scope: 'app' } : req.input;
     await signedInResponses(d, req, res, check.user as SignedIn, wish, without_token !== true);
   });
 
@@ -188,16 +102,7 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
   });
 
   /** Session OR token; without login 200 for the browser, 401 for a token. */
-  router.endpoint('GET /api/v2/auth/me', async (req, res) => {
-    const auth = String(req.headers.authorization || '');
-    const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
-    const respond = () => answerMe(d, req, res, token);
-    await respond().catch((e: unknown) => {
-      // A read error is not a logout: with 401 the app would discard its token.
-      reportError('auth:me', e);
-      failDomain('unavailable', 'server_busy');
-    });
-  });
+  router.endpoint('GET /api/v2/auth/me', (req, res) => whoAmI(d.account, req, res));
 
   /** Public: an unlimited token only applies here after the mandatory deadline. */
   router.endpoint(
@@ -244,16 +149,10 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
   });
 
   router.endpoint('PUT /api/v2/auth/profile', requireLogin, async (req, res) => {
-    const { username, email, first_name, last_name, password } = req.input;
+    const { username, email, first_name, last_name } = req.input;
     const user = await d.account.accountFullOf(userId(req)!);
     if (!user) notFound('user_not_found');
-
-    // The password only via /change-password: only there do all other accesses end afterwards.
-    if (password) failDomain('invalid', 'password_via_change_password');
-
-    checkProfileInput(user, { username, email, first_name, last_name });
-    // A new address takes over "forgot password"; names do not.
-    if (emailBecomesChanged(user, email)) await requireStepUp(d.account, req, res);
+    if (checkProfileChange(user, req.input)) await requireStepUp(d.account, req, res);
     else stepUpNotNeeded(res);
     const r = await d.account.changeProfile(user, { username, email, first_name, last_name });
     if (r.emailChanged) return { emailChanged: true, emailSent: r.emailSent ?? false };

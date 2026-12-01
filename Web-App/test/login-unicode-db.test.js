@@ -66,8 +66,10 @@ test('Unicode spellings of the same address', { concurrency: 1 }, async t => {
       const r = await checkCredentials(request, MAIL, 'falsch');
       assert.equal(r.refusal?.kind, 'not_signed_in', `Attempt ${i + 1}`);
     }
+    // The account's brake answers like a failed login (security review 4, W2): the right password is refused.
     const r = await checkCredentials(request, VARIANT, 'richtig-geheim');
-    assert.equal(r.refusal?.kind, 'too_many', 'the variant got fresh counters');
+    assert.equal(r.ok, false, 'the variant got fresh counters');
+    assert.equal(r.refusal?.code, 'second_factor_required');
   });
 
   await t.test('the reset mail goes to the stored address', async () => {

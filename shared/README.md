@@ -64,8 +64,8 @@ shared/design-tokens.json
 
 Erzeugt von `Web-App/scripts/generate-design-tokens.js` (läuft bei
 `npm run build`, einzeln `npm run design:tokens`). **Die beiden Erzeugnisse
-nicht von Hand ändern** — `Web-App/test/design-transcript.test.js` rechnet nach
-und wird sonst rot. Sie liegen trotzdem mit im Baum, weil der Android-Build kein
+nicht von Hand ändern** — `node scripts/generate-design-tokens.js --check` rechnet
+im Android-Lauf nach und wird sonst rot. Sie liegen trotzdem mit im Baum, weil der Android-Build kein
 Node kennt.
 
 Die Begründungen reisen MIT: Warum die Gebraucht-Linie im Stein-Design Sand ist

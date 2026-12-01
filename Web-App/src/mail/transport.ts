@@ -144,7 +144,7 @@ export async function sendMail(
 ) {
   if (!isSingleRecipient(to)) {
     log.warn(`📧 recipient rejected (${maskAddress(to, k.config.mailConsoleWithToken)}): not a single plain address`);
-    return { success: false, error: 'empfaenger_ungueltig', mode: 'smtp' };
+    return { success: false, error: 'recipient_invalid', mode: 'smtp' };
   }
   let transporter: Awaited<ReturnType<typeof getTransporter>>;
   try {

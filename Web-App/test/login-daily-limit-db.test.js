@@ -5,9 +5,13 @@
  * thus does not lock the owner out on the owner's devices. The owner with a factor still gets
  * in, without a factor via „Passwort vergessen“ (that clears the counters); he gets a mail.
  *
+ * Above the limit the refusal is a missing or wrong code's (401), not a 429 of its own: that told an
+ * account from an unknown name and linked its username to its address (security review 4, W1/W2;
+ * login-limits-reveal-nothing-db.test.js).
+ *
  * Counter-checks (measured 14.11.2026, each on its own):
  *   A  in checkCredentials() the query dailyLimitReached() switched off → red: “above the
- *      limit: the password alone is not enough …” (200 instead of 429) and “… with code it continues”
+ *      limit: the password alone is not enough …” (200 instead of 401) and “… with code it continues”
  *   B  in loginFailed() the daily counter not increased → red: “the 50th failed attempt
  *      reaches the limit …” and “above the limit …”
  *   C  the exception for code and active factor deleted → red: “… with code it continues”
@@ -22,7 +26,7 @@
  *      password …” (counter of the known address stayed)
  *
  * Counter-checks for the unlock link (measured 16.11.2026, each on its own):
- *   G  in onlyStillWithFactor() offerRelease() deleted → red: “at an unknown
+ *   G  in overDailyLimit() offerRelease() deleted → red: “at an unknown
  *      address an unlock link comes …” (no mail)
  *   H  in _tagKey() the unlock not respected → red: the same check (429 after the link)
  *   I  in approveLogin() the one-time check deleted → red: the same check (the link
@@ -133,17 +137,17 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
 
   await t.test('above the limit: the password alone is not enough, even from the known address', async () => {
     const r = await signIn(WITHOUT, PASS);
-    assert.equal(r.status, 429, JSON.stringify(r.body));
-    assert.equal(r.body.code, 'account_daily_limit');
+    assert.equal(r.status, 401, JSON.stringify(r.body));
+    assert.equal(r.body.code, 'second_factor_required');
     assert.equal(r.body.second_factor, true, 'the UI offers the code field');
     // Without a factor even a code does not help; the response does not reveal the password.
-    assert.equal((await signIn(WITHOUT, PASS, '123456')).body.code, 'account_daily_limit');
-    assert.equal((await signIn(WITHOUT, 'falsch', '123456')).body.code, 'account_daily_limit');
+    assert.equal((await signIn(WITHOUT, PASS, '123456')).body.code, 'credentials_or_code_invalid');
+    assert.equal((await signIn(WITHOUT, 'falsch', '123456')).body.code, 'credentials_or_code_invalid');
   });
 
   await t.test('… with code it continues, without not', async () => {
     await setCounter(WITH, 50, true);
-    assert.equal((await signIn(WITH, PASS)).body?.code, 'account_daily_limit');
+    assert.equal((await signIn(WITH, PASS)).body?.code, 'second_factor_required');
     const r = await signIn(WITH, PASS, await code());
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal((await signIn(WITH, 'falsch-geraten', await code())).status, 401);
@@ -163,6 +167,12 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
     });
     assert.equal(r.status, 200, await r.clone().text());
     assert.deepEqual([await dailyCounter(WITHOUT), await dailyCounter(WITHOUT, true)], [0, 0]);
+    // The refusals above the limit counted at this address and name like any failed attempt; that lock
+    // of five is the requester's own and not what this test is about.
+    const { searchValue } = _req('src/infra/secret.js');
+    await db.run('DELETE FROM rate_limit_attempts WHERE key LIKE $1', [
+      `login|%|${searchValue('anmeldename', WITHOUT.toLowerCase())}`,
+    ]);
     assert.equal((await signIn(WITHOUT, fresh)).status, 200);
   });
 
@@ -173,7 +183,7 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
     assert.equal(r.status, 200, JSON.stringify(r.body));
     // Without a known row the same address is foreign: there the shared counter applies.
     await db.run('DELETE FROM rate_limit_attempts WHERE key LIKE $1', [`login-bekannt|%|konto:${id[WITHOUT]}`]);
-    assert.equal((await signIn(WITHOUT, fresh)).body?.code, 'account_daily_limit');
+    assert.equal((await signIn(WITHOUT, fresh)).body?.code, 'second_factor_required');
   });
 
   await t.test('at an unknown address an unlock link comes; it unlocks it, once', async () => {
@@ -184,7 +194,7 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
         .map(m => /\/anmeldung-freigeben#token=(\S+)/.exec(m.text)?.[1])
         .filter(Boolean);
     assert.ok(await until(() => links().length > 0, 10_000), 'no approval link to the owner');
-    assert.equal((await signIn(WITHOUT, 'falsch-noch-einmal')).body?.code, 'account_daily_limit');
+    assert.equal((await signIn(WITHOUT, 'falsch-noch-einmal')).body?.code, 'second_factor_required');
     assert.equal(await until(() => links().length > 1, 300), false, 'only one mail per address and hour');
     const release = token =>
       fetch(`${base}${AUTH}/approve-login`, {
@@ -202,6 +212,7 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
     assert.equal((await release(token)).body.code, 'approval_link_invalid', 'only once');
     const a = await signIn(WITHOUT, fresh);
     assert.equal(a.status, 200, JSON.stringify(a.body));
-    assert.equal(await dailyCounter(WITHOUT), 50, 'the shared counter stays for other addresses');
+    // Refusals above the limit count like any failed attempt (a failed login's answer, a failed login's count).
+    assert.ok((await dailyCounter(WITHOUT)) >= 50, 'the shared counter stays for other addresses');
   });
 });

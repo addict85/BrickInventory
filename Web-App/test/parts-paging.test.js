@@ -18,7 +18,7 @@
  * Deleted on 08.11.2026 because executed elsewhere: “detail view and zoom
  * show the full resolution” and “data-orig never points to the same address
  * as src” → images-proxy-ui (counter-checks E, F, G there); “missing
- * CDN images are not requested endlessly” → image-proxy-deckel (“a
+ * CDN images are not requested endlessly” → image-proxy-cap (“a
  * missing image … remembers it”, “only 404 is remembered”); “categories are
  * resolved via the parts catalog” → parts-category-summary-db
  * (join on rb_parts deleted in the live filter or in the category list →
