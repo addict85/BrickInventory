@@ -157,7 +157,7 @@ test('a job goes on only with the bytes the previous job measured', t => {
   assert.notEqual(run(sums.APK_EXPECTED, apk), 0, 'a changed byte passes');
 
   // The attestation workflow runs no script of the repository; its check is inline.
-  const step = W.step(W.job('android-attestation.yml', 'attest'), 'Gegen die Prüfsummen des Signierjobs');
+  const step = W.step(W.job('android-attestation.yml', 'attest'), 'checksums');
   const attest = () =>
     spawnSync('bash', ['-e', '-c', step.run], { encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: dir, ...sums } });
   fs.writeFileSync(apk, 'apk');
@@ -170,8 +170,8 @@ test('a job goes on only with the bytes the previous job measured', t => {
 // cached miss three times on 26.11.2026.
 test('a missing Gradle plugin is retried once, asking the repositories again', t => {
   for (const [file, job, name] of [
-    ['android.yml', 'build', 'Unit-Tests'],
-    ['android.yml', 'device-tests', 'Gerätetests'],
+    ['android.yml', 'build', 'unit-tests'],
+    ['android.yml', 'device-tests', 'device-tests'],
   ])
     assert.deepEqual(W.scriptsOf(W.step(W.job(file, job), name)), ['android/gradle-retry.sh'], name);
   const run = cause => {

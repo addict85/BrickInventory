@@ -4,6 +4,7 @@ import ch.brickinventoryapp.dataapi.account.DeviceAccessRepository
 import ch.brickinventoryapp.dataapi.account.RedemptionOutcome
 import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.dataapi.session.ServerLogout
+import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.ServerGuard
@@ -81,7 +82,7 @@ internal class Redeemer(
     /** [origin]: where the token belongs; a job for a different server sends nothing. */
     fun redeem(serverUrl: String, token: String, pin: String? = null,
                  origin: String? = NetworkPolicy.origin(serverUrl)): RedemptionOutcome {
-        val target = ownAddress(serverUrl, "api/v2/auth/logout")
+        val target = ownAddress(serverUrl, ApiAddresses.LOGOUT)
         if (token.isBlank() || target == null) return RedemptionOutcome.GIVE_UP
         if (origin == null || origin != NetworkPolicy.origin(serverUrl)) return RedemptionOutcome.GIVE_UP
         val situation = object : AccessState {

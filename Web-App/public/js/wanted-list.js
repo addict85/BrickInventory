@@ -9,16 +9,17 @@ import { amountFromField, quantityFromField } from './form.js';
 import { toast, showError } from './messages.js';
 import { deleteRestorable } from './deletion.js';
 import { emptyLocationField, selectedStorage } from './account-locations.js';
+import { viewState } from './view-state.js';
 
-// What you want, kept apart from what you own — hence its own table: in `sets` a wanted item
-// would count in the gallery, parts, portfolio and finances, and every view would need a filter.
-
-/** The most recently loaded list — for the buttons that point to a row. */
 /** @typedef {import('../../frontend-types/contract').WantedItem} WantedRow */
-
-/** The item the take-into-collection dialog currently shows. */
-/** @type {string | null} */
-let _takeover = null;
+const wantedListState = viewState(() => ({
+  // What you want, kept apart from what you own — hence its own table: in `sets` a wanted item
+  // would count in the gallery, parts, portfolio and finances, and every view would need a filter.
+  /** The most recently loaded list — for the buttons that point to a row. */
+  /** The item the take-into-collection dialog currently shows. */
+  /** @type {string | null} */
+  takeover: null,
+}));
 
 /**
  * @param {string} c
@@ -61,7 +62,7 @@ export async function deleteWantedItem(arg) {
 export function takeOverWantedItem(arg) {
   const { set_number, condition } = parseKey(arg);
   if (!set_number) return;
-  _takeover = arg;
+  wantedListState.takeover = arg;
   const w = wantedList.items.find(x => x.set_number === set_number && x.condition === condition);
   G('mk-take-tit').textContent = w?.name || set_number;
   G('mk-take-qty').value = '1';
@@ -73,7 +74,7 @@ export function takeOverWantedItem(arg) {
 
 export function closeTakeover() {
   G('mk-take-modal').classList.remove('open');
-  _takeover = null;
+  wantedListState.takeover = null;
 }
 
 /**
@@ -82,8 +83,8 @@ export function closeTakeover() {
  * end up buying something other than what you wished for.
  */
 export async function confirmTakeover() {
-  if (!_takeover) return;
-  const { set_number, condition, owner_user_id } = parseKey(_takeover);
+  if (!wantedListState.takeover) return;
+  const { set_number, condition, owner_user_id } = parseKey(wantedListState.takeover);
   const price = amountFromField('mk-take-price');
   const qty = quantityFromField('mk-take-qty');
   if (!price.ok || !qty.ok) return;

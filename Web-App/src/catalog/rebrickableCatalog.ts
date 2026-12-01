@@ -32,7 +32,7 @@ export async function setDetails(k: CatalogContext, setNumber: string) {
     return null;
   }
   // The theme is secondary: without it the set is still remembered, the row names none.
-  const themeName = await attempts('rebrickable:thema', k.externalSources.sources.getThemeName(data.theme_id ?? 0));
+  const themeName = await attempts('rebrickable:theme', k.externalSources.sources.getThemeName(data.theme_id ?? 0));
   const theme = themeName.ok ? themeName.value : null;
   const row = {
     set_number: n,
@@ -98,7 +98,7 @@ export async function minifigPartsQuery(k: CatalogContext, figNumber: string) {
   if (!parts) return [];
   // The cache only saves the next fetch; the parts apply without it as well.
   await attempts(
-    'rebrickable:figurenteile-merken',
+    'rebrickable:remember-fig-parts',
     k.rebrickableCache.rememberMinifigsParts(figNumber, JSON.stringify(parts)),
   );
   return parts;

@@ -40,8 +40,6 @@ import ch.brickinventoryapp.contract.CatalogSetsResponse
 import ch.brickinventoryapp.contract.CatalogTheme
 import ch.brickinventoryapp.contract.CatalogYearCount
 import ch.brickinventoryapp.contract.CatalogYearDistributionResponse
-import ch.brickinventoryapp.contract.ChartPoint
-import ch.brickinventoryapp.contract.ChartYAxis
 import ch.brickinventoryapp.contract.ComponentHeader
 import ch.brickinventoryapp.contract.ConditionValuation
 import ch.brickinventoryapp.contract.CsvImportResult
@@ -155,7 +153,6 @@ import ch.brickinventoryapp.contract.PendingAlertsResponse
 import ch.brickinventoryapp.contract.PnlResponse
 import ch.brickinventoryapp.contract.PnlSetRow
 import ch.brickinventoryapp.contract.PnlTotals
-import ch.brickinventoryapp.contract.PortfolioHistoryResponse
 import ch.brickinventoryapp.contract.PriceAlert
 import ch.brickinventoryapp.contract.PriceAlertResponse
 import ch.brickinventoryapp.contract.PriceAlertsResponse
@@ -774,26 +771,6 @@ fun testCatalogYearDistributionResponse(
 ): CatalogYearDistributionResponse = CatalogYearDistributionResponse(
     success = success,
     years = years,
-)
-
-fun testChartPoint(
-    xLabel: String = "",
-    value: Double = 0.0,
-    yFrac: Double = 0.0,
-): ChartPoint = ChartPoint(
-    xLabel = xLabel,
-    value = value,
-    yFrac = yFrac,
-)
-
-fun testChartYAxis(
-    label: String = "",
-    value: Double = 0.0,
-    frac: Double = 0.0,
-): ChartYAxis = ChartYAxis(
-    label = label,
-    value = value,
-    frac = frac,
 )
 
 fun testComponentHeader(
@@ -2482,28 +2459,6 @@ fun testPnlTotals(
     marketValueWithoutPurchasePrice = marketValueWithoutPurchasePrice,
 )
 
-fun testPortfolioHistoryResponse(
-    chart: PriceChartData? = null,
-    dataPoints: Int = 0,
-    success: Boolean = false,
-    currency: CurrencyCode = CurrencyCode.NONE,
-    period: String = "",
-    points: List<ChartPoint> = emptyList(),
-    yAxis: List<ChartYAxis> = emptyList(),
-    periodChangePct: Double? = null,
-    purchaseTotal: String = "",
-): PortfolioHistoryResponse = PortfolioHistoryResponse(
-    chart = chart,
-    dataPoints = dataPoints,
-    success = success,
-    currency = currency,
-    period = period,
-    points = points,
-    yAxis = yAxis,
-    periodChangePct = periodChangePct,
-    purchaseTotal = purchaseTotal,
-)
-
 fun testPriceAlert(
     setNumber: String = "",
     condition: Condition = Condition.NEW,
@@ -2944,6 +2899,7 @@ fun testSetAggregate(
     conditions: List<Condition> = emptyList(),
     maxPurchasePrice: Double? = null,
     avgPurchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
 ): SetAggregate = SetAggregate(
     setNumber = setNumber,
     condition = condition,
@@ -2952,6 +2908,7 @@ fun testSetAggregate(
     conditions = conditions,
     maxPurchasePrice = maxPurchasePrice,
     avgPurchasePrice = avgPurchasePrice,
+    purchaseTotal = purchaseTotal,
 )
 
 fun testSetExistsResponse(

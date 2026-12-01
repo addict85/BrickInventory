@@ -53,13 +53,10 @@ const numberInPath = inPath(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/);
 /** Every path parameter, by name: checkInput checks it, the route reads `req.pathArgs`. */
 export const PATH = {
   setNumber: numberInPath,
-  sn: numberInPath,
   partNumber: numberInPath,
   figNumber: numberInPath,
   colorId: inPath(/^\d{1,6}$/).transform(Number),
   id: idInPath,
-  acqId: idInPath,
-  instrId: idInPath,
   jobId: inPath(/^\d{10,16}-[a-z0-9]{4,12}$/),
   condition: inPath(/^[NUnu]$/).transform(v => v.toUpperCase() as 'N' | 'U'),
   kind: inPath(/^[a-z_]{1,40}$/),
@@ -95,7 +92,7 @@ export const ErrorBody = z.looseObject({
   code: z.string().regex(/^[a-z][a-z0-9_]*$/),
 });
 
-/** The codes from fehlerTexte.ts as a component of their own: the app branches on them
+/** The codes from errorTexts.ts as a component of their own: the app branches on them
  * (Fehlercode.kt), and Android-App/tools/contract/contract-kotlin.test.js keeps both lists together. The
  * runtime check above stays with the pattern because codes outside the table are
  * sent as well (vertrag_verletzt). */

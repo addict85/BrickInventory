@@ -72,8 +72,8 @@ export function buildSetsInstructionsRouter(d: Pick<Services, 'account' | 'sets'
     },
   );
 
-  router.endpoint('DELETE /api/v2/sets/:setNumber/instructions/:instrId', requireToken, async req => {
-    await d.sets.deleteInstruction(signedInUserId(req), req.pathArgs.instrId);
+  router.endpoint('DELETE /api/v2/sets/:setNumber/instructions/:id', requireToken, async req => {
+    await d.sets.deleteInstruction(signedInUserId(req), req.pathArgs.id);
     return {};
   });
   return router;

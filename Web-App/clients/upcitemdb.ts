@@ -20,6 +20,6 @@ export async function productTitle(
     return JSON.parse(reply.body)?.items?.[0]?.title || null;
   } catch (e) {
     // Exception: the last of several barcode sources; without an answer the EAN counts as unknown.
-    return reportAndDeliver('upcitemdb:abruf', null)(e);
+    return reportAndDeliver('upcitemdb:fetch', null)(e);
   }
 }

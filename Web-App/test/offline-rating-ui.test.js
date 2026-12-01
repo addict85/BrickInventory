@@ -1,6 +1,6 @@
 /**
  * Offline the UI locks exactly the buttons whose action changes server state
- * (WRITING_ACTIONS in verbindung.js); reading stays free.
+ * (WRITING_ACTIONS in connection.js); reading stays free.
  * Every registered action is classified exactly once, otherwise red. In jsdom on the
  * bundle from main.js, which additionally exposes registry and classification.
  *

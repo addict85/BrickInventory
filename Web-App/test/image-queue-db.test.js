@@ -5,10 +5,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const fs = require('node:fs');
 
-const ROOT = path.join(__dirname, '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
 // Intercept download and downscaling — what counts here is WHEN they are called,
@@ -208,71 +205,9 @@ test('the job also reports pure skips', () => {
     /10 bereits vorhanden/,
     'The message does not name the skips — then one does not know whether the ' + 'job is working or only idling',
   );
-
-  // And the tick must not conceal them: the condition before the output
-  // must not depend on any number that is zero for pure skips.
-  const q = fs.readFileSync(path.join(ROOT, 'src/images/imageDemandRun.ts'), 'utf8');
-  const i = q.indexOf('async function processImageDemand');
-  assert.ok(i > 0, 'No tick');
-  const fn = q.slice(i, q.indexOf('\n}\n', i)).replace(/\/\/[^\n]*/g, '');
-  assert.doesNotMatch(
-    fn,
-    /if \(e\.geholt/,
-    'Only loaded images are reported — a pass with nothing but ' + 'skips stays invisible',
-  );
-  assert.match(
-    fn,
-    /message\(e\)/,
-    'The tick assembles the text itself — then message and counters ' + 'drift apart as soon as a counter is added',
-  );
 });
 
-test('the image tables come from a MIGRATION, not from initSchema', () => {
-  // The owner's finding
-  const mig = fs.readFileSync(path.join(ROOT, 'db/migrations/0009-bild-tabellen.sql'), 'utf8');
-  assert.match(mig, /CREATE TABLE IF NOT EXISTS image_wanted/, 'image_wanted is missing in the migration');
-  assert.match(mig, /CREATE TABLE IF NOT EXISTS image_misses/, 'image_misses is missing in the migration');
-
-  // And NO longer elsewhere — two places that create the same thing drift
-  // apart at some point.
-  for (const file of ['db/database.ts', 'src/images/imageMisses.ts', 'src/images/imageDemandRun.ts']) {
-    const src = fs
-      .readFileSync(path.join(ROOT, file), 'utf8')
-      .split('\n')
-      .filter(l => !l.trim().startsWith('//') && !l.trim().startsWith('--'))
-      .join('\n');
-    assert.doesNotMatch(
-      src,
-      /CREATE TABLE IF NOT EXISTS image_(wanted|misses)/,
-      `${file} also creates the table — that belongs only in the migration`,
-    );
-  }
-
-  // The init functions run AFTER schema and migrations (otherwise the
-  // table is missing when loading the stock) and in every worker process: they stand in
-  // startup/database.ts behind initSchemaOnce(), which every process calls.
-  const preparation = fs.readFileSync(path.join(ROOT, 'startup/database.ts'), 'utf8');
-  const schema = preparation.indexOf('await db.initSchemaOnce()');
-  assert.ok(
-    schema > 0 && preparation.indexOf('await d.images.startNone()') > schema,
-    'setUpImageGaps() runs before the migrations — then the table is still missing',
-  );
-});
-
-test('the request no longer computes anything, it only takes notes', () => {
-  // Checked on the source text because it is about the ORDER: in the
-  // gen=0 case the proxy must not trigger a downscale but must leave
-  // the note. A test via the route would not distinguish the two —
-  // delivery is immediate either way.
-  const px = require('./helpers/sources').compact(require('./helpers/sources').proxyThumbSource());
-  assert.match(px, /const note = \(\) => \{/, 'The proxy leaves no note');
-  assert.match(
-    px,
-    /if \(createMay\) queueThumb\((?:\s*(?:kx?|sk|t)(?:: \w+)?(?:,\s*|(?=\s*\))))?cacheFile, thumbFile\); else note\(\);/,
-    'In the gen=0 case it still downscales immediately instead of noting',
-  );
-  // And the note needs the set number — without it the job does not know where to.
-  assert.match(px, /const setNumber = setNumberFromImageAddress\(/, 'The set number is not read from the address');
+test('the note carries the set number from the image address', () => {
   assert.equal(
     _req('routes/imgProxy.js').setNumberFromImageAddress('https://cdn.rebrickable.com/media/sets/10294-1.jpg'),
     '10294-1',

@@ -11,20 +11,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
-data class ChartPoint(
-    @SerialName("x_label") val xLabel: String,
-    @SerialName("value") val value: Double,
-    @SerialName("y_frac") val yFrac: Double,
-)
-
-@Serializable
-data class ChartYAxis(
-    @SerialName("label") val label: String,
-    @SerialName("value") val value: Double,
-    @SerialName("frac") val frac: Double,
-)
-
-@Serializable
 data class ConditionValuation(
     @SerialName("market_price") val marketPrice: Double?,
     @SerialName("purchase_price") val purchasePrice: Double?,
@@ -224,10 +210,10 @@ data class PnlSetRow(
     @SerialName("pnl_amount") val pnlAmount: Double?,
     @SerialName("pnl_percent") val pnlPercent: Double?,
     @SerialName("baseline_pnl_percent") val baselinePnlPercent: Double?,
-    @SerialName("tile_price") val tilePrice: Double? = null,
-    @SerialName("tile_pnl_pct") val tilePnlPct: Double? = null,
-    @SerialName("tile_source") val tileSource: String? = null,
-    @SerialName("tile_value_total") val tileValueTotal: Double? = null,
+    @SerialName("tile_price") val tilePrice: Double?,
+    @SerialName("tile_pnl_pct") val tilePnlPct: Double?,
+    @SerialName("tile_source") val tileSource: String?,
+    @SerialName("tile_value_total") val tileValueTotal: Double?,
 )
 
 @Serializable
@@ -253,19 +239,6 @@ data class PnlTotals(
     @SerialName("baseline_pnl_amount") val baselinePnlAmount: String? = null,
     @SerialName("cost_without_market_price") val costWithoutMarketPrice: String? = null,
     @SerialName("market_value_without_purchase_price") val marketValueWithoutPurchasePrice: String? = null,
-)
-
-@Serializable
-data class PortfolioHistoryResponse(
-    @SerialName("chart") val chart: PriceChartData? = null,
-    @SerialName("data_points") val dataPoints: Int,
-    @SerialName("success") val success: Boolean,
-    @SerialName("currency") val currency: CurrencyCode,
-    @SerialName("period") val period: String,
-    @SerialName("points") val points: List<ChartPoint>,
-    @SerialName("y_axis") val yAxis: List<ChartYAxis>,
-    @SerialName("period_change_pct") val periodChangePct: Double?,
-    @SerialName("purchase_total") val purchaseTotal: String,
 )
 
 @Serializable

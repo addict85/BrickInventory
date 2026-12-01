@@ -139,10 +139,10 @@ async function instructionSources(k: CatalogContext, n: string) {
   try {
     instrList = await k.externalSources.sources.scrapeInstructions(n);
   } catch (e) {
-    reportError('anleitungen:auslesen', e);
+    reportError('instructions:read-out', e);
   }
   if (!instrList.length) {
-    const bs = await attempts('anleitungen:brickset', k.externalSources.sources.brickset.getInstructions(n));
+    const bs = await attempts('instructions:brickset', k.externalSources.sources.brickset.getInstructions(n));
     instrList = bs.ok ? bs.value.instructions || [] : [];
     // usesFallback false means quota exhausted. An error is not an answer —
     // both stay in the queue.

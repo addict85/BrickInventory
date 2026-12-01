@@ -1,5 +1,5 @@
 /** The storage location is attached to sets, parts and figures; listing and clearing are
- * therefore here once instead of per route (setting: lagerortSetzen.ts). */
+ * therefore here once instead of per route (setting: setStorageLocation.ts). */
 import type { InventoryContext } from './context';
 import * as places from './repository/storageLocation';
 import type { StorageTable } from './repository/storageLocation';

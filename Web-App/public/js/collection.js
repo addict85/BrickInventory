@@ -14,10 +14,17 @@ import { setGallerySets, gallerySets } from './state.js';
 import { COLUMNS_SORT, setsTable, tableRow } from './sets-table.js';
 import { loadStats } from './metrics.js';
 import { galleryEmpty, galleryNoHits, gridCard } from './set-cards.js';
+import { viewState } from './view-state.js';
+
 /** @typedef {import('./state.js').Tile} Tile */
-// ── GALLERY ───────────────────────────────────────────
-let curView = 'grid';
-const asTiles = () => curView === 'grid' || phoneWidth();
+const collectionState = viewState(() => ({
+  curView: 'grid',
+  page: 1,
+  done: false,
+  loadingMore: false,
+  total: 0,
+}));
+const asTiles = () => collectionState.curView === 'grid' || phoneWidth();
 
 /**
  * Takes over the condition aggregate from the server: recomputing it locally used the most recently
@@ -34,10 +41,6 @@ export function applySetAggregate(agg) {
 // Filtering and sorting is done by the server: searching via gallerySets only searched the pages already loaded.
 const GAL_PAGE_SIZE = 60;
 const galleryGuard = loadGuard();
-let _galPage = 1,
-  _galDone = false,
-  _galLoadingMore = false,
-  _galTotal = 0;
 
 /**
  * Current filter and sort values as query parameters.
@@ -59,26 +62,26 @@ function galleryParams(page, pageSize = GAL_PAGE_SIZE) {
 }
 
 async function loadGalleryMore() {
-  if (_galLoadingMore || _galDone) return;
-  _galLoadingMore = true;
+  if (collectionState.loadingMore || collectionState.done) return;
+  collectionState.loadingMore = true;
   const gen = galleryGuard.current();
   try {
-    const d = await galleryGuard.whenCurrent(api('GET', `/v2/sets?${galleryParams(_galPage + 1)}`));
+    const d = await galleryGuard.whenCurrent(api('GET', `/v2/sets?${galleryParams(collectionState.page + 1)}`));
     if (d === undefined) return;
     const batch = d.sets || [];
     if (!batch.length) {
-      _galDone = true;
+      collectionState.done = true;
       return;
     }
-    _galPage++;
+    collectionState.page++;
     setGallerySets(gallerySets.concat(batch));
-    if (gallerySets.length >= (_galTotal || 0)) _galDone = true;
+    if (gallerySets.length >= (collectionState.total || 0)) collectionState.done = true;
     appendGallery(batch);
     kickGallerySentinel(); // see explanation there
   } catch (_) {
     /* silent: the sentinel tries again on the next scroll */
   } finally {
-    if (galleryGuard.isCurrent(gen)) _galLoadingMore = false;
+    if (galleryGuard.isCurrent(gen)) collectionState.loadingMore = false;
   }
 }
 
@@ -140,26 +143,15 @@ function bindGallerySentinel() {
 }
 
 /**
- * @param {{restore?: boolean}} [opts] restore=true keeps the DEPTH already
- *   scrolled to and the scroll position.
- *
- * ── Why restore exists (the owner's report) ─────────────────────
- * After an owner change in the purchase-price dialog, the caller simply called
- * loadGallery(). That resets _galPage to 1: whoever had scrolled down to row 50
- * suddenly faced 60 tiles instead of 300. The document shrinks, the browser
- * clamps the scrollbar to the new end — the felt "jump to the top". And
- * because the sentinel STAYS visible through this, IntersectionObserver
- * reports no transition: it only loaded again after scrolling up and back
- * down. Both exactly as reported.
- *
- * restore fetches the full depth back in ONE request (the server caps
- * page_size at MAX_PAGE_SIZE=500; above that the sentinel takes over as
- * usual) and restores the scroll position after drawing.
+ * restore=true reloads the depth already scrolled to in one request and keeps the scroll position:
+ * starting over at page 1 shrank the document, the browser jumped to the top, and the still visible
+ * sentinel never fired again. The server caps page_size at 500; beyond that the sentinel takes over.
+ * @param {{restore?: boolean}} [opts]
  */
 export async function loadGallery(opts = {}) {
   showFilterNumber();
   // Remember depth and position BEFORE anything is reset.
-  const depth = opts.restore ? Math.max(1, _galPage) : 1;
+  const depth = opts.restore ? Math.max(1, collectionState.page) : 1;
   const scrollY = opts.restore ? window.scrollY : null;
   // A multiple of GAL_PAGE_SIZE under the server cap — otherwise the page math for the next load-more
   // no longer lines up.
@@ -172,11 +164,11 @@ export async function loadGallery(opts = {}) {
     setHtml(gal, skeletonTiles(8, tRaw('gallery.loading')));
   }
   galleryGuard.start();
-  _galPage = 1;
+  collectionState.page = 1;
   // Until the first page is there, the sentinel loads nothing more: otherwise it would request page 2 of
   // a stale list.
-  _galDone = true;
-  _galLoadingMore = false;
+  collectionState.done = true;
+  collectionState.loadingMore = false;
   const hadList = gallerySets.length > 0;
   const d = await galleryGuard.whenCurrent(api('GET', `/v2/sets?${galleryParams(1, fetchSize)}`));
   if (d === undefined) return;
@@ -185,10 +177,10 @@ export async function loadGallery(opts = {}) {
     return;
   }
   setGallerySets(d.sets || []);
-  _galTotal = d.total ?? gallerySets.length;
+  collectionState.total = d.total ?? gallerySets.length;
   // Align the page counter with the amount actually fetched, so the next page starts at the right offset.
-  _galPage = Math.max(1, Math.ceil(gallerySets.length / GAL_PAGE_SIZE));
-  _galDone = gallerySets.length >= _galTotal;
+  collectionState.page = Math.max(1, Math.ceil(gallerySets.length / GAL_PAGE_SIZE));
+  collectionState.done = gallerySets.length >= collectionState.total;
   bindGallerySentinel();
   // If the first page doesn't fill the screen, there would never be a scroll event.
   requestAnimationFrame(maybeLoadMoreGallery);
@@ -225,7 +217,8 @@ export function renderGallery() {
   const filtered = !!(q || G('gtheme')?.value || locationMode('gallery'));
   // Without a single set, the fields filter and sort nothing (N5).
   G('tab-gallery')?.classList.toggle('collection-empty', !list.length && !filtered);
-  if (filtered) reportHits(list.length ? tRaw('match.sets', { n: _galTotal || list.length }) : galleryNoHits(q));
+  if (filtered)
+    reportHits(list.length ? tRaw('match.sets', { n: collectionState.total || list.length }) : galleryNoHits(q));
   if (!list.length) {
     setHtml(c, galleryEmpty(filtered, q));
     return;
@@ -263,7 +256,7 @@ atPhoneSwitch(() => {
   if (G('gallery')?.querySelector('.sgrid, .tw, .empty.empty-state:not(.error-state)')) renderGallery();
 });
 G('vg').onclick = () => {
-  curView = 'grid';
+  collectionState.curView = 'grid';
   G('vg').classList.add('active');
   G('vl').classList.remove('active');
   G('vg').setAttribute('aria-pressed', 'true');
@@ -271,7 +264,7 @@ G('vg').onclick = () => {
   renderGallery();
 };
 G('vl').onclick = () => {
-  curView = 'list';
+  collectionState.curView = 'list';
   G('vl').classList.add('active');
   G('vg').classList.remove('active');
   G('vl').setAttribute('aria-pressed', 'true');
@@ -310,9 +303,6 @@ subscribe('collectionLoad', o => loadGallery(o));
 subscribe('metricsLoad', () => loadStats());
 subscribe('collectionDraw', () => renderGallery());
 subscribe('setAggregate', agg => applySetAggregate(/** @type {Partial<Tile> | null | undefined} */ (agg)));
-
-// No comment between the names: test/bundle-smoke.test.js splits the keys at commas, and a comment
-// would wander into the first name.
 
 registerActions({
   loadGallery,

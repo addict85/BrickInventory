@@ -8,6 +8,7 @@ import { tRaw } from '../i18n.js';
 import { html, rawHtml } from './escaping.js';
 import { subscribe } from './events.js';
 import { background } from './error-capture.js';
+import { viewState } from './view-state.js';
 /** @typedef {import('../../frontend-types/contract').HouseholdMember} HouseholdMember */
 
 /**
@@ -74,19 +75,23 @@ export function collectionSubtitle(view) {
   el.textContent = tRaw(key);
 }
 
-/**
- * The household's accounts, as they were last loaded.
- *
- * Remembered because not every selection is in index.html: the wishlist's detail builds its rows when
- * opening and needs the list then — long after loadHouseholdMembers(). A second fetch would be a second
- * state of the same response.
- * @type {HouseholdMember[]}
- */
-let _household = [];
+const accountLocationsState = viewState(() => ({
+  /**
+   * The household's accounts, as they were last loaded.
+   *
+   * Remembered because not every selection is in index.html: the wishlist's detail builds its rows when
+   * opening and needs the list then — long after loadHouseholdMembers(). A second fetch would be a second
+   * state of the same response.
+   * @type {HouseholdMember[]}
+   */
+  household: [],
+  /** The storage location preselected for a new capture (the star in the settings); empty: none. */
+  locationDefault: '',
+}));
 
 /** The remembered accounts. Empty as long as no response has arrived yet. */
 export function householdAccounts() {
-  return _household;
+  return accountLocationsState.household;
 }
 
 /**
@@ -96,14 +101,13 @@ export function householdAccounts() {
 export async function loadHouseholdMembers() {
   const d = await api('GET', '/v2/sets/household-members');
   const members = d?.members || [];
-  _household = members;
+  accountLocationsState.household = members;
   // The same response decides about the account filter: more than one account means a main account with sub-accounts.
   initScopeSelects(members);
   // The storage locations in ONE go: they fill the select fields of the filters AND the shared <datalist> of the
   // input fields. Two calls would be two states of the same list.
   const locations = background(loadLocations(members.map(m => m.id)), 'account-locations:loadLocations');
-  // The default for the capture fields (the owner's star) — a fetch of its own, reasoning at
-  // loadLocationDefault().
+  // The preselected location for the capture fields, see loadLocationDefault().
   background(loadLocationDefault(), 'account-locations:loadLocationDefault');
   drawAccountSelection(members);
   drawLocationFields();
@@ -141,9 +145,9 @@ function drawAccountSelection(members) {
 // Generated select fields carry texts in the language they were built in; redraw them on a change, the
 // choice stays. loadLocations() updates the storage locations including stock and filters.
 subscribe('languageChanged', () => {
-  if (!_household.length) return;
-  initScopeSelects(_household);
-  drawAccountSelection(_household);
+  if (!accountLocationsState.household.length) return;
+  initScopeSelects(accountLocationsState.household);
+  drawAccountSelection(accountLocationsState.household);
   background(loadLocations(), 'account-locations:loadLocations');
 });
 
@@ -158,16 +162,6 @@ export const ACQUISITION_LOCATION_FIELDS = [
   'cat-m-storage',
   'mk-take-storage',
 ];
-
-/**
- * The storage location that should already be there when capturing — the owner's star.
- *
- * "Furthermore I would like to be able to set a storage location as default in the settings.
- *  It should then already be preselected for a new capture."
- *
- * Empty means: no default, the fields state at "—" as before.
- */
-let _locationDefault = '';
 
 /**
  * Redraw a storage location field of a capture path.
@@ -191,7 +185,7 @@ export function drawLocationFields() {
     const slot = G(`${id}-slot`);
     // Only once: a second pass would throw away a choice already made.
     if (!slot || slot.dataset.drawn === '1') continue;
-    drawLocationField(id, _locationDefault);
+    drawLocationField(id, accountLocationsState.locationDefault);
   }
 }
 
@@ -202,10 +196,10 @@ export function drawLocationFields() {
 export async function loadLocationDefault() {
   const d = await api('GET', '/v2/storage/locations');
   if (!d?.success) return;
-  _locationDefault = d.preset?.name || '';
-  if (!_locationDefault) return;
+  accountLocationsState.locationDefault = d.preset?.name || '';
+  if (!accountLocationsState.locationDefault) return;
   for (const id of ACQUISITION_LOCATION_FIELDS) {
-    if (!(G(id)?.value || '').trim()) drawLocationField(id, _locationDefault);
+    if (!(G(id)?.value || '').trim()) drawLocationField(id, accountLocationsState.locationDefault);
   }
 }
 
@@ -216,7 +210,7 @@ export async function loadLocationDefault() {
  */
 export function emptyLocationField(id) {
   if (G(`${id}-slot`)) {
-    drawLocationField(id, _locationDefault);
+    drawLocationField(id, accountLocationsState.locationDefault);
     return;
   }
   // Without a slot the composite field does not exist; then the old path stays. Today each of the
@@ -224,7 +218,7 @@ export function emptyLocationField(id) {
   const field = G(id),
     sel = G(`${id}-sel`);
   if (field) {
-    field.value = _locationDefault;
+    field.value = accountLocationsState.locationDefault;
     field.style.display = 'none';
   }
   if (sel) sel.selectedIndex = 0;

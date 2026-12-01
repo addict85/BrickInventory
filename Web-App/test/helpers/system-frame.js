@@ -18,7 +18,7 @@ const inSystemContext = (reason, f) =>
 const inFrame = f =>
   typeof f === 'function'
     ? Object.defineProperty(
-        function (...a) {
+        /** @this {any} */ function (...a) {
           return inSystemContext('Testdaten', () => f.apply(this, a));
         },
         'length',
@@ -26,7 +26,7 @@ const inFrame = f =>
       )
     : f;
 const shell = f => {
-  const h = function (...a) {
+  const h = /** @this {any} */ function (...a) {
     return f.apply(this, a.map(inFrame));
   };
   for (const k of ['only', 'skip', 'todo'])

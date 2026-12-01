@@ -90,7 +90,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
     back();
     await emptyCounter();
     await db
-      .run(`DELETE FROM app_logs WHERE message LIKE $1 OR (message LIKE '%[anmeldung]%' AND message ~ $2)`, [
+      .run(`DELETE FROM app_logs WHERE message LIKE $1 OR (message LIKE '%[login]%' AND message ~ $2)`, [
         `%prot-test-${P}%`,
         `"konto":(${uid}|${zfId})\\M`,
       ])
@@ -145,7 +145,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
   await t.test('a successful login: exactly one info line with account and address', async () => {
     infos.length = 0;
     assert.equal(await signIn(NAME, PASS), 200);
-    const success = infos.map(z => JSON.parse(z)).filter(z => /^\[anmeldung\] anmeldung_erfolgreich/.test(z.message));
+    const success = infos.map(z => JSON.parse(z)).filter(z => /^\[login\] anmeldung_erfolgreich/.test(z.message));
     assert.equal(success.length, 1, infos.join('\n'));
     assert.equal(success[0].context.konto, uid);
     assert.match(success[0].context.address, /^(127\.0\.0\.1|0:0:0:0::\/64)$/);

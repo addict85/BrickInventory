@@ -143,7 +143,7 @@ function tokenGuardFor(account: AccountServices) {
         next();
       })
       .catch((e: unknown) => {
-        reportError('eingang:token', e);
+        reportError('inbox:token', e);
         next(new DomainError('not_signed_in', 'auth_error'));
       });
   });

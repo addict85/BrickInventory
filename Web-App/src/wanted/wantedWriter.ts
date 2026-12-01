@@ -123,7 +123,7 @@ export async function writeItem(
     // A failure does not abort the import: the item is already in the inventory.
     await opt
       .rememberNumber(a.items.kind, rbId, a.items.blId, a.confidence)
-      .catch(logAndContinue('wanted:nummer-merken'));
+      .catch(logAndContinue('wanted:remember-number'));
   }
   // The creator knows whether created or topped up; without the question a
   // second import would count everything as created.

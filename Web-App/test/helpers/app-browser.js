@@ -131,7 +131,7 @@ async function cdp(wsUrl) {
  */
 async function startApp(t, opt = {}) {
   const bin = chrome();
-  if (!bin) return { reason: 'no Chrome found' };
+  if (!bin) return { reason: /** @type {const} */ ('no Chrome found') };
   const URL_DB = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
   process.env.DATABASE_URL = URL_DB;
   const _req = require('./sources').buildAndRequire();
@@ -140,8 +140,8 @@ async function startApp(t, opt = {}) {
   try {
     await db.initSchema();
   } catch (e) {
-    if (process.env.REQUIRE_DB === '1') throw new Error(`REQUIRE_DB=1, but the test DB is not reachable: ${e.message}`);
-    return { reason: 'test DB not reachable' };
+    if (process.env.REQUIRE_DB === '1') throw new Error(`REQUIRE_DB=1, but the test DB is not reachable: ${String(e)}`);
+    return { reason: /** @type {const} */ ('test DB not reachable') };
   }
   const c = await db.pool.connect();
   try {
@@ -365,7 +365,7 @@ async function startApp(t, opt = {}) {
     for (let still = 0; still < 2 && Date.now() < end; await sleep(50)) still = running.size ? 0 : still + 1;
     await b.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
   };
-  return { b, until, sleep, settle, port, uid, db, rejected, furtherCodes };
+  return { reason: undefined, b, until, sleep, settle, port, uid, db, rejected, furtherCodes };
 }
 
 module.exports = { startApp, sleep, chrome };

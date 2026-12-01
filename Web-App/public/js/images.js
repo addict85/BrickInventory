@@ -1,5 +1,6 @@
 import { html, safeUrl, rawHtml } from './escaping.js';
 import { ico, setHtml } from './dom.js';
+import { viewState } from './view-state.js';
 
 // Image addresses and placeholders. Foreign images only go via the server's proxy; whatever does not load shows the
 // placeholder of its kind instead of the browser icon.
@@ -216,8 +217,10 @@ export function thumbUrl(src) {
   return src;
 }
 
-/** One for all images of the page. @type {IntersectionObserver | null} */
-let imageObserver = null;
+const imagesState = viewState(() => ({
+  /** One for all images of the page. @type {IntersectionObserver | null} */
+  imageObserver: null,
+}));
 
 /**
  * Fades images in when they become visible and marks already loaded ones immediately: after innerHTML all
@@ -233,7 +236,7 @@ export function observeLazyImages(root) {
   imgs.forEach(img => {
     if (img.complete && img.naturalWidth > 0) img.classList.add('loaded');
   });
-  imageObserver ??= new IntersectionObserver(
+  imagesState.imageObserver ??= new IntersectionObserver(
     (entries, obs) => {
       entries.forEach(e => {
         if (e.isIntersecting) {
@@ -246,7 +249,7 @@ export function observeLazyImages(root) {
     },
     { rootMargin: '200px' },
   );
-  const observer = imageObserver;
+  const observer = imagesState.imageObserver;
   imgs.forEach(img => {
     img.classList.add('observed');
     observer.observe(img);

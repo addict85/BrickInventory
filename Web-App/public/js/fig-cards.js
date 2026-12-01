@@ -10,9 +10,7 @@ import { fmtDate } from './format.js';
 
 /** The parts of a figure tile that depend on its source. @param {Minifig | ManualMinifig} f */
 function figTileExtras(f) {
-  // Trash at the top right, as on the set tile: .ca sets top:6px;right:6px and fades it in on
-  // hover (styles.css). The owner's requirement from 24.09., second part: "like the tiles for
-  // the sets. But only in the web app."
+  // Trash at the top right, as on the set tile (.ca in styles.css fades it in on hover).
   const delBtn =
     f.source === 'manual'
       ? html`<div class="ca"><span class="delbtn" data-click="deleteManualFigStop"${genuine()} aria-hidden="true" data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${tRaw('figs.delete')}">${TRASH_ICON_SVG}</span></div>`

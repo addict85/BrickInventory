@@ -239,7 +239,7 @@ async function queryBalance(
   if (res.status === 401) throw new NotLoggedIn('Not logged in');
   if (!res.ok) {
     // Exception: the text only serves the message; it throws below regardless.
-    const text = await res.text().catch(reportAndDeliver('guthaben:antworttext', ''));
+    const text = await res.text().catch(reportAndDeliver('balance:response-text', ''));
     // redact() on the FOREIGN text too: an error message that echoes the input
     // would otherwise bring the PIN into the log.
     const safe = redact(text.slice(0, 300), number, pin);

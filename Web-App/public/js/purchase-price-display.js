@@ -9,12 +9,8 @@ import { accountCurrency } from './state.js';
 /** @typedef {import('../../frontend-types/contract').Acquisition} Acquisition */
 
 /**
- * Sum row below an acquisition list.
- *
- * The numbers come ready-made from the server (`totals`); here they are only drawn.
- * `amount === null` means "no purchase price captured" — that is something different
- * from an amount of zero, and that is why the server decides it and not this function.
- *
+ * Sum row below an acquisition list, drawn from the server's `totals`: `amount === null` means "no
+ * purchase price captured", which is not zero, so the server decides it.
  * @param {AcquisitionSum | null | undefined} totals
  */
 export function acqSummary(totals) {

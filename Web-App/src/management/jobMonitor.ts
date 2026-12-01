@@ -216,11 +216,11 @@ function pdfTile(): Tile {
         if (j.status === 'running') inProgress++;
         else if (j.status === 'done') finished++;
       } catch (e) {
-        reportError('admin:pdf-auftrag-lesen', e);
+        reportError('admin:read-pdf-job', e);
       }
     }
   } catch (e) {
-    reportError('admin:auftragsordner-lesen', e);
+    reportError('admin:read-job-folder', e);
   }
   return {
     label: '📄 PDF-Jobs',

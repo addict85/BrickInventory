@@ -88,7 +88,7 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
   const saved = async key => (await db.get('SELECT value FROM global_settings WHERE key = $1', [key]))?.value;
 
   for (const [fall, value] of [
-    ['ohne Zeile bleibt sie zu', null],
+    ['without a row it stays closed', null],
     ['"false" ist zu', 'false'],
     ['"0" ist zu', '0'],
   ]) {

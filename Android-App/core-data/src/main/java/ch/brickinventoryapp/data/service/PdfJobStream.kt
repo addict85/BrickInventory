@@ -5,6 +5,7 @@ import ch.brickinventoryapp.data.collection.asStatus
 import ch.brickinventoryapp.data.di.SseClient
 import ch.brickinventoryapp.data.stream.SseEvent
 import ch.brickinventoryapp.data.stream.sseStream
+import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.domain.PdfJobStatus
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.data.api.ErrorBody
@@ -40,7 +41,7 @@ class PdfJobStream @Inject internal constructor(
 
     fun observe(jobId: String): Flow<Event> {
         val request = Request.Builder()
-            .url("${PLACEHOLDER_BASE}api/v2/sets/partslist-pdf/stream/$jobId")
+            .url("${PLACEHOLDER_BASE}${ApiAddresses.PARTS_LIST_PDF_STREAM}$jobId")
             .header("Accept", "text/event-stream")
             .build()
         return sseStream(client, request) { json.decodeFromString(PdfJobState.serializer(), it) }.map { e ->

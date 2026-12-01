@@ -41,7 +41,7 @@ function reporter(kx: CatalogContext, csvRun: CsvRun) {
       .catch(logAndContinue('rb-csv:start'));
     void csvRun
       .progress?.({ done: progress, total: TOTAL_STEPS, text: sub, step: `CSV-Import: ${step}` })
-      .catch(logAndContinue('rb-csv:stand'));
+      .catch(logAndContinue('rb-csv:progress'));
     if (!sub && !step.includes('k)')) report(step);
   };
 }
@@ -204,7 +204,7 @@ async function loadBlColors(k: CatalogContext): Promise<void> {
   while (hasNext) {
     // Without an answer the previous mapping stays; the next reconciliation tries again.
     const fetch = await attempts(
-      'csv-abgleich:abruf',
+      'csv-sync:fetch',
       k.externalSources.sources.httpsGetRobust(
         `https://rebrickable.com/api/v3/lego/colors/?page_size=200&page=${page}`,
         { Authorization: `key ${key}` },
@@ -243,10 +243,10 @@ async function run(k: CatalogContext, csvRun: CsvRun = {}, process: ImportProces
   } else {
     await loadEverything(k, csvRun, process, today);
   }
-  await reloadBlNumbers(k, csvRun).catch(logAndContinue('rb-csv:bl-nummern'));
+  await reloadBlNumbers(k, csvRun).catch(logAndContinue('rb-csv:bl-numbers'));
   await k.jobQueue.reportStartState({ ready: true, step: 'Bereit', progress: TOTAL_STEPS, total: TOTAL_STEPS });
   report('Startup complete — server ready');
-  await loadBlColors(k).catch(logAndContinue('rb-csv:bl-farben'));
+  await loadBlColors(k).catch(logAndContinue('rb-csv:bl-colors'));
 }
 
 /** At startup only if not loaded today yet; the daily run and the manually triggered one always load. */

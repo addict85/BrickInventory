@@ -213,7 +213,7 @@ const PATHS = [
   ['Minifiguren', '/api/v2/minifigs?page=1&page_size=60'],
   ['Bewertung Sets', '/api/v2/finance/valuation'],
   ['GuV', '/api/v2/finance/pnl'],
-  ['Portfolio-Verlauf', '/api/v2/finance/portfolio-history?period=year'],
+  ['Finanzübersicht', '/api/v2/finance/overview?period=year'],
 ];
 
 /**

@@ -7,10 +7,12 @@ import { fmtDate } from './format.js';
 import { toast, showError } from './messages.js';
 import { html } from './escaping.js';
 import { registerView } from './view-hooks.js';
+import { viewState } from './view-state.js';
 
-// ── JOB STATUS ───────────────────────────────────────────
-/** @type {ReturnType<typeof setInterval> | null} */
-let jobPollTimer = null;
+const adminState = viewState(() => ({
+  /** @type {ReturnType<typeof setInterval> | null} */
+  jobPollTimer: null,
+}));
 
 /** Duration in the UI's own style ("1.5 s", "2 min 5 s"), not as "1.5s". @param {number | null | undefined} ms */
 function formatDuration(ms) {
@@ -75,9 +77,9 @@ export async function pollJobStatus() {
 }
 /** Fast while the price run is active; polling rests in a hidden tab (ifVisible). @param {number} ms */
 function nextJobPoll(ms) {
-  if (jobPollTimer) clearTimeout(jobPollTimer);
-  const timer = setTimeout(() => ifVisible(() => jobPollTimer === timer && pollJobStatus()), ms);
-  jobPollTimer = timer;
+  if (adminState.jobPollTimer) clearTimeout(adminState.jobPollTimer);
+  const timer = setTimeout(() => ifVisible(() => adminState.jobPollTimer === timer && pollJobStatus()), ms);
+  adminState.jobPollTimer = timer;
 }
 
 /** @param {HTMLButtonElement} btn */
@@ -318,8 +320,8 @@ registerActions({
 
 /** Stop the running job-status poll (tab switch). */
 export function stopJobPolling() {
-  if (jobPollTimer) clearTimeout(jobPollTimer);
-  jobPollTimer = null;
+  if (adminState.jobPollTimer) clearTimeout(adminState.jobPollTimer);
+  adminState.jobPollTimer = null;
 }
 
 // The job status polls only while the monitor tab is open.

@@ -13,10 +13,8 @@ export function openImageLightbox(src, name = '') {
   G('img-lightbox').classList.add('open');
 }
 
-// `removeAttribute`, NOT `src=''`: an empty src is not an empty address, it is the address of the
-// PAGE. The browser loads it as an image, fails, and the error listener in actions.js reported on
-// every close of the zoom `[img] could not load: https://<host>/`. Without the attribute the
-// browser loads nothing at all.
+// `removeAttribute`, not `src=''`: an empty src is the address of the page, which the browser then
+// tries to load as an image, and the image error listener reports it on every close.
 export function closeImageLightbox() {
   G('img-lightbox').classList.remove('open');
   G('lightbox-img').removeAttribute('src');

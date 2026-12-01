@@ -48,7 +48,7 @@ async function downloadImage(
   try {
     await k.images.createPreview(rel).catch(logAndContinue('teile-enrich:vorschauErzeugenAus'));
   } catch (e) {
-    reportError('teile-enrich:vorschau', e);
+    reportError('parts-enrich:preview', e);
   }
   return rel;
 }
@@ -194,7 +194,7 @@ async function downloadSetImages(k: CatalogContext, setNumber: string, waitIfBus
     const _rest = _pendingAdded - _flushed;
     if (_rest > 0) await imageLoadCounter(k, -_rest);
     if (lockClient) {
-      if (haveXlock) await repo.giveImageLockFree(lockClient, n).catch(logAndContinue('teile-enrich:hashtext'));
+      if (haveXlock) await repo.giveImageLockFree(lockClient, n).catch(logAndContinue('parts-enrich:hashtext'));
       lockClient.release();
     }
     resolveLock();

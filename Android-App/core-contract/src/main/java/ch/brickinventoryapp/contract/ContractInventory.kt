@@ -31,7 +31,7 @@ data class Acquisition(
 data class AcquisitionTotals(
     @SerialName("quantity") val quantity: Int,
     @SerialName("amount") val amount: Double? = null,
-    @SerialName("average_price") val averagePrice: Double? = null,
+    @SerialName("average_price") val averagePrice: Double?,
     @SerialName("priced_rows") val pricedRows: Int,
     @SerialName("currency") val currency: String = "",
     @SerialName("without_rate") val withoutRate: Int = 0,
@@ -78,6 +78,7 @@ data class SetAggregate(
     @SerialName("conditions") val conditions: List<Condition>,
     @SerialName("max_purchase_price") val maxPurchasePrice: Double?,
     @SerialName("avg_purchase_price") val avgPurchasePrice: Double?,
+    @SerialName("purchase_total") val purchaseTotal: Double?,
 )
 
 @Serializable

@@ -7,7 +7,8 @@
  * “the service creates the created directories itself, not root”; the marker check replaced by `false` →
  * red “a normal start does not even go through the files”; `|| true` removed from setzeMarke() → red
  * “the marker aborts no startup”; `-h` removed from the chown of /app/data → red “chown as root follows
- * no symlink”.
+ * no symlink”; `/app/cache` added to the mkdir list → red “the service creates the created directories
+ * itself, not root” (outside the writable places).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -105,6 +106,12 @@ test('the service creates the created directories itself, not root', () => {
   const made = calls.find(z => z.startsWith('+ su-exec brickinv mkdir -p')) ?? '';
   for (const d of ['instructions', 'uploads', 'images/sets', 'images/parts', 'images/minifigs'])
     assert.ok(made.split(' ').includes(`/app/data/${d}`), `/app/data/${d} is not created by the service: ${made}`);
+  // The app container is read-only apart from ./data (compose-hardening.test.js).
+  const outside = made
+    .split(' ')
+    .slice(5)
+    .filter(d => !d.startsWith('/app/data/'));
+  assert.deepEqual(outside, [], 'data-permissions.sh creates directories outside the writable places');
 });
 
 test('a normal start does not even go through the files', () => {
@@ -133,91 +140,98 @@ test('chown as root follows no symlink', () => {
   );
 });
 
-// Counter-checks (measured 02.11.2026): in berichtige() `find -L` → red (the file
-// behind the symlink is rewritten); `-xdev` deleted → red (missing in the call).
-test('the repair step follows no symlink and stays on the volume', t => {
+/**
+ * The whole data-permissions.sh with /app moved into a scratch folder and real find, mkdir and chmod;
+ * `id` answers 424242, su-exec does not switch the user, chown only records its arguments.
+ * @param {import('node:test').TestContext} t
+ * @param {(data: string, folder: string) => void} prepare
+ * @param {Record<string, string>} [env]
+ */
+function runWhole(t, prepare, env = {}) {
   const os = require('node:os');
   const { spawnSync } = require('node:child_process');
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-chown-'));
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-whole-'));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
-  const data = path.join(folder, 'data'),
-    outer = path.join(folder, 'aussen');
-  fs.mkdirSync(path.join(data, 'images'), { recursive: true });
-  fs.mkdirSync(outer);
-  fs.writeFileSync(path.join(data, 'images', 'bild.jpg'), 'x');
-  fs.writeFileSync(path.join(outer, 'passwd'), 'root');
-  fs.symlinkSync(outer, path.join(data, 'verweis'));
-  const bin = path.join(folder, 'bin'),
-    logText = path.join(folder, 'chown.log');
+  const app = path.join(folder, 'app');
+  const data = path.join(app, 'data');
+  const bin = path.join(folder, 'bin');
+  const chownLog = path.join(folder, 'chown.log');
+  fs.mkdirSync(data, { recursive: true });
   fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, 'chown'), `#!/bin/sh\nfor a in "$@"; do echo "$a"; done >> '${logText}'\n`, {
-    mode: 0o755,
-  });
-  const fn = ep.slice(ep.indexOf('berichtige() {'), ep.indexOf('setzeMarke() {')).replaceAll('/app/data', data);
-  assert.match(fn, /find \S+ -xdev /, 'find does not stay in the volume');
-  const r = spawnSync('sh', ['-c', `${fn}\nberichtige`], {
-    env: { PATH: `${bin}:${process.env.PATH}`, ZIEL_UID: '424242' },
+  const stub = (name, body) => fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  stub('id', 'echo 424242');
+  stub('su-exec', 'shift\nexec "$@"');
+  stub('chown', `for a in "$@"; do echo "$a"; done >> '${chownLog}'`);
+  prepare(data, folder);
+  const script = path.join(folder, 'data-permissions.sh');
+  fs.writeFileSync(script, ep.replaceAll('/app', app));
+  const r = spawnSync('sh', ['-c', `umask 022; sh '${script}'`], {
+    env: { PATH: `${bin}:${process.env.PATH}`, ...env },
     encoding: 'utf8',
   });
+  const chowned = fs.existsSync(chownLog) ? fs.readFileSync(chownLog, 'utf8').split('\n').filter(Boolean) : [];
+  return { status: r.status, stderr: r.stderr, chowned, data, folder };
+}
+
+// Counter-check (seen red): in berichtige() `find -L` → red (the file behind the symlink is rewritten).
+test('the repair step follows no symlink', t => {
+  let outer = '';
+  const r = runWhole(
+    t,
+    (data, folder) => {
+      outer = path.join(folder, 'outside');
+      fs.mkdirSync(path.join(data, 'images'), { recursive: true });
+      fs.mkdirSync(outer);
+      fs.writeFileSync(path.join(data, 'images', 'bild.jpg'), 'x');
+      fs.writeFileSync(path.join(outer, 'passwd'), 'root');
+      fs.symlinkSync(outer, path.join(data, 'verweis'));
+    },
+    { BRICKINV_CHOWN: 'always' },
+  );
   assert.equal(r.status, 0, r.stderr);
-  const changed = fs.readFileSync(logText, 'utf8').split('\n').filter(Boolean);
-  assert.ok(changed.includes(path.join(data, 'images', 'bild.jpg')), changed.join('\n'));
-  assert.ok(changed.includes(path.join(data, 'verweis')), 'the symlink itself belongs to the service');
-  assert.equal(changed.filter(z => z.startsWith(outer)).length, 0, 'root changes a file behind the symlink');
-  assert.ok(changed.includes('-h'));
+  assert.ok(r.chowned.includes(path.join(r.data, 'images', 'bild.jpg')), r.chowned.join('\n'));
+  assert.ok(r.chowned.includes(path.join(r.data, 'verweis')), 'the symlink itself belongs to the service');
+  const behind = r.chowned.filter(z => z.startsWith(outer) || z.startsWith(path.join(r.data, 'verweis') + path.sep));
+  assert.deepEqual(behind, [], 'root changes a file behind the symlink');
+  assert.ok(r.chowned.includes('-h'));
 });
 
 // Counter-check (measured 01.11.2026): setzeMarke again with `printf … > "$MARKE"`
 // as root → red: “the marker does not write through a symlink”.
 test('the marker does not write through a symlink', t => {
-  const os = require('node:os');
-  const { spawnSync } = require('node:child_process');
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-marke-'));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
-  const foreign = path.join(folder, 'fremd'),
-    mark = path.join(folder, '.eigentuemer');
-  fs.writeFileSync(foreign, 'unberuehrt');
-  fs.symlinkSync(foreign, mark);
-  const fn = ep.slice(ep.indexOf('setzeMarke() {'), ep.indexOf('case "${BRICKINV_CHOWN'));
-  // su-exec only exists in the image; here it does not switch the user.
-  fs.mkdirSync(path.join(folder, 'bin'));
-  fs.writeFileSync(path.join(folder, 'bin', 'su-exec'), '#!/bin/sh\nshift\nexec "$@"\n', { mode: 0o755 });
-  const r = spawnSync('sh', ['-c', `${fn}\nsetzeMarke`], {
-    env: { PATH: `${path.join(folder, 'bin')}:${process.env.PATH}`, MARKE: mark, ZIEL_UID: '1234' },
-    encoding: 'utf8',
-  });
+  let foreign = '';
+  const r = runWhole(
+    t,
+    (data, folder) => {
+      foreign = path.join(folder, 'fremd');
+      fs.writeFileSync(foreign, 'unberuehrt');
+      fs.symlinkSync(foreign, path.join(data, '.eigentuemer'));
+    },
+    { BRICKINV_CHOWN: 'always' },
+  );
   assert.equal(r.status, 0, r.stderr);
+  const mark = path.join(r.data, '.eigentuemer');
   assert.equal(fs.readFileSync(foreign, 'utf8'), 'unberuehrt');
   assert.equal(fs.lstatSync(mark).isSymbolicLink(), false);
-  assert.equal(fs.readFileSync(mark, 'utf8'), '1234');
+  assert.equal(fs.readFileSync(mark, 'utf8'), '424242');
 });
 
 // Counter-checks (measured 04.11.2026, round 12 H2): after `umask 077` again
 // `umask 022` → red (new folders 755); the chmod of the uploads deleted → red
 // (old file 644).
 test('what the service created and uploaded only it reads', t => {
-  const os = require('node:os');
-  const { spawnSync } = require('node:child_process');
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-umask-'));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
-  const data = path.join(folder, 'data'),
+  let previous = '';
+  const r = runWhole(t, data => {
     previous = path.join(data, 'uploads', '3', 'rechnung.pdf');
-  fs.mkdirSync(path.dirname(previous), { recursive: true });
-  fs.writeFileSync(previous, '%PDF');
-  fs.chmodSync(previous, 0o644);
-  fs.mkdirSync(path.join(folder, 'bin'));
-  fs.writeFileSync(path.join(folder, 'bin', 'su-exec'), '#!/bin/sh\nshift\nexec "$@"\n', { mode: 0o755 });
-  const part = ep
-    .slice(ep.indexOf('umask 077'), ep.indexOf('echo "[daten-rechte] fertig'))
-    .replaceAll('/app/data', data);
-  const r = spawnSync('sh', ['-c', `umask 022\n${part}`], {
-    env: { PATH: `${path.join(folder, 'bin')}:${process.env.PATH}` },
-    encoding: 'utf8',
+    fs.mkdirSync(path.dirname(previous), { recursive: true });
+    fs.writeFileSync(previous, '%PDF');
+    fs.chmodSync(previous, 0o644);
+    fs.chmodSync(path.dirname(previous), 0o755);
   });
   assert.equal(r.status, 0, r.stderr);
   const rights = p => (fs.statSync(p).mode & 0o777).toString(8);
   assert.deepEqual(
-    [rights(path.join(data, 'images', 'sets')), rights(previous), rights(path.dirname(previous))],
+    [rights(path.join(r.data, 'images', 'sets')), rights(previous), rights(path.dirname(previous))],
     ['700', '600', '700'],
   );
 });

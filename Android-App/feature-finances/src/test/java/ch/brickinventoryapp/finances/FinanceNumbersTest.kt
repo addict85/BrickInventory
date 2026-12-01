@@ -8,7 +8,6 @@ import ch.brickinventoryapp.contract.ValuationResponse
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.decodeCompleted
 import ch.brickinventoryapp.contract.testing.testVoucher
-import ch.brickinventoryapp.finances.ui.FinanceRow
 import ch.brickinventoryapp.finances.ui.minifigRows
 import ch.brickinventoryapp.finances.ui.partRows
 import ch.brickinventoryapp.finances.ui.setRows

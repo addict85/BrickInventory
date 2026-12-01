@@ -1,5 +1,5 @@
 /**
- * Every route with a row identifier in the path (`:id`, `:acqId`, `:instrId`, `:tokenId`,
+ * Every route with a row identifier in the path (`:id`, `:tokenId`,
  * `:jobId`, the files under /data), taken from the routers of the real app, called by another
  * household with the victim's identifiers: 403 or 404 (or the `deleted: 0` a missing row gets),
  * never its data, none of its rows changed. foreign-account-all-routes-db checks the contract
@@ -52,7 +52,7 @@ const SET = '99281-1',
   FIGURE = 'ik0001';
 const VOUCHER = '5045076374450029876';
 /** Parameters that name a row (or a file) of an account. */
-const ROW_IDS = /^(id|acqId|instrId|tokenId|jobId)$/;
+const ROW_IDS = /^(id|tokenId|jobId)$/;
 
 /** Method and full path of every route of the app, with the router's mount prefix. */
 function routesOf(app) {
@@ -194,14 +194,18 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
   // ── The routes from the routers, and the victim's values for them ────────
   const ids = {
     id: [location, voucher, trash, qr, victim, setAcq],
-    acqId: [setAcq, partAcq, figAcq],
-    instrId: [instruction],
     tokenId: [auth.tokenDigest(token).slice(0, 16)],
     jobId: ['1700000000000-abcd'],
   };
+  /** Acquisitions and instructions carry their own row ids under :id; a longer list would hit the rate limit. */
+  const idsFor = (param, pattern) =>
+    param === 'id' && pattern.includes('/acquisitions/')
+      ? [setAcq, partAcq, figAcq]
+      : param === 'id' && pattern.includes('/instructions/')
+        ? [instruction]
+        : (ids[param] ?? []);
   const fest = {
     setNumber: SET,
-    sn: SET,
     partNumber: PART,
     colorId: COLOR,
     figNumber: FIGURE,
@@ -233,7 +237,7 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
     const param = [...pattern.matchAll(/:(\w+)/g)].map(m => m[1]).find(n => ROW_IDS.test(n));
     const pathList = pattern.startsWith('/data/')
       ? [pattern.includes('instructions') ? `/data/instructions/${SET}_1.pdf` : `/data/uploads/${victim}/rechnung.pdf`]
-      : (ids[param] ?? []).map(v =>
+      : idsFor(param, pattern).map(v =>
           pattern.replace(/:(\w+)/g, (_, n) => encodeURIComponent(String(n === param ? v : (fest[n] ?? 'x')))),
         );
     if (param) checked.add(param);
@@ -263,7 +267,7 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
     assert.deepEqual(neverReached, []);
   });
   await t.test('all kinds of identifiers are covered', () => {
-    assert.deepEqual([...checked].sort(), ['acqId', 'id', 'instrId', 'jobId', 'tokenId']);
+    assert.deepEqual([...checked].sort(), ['id', 'jobId', 'tokenId']);
     assert.ok(routes.length >= 30, `only ${routes.length} routes with an ID`);
     assert.ok(
       routes.some(([, p]) => p === '/data/uploads/*pfad'),

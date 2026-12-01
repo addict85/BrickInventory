@@ -9,7 +9,7 @@
  *   B  the forced-colors rules removed in styles.css (hiding the browser bar unconditional
  *      again) → red: “contrast mode: the browser's bar stays” (own build visible,
  *      browser bar 0 px)
- *   C  the `mousedown` listening removed in rollbalken.js → red: “dragging the thumb scrolls the page”
+ *   C  the `mousedown` listening removed in scrollbar.js → red: “dragging the thumb scrolls the page”
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.

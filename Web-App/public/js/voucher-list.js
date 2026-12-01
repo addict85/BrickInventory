@@ -7,13 +7,16 @@ import { G } from './dom.js';
 import { accountCurrency, settingsSnapshot } from './state.js';
 import { toast } from './messages.js';
 import { tRaw } from '../i18n.js';
+import { viewState } from './view-state.js';
 
-/** @type {import('../../frontend-types/contract').Voucher[]} */
-let _vouchers = [];
-export const vouchers = () => _vouchers;
+const voucherListState = viewState(() => ({
+  /** @type {import('../../frontend-types/contract').Voucher[]} */
+  vouchers: [],
+}));
+export const vouchers = () => voucherListState.vouchers;
 /** @param {import('../../frontend-types/contract').Voucher[]} list */
 export function setVouchers(list) {
-  _vouchers = list;
+  voucherListState.vouchers = list;
 }
 
 /** Number and PIN in plaintext per id: the server's list only carries the mask,

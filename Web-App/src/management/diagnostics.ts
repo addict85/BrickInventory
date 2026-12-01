@@ -254,7 +254,7 @@ export async function imageDiagnostics(kx: ManagementContext, sn: string) {
 
   const safe = sn.replace(/[^a-z0-9-]/gi, '_');
   const file = async (p: string) => {
-    const st = await fs.promises.stat(p).catch(withoutMissingFile('management:bilddatei', null));
+    const st = await fs.promises.stat(p).catch(withoutMissingFile('management:image-file', null));
     return st ? { existing: true, bytes: st.size, changed: st.mtime } : { existing: false, bytes: 0, changed: null };
   };
   const original = await file(path.join(SET_IMAGES_DIR, `${safe}.jpg`));

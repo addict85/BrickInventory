@@ -64,7 +64,7 @@ export function buildJobStatus(
 
 /** The streams re-read the state themselves; if the signal gets lost, their catch-up tick fetches it. */
 export async function emitJobStatus(k: JobsContext, userId: number) {
-  await IMPORT_STATE.report(k.db.notification, String(userId)).catch(logAndContinue('import-auftrag:notify'));
+  await IMPORT_STATE.report(k.db.notification, String(userId)).catch(logAndContinue('import-job:notify'));
 }
 
 export const ORPHANED_MIN = 10;

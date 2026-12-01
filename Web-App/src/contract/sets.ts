@@ -129,8 +129,8 @@ export const SetItem = z.looseObject({
   instructions: z.array(Instruction),
   bricklink: BrickLinkRef.nullable().optional(),
   price_comparison_url: z.string().nullable().optional(),
-  /** Only in the list: the purchase price of the whole quantity and the tile's numbers. */
-  purchase_total: z.number().nullable().optional(),
+  /** The purchase price of the whole quantity and the tile's numbers, computed by the server. */
+  purchase_total: z.number().nullable(),
   ...TILE_VALUES,
 });
 
@@ -306,7 +306,7 @@ export const routes = {
     form: true,
     input: z.strictObject({ description: TEXT(500).optional() }),
   },
-  'DELETE /api/v2/sets/:setNumber/instructions/:instrId': { input: WITHOUT_BODY, response: GenericResponse },
+  'DELETE /api/v2/sets/:setNumber/instructions/:id': { input: WITHOUT_BODY, response: GenericResponse },
   'POST /api/v2/sets': { response: AddSetResponse, input: NewSet },
   'PUT /api/v2/sets/:setNumber': {
     input: z.strictObject({
@@ -336,7 +336,7 @@ export const routes = {
     response: PriceAlertResponse,
     query: query({ condition: z.enum(['N', 'U', 'n', 'u']) }),
   },
-  'POST /api/v2/sets/:sn/move': {
+  'POST /api/v2/sets/:setNumber/move': {
     input: z.strictObject({
       from_user_id: IDENTIFIER.nullable().optional(),
       to_user_id: IDENTIFIER,

@@ -3,6 +3,7 @@ package ch.brickinventoryapp.data.stream
 import ch.brickinventoryapp.contract.CsvImportStatus
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.data.di.SseClient
+import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.network.di.PLACEHOLDER_BASE
 import kotlinx.coroutines.flow.Flow
@@ -53,7 +54,7 @@ class CsvImportSseClient @Inject constructor(
         // Address and token are set by the client's guard as for every fetch; without
         // sign-in the server answers 401, and the caller asks again later.
         val request = Request.Builder()
-            .url("${PLACEHOLDER_BASE}api/v2/sets/import/csv/stream")
+            .url("${PLACEHOLDER_BASE}${ApiAddresses.CSV_IMPORT_STREAM}")
             .header("Accept", "text/event-stream")
             .build()
 

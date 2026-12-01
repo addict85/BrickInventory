@@ -1,13 +1,5 @@
-// ── Translations: German ──────────────────────────────────────────────────
-//
-// Split out of public/i18n.js. Before, both languages lived in ONE file
-// and thus went completely into the frontend bundle — about 70 KB, half of which
-// every user never needs. Now index.html only loads the active
-// language; switching fetches the other one when needed (see loadLang() in
-// i18n.js).
-//
-// The file sets window.I18N_DE and is loaded as a classic script —
-// not a module, because the rest of the frontend is classic as well.
+// German texts as a classic script that sets window.I18N_DE: index.html loads only the active
+// language, loadLang() in i18n.js fetches the other on a switch, so the bundle carries neither.
 window.I18N_DE = {
   // Auth
   'login.submit': 'Anmelden',
@@ -310,7 +302,7 @@ window.I18N_DE = {
 
   'gallery.template': 'Vorlage',
   'parts.add.price_placeholder': 'Leer = Marktpreis',
-  // ── Addendum: dynamic UI texts that used to be hard-coded ──
+  // ── Dynamic UI texts ──
   'common.filter': 'Filter',
   'common.path': 'Pfad',
   'common.more_actions': 'Weitere Aktionen',
@@ -782,9 +774,7 @@ window.I18N_DE = {
   'instr.badge_external': 'Extern',
   'common.new_tab': '(öffnet in neuem Tab)',
   'csv.import_title': 'CSV-Import',
-  // "Elemente" and not "Sets": since 20.10. the same bar also carries
-  // the wanted list import, and that one creates parts and minifigures.
-  // The owner's finding from 21.10.: "it says x/y sets at the bottom instead of 'elements'".
+  // "Elemente", not "Sets": the same bar also shows the wanted list import, which creates parts and figures.
   'csv.items_progress': '{done} / {total} Elemente',
   'gallery.loading': 'Lade Sets…',
   'log.reload': '↻ Neu laden',
@@ -1014,8 +1004,7 @@ window.I18N_DE = {
   'parts.filter.color': 'Nach Farbe filtern',
   'parts.filter.category': 'Nach Kategorie filtern',
   'parts.spare_tag': 'Ersatzteil',
-  // Detail dialog for parts and figures FROM SETS (the owner's wish): no
-  // market price, quantity not changeable, instead the sets using them.
+  // Detail dialog for parts and figures from sets: no market price, quantity fixed, the sets using them.
   'setitem.used_in': 'Verwendet in',
   'setitem.used_in_none': 'In keinem Set gefunden',
   'setitem.total_qty': 'Gesamtmenge',

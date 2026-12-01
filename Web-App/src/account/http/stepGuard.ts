@@ -41,7 +41,7 @@ export async function released(
     if (p === 'frei') return true;
     sendError(req, res, 'forbidden', p === 'kein_schluessel' ? 'device_key_missing' : 'step_approval_required');
   } catch (e) {
-    reportError('schrittschutz', e);
+    reportError('step-protection', e);
     sendError(req, res, 'unavailable', 'server_busy');
   }
   return false;

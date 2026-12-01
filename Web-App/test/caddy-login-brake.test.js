@@ -9,8 +9,7 @@
  *   A  `transport http { max_conns_per_host 4 }` reinserted → red:
  *      “Caddy lets the logins through to the app unthrottled” (4 at once); with
  *      `max_conns_per_host 8` likewise (8 at once)
- *   B  `import anmeldung` deleted → red: “the block (anmeldung) is not
- *      included”
+ *   B  `import anmeldung` deleted → red: “a body over 16 KB …” (200 instead of 413)
  *   C  `request_body { max_size 16KB }` deleted → red: “a body over 16 KB …”
  *   D  `request_buffers 32KB` deleted → red: “no started body
  *      reaches the app” (all eight)
@@ -109,7 +108,6 @@ test('Caddy passes the login paths on unthrottled, but only with a complete body
       .replace('https://{$BRICK_HOST} {', `https://{$BRICK_HOST}:${port} {`)
       .replace('http:// {', `http://:${redirect} {`)
       .replaceAll('app:3000', `127.0.0.1:${portOf(app)}`);
-    assert.ok(file.includes('import anmeldung'), 'the block „(anmeldung)“ is not imported');
     fs.writeFileSync(path.join(tmp, 'Caddyfile'), file);
     error = '';
     caddy = spawn(CADDY, ['run', '--config', path.join(tmp, 'Caddyfile'), '--adapter', 'caddyfile'], {

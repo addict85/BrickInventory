@@ -1,13 +1,5 @@
-// ── Translations: English ─────────────────────────────────────────────────
-//
-// Split out of public/i18n.js. Before, both languages lived in ONE file
-// and thus went completely into the frontend bundle — about 70 KB, half of which
-// every user never needs. Now index.html only loads the active
-// language; switching fetches the other one when needed (see loadLang() in
-// i18n.js).
-//
-// The file sets window.I18N_EN and is loaded as a classic script —
-// not a module, because the rest of the frontend is classic as well.
+// English texts as a classic script that sets window.I18N_EN: index.html loads only the active
+// language, loadLang() in i18n.js fetches the other on a switch, so the bundle carries neither.
 window.I18N_EN = {
   // Auth
   'login.submit': 'Sign in',
@@ -306,7 +298,7 @@ window.I18N_EN = {
   'settings.logout': 'Sign out',
   'gallery.template': 'Template',
   'parts.add.price_placeholder': 'Empty = market price',
-  // ── Addendum: previously hardcoded dynamic UI texts ──
+  // ── Dynamic UI texts ──
   'common.filter': 'Filter',
   'common.path': 'Breadcrumb',
   'common.more_actions': 'More actions',

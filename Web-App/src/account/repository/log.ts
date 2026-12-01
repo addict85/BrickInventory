@@ -35,7 +35,7 @@ export async function logEntry(
      VALUES ($1, $2, (SELECT username FROM users WHERE id = $2), $3, $4)`,
     [adminId, targetId, action, details],
   );
-  log.info(`[verwaltung] Konto ${adminId}: ${action} für Konto ${targetId}`);
+  log.info(`[admin] Konto ${adminId}: ${action} für Konto ${targetId}`);
 }
 
 export async function lastEntries(db: DbInterface, count = 200) {

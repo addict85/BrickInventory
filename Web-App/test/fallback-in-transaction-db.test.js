@@ -5,11 +5,11 @@
  * two billion each blow the `::int` of the quantity sum.
  *
  * Counter-checks (measured 10.11.2026):
- * - erfassungen.ts: mengeDesBestands again with `.catch(reportAndDeliver(…, null))`
+ * - acquisitions.ts: mengeDesBestands again with `.catch(reportAndDeliver(…, null))`
  *   AND in db/transaction.ts (newTxStatus) `verdirbt: () => false` → red: “the cause arrives”
  *   (25P02 instead of 22003, the cleanup ran into the dead transaction).
  *   Only the old catch, guard active → green: the guard alone carries.
- * - fehler.ts: in checkFallbackInTransaction the first line replaced by `return;`
+ * - error.ts: in checkFallbackInTransaction the first line replaced by `return;`
  *   → red: “a database error goes on” and “outside the
  *   database it throws in tests”.
  * - db/transaction.ts: `fromSavepointCaught.add(e)` removed → red:

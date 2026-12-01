@@ -164,6 +164,7 @@ jobs:
         run: bash "$GITHUB_WORKSPACE/.github/scripts/docker/push-manifest.sh"
       # Before the signature: a fixable vulnerability from high on stops publishing.
       - name: Lücken im veröffentlichten Digest
+        id: trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
@@ -200,12 +201,14 @@ jobs:
         run: jq -e '.bomFormat == "CycloneDX" and (.components | length > 0)' "$RUNNER_TEMP/sbom.cdx.json" > /dev/null
       # Verify: gh attestation verify oci://docker.io/<image>@<digest> -R <owner>/<repo>
       - name: Herkunft bescheinigen
+        id: provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: index.docker.io/${{ matrix.image.ref }}
           subject-digest: ${{ steps.signature.outputs.digest }}
           push-to-registry: true
       - name: Stückliste bescheinigen
+        id: sbom-attest
         uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
         with:
           subject-name: index.docker.io/${{ matrix.image.ref }}

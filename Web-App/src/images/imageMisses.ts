@@ -25,7 +25,7 @@ export async function setUpImageGaps(k: ImagesContext): Promise<void> {
   // Process-local: must therefore run in EVERY worker process.
   _ticks.push(
     setInterval(() => {
-      refresh(k).catch(e => reportError('bild-fehlanzeige:auffrischen', e));
+      refresh(k).catch(e => reportError('image-miss:refresh', e));
     }, REFRESH_MS),
     setInterval(() => {
       writeBuffer(k).catch(e => reportError('bild-fehlanzeige:schreibePuffer', e));
@@ -53,7 +53,7 @@ export function isKnownMissing(k: ImagesContext, key: string): boolean {
 
 async function refresh(k: ImagesContext): Promise<void> {
   // Not readable: the previous state in memory stays until the next reconciliation succeeds.
-  const r = await attempts('bild-fehlanzeige:rows', k.imageFailures.freshFailures(String(AGAIN_CHECK_MS)));
+  const r = await attempts('image-miss:rows', k.imageFailures.freshFailures(String(AGAIN_CHECK_MS)));
   if (!r.ok) return;
   const rows = r.value;
   const { front: _front, reasons: _reasons } = state(k);

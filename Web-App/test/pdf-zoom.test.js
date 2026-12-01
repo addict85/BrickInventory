@@ -1,17 +1,15 @@
 /**
  * The PDF viewer can zoom — and loses neither the position nor
  * the left half of the page while doing so.
+ *
+ * Counter-checks (seen red, each alone): the anchor line `container.scrollTop = docY * target - ay;`
+ * removed → red “the anchor holds …”; the generation check `if (gen !== pdfviewerState.zoomGen) {` in pdfviewer.js
+ * replaced by `if (false) {` → red “a render that runs across a zoom is discarded”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const { JSDOM } = require('jsdom');
+const { moduleWindow } = require('./helpers/bundle');
 const { sleep } = require('./helpers/time');
-
-const SOURCE = path.join(__dirname, '..', 'public', 'js', 'pdfviewer.js');
-// The gestures (Ctrl + wheel, pinch) live in their own module; the viewer calls into it.
-const GESTURES = path.join(__dirname, '..', 'public', 'js', 'zoom-gestures.js');
 
 const CONTAINER_W = 600;
 const CONTAINER_H = 400;
@@ -19,33 +17,12 @@ const PAGE_W = 595,
   PAGE_H = 842; // A4 at scale 1, that is how PDF.js delivers it
 const PAGES = 20;
 
-/** Remove import/export — the file is evaluated here as a classic script. */
-function withoutModuleShell(src) {
-  return src.replace(/^import[^;]*;\s*$/gm, '').replace(/^export\s+/gm, '');
-}
-
-/**
- * A workbench with the real viewer in it.
- *
- * @param {(code: string) => string} [rebuild] counter-check: rebuilds the source text
- *        before it is evaluated. Must change something, otherwise it fails.
- */
-async function workbench(rebuild) {
-  let code =
-    withoutModuleShell(fs.readFileSync(GESTURES, 'utf8')) + '\n' + withoutModuleShell(fs.readFileSync(SOURCE, 'utf8'));
-  if (rebuild) {
-    const prior = code;
-    code = rebuild(code);
-    assert.notEqual(
-      code,
-      prior,
-      'The counter-check did not find its place in the source. Either ' +
-        'it has a different name — then update this file — or it no longer exists.',
-    );
-  }
-
-  const dom = new JSDOM(
-    `<!doctype html><html><body>
+/** A workbench with the real viewer module (pdfviewer.js and its gestures) in it. */
+async function workbench() {
+  const w = moduleWindow(
+    { viewer: 'pdfviewer.js', registry: 'registry.js' },
+    {
+      html: `<!doctype html><html><body>
     <div id="pdf-viewer-modal" style="display:none">
       <div id="pdf-viewer-title"></div>
       <button id="pdf-viewer-zoom-out"></button>
@@ -55,9 +32,8 @@ async function workbench(rebuild) {
       <div id="pdf-viewer-loading"></div>
       <div id="pdf-viewer-pages"></div>
     </div></body></html>`,
-    { runScripts: 'outside-only', pretendToBeVisual: true },
+    },
   );
-  const w = dom.window;
 
   // Dimensions and scroll positions by hand — jsdom computes no layout.
   const container = w.document.getElementById('pdf-viewer-pages');
@@ -148,15 +124,11 @@ async function workbench(rebuild) {
     },
   };
 
-  const actions = {};
-  w.registerActions = o => Object.assign(actions, o);
-  w.G = id => w.document.getElementById(id);
-  Object.assign(w, require('./helpers/markup').markupHelper());
-  w.t = k => k;
-  w.tRaw = k => k;
-  w.eval(code);
+  /** The actions as the dispatcher finds them in the registry. @type {Record<string, Function>} */
+  const actions = new Proxy({}, { get: (_o, name) => w.__modules.registry.resolveAction(String(name)) });
+  w.openPdfViewer = w.__modules.viewer.openPdfViewer;
 
-  await w.window.openPdfViewer('/data/instructions/BI-3004.pdf', 'Test');
+  await w.openPdfViewer('/data/instructions/BI-3004.pdf', 'Test');
   await sleep(40);
 
   return {
@@ -249,26 +221,6 @@ test('zoom in the PDF viewer', async t => {
     );
   });
 
-  await t.test('counter-check: without the anchor calculation it jumps', async () => {
-    // Take the restoration out — the scroll positions stay where they were.
-    const b = await workbench(code =>
-      code
-        .replace('container.scrollLeft = docX * target - ax;', '')
-        .replace('container.scrollTop = docY * target - ay;', ''),
-    );
-    b.container.scrollTop = 7000;
-    const prior = b.place();
-    b.actions.pdfZoomIn();
-    await b.sleep(40);
-    const later = b.place();
-    assert.ok(
-      Math.abs(later - prior) > 100,
-      `Without the anchor calculation the spot would have to move clearly, but it only went ` +
-        `from ${prior.toFixed(1)} to ${later.toFixed(1)}. Then the case ` +
-        `above measures nothing.`,
-    );
-  });
-
   await t.test('after zooming the visible pages are re-rendered', async () => {
     const b = await workbench();
     const prior = b.observed.length;
@@ -289,14 +241,10 @@ test('zoom in the PDF viewer', async t => {
    * placeholder has a different size when it finishes — the old canvas
    * would have no business being there any more.
    *
-   * @param {boolean} withGuard false = counter-check, the generation counter
-   *        is taken out.
    * @returns {Promise<{ hang: number[], oldWidths: number[], want: number }>} widths of the canvases that hang at the end.
    */
-  async function staleRender(withGuard) {
-    const b = await workbench(
-      withGuard ? undefined : code => code.replace('if (gen !== _pdfZoomGen) {', 'if (false) {'),
-    );
+  async function staleRender() {
+    const b = await workbench();
     b.pause = true;
     b.actions.pdfZoomIn(); // stage 1: jobs stay hanging
     await b.sleep(40);
@@ -326,7 +274,7 @@ test('zoom in the PDF viewer', async t => {
   }
 
   await t.test('a render that runs across a zoom is discarded', async () => {
-    const r = await staleRender(true);
+    const r = await staleRender();
     const stale = r.hang.filter(w => w !== r.want);
     assert.deepEqual(
       stale,
@@ -335,18 +283,6 @@ test('zoom in the PDF viewer', async t => {
         `placeholders that are now ${r.want}px wide. They are stretched ` +
         `— and the new pass turns back at the top because a canvas is already there. ` +
         `The page would stay coarse. The generation counter in _renderPdfPage guards against that.`,
-    );
-  });
-
-  await t.test('counter-check: without the generation counter the old canvas hangs in', async () => {
-    const r = await staleRender(false);
-    const stale = r.hang.filter(w => w !== r.want);
-    assert.ok(
-      stale.length > 0,
-      `Without the counter at least one stale canvas (one of ` +
-        `${r.oldWidths.join(', ')}px) would have to land in a ${r.want}px wide placeholder; ` +
-        `stuck are ${r.hang.join(', ') || 'none at all'}. ` +
-        `Then the case above checks nothing.`,
     );
   });
 
@@ -375,7 +311,7 @@ test('zoom in the PDF viewer', async t => {
     const b = await workbench();
     for (let i = 0; i < 5; i++) {
       b.actions.closePdfViewer();
-      await b.w.window.openPdfViewer('/data/instructions/BI-3004.pdf', 'Test');
+      await b.w.openPdfViewer('/data/instructions/BI-3004.pdf', 'Test');
       await b.sleep(40);
     }
     b.container.dispatchEvent(

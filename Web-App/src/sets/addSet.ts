@@ -189,7 +189,7 @@ async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, 
   }
   if (withBrickset) {
     const bs = valueOr(
-      await attempts('set-anlegen:brickset-info', sk.externalSources.sources.brickset.setDetails(sn)),
+      await attempts('set-create:brickset-info', sk.externalSources.sources.brickset.setDetails(sn)),
       null,
     );
     if (bs) {
@@ -203,12 +203,9 @@ async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, 
   imageUrl ??= rebrickableSetImage(sn);
   if (sendProgress) sendProgress({ step: 'image', set: sn });
   const deadline = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Image timeout')), 15000).unref());
-  const image = await attempts(
-    'set-anlegen:bild-laden',
-    Promise.race([sk.images.loadSetImage(imageUrl, sn), deadline]),
-  );
+  const image = await attempts('set-create:load-image', Promise.race([sk.images.loadSetImage(imageUrl, sn), deadline]));
   const local = valueOr(image, null);
-  if (local) void attempts('set-anlegen:vorschau', sk.images.createPreview(local));
+  if (local) void attempts('set-create:preview', sk.images.createPreview(local));
   // No catch: the catalog is the only place with name, year and image.
   await sk.catalog.rememberSetCatalog(sn, name, year, theme || null, pieces, minifigs, imageUrl, local, themeId);
   return { name, disrupted: !rbResult.ok, image: !!local };

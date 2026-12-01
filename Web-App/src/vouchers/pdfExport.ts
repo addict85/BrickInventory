@@ -276,7 +276,7 @@ export async function combineVouchers(vouchers: ExportVoucher[]): Promise<{ pdf:
 /** Exception: a PDF that cannot be read page by page is a single voucher — the
  * empty list here means "not splittable", not "nothing found". */
 export function pagesOrNone(data: Buffer): Promise<ParsedVoucher[]> {
-  return readPageByPage(data).catch(reportAndDeliver('gutschein:seitenweise', []));
+  return readPageByPage(data).catch(reportAndDeliver('voucher:paged', []));
 }
 
 /** Marks first, because they are a direct read; guessing only as a fallback. */

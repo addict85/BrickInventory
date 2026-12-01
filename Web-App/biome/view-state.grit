@@ -1,0 +1,15 @@
+// A module's own state lives in one viewState() object (js/view-state.js), shared state in state.js:
+// a loose module-level `let` is state nobody can see or reset as a whole.
+language js
+
+or {
+  JsVariableStatement() as $hit where {
+    $hit <: r"^let\b[\s\S]*",
+    not $hit <: within or { JsFunctionBody(), JsBlockStatement(), JsForStatement(), JsStaticInitializationBlockClassMember() },
+    register_diagnostic(span=$hit, message="Module state belongs in a viewState() object (js/view-state.js).", severity="error")
+  },
+  JsExport() as $hit where {
+    $hit <: r"^export\s+let\b[\s\S]*",
+    register_diagnostic(span=$hit, message="Shared state lives in state.js.", severity="error")
+  }
+}

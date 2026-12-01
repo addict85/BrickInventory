@@ -9,6 +9,7 @@ import { apiRaw } from './api.js';
 import { ico, G, XML_ICON_SVG, setHtml } from './dom.js';
 import { toast, showError } from './messages.js';
 import { drawTable, xmlState } from './wanted-xml-table.js';
+import { viewState } from './view-state.js';
 /** @typedef {import('./wanted-xml-table.js').Item} Item */
 /** @typedef {import('./wanted-xml-table.js').Report} Report */
 
@@ -18,11 +19,13 @@ const RB_CANCEL_REASON = /** @type {const} */ ({
   no_key: 'wanted.rb_stopped_key',
   failure: 'wanted.rb_stopped_error',
 });
-/**
- * Is a request already running? A second click is not harmless: the write step adds onto that day's
- * existing entry, so a duplicate request would double the quantities.
- */
-let _busy = false;
+const wantedXmlState = viewState(() => ({
+  /**
+   * Is a request already running? A second click is not harmless: the write step adds onto that day's
+   * existing entry, so a duplicate request would double the quantities.
+   */
+  busy: false,
+}));
 
 /**
  * Which buttons are usable, derived in one place from _busy, xmlState.file and xmlState.report: two assignments to the
@@ -33,9 +36,9 @@ function updateButtons() {
   const reload = G('wanted-xml-new');
   // Write only once a preview is showing: after writing, `preview` is
   // false, and a second click would be a second import.
-  if (write) write.disabled = _busy || !xmlState.report?.preview;
+  if (write) write.disabled = wantedXmlState.busy || !xmlState.report?.preview;
   // Reloading needs the file — it's gone after writing.
-  if (reload) reload.disabled = _busy || !xmlState.file;
+  if (reload) reload.disabled = wantedXmlState.busy || !xmlState.file;
 }
 
 // ── IMPORT ─────────────────────────────────────────────────────────────────
@@ -47,7 +50,7 @@ async function wantedXmlSelected() {
   // While an import is running, don't accept a new file: it would swap out xmlState.file mid-write. The button
   // next to it can be disabled, but this one is a <label> around a hidden field — it never turns grey, so
   // the input is rejected here instead.
-  if (_busy) {
+  if (wantedXmlState.busy) {
     toast(tRaw('import.running'), 'info');
     el.value = '';
     return;
@@ -88,15 +91,15 @@ async function writeWantedXml() {
  * @param {boolean} write
  */
 async function read(write) {
-  if (!xmlState.file || _busy) return;
-  _busy = true;
+  if (!xmlState.file || wantedXmlState.busy) return;
+  wantedXmlState.busy = true;
   updateButtons();
   try {
     await readReally(write);
   } finally {
     // ALWAYS release, even if something threw: a lock left stuck after an error makes the dialog unusable
     // until it's closed — and looks like a hung import.
-    _busy = false;
+    wantedXmlState.busy = false;
     updateButtons();
   }
 }
@@ -250,8 +253,8 @@ async function readReally(write) {
 function drawSummary(d) {
   const el = G('wanted-xml-report');
   if (!el) return;
-  // The stages SEPARATELY and in words rather than colors: the owner sees red and green poorly, and
-  // "probably" is a statement that must be stated, not just implied.
+  // The stages separately and in words rather than colors: red and green are hard to tell apart for
+  // some, and "probably" has to be said, not implied.
   const stage = (/** @type {string} */ k, /** @type {string} */ text) =>
     d.levels?.[k] ? html`<div>• ${text}: <strong>${d.levels[k]}</strong></div>` : '';
   G('wanted-xml-sub').textContent = xmlState.file?.name || '';

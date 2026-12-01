@@ -18,6 +18,7 @@ import { loadPartsFilters } from './parts-filter.js';
 import { drawPartsFilter, partFitsToFilter, partsFilter } from './parts-filter.js';
 import { bumpGroupCount, colorGroups, loadPartsStats, observeImages, partsCard, partsTableRow } from './parts-cards.js';
 import { partsEmpty, reconcilePartsEmpty } from './parts-filter.js';
+import { viewState } from './view-state.js';
 /** @typedef {import('../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
 export async function loadParts() {
   // Run stats + filters in parallel, then load data (needs filters first for UI)
@@ -51,14 +52,20 @@ export function resetPartsFilter() {
 // the new page to the last group instead of a second heading.
 
 const PARTS_PAGE_SIZE = 100;
-let _partsPage = 0; // most recently loaded page
-let _partsTotal = 0; // total number of groups according to the server
-let _partsShown = 0; // groups already rendered
+const partsState = viewState(() => ({
+  page: 0, // most recently loaded page
+  total: 0, // total number of groups according to the server
+  shown: 0, // groups already rendered
+  loading: false,
+  done: false,
+  /** @type {string | null} */
+  lastColor: null, // color of the most recently rendered group
+  /** Without IntersectionObserver the listener hangs on the window, once per page. */
+  scrollBound: false,
+  /** @type {IntersectionObserver | null} */
+  observer: null,
+}));
 const partsGuard = loadGuard();
-let _partsLoading = false;
-let _partsDone = false;
-/** @type {string | null} */
-let _partsLastColor = null; // color of the most recently rendered group
 
 /**
  * Filter and mode parameters for a page query.
@@ -89,12 +96,12 @@ function partsParams(page) {
 /** Complete rebuild — on every filter, search or mode change. */
 async function loadPartsData() {
   partsGuard.start();
-  _partsPage = 0;
-  _partsShown = 0;
-  _partsTotal = 0;
-  _partsDone = false;
-  _partsLoading = false;
-  _partsLastColor = null;
+  partsState.page = 0;
+  partsState.shown = 0;
+  partsState.total = 0;
+  partsState.done = false;
+  partsState.loading = false;
+  partsState.lastColor = null;
   partsEmpty.sets = null;
 
   const main = G('parts-main');
@@ -107,29 +114,29 @@ async function loadPartsData() {
  * @param {boolean} isFirst
  */
 async function loadPartsPage(isFirst) {
-  if (_partsLoading || _partsDone) return;
-  _partsLoading = true;
-  const page = _partsPage + 1;
+  if (partsState.loading || partsState.done) return;
+  partsState.loading = true;
+  const page = partsState.page + 1;
 
   const d = await partsGuard.whenCurrent(api('GET', `/v2/parts?${partsParams(page)}`));
   if (d === undefined) {
-    _partsLoading = false;
+    partsState.loading = false;
     return;
   }
   if (listLoadError(G('parts-main'), d, { again: 'loadParts', keep: !isFirst })) {
-    _partsLoading = false;
+    partsState.loading = false;
     return;
   }
 
   const parts = d.parts || [];
-  _partsTotal = d.total ?? _partsTotal;
-  _partsPage = page;
+  partsState.total = d.total ?? partsState.total;
+  partsState.page = page;
 
   if (isFirst && !parts.length) {
     partsEmpty.sets = true;
     reconcilePartsEmpty();
-    _partsDone = true;
-    _partsLoading = false;
+    partsState.done = true;
+    partsState.loading = false;
     updatePartsSentinel();
     return;
   }
@@ -141,18 +148,19 @@ async function loadPartsPage(isFirst) {
   }
   // As in the collection: a search tells screen readers how many entries it found.
   if (isFirst && (partsFilter.color || partsFilter.cat || G('parts-search')?.value.trim() || G('parts-spare')?.value))
-    reportHits(tRaw('match.entries', { n: _partsTotal || parts.length }));
+    reportHits(tRaw('match.entries', { n: partsState.total || parts.length }));
   appendParts(parts);
 
-  _partsShown += parts.length;
+  partsState.shown += parts.length;
   // Done when everything is there or the server delivers less than a full page.
-  if (parts.length < PARTS_PAGE_SIZE || (_partsTotal && _partsShown >= _partsTotal)) _partsDone = true;
+  if (parts.length < PARTS_PAGE_SIZE || (partsState.total && partsState.shown >= partsState.total))
+    partsState.done = true;
   updatePartsSentinel();
-  _partsLoading = false;
+  partsState.loading = false;
 
   // If the first page does not fill the screen, there would be no scroll event and the sentinel would stay
   // visible forever. Then load more directly.
-  if (!_partsDone && isFirst) requestAnimationFrame(maybeLoadMoreParts);
+  if (!partsState.done && isFirst) requestAnimationFrame(maybeLoadMoreParts);
 }
 
 /** Create the basic skeleton depending on the view mode (once per rebuild). */
@@ -176,7 +184,7 @@ function preparePartsShell() {
  * creating a second heading of the same color. @param {Element} list
  * @param {{ color: string, parts: PartRow[] }} g @returns {boolean} whether it was appended */
 function continueLastGroup(list, g) {
-  if (g.color !== _partsLastColor) return false;
+  if (g.color !== partsState.lastColor) return false;
   const lastGrid = list.querySelector('.parts-group:last-child .parts-grid');
   if (!lastGrid) return false;
   insertHtml(lastGrid, 'beforeend', g.parts.map(partsCard));
@@ -220,24 +228,24 @@ function appendParts(parts) {
       </div>
       <div class="parts-grid">${g.parts.map(partsCard)}</div>
     </div>`}`;
-    _partsLastColor = g.color;
+    partsState.lastColor = g.color;
   }
   if (markup) {
     insertHtml(list, 'beforeend', markup);
     observeImages(list);
   }
-  if (groups.length) _partsLastColor = groups[groups.length - 1].color;
+  if (groups.length) partsState.lastColor = groups[groups.length - 1].color;
 }
 
 /** Loading hint or final row below the list. */
 function updatePartsSentinel() {
   const s = G('parts-sentinel');
   if (!s) return;
-  if (_partsDone) {
+  if (partsState.done) {
     setHtml(
       s,
-      _partsTotal
-        ? html`<div data-style="text-align:center;color:var(--mut);font-size:var(--fs-2);padding:1rem">${tRaw('parts.entries', { n: _partsTotal })}</div>`
+      partsState.total
+        ? html`<div data-style="text-align:center;color:var(--mut);font-size:var(--fs-2);padding:1rem">${tRaw('parts.entries', { n: partsState.total })}</div>`
         : '',
     );
   } else {
@@ -245,25 +253,21 @@ function updatePartsSentinel() {
   }
 }
 
-/** Without IntersectionObserver the listener hangs on the window, once per page. */
-let scrollBound = false;
-/** @type {IntersectionObserver | null} */
-let _partsIO = null;
 function bindPartsSentinel() {
   const s = G('parts-sentinel');
   if (!s) return;
   if (typeof IntersectionObserver !== 'undefined') {
-    if (_partsIO) _partsIO.disconnect();
-    _partsIO = new IntersectionObserver(
+    if (partsState.observer) partsState.observer.disconnect();
+    partsState.observer = new IntersectionObserver(
       entries => {
         if (entries.some(e => e.isIntersecting)) maybeLoadMoreParts();
       },
       { rootMargin: '600px' }, // Lead time, so that loading happens before becoming visible
     );
-    _partsIO.observe(s);
-  } else if (!scrollBound) {
+    partsState.observer.observe(s);
+  } else if (!partsState.scrollBound) {
     // Fallback for browsers without IntersectionObserver
-    scrollBound = true;
+    partsState.scrollBound = true;
     window.addEventListener(
       'scroll',
       () => {
@@ -276,7 +280,7 @@ function bindPartsSentinel() {
 }
 
 function maybeLoadMoreParts() {
-  if (_partsDone || _partsLoading) return;
+  if (partsState.done || partsState.loading) return;
   // Only load if the parts tab is actually visible.
   const tab = G('tab-parts');
   if (tab && !tab.classList.contains('active')) return;

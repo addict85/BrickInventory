@@ -99,19 +99,20 @@ Web-App/src/contract/*.ts (zod, von Hand)
           └─→ Android-App/core-contract/src/main/java/…/Contract*.kt
               Android-App/core-contract/src/testFixtures/…/ContractSamples.kt
 
-Android-App/*/src/main/java (Retrofit-Schnittstellen und Modelle, von Hand)
-   └─→ shared/app-interface.json   (welche Routen die App ruft, welche Felder sie liest)
+          + Android-App/tools/contract/app-api.json  (welche Routen die App ruft, Name und Kotlin-Parameter)
+              ├─→ Android-App/core-data/…/data/api/*Api.kt   (Retrofit-Schnittstellen)
+              └─→ shared/app-interface.json   (Routen, Abfrageparameter und Körperfelder der App)
 ```
 
-Die erste Hälfte fliesst vom Server zur App: Die App bekommt ihre Leitungstypen,
-ohne sie abzuschreiben. Die zweite Hälfte fliesst zurück: Die Web-Suite prüft den
-Server gegen `app-interface.json` (`Web-App/test/app-interface.test.js`,
+Die App bekommt Leitungstypen und Schnittstellen, ohne sie abzuschreiben; von Hand
+steht nur die Routenliste, und der Erzeuger lehnt Routen und Parameter ab, die der
+Vertrag nicht kennt. Die Web-Suite prüft den Server gegen `app-interface.json` (`Web-App/test/app-interface.test.js`,
 `contract-read-db.test.js`, `contract-write-db.test.js`), ohne Kotlin zu lesen.
 
 Die Erzeugnisse liegen im Baum, weil der Android-Build kein Node kennt. **Nicht
 von Hand ändern**: Die Web-CI ruft `npm run contract` und ist rot, sobald danach
-`git diff` etwas zeigt; der Android-Lauf vergleicht `app-interface.json` mit
-`node Android-App/tools/contract/app-interface.js --check`.
+`git diff` etwas zeigt; der Android-Lauf vergleicht die Schnittstellen mit dem
+Erzeugten (`Android-App/tools/contract/contract-kotlin.test.js`).
 
 ## `idempotency.json` — wie lange der Server einen Schlüssel hält
 

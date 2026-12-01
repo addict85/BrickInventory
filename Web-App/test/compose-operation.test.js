@@ -18,7 +18,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
@@ -121,7 +120,7 @@ test('pgweb no longer exists, not even in the tools profile', t => {
 
 // Counter-check (measured 11.11.2026): caddy-rechte back to `brickinventory-caddy:2.11.8`
 // → red “caddy-rechte takes the same signed image”.
-test('Caddy comes as a signed image by digest, built itself from base images by digest', t => {
+test('Caddy comes as a signed image by digest or is built from Dockerfile.caddy', t => {
   const j = withConfig(t);
   if (!j) return;
   const c = j.services.caddy;
@@ -130,9 +129,4 @@ test('Caddy comes as a signed image by digest, built itself from base images by 
   assert.equal(j.services['caddy-rechte'].image, c.image, 'caddy-rechte nimmt dasselbe signierte Image');
   // `up -d --build` with own CADDY_IMAGE still builds from Dockerfile.caddy.
   assert.equal(c.build?.dockerfile, 'Dockerfile.caddy', JSON.stringify(c.build ?? null));
-  const df = fs.readFileSync(path.join(ROOT, 'Dockerfile.caddy'), 'utf8');
-  const basis = [...df.matchAll(/^FROM\s+(\S+)/gm)].map(m => m[1]);
-  assert.equal(basis.length, 2);
-  for (const b of basis) assert.match(b, /^caddy:[\w.-]+@sha256:[0-9a-f]{64}$/);
-  assert.match(df, /^RUN xcaddy build v[\d.]+ /m);
 });

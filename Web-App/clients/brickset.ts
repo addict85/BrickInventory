@@ -91,7 +91,7 @@ function checkStatus(status: number, body: string, label: string) {
 /** Queue for resubmission; false if the set was already queued too often (then the
  * fallback source applies). `soon` for 5xx of the remote side: they do not depend on the daily quota. */
 async function enqueueRetry(kl: ClientsAccess, setNumber: string, errorMsg: string | null = null, soon = false) {
-  const r = await attempts('brickset:vormerken', kl.bricksetReserve(setNumber, errorMsg || 'Quota exceeded', soon));
+  const r = await attempts('brickset:enqueue', kl.bricksetReserve(setNumber, errorMsg || 'Quota exceeded', soon));
   if (!r.ok) return false;
   const { attempt, queued, atMost } = r.value;
   if (!queued) {
@@ -112,7 +112,7 @@ async function checkRateLimit(kl: ClientsAccess, setNumber: string) {
     return true;
   } catch (e) {
     // If the quota cannot be read, ask anyway: one call too many is better than a wrong "full".
-    reportError('brickset:kontingent', e);
+    reportError('brickset:quota', e);
     return true;
   }
 }
@@ -124,7 +124,7 @@ async function fromRetryQueue(kl: ClientsAccess, setNumber: string) {
 
 // Remove from queue when a non-quota error occurs — no point retrying
 async function removeFromQueue(kl: ClientsAccess, setNumber: string) {
-  await attempts('brickset:wiedervorlage', fromRetryQueue(kl, setNumber));
+  await attempts('brickset:resubmission', fromRetryQueue(kl, setNumber));
   log.info(`[brickset] ${setNumber}: non-quota error — removed from retry queue, using fallback`);
 }
 
@@ -141,7 +141,7 @@ async function setDetails(kl: ClientsAccess, setNumber: string) {
     if (!checkStatus(status, body, n)) return null;
     const s = parseResponse(body, BsSets).sets?.[0];
     if (!s) return null;
-    await attempts('brickset:wiedervorlage', fromRetryQueue(kl, n));
+    await attempts('brickset:resubmission', fromRetryQueue(kl, n));
     return {
       name: s.name || null,
       year: s.year || null,

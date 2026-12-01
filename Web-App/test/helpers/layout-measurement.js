@@ -11,7 +11,7 @@ const AXE = fs.readFileSync(
   'utf8',
 );
 
-/** The topmost open dialog (like obersterDialog in dialoge.js), otherwise null. */
+/** The topmost open dialog (like obersterDialog in dialogs.js), otherwise null. */
 const TOPMOST = `(() => { let d = null, z = -Infinity;
   for (const el of document.querySelectorAll('.ovl[role=dialog]')) {
     const isOpen = el.style.display ? el.style.display !== 'none' : el.classList.contains('open');

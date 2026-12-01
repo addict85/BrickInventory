@@ -42,22 +42,12 @@ const ROOT = path.join(__dirname, '..');
 const CADDY = process.env.CADDY_BIN || (spawnSync('caddy', ['version']).status === 0 ? 'caddy' : null);
 if (!CADDY && process.env.REQUIRE_CADDY === '1') throw new Error('REQUIRE_CADDY=1, but no Caddy (CADDY_BIN)');
 
-const COMPOSE = fs.readFileSync(path.join(ROOT, 'compose.yaml'), 'utf8');
 /** Caddy's startup script from compose.yaml ($$ → $); instead of `exec caddy` it outputs the value Caddy would get. */
 function startScript(value, confirmed = false) {
-  const z = COMPOSE.split('\n');
-  const start = z.findIndex(l => /^ {2}caddy:\s*$/.test(l));
-  const i = z.findIndex((l, j) => j > start && /^\s+- \|\s*$/.test(l));
-  const body = [];
-  for (const l of z.slice(i + 1)) {
-    if (!/^ {8}/.test(l)) break;
-    body.push(l.slice(8));
-  }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caddy-start-'));
   try {
-    const script = body
-      .join('\n')
-      .replace(/\$\$/g, '$')
+    const script = require('./helpers/compose')
+      .caddyStartScript()
       .replaceAll('/ca-wurzel', tmp)
       .replace(/exec caddy run .*/, 'printf "%s" "${VORGELAGERTER_PROXY-ungesetzt}"');
     // acme: no root folder, no loop in the background.
@@ -74,8 +64,11 @@ function startScript(value, confirmed = false) {
 }
 
 test('VORGELAGERTER_PROXY is required: keiner or addresses', async t => {
-  await t.test('compose requires the value', () => {
-    assert.match(COMPOSE, /VORGELAGERTER_PROXY: \$\{VORGELAGERTER_PROXY:\?[^}]*keiner/);
+  await t.test('compose requires the value', st => {
+    const r = require('./helpers/compose').composeWithout('VORGELAGERTER_PROXY');
+    if (!r) return st.skip('no docker compose');
+    assert.notEqual(r.status, 0, 'compose starts without VORGELAGERTER_PROXY');
+    assert.match(r.stderr, /VORGELAGERTER_PROXY.*keiner/);
   });
   await t.test('without a value Caddy does not start', () => {
     for (const value of [undefined, '', 'private_ranges', '10.0.0.1 }', '10.0.0.1\nhttp:// {']) {

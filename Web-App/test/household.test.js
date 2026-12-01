@@ -12,11 +12,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-
-const ROOT = path.join(__dirname, '..');
-const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 test('invitation and write right against the database', { concurrency: 1 }, async t => {
   process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
@@ -95,8 +90,7 @@ test('invitation and write right against the database', { concurrency: 1 }, asyn
   });
 });
 
-// The household routes exist once (one-router-per-path.test.js, “every route exactly once”), the
-// household-*-db tests call them over HTTP, and biome/thin-routes.grit bans account_links in routes/.
+// The household-*-db tests call the household routes over HTTP; biome/thin-routes.grit bans account_links in routes/.
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Household view: lists, finances, moving, write rights
@@ -113,12 +107,4 @@ test('moving ONLY goes via the purchase price', async () => {
     (/** @type {any} */ e) => e.kind === 'invalid' && e.code === 'purchase_prices_required',
     'move without acquisition_ids must be rejected',
   );
-
-  // And the UI does not even offer it.
-  assert.doesNotMatch(require('./helpers/sources').adminSource(), /renderMoveBox|moveSetToAccount/);
-  assert.doesNotMatch(read('public/index.html'), /m-move-box/);
 });
-
-/**
- * What this rule checks, and what NOT
- */

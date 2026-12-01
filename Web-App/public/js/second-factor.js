@@ -10,22 +10,24 @@ import { emit } from './events.js';
 import { loggedInAccount } from './state.js';
 import { confirmDelete, withStepUp } from './confirm-prompt.js';
 import { registerView } from './view-hooks.js';
+import { viewState } from './view-state.js';
 
-// ═══ Second factor in the profile (server: src/factors/secondFactor.ts) ══════════════
-// Flow: QR code and key → confirm code → show the ten recovery codes once. After that: disable
-// or get new codes.
-
-// On the login screen, while an admin still has to set it up (js/api.js reports it).
-let mandatory = false;
-/** The setup an admin's "set up again" has already started. @type {import('../../frontend-types/contract').SecondFactorSetup | null} */
-let started = null;
-const area = () => (mandatory ? G('sf-required-surface') : G('sf-surface'));
+const secondFactorState = viewState(() => ({
+  // ═══ Second factor in the profile (server: src/factors/secondFactor.ts) ══════════════
+  // Flow: QR code and key → confirm code → show the ten recovery codes once. After that: disable
+  // or get new codes.
+  // On the login screen, while an admin still has to set it up (js/api.js reports it).
+  mandatory: false,
+  /** The setup an admin's "set up again" has already started. @type {import('../../frontend-types/contract').SecondFactorSetup | null} */
+  started: null,
+}));
+const area = () => (secondFactorState.mandatory ? G('sf-required-surface') : G('sf-surface'));
 if (typeof document !== 'undefined')
   document.addEventListener('second-factor-required', () => {
-    mandatory = true;
+    secondFactorState.mandatory = true;
     mandatoryHint('sf_required.hint');
-    const d = started;
-    started = null;
+    const d = secondFactorState.started;
+    secondFactorState.started = null;
     void (d ? showSetup(d) : loadSecondFactor());
   });
 
@@ -48,13 +50,12 @@ function render(markup) {
   if (f) setHtml(f, markup);
 }
 // On the login screen the buttons stack wide, same as "log out" below them.
-const buttonKind = () => (mandatory ? 'button-wide' : 'btn-sm');
+const buttonKind = () => (secondFactorState.mandatory ? 'button-wide' : 'btn-sm');
 
 const button = (/** @type {string} */ action, /** @type {string} */ text, kind = 'bs') =>
   html`<button type="button" class="btn ${kind} ${rawHtml(buttonKind())}" data-click="${action}"${genuine()}>${rawHtml(text)}</button>`;
 const row = (/** @type {string} */ content) =>
-  html`<div class="${mandatory ? 'sf-buttons-wide' : 'sf-buttons'}">${rawHtml(content)}</div>`;
-// Spelled out rather than behind a helper: test/dom-ids.test.js only finds literal id attributes.
+  html`<div class="${secondFactorState.mandatory ? 'sf-buttons-wide' : 'sf-buttons'}">${rawHtml(content)}</div>`;
 const CODE_FIELD = (/** @type {string} */ label, length = 24) =>
   html`<div class="fg"><label for="sf-code">${rawHtml(label)}</label><input type="text" id="sf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="${length}" data-first-focus /></div>`;
 
@@ -70,7 +71,7 @@ export async function loadSecondFactor() {
       <div><button type="button" class="btn bp ${buttonKind()}" id="sf-start" data-click="setupSecondFactor"${genuine()}>${tRaw('sf.setup')}</button></div>
     </form>`);
     // On the login screen "set up" is the only next step.
-    if (mandatory) G('sf-start')?.focus();
+    if (secondFactorState.mandatory) G('sf-start')?.focus();
     return;
   }
   // Old-style codes expire (migration 0122); only the owner knows whether the open ones are old.
@@ -107,7 +108,7 @@ function showSetup(d) {
       <div class="lerr" id="sf-error" role="alert"></div>
       ${CODE_FIELD(tRaw('sf.confirm_code'), 6)}
       ${row(`<button type="button" class="btn bp ${buttonKind()}" id="sf-confirm" data-click="confirmSecondFactor">${t('sf.confirm')}</button>
-        ${mandatory ? '' : button('loadSecondFactor', tRaw('common.cancel'))}`)}
+        ${secondFactorState.mandatory ? '' : button('loadSecondFactor', tRaw('common.cancel'))}`)}
     </form>`);
   const qr = G('sf-qr');
   if (qr && typeof QRCode !== 'undefined') {
@@ -144,12 +145,12 @@ export async function copySecondFactorKey() {
 
 /** @param {string[]} codes */
 function showCodes(codes) {
-  if (mandatory) mandatoryHint('sf_required.done');
+  if (secondFactorState.mandatory) mandatoryHint('sf_required.done');
   render(html`<div class="sform" data-style="max-width:420px">
       <p data-style="font-size:var(--fs-2);margin:0"><strong>${tRaw('sf.codes_title')}</strong><br>${tRaw('sf.codes_hint')}</p>
       <pre id="sf-codes" data-style="font-size:var(--fs-3);line-height:1.6;background:var(--s50,#f8fafc);border:1px solid var(--bdr);border-radius:8px;padding:.6rem .9rem;margin:0;user-select:all">${codes.join('\n')}</pre>
       ${row(`${button('copyRecoveryCodes', tRaw('sf.copy'))}${button('saveRecoveryCodes', tRaw('sf.codes_file'))}
-        <button type="button" class="btn bp ${buttonKind()}" id="sf-saved" data-click="${mandatory ? 'secondFactorRequiredDone' : 'loadSecondFactor'}">${t('sf.codes_done')}</button>`)}
+        <button type="button" class="btn bp ${buttonKind()}" id="sf-saved" data-click="${secondFactorState.mandatory ? 'secondFactorRequiredDone' : 'loadSecondFactor'}">${t('sf.codes_done')}</button>`)}
     </div>`);
   G('sf-saved')?.focus();
 }
@@ -206,7 +207,7 @@ export async function disableSecondFactor() {
   toast(tRaw('sf.disabled'), 'success');
   if (!isAdmin) return loadSecondFactor();
   const started_ = await withStepUp(proof => api('POST', '/v2/auth/second-factor/setup', proof));
-  started = started_?.success ? started_ : null;
+  secondFactorState.started = started_?.success ? started_ : null;
   emit('secondFactorRequired');
 }
 

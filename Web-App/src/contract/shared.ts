@@ -2,13 +2,13 @@ import { z } from 'zod';
 import { AccountName, time, outdated, PERCENT_TEXT } from './base';
 
 /** A set tile's numbers, computed by the server (tileValues): price shown, its source, P&L and market
- * value of the whole quantity. The same in /sets and /finance/pnl, so both clients only display them;
- * optional because the set detail shares SetItem without them. */
+ * value of the whole quantity. The same in /sets, the set detail and /finance/pnl, so both clients only
+ * display them. */
 export const TILE_VALUES = {
-  tile_price: z.number().nullable().optional(),
-  tile_pnl_pct: z.number().nullable().optional(),
-  tile_source: z.enum(['market', 'purchase']).nullable().optional(),
-  tile_value_total: z.number().nullable().optional(),
+  tile_price: z.number().nullable(),
+  tile_pnl_pct: z.number().nullable(),
+  tile_source: z.enum(['market', 'purchase']).nullable(),
+  tile_value_total: z.number().nullable(),
 };
 
 export const ComponentHeader = z.looseObject({
@@ -157,6 +157,7 @@ export const SetAggregate = z.looseObject({
   conditions: z.array(z.string()),
   max_purchase_price: z.number().nullable(),
   avg_purchase_price: z.number().nullable(),
+  purchase_total: z.number().nullable(),
 });
 
 /** Parts of the response that carry only substitute values after an error (src/infra/result.ts). */

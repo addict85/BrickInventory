@@ -23,7 +23,7 @@ export function onCleanupSteps(k: AccountContext, tick: 'stuendlich' | 'taeglich
 /** Only hints in the log: which address was meant is known only to the owner. */
 export function addressHints(k: AccountContext): Step[] {
   return [
-    ['start:adressen', () => reportInvalidAddresses(k)],
-    ['start:ausstehende-adressen', () => reportPendingAddresses(k)],
+    ['start:addresses', () => reportInvalidAddresses(k)],
+    ['start:pending-addresses', () => reportPendingAddresses(k)],
   ];
 }

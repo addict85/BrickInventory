@@ -6,12 +6,12 @@
  * fetch), web app in the real bundle (jsdom).
  *
  * Counter-checks (measured 10.11.2026, each on its own, dist or bundle rebuilt):
- *   A  in preise.ts fetchPartPrice on the cache fallback without `is_fallback: true`
+ *   A  in prices.ts fetchPartPrice on the cache fallback without `is_fallback: true`
  *      → red: “part and minifigure without a price …” (part)
  *   B  the same in fetchMinifigPrice → red: same place (figure)
- *   C  in preisRegel.ts the market asked even for a typed-in number → red:
+ *   C  in priceRule.ts the market asked even for a typed-in number → red:
  *      “a typed-in number …” (origin 'U' on an own price)
- *   D  the hint left out in teil-erfassen.js → red: “the web app names …”
+ *   D  the hint left out in part-add.js → red: “the web app names …”
  */
 require('./helpers/system-frame');
 const test = require('node:test');

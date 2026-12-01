@@ -349,11 +349,14 @@ export function setEntryMetrics(db: DbInterface, uids: number[], setNumber: stri
     used_count: string;
     max_purchase_price: string | null;
     avg_purchase_price: string | null;
+    purchase_total: string | null;
   }>(
     "SELECT COUNT(*) AS acq_count, COUNT(*) FILTER (WHERE condition='U') AS used_count," +
       ' MAX(purchase_price) AS max_purchase_price,' +
       ' SUM(purchase_price * quantity) FILTER (WHERE purchase_price IS NOT NULL)::numeric' +
-      '   / NULLIF(SUM(quantity) FILTER (WHERE purchase_price IS NOT NULL), 0) AS avg_purchase_price' +
+      '   / NULLIF(SUM(quantity) FILTER (WHERE purchase_price IS NOT NULL), 0) AS avg_purchase_price,' +
+      ' ROUND(SUM(purchase_price * quantity) FILTER (WHERE purchase_price IS NOT NULL)::numeric' +
+      '   / NULLIF(SUM(quantity) FILTER (WHERE purchase_price IS NOT NULL), 0) * SUM(quantity), 2) AS purchase_total' +
       ' FROM set_acquisitions WHERE user_id = ANY($1) AND set_number=$2',
     [uids, setNumber],
   );

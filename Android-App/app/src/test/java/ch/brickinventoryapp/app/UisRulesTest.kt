@@ -904,7 +904,7 @@ class UisRulesTest {
             kotlin.math.abs(bottom.top - top.bottom) <= 2 * density)
     }
 
-    /** Titanic ×2: market value and purchase both for two pieces, the profit as its percentage (as on the web). */
+    /** Titanic ×2: market value and purchase both for two pieces, the price of one in brackets (as on the web). */
     @Test
     fun `finances name the purchase total for two pieces`() {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
@@ -916,7 +916,8 @@ class UisRulesTest {
                 .first { it.quantity > 1 && it.purchasePrice != null && it.value != null }
             // Computed ourselves, not from purchaseTotal: otherwise the test would check the calculation with itself.
             val total = row.purchasePrice!! * row.quantity
-            val purchase = ctx.getString(R.string.finance_purchase_total, fmtMoney(total, CurrencyCode("CHF")))
+            val purchase = ctx.getString(R.string.finance_purchase_total, fmtMoney(total, CurrencyCode("CHF")),
+                fmtMoney(row.purchasePrice!!, CurrencyCode("CHF")))
             compose.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
                 .performScrollToNode(hasText(purchase))
             compose.onNodeWithText(purchase, useUnmergedTree = true).fetchSemanticsNode()

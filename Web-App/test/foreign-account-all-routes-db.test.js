@@ -137,9 +137,7 @@ test('a foreign account sees and changes no data of another via any route', {
     req.apiUser = { user_id: as, username: name, is_admin: 0 };
     next();
   });
-  app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));
-  for (const r of S.routerMounts())
-    app.use(r.mount, require('./helpers/sources').routerFrom(_req, `routes/${r.name}.js`));
+  require('./helpers/sources').mountRouters(app);
   const srv = app.listen(0);
   t.after(async () => {
     srv.closeAllConnections?.();
@@ -162,7 +160,7 @@ test('a foreign account sees and changes no data of another via any route', {
       const r = await fetch(basis + routePath, init);
       return { status: r.status, text: Buffer.from(await r.arrayBuffer()).toString('latin1') };
     } catch (e) {
-      return { status: 0, text: String(e?.name) };
+      return { status: 0, text: e instanceof Error ? e.name : String(e) };
     }
   };
   const ok = async (method, routePath, body, form) => {
@@ -231,30 +229,31 @@ test('a foreign account sees and changes no data of another via any route', {
 
   // ── Values of the victim for path, query and body ───────────────────────
   const idFor = p =>
-    p.includes('/storage/locations/')
-      ? location
-      : p.includes('/trash/')
-        ? trash
-        : p.includes('/vouchers/')
-          ? voucher
-          : p.includes('/qr-pairing/')
-            ? qr
-            : p.includes('/parts/')
-              ? partAcq
-              : p.includes('/minifigs/')
-                ? figAcq
-                : victim;
+    p.includes('/acquisitions/')
+      ? acqFor(p)
+      : p.includes('/instructions/')
+        ? instruction
+        : p.includes('/storage/locations/')
+          ? location
+          : p.includes('/trash/')
+            ? trash
+            : p.includes('/vouchers/')
+              ? voucher
+              : p.includes('/qr-pairing/')
+                ? qr
+                : p.includes('/parts/')
+                  ? partAcq
+                  : p.includes('/minifigs/')
+                    ? figAcq
+                    : victim;
   const acqFor = p => (p.startsWith('/api/v2/parts') ? partAcq : p.startsWith('/api/v2/minifigs') ? figAcq : setAcq);
   const pathValue = (p, n) =>
     ({
       setNumber: p.includes('/wanted/') ? SET2 : SET,
-      sn: SET,
       partNumber: PART,
       colorId: COLOR,
       figNumber: FIGURE,
       id: idFor(p),
-      acqId: acqFor(p),
-      instrId: instruction,
       tokenId: auth.tokenDigest(token).slice(0, 16),
       jobId: '1700000000000-abcd',
       condition: 'N',

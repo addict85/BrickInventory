@@ -20,6 +20,7 @@ import {
   yAmountsInner,
   yAxis,
 } from './chart-axes.js';
+import { viewState } from './view-state.js';
 
 /** Response of /v2/…/price-history, as far as the charts read it.
  * @typedef {Partial<Pick<import('../../frontend-types/contract').PriceHistoryResponse, 'chart' | 'history_new' | 'history_used' | 'by_condition'>> | null | undefined} PriceData */
@@ -127,8 +128,10 @@ function priceLine(sd, gid, xOf, yOf, bottom, f) {
       <polyline points="${pts.join(' ')}" fill="none" stroke="${sd.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
 }
 
-/** Identifiers of the gradients in the SVG; a counter is enough, they only need to be unique on the page. */
-let _nextId = 0;
+const chartsState = viewState(() => ({
+  /** Identifiers of the gradients in the SVG; a counter is enough, they only need to be unique on the page. */
+  nextId: 0,
+}));
 
 /**
  * Price history with two lines (new and used) on a common scale. The x position comes from the date,
@@ -141,7 +144,7 @@ let _nextId = 0;
  * @param {Set<string>} [medium] conditions whose purchase price is the average of several purchases ("Ø purchase price")
  * @returns {import('./escaping.js').SafeHtml} SVG markup or a hint text
  */
-export function priceChartSVG(data, uid = `p${++_nextId}`, width = 700, medium = new Set()) {
+export function priceChartSVG(data, uid = `p${++chartsState.nextId}`, width = 700, medium = new Set()) {
   const axis = data?.chart?.x || [];
   const series = priceRows(data);
 

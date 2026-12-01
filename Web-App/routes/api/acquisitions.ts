@@ -23,20 +23,20 @@ async function inAccountCurrency<
 type Key = (path: Record<string, string | number>) => Array<string | number>;
 /** What the three routes share: the id in the path and a contract schema (Erfassungsaenderung). */
 type AcquisitionRequest<E = unknown> = AuthedRequest & {
-  pathArgs: Record<string, string | number> & { acqId: number };
+  pathArgs: Record<string, string | number> & { id: number };
   input: E;
 };
-type Change = AcquisitionRequest<Request0<'PUT /api/v2/sets/:setNumber/acquisitions/:acqId'>['input']>;
+type Change = AcquisitionRequest<Request0<'PUT /api/v2/sets/:setNumber/acquisitions/:id'>['input']>;
 
 const change =
   (d: Pick<Services, 'account' | 'inventory' | 'parts' | 'minifigs' | 'collection'>, kind: AcquisitionKind, key: Key) =>
   (req: Change) =>
-    d.collection.changeAcquisition(kind, req.apiUser.user_id, req.pathArgs.acqId, key(req.pathArgs), req.input);
+    d.collection.changeAcquisition(kind, req.apiUser.user_id, req.pathArgs.id, key(req.pathArgs), req.input);
 
 const remove =
   (d: Pick<Services, 'account' | 'inventory' | 'parts' | 'minifigs' | 'collection'>, kind: AcquisitionKind, key: Key) =>
   (req: AcquisitionRequest) =>
-    d.collection.deleteAcquisition(kind, req.apiUser.user_id, req.pathArgs.acqId, key(req.pathArgs));
+    d.collection.deleteAcquisition(kind, req.apiUser.user_id, req.pathArgs.id, key(req.pathArgs));
 const setKey: Key = p => [String(p.setNumber)];
 const partKey: Key = p => [String(p.partNumber), Number(p.colorId)];
 const minifigKey: Key = p => [String(p.figNumber)];
@@ -61,20 +61,16 @@ export function buildAcquisitionsRouter(
     if (!rows) return { acquisitions: [], totals: withoutClearAmount(acquisitionTotals([])), ...ab.detail() };
     return { ...(await inAccountCurrency(d, rows, uid)), owner_user_id: uid };
   });
-  router.endpoint('PUT /api/v2/sets/:setNumber/acquisitions/:acqId', requireToken, change(d, 'set', setKey));
-  router.endpoint('DELETE /api/v2/sets/:setNumber/acquisitions/:acqId', requireToken, remove(d, 'set', setKey));
+  router.endpoint('PUT /api/v2/sets/:setNumber/acquisitions/:id', requireToken, change(d, 'set', setKey));
+  router.endpoint('DELETE /api/v2/sets/:setNumber/acquisitions/:id', requireToken, remove(d, 'set', setKey));
 
   router.endpoint('GET /api/v2/parts/:partNumber/:colorId/acquisitions', requireToken, async req => {
     const rows = await d.parts.partAcquisitions(viewOf(req), req.pathArgs.partNumber, req.pathArgs.colorId);
     return { ...(await inAccountCurrency(d, rows, req.apiUser.user_id)), owner_user_id: req.apiUser.user_id };
   });
+  router.endpoint('PUT /api/v2/parts/:partNumber/:colorId/acquisitions/:id', requireToken, change(d, 'part', partKey));
   router.endpoint(
-    'PUT /api/v2/parts/:partNumber/:colorId/acquisitions/:acqId',
-    requireToken,
-    change(d, 'part', partKey),
-  );
-  router.endpoint(
-    'DELETE /api/v2/parts/:partNumber/:colorId/acquisitions/:acqId',
+    'DELETE /api/v2/parts/:partNumber/:colorId/acquisitions/:id',
     requireToken,
     remove(d, 'part', partKey),
   );
@@ -83,7 +79,7 @@ export function buildAcquisitionsRouter(
     const rows = await d.minifigs.minifigAcquisitions(viewOf(req), req.pathArgs.figNumber);
     return { ...(await inAccountCurrency(d, rows, req.apiUser.user_id)), owner_user_id: req.apiUser.user_id };
   });
-  router.endpoint('PUT /api/v2/minifigs/:figNumber/acquisitions/:acqId', requireToken, change(d, 'fig', minifigKey));
-  router.endpoint('DELETE /api/v2/minifigs/:figNumber/acquisitions/:acqId', requireToken, remove(d, 'fig', minifigKey));
+  router.endpoint('PUT /api/v2/minifigs/:figNumber/acquisitions/:id', requireToken, change(d, 'fig', minifigKey));
+  router.endpoint('DELETE /api/v2/minifigs/:figNumber/acquisitions/:id', requireToken, remove(d, 'fig', minifigKey));
   return router;
 }

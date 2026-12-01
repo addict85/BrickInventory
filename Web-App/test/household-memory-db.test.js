@@ -108,9 +108,6 @@ test('scope: remembered, and forgotten immediately on a change', async t => {
     const message = await arrived;
     assert.equal(message.channel, hh.HOUSEHOLD_CHANNEL);
 
-    // That every worker listens on the channel is checked by
-    // signale-zwei-worker-db.test.js on the real cluster.
-
     // ── COUNTER-CHECK ─────────────────────────────────────────────────────
     // Does the counter see the queries at all? After clearing, the
     // next call must make both again — otherwise assertion 1 checks nothing.

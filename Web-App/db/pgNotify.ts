@@ -22,7 +22,7 @@ function quoteIdent(name: string) {
 
 /** A catch-up without a signal; if it fails, the next signal fetches the state. */
 function fetchPending(handler: Handler) {
-  Promise.resolve(handler()).catch(logAndContinue('notify:nachholen'));
+  Promise.resolve(handler()).catch(logAndContinue('notify:catch-up'));
 }
 
 /** What an access offers in LISTEN/NOTIFY. */

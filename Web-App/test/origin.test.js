@@ -1,7 +1,6 @@
 /**
  * Writing requests of a foreign site are rejected (CSRF), everything
- * else goes through. That server.ts mounts the guard is checked by
- * signale-zwei-worker-db on the real server.
+ * else goes through.
  *
  * Counter-checks (measured on 27.10.):
  *   A  only 'cross-site' rejected instead of everything except same-origin/none → red:

@@ -38,7 +38,7 @@ export const AcquisitionTotals = z.looseObject({
   /** Sum in `currency`; foreign currencies converted, not included without a rate. Missing without a price. */
   amount: z.number().optional(),
   /** Per piece, weighted by quantity over the priced rows; null without a price. */
-  average_price: z.number().nullable().optional(),
+  average_price: z.number().nullable(),
   priced_rows: z.number().int(),
   currency: z.string().optional(),
   without_rate: z.number().int().optional(),
@@ -168,18 +168,18 @@ export const routes = {
     input: z.strictObject({ storage: TEXT().nullable().optional() }),
     response: StorageResponse,
   },
-  'PUT /api/v2/sets/:setNumber/acquisitions/:acqId': { response: AcquisitionReply, input: AcquisitionChange },
-  'DELETE /api/v2/sets/:setNumber/acquisitions/:acqId': { input: WITHOUT_BODY, response: AcquisitionReply },
-  'PUT /api/v2/parts/:partNumber/:colorId/acquisitions/:acqId': {
+  'PUT /api/v2/sets/:setNumber/acquisitions/:id': { response: AcquisitionReply, input: AcquisitionChange },
+  'DELETE /api/v2/sets/:setNumber/acquisitions/:id': { input: WITHOUT_BODY, response: AcquisitionReply },
+  'PUT /api/v2/parts/:partNumber/:colorId/acquisitions/:id': {
     response: AcquisitionReply,
     input: AcquisitionChange,
   },
-  'DELETE /api/v2/parts/:partNumber/:colorId/acquisitions/:acqId': {
+  'DELETE /api/v2/parts/:partNumber/:colorId/acquisitions/:id': {
     input: WITHOUT_BODY,
     response: DeleteWithQuantityResponse,
   },
-  'PUT /api/v2/minifigs/:figNumber/acquisitions/:acqId': { response: AcquisitionReply, input: AcquisitionChange },
-  'DELETE /api/v2/minifigs/:figNumber/acquisitions/:acqId': {
+  'PUT /api/v2/minifigs/:figNumber/acquisitions/:id': { response: AcquisitionReply, input: AcquisitionChange },
+  'DELETE /api/v2/minifigs/:figNumber/acquisitions/:id': {
     input: WITHOUT_BODY,
     response: DeleteWithQuantityResponse,
   },

@@ -193,7 +193,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
   let deregister: (() => void)[] = [];
   // At the end of every round: the heartbeat depends on it (startup/jobsProcess.ts).
   let lastRound = 0;
-  const exclusiveRemembered = d.rememberExclusive(exclusive).catch(logAndContinue('auftraege:exklusiv'));
+  const exclusiveRemembered = d.rememberExclusive(exclusive).catch(logAndContinue('jobs:exclusive'));
 
   async function receiptsAndStart(): Promise<Run | null> {
     await exclusiveRemembered;
@@ -243,7 +243,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
       }
     } catch (e) {
       // The round ends; the next tick or a NOTIFY tries again.
-      reportError('auftraege:belegen', e);
+      reportError('jobs:lease', e);
     } finally {
       pumps = false;
       lastRound = Date.now();

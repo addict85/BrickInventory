@@ -9,4 +9,3 @@ export function cachePricesForSets(db: DbInterface, values: (string[] | string |
     values,
   );
 }
-

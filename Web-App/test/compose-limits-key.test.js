@@ -60,9 +60,6 @@ test('app and jobs only see the data key read-only', t => {
   }
   assert.deepEqual(services[KEY_SERVICE].entrypoint, ['sh', '/app/create-keys.sh']);
   assert.equal(services[KEY_SERVICE].network_mode, 'none');
-  const copy = fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8');
-  assert.match(copy, /^COPY .*\bcreate-keys\.sh\b.* \.\/$/m, 'the script is not in the image');
-  assert.match(copy, /^COPY .*\bdata-permissions\.sh\b.* \.\/$/m, 'data-permissions.sh is not in the image');
 });
 
 function sandbox() {

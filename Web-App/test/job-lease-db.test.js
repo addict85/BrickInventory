@@ -11,7 +11,7 @@
  *      while A has not committed yet”
  *   D  in the worker `listen(JOB_STATUS_CHANNEL, …)` removed → red: “abort
  *      of a csv_sync in the download took 5000 ms”
- *   E  in abruf.ts the signal not respected → red: the same check (the
+ *   E  in fetch.ts the signal not respected → red: the same check (the
  *      run hung on the download)
  */
 const test = require('node:test');

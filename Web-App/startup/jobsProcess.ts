@@ -26,9 +26,9 @@ export interface JobsRun {
 export function renewHeartbeat(d: Services, worker: JobsRun['worker']): Promise<void> {
   if (!worker || Date.now() - worker.lastRound() > STILL_AT_MOST_MS) return Promise.resolve();
   fs.writeFile(HEARTBEAT_FILE, String(Date.now()), { mode: 0o600 }, e => {
-    if (e) reportError('jobs:lebenszeichen', e);
+    if (e) reportError('jobs:heartbeat', e);
   });
-  return d.jobQueue.setState(HEARTBEAT_KEY, new Date().toISOString()).catch(logAndContinue('jobs:lebenszeichen'));
+  return d.jobQueue.setState(HEARTBEAT_KEY, new Date().toISOString()).catch(logAndContinue('jobs:heartbeat'));
 }
 
 /** The background work (ROLE=jobs or beides) only runs via jobs; a
@@ -65,6 +65,6 @@ export async function stopJobs(d: Services, run: JobsRun): Promise<void> {
   run.heartbeat = null;
   const worker = run.worker;
   run.worker = null;
-  await worker?.stop().catch(logAndContinue('shutdown:auftraege'));
+  await worker?.stop().catch(logAndContinue('shutdown:jobs'));
   d.jobQueue.deregisterProcess();
 }

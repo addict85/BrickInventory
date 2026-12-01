@@ -5330,69 +5330,6 @@
         }
       }
     },
-    "/api/v2/finance/portfolio-history": {
-      "get": {
-        "tags": [
-          "finances"
-        ],
-        "parameters": [
-          {
-            "name": "accounts",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "enum": [
-                    "all",
-                    "own",
-                    "subs",
-                    ""
-                  ]
-                },
-                {
-                  "type": "string",
-                  "pattern": "^\\d{1,10}$"
-                }
-              ]
-            }
-          },
-          {
-            "name": "period",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 20
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PortfolioHistoryResponse"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        },
-        "x-small": true
-      }
-    },
     "/api/v2/finance/valuation": {
       "get": {
         "tags": [
@@ -6118,7 +6055,7 @@
         "x-small": true
       }
     },
-    "/api/v2/minifigs/{figNumber}/acquisitions/{acqId}": {
+    "/api/v2/minifigs/{figNumber}/acquisitions/{id}": {
       "put": {
         "tags": [
           "inventory"
@@ -6134,7 +6071,7 @@
             }
           },
           {
-            "name": "acqId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -6297,7 +6234,7 @@
             }
           },
           {
-            "name": "acqId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -7336,7 +7273,7 @@
         "x-small": true
       }
     },
-    "/api/v2/parts/{partNumber}/{colorId}/acquisitions/{acqId}": {
+    "/api/v2/parts/{partNumber}/{colorId}/acquisitions/{id}": {
       "put": {
         "tags": [
           "inventory"
@@ -7361,7 +7298,7 @@
             }
           },
           {
-            "name": "acqId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -7533,7 +7470,7 @@
             }
           },
           {
-            "name": "acqId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -8909,7 +8846,7 @@
         "x-small": true
       }
     },
-    "/api/v2/sets/{setNumber}/acquisitions/{acqId}": {
+    "/api/v2/sets/{setNumber}/acquisitions/{id}": {
       "put": {
         "tags": [
           "inventory"
@@ -8925,7 +8862,7 @@
             }
           },
           {
-            "name": "acqId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -9088,7 +9025,7 @@
             }
           },
           {
-            "name": "acqId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -9370,7 +9307,7 @@
         }
       }
     },
-    "/api/v2/sets/{setNumber}/instructions/{instrId}": {
+    "/api/v2/sets/{setNumber}/instructions/{id}": {
       "delete": {
         "tags": [
           "sets"
@@ -9386,7 +9323,7 @@
             }
           },
           {
-            "name": "instrId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -9529,6 +9466,118 @@
           }
         },
         "x-small": true
+      }
+    },
+    "/api/v2/sets/{setNumber}/move": {
+      "post": {
+        "tags": [
+          "sets"
+        ],
+        "parameters": [
+          {
+            "name": "setNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveSetResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "from_user_id": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^-?\\d{1,12}$"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "to_user_id": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d{1,12}$"
+                      }
+                    ]
+                  },
+                  "acquisition_ids": {
+                    "anyOf": [
+                      {
+                        "maxItems": 10000,
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,12}$"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to_user_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
       }
     },
     "/api/v2/sets/{setNumber}/parts": {
@@ -9816,118 +9865,6 @@
                     ]
                   }
                 },
-                "additionalProperties": false
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v2/sets/{sn}/move": {
-      "post": {
-        "tags": [
-          "sets"
-        ],
-        "parameters": [
-          {
-            "name": "sn",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MoveSetResponse"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "from_user_id": {
-                    "anyOf": [
-                      {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "string",
-                            "pattern": "^-?\\d{1,12}$"
-                          }
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "to_user_id": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      {
-                        "type": "string",
-                        "pattern": "^-?\\d{1,12}$"
-                      }
-                    ]
-                  },
-                  "acquisition_ids": {
-                    "anyOf": [
-                      {
-                        "maxItems": 10000,
-                        "type": "array",
-                        "items": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            },
-                            {
-                              "type": "string",
-                              "pattern": "^-?\\d{1,12}$"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "to_user_id"
-                ],
                 "additionalProperties": false
               }
             }
@@ -14797,6 +14734,12 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "purchase_total": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -14806,7 +14749,8 @@
                   "used_count",
                   "conditions",
                   "max_purchase_price",
-                  "avg_purchase_price"
+                  "avg_purchase_price",
+                  "purchase_total"
                 ],
                 "additionalProperties": {}
               },
@@ -14919,6 +14863,7 @@
         },
         "required": [
           "quantity",
+          "average_price",
           "priced_rows"
         ],
         "additionalProperties": {}
@@ -16249,46 +16194,6 @@
         "required": [
           "success",
           "years"
-        ],
-        "additionalProperties": {}
-      },
-      "ChartPoint": {
-        "type": "object",
-        "properties": {
-          "x_label": {
-            "type": "string"
-          },
-          "value": {
-            "type": "number"
-          },
-          "y_frac": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "x_label",
-          "value",
-          "y_frac"
-        ],
-        "additionalProperties": {}
-      },
-      "ChartYAxis": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string"
-          },
-          "value": {
-            "type": "number"
-          },
-          "frac": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "label",
-          "value",
-          "frac"
         ],
         "additionalProperties": {}
       },
@@ -21830,7 +21735,11 @@
           "baseline_price",
           "pnl_amount",
           "pnl_percent",
-          "baseline_pnl_percent"
+          "baseline_pnl_percent",
+          "tile_price",
+          "tile_pnl_pct",
+          "tile_source",
+          "tile_value_total"
         ],
         "additionalProperties": {}
       },
@@ -21933,60 +21842,6 @@
           "parts_purchase",
           "figs_purchase",
           "grand_total"
-        ],
-        "additionalProperties": {}
-      },
-      "PortfolioHistoryResponse": {
-        "type": "object",
-        "properties": {
-          "chart": {
-            "$ref": "#/components/schemas/PriceChartData"
-          },
-          "data_points": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "success": {
-            "type": "boolean"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "period": {
-            "type": "string"
-          },
-          "points": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChartPoint"
-            }
-          },
-          "y_axis": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChartYAxis"
-            }
-          },
-          "period_change_pct": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "purchase_total": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "data_points",
-          "success",
-          "currency",
-          "period",
-          "points",
-          "y_axis",
-          "period_change_pct",
-          "purchase_total"
         ],
         "additionalProperties": {}
       },
@@ -23613,7 +23468,12 @@
           "max_purchase_price",
           "avg_purchase_price",
           "used_count",
-          "instructions"
+          "instructions",
+          "purchase_total",
+          "tile_price",
+          "tile_pnl_pct",
+          "tile_source",
+          "tile_value_total"
         ],
         "additionalProperties": {}
       },

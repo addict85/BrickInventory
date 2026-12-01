@@ -1,19 +1,23 @@
 /**
  * The expiry time of the session is written throttled.
+ *
+ * Counter-check (seen red): touchThrottle() removed from sessionInPostgres in startup/app.ts → red
+ * “startup/app.ts: 20 writes for 20 requests”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const fs = require('node:fs');
 
 const ROOT = path.join(__dirname, '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 process.env.SESSION_SECRET = 'test-secret-lang-genug-fuer-die-pruefung';
 
-const { buildAndRequire, withoutComments, testData } = require('./helpers/sources');
+const { buildAndRequire, testData } = require('./helpers/sources');
 const _req = buildAndRequire();
 const db = testData();
 const { touchThrottle } = _req('src/account/sessionTouch.js');
+const { sessionInPostgres } = _req('startup/app.js');
+const { config } = _req('src/infra/config.js');
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
 const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
@@ -30,18 +34,19 @@ const READ = /SELECT sess FROM "?user_sessions"?/;
 const WRITE = /UPDATE "?user_sessions"? SET expire/;
 
 /** A server with a real session store; `deadline` controls the throttling. */
-async function startServer(deadline) {
+async function startServer(deadline, store) {
   const storage = new pgSession({ pool: db.pool, tableName: 'user_sessions', createTableIfMissing: false });
   if (deadline !== null) touchThrottle(storage, deadline);
   const app = express();
   app.use(
-    session({
-      store: storage,
-      secret: process.env.SESSION_SECRET,
-      resave: false,
-      saveUninitialized: false,
-      cookie: { httpOnly: true, sameSite: 'strict' },
-    }),
+    store ??
+      session({
+        store: storage,
+        secret: process.env.SESSION_SECRET,
+        resave: false,
+        saveUninitialized: false,
+        cookie: { httpOnly: true, sameSite: 'strict' },
+      }),
   );
   app.get('/anmelden', (req, res) => {
     req.session.userId = 990601;
@@ -120,16 +125,15 @@ test('session: always read, written only every few minutes', async t => {
       `counter-check: without a period there would have to be ${N} writes, counted ${howOften(WRITE)}`,
     );
 
-    // ── 4. And startup/app.ts uses the throttling at all ──────────────────
-    // A helper that nobody calls is the most expensive way of doing nothing —
-    // and the assertions above would stay green, because they build their store
-    // themselves.
-    const source = withoutComments(fs.readFileSync(path.join(ROOT, 'startup/app.ts'), 'utf8'));
-    assert.match(
-      source,
-      /touchThrottle\(sessionStorage[,)]/,
-      'startup/app.ts does not throttle its session store — then the web app keeps paying two queries per request',
-    );
+    // ── 4. The store of startup/app.ts is throttled too ─────────────────
+    const c = await startServer(null, sessionInPostgres(db.pool, process.env.SESSION_SECRET, config()));
+    server.push(c.srv);
+    const keksC = await signIn(c.base);
+    seen.length = 0;
+    count = true;
+    for (let i = 0; i < N; i++) await fetch(c.base + '/bild', { headers: { cookie: keksC } });
+    count = false;
+    assert.equal(howOften(WRITE), 1, `startup/app.ts: ${howOften(WRITE)} writes for ${N} requests`);
   } finally {
     db.pool.query = oldQuery;
     for (const s of server) await new Promise(r => s.close(r));

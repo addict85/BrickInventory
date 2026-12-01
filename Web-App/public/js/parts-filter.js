@@ -9,18 +9,21 @@ import { scopeQuery } from './account-filter.js';
 import { manualParts } from './manual-items.js';
 import { emptyState, reportHits, resetButton } from './dom.js';
 import { gallerySets } from './state.js';
+import { viewState } from './view-state.js';
 
-/** @type {import('../../frontend-types/contract').PartsFilterColor[]} */
-let partsColors = [];
-/** @type {import('../../frontend-types/contract').PartsCategory[]} */
-let partsCats = [];
+const partsFilterState = viewState(() => ({
+  /** @type {import('../../frontend-types/contract').PartsFilterColor[]} */
+  partsColors: [],
+  /** @type {import('../../frontend-types/contract').PartsCategory[]} */
+  partsCats: [],
+}));
 // Category ID (part_cat_id) -> plain name via the loaded partsCats mapping. Without a name a bare ID is
 // unknown; an entered name stays, as in the part detail.
 const katName = (/** @type {unknown} */ cn, /** @type {string | null | undefined} */ label) =>
   label || (cn == null || cn === '' || /^\d+$/.test(String(cn)) ? tRaw('common.unknown') : String(cn));
 /** @param {unknown} cn */
 export function catLabel(cn) {
-  const c = partsCats.find(x => String(x.category_name) === String(cn));
+  const c = partsFilterState.partsCats.find(x => String(x.category_name) === String(cn));
   return katName(cn, c?.label);
 }
 
@@ -29,8 +32,8 @@ export async function loadPartsFilters() {
     api('GET', `/v2/parts/colors${scopeQuery('parts')}`),
     api('GET', `/v2/parts/categories${scopeQuery('parts')}`),
   ]);
-  partsColors = cd.colors || [];
-  partsCats = catd.categories || [];
+  partsFilterState.partsColors = cd.colors || [];
+  partsFilterState.partsCats = catd.categories || [];
   drawPartsFilter();
 }
 
@@ -41,12 +44,14 @@ export async function loadPartsFilters() {
  */
 export function drawPartsFilter() {
   const colors = new Map(
-    partsColors.map(c => [
+    partsFilterState.partsColors.map(c => [
       c.color_name ?? '',
       `${colorName(c.color_name)} (${c.unique_parts} ${t('parts.stat.types')})`,
     ]),
   );
-  const categories = new Map(partsCats.map(c => [String(c.category_name), katName(c.category_name, c.label)]));
+  const categories = new Map(
+    partsFilterState.partsCats.map(c => [String(c.category_name), katName(c.category_name, c.label)]),
+  );
   for (const p of manualParts()) {
     if (p.color_name && !colors.has(p.color_name)) colors.set(p.color_name, colorName(p.color_name));
     if (p.category_name != null && p.category_name !== '' && !categories.has(String(p.category_name)))

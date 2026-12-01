@@ -5,7 +5,7 @@ import { reportError } from '../../infra/error';
 
 /** A read error is not a logout: 503 like /auth/me, browser and app try again. */
 function busy(e: unknown): DomainError {
-  reportError('sitzung:version', e);
+  reportError('session:version', e);
   return new DomainError('unavailable', 'server_busy');
 }
 

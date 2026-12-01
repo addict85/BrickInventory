@@ -65,7 +65,7 @@ export async function establishSession(
       req.session.save((e2?: Error) =>
         e2
           ? reject(e2)
-          : attempts('anmeldung:sitzungen-begrenzen', account.sessions.limit(data.userId, req.sessionID)).then(() =>
+          : attempts('login:limit-sessions', account.sessions.limit(data.userId, req.sessionID)).then(() =>
               resolve(undefined),
             ),
       );

@@ -7,6 +7,7 @@ import './styles.js';
 import './escaping.js';
 import './events.js';
 import './view-hooks.js';
+import './view-state.js';
 import './targets.js';
 import './state.js';
 import './load-guard.js';

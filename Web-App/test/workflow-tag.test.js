@@ -8,8 +8,7 @@
  * Counter-checks (measured 01.11.2026, each individually):
  *   A  the regex check in the step deleted → red: “rejected: …” (two lines)
  *      (and the other malicious inputs)
- *   B  in the merge job again `${{ inputs.tag }}` instead of the output → red:
- *      „inputs.tag steht nur in env"
+ *   That inputs.tag reaches the workflow only through env: .github/scripts/release-guard.js.
  * The manual start only builds on main and only with a green CI run on the commit
  * (`gh` is a stand-in here that names the number of green runs; `git` likewise,
  * so that the test needs no Git working tree).
@@ -111,22 +110,4 @@ test('manual start on a side branch', () => {
   const r = run('', { ref: 'refs/heads/probe' });
   assert.notEqual(r.status, 0, 'Handstart auf einem Nebenzweig');
   assert.doesNotMatch(r.output, /^build=true$/m);
-});
-
-test('inputs.tag is only in env', () => {
-  /** Every string in the parsed workflow with its path. */
-  const places = (v, at = '') =>
-    typeof v === 'string'
-      ? [[at, v]]
-      : v && typeof v === 'object'
-        ? Object.entries(v).flatMap(([k, x]) => places(x, `${at}/${k}`))
-        : [];
-  const all = places(W.workflow('docker-publish.yml'));
-  assert.deepEqual(
-    all.filter(([, v]) => v.includes('inputs.tag')).map(([at, v]) => `${at}=${v}`),
-    ['/jobs/check/steps/1/env/TAG_INPUT=${{ inputs.tag }}'],
-    'inputs.tag is only in env',
-  );
-  assert.ok(all.some(([, v]) => v.includes('APP_VERSION=${{ needs.check.outputs.tag')));
-  assert.ok(all.some(([, v]) => v.includes('type=raw,value=${{ needs.check.outputs.tag }}')));
 });

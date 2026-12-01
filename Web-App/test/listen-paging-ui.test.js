@@ -5,14 +5,14 @@
  * UI only draws what it delivers.
  *
  * Counter-checks (05.11.2026, each on its own, bundle rebuilt):
- *   A  teile.js appendParts without the branch `g.color === _partsLastColor`
+ *   A  parts.js appendParts without the branch `g.color === _partsLastColor`
  *      → “parts list: a color group runs across the page boundary” red (two headings)
- *   B  sammlung.js gsort listener removed → “gallery: search, sorting …” red
- *   C  teile.js `with_sets` always set → “parts list: in_sets only in the table” red
- *   D  sammlung.js renderGallery with `list.filter(s => s.name.includes(q))`
+ *   B  collection.js gsort listener removed → “gallery: search, sorting …” red
+ *   C  parts.js `with_sets` always set → “parts list: in_sets only in the table” red
+ *   D  collection.js renderGallery with `list.filter(s => s.name.includes(q))`
  *      → “gallery: shows what the server delivers” red
  *   E  minifigs.js p.set('source', 'set') removed → “minifigures: source …” red
- *   F  teile.js setColorFilter without loadPartsData() → “parts list: color filter …” red
+ *   F  parts.js setColorFilter without loadPartsData() → “parts list: color filter …” red
  *   G  minifigs.js loadMinifigsMore without appendFigs(batch) → “minifigures: follow-up page …” red
  */
 const test = require('node:test');

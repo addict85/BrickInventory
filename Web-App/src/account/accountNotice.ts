@@ -78,7 +78,7 @@ export function hintInBackground(
 ): void {
   // A trace in the log even without a mail address; without name and label, which are typed freely.
   // Keys as in the login events, which monitoring reads.
-  log.info(`[konto] ${kind}`, { ereignis: kind, konto: uid });
+  log.info(`[account] ${kind}`, { ereignis: kind, konto: uid });
   reportAccountChange(k, uid, kind, { ...details, name }).catch(logAndContinue(`konto:hinweismail ${kind}`));
 }
 
@@ -98,10 +98,10 @@ export async function joinHousehold(k: AccountContext, uid: number, code: string
   if (me?.email) {
     const language = await k.settings
       .userValue(uid, 'language', 'de')
-      .catch(reportAndDeliver('einstellungen:sprache', 'de'));
+      .catch(reportAndDeliver('settings:language', 'de'));
     void k.mail
       .mailHouseholdLinked(me.email, me.username, r.linked_to.username, String(language ?? 'de'), lockToken(k, uid))
-      .catch(logAndContinue('haushalt:hinweismail'));
+      .catch(logAndContinue('household:notice-mail'));
   }
   return r;
 }

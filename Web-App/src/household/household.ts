@@ -158,7 +158,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
 
   /** A refusal frees the code again. */
   const refusal = async (code: ErrorCode, vars?: Record<string, string>): Promise<never> => {
-    await k.repository.giveInvitationFree(th).catch(logAndContinue('haushalt:release'));
+    await k.repository.giveInvitationFree(th).catch(logAndContinue('household:release'));
     return failDomain('conflict', code, vars);
   };
 

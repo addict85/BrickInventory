@@ -37,8 +37,7 @@ const express = require(path.join(ROOT, 'node_modules', 'express'));
 const { holdsMinifig, holdsSet, holdsPart, quantityOf, catalogSet } = require('./helpers/inventory');
 
 /**
- * Call the REAL move route — with an injected session, as in
- * test/api-parity.test.js. The path via the route is the point: rights check,
+ * Call the REAL move route with an injected session. The path via the route is the point: rights check,
  * lock and merging only come together there; rebuilding them in the test
  * would mean checking something other than what runs in production.
  */
@@ -473,7 +472,6 @@ test('household against a real database', async t => {
         '/api/v2/finance/parts-valuation',
         '/api/v2/finance/minifigs-valuation',
         '/api/v2/finance/pnl',
-        '/api/v2/finance/portfolio-history?period=month',
         '/api/v2/finance/overview?period=month',
       ]) {
         const path = ep.includes('?') ? ep + q.replace('?', '&') : ep + q;

@@ -7,19 +7,22 @@ import { toast, showError } from './messages.js';
 import { html, safeUrl } from './escaping.js';
 import { confirmDelete, withStepUp } from './confirm-prompt.js';
 import { registerView } from './view-hooks.js';
+import { viewState } from './view-state.js';
 
-// Account access: app tokens, QR sign-in and the TLS certificate for the app.
-// After scanning, the app announces itself with a device name and shows a code; only once it is typed in
-// here does it get its access. A photographed QR code alone does not open an account this way.
-/** @type {{ id: number, timer: ReturnType<typeof setInterval> } | null} */
-let _pairing = null;
-// Module-wide, so a new code stops the old one's expiry counter instead of being blanked at 0.
-/** @type {ReturnType<typeof setInterval> | undefined} */
-let _expiry;
+const accessesState = viewState(() => ({
+  // Account access: app tokens, QR sign-in and the TLS certificate for the app.
+  // After scanning, the app announces itself with a device name and shows a code; only once it is typed in
+  // here does it get its access. A photographed QR code alone does not open an account this way.
+  /** @type {{ id: number, timer: ReturnType<typeof setInterval> } | null} */
+  pairing: null,
+  // Module-wide, so a new code stops the old one's expiry counter instead of being blanked at 0.
+  /** @type {ReturnType<typeof setInterval> | undefined} */
+  expiry: undefined,
+}));
 
 function endPairing() {
-  if (_pairing) clearInterval(_pairing.timer);
-  _pairing = null;
+  if (accessesState.pairing) clearInterval(accessesState.pairing.timer);
+  accessesState.pairing = null;
 }
 
 /** @param {string} text @param {boolean} withField */
@@ -32,10 +35,10 @@ function showPairing(text, withField) {
 }
 
 async function checkPairing() {
-  const k = _pairing;
+  const k = accessesState.pairing;
   if (!k) return;
   const d = await api('GET', `/v2/auth/qr-pairing/${k.id}`);
-  if (!d.success || _pairing !== k) return;
+  if (!d.success || accessesState.pairing !== k) return;
   const device = d.device || '—';
   if (d.state === 'waiting') {
     // The code is used up; otherwise only an image would remain that opens nothing anymore.
@@ -56,7 +59,7 @@ async function checkPairing() {
 }
 
 async function confirmQrPairing() {
-  const k = _pairing;
+  const k = accessesState.pairing;
   const field = G('qr-pairing-code');
   if (!k || !field) return;
   const d = await api('POST', `/v2/auth/qr-pairing/${k.id}/confirm`, { code: field.value.trim() });
@@ -66,7 +69,7 @@ async function confirmQrPairing() {
 }
 
 async function rejectQrPairing() {
-  const k = _pairing;
+  const k = accessesState.pairing;
   if (!k) return;
   await api('POST', `/v2/auth/qr-pairing/${k.id}/reject`, {});
   checkPairing();
@@ -120,11 +123,11 @@ function showQrHints(d, serverUrl) {
 function startQrCountdown(hint, container, secs) {
   const fmt = (/** @type {number} */ v) => `${Math.floor(v / 60)}:${(v % 60).toString().padStart(2, '0')}`;
   let left = secs;
-  _expiry = setInterval(() => {
+  accessesState.expiry = setInterval(() => {
     left--;
     hint.textContent = tRaw('qr.valid_for', { t: fmt(left) });
     if (left <= 0) {
-      clearInterval(_expiry);
+      clearInterval(accessesState.expiry);
       hint.textContent = tRaw('qr.expired');
       container.replaceChildren();
     }
@@ -142,7 +145,7 @@ async function generateQrCode() {
     // The lifetime travels along, otherwise whoever finds a code would pick the longest one.
     const validity = G('qr-validity')?.value || '';
     endPairing();
-    clearInterval(_expiry);
+    clearInterval(accessesState.expiry);
     if (G('qr-pairing')) G('qr-pairing').hidden = true;
     // A new device access outlives the session: the server asks for a fresh proof first.
     const d = await withStepUp(proof => api('POST', '/v2/auth/qr-token', { validity, ...proof }));
@@ -172,7 +175,7 @@ async function generateQrCode() {
     });
     drawQr(container, qrData);
     startQrCountdown(hint, container, Number(d.expires_in) || 300);
-    _pairing = { id: d.pairing, timer: setInterval(checkPairing, 2000) };
+    accessesState.pairing = { id: d.pairing, timer: setInterval(checkPairing, 2000) };
     showQrHints(d, serverUrl);
     // After the first generation the button reads "regenerate": the one deliberate label change.
     release(tRaw('qr.regenerate'));

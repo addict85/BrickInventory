@@ -3,7 +3,7 @@
  *
  * Counter-checks (measured 08.11.2026, each on its own):
  *   A  brick.primary in src/mail/template.ts set to '#2563eb' → red: “one palette
- *      per theme …” (does not match --b600 in tokens.css)
+ *      per theme …” (does not match b600 in shared/design-tokens.json)
  *   B  in emailTemplate again `#2563eb` instead of `${theme.primary}` → red:
  *      “template, button and info box draw in the passed theme”
  *   C  emailBtn without a default for theme (`theme: MailTheme`) → red: the same
@@ -24,11 +24,10 @@ const _req = require('./helpers/sources').buildAndRequire();
 test("one palette per theme with the web app's primary color", () => {
   const { MAIL_THEMES } = _req('src/mail/template.js');
   assert.deepEqual(Object.keys(MAIL_THEMES).sort(), ['brick', 'classic']);
-  // --b600 per theme from tokens.css: the mail should look like the web app.
-  const tokens = fs.readFileSync(path.join(ROOT, 'public', 'tokens.css'), 'utf8');
-  const b600 = block => tokens.slice(tokens.indexOf(block)).match(/--b600:\s*(#[0-9a-f]{6})/i)[1];
-  assert.equal(MAIL_THEMES.classic.primary, b600(':root'));
-  assert.equal(MAIL_THEMES.brick.primary, b600('[data-theme="brick"]'));
+  // b600 per theme from the design tokens the web app's tokens.css is generated from.
+  const { designs } = JSON.parse(fs.readFileSync(path.join(ROOT, '..', 'shared', 'design-tokens.json'), 'utf8'));
+  assert.equal(MAIL_THEMES.classic.primary, designs.classic.b600);
+  assert.equal(MAIL_THEMES.brick.primary, designs.brick.b600);
 });
 
 test('template, button and info box draw in the passed theme', () => {

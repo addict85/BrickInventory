@@ -49,7 +49,7 @@ export function drainThumbQueue(k: ImagesContext) {
     const [src, dst] = _thumbQueue.shift()!;
     st.running++;
     createProxyPreview(k, src, dst)
-      .catch(e => countProxyError('proxy-vorschau:erzeugen', e))
+      .catch(e => countProxyError('proxy-preview:create', e))
       .finally(() => {
         st.running--;
         _thumbInFlight.delete(dst);

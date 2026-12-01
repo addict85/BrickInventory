@@ -65,7 +65,7 @@ async function questionPriceGuide(
   const g = await k.externalSources.sources.bricklinkRequest('GET', path, qp);
   if (hasPrice(g)) return g;
   const previous = await attempts(
-    'prices:alt',
+    'prices:old',
     k.externalSources.sources.bricklinkRequest('GET', path, { ...qp, guide_type: 'stock' }),
   );
   return previous.ok && hasPrice(previous.value) ? previous.value : g;

@@ -1,5 +1,5 @@
-// Building blocks for views (detail row, loading indicator, empty and error state) in one place: what should look
-// the same everywhere used to be its own HTML string fifteen times in four modules.
+// Building blocks for views (detail row, loading indicator, empty and error state): what should look the
+// same everywhere is built in one place.
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { fmtBig, fmtPct, isGift } from './format.js';
@@ -8,18 +8,14 @@ import { tRaw } from '../i18n.js';
 import { registerActions, resolveAction } from './registry.js';
 import { esc, html, rawHtml } from './escaping.js';
 import { loggedInAccount, accountCurrency } from './state.js';
+import { viewState } from './view-state.js';
 
 /**
- * A row "label — value" in a detail view.
- *
- * @param {string | import('./escaping.js').SafeHtml} label     Label on the left. NOT escaped: all
- *                           callers pass a translation t(...) here, and
- *                           that is already safe. Escaping here would destroy the
- *                           special characters of the translations.
- * @param {import('./escaping.js').Markup | string} value      Content on the right. NOT escaped — many
- *                           callers deliberately pass markup (input
- *                           fields, color dots, buttons). Whoever inserts user text
- *                           escapes it themselves with esc().
+ * A row "label — value" in a detail view. Neither side is escaped: labels are translations t(…),
+ * which are already safe and would lose their special characters, and values are often markup
+ * (fields, color dots, buttons). A caller that inserts user text escapes it with esc().
+ * @param {string | import('./escaping.js').SafeHtml} label
+ * @param {import('./escaping.js').Markup | string} value
  * @param {object} [o]
  * @param {string} [o.valueStyle]  additional style (data-style) on the value element
  * @param {string} [o.rowsStyle] additional style (data-style) on the row
@@ -190,11 +186,13 @@ export function rowsButton(target, visible, name) {
   return html`<button type="button" class="row-open" data-click="${target.click}"${target.arg !== undefined ? html` data-arg="${target.arg}"` : ''}${target.arg2 !== undefined ? html` data-arg2="${target.arg2}"` : ''}${target.arg3 !== undefined ? html` data-arg3="${target.arg3}"` : ''} aria-label="${name}"><span>${visible}</span></button>`;
 }
 
-let _tileNr = 0;
+const componentsState = viewState(() => ({
+  tileNr: 0,
+}));
 /** A tile's name only from number and name, the rest as description: an aria-label missed "label in
  * name". @param {number} [parts] describing elements; `k.teil(i)` gives id and aria-hidden */
 export function tileName(parts = 1) {
-  const id = `tile-${++_tileNr}`;
+  const id = `tile-${++componentsState.tileNr}`;
   const ids = Array.from({ length: parts }, (_, i) => `${id}-${i + 1}`);
   return {
     attr: html` aria-describedby="${ids.join(' ')}"`,

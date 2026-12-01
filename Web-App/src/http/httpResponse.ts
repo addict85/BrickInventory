@@ -1,6 +1,6 @@
 // The one path from an error to the HTTP response. Only src/http, the
 // areas' HTTP sides and the routes know Express; db/, clients/ and the services
-// report via fehler.ts and domain errors.
+// report via error.ts and domain errors.
 import fs from 'node:fs';
 import type { Request, Response, NextFunction } from 'express';
 import type { ServerResponse } from 'node:http';

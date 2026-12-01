@@ -15,7 +15,7 @@ export async function sendStartPage(
       res.type('html').send(html);
     },
     (e: unknown) => {
-      reportError('startseite:rendern', e);
+      reportError('start-page:render', e);
       res.sendFile('index.html', { root: PUBLIC_DIR });
     },
   );

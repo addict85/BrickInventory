@@ -2,7 +2,7 @@
  * Cards and rows with data-click can be triggered by keyboard —
  * on the real bundle in jsdom (public/js/actions.js).
  *
- * Counter-check (measured on 27.10.): the keydown listener in aktionen.js
+ * Counter-check (measured on 27.10.): the keydown listener in actions.js
  * removed → red: “Enter on a card".
  */
 const test = require('node:test');
