@@ -4,13 +4,8 @@ import { viewState } from './view-state.js';
 // once before.
 
 /**
- * Make text safe for HTML and XML: the five entities.
- *
- * `&` FIRST, otherwise it doubles the ones that follow: `<` would first become `&lt;`
- * and that then `&amp;lt;` — displayed literally as "&lt;".
- *
- * `&#39;` instead of `&apos;` for the apostrophe: both are valid in XML, the numeric
- * form is additionally valid in HTML 4. One form, both uses.
+ * Make text safe for HTML and XML: the five entities. `&` first, otherwise `<` would end up as
+ * `&amp;lt;`; `&#39;` for the apostrophe because it is valid in both HTML and XML.
  * @param {unknown} s
  */
 export function esc(s) {

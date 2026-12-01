@@ -253,8 +253,8 @@ async function readReally(write) {
 function drawSummary(d) {
   const el = G('wanted-xml-report');
   if (!el) return;
-  // The stages SEPARATELY and in words rather than colors: the owner sees red and green poorly, and
-  // "probably" is a statement that must be stated, not just implied.
+  // The stages separately and in words rather than colors: red and green are hard to tell apart for
+  // some, and "probably" has to be said, not implied.
   const stage = (/** @type {string} */ k, /** @type {string} */ text) =>
     d.levels?.[k] ? html`<div>• ${text}: <strong>${d.levels[k]}</strong></div>` : '';
   G('wanted-xml-sub').textContent = xmlState.file?.name || '';

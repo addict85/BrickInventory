@@ -411,12 +411,8 @@ export function applyLang(lang, persist) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Set the active language without the full retranslation of applyLang().
- *
- * session.js needs this at startup to adopt the value stored in localStorage before the
- * UI is in place. Imported bindings are read-only in ES modules, hence this path instead of `LANG
- * = …`.
- *
+ * Set the active language without applyLang()'s retranslation: session.js adopts the stored value
+ * at startup, before the UI is in place, and an imported binding cannot be assigned.
  * @param {string} lang
  */
 export function setLangValue(lang) {

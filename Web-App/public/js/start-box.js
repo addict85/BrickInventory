@@ -66,8 +66,8 @@ export async function waitForStartup() {
   const STALL_TIMEOUT = 180000; // 3 min without any status change → give up
   let lastChangeAt = Date.now();
   let lastSig = '';
-  // If the server does not answer at all, only the grey scaffold used to sit there, indefinitely. After six
-  // seconds the page now says so and offers an immediate retry; the poll keeps running regardless.
+  // If the server does not answer at all, the page says so after six seconds and offers a retry instead of
+  // a grey scaffold forever; the poll keeps running regardless.
   let errorSince = 0;
   /** @type {() => void} */
   let retryNow = () => {};

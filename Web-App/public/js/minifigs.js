@@ -219,8 +219,7 @@ export function renderFigs(list, target) {
         const imgSrc = imgUrl(thumbUrl(f.image_local || f.image_url) || f.image_local || f.image_url || '', true);
         const dateVal = /** @type {string | null} */ (f.set_added_at || null);
         const captured = dateVal ? fmtDate(dateVal) : '—';
-        // Clickable like the tile below — the same action in both views (the owner's detail dialog
-        // for automatically captured figures).
+        // Clickable like the tile: the same detail dialog in both views.
         return html`<tr data-style="cursor:pointer" data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
           <td>${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph: 'figur' }) : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent('figur')}</span>`}</td>
           <td>${rowsButton(

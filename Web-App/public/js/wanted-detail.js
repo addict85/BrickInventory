@@ -57,11 +57,8 @@ export async function openWantedDetail(arg) {
   setAlertField('mk-m');
   background(loadAlert(set_number), 'wanted-detail:loadAlert');
 
-  // ── The price, RIGHT AWAY ─────────────────────────────────────────────────
-  //
-  // The owner's question: "Why aren't the prices shown right away?" Because /price-history only READS the
-  // cache, and until this change nothing wrote one for wanted items. This route fetches it (with a TTL, so
-  // not freshly on every open) and fills the cache at the same time.
+  // The price right away: /price-history only reads the cache, and nothing else fills it for wanted
+  // items. This route fetches the price (within its TTL) and fills the cache.
   api('GET', `/v2/wanted/${encodeURIComponent(set_number)}/prices`)
     .then(pr => {
       if (wantedDetailState.detail !== arg || !pr?.success) return;

@@ -293,11 +293,8 @@ function _loadVisiblePages(immediately) {
 }
 
 /**
- * Listen to scrolling and window size.
- *
- * The former IntersectionObserver is gone: it was a second path to the same goal, only reported
- * CHANGES of visibility (which is why nothing came for large blocks) and fired in addition to this
- * calculation. One path that always applies is better than two that are supposed to complement each other.
+ * Listen to scrolling and window size: one path that always applies. An IntersectionObserver only reports
+ * changes of visibility, so a block that stays visible would never load.
  */
 function _observePages() {
   _measureBlocks();
@@ -399,8 +396,8 @@ function _yearOnPosition() {
       break;
     }
   }
-  // Second choice: compute via the actual distribution of the years. Converted linearly to 1949–2027 it showed
-  // "1965" at nine tenths, because the catalog stems almost entirely from the last decades.
+  // Second choice: the actual distribution of the years; a linear scale over 1949–2027 is far off,
+  // because the catalog stems almost entirely from the last decades.
   if (!catalogState.yearDistribution.length || !catalogState.total) return null;
   const doc = document.documentElement;
   const rollbar = Math.max(1, doc.scrollHeight - window.innerHeight);

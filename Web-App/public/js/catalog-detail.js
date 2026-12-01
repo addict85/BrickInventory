@@ -107,14 +107,10 @@ async function addCatalogSetToGallery() {
   const qty = quantity.value;
   const purchase_price = price.value;
   const condition = G('cat-m-cond').value || 'N';
-  // Send the account along (the owner's find): the catalog dialog was the FOURTH capture path — gallery form,
-  // manual part and manual minifigure have long asked for the account, here it was missing. Consequence: a set
-  // added from the catalog always ended up in the own account without anyone noticing. Exactly the pattern
-  // that runs through this project.
+  // The account, like every other capture path: without it a set from the catalog silently lands in
+  // the own account.
   const owner_user_id = selectedOwner('cat-m-owner');
-  // Read BEFORE closing: closeCatModal() clears the dialog, afterwards the field is empty. The owner's
-  // finding from 24.09. ("from the catalog into the gallery — storage location cannot be set") would otherwise only be half
-  // fixed.
+  // Read before closing: closeCatModal() clears the dialog.
   const storage = selectedStorage('cat-m-storage');
   closeCatModal();
   showProgress(tRaw('gallery.adding_set', { num }), false);

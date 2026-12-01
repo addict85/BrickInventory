@@ -12,12 +12,8 @@ import { tRaw } from '../i18n.js';
 import { viewState } from './view-state.js';
 
 /**
- * Save a set's storage location.
- *
- * ── Why on leaving the field and not on key press ───────────────────────────
- *
- * Like the quantity next to it (`autosaveSet`): a storage location is typed, not chosen. Saving per character
- * produced six requests for "Box 3" and left five intermediate states in the database along the way.
+ * Save a set's storage location when the field is left, like the quantity next to it: a location is
+ * typed, and saving per character left an intermediate state in the database for every letter.
  * @param {string} sn
  */
 export async function saveSetLocation(sn) {

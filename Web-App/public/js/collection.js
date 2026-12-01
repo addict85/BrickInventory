@@ -144,21 +144,10 @@ function bindGallerySentinel() {
 }
 
 /**
- * @param {{restore?: boolean}} [opts] restore=true keeps the DEPTH already
- *   scrolled to and the scroll position.
- *
- * ── Why restore exists (the owner's report) ─────────────────────
- * After an owner change in the purchase-price dialog, the caller simply called
- * loadGallery(). That resets _galPage to 1: whoever had scrolled down to row 50
- * suddenly faced 60 tiles instead of 300. The document shrinks, the browser
- * clamps the scrollbar to the new end — the felt "jump to the top". And
- * because the sentinel STAYS visible through this, IntersectionObserver
- * reports no transition: it only loaded again after scrolling up and back
- * down. Both exactly as reported.
- *
- * restore fetches the full depth back in ONE request (the server caps
- * page_size at MAX_PAGE_SIZE=500; above that the sentinel takes over as
- * usual) and restores the scroll position after drawing.
+ * restore=true reloads the depth already scrolled to in one request and keeps the scroll position:
+ * starting over at page 1 shrank the document, the browser jumped to the top, and the still visible
+ * sentinel never fired again. The server caps page_size at 500; beyond that the sentinel takes over.
+ * @param {{restore?: boolean}} [opts]
  */
 export async function loadGallery(opts = {}) {
   showFilterNumber();

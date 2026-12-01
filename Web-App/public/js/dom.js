@@ -137,14 +137,8 @@ export function resetButton(view) {
  * Locks a button for the duration of a call and remembers its label instead of setting it anew
  * afterwards: hard-coded texts were translated wrongly, and a briefly empty button looked like an error.
  * @param {HTMLButtonElement | HTMLInputElement} btn
- * @param {string} [running] A different label during the work. ONLY
- *   pass it if the button really should say something else: the
- *   PDF generation does that because it writes the progress into it
- *   (create → images → remaining time). Without this argument the
- *   label stays untouched.
- * @returns {(text?: string) => void} Release. Without an argument the
- *   original label comes back; with an argument a different one — the
- *   QR generation is then deliberately called "regenerate".
+ * @param {string} [running] a label during the work, only where the button reports progress (PDF)
+ * @returns {(text?: string) => void} release; with an argument a different final label ("regenerate")
  */
 export function buttonBusy(btn, running) {
   const before = btn.textContent;

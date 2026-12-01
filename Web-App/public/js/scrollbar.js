@@ -8,8 +8,8 @@ import { G, setHtml } from './dom.js';
 import { viewState } from './view-state.js';
 
 const scrollbarState = viewState(() => ({
-  // An own scroll bar for the whole page, fixed at the right edge, instead of a scroll box in the catalog:
-  // there the bar sat in the middle of the window, and loading more measured against the box instead of the window.
+  // One scroll bar for the whole page at the right edge: a scroll box per view would sit mid-window and
+  // measure loading against the box instead of the window.
   /**
    * Whoever wants to show a label while dragging sets a function here.
    * @type {(() => string | null | undefined) | null}

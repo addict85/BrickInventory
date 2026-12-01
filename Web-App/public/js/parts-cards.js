@@ -90,9 +90,8 @@ export function partsCard(p) {
   // for sets deliberately so — at the user's request the parts' detail image should also go through the backend, not
   // bypass the server directly to the CDN.
   const rawSrc = p.image_local || p.image_url || '';
-  // The tile opens the detail dialog (the owner's wish). Until now it was dead: unlike manually
-  // captured parts, there was nothing to see for a part from a set — no image in full size, no
-  // information about which set it comes from.
+  // The tile opens the detail dialog: for a part from a set it is the only place with the full-size
+  // image and the sets it comes from.
   return html`<div class="part-card" data-style="cursor:pointer" tabindex="0" role="button"${k.attr} data-click="openSetItemDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}">
     ${rawSrc ? imageTag({ src: imgUrl(thumbUrl(rawSrc) || rawSrc, true), alt: '', class: 'part-img', fade: true, orig: imgUrl(fullUrl(rawSrc), false), ph: 'teil' }) : html`<span class="image-ph part-img" aria-hidden="true">${placeholderContent('teil')}</span>`}
     <div class="part-num" title="${p.part_number}">${p.bl_part_number || p.part_number}</div>

@@ -23,12 +23,8 @@ const pdfviewerState = viewState(() => ({
 }));
 const _pdfRenderTasks = new Map();
 
-// ── Zoom ─────────────────────────────────────────────────────────────────────
-//
-// `_pdfZoom` is the factor on the base size, and the base size is
-// "page fills the width" (_pdfBaseScale). 1 is therefore the lower stop: further out there is nothing
-// to see, the width is already fully there. The app's image zoom has the same lower limit
-// (ZoomableImageDialog.kt).
+// The zoom is a factor on "page fills the width" (baseScale), so 1 is the lower stop: further out
+// there is nothing more to see. The app's image zoom has the same lower limit.
 const PDF_ZOOM_MIN = 1;
 const PDF_ZOOM_MAX = 5;
 const PDF_ZOOM_STEP = 1.25; // one press on + or −
@@ -247,16 +243,11 @@ function _unloadPdfPage(n, ph) {
 }
 
 /**
- * Set the zoom and keep one point in place.
- *
- * @param {number} newValue desired factor; clamped to [MIN, MAX].
- * @param {number|null} anchorX point in the viewport that should stay in place, in
- *        CSS pixels from the left container edge. null = center of the viewport.
- * @param {number|null} anchorY like anchorX, vertically.
- *
- * Without an anchor the display jumps to another page when zooming: whoever zooms in at
- * page 12 lands at page 40, because the same scrollTop gets four times less far in a
- * document four times as tall.
+ * Set the zoom and keep one point in place: the same scrollTop reaches four times less far in a
+ * document four times as tall, so without an anchor zooming in at page 12 lands at page 40.
+ * @param {number} newValue desired factor; clamped to [MIN, MAX]
+ * @param {number|null} anchorX point to keep, in CSS pixels from the container's left edge; null = center
+ * @param {number|null} anchorY like anchorX, vertically
  */
 function _pdfSetZoom(newValue, anchorX, anchorY) {
   const container = G('pdf-viewer-pages');
