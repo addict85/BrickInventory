@@ -32,10 +32,6 @@ import ch.brickinventoryapp.model.util.fmtStatus
 import ch.brickinventoryapp.model.util.numbersLocale
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.uiinventory.ui.ScopeFilterChip
-import ch.brickinventoryapp.uiinventory.ui.axisAmount
-import ch.brickinventoryapp.uiinventory.ui.chartSummary
-import ch.brickinventoryapp.uiinventory.ui.tickDate
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.ui.components.CrossLink
 import ch.brickinventoryapp.ui.components.EmptySymbol
@@ -49,6 +45,10 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.twoColumn
 import ch.brickinventoryapp.ui.util.fmtMoneyOrDash
 import ch.brickinventoryapp.ui.util.fmtPercent
+import ch.brickinventoryapp.uiinventory.ui.ScopeFilterChip
+import ch.brickinventoryapp.uiinventory.ui.axisAmount
+import ch.brickinventoryapp.uiinventory.ui.chartSummary
+import ch.brickinventoryapp.uiinventory.ui.tickDate
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader

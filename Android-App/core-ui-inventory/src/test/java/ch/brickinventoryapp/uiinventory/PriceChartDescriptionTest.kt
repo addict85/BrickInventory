@@ -13,9 +13,9 @@ import ch.brickinventoryapp.model.domain.PriceChartView
 import ch.brickinventoryapp.model.domain.PricePointView
 import ch.brickinventoryapp.model.domain.PriceSeriesView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.uiinventory.ui.PriceChart
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtAmount
+import ch.brickinventoryapp.uiinventory.ui.PriceChart
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test

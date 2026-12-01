@@ -29,11 +29,6 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.uiinventory.ui.ConditionRow
-import ch.brickinventoryapp.uiinventory.ui.InfoBadge
-import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
-import ch.brickinventoryapp.uiinventory.ui.PurchasePriceField
-import ch.brickinventoryapp.uiinventory.ui.StorageLocationEntry
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.AddDialog
@@ -46,6 +41,11 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtInt
+import ch.brickinventoryapp.uiinventory.ui.ConditionRow
+import ch.brickinventoryapp.uiinventory.ui.InfoBadge
+import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
+import ch.brickinventoryapp.uiinventory.ui.PurchasePriceField
+import ch.brickinventoryapp.uiinventory.ui.StorageLocationEntry
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import ch.brickinventoryapp.uistate.running
 import coil3.ImageLoader

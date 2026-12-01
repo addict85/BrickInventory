@@ -25,12 +25,6 @@ import ch.brickinventoryapp.model.domain.ManualMinifigView
 import ch.brickinventoryapp.model.domain.Origin
 import ch.brickinventoryapp.model.util.DateYear
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.uiinventory.ui.ConditionBadges
-import ch.brickinventoryapp.uiinventory.ui.ManualTile
-import ch.brickinventoryapp.uiinventory.ui.ManualTileItem
-import ch.brickinventoryapp.uiinventory.ui.OwnerBadges
-import ch.brickinventoryapp.uiinventory.ui.TableRow
-import ch.brickinventoryapp.uiinventory.ui.quantityFromSet
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.catalogName
 import ch.brickinventoryapp.ui.components.focusFrame
@@ -41,6 +35,12 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtTag
 import ch.brickinventoryapp.ui.util.rememberTileImageWithFallback
+import ch.brickinventoryapp.uiinventory.ui.ConditionBadges
+import ch.brickinventoryapp.uiinventory.ui.ManualTile
+import ch.brickinventoryapp.uiinventory.ui.ManualTileItem
+import ch.brickinventoryapp.uiinventory.ui.OwnerBadges
+import ch.brickinventoryapp.uiinventory.ui.TableRow
+import ch.brickinventoryapp.uiinventory.ui.quantityFromSet
 import coil3.ImageLoader
 
 @Composable

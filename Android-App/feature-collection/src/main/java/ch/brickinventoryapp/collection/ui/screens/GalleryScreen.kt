@@ -33,10 +33,6 @@ import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.uiinventory.ui.ActiveFilter
-import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
-import ch.brickinventoryapp.uiinventory.ui.accountFilter
-import ch.brickinventoryapp.uiinventory.ui.storageFilter
 import ch.brickinventoryapp.state.ui.FilterCount
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
@@ -58,6 +54,10 @@ import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.ActiveFilter
+import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
+import ch.brickinventoryapp.uiinventory.ui.accountFilter
+import ch.brickinventoryapp.uiinventory.ui.storageFilter
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
