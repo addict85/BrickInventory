@@ -187,7 +187,9 @@ function aggregate(dir) {
     .readdirSync(dir, { recursive: true })
     .map(String)
     .filter(f => f.endsWith('.json'))
-    .map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+    .map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))
+    // Each shard's artifact also carries coverage-final.json; only summaries name their shard.
+    .filter(p => typeof p?.shard?.index === 'number');
   const count = parts[0]?.shard?.count ?? 0;
   const seen = new Set(parts.map(p => p.shard?.index));
   const missing = Array.from({ length: count }, (_, i) => i + 1).filter(i => !seen.has(i));
