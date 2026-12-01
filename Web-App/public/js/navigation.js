@@ -49,7 +49,7 @@ function markGroup(tab) {
   collection?.classList.toggle('group-active', !!tab && COLLECTION.includes(tab));
   document
     .querySelector('.ntab[data-tab="more"]')
-    ?.classList.toggle('group-active', !!tab && (MORE_TABS.includes(tab) || tab in VIEWS));
+    ?.classList.toggle('group-active', !!tab && (MORE_TABS.includes(tab) || VIEWS.has(tab)));
   // The three buttons switch the view; the open one is the current page.
   queryAll('.collection-choice [data-arg]').forEach(b => {
     if (b.dataset.arg === tab) b.setAttribute('aria-current', 'page');

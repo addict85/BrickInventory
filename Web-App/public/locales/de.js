@@ -1009,6 +1009,7 @@ window.I18N_DE = {
   'parts.no_filter_match': 'Keine Teile passen zu diesem Filter',
   'figs.empty': 'Noch keine Minifiguren',
   'gallery.empty_hint': 'Füge dein erstes Set hinzu oder lies eine Liste ein: Knopf „Importieren“ oben.',
+  'gallery.empty_hint_phone': 'Füge dein erstes Set hinzu oder lies eine Liste ein: Knopf ••• oben rechts.',
   'common.filter_no_match': 'Zu Suche und Filter passt nichts. Filter zurücksetzen oder anders suchen.',
   'parts.filter.color': 'Nach Farbe filtern',
   'parts.filter.category': 'Nach Kategorie filtern',

@@ -102,7 +102,7 @@ export function reportHits(text) {
 /**
  * An empty state: icon, one sentence and, if there is one, the next step as a button. Texts come
  * already translated or as keys; escaping happens here.
- * @param {{ ico: string, title?: string, text?: string, titleKey?: string, textKey?: string, button?: { text?: string, textKey?: string, click: string, arg?: string, ico?: string, kind?: string } }} o
+ * @param {{ ico: string, title?: string, text?: string | import('./escaping.js').SafeHtml, titleKey?: string, textKey?: string, button?: { text?: string, textKey?: string, click: string, arg?: string, ico?: string, kind?: string } }} o
  */
 export function emptyState(o) {
   const buttonText = o.button?.textKey

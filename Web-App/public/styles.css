@@ -1430,7 +1430,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .tab.collection-empty :is(.filter-bar,.brick-stats){display:none}
 /* Empty: the main button is in the empty state; at the top it would be doubled. */
 .tab.collection-empty .capture-bar > .btn.bp{display:none}
-.import-more,.only-phone{display:none}
+.import-more,.only-phone,.hint-phone{display:none}
 #tab-finance.finances-empty :is(#portfolio-chart-section,#fin-sum,#fin-basis,#fin-filter,.fin-search-row){display:none}
 #tab-finance.finances-error :is(.period-choice,#fin-filter,.fin-search-row){display:none}
 

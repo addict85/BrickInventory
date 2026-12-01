@@ -49,7 +49,7 @@ test('figure estimate and set price per condition', async t => {
       ])
         await db.run(
           `INSERT INTO part_price_cache (part_number, color_id, condition, currency_code, avg_price, qty_avg_price)
-                      VALUES ('abl-1', $1, $2, 'EUR', $3, $3)`,
+                      VALUES ('abl-1', $1, $2, 'CHF', $3, $3)`,
           [color, condition, price],
         );
 
@@ -79,14 +79,14 @@ test('figure estimate and set price per condition', async t => {
       const SN = 'abl-77-1';
       await db.run(
         `INSERT INTO price_cache (set_number, condition, currency_code, avg_price) VALUES
-                    ($1, 'N', 'EUR', 10), ($1, 'U', 'EUR', 20)`,
+                    ($1, 'N', 'CHF', 10), ($1, 'U', 'CHF', 20)`,
         [SN],
       );
       // A new-condition acquisition: without a wish the acquisition values with the new price.
       await db.run('INSERT INTO sets (user_id, set_number) VALUES ($1, $2)', [u.id, SN]);
       await db.run(
         `INSERT INTO set_acquisitions (user_id, set_number, quantity, condition, currency)
-                    VALUES ($1, $2, 1, 'N', 'EUR')`,
+                    VALUES ($1, $2, 1, 'N', 'CHF')`,
         [u.id, SN],
       );
       assert.equal(await mf.currentMarketPrice(SN, u.id), 10);

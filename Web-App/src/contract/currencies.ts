@@ -1,6 +1,6 @@
 /** The currencies an account, a purchase and a voucher may carry, CHF first: the product is
  * Swiss, and every picker shows this order. public/js/currencies.js holds the same list
- * (test/currencies-browser.test.js). */
+ * (test/set-suggest-browser.test.js). */
 export const CURRENCY_LIST = ['CHF', 'EUR', 'USD', 'GBP', 'SEK', 'NOK', 'DKK', 'AUD', 'CAD'] as const;
 export type Currency = (typeof CURRENCY_LIST)[number];
 

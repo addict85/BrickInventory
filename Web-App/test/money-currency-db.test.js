@@ -184,7 +184,7 @@ test('cents only at the end, currencies honest', { concurrency: 1 }, async t => 
   });
 
   await t.test("without an account currency the installation's applies — for acquisitions and vouchers", async () => {
-    await db.run(`INSERT INTO global_settings (key, value) VALUES ('currency','GBP')
+    await db.run(`INSERT INTO global_settings (key, value) VALUES ('default_currency','GBP')
                   ON CONFLICT (key) DO UPDATE SET value='GBP'`);
     await db.run('INSERT INTO sets (user_id, set_number) VALUES ($1,$2)', [without, SN]);
     await db.run('INSERT INTO set_acquisitions (user_id, set_number, quantity) VALUES ($1,$2,1)', [without, SN]);

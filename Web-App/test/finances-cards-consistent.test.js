@@ -133,7 +133,7 @@ test("UI: the page shows the server's numbers unchanged", async () => {
     // One section only: no grand total repeating its sum, but the comparable pair.
     const sum = plain(text(d.querySelector('.dt-sum tbody')));
     assert.match(sum, /Vergleichbar: 4 von 11 Positionen.*1529,98.*1863,90/);
-    assert.doesNotMatch(sum, /Total/, 'grand total with a single section');
+    assert.equal(d.querySelector('.dt-sum tfoot'), null, 'grand total with a single section');
     await waitFor(() => text(d.getElementById('portfolio-current')) !== '—');
     assert.equal(amount(text(d.getElementById('portfolio-current'))), 1863.9, 'chart header = comparable market value');
   } finally {

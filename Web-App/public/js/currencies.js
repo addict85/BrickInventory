@@ -2,7 +2,7 @@ import { tRaw } from '../i18n.js';
 
 // One currency list for every picker (account, add dialog, vouchers, setup, administration), so
 // that no picker offers a currency the server refuses or hides one it accepts. The server checks
-// against the same list (src/contract/currencies.ts, test/currencies-browser.test.js).
+// against the same list (src/contract/currencies.ts, test/set-suggest-browser.test.js).
 
 /** Same order as CURRENCY_LIST on the server, CHF first. */
 export const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'SEK', 'NOK', 'DKK', 'AUD', 'CAD'];

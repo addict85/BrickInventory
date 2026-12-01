@@ -412,12 +412,12 @@ registerActions({
   setColorFilter,
 });
 
-registerView('parts', {
-  open: () => {
-    loadParts();
-    loadManualParts();
-  },
-  reset: resetPartsFilter,
-});
+/** Both lists; a filter change reloads only these, not the color list part-add.js adds to 'open'. */
+function loadBothLists() {
+  loadParts();
+  loadManualParts();
+}
+
+registerView('parts', { open: loadBothLists, reload: loadBothLists, reset: resetPartsFilter });
 
 subscribe('manualPartsChanged', () => loadManualParts());

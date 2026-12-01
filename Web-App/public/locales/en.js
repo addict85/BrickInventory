@@ -994,6 +994,7 @@ window.I18N_EN = {
   'parts.no_filter_match': 'No parts match this filter',
   'figs.empty': 'No minifigures yet',
   'gallery.empty_hint': 'Add your first set or read in a list: the “Import” button above.',
+  'gallery.empty_hint_phone': 'Add your first set or read in a list: the ••• button at the top right.',
   'common.filter_no_match': 'Nothing matches the search and filters. Reset the filters or search differently.',
   'parts.filter.color': 'Filter by colour',
   'parts.filter.category': 'Filter by category',

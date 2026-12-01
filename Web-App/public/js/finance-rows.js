@@ -209,7 +209,8 @@ export function totalsTable(purchase, value, cur, basis, severalSections) {
     <div class="tw space-top-125">
       <table class="dt dt-sum" aria-label="${tRaw('finance.grand.total')}">
         <thead><tr><th><span class="vh">${tRaw('finance.area')}</span></th><th>${tRaw('finance.col.purchase')}</th><th>${tRaw('finance.grand.value')}</th></tr></thead>
-        <tbody>${severalSections ? row(tRaw('finance.grand.total'), purchase.all, value.all, basis.withoutMarket > 0 ? tRaw('finance.without_n', { n: basis.withoutMarket }) : '') : ''}${comparable ? row(tRaw('finance.comparable', { n: basis.valued, of: basis.total }), basis.costBasis ?? 0, basis.marketValue) : ''}</tbody>
+        <tbody>${comparable ? row(tRaw('finance.comparable', { n: basis.valued, of: basis.total }), basis.costBasis ?? 0, basis.marketValue) : ''}</tbody>
+        ${severalSections ? html`<tfoot>${row(tRaw('finance.grand.total'), purchase.all, value.all, basis.withoutMarket > 0 ? tRaw('finance.without_n', { n: basis.withoutMarket }) : '')}</tfoot>` : ''}
       </table>
       ${comparable ? html`<p class="fin-footnote">${tRaw('finance.comparable_hint')}</p>` : ''}
     </div>`;
