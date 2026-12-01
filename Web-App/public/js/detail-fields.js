@@ -9,6 +9,7 @@ import { reportAtField, showError } from './messages.js';
 import { gallerySets, openSet, setOpenSet } from './state.js';
 import { scopeQuery, LOCATION_VIEWS, locationMode, setLocationMode } from './account-filter.js';
 import { tRaw } from '../i18n.js';
+import { viewState } from './view-state.js';
 
 /**
  * Save a set's storage location.
@@ -45,8 +46,12 @@ const LOCATION_NEW_BRAND = html`data-new="1"`;
 const isNewEntry = (/** @type {Pick<HTMLSelectElement, 'selectedOptions'> | null | undefined} */ sel) =>
   sel?.selectedOptions?.[0]?.dataset?.new === '1';
 
-/** @type {string[]} */
-let _locations = [];
+const detailFieldsState = viewState(() => ({
+  /** @type {string[]} */
+  locations: [],
+  /** The accounts whose storage locations are up for choice when capturing; set by loading the household. @type {number[]} */
+  stockAccounts: [],
+}));
 
 /**
  * Remember the stock and update already drawn select fields.
@@ -56,7 +61,9 @@ let _locations = [];
  * @param {unknown[] | null | undefined} names
  */
 export function setLocationStock(names) {
-  _locations = [...new Set((names || []).filter(Boolean).map(String))].sort((a, b) => a.localeCompare(b));
+  detailFieldsState.locations = [...new Set((names || []).filter(Boolean).map(String))].sort((a, b) =>
+    a.localeCompare(b),
+  );
   for (const sel of /** @type {NodeListOf<HTMLSelectElement>} */ (
     document.querySelectorAll('select[data-place-selection]')
   )) {
@@ -74,13 +81,13 @@ export function setLocationStock(names) {
  * @param {string} value
  */
 function locationOptions(value) {
-  const known = _locations.includes(value);
+  const known = detailFieldsState.locations.includes(value);
   return [
     html`<option value="">${tRaw('detail.storage_none')}</option>`,
     // A place the stock does not know (yet) — e.g. because it was only just typed in — must still
     // be there, otherwise the display would jump back to "—".
     ...(value && !known ? [html`<option value="${value}" selected>${value}</option>`] : []),
-    ..._locations.map(o => html`<option value="${o}"${o === value ? ' selected' : ''}>${o}</option>`),
+    ...detailFieldsState.locations.map(o => html`<option value="${o}"${o === value ? ' selected' : ''}>${o}</option>`),
     // ALWAYS last: setLocationStock() picks it up via options.length - 1.
     html`<option value="" ${LOCATION_NEW_BRAND}>${tRaw('detail.storage_new')}</option>`,
   ];
@@ -137,7 +144,8 @@ export function locationTyped() {
   const sel = G(`${this?.id}-sel`);
   if (!sel) return;
   const place = String(this.value || '').trim();
-  if (!_locations.includes(place) && place) _locations = [..._locations, place].sort((a, b) => a.localeCompare(b));
+  if (!detailFieldsState.locations.includes(place) && place)
+    detailFieldsState.locations = [...detailFieldsState.locations, place].sort((a, b) => a.localeCompare(b));
   setHtml(sel, locationOptions(place));
   sel.value = place;
   if (place) this.style.display = 'none';
@@ -165,17 +173,17 @@ export async function loadLocationSelection(owner) {
   setLocationStock((d.locations || []).map(o => o.name));
 }
 
-/** The accounts whose storage locations are up for choice when capturing; set by loading the household. @type {number[]} */
-let _stockAccounts = [];
-
 /**
  * The whole stock is up for choice (/v2/storage/locations), even a new, empty place; the filters only show
  * occupied places (/v2/storage), because an empty place would find nothing there.
  * @param {number[]} [accounts] household accounts; without a value the most recently named ones
  */
 export async function loadLocations(accounts) {
-  if (accounts) _stockAccounts = accounts;
-  const question = _stockAccounts.length > 1 ? '?owner=' + encodeURIComponent(_stockAccounts.join(',')) : '';
+  if (accounts) detailFieldsState.stockAccounts = accounts;
+  const question =
+    detailFieldsState.stockAccounts.length > 1
+      ? '?owner=' + encodeURIComponent(detailFieldsState.stockAccounts.join(','))
+      : '';
   const [supply, used] = await Promise.all([
     api('GET', `/v2/storage/locations${question}`),
     api('GET', `/v2/storage${scopeQuery('gallery')}`),

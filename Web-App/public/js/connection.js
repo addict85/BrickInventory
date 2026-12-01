@@ -1,17 +1,20 @@
 import { tRaw } from '../i18n.js';
 import { toast } from './messages.js';
 import { fmtDate } from './format.js';
+import { viewState } from './view-state.js';
 
-// Connection banner and locking of writing buttons without network. The API wrapper reports every response and
-// every network error here; the views know nothing about it.
-
-// ── Connection ──────────────────────────────────────────────────────────────
-// Without network the page keeps showing the last state. The banner says that it is one and from when — otherwise
-// one takes old numbers for current ones.
-/** @type {Date | null} */
-let _lastResponse = null;
-
-let _offline = false;
+const connectionState = viewState(() => ({
+  // Connection banner and locking of writing buttons without network. The API wrapper reports every response and
+  // every network error here; the views know nothing about it.
+  // ── Connection ──────────────────────────────────────────────────────────────
+  // Without network the page keeps showing the last state. The banner says that it is one and from when — otherwise
+  // one takes old numbers for current ones.
+  /** @type {Date | null} */
+  lastResponse: null,
+  offline: false,
+  /** @type {MutationObserver|null} */
+  lockObserver: null,
+}));
 
 /** @param {boolean} reachable */
 export function showConnection(reachable) {
@@ -19,24 +22,25 @@ export function showConnection(reachable) {
   const band = typeof document !== 'undefined' ? document.getElementById('offline-band') : null;
   if (!band) return;
   if (reachable) {
-    if (_offline) toast(tRaw('net.back'), 'success');
-    if (_offline) lockWrites(false);
+    if (connectionState.offline) toast(tRaw('net.back'), 'success');
+    if (connectionState.offline) lockWrites(false);
     // Whatever could not load without network now loads by itself.
-    if (_offline)
+    if (connectionState.offline)
       document.querySelectorAll('.tab.active .error-state [data-reading]').forEach(k => {
         /** @type {HTMLElement} */ (k).click();
       });
-    _offline = false;
+    connectionState.offline = false;
     band.hidden = true;
     return;
   }
-  _offline = true;
-  const today = _lastResponse && new Date(_lastResponse).toDateString() === new Date().toDateString();
+  connectionState.offline = true;
+  const today =
+    connectionState.lastResponse && new Date(connectionState.lastResponse).toDateString() === new Date().toDateString();
   const since = today
-    ? tRaw('net.today', { time: fmtDate(_lastResponse, 'time') })
-    : fmtDate(_lastResponse, 'datetime');
+    ? tRaw('net.today', { time: fmtDate(connectionState.lastResponse, 'time') })
+    : fmtDate(connectionState.lastResponse, 'datetime');
   band.textContent =
-    (_lastResponse ? tRaw('net.offline_since', { time: since }) : tRaw('net.offline')) +
+    (connectionState.lastResponse ? tRaw('net.offline_since', { time: since }) : tRaw('net.offline')) +
     ' ' +
     tRaw('net.offline_locked');
   band.hidden = false;
@@ -299,9 +303,6 @@ function writes(k) {
   return ['data-click', 'data-change', 'data-input'].some(a => WRITING_ACTIONS.has(k.getAttribute(a) || ''));
 }
 
-/** @type {MutationObserver|null} */
-let _lockObserver = null;
-
 /** @param {Element|Document} root */
 function lockWithin(root) {
   const self = root instanceof Element && root.matches(SERVED) ? [root] : [];
@@ -351,16 +352,16 @@ function lockWrites(on) {
   document.documentElement.toggleAttribute('data-offline', on);
   if (on) {
     lockWithin(document);
-    if (!_lockObserver && typeof MutationObserver !== 'undefined') {
-      _lockObserver = new MutationObserver(m => {
+    if (!connectionState.lockObserver && typeof MutationObserver !== 'undefined') {
+      connectionState.lockObserver = new MutationObserver(m => {
         for (const x of m) for (const n of x.addedNodes) if (n.nodeType === 1) lockWithin(/** @type {Element} */ (n));
       });
-      _lockObserver.observe(document.body, { childList: true, subtree: true });
+      connectionState.lockObserver.observe(document.body, { childList: true, subtree: true });
     }
     return;
   }
-  _lockObserver?.disconnect();
-  _lockObserver = null;
+  connectionState.lockObserver?.disconnect();
+  connectionState.lockObserver = null;
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-offline-locked]')).forEach(k => {
     if (knowsDisabled(k)) k.disabled = false;
     else k.removeAttribute('aria-disabled');
@@ -378,6 +379,6 @@ if (typeof window !== 'undefined') {
 
 /** A response arrived: remember the time (for "state of …") and clear the banner. */
 export function receiveResponse() {
-  _lastResponse = new Date();
+  connectionState.lastResponse = new Date();
   showConnection(true);
 }

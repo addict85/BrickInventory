@@ -15,9 +15,12 @@ import { hideProgress, showProgress } from './progress.js';
 import { handleSseEvent } from './progress-steps.js';
 import { streamDone, streamRequest } from './import-stream.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
+import { viewState } from './view-state.js';
 
-/** The set in the detail dialog. @type {import('../../frontend-types/contract').CatalogSetDetail | null} */
-let _catCurSet = null;
+const catalogDetailState = viewState(() => ({
+  /** The set in the detail dialog. @type {import('../../frontend-types/contract').CatalogSetDetail | null} */
+  curSet: null,
+}));
 // ── Detail-Modal ──────────────────────────────────────────────────────────────
 /** @param {string} setNumber */
 async function openCatModal(setNumber) {
@@ -28,7 +31,7 @@ async function openCatModal(setNumber) {
   }
   const s = d.set;
   if (!s) return;
-  _catCurSet = s;
+  catalogDetailState.curSet = s;
   G('cat-m-tit').textContent = s.name || s.set_number;
   G('cat-m-sub').textContent = s.set_number;
   emptyLocationField('cat-m-storage');
@@ -91,13 +94,13 @@ async function quickAddCatalogSet(setNumber, ev) {
 
 function closeCatModal() {
   G('cat-modal').classList.remove('open');
-  _catCurSet = null;
+  catalogDetailState.curSet = null;
 }
 
 // ── Add to gallery — uses the existing add-stream SSE flow ───────────────────
 async function addCatalogSetToGallery() {
-  if (!_catCurSet) return;
-  const num = _catCurSet.set_number;
+  if (!catalogDetailState.curSet) return;
+  const num = catalogDetailState.curSet.set_number;
   const price = amountFromField('cat-m-price');
   const quantity = quantityFromField('cat-m-qty');
   if (!price.ok || !quantity.ok) return;

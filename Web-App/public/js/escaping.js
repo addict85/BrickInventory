@@ -1,3 +1,4 @@
+import { viewState } from './view-state.js';
 // One single version of escaping, with no access to document: the DOM-free bricklink-xml.js needs
 // it too, and a second escaper next to it is exactly the duplication that already drifted apart
 // once before.
@@ -102,12 +103,15 @@ const tt =
   /** @type {{ trustedTypes?: { createPolicy(n: string, r: object): { createHTML(s: string): unknown } } }} */ (
     /** @type {unknown} */ (globalThis)
   ).trustedTypes;
-/** @type {string | null} */
-let _approved = null;
+const escapingState = viewState(() => ({
+  /** @type {string | null} */
+  approved: null,
+}));
 const policy = tt?.createPolicy('app', {
   createHTML: (/** @type {string} */ s) => {
-    if (_approved === null || s !== _approved) throw new TypeError('Trusted Types: markup only from html``');
-    _approved = null;
+    if (escapingState.approved === null || s !== escapingState.approved)
+      throw new TypeError('Trusted Types: markup only from html``');
+    escapingState.approved = null;
     return s;
   },
 });
@@ -136,11 +140,11 @@ tt?.createPolicy('default', {
 export function asHtml(content) {
   const text = toText(content);
   if (!policy) return text;
-  _approved = text;
+  escapingState.approved = text;
   try {
     return /** @type {string} */ (policy.createHTML(text));
   } finally {
-    _approved = null;
+    escapingState.approved = null;
   }
 }
 

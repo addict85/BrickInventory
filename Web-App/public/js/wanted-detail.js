@@ -17,13 +17,15 @@ import { householdAccounts } from './account-locations.js';
 import { conditionText, deleteWantedItem, parseKey, takeOverWantedItem, wantedList } from './wanted-list.js';
 import { background } from './error-capture.js';
 import { reportTo } from './error-capture.js';
-/** @typedef {import('../../frontend-types/contract').WantedItem} WantedRow */
-
-/**
- * The item whose detail is open.
- * @type {string | null}
- */
-let _detail = null;
+import { viewState } from './view-state.js';
+const wantedDetailState = viewState(() => ({
+  /** @typedef {import('../../frontend-types/contract').WantedItem} WantedRow */
+  /**
+   * The item whose detail is open.
+   * @type {string | null}
+   */
+  detail: null,
+}));
 
 /**
  * The detail of a wanted item from three existing sources: the loaded row, the catalog detail and the
@@ -34,7 +36,7 @@ export async function openWantedDetail(arg) {
   const { set_number, condition } = parseKey(arg);
   const w = wantedList.items.find(x => x.set_number === set_number && x.condition === condition);
   if (!w) return;
-  _detail = arg;
+  wantedDetailState.detail = arg;
 
   G('mk-m-tit').textContent = w.name || w.set_number;
   // Without a name, the number is already in the title.
@@ -62,7 +64,7 @@ export async function openWantedDetail(arg) {
   // not freshly on every open) and fills the cache at the same time.
   api('GET', `/v2/wanted/${encodeURIComponent(set_number)}/prices`)
     .then(pr => {
-      if (_detail !== arg || !pr?.success) return;
+      if (wantedDetailState.detail !== arg || !pr?.success) return;
       // Same shape as `current` in /price-history — so the same render function works here too.
       renderMarketRows({ by_condition: toDisplayFormat(pr.current) }, 'mk-m-market-rows');
     })
@@ -75,7 +77,7 @@ export async function openWantedDetail(arg) {
   if (w.name)
     api('GET', `/v2/catalog/sets/${encodeURIComponent(set_number)}`)
       .then(d => {
-        if (_detail !== arg || !d?.success) return;
+        if (wantedDetailState.detail !== arg || !d?.success) return;
         fillCatalogInfo(d.set, w);
         showLink('mk-m-bricklink', d.set?.bricklink?.url);
         // With the catalog name the search gets better ("LEGO 75192 Millennium Falcon" instead of just the
@@ -89,7 +91,7 @@ export async function openWantedDetail(arg) {
   // item therefore starts with only one point, and a line needs two — that's not a bug, it's the start.
   api('GET', `/v2/sets/${encodeURIComponent(set_number)}/price-history`)
     .then(ph => {
-      if (_detail !== arg) return;
+      if (wantedDetailState.detail !== arg) return;
       setHtml(
         G('mk-m-sparkline-content'),
         ph?.success
@@ -211,19 +213,19 @@ function fillCatalogInfo(catalog, w) {
 
 export function closeWantedDetail() {
   G('mk-detail-modal').classList.remove('open');
-  _detail = null;
+  wantedDetailState.detail = null;
 }
 
 /** Deleting and taking over from the detail — the same paths as from the list. */
 export async function deleteWantedDetail() {
-  const arg = _detail;
+  const arg = wantedDetailState.detail;
   if (!arg) return;
   closeWantedDetail();
   await deleteWantedItem(arg);
 }
 
 export function takeOverWantedDetail() {
-  const arg = _detail;
+  const arg = wantedDetailState.detail;
   if (!arg) return;
   closeWantedDetail();
   takeOverWantedItem(arg);

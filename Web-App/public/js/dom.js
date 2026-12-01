@@ -1,5 +1,6 @@
 import { tRaw } from '../i18n.js';
 import { asHtml, esc, html, rawHtml } from './escaping.js';
+import { viewState } from './view-state.js';
 
 // Small DOM helpers every view needs: get elements, icons, empty state, busy buttons. Without
 // dependencies beyond escaping and language, so that every module can load them.
@@ -83,8 +84,10 @@ export function ifVisible(fn) {
   });
 }
 
-/** @type {ReturnType<typeof setTimeout> | undefined} */
-let _hitsClock;
+const domState = viewState(() => ({
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  hitsClock: undefined,
+}));
 
 /**
  * The result of a search or a filter for screen readers (WCAG 4.1.3). Debounced, so that not every
@@ -92,8 +95,8 @@ let _hitsClock;
  * @param {string} text
  */
 export function reportHits(text) {
-  clearTimeout(_hitsClock);
-  _hitsClock = setTimeout(() => {
+  clearTimeout(domState.hitsClock);
+  domState.hitsClock = setTimeout(() => {
     const el = G('match-live');
     if (el) el.textContent = el.textContent === text ? text + '\u00a0' : text;
   }, 700);

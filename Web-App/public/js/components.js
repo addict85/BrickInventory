@@ -8,6 +8,7 @@ import { tRaw } from '../i18n.js';
 import { registerActions, resolveAction } from './registry.js';
 import { esc, html, rawHtml } from './escaping.js';
 import { loggedInAccount, accountCurrency } from './state.js';
+import { viewState } from './view-state.js';
 
 /**
  * A row "label — value" in a detail view.
@@ -190,11 +191,13 @@ export function rowsButton(target, visible, name) {
   return html`<button type="button" class="row-open" data-click="${target.click}"${target.arg !== undefined ? html` data-arg="${target.arg}"` : ''}${target.arg2 !== undefined ? html` data-arg2="${target.arg2}"` : ''}${target.arg3 !== undefined ? html` data-arg3="${target.arg3}"` : ''} aria-label="${name}"><span>${visible}</span></button>`;
 }
 
-let _tileNr = 0;
+const componentsState = viewState(() => ({
+  tileNr: 0,
+}));
 /** A tile's name only from number and name, the rest as description: an aria-label missed "label in
  * name". @param {number} [parts] describing elements; `k.teil(i)` gives id and aria-hidden */
 export function tileName(parts = 1) {
-  const id = `tile-${++_tileNr}`;
+  const id = `tile-${++componentsState.tileNr}`;
   const ids = Array.from({ length: parts }, (_, i) => `${id}-${i + 1}`);
   return {
     attr: html` aria-describedby="${ids.join(' ')}"`,

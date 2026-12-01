@@ -8,6 +8,7 @@ import { fmtDate } from './format.js';
 import { toast, showError } from './messages.js';
 import { locale, t, tRaw } from '../i18n.js';
 import { kindName, statusName } from './job-names.js';
+import { viewState } from './view-state.js';
 /** @typedef {import('../../frontend-types/contract').JobPause} QueuePause */
 /** @typedef {import('../../frontend-types/contract').Job} QueueJob */
 
@@ -171,15 +172,18 @@ export async function showJobs() {
     }`,
   );
 }
-/** Individual jobs: collapsed on the phone, otherwise open; a click applies until reloading. @type {boolean | null} */
-let _openSingle = null;
-const openSingle = () => _openSingle ?? !(typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches);
+const jobListState = viewState(() => ({
+  /** Individual jobs: collapsed on the phone, otherwise open; a click applies until reloading. @type {boolean | null} */
+  openSingle: null,
+}));
+const openSingle = () =>
+  jobListState.openSingle ?? !(typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches);
 if (typeof document !== 'undefined')
   document.addEventListener(
     'toggle',
     ev => {
       const d = ev.target;
-      if (d instanceof HTMLDetailsElement && d.classList.contains('mon-single')) _openSingle = d.open;
+      if (d instanceof HTMLDetailsElement && d.classList.contains('mon-single')) jobListState.openSingle = d.open;
     },
     true,
   );

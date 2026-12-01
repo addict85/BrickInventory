@@ -5,18 +5,20 @@
 // From the outside it only needs G() — it does the rest itself.
 import { html } from './escaping.js';
 import { G, setHtml } from './dom.js';
+import { viewState } from './view-state.js';
 
-// An own scroll bar for the whole page, fixed at the right edge, instead of a scroll box in the catalog:
-// there the bar sat in the middle of the window, and loading more measured against the box instead of the window.
-
-/**
- * Whoever wants to show a label while dragging sets a function here.
- * @type {(() => string | null | undefined) | null}
- */
-let scrollLabelFn = null;
+const scrollbarState = viewState(() => ({
+  // An own scroll bar for the whole page, fixed at the right edge, instead of a scroll box in the catalog:
+  // there the bar sat in the middle of the window, and loading more measured against the box instead of the window.
+  /**
+   * Whoever wants to show a label while dragging sets a function here.
+   * @type {(() => string | null | undefined) | null}
+   */
+  scrollLabelFn: null,
+}));
 /** @param {(() => string | null | undefined) | null} fn */
 export function setScrollLabel(fn) {
-  scrollLabelFn = fn;
+  scrollbarState.scrollLabelFn = fn;
 }
 
 function _scrollableArea() {
@@ -97,7 +99,7 @@ export function initScrollbar() {
     const top = Math.min(maxTop, Math.max(0, clientY - r.top - grabOffset));
     window.scrollTo({ top: (top / maxTop) * _scrollableArea() });
     if (label) {
-      const text = scrollLabelFn ? scrollLabelFn() : null;
+      const text = scrollbarState.scrollLabelFn ? scrollbarState.scrollLabelFn() : null;
       label.textContent = text || '';
       label.style.display = text ? 'block' : 'none';
       label.style.top = top + height / 2 + 'px';

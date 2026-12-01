@@ -2,14 +2,16 @@
 // line-by-line reading and the one running stream, which "Cancel" aborts.
 import { apiRaw } from './api.js';
 import { G } from './dom.js';
-/** @typedef {import('./progress-steps.js').SseEvent} SseEvent */
-
-/** The running event stream (capture set) — so that "cancel" can end it. */
-/** @type {AbortController | null} */
-let _activeAbort = null;
+import { viewState } from './view-state.js';
+const importStreamState = viewState(() => ({
+  /** @typedef {import('./progress-steps.js').SseEvent} SseEvent */
+  /** The running event stream (capture set) — so that "cancel" can end it. */
+  /** @type {AbortController | null} */
+  activeAbort: null,
+}));
 
 export function streamDone() {
-  _activeAbort = null;
+  importStreamState.activeAbort = null;
   G('btn-cancel-import').style.display = 'none';
 }
 
@@ -18,7 +20,7 @@ export function streamDone() {
  * @returns {Promise<void>} */
 export function streamRequest(path, body, onEvent) {
   const ac = new AbortController();
-  _activeAbort = ac;
+  importStreamState.activeAbort = ac;
   G('btn-cancel-import').style.display = 'inline-flex';
   return apiRaw('POST', path, { body, signal: ac.signal })
     .then(res => readSSE(res, onEvent, ac.signal))
@@ -77,6 +79,6 @@ async function readSSE(res, onEvent, signal) {
 
 /** "Cancel": the running stream ends on the client; the server is told separately. */
 export function abortStream() {
-  _activeAbort?.abort();
-  _activeAbort = null;
+  importStreamState.activeAbort?.abort();
+  importStreamState.activeAbort = null;
 }

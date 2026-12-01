@@ -9,21 +9,28 @@ import { reportAtField, toast, showError } from './messages.js';
 import { fieldError } from './form.js';
 import { accountCurrency, loggedInAccount } from './state.js';
 import { tRaw } from '../i18n.js';
+import { viewState } from './view-state.js';
 
-/**
- * Which alert block is meant: 'm' (set) or 'mk-m' (wishlist item). A module variable instead of a parameter,
- * because the dispatcher only passes the set number; only one dialog is ever open anyway.
- */
-let _alertField = 'm';
+const priceAlertFieldState = viewState(() => ({
+  /**
+   * Which alert block is meant: 'm' (set) or 'mk-m' (wishlist item). A module variable instead of a parameter,
+   * because the dispatcher only passes the set number; only one dialog is ever open anyway.
+   */
+  alertField: 'm',
+  /**
+   * @type {ReturnType<typeof setTimeout> | null}
+   */
+  alertRest: null,
+}));
 
 /**
  * @param {string} prefix
  */
 export function setAlertField(prefix) {
-  _alertField = prefix === 'mk-m' ? 'mk-m' : 'm';
+  priceAlertFieldState.alertField = prefix === 'mk-m' ? 'mk-m' : 'm';
 }
 
-const alertId = (/** @type {string} */ part) => `${_alertField}-alert-${part}`;
+const alertId = (/** @type {string} */ part) => `${priceAlertFieldState.alertField}-alert-${part}`;
 
 /**
  * The alert block — formulated ONCE, used by both dialogs.
@@ -104,8 +111,8 @@ function showAlertMarker(a) {
  * @param {string} sn
  */
 export function toggleAlertState(sn) {
-  clearTimeout(_alertRest);
-  _alertRest = null;
+  clearTimeout(priceAlertFieldState.alertRest);
+  priceAlertFieldState.alertRest = null;
   return loadAlert(sn);
 }
 
@@ -118,11 +125,6 @@ export function toggleAlertState(sn) {
 const ALERT_REST = 800;
 
 /**
- * @type {ReturnType<typeof setTimeout> | null}
- */
-let _alertRest = null;
-
-/**
  * Save while typing, debounced: whoever types and closes the window without clicking elsewhere lost
  * the input. The values are now copied, because the field may already be gone when the quiet period ends.
  * @param {string} sn
@@ -133,9 +135,9 @@ export function alertTyped(sn) {
   if (!dir || !val) return;
   const direction = dir.value,
     raw = String(val.value || '').trim();
-  clearTimeout(_alertRest);
-  _alertRest = setTimeout(() => {
-    _alertRest = null;
+  clearTimeout(priceAlertFieldState.alertRest);
+  priceAlertFieldState.alertRest = setTimeout(() => {
+    priceAlertFieldState.alertRest = null;
     sendAlert(sn, direction, raw);
   }, ALERT_REST);
 }
@@ -152,8 +154,8 @@ export function saveAlert(sn) {
   const dir = G(alertId('dir')),
     val = G(alertId('val'));
   if (!dir || !val) return;
-  clearTimeout(_alertRest);
-  _alertRest = null;
+  clearTimeout(priceAlertFieldState.alertRest);
+  priceAlertFieldState.alertRest = null;
   return sendAlert(sn, dir.value, String(val.value || '').trim());
 }
 

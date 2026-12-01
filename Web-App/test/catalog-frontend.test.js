@@ -4,7 +4,7 @@
  *
  * Counter-checks (seen red, each alone):
  *   A  catalog.js no longer sets year_from → red “catalog frontend …” (“request with year_from=2027”)
- *   B  the rest period `_catLoadTimer = setTimeout(tun, 150)` replaced by `tun()` → red
+ *   B  the rest period `catalogState.loadTimer = setTimeout(tun, 150)` replaced by `tun()` → red
  *      “a drag across the bar …” (48 pages on one fast drag)
  */
 const test = require('node:test');

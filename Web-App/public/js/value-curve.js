@@ -8,17 +8,25 @@ import { fmtDate, fmtN } from './format.js';
 import { scopeMode } from './account-filter.js';
 import { chartWidth } from './chart-axes.js';
 import { portfolioChartSVG, chartEmpty } from './portfolio-chart.js';
+import { viewState } from './view-state.js';
 
-/** @typedef {import('./finance-metrics.js').Overview} Overview */
-
-// Value trend of the holdings: period, curve and reference line all from /v2/finance/overview. The longest
-// period is preselected, as in the app: a week often has only one data point on a fresh collection.
-let _chartPeriod = 'max';
+const valueCurveState = viewState(() => ({
+  /** @typedef {import('./finance-metrics.js').Overview} Overview */
+  // Value trend of the holdings: period, curve and reference line all from /v2/finance/overview. The longest
+  // period is preselected, as in the app: a week often has only one data point on a fresh collection.
+  chartPeriod: 'max',
+  /** Last drawn snapshot — redrawn in the new width when the phone is rotated. @type {Overview | null} */
+  last: null,
+  curveWidth: 0,
+  /** The cards of the finances tab show every snapshot this file fetches (finances.js registers them):
+   * cards and curve always come from one calculation. @type {(o: Overview) => void} */
+  showCards: () => {},
+}));
 /**
  * @param {string} period
  */
 function setChartPeriod(period) {
-  _chartPeriod = period;
+  valueCurveState.chartPeriod = period;
   // Only the period buttons: the filter chips below share the same class.
   document.querySelectorAll('.period-choice .period-btn').forEach(b => {
     const on = /** @type {HTMLElement} */ (b).dataset.period === period;
@@ -30,24 +38,21 @@ function setChartPeriod(period) {
 
 /** Period and account filter of the snapshot on show, as the query of /v2/finance/overview. */
 export const overviewQuery = () =>
-  `period=${_chartPeriod}${scopeMode('finance') !== 'all' ? '&accounts=' + scopeMode('finance') : ''}`;
+  `period=${valueCurveState.chartPeriod}${scopeMode('finance') !== 'all' ? '&accounts=' + scopeMode('finance') : ''}`;
 
-/** Last drawn snapshot — redrawn in the new width when the phone is rotated. @type {Overview | null} */
-let _last = null;
 /** Is a curve already showing? Then it stays put if the metrics fail to load. */
-export const hasCurve = () => !!_last?.chart.enough_history;
-let _curveWidth = 0;
+export const hasCurve = () => !!valueCurveState.last?.chart.enough_history;
 
 /** Redraw at the container's current width. Hidden (width 0), the curve stays as it is: otherwise a
  * rotation on another tab would draw it at the fallback width, and back on Finances the font would be
  * half the size. Becoming visible triggers this again. */
 function redrawCurve() {
   const el = G('portfolio-chart');
-  if (!_last?.chart.enough_history || !el?.querySelector('svg') || !el.clientWidth) return;
+  if (!valueCurveState.last?.chart.enough_history || !el?.querySelector('svg') || !el.clientWidth) return;
   const b = chartWidth(el);
-  if (Math.abs(b - _curveWidth) < 24) return;
-  _curveWidth = b;
-  setHtml(el, portfolioChartSVG(_last.chart, b, _last.currency));
+  if (Math.abs(b - valueCurveState.curveWidth) < 24) return;
+  valueCurveState.curveWidth = b;
+  setHtml(el, portfolioChartSVG(valueCurveState.last.chart, b, valueCurveState.last.currency));
 }
 window.addEventListener('resize', redrawCurve);
 {
@@ -92,7 +97,7 @@ function showPeriodChange(o) {
 export function showChart(o) {
   const el = G('portfolio-chart');
   if (!el) return;
-  _last = o;
+  valueCurveState.last = o;
   G('portfolio-current').textContent = o.cards.market_value > 0 ? fmtN(o.cards.market_value, o.currency) : '—';
   // The curve covers the comparable positions; when that is not all of them, its header says so
   // instead of showing a second "Marktwert" next to the headline card.
@@ -100,7 +105,7 @@ export function showChart(o) {
     ? tRaw('finance.comparable', { n: o.positions.valued, of: o.positions.total })
     : tRaw('finance.market_label');
   // With no history at all ("Max" empty) there is no period to choose from.
-  const noHistory = !o.chart.enough_history && _chartPeriod === 'max';
+  const noHistory = !o.chart.enough_history && valueCurveState.chartPeriod === 'max';
   setPeriodButtons(noHistory);
   // Without any history the periods offer nothing to pick; disabled chips only looked broken.
   const choice = /** @type {HTMLElement | null} */ (document.querySelector('.period-choice'));
@@ -110,24 +115,21 @@ export function showChart(o) {
     setHtml(el, chartEmpty());
     return;
   }
-  _curveWidth = chartWidth(el);
-  setHtml(el, portfolioChartSVG(o.chart, _curveWidth, o.currency));
+  valueCurveState.curveWidth = chartWidth(el);
+  setHtml(el, portfolioChartSVG(o.chart, valueCurveState.curveWidth, o.currency));
 }
 
 /** A failed snapshot: the reason in the chart box, the period buttons off.
  * @param {{ networkError?: boolean, status?: number, error?: unknown } | null | undefined} d */
 export function showChartFailure(d) {
-  _last = null;
+  valueCurveState.last = null;
   setPeriodButtons(true);
   setHtml(G('portfolio-chart'), chartUnavailable(!!d?.networkError, d));
 }
 
-/** The cards of the finances tab show every snapshot this file fetches (finances.js registers them):
- * cards and curve always come from one calculation. @type {(o: Overview) => void} */
-let _showCards = () => {};
 /** @param {(o: Overview) => void} show */
 export function onSnapshot(show) {
-  _showCards = show;
+  valueCurveState.showCards = show;
 }
 
 /** A new period: the same snapshot again, so cards and curve keep showing one calculation. */
@@ -141,7 +143,7 @@ export async function loadPortfolioChart() {
     showChartFailure(d);
     return;
   }
-  _showCards(d);
+  valueCurveState.showCards(d);
   showChart(d);
 }
 

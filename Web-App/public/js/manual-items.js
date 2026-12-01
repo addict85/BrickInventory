@@ -15,28 +15,31 @@ import { toast, showError } from './messages.js';
 import { addLocationParam, addScopeParam } from './account-filter.js';
 import { deleteRestorable } from './deletion.js';
 import { accountCurrency } from './state.js';
+import { viewState } from './view-state.js';
 
-/** @type {ManualMinifig[]} */
-let manualFigsCache = [];
+const manualItemsState = viewState(() => ({
+  /** @type {ManualMinifig[]} */
+  manualFigsCache: [],
+  /** @type {ManualPart[]} */
+  manualPartsCache: [],
+}));
 /** The most recently loaded manually captured figures (read only). */
 export function manualMinifigs() {
-  return manualFigsCache;
+  return manualItemsState.manualFigsCache;
 }
-/** @type {ManualPart[]} */
-let manualPartsCache = [];
 /** The most recently loaded manually captured parts (read only). */
 export function manualParts() {
-  return manualPartsCache;
+  return manualItemsState.manualPartsCache;
 }
 
 /** Set by the minifigs tab after loading. @param {ManualMinifig[]} list */
 export function setManualMinifigs(list) {
-  manualFigsCache = list;
+  manualItemsState.manualFigsCache = list;
 }
 
 /** Set by the parts tab after loading. @param {ManualPart[]} list */
 export function setManualParts(list) {
-  manualPartsCache = list;
+  manualItemsState.manualPartsCache = list;
 }
 
 /** @param {string} figNumber @param {number|string} [owner] see deleteManualPart */

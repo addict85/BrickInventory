@@ -7,14 +7,16 @@ import { fmtDate } from './format.js';
 import { reportAtField, toast, showError } from './messages.js';
 import { LANG, locale, t, tRaw } from '../i18n.js';
 import { showJobs } from './job-list.js';
-/** @typedef {import('../../frontend-types/contract').JobPause} QueuePause */
-/** @typedef {import('../../frontend-types/contract').Job} QueueJob */
-/** @typedef {import('../../frontend-types/contract').JobStatus} JobStatus */
-
-/** Timer of the job list while the tab is open. @type {ReturnType<typeof setTimeout> | null} */
-let _monitorTimer = null;
-/** Counts the runs: a response after stopping schedules no new round. */
-let _monitorRun = 0;
+import { viewState } from './view-state.js';
+const monitorState = viewState(() => ({
+  /** @typedef {import('../../frontend-types/contract').JobPause} QueuePause */
+  /** @typedef {import('../../frontend-types/contract').Job} QueueJob */
+  /** @typedef {import('../../frontend-types/contract').JobStatus} JobStatus */
+  /** Timer of the job list while the tab is open. @type {ReturnType<typeof setTimeout> | null} */
+  monitorTimer: null,
+  /** Counts the runs: a response after stopping schedules no new round. */
+  monitorRun: 0,
+}));
 
 // What logviewer.js writes at runtime, e.g. the changing label of the auto button.
 const WINDOW_TEXTS = ['common.loading', 'common.network_error', 'log.none_found', 'log.entries', 'toast.error'].concat(
@@ -335,12 +337,15 @@ export async function loadMonitor() {
   const el = G('monitor-content');
   if (!el) return;
   stopMonitor();
-  const run = ++_monitorRun;
+  const run = ++monitorState.monitorRun;
   // Calm every 15 s, every 5 s while something is running; a failed fetch still schedules the next round.
   const round = async () => {
     const active = await render();
-    if (run !== _monitorRun) return;
-    _monitorTimer = setTimeout(() => ifVisible(() => run === _monitorRun && round()), active ? 5000 : 15000);
+    if (run !== monitorState.monitorRun) return;
+    monitorState.monitorTimer = setTimeout(
+      () => ifVisible(() => run === monitorState.monitorRun && round()),
+      active ? 5000 : 15000,
+    );
   };
   const render = async () => {
     const d = await apiData('GET', '/v2/admin/jobs');
@@ -378,10 +383,10 @@ export async function loadMonitor() {
 
 /** When leaving the tab: stop polling. @returns {boolean} whether it was running */
 export function stopMonitor() {
-  _monitorRun++;
-  if (!_monitorTimer) return false;
-  clearTimeout(_monitorTimer);
-  _monitorTimer = null;
+  monitorState.monitorRun++;
+  if (!monitorState.monitorTimer) return false;
+  clearTimeout(monitorState.monitorTimer);
+  monitorState.monitorTimer = null;
   return true;
 }
 

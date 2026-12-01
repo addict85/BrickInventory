@@ -3,7 +3,7 @@
  * the left half of the page while doing so.
  *
  * Counter-checks (seen red, each alone): the anchor line `container.scrollTop = docY * target - ay;`
- * removed → red “the anchor holds …”; the generation check `if (gen !== _pdfZoomGen) {` in pdfviewer.js
+ * removed → red “the anchor holds …”; the generation check `if (gen !== pdfviewerState.zoomGen) {` in pdfviewer.js
  * replaced by `if (false) {` → red “a render that runs across a zoom is discarded”.
  */
 const test = require('node:test');

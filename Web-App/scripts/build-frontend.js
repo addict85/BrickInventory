@@ -48,6 +48,7 @@ const CORE = [
   'escaping.js',
   'events.js',
   'view-hooks.js',
+  'view-state.js',
   'targets.js',
   'state.js',
   'load-guard.js',

@@ -3,6 +3,7 @@
 import { G, ico, setHtml } from './dom.js';
 import { html } from './escaping.js';
 import { tRaw } from '../i18n.js';
+import { viewState } from './view-state.js';
 
 /**
  * Without `button` the main button is red "delete"; whoever confirms something else names their verb.
@@ -82,13 +83,15 @@ function openDialog(title, msg, icon, button = null) {
   });
 }
 
-/** passkeys.js registers here when the browser can do passkeys: an import the other way
- * round would make this core module load a view.
- * @type {(() => Promise<object | null>) | null} */
-let fetchPasskey = null;
+const confirmPromptState = viewState(() => ({
+  /** passkeys.js registers here when the browser can do passkeys: an import the other way
+   * round would make this core module load a view.
+   * @type {(() => Promise<object | null>) | null} */
+  fetchPasskey: null,
+}));
 /** @param {() => Promise<object | null>} fn */
 export function setPasskeyFetch(fn) {
-  fetchPasskey = fn;
+  confirmPromptState.fetchPasskey = fn;
 }
 
 /**
@@ -105,7 +108,11 @@ export async function withStepUp(call, passwordField = 'password', codeField = '
   for (let attempt = 0; attempt < 5; attempt++) {
     const a = /** @type {{ step_up?: string, passkey?: boolean, code?: string, error?: string } | null} */ (d);
     if (!a?.step_up || a.code === 'too_many_failed_attempts') return d;
-    const proof = await askProof(a.step_up === 'password', !!a.passkey && !!fetchPasskey, attempt ? a.error : '');
+    const proof = await askProof(
+      a.step_up === 'password',
+      !!a.passkey && !!confirmPromptState.fetchPasskey,
+      attempt ? a.error : '',
+    );
     if (!proof) return null;
     d = await call(
       'password' in proof ? { [passwordField]: proof.password } : 'code' in proof ? { [codeField]: proof.code } : proof,
@@ -147,7 +154,7 @@ function askProof(password, passkey, error) {
     G('su-confirm').onclick = () => done(password ? { password: pw.value } : { code: code.value.trim() });
     G('su-cancel').onclick = () => done(null);
     G('su-passkey').onclick = async () => {
-      const assertion = await fetchPasskey?.();
+      const assertion = await confirmPromptState.fetchPasskey?.();
       if (assertion) done({ passkey: assertion });
     };
   });

@@ -22,16 +22,27 @@ import {
 } from './manual-items.js';
 import { atPhoneSwitch } from './dom.js';
 import { figCard } from './fig-cards.js';
+import { viewState } from './view-state.js';
 
-// ── MINIFIGS ──────────────────────────────────────────────────────────────
-/**
- * @typedef {import('../../frontend-types/contract').GET_api_v2_minifigs['figs'][number]} Minifig
- */
-/** @type {Minifig[]} */
-let allFigsCache = [];
+const minifigsState = viewState(() => ({
+  // ── MINIFIGS ──────────────────────────────────────────────────────────────
+  /**
+   * @typedef {import('../../frontend-types/contract').GET_api_v2_minifigs['figs'][number]} Minifig
+   */
+  /** @type {Minifig[]} */
+  allFigsCache: [],
+  page: 1,
+  done: false,
+  loadingMore: false,
+  total: 0,
+  /** @type {boolean | null} */
+  setMinifigsEmpty: null, // null: not loaded yet
+  /** @type {boolean | null} */
+  manualMinifigsEmpty: null,
+}));
 /** The most recently loaded figures from sets (read only). */
 export function allMinifigs() {
-  return allFigsCache;
+  return minifigsState.allFigsCache;
 }
 
 // ── Infinite scroll of the minifigures ──────────────────────────────────────
@@ -39,10 +50,6 @@ export function allMinifigs() {
 // allFigsCache would only search the loaded page with page-wise loading.
 const FIG_PAGE_SIZE = 60;
 const minifigsGuard = loadGuard();
-let _figPage = 1,
-  _figDone = false,
-  _figLoadingMore = false,
-  _figTotal = 0;
 
 /** @param {number} page */
 function figParams(page) {
@@ -59,25 +66,25 @@ function figParams(page) {
 }
 
 async function loadMinifigsMore() {
-  if (_figLoadingMore || _figDone) return;
-  _figLoadingMore = true;
+  if (minifigsState.loadingMore || minifigsState.done) return;
+  minifigsState.loadingMore = true;
   const gen = minifigsGuard.current();
   try {
-    const d = await api('GET', `/v2/minifigs?${figParams(_figPage + 1)}`);
+    const d = await api('GET', `/v2/minifigs?${figParams(minifigsState.page + 1)}`);
     if (!minifigsGuard.isCurrent(gen)) return;
     const batch = d.figs || [];
     if (!batch.length) {
-      _figDone = true;
+      minifigsState.done = true;
       return;
     }
-    _figPage++;
-    allFigsCache = allFigsCache.concat(batch);
-    if (allFigsCache.length >= (_figTotal || 0)) _figDone = true;
+    minifigsState.page++;
+    minifigsState.allFigsCache = minifigsState.allFigsCache.concat(batch);
+    if (minifigsState.allFigsCache.length >= (minifigsState.total || 0)) minifigsState.done = true;
     appendFigs(batch);
   } catch (_) {
     /* silent — the sentinel tries again on the next scroll */
   } finally {
-    if (minifigsGuard.isCurrent(gen)) _figLoadingMore = false;
+    if (minifigsGuard.isCurrent(gen)) minifigsState.loadingMore = false;
   }
 }
 
@@ -110,21 +117,21 @@ function bindFigsSentinel() {
 
 export async function loadMinifigs() {
   minifigsGuard.start();
-  _figPage = 1;
-  _figDone = false;
-  _figLoadingMore = false;
+  minifigsState.page = 1;
+  minifigsState.done = false;
+  minifigsState.loadingMore = false;
   // An old error state gives way to the skeleton while reloading (as in the wishlist).
   const list = G('figs-list');
   if (list?.querySelector('.error-state')) setHtml(list, skeletonTiles(8, tRaw('common.loading')));
   const d = await minifigsGuard.whenCurrent(api('GET', `/v2/minifigs?${figParams(1)}`));
   if (d === undefined) return;
-  if (listLoadError(G('figs-list'), d, { again: 'loadMinifigs', keep: allFigsCache.length > 0 })) return;
-  allFigsCache = d.figs || [];
-  _figTotal = d.total ?? allFigsCache.length;
-  if (allFigsCache.length >= _figTotal) _figDone = true;
+  if (listLoadError(G('figs-list'), d, { again: 'loadMinifigs', keep: minifigsState.allFigsCache.length > 0 })) return;
+  minifigsState.allFigsCache = d.figs || [];
+  minifigsState.total = d.total ?? minifigsState.allFigsCache.length;
+  if (minifigsState.allFigsCache.length >= minifigsState.total) minifigsState.done = true;
   bindFigsSentinel();
   requestAnimationFrame(maybeLoadMoreFigs);
-  renderFigs(allFigsCache);
+  renderFigs(minifigsState.allFigsCache);
   loadManualFigsTable();
 
   // Metrics with the tab's filter: otherwise the tile in the household would show the own numbers while
@@ -179,7 +186,7 @@ function appendFigs(batch) {
   }
 
   // The structure does not fit (e.g. empty state before) → rebuild once.
-  renderFigs(allFigsCache);
+  renderFigs(minifigsState.allFigsCache);
 }
 
 /**
@@ -190,7 +197,7 @@ function appendFigs(batch) {
  */
 export function renderFigs(list, target) {
   const el = target || G('figs-list');
-  if (!target) _setMinifigsEmpty = !list.length;
+  if (!target) minifigsState.setMinifigsEmpty = !list.length;
   if (!target && list.length && G('fig-search')?.value.trim()) reportHits(tRaw('match.entries', { n: list.length }));
   if (!list.length) {
     if (target) el.replaceChildren();
@@ -267,11 +274,6 @@ export async function loadManualFigsTable() {
   renderManualFigsTable();
 }
 
-/** @type {boolean | null} */
-let _setMinifigsEmpty = null; // null: not loaded yet
-/** @type {boolean | null} */
-let _manualMinifigsEmpty = null;
-
 /**
  * As for the parts (reconcilePartsEmpty in parts-filter.js): one empty state for the tab, and only if both
  * lists are empty.
@@ -279,12 +281,12 @@ let _manualMinifigsEmpty = null;
 function reconcileMinifigsEmpty() {
   const box = G('manual-figs-box');
   G('tab-minifigs')?.classList.remove('collection-empty');
-  if (box) box.style.display = _manualMinifigsEmpty === false ? '' : 'none';
+  if (box) box.style.display = minifigsState.manualMinifigsEmpty === false ? '' : 'none';
   const n = manualMinifigs().length;
   if (G('manual-figs-n')) G('manual-figs-n').textContent = n ? tRaw('parts.group_types', { n }) : '';
-  if (_setMinifigsEmpty !== true) return;
+  if (minifigsState.setMinifigsEmpty !== true) return;
   const el = G('figs-list');
-  if (_manualMinifigsEmpty === false) {
+  if (minifigsState.manualMinifigsEmpty === false) {
     el.replaceChildren();
     return;
   }
@@ -318,7 +320,7 @@ export function resetMinifigsFilter() {
 export function renderManualFigsTable() {
   const el = G('manual-figs-list');
   if (!el) return;
-  _manualMinifigsEmpty = !manualMinifigs().length;
+  minifigsState.manualMinifigsEmpty = !manualMinifigs().length;
   reconcileMinifigsEmpty();
   if (!manualMinifigs().length) {
     el.replaceChildren();

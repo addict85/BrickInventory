@@ -10,6 +10,7 @@ import { setScrollLabel } from './scrollbar.js';
 import { html, joinHtml } from './escaping.js';
 import { registerView } from './view-hooks.js';
 import { catCard, catalogEmptyState } from './catalog-card.js';
+import { viewState } from './view-state.js';
 
 // The data source is /api/v2/catalog/* (local rb_* tables from the daily CSV sync) — paginated
 // on the server side, since the catalog comprises ~25k sets.
@@ -21,25 +22,45 @@ const loadCatalog = loadGuard();
 // would have nothing above and below. One block per page; what comes into view is loaded, placeholders keep
 // the height free.
 const CAT_LIMIT = 60;
-let _catTotal = 0;
-let _catPageCount = 0;
-let _catLoadedPages = new Set();
-let _catLoadingPages = new Set();
-let _catScrollBound = false;
-/** @type {import('../../frontend-types/contract').CatalogSetItem[]} */
-let _catItems = [];
-/** Data range from /catalog/meta. @type {number | null} */
-let _catYearMin = null;
-/** @type {number | null} */
-let _catYearMax = null;
-let _catMetaLoaded = false;
-/** Year → number of sets (label on the year slider). @type {Record<number, number>} */
-let _catYearCounts = {};
+const catalogState = viewState(() => ({
+  total: 0,
+  pageCount: 0,
+  loadedPages: /** @type {Set<any>} */ (new Set()),
+  loadingPages: /** @type {Set<any>} */ (new Set()),
+  scrollBound: false,
+  /** @type {import('../../frontend-types/contract').CatalogSetItem[]} */
+  items: [],
+  /** Data range from /catalog/meta. @type {number | null} */
+  yearMin: null,
+  /** @type {number | null} */
+  yearMax: null,
+  metaLoaded: false,
+  /** Year → number of sets (label on the year slider). @type {Record<number, number>} */
+  yearCounts: {},
+  /**
+   * Measure the position of the page blocks once, then from memory: getBoundingClientRect per block and image
+   * forced over 400 layouts, and dragging the bar pushed the CPU to 100 %.
+   */
+  /** @type {{ page: number, top: number, bottom: number }[]} */
+  blockStates: [],
+  // Years with their count, in the order of the list — the basis for the label on the scroll bar (see
+  // _yearOnPosition).
+  /** @type {import('../../frontend-types/contract').YearCount[]} */
+  yearDistribution: [],
+  /**
+   * Only load once scrolling rests (150 ms): one drag across the whole bar would otherwise request hundreds of pages,
+   * of which only the last one is looked at. During normal scrolling one does not notice the pause.
+   */
+  /** @type {number | null} */
+  loadTimer: null,
+  /** Filter of the loaded year distribution: it does not change when re-entering the tab. */
+  yearDistributionFor: '',
+}));
 
 /** Opened again, the current page reloads too: owned badges are then right after gallery changes. */
 export function initCatalog() {
-  if (!_catMetaLoaded) {
-    _catMetaLoaded = true;
+  if (!catalogState.metaLoaded) {
+    catalogState.metaLoaded = true;
     _bindCatalogControls();
     loadCatalogMeta();
   }
@@ -114,10 +135,10 @@ async function loadCatalogMeta() {
     mk(G('cat-year-to'), 'catalog.filter.year_to', 'catalog.filter.bis_year', _catState.yearTo);
   }
   // Initialize the from-to slider
-  _catYearCounts = {};
-  for (const yc of d.year_counts || []) _catYearCounts[yc.year] = yc.n;
-  _catYearMin = d.year_min || null;
-  _catYearMax = d.year_max || null;
+  catalogState.yearCounts = {};
+  for (const yc of d.year_counts || []) catalogState.yearCounts[yc.year] = yc.n;
+  catalogState.yearMin = d.year_min || null;
+  catalogState.yearMax = d.year_max || null;
   _initYearRail();
 }
 
@@ -177,11 +198,11 @@ function _catQuery(page) {
  * first page, because the number of columns depends on the window. */
 function catalogPages() {
   const blocks = [];
-  for (let page = 1; page <= _catPageCount; page++) {
-    const count = page === _catPageCount ? _catTotal - (page - 1) * CAT_LIMIT : CAT_LIMIT;
+  for (let page = 1; page <= catalogState.pageCount; page++) {
+    const count = page === catalogState.pageCount ? catalogState.total - (page - 1) * CAT_LIMIT : CAT_LIMIT;
     blocks.push(
       page === 1
-        ? html`<div class="sgrid cat-page" data-page="1">${joinHtml(_catItems.map(catCard))}</div>`
+        ? html`<div class="sgrid cat-page" data-page="1">${joinHtml(catalogState.items.map(catCard))}</div>`
         : html`<div class="cat-page cat-page-ph" data-page="${page}" data-count="${count}"></div>`,
     );
   }
@@ -190,8 +211,8 @@ function catalogPages() {
 
 async function loadCatalogSets() {
   loadCatalog.start();
-  _catLoadedPages = new Set();
-  _catLoadingPages = new Set();
+  catalogState.loadedPages = new Set();
+  catalogState.loadingPages = new Set();
   const grid = G('catalog-grid');
   setHtml(grid, loadDisplay(tRaw('catalog.loading')));
   _catState.page = 1;
@@ -199,23 +220,25 @@ async function loadCatalogSets() {
   if (d === undefined) return;
   if (listLoadError(grid, d, { again: 'loadCatalogSets' })) return;
 
-  _catTotal = d.total || 0;
-  _catPageCount = Math.max(1, Math.ceil(_catTotal / CAT_LIMIT));
-  _catItems = d.sets || [];
-  G('cat-count').textContent = tRaw(_catTotal === 1 ? 'catalog.result_count_one' : 'catalog.result_count', {
-    count: _catTotal.toLocaleString(locale()),
+  catalogState.total = d.total || 0;
+  catalogState.pageCount = Math.max(1, Math.ceil(catalogState.total / CAT_LIMIT));
+  catalogState.items = d.sets || [];
+  G('cat-count').textContent = tRaw(catalogState.total === 1 ? 'catalog.result_count_one' : 'catalog.result_count', {
+    count: catalogState.total.toLocaleString(locale()),
   });
   reportHits(
-    _catTotal ? G('cat-count').textContent : tRaw('common.no_hits', { query: G('cat-search')?.value.trim() || '' }),
+    catalogState.total
+      ? G('cat-count').textContent
+      : tRaw('common.no_hits', { query: G('cat-search')?.value.trim() || '' }),
   );
 
-  if (!_catItems.length) {
+  if (!catalogState.items.length) {
     setHtml(grid, catalogEmptyState(!!(_catState.q || _catState.theme || _catState.yearFrom || _catState.yearTo)));
     setScrollLabel(null);
     return;
   }
   setHtml(grid, catalogPages());
-  _catLoadedPages.add(1);
+  catalogState.loadedPages.add(1);
   _loadYearDistribution();
   _setPlaceholderHeight();
   _observePages();
@@ -234,29 +257,18 @@ function _setPlaceholderHeight() {
   if (!first) return;
   const height = first.offsetHeight;
   if (height < 10) return; // not drawn yet
-  const proTile = height / Math.max(1, _catItems.length);
+  const proTile = height / Math.max(1, catalogState.items.length);
   for (const el of queryAll('#catalog-grid .cat-page-ph')) {
     const count = parseInt(el.dataset.count ?? '', 10) || CAT_LIMIT;
     el.style.height = Math.round(count * proTile) + 'px';
   }
 }
 
-/**
- * Measure the position of the page blocks once, then from memory: getBoundingClientRect per block and image
- * forced over 400 layouts, and dragging the bar pushed the CPU to 100 %.
- */
-/** @type {{ page: number, top: number, bottom: number }[]} */
-let _catBlockStates = [];
-// Years with their count, in the order of the list — the basis for the label on the scroll bar (see
-// _yearOnPosition).
-/** @type {import('../../frontend-types/contract').YearCount[]} */
-let _catYearDistribution = [];
-
 function _measureBlocks() {
-  _catBlockStates = [];
+  catalogState.blockStates = [];
   for (const el of queryAll('#catalog-grid .cat-page')) {
     const r = el.getBoundingClientRect();
-    _catBlockStates.push({
+    catalogState.blockStates.push({
       page: parseInt(el.dataset.page ?? '', 10),
       top: r.top + window.scrollY,
       bottom: r.bottom + window.scrollY,
@@ -265,25 +277,19 @@ function _measureBlocks() {
 }
 
 /**
- * Only load once scrolling rests (150 ms): one drag across the whole bar would otherwise request hundreds of pages,
- * of which only the last one is looked at. During normal scrolling one does not notice the pause.
- */
-/** @type {number | null} */
-let _catLoadTimer = null;
-/**
  * @param {boolean} [immediately]
  */
 function _loadVisiblePages(immediately) {
-  clearTimeout(_catLoadTimer);
+  clearTimeout(catalogState.loadTimer);
   const tun = () => {
     const top = window.scrollY - 600;
     const bottom = window.scrollY + window.innerHeight + 600;
-    for (const b of _catBlockStates) {
+    for (const b of catalogState.blockStates) {
       if (b.bottom >= top && b.top <= bottom) loadPage(b.page);
     }
   };
   if (immediately) tun();
-  else _catLoadTimer = setTimeout(tun, 150);
+  else catalogState.loadTimer = setTimeout(tun, 150);
 }
 
 /**
@@ -295,8 +301,8 @@ function _loadVisiblePages(immediately) {
  */
 function _observePages() {
   _measureBlocks();
-  if (!_catScrollBound) {
-    _catScrollBound = true;
+  if (!catalogState.scrollBound) {
+    catalogState.scrollBound = true;
     let requested = false;
     const atMovement = () => {
       if (requested) return;
@@ -329,9 +335,9 @@ function _observePages() {
  * @param {number} page
  */
 export async function loadPage(page) {
-  if (page < 1 || page > _catPageCount) return;
-  if (_catLoadedPages.has(page) || _catLoadingPages.has(page)) return;
-  _catLoadingPages.add(page);
+  if (page < 1 || page > catalogState.pageCount) return;
+  if (catalogState.loadedPages.has(page) || catalogState.loadingPages.has(page)) return;
+  catalogState.loadingPages.add(page);
   try {
     const d = await loadCatalog.whenCurrent(api('GET', `/v2/catalog/sets?${_catQuery(page)}`));
     if (d === undefined) return;
@@ -343,13 +349,13 @@ export async function loadPage(page) {
     block.style.height = '';
     block.removeAttribute('data-count');
     setHtml(block, joinHtml(d.sets.map(catCard)));
-    _catLoadedPages.add(page);
-    _catItems = _catItems.concat(d.sets);
+    catalogState.loadedPages.add(page);
+    catalogState.items = catalogState.items.concat(d.sets);
     // The block heights have changed — measure again, then check what is now additionally in view.
     _measureBlocks();
     _loadVisiblePages();
   } finally {
-    _catLoadingPages.delete(page);
+    catalogState.loadingPages.delete(page);
   }
 }
 
@@ -360,7 +366,7 @@ export async function loadPage(page) {
  * @param {number} qty
  */
 function _patchCatalogOwned(setNumber, qty) {
-  const it = _catItems.find(x => x.set_number === setNumber);
+  const it = catalogState.items.find(x => x.set_number === setNumber);
   if (!it) return;
   it.owned = true;
   it.owned_quantity = (parseInt(String(it.owned_quantity), 10) || 0) + (qty || 1);
@@ -395,16 +401,16 @@ function _yearOnPosition() {
   }
   // Second choice: compute via the actual distribution of the years. Converted linearly to 1949–2027 it showed
   // "1965" at nine tenths, because the catalog stems almost entirely from the last decades.
-  if (!_catYearDistribution.length || !_catTotal) return null;
+  if (!catalogState.yearDistribution.length || !catalogState.total) return null;
   const doc = document.documentElement;
   const rollbar = Math.max(1, doc.scrollHeight - window.innerHeight);
   const share = Math.min(1, Math.max(0, window.scrollY / rollbar));
-  let number = Math.round(share * (_catTotal - 1));
-  for (const entry of _catYearDistribution) {
+  let number = Math.round(share * (catalogState.total - 1));
+  for (const entry of catalogState.yearDistribution) {
     if (number < entry.n) return entry.year;
     number -= entry.n;
   }
-  return _catYearDistribution[_catYearDistribution.length - 1]?.year ?? null;
+  return catalogState.yearDistribution[catalogState.yearDistribution.length - 1]?.year ?? null;
 }
 
 /**
@@ -418,23 +424,21 @@ async function _loadYearDistribution() {
   if (_catState.q) p.set('q', _catState.q);
   if (_catState.theme) p.set('theme_id', _catState.theme);
   p.set('sort', _catState.sort);
-  if (p.toString() === _yearDistributionFor && _catYearDistribution.length) return;
-  _yearDistributionFor = p.toString();
-  _catYearDistribution = [];
+  if (p.toString() === catalogState.yearDistributionFor && catalogState.yearDistribution.length) return;
+  catalogState.yearDistributionFor = p.toString();
+  catalogState.yearDistribution = [];
   const d = await loadCatalog.whenCurrent(api('GET', `/v2/catalog/year-distribution?${p.toString()}`));
   if (d === undefined) return;
-  if (d?.success) _catYearDistribution = (d.years || []).filter(y => y.year);
-  else _yearDistributionFor = '';
+  if (d?.success) catalogState.yearDistribution = (d.years || []).filter(y => y.year);
+  else catalogState.yearDistributionFor = '';
 }
-/** Filter of the loaded year distribution: it does not change when re-entering the tab. */
-let _yearDistributionFor = '';
 
 /** Register the label when entering the tab, unregister it when leaving. */
 function _initYearRail() {
   const sensible =
-    _catYearMin &&
-    _catYearMax &&
-    _catYearMax > _catYearMin &&
+    catalogState.yearMin &&
+    catalogState.yearMax &&
+    catalogState.yearMax > catalogState.yearMin &&
     (_catState.sort === 'year_desc' || _catState.sort === 'year_asc');
   // With "name A–Z" the years are scattered — a year in the label would say nothing there.
   setScrollLabel(

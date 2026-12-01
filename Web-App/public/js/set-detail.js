@@ -23,15 +23,21 @@ import { summary, renderAcquisitionSummary } from './purchase-price-display.js';
 import { renderInstructions } from './set-instructions.js';
 import { accountName, quantityBlock, subtitle } from './set-quantity.js';
 import { background } from './error-capture.js';
+import { viewState } from './view-state.js';
 
-// Moving happens only per acquisition (the acquisition dialog, row by row), never for a whole set:
-// several acquisitions of one set in a household can belong to different accounts. The server needs
-// acquisition_ids for that.
-let _detailRun = 0;
-
-/** Accounts this account may write to (server: household members); null = not loaded yet.
- * @type {number[] | null} */
-let _writableAccounts = null;
+const setDetailState = viewState(() => ({
+  // Moving happens only per acquisition (the acquisition dialog, row by row), never for a whole set:
+  // several acquisitions of one set in a household can belong to different accounts. The server needs
+  // acquisition_ids for that.
+  detailRun: 0,
+  /** Accounts this account may write to (server: household members); null = not loaded yet.
+   * @type {number[] | null} */
+  writableAccounts: null,
+  /** @type {number | null} */
+  autosaveTimer: null,
+  /** The quantity change not yet saved; null when nothing is pending. @type {(() => void) | null} */
+  pendingQuantitySave: null,
+}));
 
 const PAIR = { pair: true };
 
@@ -46,7 +52,7 @@ function setDetailHtml(sn, acqs) {
   // the placeholder. A single value for the whole set mixed new and used.
   const priceRow = html`<div class="m-value-header" id="m-market-rows" data-header="1" role="group" aria-label="${tRaw('detail.value')}"><div class="skeleton-row"></div><div class="skeleton-row short"></div></div>`;
   const pnlRow = '';
-  const qtyRow = detailRow(t('detail.qty'), quantityBlock(set, acqs, _writableAccounts), {
+  const qtyRow = detailRow(t('detail.qty'), quantityBlock(set, acqs, setDetailState.writableAccounts), {
     rowsStyle: 'align-items:flex-start',
     valueId: 'm-quantity',
     pair: true,
@@ -151,7 +157,7 @@ function detailFailed(d, sn) {
  * @param {string} sn
  */
 export async function openModal(sn) {
-  const run = ++_detailRun;
+  const run = ++setDetailState.detailRun;
   // The dialog appears right away, with a placeholder: on a slow connection nothing happened until
   // the answer arrived, and a second tap opened it twice.
   G('m-tit').textContent = sn;
@@ -167,11 +173,11 @@ export async function openModal(sn) {
   const [d, ad, hm] = await Promise.all([
     api('GET', `/v2/sets/${sn}`),
     api('GET', `/v2/sets/${sn}/acquisitions`),
-    _writableAccounts ? null : api('GET', '/v2/sets/household-members'),
+    setDetailState.writableAccounts ? null : api('GET', '/v2/sets/household-members'),
   ]);
-  if (hm?.success) _writableAccounts = hm.members.map(m => m.id);
+  if (hm?.success) setDetailState.writableAccounts = hm.members.map(m => m.id);
   // Closed or another set opened in the meantime: draw nothing further.
-  if (run !== _detailRun || !G('set-modal').classList.contains('open')) return;
+  if (run !== setDetailState.detailRun || !G('set-modal').classList.contains('open')) return;
   // Without a connection, the dialog shows what the collection has already loaded instead of not opening at all.
   const fromCache = !d?.success && d?.networkError ? gallerySets.find(x => x.set_number === sn) : undefined;
   if (fromCache) toast(tRaw('detail.offline_status'), 'info');
@@ -216,18 +222,13 @@ function reimportOpenSetParts() {
 // Escape closes the zoom via js/dialogs.js, like every dialog.
 G('set-modal').addEventListener('click', e => e.target === e.currentTarget && closeModal());
 
-/** @type {number | null} */
-let _autosaveTimer = null;
-/** The quantity change not yet saved; null when nothing is pending. @type {(() => void) | null} */
-let _pendingQuantitySave = null;
-
 /** Save right away when closing: the dialog forgets openSet, and a change 400 ms after "−" was
  * closed got lost. Observed instead of hooked into every close path (button, Esc, backdrop,
  * acquisition dialog). */
 function saveQuantityNow() {
-  if (_autosaveTimer !== null) clearTimeout(_autosaveTimer);
-  _autosaveTimer = null;
-  _pendingQuantitySave?.();
+  if (setDetailState.autosaveTimer !== null) clearTimeout(setDetailState.autosaveTimer);
+  setDetailState.autosaveTimer = null;
+  setDetailState.pendingQuantitySave?.();
 }
 if (typeof MutationObserver === 'function')
   new MutationObserver(() => {
@@ -237,14 +238,14 @@ if (typeof MutationObserver === 'function')
 export function autosaveSet() {
   if (!openSet) return;
   setQuantitiesField();
-  if (_autosaveTimer !== null) clearTimeout(_autosaveTimer);
+  if (setDetailState.autosaveTimer !== null) clearTimeout(setDetailState.autosaveTimer);
   const set = openSet;
-  _pendingQuantitySave = () => {
-    _pendingQuantitySave = null;
+  setDetailState.pendingQuantitySave = () => {
+    setDetailState.pendingQuantitySave = null;
     const qty = parseInt(G('m-qty').value, 10) || 1;
     changeQuantity({ quantity: qty }, qty - (set.quantity || qty), G('m-qty'), set);
   };
-  _autosaveTimer = setTimeout(saveQuantityNow, 400);
+  setDetailState.autosaveTimer = setTimeout(saveQuantityNow, 400);
 }
 
 /** The stepper of one account in a household: a single step, relative, for exactly this account.
@@ -314,7 +315,7 @@ async function refreshDetail(sn, field) {
   const acqs = ad?.acquisitions || [];
   const focused = field && field === document.activeElement ? field : null;
   const quantityEl = G('m-quantity');
-  if (quantityEl) setHtml(quantityEl, quantityBlock(d.set, acqs, _writableAccounts));
+  if (quantityEl) setHtml(quantityEl, quantityBlock(d.set, acqs, setDetailState.writableAccounts));
   const newField = G('m-qty');
   setQuantitiesField(d.set.quantity);
   const sumEl = G('m-acq-summary');

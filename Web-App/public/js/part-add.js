@@ -11,17 +11,20 @@ import { loadBrickColors } from './brick-colors.js';
 import { emit } from './events.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
 import { registerView } from './view-hooks.js';
+import { viewState } from './view-state.js';
 
-// Capture a part by hand: form at the top of the parts tab, color selection and CSV import.
-/** @typedef {import('../../frontend-types/contract').BrickColor} BrickColor */
-/** @type {BrickColor[]} */
-let _brickColors = [];
+const partAddState = viewState(() => ({
+  // Capture a part by hand: form at the top of the parts tab, color selection and CSV import.
+  /** @typedef {import('../../frontend-types/contract').BrickColor} BrickColor */
+  /** @type {BrickColor[]} */
+  brickColors: [],
+}));
 
 /** Inline add-part form (at the very top of the parts tab): its color list. */
 async function fillColorDropdown() {
   const colors = await loadBrickColors();
-  if (!colors.length || colors === _brickColors) return;
-  _brickColors = colors;
+  if (!colors.length || colors === partAddState.brickColors) return;
+  partAddState.brickColors = colors;
   renderColorDropdown();
 }
 
@@ -41,7 +44,7 @@ function renderColorDropdown() {
   // the color display and the filter in the parts tab.
   setHtml(
     sel,
-    html`${html`<option value="">${tRaw('parts.no_color_dash')}</option>`}${_brickColors.map(c => html`<option value="${c.id}" data-name="${(c.name || '').replace(/"/g, '&quot;')}" data-hex="${rawHex(c.hex)}">${colorName(c.name)}</option>`)}`,
+    html`${html`<option value="">${tRaw('parts.no_color_dash')}</option>`}${partAddState.brickColors.map(c => html`<option value="${c.id}" data-name="${(c.name || '').replace(/"/g, '&quot;')}" data-hex="${rawHex(c.hex)}">${colorName(c.name)}</option>`)}`,
   );
 }
 
