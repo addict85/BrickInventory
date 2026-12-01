@@ -13,9 +13,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const { section } = require('./helpers/sources');
 
 const ROOT = path.join(__dirname, '..');
 // The image proxy moved from server.ts to routes/imgProxy.ts (server.ts
@@ -46,28 +44,33 @@ test('the connection pool is wide enough', async () => {
   assert.match(SERVER, /pool: true/, 'the proxy does not take the pool');
 });
 
-test('the cache cleanup run is a scheduled job', () => {
-  // The daily cleanup once stood in registerImgProxy() and thus ran
-  // in every web worker; today it is a step of the scheduled job
-  // 'cleanup_daily' (src/management/cleanup.ts) and only runs in the job process.
-  assert.match(
-    SERVER,
-    /export async function cleanImageCacheOn/,
-    'The run must be startable from outside instead of starting on registration',
-  );
-  const reg = section(
-    SERVER,
-    'function registerImgProxy',
-    'export async function cleanImageCacheOn',
-    'Registrierung ohne tagesweites Intervall',
-  );
-  assert.doesNotMatch(reg, /setInterval/, 'No own interval in the part the web process runs');
-  const plan = require('./helpers/sources').withoutComments(
-    fs.readFileSync(path.join(ROOT, 'src/management/cleanup.ts'), 'utf8'),
-  );
-  assert.match(
-    plan.slice(plan.indexOf('function cleanupDaily')),
-    /cleanImageCacheOn\(/,
-    'The image cache belongs to the daily cleanup',
-  );
+// Counter-checks (01.12.2026, each alone): the step 'Bild-Cache' deleted from cleanupDaily →
+// red “the image cache belongs to the daily cleanup”; a setInterval(…) added to
+// registerImgProxy → red “no own interval in the web process”.
+test('the cache cleanup run is a scheduled job', t => {
+  require('./helpers/sources').buildAndRequire(); // builds dist/
+  // Straight from dist/: the loader would bind this file's real context as the first argument.
+  const load = rel => require(path.join(ROOT, 'dist', rel));
+  const calls = [];
+  const k = {
+    finances: { deleteOldPrices: async () => 0 },
+    account: { onCleanupSteps: () => [] },
+    images: {
+      imageLimits: () => ({ cacheMaxBytes: 1234 }),
+      cleanImageCacheOn: async (max, now) => calls.push([max, now]),
+    },
+    clock: { now: () => 42 },
+    db: { query: async () => ({ rows: [] }) },
+  };
+  return load('src/management/cleanup.js')
+    .cleanupDaily(k)
+    .catch(() => {}) // the backup step finds no database here; the steps run independently
+    .then(() => {
+      assert.deepEqual(calls, [[1234, 42]], 'the image cache belongs to the daily cleanup');
+      const { registerImgProxy } = load('routes/imgProxy.js');
+      const timer = t.mock.method(global, 'setInterval');
+      registerImgProxy({ get() {} }, { account: {}, images: {} });
+      timer.mock.restore();
+      assert.equal(timer.mock.callCount(), 0, 'no own interval in the web process');
+    });
 });

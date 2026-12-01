@@ -25,6 +25,9 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
 const { composeConfig, mounts } = require('./helpers/compose');
 
+/** The service's name in compose.yaml (a stored name, not ours to translate). */
+const KEY_SERVICE = 'schluessel';
+
 test('every service has limits for memory, processes and CPU', t => {
   const services = composeConfig(t)?.services;
   if (!services) return;
@@ -50,13 +53,13 @@ test('app and jobs only see the data key read-only', t => {
       `${n}: „./schluessel“ read-only`,
     );
     assert.equal(
-      services[n].depends_on?.schluessel?.condition,
+      services[n].depends_on?.[KEY_SERVICE]?.condition,
       'service_completed_successfully',
       `${n} does not wait for the key`,
     );
   }
-  assert.deepEqual(services.schluessel.entrypoint, ['sh', '/app/create-keys.sh']);
-  assert.equal(services.schluessel.network_mode, 'none');
+  assert.deepEqual(services[KEY_SERVICE].entrypoint, ['sh', '/app/create-keys.sh']);
+  assert.equal(services[KEY_SERVICE].network_mode, 'none');
   const copy = fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8');
   assert.match(copy, /^COPY .*\bcreate-keys\.sh\b.* \.\/$/m, 'the script is not in the image');
   assert.match(copy, /^COPY .*\bdata-permissions\.sh\b.* \.\/$/m, 'data-permissions.sh is not in the image');

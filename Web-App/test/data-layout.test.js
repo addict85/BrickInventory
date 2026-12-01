@@ -1,6 +1,9 @@
 /**
  * Order under data/ — images separated by kind, instructions without "shared".
  *
+ * What daten-rechte creates is asserted by compose-hardening.test.js, which runs
+ * data-permissions.sh.
+ *
  * Counter-check (measured on 25.10.): always PART_IMAGES_DIR in downloadImage()
  * → red: “minifigure image not in the minifigure folder".
  */
@@ -103,15 +106,4 @@ test('there is no backward compatibility for the old paths any more', () => {
     /LEGACY_PART_IMAGES|LEGACY_SHARED_INSTR/,
     'resolveWebPath must no longer know old prefixes',
   );
-});
-
-test('daten-rechte creates the new directories', () => {
-  // Comments out: the explanatory text in the entrypoint names the old directories
-  // ("instructions/shared und part_images sind entfallen") and would have triggered the
-  // negative check below itself.
-  const ep = read('data-permissions.sh').replace(/^\s*#[^\n]*$/gm, '');
-  for (const d of ['images/sets', 'images/parts', 'images/minifigs', 'instructions']) {
-    assert.match(ep, new RegExp(`/app/data/${d.replace('/', '\\/')}`), `${d} is missing`);
-  }
-  assert.doesNotMatch(ep, /instructions\/shared|part_images/, 'The old directories must not be created again');
 });

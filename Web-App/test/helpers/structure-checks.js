@@ -89,14 +89,12 @@ const STRUCTURE_CHECKS = {
     'load order in index.html',
   'data-layout.test.js: no source writes the old paths any more': 'ban on the old data paths',
   'data-layout.test.js: there is no backward compatibility for the old paths any more': 'ban on the old data paths',
-  'data-layout.test.js: daten-rechte creates the new directories': 'the daten-rechte service in compose.yaml',
   'detail-dialogs.test.js: the trash is the same size in every detail dialog': 'one size rule in the stylesheet',
   'detail-dialogs.test.js: the part/figure dialog has no second way out': 'exits of the dialog in the markup',
   'detail-dialogs.test.js: title and footer bar stick — and can do so': 'position rules in the stylesheet',
   'gift-menu-value-chart-ui.test.js: set without image: the same cube as in the tile':
     'two asset files (placeholder image, icon symbol) draw the same shape',
   'household.test.js: web app and app get the same endpoints': 'the route table names each household route once',
-  'img-proxy.test.js: the cache cleanup run is a scheduled job': 'the job table lists the cleanup',
   'mail-language.test.js: 1. every mail function accepts the language': 'signature rule over every mail function',
   'manual-acq-refresh.test.js: no create path writes directly into an acquisition table':
     'ban on direct writes outside the acquisition service',
