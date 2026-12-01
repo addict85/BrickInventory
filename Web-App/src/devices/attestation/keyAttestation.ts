@@ -124,12 +124,12 @@ export function serialNumber(c: X509Certificate): string {
 /** Locked bootloader with Google's or the manufacturer's key: otherwise
  * a KeyMint could be slipped in that confirms any lock. */
 function checkBoot(t: Tlv | undefined): string | null {
-  if (!t) return 'ohne_root_of_trust';
+  if (!t) return 'no_root_of_trust';
   const f = children(expect(t, UNIVERSAL.SEQUENCE));
   const locked = expect(f[1], UNIVERSAL.BOOLEAN).content;
   if (locked.length !== 1) throw new TheError('RootOfTrust: deviceLocked kein BOOLEAN');
-  if (!locked[0]) return 'bootloader_offen';
-  if (theNumber(expect(f[2], UNIVERSAL.ENUMERATED)) !== BOOT_VERIFIED) return 'boot_unverifiziert';
+  if (!locked[0]) return 'bootloader_unlocked';
+  if (theNumber(expect(f[2], UNIVERSAL.ENUMERATED)) !== BOOT_VERIFIED) return 'boot_unverified';
   return null;
 }
 
@@ -155,17 +155,17 @@ function checkLinks(z: X509Certificate[], raw: Buffer[], e: Expectation): string
   const anchor =
     e.roots.find(w => spki(w).equals(spki(last))) ??
     e.roots.find(w => last.issuer === w.subject && last.verify(w.publicKey));
-  if (!anchor) return 'fremde_wurzel';
-  if (new Date(anchor.validFrom) > now || new Date(anchor.validTo) < now) return 'wurzel_abgelaufen';
+  if (!anchor) return 'unknown_root';
+  if (new Date(anchor.validFrom) > now || new Date(anchor.validTo) < now) return 'root_expired';
   return null;
 }
 
 /** The key itself: EC P-256, for signing, created in the device and not imported. */
 function checkKey(hw: Description['hardware'], z: (tag: number) => number | null): string | null {
-  if (z(TAG.algorithm) !== ALGORITHM_EC || z(TAG.curve) !== CURVE_P256) return 'kein_ec_p256';
+  if (z(TAG.algorithm) !== ALGORITHM_EC || z(TAG.curve) !== CURVE_P256) return 'not_ec_p256';
   const purposes = hw.get(TAG.purpose);
   if (!purposes || !children(expect(purposes, UNIVERSAL.SET)).some(t => theNumber(t) === PURPOSE_SIGN))
-    return 'kein_signieren';
+    return 'not_signing';
   if (z(TAG.origin) !== ORIGIN_CREATED) return 'importiert';
   return null;
 }
@@ -173,15 +173,15 @@ function checkKey(hw: Description['hardware'], z: (tag: number) => number | null
 /** The app that holds the key: exactly our package, signed with one of our certificates. */
 function checkApp(b: Description, e: Expectation): string | null {
   const app = b.software.get(TAG.appId) ?? b.hardware.get(TAG.appId);
-  if (!app) return 'ohne_app';
+  if (!app) return 'no_app';
   const { packages, digests } = readAppId(app);
-  if (packages.length !== 1 || packages[0] !== e.pkg) return 'fremdes_paket';
-  if (!digests.length || !digests.some(d => e.digests.includes(d))) return 'fremde_signatur';
+  if (packages.length !== 1 || packages[0] !== e.pkg) return 'foreign_package';
+  if (!digests.length || !digests.some(d => e.digests.includes(d))) return 'foreign_signature';
   return null;
 }
 
 function checkDescription(b: Description, e: Expectation): string | null {
-  if (b.confidence === 'software' || b.keymintSecurity === 'software') return 'nur_software';
+  if (b.confidence === 'software' || b.keymintSecurity === 'software') return 'software_only';
   const hw = b.hardware;
   const z = (tag: number) => {
     const t = hw.get(tag);
@@ -191,24 +191,24 @@ function checkDescription(b: Description, e: Expectation): string | null {
   if (key) return key;
   const boot = checkBoot(hw.get(TAG.rootOfTrust));
   if (boot) return boot;
-  if (e.patchAtLeast && (z(TAG.patchLevel) ?? 0) < e.patchAtLeast) return 'patchstand_alt';
+  if (e.patchAtLeast && (z(TAG.patchLevel) ?? 0) < e.patchAtLeast) return 'patch_level_old';
   // The app requires unlock on every use (timeout 0, see GeraeteSchluessel.kt).
-  if (hw.has(TAG.withoutLogin) || !((z(TAG.loginKind) ?? 0) & LOGIN_KINDS)) return 'ohne_sperre';
-  if ((z(TAG.loginDeadline) ?? 0) !== 0) return 'sperre_mit_frist';
+  if (hw.has(TAG.withoutLogin) || !((z(TAG.loginKind) ?? 0) & LOGIN_KINDS)) return 'no_screen_lock';
+  if ((z(TAG.loginDeadline) ?? 0) !== 0) return 'lock_with_timeout';
   return checkApp(b, e);
 }
 
 /** The whole check without the nonce: the caller compares that with its database. */
 export function checkChain(chainB64: readonly string[], e: Expectation): Check {
-  if (!chainB64.length || chainB64.length > AT_MOST_LINKS) return { ok: false, reason: 'kette_laenge' };
+  if (!chainB64.length || chainB64.length > AT_MOST_LINKS) return { ok: false, reason: 'chain_length' };
   try {
     const raw = chainB64.map(s => Buffer.from(s, 'base64'));
     const z = raw.map(d => new X509Certificate(d));
     const error = checkLinks(z, raw, e);
     if (error) return { ok: false, reason: error };
-    if (z.some(c => e.revoked.has(serialNumber(c)))) return { ok: false, reason: 'widerrufen' };
+    if (z.some(c => e.revoked.has(serialNumber(c)))) return { ok: false, reason: 'revoked' };
     const ext = attestationExtension(raw[0] as Buffer);
-    if (!ext) return { ok: false, reason: 'ohne_attestation' };
+    if (!ext) return { ok: false, reason: 'no_attestation' };
     const b = readDescription(ext);
     const reason = checkDescription(b, e);
     if (reason) return { ok: false, reason };
@@ -219,6 +219,6 @@ export function checkChain(chainB64: readonly string[], e: Expectation): Check {
       confidence: b.confidence,
     };
   } catch (err) {
-    return { ok: false, reason: err instanceof TheError ? 'der_fehler' : 'kette_unlesbar' };
+    return { ok: false, reason: err instanceof TheError ? 'der_error' : 'chain_unreadable' };
   }
 }

@@ -27,7 +27,7 @@ import type { Services } from '../src/services';
 import { grantOnboardingProof } from '../src/account/http/onboardingProof';
 type Refusal = Extract<Awaited<ReturnType<typeof login>>, { ok: false }>['refusal'];
 /** The same path after password and passkey. Token OR session: the session would carry the rights past the
- * token's scope. keks_fehlt always, also as false: then the UI does not guess "without HTTPS" on a 401. */
+ * token's scope. cookie_missing always, also as false: then the UI does not guess "without HTTPS" on a 401. */
 async function signedInResponses(
   d: Pick<Services, 'account'>,
   req: Request,
@@ -80,7 +80,7 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
     const check = await login(d.account, req, username, password, secondCode, passkey);
     if (!check.ok) loginRejections(check.refusal);
     // A full-scope token carries admin rights: a password alone (phishable) mints only `app`.
-    const wish = check.method === 'passwort' ? { ...req.input, scope: 'app' } : req.input;
+    const wish = check.method === 'password' ? { ...req.input, scope: 'app' } : req.input;
     await signedInResponses(d, req, res, check.user as SignedIn, wish, without_token !== true);
   });
 

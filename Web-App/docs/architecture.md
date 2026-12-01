@@ -150,6 +150,28 @@ Bindestrich, Pfadparameter `:setNumber`, `:partNumber`, `:figNumber`, `:id` (eig
 veröffentlichte App (android-v2026.11.30) sie als Pflichtfelder liest oder ruft:
 `currency`/`currency_code`, `camelCase` in einigen Antworten (`isAdmin`, `jobId`),
 `total_value` neben `value_total`, `parts-list` neben `partslist-pdf`.
+Solche Felder markiert `outdated()` als `deprecated`: die Kotlin-Typen tragen dann
+`@Deprecated(level = ERROR)` und lesen sie optional, `contract.d.ts` trägt
+`@deprecated`, und `scripts/check-deprecated.js` (in `typecheck:frontend`) lässt die
+Oberfläche sie nicht lesen. Der Server sendet sie bis API-Version 3 weiter.
+
+## Deutsche Namen, die bleiben
+
+Der Code ist englisch (CLAUDE.md, „Sprache“). Deutsch bleiben nur Werte, die
+gespeichert sind oder von einem älteren Gegenüber gelesen werden; eine Umbenennung
+bräche dort etwas:
+
+| Wert | Wo | Warum er bleibt |
+|---|---|---|
+| `X-Token-Rotation: faellig` | `markRotationDue()` | die veröffentlichte App vergleicht den Wert |
+| `/anmeldung-freigeben`, `/email-nicht-ich`, `/uebernahme-abbrechen`, `/konto-sperren` | Mail-Links (`src/mail/mailer.ts`), `public/js/mail-link.js` | Links in schon versandten Mails |
+| Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
+| `einrichtung_erledigt` | `global_settings` | gespeicherte Einstellung |
+| `attestation_widerruf`, Auftragsarten `zweit`, `neu`, `csv`, `ergaenzen` | Auftragszustand, Auftragsdaten | in `jobs`/`run_state` gespeichert |
+| Kanal `token_widerrufen` | `src/account/tokenCache.ts` | beim Update laufen alte und neue Prozesse nebeneinander |
+| Sitzungsfelder `angemeldetAm`, `sitzungsVersion` | `establishSession()` | im Sitzungsspeicher |
+| Dateinamen der Migrationen | `db/migrations/` | in der Migrationstabelle verbucht |
+| `backup-empfaenger.txt`, `vars.ANDROID_SIGNIERWEG`, Artefakte `apk-unsigniert`, `signiert-<Tag>` | Betrieb, Release | vom Betreiber angelegt bzw. in `docs/ANDROID-RELEASE.md` beschrieben |
 
 ## Oberfläche
 
@@ -165,8 +187,9 @@ in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher 
 | Ansichten | alle übrigen | Kern und Bausteine, keine andere Ansicht (`ui-view-to-view`) |
 
 - **Zustand:** Geteilter Zustand steht in `state.js` (mit Settern), der eigene
-  Zustand eines Moduls in einem `viewState()` (`view-state.js`, mit `reset()`);
-  lose Modul-`let` verbietet `biome/view-state.grit`.
+  Zustand eines Moduls in einem `viewState()` (`view-state.js`); lose Modul-`let`
+  verbietet `biome/view-state.grit`. Meldet sich ein anderes Konto an, lädt die
+  Seite neu (`previousAccount` in `session.js`): kein Modulzustand überlebt.
 - **Handler:** Markup nennt Aktionen nur als `data-click`, `data-change` …;
   `registry.js` ordnet sie zu (die CSP verbietet Inline-Handler), und der Build
   bricht ab, wenn ein Name im Markup nirgends registriert ist.

@@ -12,7 +12,7 @@ for f in "$RUNNER_TEMP"/locks/*/gradle.lockfile; do
   if [ -d "Android-App/$m" ] && printf '%s' "$m" | grep -Eq '^[a-z-]+$'; then install -m 644 "$f" "Android-App/$m/gradle.lockfile"; fi
 done
 git add Android-App/gradle/verification-metadata.xml Android-App/gradle/verification-keyring.* Android-App/*/gradle.lockfile
-head -c 60000 "$SUMMARY/pruefsummen-zusammenfassung.md" > "$RUNNER_TEMP/text.md"
+head -c 60000 "$SUMMARY/checksums-summary.md" > "$RUNNER_TEMP/text.md"
 BRANCH="checksums/$GITHUB_RUN_ID" TITLE="Gradle-Prüfsummen erneuern (Lauf $GITHUB_RUN_ID)" \
   MESSAGE="Gradle-Prüfsummen erneuert (Lauf $GITHUB_RUN_ID)" BODY_FILE="$RUNNER_TEMP/text.md" \
   bash "$(dirname "$0")/propose.sh"

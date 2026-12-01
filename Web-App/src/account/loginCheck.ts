@@ -136,7 +136,7 @@ export async function checkCredentials(
   const withFactor = (passkeyResponse !== undefined && passkeyResponse !== null) || !!String(code ?? '').trim();
   const locked = await loginAllowed(k, ip, name);
   if (locked) {
-    reportLoginEvent('anmeldung_gesperrt', {
+    reportLoginEvent('login_locked', {
       ip,
       account: (await k.accesses.accountToLogin(name))?.id ?? null,
     });
@@ -182,7 +182,7 @@ async function checkPassword(
   // Without a code the answer is askForCode()'s: an answer of its own would tell that a name
   // belongs to an account without a second factor.
   if (!user || !passwordMatches || assertLoginAllowed(user)) {
-    await failedAttempt(k, 'anmeldung_fehlgeschlagen', ip, name, user?.id);
+    await failedAttempt(k, 'login_failed', ip, name, user?.id);
     return codeRefusal(withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
   }
   return null;
@@ -218,7 +218,7 @@ async function askForCode(
   const passwordMatches = await hashCompared(k, ip, name, user, password);
   if (typeof passwordMatches !== 'boolean') return passwordMatches;
   const fits = !!user && passwordMatches && !assertLoginAllowed(user);
-  await failedAttempt(k, fits ? null : 'anmeldung_fehlgeschlagen', ip, name, user?.id);
+  await failedAttempt(k, fits ? null : 'login_failed', ip, name, user?.id);
   return codeRefusal('second_factor_required');
 }
 
@@ -239,7 +239,7 @@ async function checkSecondFactor(
 ): Promise<{ refused: LoginResult } | { method: LoginMethod }> {
   const { ip, name, uid } = who;
   const { code, passkeyResponse } = factor;
-  if (!(await k.factors.isActive(uid))) return { method: 'passwort' };
+  if (!(await k.factors.isActive(uid))) return { method: 'password' };
   const withPasskey = passkeyResponse !== undefined && passkeyResponse !== null;
   const onlyFallbackPath = !withPasskey && (await factorCodeLocked(k, uid));
   const valid = withPasskey
@@ -253,7 +253,7 @@ async function checkSecondFactor(
     return { refused: codeRefusal('credentials_or_code_invalid') };
   }
   if (valid === 'wiederherstellung_alt') await oldCodesReport(k, uid);
-  return { method: withPasskey ? 'passwort+passkey' : 'passwort+code' };
+  return { method: withPasskey ? 'password+passkey' : 'password+code' };
 }
 
 /** Whoever logs in with an old-style code learns the deadline. Before login the request
@@ -290,7 +290,7 @@ async function asWrongCode(
 ): Promise<LoginResult> {
   const r = await hashCompared(k, ip, name, undefined, password);
   if (typeof r !== 'boolean') return r;
-  await failedAttempt(k, 'anmeldung_fehlgeschlagen', ip, name, account);
+  await failedAttempt(k, 'login_failed', ip, name, account);
   return codeRefusal('credentials_or_code_invalid');
 }
 

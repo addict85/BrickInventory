@@ -11,7 +11,7 @@ plugins {
 
 android {
     namespace = "ch.brickinventoryapp.core.security"
-    // The AndroidKeyStore exists only on a device (android.yml, job geraetetests).
+    // The AndroidKeyStore exists only on a device (android.yml, job device-tests).
     defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     testOptions.managedDevices.allDevices.create("pixel6Api34", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {
         device = "Pixel 6"

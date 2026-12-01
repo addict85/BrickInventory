@@ -161,12 +161,12 @@ export async function deleteDailyLimit(k: AccountContext, uid: number): Promise<
 }
 
 export type LoginEvent =
-  | 'anmeldung_fehlgeschlagen'
-  | 'anmeldung_gesperrt'
+  | 'login_failed'
+  | 'login_locked'
   | 'login_daily_limit'
   | 'second_factor_wrong'
-  | 'bestaetigung_fehlgeschlagen'
-  | 'bestaetigung_gesperrt'
+  | 'confirmation_failed'
+  | 'confirmation_locked'
   | 'confirmation_throttled';
 /** One warning line per event for log, app_logs and fail2ban; never password, code
  * or entered name, because a password sometimes lands in the name field. */
@@ -175,25 +175,25 @@ export function reportLoginEvent(
   details: { ip?: string; account?: number | null; kind?: Brake; method?: string },
 ): void {
   const { ip, account, kind, method } = details;
-  // The keys are the fields of the security events that monitoring reads; they stay as they are.
+  // Monitoring (fail2ban, app_logs) filters on these keys and values: a rename is a change for its filters.
   log.warn(`[login] ${event}`, {
-    ereignis: event,
+    event,
     ...(ip ? { address: throttleAddress(ip) } : {}),
-    konto: account ?? 'unbekannt',
+    account: account ?? 'unknown',
     ...(kind ? { kind } : {}),
-    ...(method ? { zugang: method } : {}),
+    ...(method ? { method } : {}),
   });
 }
 
 /** Only the success shows whether someone got in after failed attempts, and from where; never the name. */
-export type LoginMethod = 'passwort' | 'passwort+code' | 'passwort+passkey' | 'passkey' | 'qr';
+export type LoginMethod = 'password' | 'password+code' | 'password+passkey' | 'passkey' | 'qr';
 export function reportLogin(details: { ip?: string | undefined; account: number; method: LoginMethod }): void {
   const { ip, account, method } = details;
-  log.info('[login] anmeldung_erfolgreich', {
-    ereignis: 'anmeldung_erfolgreich',
+  log.info('[login] login_succeeded', {
+    event: 'login_succeeded',
     ...(ip ? { address: throttleAddress(ip) } : {}),
-    konto: account,
-    zugang: method,
+    account,
+    method,
   });
 }
 
@@ -234,18 +234,18 @@ export function countRequest(
 
 /** Per account and access: a captured access does not lock the owner's emergency brakes.
  * Codes count separately and longer; only a correct code resets them. */
-export type Brake = 'passwort' | 'faktor';
+export type Brake = 'password' | 'factor';
 const FACTOR_WINDOW_MIN = 60;
 const _confirmationKey = (kind: Brake, uid: number, method: string) =>
-  `${kind === 'faktor' ? 'faktor' : 'passwort'}-bestaetigen|${uid}|${method}`;
-const window = (kind: Brake) => (kind === 'faktor' ? FACTOR_WINDOW_MIN : WINDOW_MIN);
+  `${kind === 'factor' ? 'faktor' : 'passwort'}-bestaetigen|${uid}|${method}`;
+const window = (kind: Brake) => (kind === 'factor' ? FACTOR_WINDOW_MIN : WINDOW_MIN);
 
 /** Across all accesses of an account, so several captured accesses do not guess several times;
  * only accesses that guessed wrong themselves get locked. */
 export const MAX_CONFIRMATION_PER_ACCOUNT = 20;
 const ACCOUNT_WINDOW_MIN = 24 * 60;
 const _accountConfirmationKey = (kind: Brake, uid: number) =>
-  `${kind === 'faktor' ? 'faktor' : 'passwort'}-bestaetigen-konto|${uid}`;
+  `${kind === 'factor' ? 'faktor' : 'passwort'}-bestaetigen-konto|${uid}`;
 
 export async function confirmationLocked(
   k: AccountContext,

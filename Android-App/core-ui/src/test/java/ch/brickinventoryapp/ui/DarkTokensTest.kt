@@ -18,7 +18,7 @@ import java.awt.Color
  * (shared/design-tokens.json, `dark` section), and its roles are readable.
  *
  * That DarkTokens.kt reflects the source is checked by the generator itself
- * (`generate-design-tokens.js --verify` in the Android run, job vertrag).
+ * (`generate-design-tokens.js --verify` in the Android run, job contract).
  *
  * Counter-checks:
  *   C  `erbt` not resolved in darkToken() → red „`hochglanz` erbt die Farben von `noppe`“ and the three role checks (b600 missing, classic kicks in)

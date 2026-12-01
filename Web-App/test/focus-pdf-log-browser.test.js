@@ -254,14 +254,14 @@ test('focus, PDF viewer, log window', { concurrency: 1, timeout: 300_000 }, asyn
   await a.b.evaluate(`document.querySelector('#setup-modal.open [data-click="setupLater"]')?.click(); true`);
   // The log window replaces the page; that is why it comes last.
   /** @type {[string, (t: import('node:test').TestContext, a: object) => Promise<void>][]} */
-  const pruefungen = [
+  const checks = [
     ['Fokusring', fokusring],
     ['Masse', measures],
     ['PDF-Betrachter', pdfViewer],
     ['CSV-Fortschritt', csvProgress],
     ['Protokollfenster', logWindow],
   ];
-  for (const [name, fn] of pruefungen) {
+  for (const [name, fn] of checks) {
     await a.b.evaluate(CLOSE);
     await t.test(name, () => fn(t, a));
   }
