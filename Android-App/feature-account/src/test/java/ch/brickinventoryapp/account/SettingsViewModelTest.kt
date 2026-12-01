@@ -52,6 +52,9 @@ import org.junit.Test
  *      red “joining a household asks for the proof …” and “… factor_code …” (no dialog)
  *   I  gate.cancel() also sending the step once more → red “cancelling the proof …” and the two
  *      household tests above it
+ *   J  checkHouseholdInvite() calling acceptHouseholdInvite() right away → red “the question
+ *      names the inviter …” (no question left open)
+ *   K  a refused check still storing a pendingInvite → red “an invalid code stays on the card …”
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   location-renamed-without-old  without the old name the renamed location stays on the sets
