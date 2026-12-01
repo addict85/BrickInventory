@@ -19,6 +19,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.LocalDate
 
 /**
  * Creating a set via the shared SSE reader (sseStream): every outcome ends with exactly
@@ -98,7 +99,7 @@ class SetCreateStreamTest {
         runBlocking {
             withTimeout(5_000) {
                 client.create(EntryRequest("10305", purchasePrice = Money.from(99.5),
-                    currency = CurrencyCode.EUR, purchaseDate = "2026-11-28")).toList()
+                    currency = CurrencyCode.EUR, purchaseDate = LocalDate.of(2026, 11, 28))).toList()
                 client.create(EntryRequest("10305")).toList()
             }
         }

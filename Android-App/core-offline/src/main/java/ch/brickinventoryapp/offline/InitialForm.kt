@@ -16,6 +16,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import java.time.LocalDate
 
 /**
  * How an outbox item lies on disk (version 1). A waiting item
@@ -44,7 +45,7 @@ private fun asForm(b: Editing): ItemF1 = when (b) {
     is Editing.SetQuantity -> ItemF1.SetQuantity(b.setNumber, b.step)
     is Editing.RecordSet -> with(b.wish) {
         ItemF1.RecordSet(SetRequestF1(setNumber, quantity, purchasePrice?.asDouble(), condition, owner, storageLocation,
-            currency?.code, purchaseDate))
+            currency?.code, purchaseDate?.toString()))
     }
     is Editing.CreateWantedItem -> with(b.wish) { ItemF1.CreateWantedItem(RememberRequestF1(setNumber, condition, owner)) }
     is Editing.DeleteWantedItem -> ItemF1.DeleteWantedItem(b.setNumber, b.condition, b.owner)
@@ -65,7 +66,7 @@ private fun asEditing(p: ItemF1): Editing = when (p) {
     is ItemF1.RecordSet -> with(p.request) {
         Editing.RecordSet(EntryRequest(setNumber = setNumber, quantity = quantity, purchasePrice = purchasePrice.asMoney(),
             condition = condition, owner = ownerUserId, storageLocation = storage,
-            currency = currency?.let(::CurrencyCode), purchaseDate = date))
+            currency = currency?.let(::CurrencyCode), purchaseDate = date?.let(::dayOrNull)))
     }
     is ItemF1.CreateWantedItem -> with(p.request) { Editing.CreateWantedItem(WantedRequest(setNumber, condition, ownerUserId)) }
     is ItemF1.DeleteWantedItem -> Editing.DeleteWantedItem(p.setNumber, p.condition, p.owner)
@@ -180,3 +181,6 @@ internal data class ChangeF1(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("quantity_delta") val quantityDelta: Int? = null,
 )
+
+/** An unreadable day is dropped rather than the whole item: the server then takes today. */
+private fun dayOrNull(day: String): LocalDate? = runCatching { LocalDate.parse(day) }.getOrNull()

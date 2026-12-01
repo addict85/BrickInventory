@@ -89,7 +89,7 @@ internal class SetCreateSseClient @Inject constructor(
             storageLocation?.takeIf { it.isNotBlank() }
                 ?.let { add("\"storage\":${json.encodeToString(kotlinx.serialization.serializer(), it)}") }
             currency?.let { add("\"currency\":${json.encodeToString(kotlinx.serialization.serializer(), it.code)}") }
-            purchaseDate?.let { add("\"date\":${json.encodeToString(kotlinx.serialization.serializer(), it)}") }
+            purchaseDate?.let { add("\"date\":\"$it\"") }
         }
         "{${fields.joinToString(",")}}"
             .toRequestBody("application/json; charset=utf-8".toMediaType())

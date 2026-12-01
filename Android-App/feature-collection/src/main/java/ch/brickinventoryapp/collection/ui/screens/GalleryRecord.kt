@@ -155,7 +155,7 @@ fun AddSetDialog(
                 owner = ownerForEntry(householdMembers, owner),
                 storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
                 currency = purchaseCurrency(price != null, paidIn, accountCurrency),
-                purchaseDate = purchaseDay,
+                purchaseDate = purchaseDay?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             ))
         }
     }

@@ -1,5 +1,7 @@
 package ch.brickinventoryapp.model.domain
 
+import java.time.LocalDate
+
 /**
  * A set that shall go into the gallery: what an add dialog collects. As a
  * data class, because otherwise the dialogs and the ViewModel pass on six values by their
@@ -21,8 +23,8 @@ data class EntryRequest(
      * converted by the server, otherwise it would be stored as if paid in the account's currency.
      */
     val currency: CurrencyCode? = null,
-    /** Day of purchase as `yyyy-MM-dd`; null: the server takes today. */
-    val purchaseDate: String? = null,
+    /** Day of purchase; null: the server takes today. */
+    val purchaseDate: LocalDate? = null,
 )
 
 /**
