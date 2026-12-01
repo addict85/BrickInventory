@@ -241,7 +241,7 @@ test('minifigures and finances request preview images', async () => {
       success: true,
       currency: 'EUR',
       condition: 'N',
-      total_value: '1',
+      value_total: 1,
       foreign_currency_purchases: 0,
       totals: { min: '0', avg: '1', max: '0', qty_avg: '1' },
       sets: [

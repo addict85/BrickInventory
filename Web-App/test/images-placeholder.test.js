@@ -73,7 +73,7 @@ const RESPONSES = {
     totals: { min: '0', avg: '0', max: '0' },
     sets: [{ ...SETS[0], purchase_price: 629, avg_price: 0, total_avg: '0' }],
   },
-  '/v2/finance/parts-valuation': { success: true, currency: 'EUR', total_value: '0', parts: PARTS },
+  '/v2/finance/parts-valuation': { success: true, currency: 'EUR', value_total: 0, parts: PARTS },
 };
 
 /** All <img> of an area that come from templates. */

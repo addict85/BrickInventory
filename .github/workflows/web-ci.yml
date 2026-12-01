@@ -28,7 +28,6 @@ permissions:
 
 jobs:
   changes:
-    name: aenderungen
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -45,7 +44,6 @@ jobs:
 
   # Everything but the suite: types, lint, contract, build, backup. Runs beside the shards.
   checks:
-    name: pruefungen
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest

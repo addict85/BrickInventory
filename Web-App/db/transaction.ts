@@ -11,7 +11,7 @@ import {
   type PathTransaction,
 } from '../src/infra/accountContext';
 
-/** `offen` guards against stragglers after COMMIT; `db` is the access that opened it. */
+/** `open` guards against stragglers after COMMIT; `db` is the access that opened it. */
 export type TxState = PathTransaction & {
   client: PoolClient;
   open: boolean;

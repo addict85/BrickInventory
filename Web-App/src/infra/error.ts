@@ -83,6 +83,11 @@ export function beforeThe(s: string, separator: string): string {
   return s.split(separator)[0] ?? '';
 }
 
+/** The closing line of a stream that failed: its headers are out, so the refusal travels as data. */
+export function failedRow(e: unknown, context: string, req?: { headers?: Record<string, unknown> }) {
+  return { success: false as const, ...publicError(e, context, req) };
+}
+
 /** For streams and bulk reports without a status code: a domain error names code and
  * sentence, everything else (SQL, file paths, third-party APIs) only the log. */
 export function publicError(

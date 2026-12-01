@@ -78,7 +78,7 @@ export function hintInBackground(
 ): void {
   // A trace in the log even without a mail address; without name and label, which are typed freely.
   // Keys as in the login events, which monitoring reads.
-  log.info(`[account] ${kind}`, { ereignis: kind, konto: uid });
+  log.info(`[account] ${kind}`, { event: kind, account: uid });
   reportAccountChange(k, uid, kind, { ...details, name }).catch(logAndContinue(`konto:hinweismail ${kind}`));
 }
 

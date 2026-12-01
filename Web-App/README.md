@@ -283,7 +283,7 @@ zwischen Ansichten kennt `npm run deps` keine: Ansichten reden über `events.js`
 
 Ein lokaler Lauf mit einer älteren Fassung (etwa Node 22, PostgreSQL 16) ist
 eine Plausibilisierung; ein Unterschied zwischen den Hauptversionen zeigt sich
-erst in der CI. `test/build-tooling.test.js` hält Dockerfile, CI, `.nvmrc` und
+erst in der CI. `.github/scripts/release-guard.js` hält Dockerfile, CI, `.nvmrc` und
 `@types/node` auf derselben Node-Hauptversion.
 
 Nach Änderungen an `public/js/*` oder `public/i18n.js` muss

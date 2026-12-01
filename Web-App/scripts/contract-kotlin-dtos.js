@@ -83,7 +83,7 @@ const constant = w => {
  * @typedef {{ form: 'primitive', name: string } | { form: 'list', element: Typ } | { form: 'map', value: Typ }
  *   | { form: 'class', name: string }} TypeKind
  * @typedef {TypeKind & { nullable: boolean }} Typ
- * @typedef {{ json: string, ktType: Typ, required: boolean }} Feld
+ * @typedef {{ json: string, ktType: Typ, required: boolean, deprecated?: string | undefined }} Feld
  * @typedef {{ name: string, fields: Feld[], enumValues?: string[], isRequest: boolean, sources: string[], tags: Set<string> }} Form
  */
 
@@ -221,11 +221,15 @@ function collect(doc) {
       return;
     }
     const mandatory = new Set(s.required ?? []);
-    const fields = Object.entries(s.properties ?? {}).map(([json, schema]) => ({
-      json,
-      ktType: type(schema, name + className(json), beside),
-      required: mandatory.has(json),
-    }));
+    // A body never sends a deprecated field; a response keeps it for reading, but optional and marked.
+    const fields = Object.entries(s.properties ?? {})
+      .filter(([, schema]) => !(isRequest && deprecation(schema)))
+      .map(([json, schema]) => ({
+        json,
+        ktType: type(schema, name + className(json), beside),
+        required: mandatory.has(json) && !deprecation(schema),
+        deprecated: deprecation(schema),
+      }));
     shapes.push({ name, fields, isRequest, sources: [name], tags });
   }
   const schemas = doc.components?.schemas ?? {};
@@ -243,6 +247,9 @@ function collect(doc) {
   }
   return shapes;
 }
+
+/** The reason a field is deprecated in the contract, or undefined. @param {any} s @returns {string | undefined} */
+const deprecation = s => (s?.deprecated === true ? (s.description ?? 'dropped with API version 3') : undefined);
 
 /** @param {string} n */
 const endName = n => Z.NAMES[n] ?? n;
@@ -360,6 +367,8 @@ function bodyField(name, key, f, defaultValue) {
 /** A missing optional field reads as its empty value; null where Z.NULLABLE says "missing" differs from "empty"
  * or its shape has none. @param {string} kind @param {Feld} f @returns {Typ} */
 function responseType(kind, f) {
+  // The next API version drops it: a missing deprecated field must not fail reading.
+  if (f.deprecated) return { ...f.ktType, nullable: true };
   if (f.required || f.ktType.nullable) return f.ktType;
   return withoutEmptyValue(f.ktType) || Z.NULLABLE.has(`${kind}.${f.json}`)
     ? { ...f.ktType, nullable: true }
@@ -393,7 +402,11 @@ function kind(f) {
         : `val ${name}: ${kotlin(t)} = ${defaultValue ?? emptyValue(t)}`;
     const ser = x.ktType.form === 'primitive' ? Z.DOMAIN_TYPES[x.ktType.name]?.serializer : undefined;
     const serialWith = ser ? `@Serializable(with = ${ser.split('.').pop()}::class) ` : '';
-    return `    ${serialWith}@SerialName(${JSON.stringify(x.json)}) ${decl},`;
+    // ERROR, not WARNING: Kotlin warnings do not fail the build, and a new read must.
+    const outdated = x.deprecated
+      ? `@Deprecated(${JSON.stringify(x.deprecated)}, level = DeprecationLevel.ERROR) `
+      : '';
+    return `    ${outdated}${serialWith}@SerialName(${JSON.stringify(x.json)}) ${decl},`;
   });
   return `@Serializable\ndata class ${f.name}(\n${fields.join('\n')}\n)`;
 }

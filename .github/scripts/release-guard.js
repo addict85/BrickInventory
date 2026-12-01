@@ -53,6 +53,22 @@ const copied = [...read('Web-App/Dockerfile').matchAll(/^COPY (?!--from)(.*) \.\
 for (const s of ['docker-entrypoint.sh', 'create-keys.sh', 'data-permissions.sh'])
   must(copied.includes(s), `Dockerfile: ${s} is not in the image`);
 
+// The pull-request path of the web suite (web-changes.sh) and the push filter list the same paths.
+const pushPaths = wf('web-ci.yml').on.push.paths;
+const prPaths = [...(/^PATHS=\(\n([\s\S]*?)\n\)/m.exec(read('.github/scripts/web-changes.sh'))?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]);
+must(json(prPaths) === json(pushPaths), `web-changes.sh and web-ci.yml's push filter differ: ${json(prPaths)} vs ${json(pushPaths)}`);
+
+// One Node major version: the image, CI (setup action and docker-publish), .nvmrc and @types/node.
+const nodeMajors = {
+  Dockerfile: froms('Web-App/Dockerfile').map(b => /^node:(\d+)/.exec(b)?.[1]),
+  'web-setup action': [/node-version:\s*'(\d+)'/.exec(read('.github/actions/web-setup/action.yml'))?.[1]],
+  'docker-publish.yml': [/node-version:\s*'(\d+)'/.exec(read('.github/workflows/docker-publish.yml'))?.[1]],
+  '.nvmrc': [/^v?(\d+)/.exec(read('Web-App/.nvmrc').trim())?.[1]],
+  '@types/node': [/^\^?(\d+)\./.exec(JSON.parse(read('Web-App/package.json')).devDependencies['@types/node'])?.[1]],
+};
+const majors = new Set(Object.values(nodeMajors).flat());
+must(majors.size === 1 && !majors.has(undefined), `Node major versions differ: ${json(nodeMajors)}`);
+
 // Android: the build run sees no secret; only android-release.yml signs, from main of this repository.
 const android = wf('android.yml');
 must(!/secrets\.|"environment"/.test(json(android)), 'android.yml uses a secret or an environment');

@@ -10,6 +10,8 @@
  *      and “/v2/sets/:nr/parts-list only hits its route”
  *   C  in api.d.ts ErrorClose replaced by ApiError → red: “without checking
  *      success a field is undefined, not unknown”
+ *   D  (01.12.2026) in object() the @deprecated line left out → red: “a deprecated field carries
+ *      @deprecated …”; withoutDeprecated() returning the text unchanged → red: same test
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -101,4 +103,26 @@ test('without checking success a field is undefined, not unknown', () => {
   // Under strict: `d.total` is number | undefined, so with a fallback a number.
   const m = check(HEADER + "api('GET', '/v2/sets').then(d => { num(d.total ?? 0); });\n");
   assert.deepEqual(Object.values(m), []);
+});
+
+test('a deprecated field carries @deprecated, and the UI check reads it as gone', () => {
+  const { create } = require('../scripts/contract-frontend-types.js');
+  const { withoutDeprecated } = require('../scripts/check-deprecated.js');
+  const d = create({
+    components: {
+      schemas: {
+        Probe: {
+          type: 'object',
+          properties: {
+            pnl_pct: { type: 'string', deprecated: true, description: 'use pnl_percent' },
+            pnl_percent: { type: 'number' },
+          },
+        },
+      },
+    },
+    paths: {},
+  });
+  assert.match(d, /\/\*\* @deprecated use pnl_percent \*\/\n\s+pnl_pct\?: string;/);
+  assert.doesNotMatch(withoutDeprecated(d), /pnl_pct/);
+  assert.match(withoutDeprecated(d), /pnl_percent\?: number;/);
 });

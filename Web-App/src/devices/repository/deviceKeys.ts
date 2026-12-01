@@ -56,7 +56,7 @@ export async function createKey(
   ));
 }
 
-/** A nonce for the attestation challenge; at most [offen] per family, only for a young family. */
+/** A nonce for the attestation challenge; at most `open` per family, only for a young family. */
 export async function createNonce(
   db: DbInterface,
   l: DevicesReadContract,
@@ -98,7 +98,7 @@ export async function takeNonce(db: DbInterface, f: Family, nonce: string): Prom
   ));
 }
 
-/** At most [offen] at the same time per family: picking up without redeeming does not fill the table. */
+/** At most `open` at the same time per family: picking up without redeeming does not fill the table. */
 export async function createChallenge(
   db: DbInterface,
   f: Family,

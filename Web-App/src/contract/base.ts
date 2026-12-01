@@ -45,7 +45,7 @@ export const PERCENT_TEXT = outdated(z.string().nullable().optional(), 'pnl_perc
 
 const inPath = (pattern: RegExp) => z.string().regex(pattern);
 /** A row identifier in the path; digits become a number. The upper bound (int4
- * or the jobs' bigint) is set per router by vertragsRouter. */
+ * or the jobs' bigint) is set per router by contractRouter. */
 const idInPath = inPath(/^\d{1,15}$/)
   .transform(Number)
   .pipe(z.number().int().min(1));

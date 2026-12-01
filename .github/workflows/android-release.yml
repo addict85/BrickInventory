@@ -70,8 +70,6 @@ jobs:
         run: bash .github/scripts/release/handover-sums.sh
 
   signing:
-    # The former job id; it is the check name in the Actions UI.
-    name: signieren
     needs: tag
     permissions:
       actions: read
@@ -88,7 +86,6 @@ jobs:
 
   # The issuer in the attestation is android-attestation.yml, which runs no code of the repository.
   attest:
-    name: bescheinigen
     needs: signing
     permissions:
       contents: read

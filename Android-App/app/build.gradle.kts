@@ -69,7 +69,7 @@ android {
     }
 
     // Device tests on an emulator that Gradle creates itself (android.yml, job
-    // geraetetests): ATD image without Play, only the debug variant, nothing signed.
+    // device-tests): ATD image without Play, only the debug variant, nothing signed.
     testOptions.managedDevices.allDevices.create("pixel6Api34", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {
         device = "Pixel 6"
         apiLevel = 34

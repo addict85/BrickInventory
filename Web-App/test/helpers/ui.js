@@ -51,7 +51,6 @@ const SIGNED_IN = {
   '/v2/finance/valuation': {
     success: true,
     currency: 'EUR',
-    total_value: '0',
     condition: 'N',
     foreign_currency_purchases: 0,
     converted_purchase_prices: 0,
@@ -70,7 +69,6 @@ const SIGNED_IN = {
     success: true,
     currency: 'EUR',
     parts: [],
-    total_value: '0',
     foreign_currency_purchases: 0,
     converted_purchase_prices: 0,
     prices_pending: 0,
@@ -83,7 +81,6 @@ const SIGNED_IN = {
     success: true,
     currency: 'EUR',
     figs: [],
-    total_value: '0',
     foreign_currency_purchases: 0,
     converted_purchase_prices: 0,
     prices_pending: 0,

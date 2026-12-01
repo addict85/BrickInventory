@@ -86,7 +86,7 @@ function roots(pem: string): X509Certificate[] {
   return list;
 }
 
-export type Registration = 'neu' | 'gleich';
+export type Registration = 'new' | 'same';
 
 /** The reason belongs in the log: the app cannot fix it, the operator (fingerprint) can. */
 function attestationRejected(f: Family, reason: string): never {
@@ -102,7 +102,7 @@ export async function depositKey(kx: DevicesContext, f: Family, chain: readonly 
     k.attestationRevocationDays,
     kx.clock.date(),
   );
-  if (!revoked) attestationRejected(f, 'widerrufsliste_fehlt');
+  if (!revoked) attestationRejected(f, 'revocation_list_missing');
   const p = checkChain(chain, {
     roots: roots(k.attestationRoots ?? ''),
     pkg: k.androidPackage,
@@ -117,12 +117,12 @@ export async function depositKey(kx: DevicesContext, f: Family, chain: readonly 
   const found = await kx.deviceKeys.entryThe(f);
   if (found?.attested) {
     if (found.public_key !== canonical) failDomain('conflict', 'device_key_exists');
-    return 'gleich';
+    return 'same';
   }
   if (!(await kx.deviceKeys.takeNonce(f, p.challenge.toString('base64url')))) attestationRejected(f, 'challenge');
-  if (await kx.deviceKeys.createKey(f, canonical, KEY_DEADLINE_S)) return 'neu';
+  if (await kx.deviceKeys.createKey(f, canonical, KEY_DEADLINE_S)) return 'new';
   if ((await kx.deviceKeys.entryThe(f))?.public_key !== canonical) failDomain('forbidden', 'device_key_deadline');
-  return 'gleich';
+  return 'same';
 }
 
 export type Challenge = { challenge: string; message: string; valid_until: Date };
@@ -164,9 +164,9 @@ export async function resolveOne(
   };
 }
 
-export type Check = 'frei' | 'kein_schluessel' | 'freigabe_noetig';
+export type Check = 'released' | 'no_key' | 'approval_needed';
 
 export async function checkApproval(k: DevicesContext, f: Family, action: StepAction): Promise<Check> {
-  if (await k.deviceKeys.useRelease(f, action, RELEASE_IDLE_S)) return 'frei';
-  return (await k.deviceKeys.keyThe(f, k.config.deviceKeyLegacyUntil)) ? 'freigabe_noetig' : 'kein_schluessel';
+  if (await k.deviceKeys.useRelease(f, action, RELEASE_IDLE_S)) return 'released';
+  return (await k.deviceKeys.keyThe(f, k.config.deviceKeyLegacyUntil)) ? 'approval_needed' : 'no_key';
 }

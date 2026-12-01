@@ -142,8 +142,8 @@ export async function loadMinifigs() {
   }
   // Manual valuation — with the minifigures tab's filter, so that the value matches the list above.
   const v = await api('GET', `/v2/finance/minifigs-valuation${scopeQuery('minifigs')}`);
-  if (v.success && parseFloat(v.total_value) > 0) {
-    G('mf-val').textContent = fmtN(v.total_value, v.currency || accountCurrency);
+  if (v.success && v.value_total > 0) {
+    G('mf-val').textContent = fmtN(v.value_total, v.currency || accountCurrency);
   } else if (G('mf-val')) {
     G('mf-val').textContent = '—';
   }

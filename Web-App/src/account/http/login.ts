@@ -18,6 +18,11 @@ export async function secondFactorRequired(account: AccountServices, req: Reques
   return uid !== null && (await account.openFactorRequired(uid, admin));
 }
 
+/** The one place that tells an app to swap its token; the value is the released app's wire word. */
+export function markRotationDue(res: Response): void {
+  res.setHeader('X-Token-Rotation', 'faellig');
+}
+
 /** req.ip instead of X-Forwarded-For: Express only evaluates the header when it comes from a trusted proxy. */
 export function address(req: Request): string {
   return req.ip || req.socket?.remoteAddress || '?';
@@ -86,7 +91,7 @@ export async function userIdTheRequest(account: AccountServices, req: Request): 
   const user = check.user;
   if (check.reason) req.tokenRejection = check.reason;
   // The notice travels with every response; the app then swaps by itself.
-  if (user && rotationDue(user)) req.res?.setHeader('X-Token-Rotation', 'faellig');
+  if (user && rotationDue(user) && req.res) markRotationDue(req.res);
   if (user) req.apiUser = { ...user, is_admin: !!user.is_admin };
   return user ? user.user_id : null;
 }

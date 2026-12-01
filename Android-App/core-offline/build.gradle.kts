@@ -21,7 +21,7 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
     // Room in memory for the tests of core-data, which may not see the database itself.
     testFixtures.enable = true
-    // SQLCipher and the migrations on a real Android (android.yml, job geraetetests): Robolectric
+    // SQLCipher and the migrations on a real Android (android.yml, job device-tests): Robolectric
     // runs Room on the host's plain SQLite, never on the encrypted file the app writes.
     defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     testOptions.managedDevices.allDevices.create("pixel6Api34", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {

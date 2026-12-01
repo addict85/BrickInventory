@@ -15,7 +15,6 @@ concurrency:
 
 jobs:
   generate:
-    name: profil-erzeugen
     runs-on: ubuntu-24.04
     # The emulator with a full image starts in 5–10 min; twice the whole run means: hangs.
     timeout-minutes: 60
@@ -61,7 +60,6 @@ jobs:
 
   # One fixed branch per base, pushed anew each night: at most one proposal is open at a time.
   propose:
-    name: profil-vorschlagen
     needs: generate
     runs-on: ubuntu-24.04
     timeout-minutes: 10
