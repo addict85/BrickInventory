@@ -1,29 +1,11 @@
 /**
- * Shared source text accesses for the static tests. The views name
- * the SUBJECT of a check, not the storage location: if code moves, one
- * place changes here instead of twenty checks.
+ * The built server for tests: buildAndRequire() compiles to dist/ and loads modules with this test file's
+ * services, database access and clock; mounting() and mountRouters() take the API routers from startup/app.ts.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
-
-/** The app (startup/app.ts, middleware in its order) and server.ts:
- *  for checks where the ORDER counts. Whoever means the start takes startSource(). */
-const serverOnly = () =>
-  fs.readFileSync(path.join(ROOT, 'startup/app.ts'), 'utf8') +
-  '\n' +
-  fs.readFileSync(path.join(ROOT, 'server.ts'), 'utf8');
-
-const imgProxy = () =>
-  fs.readFileSync(path.join(ROOT, 'src/images/http/imageProxy.ts'), 'utf8') +
-  '\n' +
-  fs.readFileSync(path.join(ROOT, 'routes/imgProxy.ts'), 'utf8');
-
-/** Server, image proxy and preview path: for “does X occur anywhere". The
- *  order across file boundaries is meaningless — for indexOf comparisons
- *  take serverOnly() or imgProxy(). */
-const serverAll = () => serverOnly() + '\n' + imgProxy() + '\n' + proxyThumbSource() + '\n' + startSource();
 
 /**
  * Builds the .ts sources to dist/ (never next to the sources) and returns a
@@ -405,30 +387,6 @@ function loadTranslations() {
   return { de: ctx.window.I18N_DE, en: ctx.window.I18N_EN };
 }
 
-/**
- * Source text without comments so that an explanatory comment with the searched name
- * does not keep a check green. Only block comments at the start of a line: a `/*`
- * in a string (`'/images/*pfad'`) would otherwise tear holes into the file.
- */
-function withoutComments(src) {
-  return String(src)
-    .replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '')
-    .replace(/^[ \t]*\/\/[^\n]*$/gm, '');
-}
-
-/**
- * Source text in one line, as the formatter would write it at any line width:
- * a pattern on a statement should not depend on where Biome wraps
- * (brackets over several lines, comma before the closing bracket).
- */
-function compact(src) {
-  return String(src)
-    .replace(/\s+/g, ' ')
-    .replace(/([([]) /g, '$1')
-    .replace(/,? ([)\]])/g, '$1')
-    .replace(/, \}/g, ' }');
-}
-
 /** HTML comments until the fixed point: a leftover like “<!<!---->--” would otherwise form a new one. */
 function withoutHtmlComments(src) {
   let s = String(src);
@@ -437,42 +395,6 @@ function withoutHtmlComments(src) {
     s = s.replace(/<!--[\s\S]*?-->/g, '');
   }
   return s;
-}
-
-/** The preview path of the image proxy (src/images/proxyThumbs.ts). */
-function proxyThumbSource() {
-  return [
-    'src/images/http/imageProxy.ts',
-    'routes/imgProxy.ts',
-    'src/images/proxyThumbs.ts',
-    'src/images/imgCacheServe.ts',
-    'src/images/http/imageCacheDelivery.ts',
-  ]
-    .map(serviceSource)
-    .join('\n');
-}
-
-/** The UI around entries: set detail, purchase price modal, detail window
- *  and their building blocks (storage location, price alert, charts, confirmations). */
-function adminSource() {
-  const path = require('node:path'),
-    fs = require('node:fs');
-  const ROOT = path.join(__dirname, '..', '..');
-  return [
-    'admin.js',
-    'set-detail.js',
-    'detail-fields.js',
-    'charts.js',
-    'time-axis.js',
-    'crosshair.js',
-    'confirm-prompt.js',
-    'purchase-dialogs.js',
-    'manual-detail.js',
-    'entry-state.js',
-    'purchase-price-display.js',
-  ]
-    .map(f => fs.readFileSync(path.join(ROOT, 'public', 'js', f), 'utf8'))
-    .join('\n');
 }
 
 /** The read queries per domain area as ONE source text. */
@@ -492,57 +414,6 @@ function handlerModule(_req) {
   return Object.assign({}, ...(_req && HANDLER_MODULE.map(m => _req(`${m}.js`))), _req && testServices().sets);
 }
 
-/** server.ts including the start of the job process and the runs there: for “does X
- *  start up at startup". */
-function startSource() {
-  const path = require('node:path'),
-    fs = require('node:fs');
-  const ROOT = path.join(__dirname, '..', '..');
-  const dir = path.join(ROOT, 'startup');
-  const parts = [
-    'server.ts',
-    'src/catalog/imageFollowUp.ts',
-    'src/management/startFollowUpRuns.ts',
-    'src/management/cleanup.ts',
-    'src/catalog/imageState.ts',
-  ].map(f => serviceSource(f));
-  if (fs.existsSync(dir)) {
-    for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.ts'))) {
-      parts.push(serviceSource('startup/' + f));
-    }
-  }
-  return parts.join('\n');
-}
-
-/** The basic equipment of the frontend including the outsourced sections. */
-function coreSource() {
-  const path = require('node:path'),
-    fs = require('node:fs');
-  const dir = path.join(__dirname, '..', '..', 'public', 'js');
-  // escaping.js FIRST: esc() belongs to the basic equipment, and
-  // test/frontend-escaping.test.js cuts its sandbox from `function esc(s)`.
-  return [
-    'escaping.js',
-    'state.js',
-    'events.js',
-    'dom.js',
-    'format.js',
-    'messages.js',
-    'connection.js',
-    'api.js',
-    'images.js',
-    'form.js',
-    'account.js',
-    'progress.js',
-    'monitor.js',
-    'account-filter.js',
-    'scrollbar.js',
-    'session.js',
-  ]
-    .map(f => fs.readFileSync(path.join(dir, f), 'utf8'))
-    .join('\n');
-}
-
 /**
  * The address of an API router as startup/app.ts mounts it (its ROUTERS table).
  * @param {'health' | 'api' | 'auth'} name
@@ -559,79 +430,8 @@ function mountRouters(/** @type {import('express').Express} */ app) {
     app.use(r.mount, withAccountTheRequest(r.build(testServices())));
 }
 
-/**
- * Cut a section — and THROW if an anchor is missing: `slice(-1)`
- * would otherwise give an empty section on which `assert.doesNotMatch` is silently green.
- * @param {string} [until]   up to here (must occur if given), otherwise to the end
- * @param {string} [purpose]  what the section is needed for, for the message
- */
-function section(source, ab, until, purpose = '') {
-  const i = String(source).indexOf(ab);
-  if (i < 0)
-    throw new Error(
-      `anchor text not found${purpose ? ` (${purpose})` : ''}: ${JSON.stringify(ab).slice(0, 90)}\n` +
-        'The excerpt would be empty, and assertions on it would check nothing.',
-    );
-  if (until === undefined) return String(source).slice(i);
-  const j = String(source).indexOf(until, i);
-  if (j < 0)
-    throw new Error(`end anchor not found${purpose ? ` (${purpose})` : ''}: ${JSON.stringify(until).slice(0, 90)}`);
-  return String(source).slice(i, j);
-}
-
-/** Checks on a service's SQL mean its path to the database,
- *  not the file.
- * @param {string} rel path relative to ROOT, e.g. 'src/sets/setMove.ts' */
-function serviceSource(rel) {
-  const s = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-  const repos = new Set(
-    [...withoutComments(s).matchAll(/(?:from\s+|import\(\s*|require\(\s*)['"](\.[^'"]*repository[^'"]*)['"]/g)]
-      .map(m => path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1])).replace(/\.js$/, ''))
-      .map(z => (fs.existsSync(path.join(ROOT, z + '.ts')) ? z + '.ts' : z + '/index.ts')),
-  );
-  // The catalog binds its repositories in a factory (src/catalog/area.ts).
-  for (const m of withoutComments(s).matchAll(/\bkatalog\(\)\.(\w+)\./g))
-    if (fs.existsSync(path.join(ROOT, `src/catalog/repository/${m[1]}.ts`)))
-      repos.add(`src/catalog/repository/${m[1]}.ts`);
-  // The other scopes likewise (src/<b>/bereich.ts, access via <b>Bereich()).
-  for (const m of withoutComments(s).matchAll(/\b(\w+)Bereich\(\)\.(\w+)\./g)) {
-    const factoryFile = ['bereich.ts', 'area.ts'].find(f => fs.existsSync(path.join(ROOT, `src/${m[1]}/${f}`)));
-    if (!factoryFile) continue;
-    const factory = path.join(ROOT, `src/${m[1]}/${factoryFile}`);
-    const target = fs.readFileSync(factory, 'utf8').match(new RegExp(`import \\* as ${m[2]} from '\\./([^']+)'`));
-    if (target && /repository/.test(target[1])) repos.add(`src/${m[1]}/${target[1]}.ts`);
-  }
-  // Via the service's context (k.repo., k.<bereich>.repo.; t in a transaction).
-  const ownOne = /^src\/(\w+)\//.exec(rel)?.[1];
-  const over = (b, name) => {
-    const factoryFile = b && ['kontext.ts', 'context.ts'].find(f => fs.existsSync(path.join(ROOT, `src/${b}/${f}`)));
-    const factory = factoryFile && path.join(ROOT, `src/${b}/${factoryFile}`);
-    if (!factory) return;
-    const target = fs.readFileSync(factory, 'utf8').match(new RegExp(`import \\* as ${name} from '\\./([^']+)'`));
-    if (target && /repository/.test(target[1])) repos.add(`src/${b}/${target[1]}.ts`);
-  };
-  for (const m of withoutComments(s).matchAll(/\b(?:k|kx|sk|t)\.(\w+)\.(\w+)?/g)) {
-    over(ownOne, m[1]);
-    if (m[2]) over(m[1], m[2]);
-  }
-  return [s, ...[...repos].map(r => fs.readFileSync(path.join(ROOT, r), 'utf8'))].join('\n');
-}
-
-/** The files per view; a split view thus stays checkable under one name. */
-const VIEWS = {
-  settings: ['settings.js', 'accesses.js', 'household.js', 'user-management.js', 'alerts.js', 'storage-locations.js'],
-};
-
-/** All files of a view (key from VIEWS) as ONE text. */
-function viewSource(/** @type {keyof typeof VIEWS} */ name) {
-  const js = path.join(ROOT, 'public', 'js');
-  return VIEWS[name].map(f => fs.readFileSync(path.join(js, f), 'utf8')).join('\n');
-}
-
 module.exports = {
   ROOT,
-  imgProxy,
-  serverAll,
   environment,
   buildAndRequire,
   testAccess,
@@ -648,17 +448,9 @@ module.exports = {
   routerFrom,
   buildDist,
   loadTranslations,
-  withoutComments,
-  compact,
   withoutHtmlComments,
-  proxyThumbSource,
-  adminSource,
   handlerModule,
-  startSource,
-  coreSource,
   mountRouters,
   mounting,
-  section,
-  viewSource,
   DIST: path.join(ROOT, 'dist'),
 };

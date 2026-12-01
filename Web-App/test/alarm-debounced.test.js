@@ -1,7 +1,9 @@
 /**
  * The price alert is saved while TYPING — but only once.
  *
- * ── The counter-check runs ALONG ─────────────────────────────────────────────
+ * Counter-check (seen red): data-input="alertTyped" removed from alertBlock() in price-alert-field.js →
+ * red “Typing triggered nothing at all”. The slow typing below is the second, built-in counter-check:
+ * without the quiet period both speeds would send the same number of requests.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,43 +13,17 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const jsdom = require(path.join(ROOT, 'node_modules', 'jsdom'));
 const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
-const { BUNDLE_FILE, placeBundleSafe } = require('./helpers/bundle');
-placeBundleSafe();
-const BUNDLE = fs.readFileSync(BUNDLE_FILE, 'utf8');
-const ADMIN = fs.readFileSync(path.join(ROOT, 'public', 'js', 'price-alert-field.js'), 'utf8');
+const { buildTestBundle } = require('./helpers/bundle');
+// The shipped bundle plus the real markup producer of the alert (price-alert-field.js).
+const BUNDLE = fs.readFileSync(
+  buildTestBundle(
+    'alert-markup',
+    "import { alertBlock } from './price-alert-field.js';\nwindow.__alertBlock = alertBlock;\n",
+  ),
+  'utf8',
+);
 
-/**
- * The three controls of the alert — cut FROM THE REAL SOURCE TEXT.
- *
- * Exactly this stood here first, and the counter-check for it stayed GREEN: I
- * turned the wiring in the source text back from `data-input="alertTyped"` to the old
- * `data-change="saveAlert"` — exactly the bug this file
- * is meant to report — and the check noticed nothing. It had built its
- * own markup and thus checked a wiring that no longer existed in the
- * tree at all.
- */
-function alarmMarkup(sn) {
-  // From the CONDITION FIELD, not from the direction: since the alert also applies to
-  // “used", the condition field comes first, and alertState() reads
-  // it. Without the field the test bench would silently fall back to “new" and check
-  // a UI that does not exist like that.
-  const i = ADMIN.indexOf('<select id="${p}-alert-cond"');
-  const j = ADMIN.indexOf('id="${p}-alert-state"');
-  assert.ok(i > 0 && j > i, 'The alert markup is no longer where expected');
-  const raw = ADMIN.slice(i, ADMIN.indexOf('</span>', j) + 7);
-  return (
-    raw
-      // The prefix of the set dialog. It is ${p} in alertBlock(); here
-      // it becomes what stands there at runtime.
-      .replace(/\$\{p\}/g, 'm')
-      .replace(/\$\{(?:escJs\()?sn\)?\}/g, sn)
-      // The labels come from the translation; only the wiring counts here,
-      // not the text.
-      .replace(/\$\{[^}]*\}/g, 'x')
-  );
-}
-
-/** The idle time from detailfelder.js — here only to tick ABOVE and BELOW it. */
+/** The idle time from price-alert-field.js — here only to tick ABOVE and BELOW it. */
 const REST = 800;
 
 /** A window with a loaded bundle and the alert markup of the detail window. */
@@ -76,7 +52,7 @@ function win() {
   w.eval(BUNDLE);
 
   const d = w.document.createElement('div');
-  d.innerHTML = alarmMarkup('10179-1');
+  d.innerHTML = String(w.__alertBlock('10179-1'));
   w.document.body.appendChild(d);
   // schliesse(): WITHOUT it the check hangs. startApp() in the bundle
   // polls /api/v2/startup-status every second, and this timer

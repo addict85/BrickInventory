@@ -191,7 +191,10 @@ test('the proxy fetch takes the shared connection pool', async t => {
   });
   await (await fetch(proxied(cdn('pool')))).arrayBuffer();
   assert.ok(options.length > 0, 'the proxy did not fetch');
-  assert.ok(options.every(o => o?.pool === true), JSON.stringify(options));
+  assert.ok(
+    options.every(o => o?.pool === true),
+    JSON.stringify(options),
+  );
 });
 
 test('streamed briefly, cached with ETag', async t => {

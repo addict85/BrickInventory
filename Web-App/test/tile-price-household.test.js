@@ -6,13 +6,12 @@
  *      one → red: “… weighted by quantity” (750 instead of 142.9)
  *   B  with one row pnl_pct before baseline_pnl_pct → red: “the server
  *      value stays” (1.1 instead of 77.7)
- *   C  in sammlung.js again `price: s.current_price` → red: “the web
+ *   C  in collection.js again `price: s.current_price` → red: “the web
  *      takes over the server values”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { moduleWindow } = require('./helpers/bundle');
 
 const _req = require('./helpers/sources').buildAndRequire();
 const { tileValues } = _req('src/finances/setValue.js');
@@ -82,24 +81,29 @@ test('without purchase price and without market price there is no percentage and
   assert.deepEqual(k, { tile_price: null, tile_pnl_pct: null, tile_source: null });
 });
 
-test('the web takes over the server values', () => {
-  // Run enrichGalleryWithPrices() with a response and look at what
-  // arrives at the tile — without a browser, via the module function itself.
-  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'collection.js'), 'utf8');
-  const from = src.indexOf('  setPnlBySet({});');
-  const until = src.indexOf('  // Inject price data into cached sets');
-  assert.ok(from > 0 && until > from, 'enrichGalleryWithPrices() not found — refactored?');
-  const pnlBySet = {};
-  // eslint-disable-next-line no-new-func
-  new Function('pnl', 'pnlBySet', 'setPnlBySet', src.slice(from, until))(
+test('the web takes over the server values', async () => {
+  const w = moduleWindow(
+    { collection: 'collection.js', state: 'state.js' },
     {
-      sets: [
-        { set_number: 'A-1', current_price: 99, tile_price: 10.5, tile_pnl_pct: 12.3, tile_source: 'purchase' },
-        { set_number: 'A-1', current_price: 99, tile_price: 10.5, tile_pnl_pct: 12.3, tile_source: 'purchase' },
-      ],
+      html: require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8'),
+      fetch: url => {
+        assert.match(url, /^\/v2\/finance\/pnl/);
+        return {
+          success: true,
+          sets: [
+            { set_number: 'A-1', current_price: 99, tile_price: 10.5, tile_pnl_pct: 12.3, tile_source: 'purchase' },
+            { set_number: 'A-1', current_price: 99, tile_price: 10.5, tile_pnl_pct: 12.3, tile_source: 'purchase' },
+          ],
+        };
+      },
     },
-    pnlBySet,
-    () => {},
   );
-  assert.deepEqual(pnlBySet, { 'A-1': { price: 10.5, pnl_pct: 12.3, source: 'purchase' } });
+  const { collection, state } = w.__modules;
+  state.setGallerySets([{ set_number: 'A-1' }]);
+  await collection.enrichGalleryWithPrices();
+  assert.deepEqual(JSON.parse(JSON.stringify(state.pnlBySet)), {
+    'A-1': { price: 10.5, pnl_pct: 12.3, source: 'purchase' },
+  });
+  assert.equal(state.gallerySets[0]._price, 10.5);
+  w.close();
 });

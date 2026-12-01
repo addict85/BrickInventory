@@ -161,6 +161,50 @@ function checkComplete() {
   }
 }
 
+/** The keys of the top-level entries of an object literal that starts at `open` (`{`). */
+function objectKeys(/** @type {string} */ s, /** @type {number} */ open) {
+  const keys = [];
+  let depth = 0;
+  let entry = '';
+  for (let i = open; i < s.length; i++) {
+    const c = s[i];
+    if ('{(['.includes(c ?? '')) depth++;
+    if ('})]'.includes(c ?? '')) depth--;
+    if (depth === 0 || (depth === 1 && c === ',')) {
+      const key = /^\s*(?:async\s+)?([A-Za-z_$][\w$]*)/.exec(entry)?.[1];
+      if (key) keys.push(key);
+      entry = '';
+      if (depth === 0) return keys;
+    } else if (!(depth === 1 && c === '{' && i === open)) entry += c;
+  }
+  return keys;
+}
+
+/**
+ * Every handler name in the markup (data-click="…" etc. in index.html and the templates) must be
+ * registered by some registerActions({ … }): the dispatcher ignores an unknown name, so the button
+ * would silently do nothing. The log viewer runs in its own window with its own table.
+ */
+function checkActions() {
+  const own = new Set(['loadLogs', 'renderLogs', 'toggleAuto', 'toggleLevel']);
+  const named = new Set();
+  const registered = new Set();
+  for (const f of ['index.html', ...appModule().map(m => `js/${m}`)]) {
+    const s = fs
+      .readFileSync(path.join(PUBLIC, f), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+    for (const m of s.matchAll(/data-(?:click|change|input|blur|keydown)="([A-Za-z_$][\w$]*)"/g)) named.add(m[1]);
+    for (const m of s.matchAll(/registerActions\(\{/g))
+      for (const k of objectKeys(s, (m.index ?? 0) + m[0].length - 1)) registered.add(k);
+  }
+  const missing = [...named].filter(n => !registered.has(n) && !own.has(n)).sort();
+  if (missing.length) {
+    console.error(`[build-frontend] Handlers in the markup that no registerActions() registers: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+}
+
 /**
  * All style values that stand like this in the source: data-style="…" in the markup and the
  * style parameters of the building blocks (components.js). js/styles.js only applies
@@ -251,6 +295,7 @@ function placeBundleSafe(outAbs = path.join(PUBLIC, OUT_REL)) {
 
 function main() {
   checkComplete();
+  checkActions();
   if (process.argv.includes('--check')) {
     console.log('[build-frontend] File mapping complete.');
     return;

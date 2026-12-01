@@ -50,11 +50,16 @@ test('an extension triggers no error with us', () => {
 });
 
 test('our own errors still arrive', () => {
-  assert.deepEqual(reported(withStack('kaputt', `TypeError: kaputt\n    at h (${UNS}/js/app.bundle.js:428:12)`)), both(true));
+  assert.deepEqual(
+    reported(withStack('kaputt', `TypeError: kaputt\n    at h (${UNS}/js/app.bundle.js:428:12)`)),
+    both(true),
+  );
   assert.deepEqual(reported(withStack('kaputt', `Error: kaputt\n    at ${UNS}/:17:3`)), both(true));
   // An extension that calls OUR code: the stack names both, and one address of ours suffices.
   assert.deepEqual(
-    reported(withStack('x', `Error: x\n    at chrome-extension://abc/inpage.js:1:1\n    at ${UNS}/js/app.bundle.js:9:1`)),
+    reported(
+      withStack('x', `Error: x\n    at chrome-extension://abc/inpage.js:1:1\n    at ${UNS}/js/app.bundle.js:9:1`),
+    ),
     both(true),
   );
 });
