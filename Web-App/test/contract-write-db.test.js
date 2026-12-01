@@ -600,6 +600,12 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     },
     {
       m: 'POST',
+      p: '/api/v2/settings/household/redeem/check',
+      as: { id: fresh, name: `${NAME}_neu`, admin: false },
+      body: () => ({ code: w.code }),
+    },
+    {
+      m: 'POST',
       p: '/api/v2/settings/household/redeem',
       as: { id: fresh, name: `${NAME}_neu`, admin: false },
       body: () => ({ code: w.code, password: PASS }),
