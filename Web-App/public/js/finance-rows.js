@@ -116,7 +116,7 @@ function pmValues(it, acq) {
   return {
     purchaseTotal: src.purchase_total,
     qty: acq ? acq.quantity : it.quantity || 1,
-    current: acq ? Number(acq.avg_price ?? 0) : Number(it.avg_price ?? it.qty_avg_price ?? 0),
+    current: acq ? Number(acq.avg_price ?? 0) : Number(it.avg_price ?? 0),
     purchase,
     total: src.value_total ?? 0,
     pnl: src.pnl_percent,

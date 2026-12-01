@@ -11,6 +11,8 @@
  *   D  the address check in addresses() removed → red: “… an address that starts no path …”
  *   C  a hand edit in SetsApi.kt (getSetDetail returning SetsResponse) → red: “the interfaces in core-data
  *      are the generated ones”
+ *   G  (01.12.2026) the deprecated check in functionText() removed → red: “… a query parameter the contract
+ *      marks deprecated”
  *   F  in ErrorCode.kt BARCODE_NO_SET("barcode_no_set") → red: “every error code
  *      of the app is in the contract” names barcode_no_set
  */
@@ -51,6 +53,13 @@ test('the generator refuses a query parameter the contract does not have', () =>
   const fn = s.interfaces.flatMap(i => i.functions).find(f => f.params.some(p => p.in === 'query'));
   fn.params.find(p => p.in === 'query').wire = 'invented';
   assert.throws(() => api.files(doc, s), /\?invented/);
+});
+
+test('the generator refuses a query parameter the contract marks deprecated', () => {
+  const s = spec();
+  const fn = s.interfaces.flatMap(i => i.functions).find(f => f.route === 'GET /api/v2/storage/locations');
+  fn.params.push({ in: 'query', wire: 'accounts', name: 'accounts', type: 'String?', default: 'null' });
+  assert.throws(() => api.files(doc, s), /\?accounts, which .* marks deprecated/);
 });
 
 test('every error code of the app is in the contract', () => {

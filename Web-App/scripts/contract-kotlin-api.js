@@ -67,8 +67,10 @@ function functionText(/** @type {any} */ fn, /** @type {any} */ doc, /** @type {
   const key = `${method} ${p}`;
   const wirePath = p.replace(/^\//, '');
   const placeholders = [...p.matchAll(/\{(\w+)\}/g)].map(m => m[1]);
-  const queries = new Set(
-    (op.parameters ?? []).filter((/** @type {any} */ q) => q.in === 'query').map((/** @type {any} */ q) => q.name),
+  const queries = new Map(
+    (op.parameters ?? [])
+      .filter((/** @type {any} */ q) => q.in === 'query')
+      .map((/** @type {any} */ q) => [q.name, q.deprecated === true]),
   );
   const out = [...docLines(fn.doc ?? [], '    ')];
   if (fn.multipart) {
@@ -99,6 +101,9 @@ function functionText(/** @type {any} */ fn, /** @type {any} */ doc, /** @type {
       case 'query':
         if (!queries.has(x.wire))
           throw new Error(`app-api.json: ${fn.name} sends ?${x.wire}, the contract of ${key} does not know it`);
+        // A Kotlin parameter cannot carry @Deprecated; refusing it here keeps new app code off it.
+        if (queries.get(x.wire))
+          throw new Error(`app-api.json: ${fn.name} sends ?${x.wire}, which ${key} marks deprecated`);
         uses.add('retrofit2.http.Query');
         return `${note}        @Query("${x.wire}") ${x.name}: ${x.type}${withDefault(x)}`;
       case 'header':

@@ -183,7 +183,7 @@ test('N7 finances: sum per area below the area, at the bottom only the grand tot
     '/v2/finance/parts-valuation': {
       success: true,
       currency: 'EUR',
-      total_value: '0',
+      value_total: 0,
       parts: [
         {
           part_number: '3001',
