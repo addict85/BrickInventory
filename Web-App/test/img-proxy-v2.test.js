@@ -1,16 +1,12 @@
 /**
  * The image proxy lives under /api/v2 like every other route; the old addresses are gone with
  * API v1 (test/api-v1-removed-db.test.js), and migration 0141 rewrote the stored rows to v2.
- * Address building and migration run for real; that no old address is built anywhere (web; the
- * app via shared/app-interface.json) and the migration names every table with image_url stays
- * structure.
+ * Address building and migration run for real.
  *
  * Counter-checks (measured 29.11.2026 and 30.11.2026, each on its own):
  *   B  IMG_PROXY_PATH back to '/api/v1/img-proxy' → red: “built addresses take the v2 form”
- *      and “only the v2 address is built”
  *   D  in migration 0141 the second UPDATE of set_catalog (unversioned form) removed → red:
  *      “migration 0141 rewrites old proxy addresses ...” (mig-2 keeps /api/img-proxy)
- *   E  IMG_PROXY in public/js/images.js back to '/api/v1/img-proxy' → red: “only the v2 address is built”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -85,32 +81,6 @@ test('migration 0141 names every table with image_url', async t => {
   const missing = tables.filter(t => !new RegExp(`UPDATE\\s+${t}\\s`).test(mig));
   assert.deepEqual(missing, [], 'tables with image_url that migration 0141 leaves in the old form');
   assert.doesNotMatch(mig, /LIKE\s+'%/, 'a leading % also matches addresses inside a CDN link');
-});
-
-test('only the v2 address is built', () => {
-  const files = [];
-  const run = (d, extension) => {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) {
-        if (!/node_modules|locales/.test(p)) run(p, extension);
-        continue;
-      }
-      if (e.name.endsWith(extension) && e.name !== 'app.bundle.js')
-        files.push([path.relative(ROOT, p), withoutComments(fs.readFileSync(p, 'utf8'))]);
-    }
-  };
-  for (const dir of ['routes', 'src', 'jobs']) run(path.join(ROOT, dir), '.ts');
-  run(path.join(ROOT, 'public', 'js'), '.js');
-  files.push(['server.ts', withoutComments(fs.readFileSync(path.join(ROOT, 'server.ts'), 'utf8'))]);
-  assert.ok(files.length >= 30, `Only ${files.length} source files found`);
-
-  const built = [];
-  for (const [rel, src] of files)
-    for (const m of src.matchAll(/['"`]\/api\/(?:v1\/)?img-proxy[^'"`]*['"`]/g)) {
-      built.push(`${rel}: ${m[0]}`);
-    }
-  assert.deepEqual(built.sort(), [], `These places still build an old proxy address; ${V2} is built.`);
 });
 
 test('the app builds the v2 address and nowhere an old one', () => {

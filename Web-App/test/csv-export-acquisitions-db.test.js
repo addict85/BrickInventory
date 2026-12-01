@@ -1,7 +1,7 @@
 /**
  * The CSV export gives one line per entry — and needs ONE query for it.
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  *
  * Counter-check: the sets CSV query (src/sets/repository/sets.ts) ordered by created_at DESC → red “sets export: one row per acquisition, without an acquisition the set row”.
  */

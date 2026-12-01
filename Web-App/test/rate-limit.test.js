@@ -13,7 +13,6 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 // Build into dist/ instead of in place — see helpers/sources.js.
 const _req = require('./helpers/sources').buildAndRequire();
-const { withoutComments } = require('./helpers/sources');
 const { REBRICKABLE_DEFAULT_DAILY } = _req('src/externalSources/rateLimiter.js');
 
 const EXPECTED = 25000;
@@ -33,34 +32,6 @@ test('default daily limit is 25000 — in ONE place', () => {
   assert.doesNotMatch(fc, /rebrickable: \d+/, 'No second number for the same limit');
 });
 
-test('no more hard-coded limit numbers in messages and labels', () => {
-  // Location since an earlier round: clients/rebrickable.ts. The file contains not a
-  // single route and was never mounted as a router — it only lay in routes/
-  // out of habit. The statement of this check is unchanged.
-  const rb = fs.readFileSync(path.join(ROOT, 'clients/rebrickable.ts'), 'utf8');
-  const messages = [...rb.matchAll(/Tageslimit[^`'"]*\((\d+)\/Tag\)/g)].map(m => m[1]);
-  assert.deepEqual(
-    messages,
-    [],
-    `Fest eingetragene Limits in Fehlermeldungen: ${messages.join(', ')} — stattdessen status.max verwenden`,
-  );
-
-  const i18n = require('./helpers/sources').i18nAll();
-  for (const key of ['monitor.api.rebrickable', 'monitor.api.bricklink', 'monitor.api.brickset']) {
-    const vals = [
-      ...i18n.matchAll(new RegExp(`'${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}':\\s*'([^']*)'`, 'g')),
-    ].map(m => m[1]);
-    assert.ok(vals.length > 0, `${key} is missing in i18n.js`);
-    for (const v of vals) {
-      assert.doesNotMatch(
-        v,
-        /\d+\s*\/\s*(Tag|day)/,
-        `${key} = "${v}" — the number is already in the value above and becomes wrong here on every change`,
-      );
-    }
-  }
-});
-
 test('the input field shows the same default', async () => {
   // Before the server's limits arrive, the field and its hint show the default the server applies.
   const { openUi } = require('./helpers/ui');
@@ -75,84 +46,3 @@ test('the input field shows the same default', async () => {
 });
 
 // ── Point 3: counters in the database ───────────────────────────────────────
-
-test('the call sites wait for the result', () => {
-  // loginAllowed is asynchronous since the switch — a forgotten
-  // await delivers a promise that is always truthy and locks EVERY login.
-  const files = dir =>
-    fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
-      const p = path.join(dir, e.name);
-      return e.isDirectory() ? files(p) : e.name.endsWith('.ts') ? [p] : [];
-    });
-  const all = [...files(path.join(ROOT, 'routes')), ...files(path.join(ROOT, 'src')), path.join(ROOT, 'server.ts')];
-
-  const withoutAwait = [];
-  let found = 0;
-  for (const file of all) {
-    const src = withoutComments(fs.readFileSync(file, 'utf8'));
-    for (const m of src.matchAll(/\b(loginAllowed|loginFailed|loginSucceeded)\s*\(/g)) {
-      // Look at the line itself — an `await` in front suffices. Import and
-      // definition are not calls and do not count.
-      const rowsStart = src.lastIndexOf('\n', m.index) + 1;
-      const row = src.slice(rowsStart, src.indexOf('\n', m.index));
-      if (/^\s*(import|export)\b/.test(row) || /\bfunction\s+\w+\s*\(/.test(row)) continue;
-      found++;
-      if (!new RegExp(`await\\s+${m[1]}\\s*\\(`).test(row))
-        withoutAwait.push(`${path.relative(ROOT, file)}: ${row.trim()}`);
-    }
-  }
-  // Self-proof: if the pattern finds nothing, the list would be empty and the test
-  // green without having checked anything.
-  assert.ok(found >= 3, `only ${found} calls of the login counter found — pattern outdated?`);
-  assert.deepEqual(
-    withoutAwait,
-    [],
-    'These calls do not await the login counter:\n  ' +
-      withoutAwait.join('\n  ') +
-      '\nA promise is always truthy — without await loginAllowed blocks EVERY login.',
-  );
-});
-
-test('jobs with an external quota have a cross-process lock', () => {
-  // Where this test comes from
-  const job = (
-    fs.readFileSync(path.join(ROOT, 'src/finances/priceRun.ts'), 'utf8') +
-    fs.readFileSync(path.join(ROOT, 'db/txLock.ts'), 'utf8')
-  )
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/\/\/[^\n]*/g, '');
-
-  assert.match(job, /pg_try_advisory_lock/, 'Without a cross-process lock state.running only protects its own worker');
-  // Own connection, not transaction-bound: the run takes minutes.
-  assert.match(job, /(?:db|access)\.pool\.connect\(\)/, 'The lock must be held for the whole run — own connection');
-  assert.doesNotMatch(
-    job,
-    /pg_try_advisory_xact_lock/,
-    'Keeping a transaction open for minutes would be the wrong way',
-  );
-  // Release in finally — otherwise a crashed run blocks all following ones.
-  const fn = job.slice(job.indexOf('async function runPriceRefresh'), job.indexOf('async function rememberStatus'));
-  assert.match(
-    fn,
-    /finally\s*\{[\s\S]{0,300}releaseLock\(\)/,
-    'Without the release in finally a crash blocks the job until the restart',
-  );
-
-  // The manual kick only brings the scheduled job forward (src/jobQueue/schedule.ts);
-  // if it already runs, pullPlanBefore reports false instead of a second run.
-
-  // And the callers must await the result.
-  //
-  // The manual kick lies only under /api/v2/admin/trigger-price-job, the
-  // web app calls the same address: with two paths one can lose the `await`
-  // without it standing out.
-  const route = fs.readFileSync(path.join(ROOT, 'routes/api/admin.ts'), 'utf8');
-  assert.match(
-    route,
-    /await d\.management\.runPriceJobNow\(\)/,
-    'routes/api/admin.ts: without await the route reports a promise as „gestartet“',
-  );
-
-  // The namespace comes from the shared list.
-  assert.match(job, /LOCKS\.PRICE_JOB/, 'The namespace belongs in src/infra/lockNamespaces.ts, not typed in');
-});

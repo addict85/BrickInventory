@@ -59,4 +59,4 @@ const after0127 = c =>
     RENAMES.map(([, forward]) => forward),
   );
 
-module.exports = { before0127, after0127, RENAMES };
+module.exports = { before0127, after0127 };

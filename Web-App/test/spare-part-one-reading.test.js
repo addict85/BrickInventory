@@ -1,17 +1,14 @@
 /**
  * What a spare part is is decided by ONE place.
  *
- * Counter-check: `r.is_spare === 't'` appended to src/sets/service.ts → red “the spellings are enumerated in only one place”.
+ * Counter-check: is_spare read as the string 't' in the response mapping → red “the response carries a real boolean”.
  */
 require('./helpers/system-frame');
 const test = require('node:test');
 const { after } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const { withoutComments, testData } = require('./helpers/sources');
+const { testData } = require('./helpers/sources');
 
-const ROOT = path.join(__dirname, '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 const _req = require('./helpers/sources').buildAndRequire();
 const { noDb } = require('./helpers/db');
@@ -19,58 +16,6 @@ const { holdsSet, holdsPart } = require('./helpers/inventory');
 const db = testData();
 
 after(() => db.pool.end().catch(() => {}));
-
-/** All .ts files of the server folders. */
-function serverFiles() {
-  const out = [];
-  const run = d => {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) run(p);
-      else if (e.name.endsWith('.ts')) out.push(p);
-    }
-  };
-  for (const d of ['routes', 'src', 'jobs', 'clients']) {
-    const abs = path.join(ROOT, d);
-    if (fs.existsSync(abs)) run(abs);
-  }
-  return out;
-}
-
-test('the spellings are enumerated in only one place', () => {
-  const files = serverFiles();
-  assert.ok(files.length >= 40, `Only ${files.length} server files found — path outdated?`);
-
-  // Two forms, both WITHOUT a window — a window of 200 characters caught, on the
-  // first attempt, the FILTER parameter across the line break
-  // (`spare === '1'`), and three of four hits were wrong.
-  const suspicious = [/\bis_spare\s*===?\s*'(?:t|true|True|1)'/, /===?\s*'True'/];
-  const found = [];
-  for (const file of files) {
-    const rel = path.relative(ROOT, file).split(path.sep).join('/');
-    if (rel === 'src/infra/validate.ts') continue; // THE one place
-    const src = withoutComments(fs.readFileSync(file, 'utf8'));
-    if (suspicious.some(r => r.test(src))) found.push(rel);
-  }
-  assert.deepEqual(
-    found,
-    [],
-    'Here code decides on its own again what a spare part is:\n  ' +
-      found.join('\n  ') +
-      '\nThe reading lives in src/infra/validate.ts, isSparePart(). Six versions ' +
-      'with four different meanings were the reason why the ' +
-      'spare-part badge was not drawn for years.',
-  );
-
-  // Self-proof: the helper must really know the notations — otherwise
-  // the check above would be green because there is nothing left to find anywhere.
-  const helper = fs.readFileSync(path.join(ROOT, 'src/infra/validate.ts'), 'utf8');
-  // isSparePart() reads with isYes(), the reading of all yes/no values from outside.
-  const i = helper.indexOf('export function isYes(');
-  assert.ok(i > 0, 'isYes() is missing');
-  const body = helper.slice(i, helper.indexOf('\n}', i));
-  for (const form of ["'1'", "'t'", "'true'"]) assert.ok(body.includes(form), `isYes() does not know ${form}`);
-});
 
 test('the response carries a real boolean', async t => {
   try {

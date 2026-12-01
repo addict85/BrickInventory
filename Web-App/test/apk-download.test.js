@@ -15,10 +15,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..');
 const { openUi, view } = require('./helpers/ui');
 
 /** The button as the opened “App” view shows it. */
@@ -58,26 +55,4 @@ test('1. the button is in the "app" view, before the QR code, without a foreign 
   // Google's Android robot is bound by trademark law; the icon is deliberately our own.
   assert.ok(k.svg, 'The icon does not come along as its own SVG.');
   assert.doesNotMatch(k.markup, /androidicons|google.*android.*logo|gstatic|play\.google\.com\/intl/i);
-});
-
-test('2. the same address as in the workflow', async () => {
-  const address = (await button()).href;
-  // ── From the workflow: fixed link and the name under which the APK is created ──
-  const yml = fs.readFileSync(path.join(ROOT, '..', '.github', 'scripts', 'release', 'publish.sh'), 'utf8');
-  const link = yml.match(/^\s*LINK="https:\/\/github\.com\/\$GITHUB_REPOSITORY\/(\S+)"/m)?.[1];
-  assert.ok(link, 'No LINK found in publish.sh anymore — pattern outdated?');
-  const apkName = yml.match(/^\s*APK=.*\/([^/\s]+\.apk)/m)?.[1];
-  assert.ok(apkName, 'No APK file name found in publish.sh anymore — pattern outdated?');
-  assert.match(yml, /gh release create "\$SOURCE" [^\n]*"\$APK"/, 'The release is created without $APK.');
-
-  assert.equal(
-    address,
-    `https://github.com/addict85/BrickInventory/${link}`,
-    'The button and the fixed link of the workflow point to different places.',
-  );
-  assert.ok(
-    address.endsWith(`/releases/latest/download/${apkName}`),
-    `The button points to "${address}", but the release carries the APK as "${apkName}". ` +
-      'A click would end on the GitHub 404 page.',
-  );
 });

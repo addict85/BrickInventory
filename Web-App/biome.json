@@ -2,6 +2,19 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "plugins": [
     {
+      "path": "./biome/sql-in-repositories.grit",
+      "includes": [
+        "server.ts",
+        "src/**",
+        "jobs/**",
+        "routes/**",
+        "startup/**",
+        "clients/**",
+        "!src/*/repository/**",
+        "!src/*/repository.ts"
+      ]
+    },
+    {
       "path": "./biome/transaction-body.grit",
       "includes": ["server.ts", "src/**", "jobs/**", "routes/**", "db/**", "startup/**", "clients/**"]
     },

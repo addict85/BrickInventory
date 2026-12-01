@@ -9,14 +9,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-
-const WEB = path.join(__dirname, '..');
-const { withoutComments } = require('./helpers/sources');
-// STRIP comments, already here while reading.
-const read = p => withoutComments(fs.readFileSync(p, 'utf8'));
-const web = rel => read(path.join(WEB, rel));
 
 test('web app: asks the endpoint in Rebrickable notation, distinguishes loose and own scope', async () => {
   const { openUi, switchTab, waitFor } = require('./helpers/ui');
@@ -76,25 +68,5 @@ test('web app: asks the endpoint in Rebrickable notation, distinguishes loose an
     assert.match(requests[2].url, /\/api\/v2\/parts\/owned$/, 'with sub-accounts still only the own account');
   } finally {
     w.close();
-  }
-});
-
-test('both languages are maintained', () => {
-  // A missing key does not stand out in this web app: t() returns the
-  // key name, and “pl.only_loose" looks at first glance like
-  // a text.
-  for (const file of ['public/locales/de.js', 'public/locales/en.js']) {
-    const s = web(file);
-    for (const k of [
-      'pl.fill_owned',
-      'pl.only_loose',
-      'pl.include_subs',
-      'pl.owned_complete',
-      'pl.owned_missing',
-      'pl.owned_none',
-      'pl.owned_filled',
-    ]) {
-      assert.ok(s.includes(`'${k}'`), `${file}: ${k} is missing`);
-    }
   }
 });

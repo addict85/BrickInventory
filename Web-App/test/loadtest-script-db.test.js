@@ -9,7 +9,7 @@
  *   B  the insert into set_parts left out in the seed → red (the count says „parts 0“;
  *      measured empty, the parts list would be worth nothing)
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

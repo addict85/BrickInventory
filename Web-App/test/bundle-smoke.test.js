@@ -26,17 +26,6 @@ test('the bundle is built', () => {
   assert.ok(fs.existsSync(BUNDLE), 'public/js/app.bundle.js is missing despite placeBundleSafe()');
 });
 
-test('index.html loads the bundle and the language file in the right order', () => {
-  const iLocale = HTML.indexOf('/locales/');
-  const iBundle = HTML.indexOf('app.bundle.js');
-  assert.ok(iLocale > 0, 'Language file is missing');
-  assert.ok(iBundle > 0, 'Bundle is missing');
-  assert.ok(
-    iLocale < iBundle,
-    'The language file must come BEFORE the bundle — i18n.js reads window.I18N_DE on evaluation',
-  );
-});
-
 test('the bundle can be evaluated without throwing', async () => {
   const { JSDOM } = require('jsdom');
   const dom = new JSDOM(HTML, { runScripts: 'outside-only', url: 'http://localhost/' });

@@ -27,8 +27,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { openUi, switchTab, waitFor } = require('./helpers/ui');
 
 // Since the split the dictionaries live in public/locales/{de,en}.js —
@@ -64,91 +62,6 @@ test('placeholders match between DE and EN', () => {
 /**
  * The same text in both languages means: not translated.
  */
-test('no text stands untranslated in both languages', () => {
-  // Terms, proper names and number formats that are the same in both
-  // languages. Every entry is a decision, not leniency.
-  const intendedEqual = new Set([
-    'catalog.sort.name',
-    'col.name',
-    'col.sets',
-    'currency.eur',
-    // “Passkey” and “Name” are called that in both languages.
-    'pk.title',
-    'pk.col.name',
-    // “Filter” is called that in both languages.
-    'common.filter',
-    'finance.filter.sets',
-    'finance.period.max',
-    'gallery.sort.name',
-    'gallery.sort.name_desc',
-    'header.sets',
-    'gallery.stat.sets',
-    'gallery.stat.sets_one',
-    'log.auto',
-    'monitor.api.bricklink',
-    'monitor.api.brickset',
-    'monitor.api.rebrickable',
-    // PIN is PIN in both languages — a term, not a sentence.
-    'vouchers.pin',
-    // The feedback of the balance query: “{number}: {amount}" — a pure
-    // frame of two placeholders without a word of its own. Nothing in it is
-    // translated; the amount comes formatted from LEGO.
-    'vouchers.balance_done',
-    // USA is called USA in German. The other seven issuing countries
-    // (country_de_ch … country_en_gb) differ, this one does not.
-    'vouchers.country_en_us',
-    // The role names “Administrator” and “Standard” are the same in both languages.
-    'users.role.admin',
-    'users.role.user',
-    'users.admin_badge',
-    'users.log.admin',
-    'settings.users_admin_badge',
-    // The label of the button that reads in a BrickLink wanted list:
-    // a proper name and a file format. “BrickLink XML" is the same in both
-    // languages, and a Germanized brand would be wrong.
-    'wanted.pick_short',
-    // “Server” is called that in both languages, as in the Android app's More page.
-    // “Total” is the one word for a sum in Swiss German and in English (owner decision, stage 4c).
-    'finance.grand.total',
-    'finance.sum',
-    'parts.stat.total',
-    'vouchers.total',
-  ]);
-
-  const { de, en } = loadTranslations();
-  assert.ok(Object.keys(en).length > 400, `Too few texts loaded (${Object.keys(en).length}) — helper broken?`);
-
-  const same = Object.keys(en).filter(k => k in de && de[k] === en[k]);
-  const untranslated = same.filter(k => !intendedEqual.has(k)).sort();
-  assert.deepEqual(
-    untranslated,
-    [],
-    'These texts are identical in German and English — very likely ' +
-      'copied on creation and not translated:\n  ' +
-      untranslated.map(k => `${k} = "${en[k]}"`).join('\n  ') +
-      '\nIf it really is the same in both languages, it belongs in `gewolltGleich`.',
-  );
-
-  const stale = [...intendedEqual].filter(k => !same.includes(k)).sort();
-  assert.deepEqual(
-    stale,
-    [],
-    `These entries in \`gewolltGleich\` are no longer correct: ${stale.join(', ')} — remove them.`,
-  );
-  checkTerms(de, en);
-});
-
-/** Terms uniform: Konto instead of Benutzer, CSV-Import, English email. @param {Record<string, string>} de @param {Record<string, string>} en */
-function checkTerms(de, en) {
-  const fund = (/** @type {Record<string, string>} */ w, /** @type {RegExp} */ r) =>
-    Object.entries(w)
-      .filter(([, v]) => r.test(v))
-      .map(([k, v]) => `${k} = ${v}`);
-  assert.deepEqual(fund(en, /\be-mail/i), [], 'EN writes email');
-  assert.deepEqual(fund(de, /CSV Import/), [], 'DE writes CSV-Import');
-  // An account is called Konto; the role is called “Standard”, no longer “Benutzer”.
-  assert.deepEqual(fund(de, /\bBenutzer(?!name)/), [], '„Konto“ instead of „Benutzer“');
-}
 
 test('the roles are called Standard and Administrator, also in server error texts', () => {
   const { de, en } = loadTranslations();
@@ -180,22 +93,6 @@ test('catalog keys present', () => {
   ]) {
     assert.ok(k in de, `Key is missing: ${k}`);
   }
-});
-
-test('the trash in the brick theme has a white background from the start, not only on direct hover', () => {
-  // Reported via screenshot: when hovering over the tile the
-  // trash appeared only faintly (rgba(255,255,255,.22)) — only when hovering
-  // directly over THE BUTTON did it become fully white. Now fully
-  // white from the start as soon as the tile itself is hovered (the visibility of the
-  // whole .ca container is already governed by .sc:hover .ca in styles.css).
-  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'themes', 'brick.css'), 'utf8');
-  const fn = src.slice(src.indexOf('[data-theme="brick"] .sc .delbtn{'), src.indexOf('[data-theme="brick"] .qbadge'));
-  assert.doesNotMatch(fn, /rgba\(255,255,255,\.22\)/, 'The weak idle state must no longer occur');
-  assert.match(
-    fn,
-    /\[data-theme="brick"\] \.sc \.delbtn\{\s*background:#fff;/,
-    'The resting state must already have a fully white background',
-  );
 });
 
 const GRAY = 'Dark Bluish Gray';

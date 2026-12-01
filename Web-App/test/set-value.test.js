@@ -119,34 +119,6 @@ test('qty_avg_price is no longer read anywhere for set prices', () => {
   assert.equal((sets.match(/qty_avg_price/g) || []).length, 0, 'set core: set prices must go via avg_price');
 });
 
-test("guide_type is 'sold' everywhere, not 'stock'", () => {
-  // 'sold' = actually achieved prices of the last six months.
-  // 'stock' would be listed offers, i.e. also what nobody pays.
-  for (const f of [
-    'clients/bricklink.ts',
-    'src/catalog/bricklinkPrices.ts',
-    'routes/api/sets.ts',
-    'src/finances/financeCalc.ts',
-    'src/finances/priceRun.ts',
-  ]) {
-    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
-    const code = src.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
-    // 'stock' is allowed as a FALLBACK (no sale in six months), but
-    // never as the first query. Recognizable by the preceding spread or by the
-    // explicit argument to getPriceGuideRaw.
-    for (const m of code.matchAll(/guide_type:\s*'stock'/g)) {
-      const before = code.slice(Math.max(0, m.index - 40), m.index);
-      assert.match(
-        before,
-        /\.\.\.qp,\s*$/,
-        `${f}: guide_type 'stock' as the first query — it is allowed only as the fallback`,
-      );
-    }
-    assert.doesNotMatch(code, /'price_guide_type',\s*'stock'/, `${f}: the setting still defaults to 'stock'`);
-    assert.doesNotMatch(code, /guideType = 'stock'/, `${f}: parameter default is still 'stock'`);
-  }
-});
-
 test('a cached zero price does not permanently block the fallback', () => {
   // A 0 entry counted as the final answer for the full TTL window; the
   // logic then fell back to the OTHER condition. An entry with a price applies

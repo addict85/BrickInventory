@@ -14,41 +14,6 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-// The helper instead of a naive /\*…\*\/: `'/images/*pfad'` in server.ts
-// otherwise opened a comment for it up to the next comment end.
-const strip = s =>
-  require('./helpers/sources')
-    .withoutComments(s)
-    .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
-
-/** All source files that could write paths. */
-const SOURCES = [
-  'server.ts',
-  'routes/api/parts.ts',
-  'routes/api/sets.ts',
-  'routes/api/setsInstructions.ts',
-  'src/sets/service.ts',
-  'src/sets/instructions.ts',
-  'src/images/thumbs.ts',
-  'routes/api/pdf.ts',
-  'src/catalog/partsEnrichment.ts',
-  'src/catalog/catalogSync.ts',
-];
-
-test('no source writes the old paths any more', () => {
-  for (const f of SOURCES) {
-    const src = strip(read(f));
-    // In server.ts the old paths are still allowed as redirects — there
-    // they stand in app.get(...) and in cdnForMissingImage, not as the
-    // target of a write.
-    const writes = [...src.matchAll(/=\s*[`'"]\/data\/(part_images|instructions\/shared)\//g)];
-    assert.deepEqual(
-      writes.map(m => m[0]),
-      [],
-      `${f}: still writes an old path`,
-    );
-  }
-});
 
 test('part and figure images land in separate folders', async t => {
   // On behavior: downloadImage() with a rebuilt https.get (without network).
@@ -91,19 +56,5 @@ test('part and figure images land in separate folders', async t => {
     read('src/catalog/imageFollowUp.ts'),
     /downloadImage\(kx, f\.image_url, f\.fig_number, 0, 'minifig'\)/,
     'The minifig download must pass the kind — otherwise minifigs end up with the parts again',
-  );
-});
-
-test('there is no backward compatibility for the old paths any more', () => {
-  // deliberate decision
-  const src = read('server.ts');
-  assert.doesNotMatch(src, /app\.get\([^)]*['"`]\/data\/part_images/, 'The redirect for the old image path is back');
-  assert.doesNotMatch(src, /app\.get\([^)]*instructions\/shared/, 'The redirect for the old instruction path is back');
-
-  const paths = read('src/infra/appPaths.ts');
-  assert.doesNotMatch(
-    paths,
-    /LEGACY_PART_IMAGES|LEGACY_SHARED_INSTR/,
-    'resolveWebPath must no longer know old prefixes',
   );
 });

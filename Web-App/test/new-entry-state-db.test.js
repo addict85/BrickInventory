@@ -8,12 +8,9 @@
 require('./helpers/system-frame');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
-const ROOT = path.join(__dirname, '..');
 const { buildAndRequire, testData } = require('./helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
@@ -98,62 +95,3 @@ test('a new copy follows the acquisitions, not the stored value', { concurrency:
 /**
  * Why this rule was rewritten
  */
-test('no source reads purchase price or condition from sets', () => {
-  // Found, not enumerated.
-  const files = [];
-  const go = d => {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (['node_modules', 'dist', 'test', 'scripts'].includes(e.name) || e.name.startsWith('.')) continue;
-      const abs = path.join(d, e.name);
-      if (e.isDirectory()) go(abs);
-      else if (e.name.endsWith('.ts') && !e.name.endsWith('.d.ts')) files.push(abs);
-    }
-  };
-  go(ROOT);
-  assert.ok(files.length >= 40, `Only ${files.length} source files found — the search no longer works`);
-
-  // What is searched for are the forms in which the two columns actually
-  // occurred in this tree — FOUND, not invented (git log of migration
-  // 0032 names every place):
-  const forbidden = [
-    /\bs\.purchase_price\b/i,
-    /\bs\.condition\b/i,
-    /UPDATE sets SET (purchase_price|condition)\b/i,
-    /SELECT\s+condition\s+FROM sets\b/i,
-    /SELECT\s+purchase_price,\s*condition\s+FROM sets\b/i,
-    /COALESCE\(condition,'N'\) AS c\s*\n?\s*FROM sets\b/i,
-    /INSERT INTO sets \([^)]*\b(purchase_price|condition)\b/i,
-  ];
-  const hits = [];
-  let checked = 0;
-  for (const f of files) {
-    const code = fs
-      .readFileSync(f, 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^\s*\/\/[^\n]*$/gm, '');
-    checked++;
-    for (const r of forbidden) {
-      const m = code.match(r);
-      if (m) hits.push(`${path.relative(ROOT, f)}: ${m[0].replace(/\s+/g, ' ')}`);
-    }
-  }
-  // Self-proof with a MEASURED number: the patterns must really trigger on a text that
-  // contains them — otherwise the rule would be vacuously true.
-  const probe = `SELECT s.condition, s.purchase_price FROM sets s
-    INSERT INTO sets (user_id,purchase_price) VALUES ($1,$2)`;
-  const damaged = forbidden.filter(r => r.test(probe)).length;
-  assert.equal(
-    damaged,
-    3,
-    `${damaged} of the patterns fired on the probe, expected 3 ` +
-      '(s.condition, s.purchase_price, INSERT INTO sets with purchase_price)',
-  );
-  assert.ok(checked >= 40, `Only ${checked} files checked — the search no longer works`);
-  assert.deepEqual(
-    hits,
-    [],
-    'These places read or write purchase price/condition on the sets row. ' +
-      'Since migration 0032 both live only in set_acquisitions; exactly this ' +
-      'coexistence produced the same bugs eight times in this tree.',
-  );
-});

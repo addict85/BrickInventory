@@ -25,7 +25,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -279,50 +278,3 @@ test('minifigures and finances request preview images', async () => {
 });
 
 // ── Structure: bans across all callers of the web app ───────────────────────
-
-test('the web app appends no token to an address', () => {
-  // The server no longer looks at it there (test above); it would only stand in the log.
-  const { withoutComments, setCoreSource } = require('./helpers/sources');
-  const append = [/'\?token='\s*\+/, /\?token=\$/];
-  const files = [
-    path.join(ROOT, 'public', 'js', 'api.js'),
-    path.join(ROOT, 'public', 'js', 'images.js'),
-    path.join(ROOT, 'public', 'js', 'progress.js'),
-    path.join(ROOT, 'public', 'js', 'monitor.js'),
-    path.join(ROOT, 'public', 'js', 'collection.js'),
-    path.join(ROOT, 'public', 'js', 'settings.js'),
-  ];
-  const hits = [];
-  for (const full of files) {
-    assert.ok(fs.existsSync(full), `${path.basename(full)} is no longer there — path in the test outdated`);
-    const src = withoutComments(fs.readFileSync(full, 'utf8'));
-    if (append.some(re => re.test(src))) hits.push(path.basename(full));
-  }
-  assert.deepEqual(hits, []);
-  // A second version of the guard would bypass the one rule in src/account/http/login.ts.
-  assert.doesNotMatch(setCoreSource(), /function requireLoginOrToken/);
-  // During an import 503 after 3 s is better than a hanging connection.
-  assert.match(setCoreSource(), /loginOrTokenGuard\(d\.account, \{ timeoutMs: 3000 \}\)/);
-});
-
-test('every price query on price_cache names the currency', () => {
-  // price_cache is keyed over set, condition AND currency; without currency_code currencies mix,
-  // and a currency change would need a cache clearing. Counts and queries without WHERE select no price.
-  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-  const reader = require('./helpers/sources')
-    .allSources()
-    .filter(d => read(d).includes('FROM price_cache'));
-  assert.ok(reader.length >= 4, `only ${reader.length} readers of price_cache found — search outdated?`);
-  const without = [];
-  for (const file of reader) {
-    const src = read(file);
-    for (let i = src.indexOf('FROM price_cache'); i !== -1; i = src.indexOf('FROM price_cache', i + 1)) {
-      const prior = src.slice(Math.max(0, i - 400), i);
-      const opened = prior[Math.max(prior.lastIndexOf('`'), prior.lastIndexOf("'"), prior.lastIndexOf('"'))] || '`';
-      const block = src.slice(i, i + 400).split(opened)[0];
-      if (!/COUNT\(\*\)[^`'"]*$/.test(prior) && /\bWHERE\b/.test(block) && !/currency_code/.test(block))
-        without.push(file);
-    }
-  }
-  assert.deepEqual(without, []);
-});

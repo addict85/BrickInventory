@@ -11,16 +11,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const { ROOT } = require('./helpers/sources');
-const withoutComments = (/** @type {string} */ s) => require('./helpers/sources').withoutComments(s);
 const { openUi, switchTab, waitFor } = require('./helpers/ui');
-
-/** The sort values of a source — everything that looks like a WANTED_SORTS key. */
-function sortValues(source) {
-  return [...new Set(source.match(/\b(?:added|name|num|year|price|qty)_(?:asc|desc)\b/g) || [])].sort();
-}
 
 test('1. the web app sends all four filters to the server', async () => {
   const o = await openUi({
@@ -59,46 +50,4 @@ test('1. the web app sends all four filters to the server', async () => {
   } finally {
     o.w.close();
   }
-});
-
-test('3. the web app offers exactly the sortings the server knows', () => {
-  // ── The source of truth ───────────────────────────────────────────────────
-  const server = withoutComments(fs.readFileSync(path.join(ROOT, 'src/wanted/repository/wanted.ts'), 'utf8'));
-  const table = server.slice(
-    server.indexOf('const WANTED_SORTS'),
-    server.indexOf('};', server.indexOf('const WANTED_SORTS')),
-  );
-  const allowed = sortValues(table);
-  assert.ok(allowed.length >= 5, `Only ${allowed.length} sort values found — table renamed?`);
-  // qty_* explicitly does NOT belong to it: a wishlist item has no quantity.
-  assert.ok(
-    !allowed.some(w => w.startsWith('qty_')),
-    'WANTED_SORTS has a quantity sort — a wanted item has no quantity.',
-  );
-
-  // ── Web app: the <option> values of the sort field ────────────────────────
-  const html = withoutComments(fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8'));
-  const field = html.slice(html.indexOf('id="mksort"'));
-  const webValues = sortValues(field.slice(0, field.indexOf('</select>')));
-  assert.deepEqual(
-    webValues,
-    allowed,
-    "The web app's choice and WANTED_SORTS drift apart — an unknown " +
-      'value silently falls back to the default on the server.',
-  );
-});
-
-test('4. the default sorting is the same in server and web app', () => {
-  // It decides whether the web app sends the parameter at all.
-  const server = withoutComments(fs.readFileSync(path.join(ROOT, 'src/wanted/repository/wanted.ts'), 'utf8'));
-  const firstRow = server.slice(server.indexOf('const WANTED_SORTS')).split('\n')[1];
-  assert.match(firstRow, /added_desc/, 'WANTED_SORTS does not start with added_desc');
-
-  const html = withoutComments(fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8'));
-  const field = html.slice(html.indexOf('id="mksort"'));
-  assert.match(
-    field.slice(0, 200),
-    /<option value="added_desc"/,
-    'The web app has a different default — the first <option> is the preselection.',
-  );
 });

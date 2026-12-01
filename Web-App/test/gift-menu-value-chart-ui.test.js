@@ -18,8 +18,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { openUi, switchTab, view, waitFor, tick } = require('./helpers/ui');
 const { overview, chart } = require('./helpers/overview');
 
@@ -143,14 +141,6 @@ test('gift in tile, table and detail', async () => {
   } finally {
     w.close();
   }
-});
-
-test('set without image: the same cube as in the tile', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  const cube = html.match(/<symbol id="i-set"[^>]*>(.*?)<\/symbol>/)[1];
-  const image = fs.readFileSync(path.join(__dirname, '..', 'public', 'assets', 'set-placeholder.svg'), 'utf8');
-  for (const path of cube.match(/d="[^"]+"/g))
-    assert.ok(image.includes(path), `${path} is missing in the placeholder image`);
 });
 
 test('menu page: More marked, name in the header', async () => {

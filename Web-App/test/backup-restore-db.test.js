@@ -20,7 +20,7 @@
  * Prerequisite: test DB via TEST_DATABASE_URL AND the PostgreSQL clients
  * (pg_dump/psql). Without DB: skip, unless REQUIRE_DB=1.
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

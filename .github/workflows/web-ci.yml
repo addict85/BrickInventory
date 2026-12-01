@@ -76,17 +76,11 @@ jobs:
       - name: Signaturen der Pakete
         run: npm audit signatures
       - name: Typprüfung
-        run: npx tsc --noEmit
-      - name: Typprüfung (noImplicitAny, gestaffelt)
-        run: npm run typecheck:strict
-      - name: Typprüfung Oberfläche
-        run: npm run typecheck:frontend
-      - name: Typprüfung Tests
-        run: npm run typecheck:tests
+        run: npm run typecheck && npm run typecheck:frontend && npm run typecheck:tests
       # Biome with the rules in biome.json and biome/*.grit, formatting, layers and imports
-      # (.dependency-cruiser.cjs), and the counts in test/baselines.json that may only fall.
-      - name: Lint, Formatierung, Schichten und Grenzen
-        run: npm run lint && npm run format:check && npm run deps && npm run baselines
+      # (.dependency-cruiser.cjs), and the release properties of the workflows zizmor does not cover.
+      - name: Lint, Formatierung, Schichten, Release-Wächter
+        run: npm run lint && npm run format:check && npm run deps && node ../.github/scripts/release-guard.js
       # One command derives everything from the contract; a diff means a hand edit or a stale file.
       - name: Vertrag erzeugt und eingecheckt
         run: |

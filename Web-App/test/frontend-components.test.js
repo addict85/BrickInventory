@@ -10,54 +10,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const JS = path.join(__dirname, '..', 'public', 'js');
-const COMPONENT = 'components.js';
 const { buildTestBundle } = require('./helpers/bundle');
 process.env.TEST_BUNDLE = buildTestBundle(
   'bausteine',
   "import { detailRow, loadDisplay } from './components.js';\nwindow.__build = { detailRow, loadDisplay };\n",
 );
 const { openUi } = require('./helpers/ui');
-
-/** All frontend modules except the bundle and the building block itself. */
-function module_() {
-  const all = fs.readdirSync(JS).filter(f => f.endsWith('.js'));
-  const filtered = all.filter(f => f !== 'app.bundle.js' && f !== COMPONENT);
-  // Self-proof: if the loop finds nothing, every check below would be
-  // silently green.
-  assert.ok(filtered.length >= 10, `only ${filtered.length} frontend modules found — wrong path?`);
-  return filtered;
-}
-
-test('the detail row is no longer built by hand anywhere', () => {
-  const hits = [];
-  for (const f of module_()) {
-    const src = fs.readFileSync(path.join(JS, f), 'utf8');
-    src.split('\n').forEach((z, i) => {
-      if (z.includes('class="dr"')) hits.push(`${f}:${i + 1}`);
-    });
-  }
-  assert.deepEqual(
-    hits,
-    [],
-    `These places build the detail row themselves:\n  ${hits.join('\n  ')}\nIt belongs in ${COMPONENT} — detailRow(label, value, options).`,
-  );
-});
-
-test('the loading indicator is no longer built by hand anywhere', () => {
-  const hits = [];
-  for (const f of module_()) {
-    const src = fs.readFileSync(path.join(JS, f), 'utf8');
-    src.split('\n').forEach((z, i) => {
-      if (z.includes('class="loading"')) hits.push(`${f}:${i + 1}`);
-    });
-  }
-  assert.deepEqual(
-    hits,
-    [],
-    `These places build the loading display themselves:\n  ${hits.join('\n  ')}\nIt belongs in ${COMPONENT} — loadDisplay(text, options).`,
-  );
-});
 
 test('the building block creates the markup the stylesheets expect', async () => {
   // Not the wording of the function but its result, on the bundle in jsdom.

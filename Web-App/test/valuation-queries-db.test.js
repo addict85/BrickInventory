@@ -1,7 +1,7 @@
 /**
  * The parts valuation must not ask four times per part.
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

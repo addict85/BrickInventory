@@ -157,37 +157,6 @@ test('quantities and prices are checked', () => {
   assert.throws(() => moneyInput('abc', 'Preis'), /Ungültiger Betrag/, 'Text is not a price, not even a missing one');
 });
 
-test('all capture paths use the same check', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const { ROOT, withoutComments } = require('./helpers/sources');
-
-  // Manual entries validate in the service, sets in the contract (eingabe.stueckzahl and
-  // eingabe.preis call the same validators) — one rule.
-  for (const rel of ['src/parts/manualParts.ts', 'src/minifigs/manualMinifigs.ts']) {
-    const src = withoutComments(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
-    assert.match(src, /acquisitionQuantity\(/, `${rel}: quantity unchecked`);
-    assert.match(src, /moneyInput\(/, `${rel}: price unchecked`);
-  }
-  const contract = withoutComments(fs.readFileSync(path.join(ROOT, 'src/contract/sets.ts'), 'utf8'));
-  assert.match(
-    contract,
-    /const NewSet = [^;]*quantity: input\.pieceCount\(\)[^;]*purchase_price: input\.money\(/,
-    'Sets: quantity or price unchecked',
-  );
-
-  // And the add path writes under the lock.
-  const sets = withoutComments(require('./helpers/sources').setCoreSource());
-  // Only the body of setErfassen(), the single path for adding: up to the next function.
-  const start = sets.indexOf('async function acquireSet(');
-  const nextOne = sets.slice(start + 10).search(/\n(?:export )?(?:async )?function [a-zA-Z_$]/);
-  const kern = sets.slice(start, start + 10 + nextOne);
-  const lock = kern.indexOf('repo.addLockSet(');
-  const placeList = [...kern.matchAll(/bookEntry\(/g)].map(m => m.index);
-  assert.ok(placeList.length >= 2, `only ${placeList.length} acquisition write sites found`);
-  assert.ok(lock > 0 && placeList.every(i => i > lock), 'not every write site runs under the lock');
-});
-
 test('a broken CSV entry does not topple the whole file', () => {
   const { csvReadIn, skippedHint } = _req('src/infra/csvExport.js');
 

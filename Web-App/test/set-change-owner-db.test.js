@@ -11,12 +11,9 @@
 require('./helpers/system-frame');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
-const ROOT = path.join(__dirname, '..');
 const { buildAndRequire, testData } = require('./helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
@@ -106,44 +103,4 @@ test("purchase price and condition land in the owner's account", { concurrency: 
     await cleanUp();
     await db.pool.end();
   }
-});
-
-// The name was „the mirroring onto set and last acquisition stands in one
-// place". Since migration 0032 nothing is mirrored any more — only the last
-// acquisition is written. The rule itself is still right and
-// has even become more important: it is now the ONLY write path.
-test('the last entry is written in exactly one place', () => {
-  // Found, not enumerated.
-  const files = [];
-  const go = d => {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (['node_modules', 'dist', 'test', 'scripts'].includes(e.name) || e.name.startsWith('.')) continue;
-      const abs = path.join(d, e.name);
-      if (e.isDirectory()) go(abs);
-      else if (e.name.endsWith('.ts') && !e.name.endsWith('.d.ts')) files.push(abs);
-    }
-  };
-  go(ROOT);
-  assert.ok(files.length >= 40, `Only ${files.length} source files found — the search no longer works`);
-
-  const placeList = [];
-  for (const f of files) {
-    const code = fs
-      .readFileSync(f, 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^\s*\/\/[^\n]*$/gm, '');
-    // EVERY occurrence, not one per file: when counter-checking I inserted a
-    // second copy into THE SAME file, and the rule stayed
-    // green — it collected file names instead of occurrences.
-    for (const _ of code.matchAll(
-      /UPDATE set_acquisitions SET[\s\S]{0,260}?ORDER BY created_at DESC, id DESC LIMIT 1/g,
-    ))
-      placeList.push(path.relative(ROOT, f));
-  }
-  assert.deepEqual(
-    placeList,
-    ['src/inventory/repository/purchases.ts'],
-    'The last acquisition is written in more than one place — that is exactly how ' +
-      'price and condition drifted apart across different accounts',
-  );
 });

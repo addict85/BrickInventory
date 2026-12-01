@@ -61,44 +61,6 @@ test('an unknown theme value resets nothing', () => {
   w.close();
 });
 
-// Price and history route in the condition of the set are checked on the server by test/price-state-of-sets-db.test.js.
-test('exactly ONE condition resolution for single sets — setState', () => {
-  // Fifth location of the same error in this session: valueSets,
-  // aktuellerMarktpreis, gainAndLoss, the web app history route and now the
-  // Android API each had their own version. From now on exactly one function for
-  // callers without already loaded acq_count/used_count fields.
-  const fc = require('./helpers/sources').financeSource();
-  // Since the household view it also takes a list of accounts — the
-  // main account queries the condition of a set that belongs to a sub-account.
-  checkParameter(fc, 'conditionOfSet', ['uid', 'setNumber'], 'der gemeinsame Helfer fehlt');
-  assert.match(
-    fc,
-    /export async function conditionOfSet\((?:\s*(?:kx?|sk|t)(?:: \w+)?(?:,\s*|(?=\s*\))))?/,
-    'The helper must be exported',
-  );
-
-  // Both callers must really import it, not put an own
-  // query next to it.
-  // The history routes only call it indirectly now — via
-  // src/finances/priceHistory.ts, which web app and Android share.
-  const helper = fs.readFileSync(path.join(ROOT, 'src/finances/priceHistory.ts'), 'utf8');
-  // REPHRASED to: the import line was checked LITERALLY.
-  // Since the fix for the BrickLink keys priceHistory.ts fetches two more names
-  // from the same file — the line now reads
-  //     import { setState, resolveBlColorId, resolveBlPartNumber } … …
-  assert.match(
-    helper,
-    /import \{[^}]*\bsetState\b[^}]*\} from '\.\/financeCalc';/,
-    'src/finances/priceHistory.ts must use the shared helper',
-  );
-
-  // The price route of the Android API still resolves by itself (it fetches a
-  // price, not a history) — exactly one occurrence.
-  const apiV1 = fs.readFileSync(path.join(ROOT, 'src/sets/prices.ts'), 'utf8');
-  const uses = (apiV1.match(/sk\.finances\.setState\(scope, sn\)/g) || []).length;
-  assert.equal(uses, 1, 'The /price route must use it; the history goes via priceHistory.ts');
-});
-
 // The database lock of the rebuild is checked by test/parts-summary-lock-db.test.js.
 
 test('CDN requests force IPv4', () => {
@@ -174,18 +136,6 @@ test('the order is fixed: new before used', () => {
   // as „has something changed?".
   assert.deepEqual(conditionsFromAcquisitions(5, 4), ['N', 'U']);
   assert.deepEqual(conditionsFromAcquisitions(5, 1), ['N', 'U']);
-});
-
-test('the tiles do not compute the badges themselves', () => {
-  const gal = fs.readFileSync(path.join(ROOT, 'public', 'js', 'components.js'), 'utf8');
-  assert.match(gal, /export function condBadges/, 'One shared version for set, part and minifigure tiles');
-  // One badge, no copies with hard-coded colors instead of the CSS classes:
-  // no row may carry a condition label AND an own color.
-  for (const f of ['public/js/parts.js', 'public/js/minifigs.js', 'public/js/finances.js']) {
-    const lines = fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n');
-    const inline = lines.filter(l => /common\.condition_(used|new)/.test(l) && /background:\s*var\(/.test(l));
-    assert.equal(inline.length, 0, `${f}: condition colours belong in the CSS classes cond-new/cond-used`);
-  }
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

@@ -196,23 +196,6 @@ async function subsetOf(db, userId, partNumber, colorId = 0) {
   return z ? Number(z.quantity) : null;
 }
 
-/** The same for a minifigure. */
-async function minifigQuantityOf(db, userId, figNumber) {
-  const z = await db.get(
-    `SELECT CASE WHEN COALESCE(m.source,'set') = 'manual'
-                 THEN COALESCE((SELECT SUM(a.quantity) FROM minifig_acquisitions a
-                                 WHERE a.user_id = m.user_id
-                                   AND a.fig_number = m.fig_number), 0)
-                 ELSE COALESCE(c.quantity, 1) END::int AS quantity
-       FROM minifigs m
-       LEFT JOIN set_minifigs_catalog c ON c.set_number = m.set_number
-                                      AND c.fig_number = m.fig_number
-      WHERE m.user_id=$1 AND m.fig_number=$2`,
-    [userId, figNumber],
-  );
-  return z ? Number(z.quantity) : null;
-}
-
 /**
  * A set in the catalog (migration 0105): name, year, theme and parts in rb_sets
  * (the theme via its name in rb_themes), minifigures and image in set_catalog.
@@ -377,5 +360,4 @@ module.exports = {
   holdsPart,
   holdsMinifig,
   subsetOf,
-  minifigQuantityOf,
 };

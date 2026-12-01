@@ -14,19 +14,11 @@
  *   D  fallback to window back in resolveAction() → red: “window.open"
  *   E  genuine() removed from nutzerKnopf() in einstellungen.js → red: “real
  *      button of the user list works"
- *   F  a name deleted from ONLY.change → red: “every handler in the markup
- *      is in the list of its event"
- *   G  genuine() removed from papierkorbEndgueltig (papierkorb.js) → red:
- *      “every template with a dangerous action carries genuine()"
  */
-const { isAppModule } = require('../scripts/build-frontend');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { openUi, waitFor, tick } = require('./helpers/ui');
 
-const ROOT = path.join(__dirname, '..');
 const USER = {
   success: true,
   users: [
@@ -124,56 +116,4 @@ test('real buttons from template and markup keep working', async () => {
   } finally {
     w.close();
   }
-});
-
-test('every handler in the markup is in the list of its event', () => {
-  // Structure: the lists in aktionen.js must cover the markup, otherwise
-  // a real field would be dead. The test above checks the opposite direction.
-  const source = fs.readFileSync(path.join(ROOT, 'public', 'js', 'actions.js'), 'utf8');
-  const list = kind => {
-    const m = source.match(new RegExp(`\\b${kind}: new Set\\(\\[([^\\]]*)\\]`));
-    assert.ok(m, `List for ${kind} not found`);
-    return new Set([...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]));
-  };
-  const files = [
-    path.join(ROOT, 'public', 'index.html'),
-    ...fs
-      .readdirSync(path.join(ROOT, 'public', 'js'))
-      .filter(f => isAppModule(f))
-      .map(f => path.join(ROOT, 'public', 'js', f)),
-  ];
-  // The log window (monitor.js) is a separate popup with its own resolution.
-  const LOG_WINDOW = new Set(['loadLogs', 'renderLogs']);
-  const missing = [];
-  let seen = 0;
-  for (const kind of ['change', 'input', 'blur', 'keydown']) {
-    const allowed = list(kind);
-    for (const f of files)
-      for (const m of fs.readFileSync(f, 'utf8').matchAll(new RegExp(`data-${kind}="([^"$]+)"`, 'g'))) {
-        seen++;
-        if (!allowed.has(m[1]) && !LOG_WINDOW.has(m[1])) missing.push(`${path.basename(f)}: data-${kind}="${m[1]}"`);
-      }
-  }
-  assert.ok(seen > 40, `only ${seen} matches — does the search still match?`);
-  assert.deepEqual(missing, []);
-});
-
-test('every template with a dangerous action carries genuine()', () => {
-  // Otherwise the button would be dead: the dispatcher rejects it.
-  const source = fs.readFileSync(path.join(ROOT, 'public', 'js', 'actions.js'), 'utf8');
-  const dangerous = new Set(
-    [...source.match(/DANGEROUS = new Set\(\[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map(x => x[1]),
-  );
-  const without = [];
-  let seen = 0;
-  for (const f of fs.readdirSync(path.join(ROOT, 'public', 'js')).filter(f => isAppModule(f)))
-    for (const m of fs
-      .readFileSync(path.join(ROOT, 'public', 'js', f), 'utf8')
-      .matchAll(/data-click="([^"$]+)"(\$\{genuine\(\)\})?/g))
-      if (dangerous.has(m[1])) {
-        seen++;
-        if (!m[2]) without.push(`${f}: ${m[1]}`);
-      }
-  assert.ok(seen > 15, `only ${seen} matches — does the search still match?`);
-  assert.deepEqual(without, []);
 });

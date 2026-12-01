@@ -1,5 +1,4 @@
-// The layer order of the server, read by .dependency-cruiser.cjs and the tests that compare it with
-// docs/architecture.md and the tree.
+// The layer order of the server, read by .dependency-cruiser.cjs (npm run deps).
 
 /** From bottom to top: an area imports only areas of lower levels (docs/architecture.md, "Rangfolge"). */
 const LEVELS = [

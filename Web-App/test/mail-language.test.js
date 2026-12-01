@@ -19,43 +19,6 @@
 const test = require('node:test');
 const { environment } = require('./helpers/sources');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const { ROOT, withoutComments } = require('./helpers/sources');
-
-const read = rel => withoutComments(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
-// The mail functions live in mailer.ts and the topic files it re-exports.
-const MAILER = ['mailer', 'accountMails', 'alertMail'].map(n => read(`src/mail/${n}.ts`)).join('\n');
-
-test('1. every mail function accepts the language', () => {
-  // Found via the NAME, not via a list: a fourth mail
-  // should be covered by this rule without anybody entering it here.
-  const names = [...MAILER.matchAll(/async function (send\w*Mail|build\w*Mail)\s*\(/g)]
-    .map(m => m[1])
-    .filter(n => n !== 'sendMail'); // the sending itself phrases nothing
-  assert.ok(names.length >= 3, `Only ${names.length} mail functions found (there were 3 when measured) — renamed?`);
-
-  for (const n of names) {
-    const head = MAILER.slice(MAILER.indexOf(`async function ${n}(`));
-    const list = head.slice(0, head.indexOf(')') + 1);
-    // Two permitted forms, and both occur: `lang = 'de'` directly in the
-    // list (the two send* functions) or a named type that carries the
-    // field (buildAlertMail takes a data object, because there are nine values).
-    // Checking only for the string „lang" in the list would have wrongly
-    // reported the second form — which it did on the first run, too.
-    const kind = (list.match(/:\s*(\w+)\s*,?\s*\)/) || [])[1];
-    const carriesLang =
-      /lang/.test(list) ||
-      (kind &&
-        /lang\s*:/.test(
-          MAILER.slice(MAILER.indexOf(`interface ${kind} {`)).slice(
-            0,
-            MAILER.slice(MAILER.indexOf(`interface ${kind} {`)).indexOf('}'),
-          ),
-        ));
-    assert.ok(carriesLang, `${n}() does not know the recipient's language — it would always go out in the default.`);
-  }
-});
 
 test("3. and every caller passes it along — the mail is in the account's language", { timeout: 60_000 }, async t => {
   process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';

@@ -5,8 +5,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
 const P = require('./helpers/sources').buildAndRequire()('src/catalog/priceComparison.js');
 
@@ -40,41 +38,4 @@ test('the variant is dropped, the name is added', () => {
   // Without a name the number remains — better than nothing.
   const without = decodeURIComponent(P.forSet('10276-1', null));
   assert.ok(without.includes('10276'), without);
-});
-
-test('the price comparison address exists in exactly ONE place', () => {
-  // The guard. Server: only src/catalog/priceComparison.ts; UI and app take the
-  // address from the response (preisvergleich_url).
-  const root = path.join(__dirname, '..', '..');
-  const hits = [];
-  /** @type {[string, (f: string) => boolean][]} */
-  const roots = [[path.join(root, 'Web-App'), f => /\.(ts|js)$/.test(f)]];
-  for (const [basis, filter] of roots) {
-    const stack = [basis];
-    while (stack.length) {
-      const d = stack.pop();
-      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-        const p = path.join(d, e.name);
-        if (e.isDirectory()) {
-          if (['node_modules', '.git', 'build', 'dist'].includes(e.name)) continue;
-          stack.push(p);
-          continue;
-        }
-        if (!filter(e.name) || e.name === 'app.bundle.js') continue;
-        if (fs.readFileSync(p, 'utf8').includes('toppreise.ch')) {
-          hits.push(path.relative(root, p));
-        }
-      }
-    }
-  }
-  assert.deepEqual(
-    hits.sort(),
-    [
-      path.join('Web-App', 'test', 'purchase-addresses.test.js'),
-      path.join('Web-App', 'src/catalog/priceComparison.ts'),
-    ].sort(),
-    'The address of the price comparison appears in another place. Either ' +
-      'it comes from the server there (set detail: preisvergleich_url), or the ' +
-      'new place should be listed here — otherwise two versions drift apart.',
-  );
 });

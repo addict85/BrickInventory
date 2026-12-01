@@ -15,8 +15,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { openUi, SIGNED_IN, view, tick } = require('./helpers/ui');
 
 const ACCOUNT = admin => ({
@@ -144,13 +142,4 @@ test('logout stands once, in the drawer, and logs out', async () => {
   } finally {
     o.w.close();
   }
-});
-
-test('the header bar keeps its deliberate height', () => {
-  // The height belongs to the header bar, not .btn-sm: the class carries half the
-  // UI; min-height 32 px is the compact button size.
-  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
-  assert.match(css, /\.umenu\{[^}]*--header-height:\s*(max\()?\d+px/, '`.umenu` no longer sets a height.');
-  assert.match(css, /\.umenu \.ubadge\{height:var\(--header-height\)\}/, 'The name button no longer takes the height.');
-  assert.doesNotMatch(css, /\.btn-sm\{[^}]*(?<!min-)height:/, '`.btn-sm` has been given a fixed height.');
 });

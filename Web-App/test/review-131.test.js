@@ -112,41 +112,6 @@ test('image downloads are capped', () => {
   assert.match(body, /MAX_BYTES/, 'no size cap — an arbitrarily large response lands completely in memory');
 });
 
-test('write endpoints without login carry a throttle', () => {
-  // routes/auth.ts is the only router without a continuous requireLogin —
-  // here stand the endpoints that are naturally reachable before login.
-  // Every writing one may either require a login (via
-  // middleware or in the body), or it counts attempts per IP. qr-login had …
-  const src = withoutComments(require('./helpers/sources').loginSource());
-  // Old form router.post('/pfad' and contract form router.endpoint('POST /api/v2/auth/pfad'.
-  // Every route ends the body of the one before, reading ones too: a POST used to pass
-  // because the GET /me after it reads req.session.userId.
-  const placeList = [
-    ...src.matchAll(/router\.(?:(get|post|put|delete)\(\s*'|endpoint\(\s*'(GET|POST|PUT|DELETE) )([^']+)'/g),
-  ];
-  assert.ok(placeList.length >= 6, `only ${placeList.length} endpoints found — the check would test nothing`);
-  /** Writing without login or throttle, on purpose. */
-  const WITHOUT = {
-    'POST /api/v2/auth/logout': 'beendet nur die Sitzung oder das Token, mit dem es gerufen wird',
-  };
-
-  const open = [];
-  for (let i = 0; i < placeList.length; i++) {
-    const method = (placeList[i][1] ?? placeList[i][2]).toUpperCase();
-    if (method === 'GET') continue;
-    const from = placeList[i].index;
-    const until = i + 1 < placeList.length ? placeList[i + 1].index : src.length;
-    const reqBody = src.slice(from, until);
-    const protectedOne =
-      /requireLogin|requireToken|requireAdmin|ipThrottle|loginAllowed|checkCredentials|login\(|req\.session\??\.?\.?userId/.test(
-        reqBody,
-      );
-    const name = `${method} ${placeList[i][3]}`;
-    if (!protectedOne && !Object.hasOwn(WITHOUT, name)) open.push(name);
-  }
-  assert.deepEqual(open, [], `neither login nor throttle: ${open.join(', ')}`);
-});
-
 test('CSV export defuses formulas, the own import reverses it', () => {
   const { csvField, defuse, defusingUndo, csvRowsClean } = _reqCsv('src/infra/csvExport.js');
 

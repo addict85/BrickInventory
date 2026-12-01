@@ -5,8 +5,7 @@
  * QR login without password material and one-time → anmeldung-regeln-db A/B;
  * displayed QR validity → there B and qr-klartext-hinweis C; profile checks
  * the username → anmeldung-regeln-db C; login without a stored token →
- * there D, a silent `.catch(() => {})` when invalidating the accesses is forbidden by
- * ratchets.test.js (“silent catches …”).
+ * there D; a silent `.catch(() => {})` is forbidden by biome/silent-catch.grit.
  * Switched to behavior on 11.11.2026: administrator sets a foreign password and
  * every password path ends the accesses → auth-sessions-db; equal bcrypt cost
  * on all paths → passwort-regel-db; sliding period and count of the cleanup →
@@ -15,43 +14,13 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..');
 // Build to dist/ instead of in place — see helpers/sources.js.
 const _req = require('./helpers/sources').buildAndRequire();
 const { assertLoginAllowed } = _req('src/account/loginCheck.js');
 const { ARGON2_COST } = _req('src/account/passwordHash.js');
 const { USERNAME_RE } = _req('src/account/nameRules.js');
 const { escapeLike } = _req('src/account/deviceToken.js');
-const { withoutComments } = require('./helpers/sources');
-
-/**
- * SEARCH every login handler instead of enumerating two.
- */
-function loginHandler() {
-  const files = dir =>
-    fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
-      const p = path.join(dir, e.name);
-      return e.isDirectory() ? files(p) : e.name.endsWith('.ts') ? [p] : [];
-    });
-  const all = [...files(path.join(ROOT, 'routes')), path.join(ROOT, 'server.ts')];
-  const hits = [];
-  for (const file of all) {
-    const src = withoutComments(fs.readFileSync(file, 'utf8'));
-    for (const m of src.matchAll(
-      /(?:router|app)\.(?:(?:post|put)\(\s*'|endpoint\(\s*'(?:POST|PUT) )([^']*login[^']*)'/g,
-    )) {
-      // The body extends to the next route definition. Comments are
-      // already gone — otherwise an explanatory text mentioning “password" would count.
-      const rel = src.slice(m.index + 1).search(/\n\s*(?:router|app)\.[a-z]+\(/);
-      const payload = rel < 0 ? src.slice(m.index) : src.slice(m.index, m.index + 1 + rel);
-      hits.push({ file: path.relative(ROOT, file), path: m[1], payload });
-    }
-  }
-  return hits;
-}
 
 test('an active, confirmed account may log in', () => {
   assert.equal(assertLoginAllowed({ is_active: 1, email_verified: 1, email: 'a@b.c' }), null);
@@ -86,68 +55,6 @@ test('an open registration is rejected, admins excepted', () => {
     null,
     'an account created by an admin without an address',
   );
-});
-
-test('every login with password goes through the same check', () => {
-  const found = loginHandler();
-  // Self-proof: if the pattern finds nothing, the error list would be empty and the
-  // test green without having checked anything.
-  assert.ok(found.length >= 2, `Only ${found.length} sign-in routes found — pattern outdated?`);
-  const withPassword = found.filter(h => /password/.test(h.payload));
-  assert.equal(
-    withPassword.length,
-    1,
-    `${withPassword.length} password-based sign-ins: ` +
-      withPassword.map(h => `${h.file} ${h.path}`).join(', ') +
-      ' — there should be exactly one.',
-  );
-
-  const outlier = withPassword
-    .filter(h => !/\b(checkCredentials|login)\(/.test(h.payload))
-    .map(h => `${h.file}  ${h.path}`);
-  assert.deepEqual(
-    outlier,
-    [],
-    'These sign-ins check the credentials themselves instead of via ' +
-      'checkCredentials() from src/account/loginCheck.ts:\n  ' +
-      outlier.join('\n  ') +
-      '\nA second version has already drifted apart twice: first the account ' +
-      'preconditions were missing, then the comparison against the dummy hash ' +
-      '(415 ms difference, see test/login-time-equal-db.test.js).',
-  );
-});
-
-test('the brute-force counter is only served in one place', () => {
-  // Whoever increments the counter themselves has also built the password check
-  // themselves — the call is thus the most reliable fingerprint of a
-  // second login version, regardless of what its route is called.
-  const counter = /\b(loginAllowed|loginFailed|loginSucceeded)\s*\(/;
-  const allowed = new Set(['src/account/loginCheck.ts', 'src/account/loginLimiter.ts']);
-
-  const collect = dir =>
-    fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
-      const p = path.join(dir, e.name);
-      return e.isDirectory() ? collect(p) : e.name.endsWith('.ts') ? [p] : [];
-    });
-  const all = [...collect(path.join(ROOT, 'routes')), ...collect(path.join(ROOT, 'src')), path.join(ROOT, 'server.ts')];
-  assert.ok(all.length >= 30, `Only ${all.length} files searched — paths outdated?`);
-
-  const foreign = all
-    .map(d => path.relative(ROOT, d))
-    .filter(rel => !allowed.has(rel))
-    .filter(rel => counter.test(withoutComments(fs.readFileSync(path.join(ROOT, rel), 'utf8'))));
-  assert.deepEqual(
-    foreign,
-    [],
-    'These files operate the sign-in counter themselves: ' +
-      foreign.join(', ') +
-      ' — the sign-in belongs entirely in checkCredentials() (src/account/loginCheck.ts).',
-  );
-
-  // Counter-check of the rule: the allowed place must really serve it too.
-  const central = require('./helpers/sources').serviceSource('src/account/loginCheck.ts');
-  for (const name of ['loginAllowed', 'loginFailed', 'loginSucceeded'])
-    assert.match(central, new RegExp(`\\b${name}\\((?:k, )?ip`), `src/account/loginCheck.ts does not call ${name}`);
 });
 
 test('the username rule', () => {

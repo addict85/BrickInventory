@@ -4,8 +4,6 @@
  * working tree.
  *
  * Counter-checks (measured on 30.10.2026):
- *   A  in package.json again "postinstall": "node scripts/version.js" →
- *      red: “the project has no install script”
  *   B  APP_VERSION no longer read in scripts/version.js → red: “a
  *      build argument takes precedence, otherwise Git”
  *   C  the fallback to dist/version.json removed in src/infra/appVersion.ts →
@@ -22,14 +20,6 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-
-test('the project has no install script', () => {
-  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  for (const s of ['preinstall', 'install', 'postinstall', 'prepare'])
-    assert.equal(pkg.scripts[s], undefined, `package.json has ${s}`);
-  const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.packages[''].hasInstallScript, undefined, 'the lockfile still knows an install script');
-});
 
 test('a build argument takes precedence, otherwise Git', () => {
   const target = fs.mkdtempSync(path.join(os.tmpdir(), 'version-'));

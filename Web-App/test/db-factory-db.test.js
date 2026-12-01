@@ -9,12 +9,10 @@
  *      red: “the import opens no pool” (1 instead of 0)
  *   B  in createDb() txClient without the comparison `t.db === ich` → red: “two accesses,
  *      two transactions” (b.inTransaction() true in a's transaction)
- *   C  (11.11.2026) `export const get = …` with an access of the process back
- *      in db/database.ts → red: “db/database keeps no access of the process”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -78,24 +76,4 @@ test('two accesses, two transactions', async t => {
   });
   assert.ok(await b.get('SELECT 1 FROM global_settings WHERE key = $1', [SETTING_KEY]), 'after COMMIT b sees it');
   await a.run('DELETE FROM global_settings WHERE key = $1', [SETTING_KEY]);
-});
-
-test('db/database keeps no access of the process', () => {
-  const mod = require(path.join(DIST, 'db', 'database.js'));
-  const proc = [
-    'pool',
-    'all',
-    'get',
-    'run',
-    'exec',
-    'transaction',
-    'initSchema',
-    'initSchemaOnce',
-    'standardDb',
-    'setzeStandardDb',
-    'inTransaction',
-    'getPoolStats',
-  ].filter(n => n in mod);
-  assert.deepEqual(proc, []);
-  assert.equal(typeof mod.createDb, 'function', 'the factory stays');
 });

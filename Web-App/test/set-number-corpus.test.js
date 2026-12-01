@@ -6,7 +6,7 @@
  * Self-proof via minimum numbers: if the reading did not apply, the
  * loops would be empty and the test green without having checked anything.
  *
- * Counter-check: the rationale of the first case in shared/set-number-corpus.json renamed → red “every corpus case has a rationale”.
+ * Counter-check: the expected first candidate of a corpus case changed → red “every case of the shared corpus …”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -48,17 +48,4 @@ test('every case of the shared corpus yields the same first candidate', () => {
   // Self-proof 3: the occasion of this round — three-digit legacy sets — is
   // covered. If the support drops out again, it turns red.
   assert.ok(threeDigit >= 2, `only ${threeDigit} three-digit set numbers in the corpus`);
-});
-
-test('every corpus case has a rationale', () => {
-  // A case without `why` can no longer be assessed in half a year —
-  // and whoever then sees it red does not know whether he may change it.
-  for (const [i, item] of corpus.entries()) {
-    assert.equal(typeof item.text, 'string', `case ${i} without text`);
-    assert.ok((item.why || '').length >= 20, `case ${i} without a reason: ${item.why}`);
-    assert.ok(
-      item.expected === null || typeof item.expected === 'string',
-      `case ${i}: "expected" must be a string or null`,
-    );
-  }
 });

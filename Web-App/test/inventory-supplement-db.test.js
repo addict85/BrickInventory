@@ -7,12 +7,9 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
-const ROOT = path.join(__dirname, '..');
 const { buildAndRequire, testData } = require('./helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
@@ -53,48 +50,4 @@ test('an inventory is found under both spellings', { concurrency: 1 }, async t =
     await cleanUp();
     await db.pool.end();
   }
-});
-
-test('the inventory lookup lives in only one place', () => {
-  // Found, not enumerated.
-  const files = [];
-  const go = d => {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (
-        e.name === 'node_modules' ||
-        e.name === 'dist' ||
-        e.name === 'test' ||
-        e.name === 'scripts' ||
-        e.name.startsWith('.')
-      )
-        continue;
-      const abs = path.join(d, e.name);
-      if (e.isDirectory()) go(abs);
-      else if (e.name.endsWith('.ts') && !e.name.endsWith('.d.ts')) files.push(abs);
-    }
-  };
-  go(ROOT);
-  // Self-proof: if the search found nothing, the rule would be vacuously true.
-  assert.ok(files.length >= 40, `Only ${files.length} source files found — the search no longer matches`);
-
-  const placeList = [];
-  for (const f of files) {
-    const code = fs
-      .readFileSync(f, 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^\s*\/\/[^\n]*$/gm, '');
-    // Only the lookup of ONE row. The bulk query in
-    // partsCatalogEnrich (WHERE set_num = ANY(...), without LIMIT) answers
-    // a different question and stays where it is.
-    for (const m of code.matchAll(/FROM rb_inventories[\s\S]{0,200}?LIMIT 1/g))
-      placeList.push(path.relative(ROOT, f) + (m ? '' : ''));
-  }
-  // Counter-check: the old SELECT in routes/api/catalog.ts reinserted
-  // → red.
-  assert.deepEqual(
-    placeList,
-    ['src/catalog/repository/catalogMaster.ts'],
-    'The inventory lookup is in more than one place — that is exactly how ' +
-      'four different candidate rules came about',
-  );
 });

@@ -3,7 +3,6 @@
  * the SUBJECT of a check, not the storage location: if code moves, one
  * place changes here instead of twenty checks.
  */
-const { isAppModule } = require('../../scripts/build-frontend');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -425,11 +424,6 @@ function loadTranslations() {
   return { de: ctx.window.I18N_DE, en: ctx.window.I18N_EN };
 }
 
-const localeSource = lang => fs.readFileSync(path.join(ROOT, 'public', 'locales', `${lang}.js`), 'utf8');
-
-const i18nAll = () =>
-  fs.readFileSync(path.join(ROOT, 'public', 'i18n.js'), 'utf8') + '\n' + localeSource('de') + '\n' + localeSource('en');
-
 /**
  * Source text without comments so that an explanatory comment with the searched name
  * does not keep a check green. Only block comments at the start of a line: a `/*`
@@ -463,9 +457,6 @@ function withoutHtmlComments(src) {
   }
   return s;
 }
-
-/** For `new RegExp`: every special character literally. */
-const regexLiteral = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The preview path of the image proxy (src/images/proxyThumbs.ts). */
 function proxyThumbSource() {
@@ -615,32 +606,6 @@ function functionHeader(src, name) {
 }
 
 /**
- * The BODY of a function without the enclosing braces. What is searched for is
- * `function name(` (regardless of annotations), and it THROWS if nothing
- * is found — a -1 from indexOf would otherwise silently yield an empty function.
- * The end is the closing brace in COLUMN 0.
- */
-function functionBody(src, name) {
-  const head = functionHeader(src, name);
-  const afterHeader = src.indexOf(head) + head.length;
-  const opened = src.indexOf('{', afterHeader);
-  if (opened < 0) throw new Error(`body of ${name} does not start with {`);
-  const closed = src.indexOf('\n}', opened);
-  if (closed < 0) throw new Error(`body of ${name} is not closed`);
-  return src.slice(opened + 1, closed);
-}
-
-/** Regardless of type annotation and position; with `withDefaultNull` additionally
- *  the default null (then callers may omit it). */
-function hasParameter(src, name, param, withDefaultNull = false) {
-  const head = functionHeader(src, name);
-  const inside = new RegExp(`\\b${param}\\b`).test(head);
-  if (!inside) return false;
-  if (!withDefaultNull) return true;
-  return new RegExp(`\\b${param}\\b[^,)]*=\\s*null`).test(head);
-}
-
-/**
  * Exactly these parameters, in order, regardless of type annotations,
  * default values or line breaks: `checkParameter(src, 'attachOwners',
  * ['uids', 'rows'])`. A pattern over the whole head would break as soon as someone
@@ -734,96 +699,6 @@ function section(source, ab, until, purpose = '') {
   return String(source).slice(i, j);
 }
 
-/**
- * Bring a path literal of the frontend into its SHAPE, once for all
- * checks. `[^}]*` would not get past a nested `${…}`.
- * A `${…}` is only a path segment if a `/` stands directly before it:
- *     `/v2/parts/${nr}/${farbe}`            → /v2/parts/:X/:X
- *     `/v2/minifigs/${nr}${owner ? …: ''}`  → /v2/minifigs/:X
- * @param {string} [mark]   placeholder per segment — ':X' or ':x'
- */
-function pathForm(raw, mark = ':X') {
-  let s = String(raw);
-  let ago = null;
-  // Innermost first until nothing matches anymore — so a nested expression
-  // also disappears completely.
-  while (ago !== s) {
-    ago = s;
-    s = s.replace(/\$\{[^{}]*\}/g, '\u0000');
-  }
-  let out = '';
-  for (let i = 0; i < s.length; i++) {
-    if (s[i] !== '\u0000') {
-      out += s[i];
-      continue;
-    }
-    if (out.endsWith('/')) {
-      out += mark;
-      continue;
-    }
-    break; // suffix, not a segment → the path ends here
-  }
-  return out.split('?')[0].replace(/'\s*\+.*$/, '');
-}
-
-/**
- * A literal from `i` with NESTED template expressions: a path can
- * carry backticks inside, and every `[^`]*` would break off there.
- * @returns {{text: string, end: number}|null} content without quotes
- *   and the position AFTER the literal; null if none starts at `i`.
- */
-function readLiteral(src, i) {
-  const anf = src[i];
-  if (anf !== '`' && anf !== "'" && anf !== '"') return null;
-  let j = i + 1,
-    depth = 0;
-  while (j < src.length) {
-    const c = src[j];
-    if (c === '\\') {
-      j += 2;
-      continue;
-    }
-    if (anf === '`' && c === '$' && src[j + 1] === '{') {
-      depth++;
-      j += 2;
-      continue;
-    }
-    if (depth > 0) {
-      if (c === '{') depth++;
-      else if (c === '}') depth--;
-      // A literal in ${…} is read along so that it does not confuse the count.
-      else if (c === '`' || c === "'" || c === '"') {
-        const inner = readLiteral(src, j);
-        if (inner) {
-          j = inner.end;
-          continue;
-        }
-      }
-      j++;
-      continue;
-    }
-    if (c === anf) return { text: src.slice(i + 1, j), end: j + 1 };
-    j++;
-  }
-  return null;
-}
-
-/**
- * The routes of a router file like a hit of `router.<verb>('<pfad>'`: [whole, verb, path
- * relative to `mount`]. Contract routers name the full path in the key (`endpoint('GET /api/v2/…'`).
- * @param {string} src @param {string} mount @returns {string[][]}
- */
-function routesFromSource(src, mount) {
-  const result = [];
-  for (const m of src.matchAll(/router\.(get|post|put|patch|delete)\(\s*['"`]([^'"`]*)['"`]/g)) result.push([...m]);
-  for (const m of src.matchAll(/\.endpoint\(\s*['"`](GET|POST|PUT|PATCH|DELETE) ([^'"`]+)['"`]/g)) {
-    const full = m[2];
-    const rel = full === mount ? '/' : full.startsWith(`${mount}/`) ? full.slice(mount.length) : null;
-    if (rel !== null) result.push([m[0], m[1].toLowerCase(), rel]);
-  }
-  return result;
-}
-
 /** The file list stands here so that test/api-inbox-db.test.js reads no
  *  variable path (test/eigenbruecken.test.js counts those). */
 function v1Routes() {
@@ -842,22 +717,6 @@ function v1Routes() {
   for (const r of routerMounts().filter(r => r.mount.startsWith('/api/v2'))) read(path.relative(ROOT, r.file), r.mount);
   read('server.ts', '');
   return found.filter(([, p]) => p.startsWith('/api/v2'));
-}
-
-/** For checks that require a property everywhere instead of keeping
- *  a file list that goes stale with the next move. */
-function allSources() {
-  const result = [];
-  const run = rel => {
-    for (const e of fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true })) {
-      const kind = rel ? path.posix.join(rel, e.name) : e.name;
-      if (e.isDirectory()) {
-        if (!['node_modules', 'dist', 'test', 'scripts', 'public', 'docs', '.git'].includes(e.name)) run(kind);
-      } else if (e.name.endsWith('.ts') && !e.name.endsWith('.d.ts')) result.push(kind);
-    }
-  };
-  run('');
-  return result;
 }
 
 /** Checks on a service's SQL mean its path to the database,
@@ -898,37 +757,6 @@ function serviceSource(rel) {
   return [s, ...[...repos].map(r => fs.readFileSync(path.join(ROOT, r), 'utf8'))].join('\n');
 }
 
-/** All sources of the UI (public/js without the bundle, plus i18n.js) as ONE
- *  text: for checks that should not depend on the file in which a
- *  function currently stands. */
-function frontendSource() {
-  const path = require('node:path'),
-    fs = require('node:fs');
-  const pub = path.join(__dirname, '..', '..', 'public');
-  return [
-    ...fs
-      .readdirSync(path.join(pub, 'js'))
-      .filter(f => isAppModule(f))
-      .sort()
-      .map(f => path.join(pub, 'js', f)),
-    path.join(pub, 'i18n.js'),
-  ]
-    .map(f => fs.readFileSync(f, 'utf8'))
-    .join('\n');
-}
-
-/** The login routes: routes/auth.ts assembles them from routes/auth/*.ts. */
-function loginSource() {
-  const parts = fs
-    .readdirSync(path.join(ROOT, 'routes', 'auth'))
-    .filter(n => n.endsWith('.ts'))
-    .sort();
-  // The flows after the check have been in src/account/loginFlow.ts since 09.11.2026.
-  return ['routes/auth.ts', ...parts.map(n => `routes/auth/${n}`), 'src/account/loginFlow.ts']
-    .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8'))
-    .join('\n');
-}
-
 /** The files per view; a split view thus stays checkable under one name. */
 const VIEWS = {
   settings: ['settings.js', 'accesses.js', 'household.js', 'user-management.js', 'alerts.js', 'storage-locations.js'],
@@ -942,7 +770,6 @@ function viewSource(/** @type {keyof typeof VIEWS} */ name) {
 
 module.exports = {
   ROOT,
-  serverOnly,
   imgProxy,
   serverAll,
   financeSource,
@@ -962,12 +789,9 @@ module.exports = {
   routerFrom,
   buildDist,
   loadTranslations,
-  localeSource,
-  i18nAll,
   withoutComments,
   compact,
   withoutHtmlComments,
-  regexLiteral,
   proxyThumbSource,
   adminSource,
   setCoreSource,
@@ -975,21 +799,11 @@ module.exports = {
   handlerModule,
   startSource,
   coreSource,
-  functionHeader,
-  functionBody,
-  hasParameter,
   checkParameter,
   routerMounts,
   mounting,
   section,
-  pathForm,
-  readLiteral,
-  routesFromSource,
   v1Routes,
-  allSources,
-  serviceSource,
-  frontendSource,
-  loginSource,
   viewSource,
   testClock,
   DIST: path.join(ROOT, 'dist'),

@@ -1,11 +1,8 @@
 /**
  * The bundle (public/js/app.bundle.js) is a product: not in git, but
- * freshly built wherever it is needed (placeBundleSafe()).
+ * freshly built wherever it is needed (placeBundleSafe()); the CI build step checks it is not in git.
  *
  * Counter-checks (measured on 08.11.2026):
- *   - `git add -f public/js/app.bundle.js` → red: “is checked in”.
- *   - the line `public/js/app.bundle.js` deleted from Web-App/.gitignore →
- *     red: “is ignored by git”.
  *   - in placeBundleSafe() the staleness check replaced by `true` (never
  *     build) → red in the second test: “missing bundle is built”.
  *   - replaced by `false` (always build) → red in the second test (the
@@ -17,19 +14,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { OUT_REL, placeBundleSafe } = require('../scripts/build-frontend');
-
-const ROOT = path.join(__dirname, '..');
-const git = (...args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' });
-const inGit = git('rev-parse', '--is-inside-work-tree').stdout.trim() === 'true';
-
-test('the bundle is not checked in and is ignored by git', { skip: !inGit && 'no git working tree' }, () => {
-  const rel = path.posix.join('public', OUT_REL);
-  assert.equal(git('ls-files', '--', rel).stdout.trim(), '', `${rel} is checked in`);
-  for (const name of [rel, `${rel}.map`, `${rel}.123.tmp`]) {
-    assert.equal(git('check-ignore', '-q', '--', name).status, 0, `${name} is ignored by git`);
-  }
-});
+const { placeBundleSafe } = require('../scripts/build-frontend');
 
 test('a missing or outdated bundle is built, a fresh one is not touched', { timeout: 60_000 }, t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'buendel-'));

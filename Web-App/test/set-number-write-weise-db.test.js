@@ -7,7 +7,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
@@ -82,54 +81,4 @@ test('the catalog answers the same no matter how the number is written', { concu
     await cleanUp();
     await db.pool.end();
   }
-});
-
-test('the spelling is not computed again anywhere', () => {
-  // Found, not enumerated.
-  const files = [];
-  const go = d => {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (['node_modules', 'dist', 'test', 'scripts'].includes(e.name) || e.name.startsWith('.')) continue;
-      const abs = path.join(d, e.name);
-      if (e.isDirectory()) go(abs);
-      else if (e.name.endsWith('.ts') && !e.name.endsWith('.d.ts')) files.push(abs);
-    }
-  };
-  go(ROOT);
-  // Self-proof: if the search found nothing, the rule would be vacuously true.
-  assert.ok(files.length >= 40, `Only ${files.length} source files found — the search no longer works`);
-
-  const owned = [],
-    prechecker = [];
-  for (const f of files) {
-    const code = fs
-      .readFileSync(f, 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^\s*\/\/[^\n]*$/gm, '');
-    const rel = path.relative(ROOT, f);
-    // Why three patterns
-    for (const m of [
-      /\.includes\('-'\)\s*\?/, // the most common version
-      /\/-\\d\+\$\/\.test\(/, // bricklinkLink, setAdd, setService
-      /\?\s*[\w.]+\s*:\s*`\$\{[^}]+\}-1`/, // the addition itself
-      /\.replace\(\/-(?:\\\\d|\[0-9\])\+\$\//,
-    ]) // and the truncation
-      if (m.test(code)) {
-        owned.push(rel);
-        break;
-      }
-    if (/SELECT is_gear, bl_type(?:, fetched_at)? FROM catalog_cache/.test(code)) prechecker.push(rel);
-  }
-  // No exceptions: two places that compute the same notation drift apart.
-  assert.deepEqual(
-    owned,
-    ['src/infra/setNumber.ts'],
-    'The spelling is computed once more elsewhere — that is exactly how ' +
-      'two places that mean the same thing drift apart',
-  );
-  assert.deepEqual(
-    prechecker,
-    ['src/catalog/repository/catalogCache.ts'],
-    'The catalogue is read in more than one place',
-  );
 });

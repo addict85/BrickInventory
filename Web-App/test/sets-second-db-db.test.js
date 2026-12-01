@@ -29,7 +29,7 @@
  *      red: “household memory per access” (14.11.2026 again, the memory now in the
  *      compartment of the area: gedaechtnis() with one compartment for all → red, the same test)
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

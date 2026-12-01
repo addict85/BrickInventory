@@ -21,7 +21,7 @@
  * Prerequisite: test DB via TEST_DATABASE_URL whose user may create
  * databases.
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

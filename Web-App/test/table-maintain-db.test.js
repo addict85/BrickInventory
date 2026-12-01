@@ -13,7 +13,7 @@
  *   d) an index set back via ALTER INDEX … SET (fastupdate = on) →
  *      the case “no pending list” turns red (c and d measured on 28.10.2026).
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

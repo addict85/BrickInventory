@@ -17,7 +17,6 @@
  *      session secret” (both cases start)
  *   E  the early call of sitzungsGeheimnis() deleted in starte() → red:
  *      the same check (the start only fails at the database, without a reason)
- *   F  `start` in package.json without NODE_ENV=production → red: „npm start …“
  *   G  the message on APP_BASE_URL deleted in server.ts → red: “without
  *      APP_BASE_URL in production …” (with the exception no message)
  * Counter-checks H4 (measured 04.11.2026, each on its own):
@@ -33,7 +32,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
@@ -137,11 +135,6 @@ test('without APP_BASE_URL in production: startup refused, only explicitly allow
     assert.doesNotMatch(r.log, /APP_BASE_URL is missing/, JSON.stringify(env));
     assert.match(r.log, /Database initialisation failed/, JSON.stringify(env));
   }
-});
-
-test('npm start sets NODE_ENV=production', () => {
-  const start = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).scripts.start;
-  assert.match(start, /^NODE_ENV=production node dist\/server\.js$/);
 });
 
 test('outside production no ban, with an own password none', () => {

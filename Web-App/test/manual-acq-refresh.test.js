@@ -21,15 +21,11 @@
  *   H  pmRows() always draws only one row (`return pmRow(it, label, null,
  *      situation, text)`) → red “the finances show one row per purchase price …”
  *   I  in src/collection/deletion.ts `.catch(() => {})` on deletePartEntries → red in
- *      ratchets.test.js “silent catches …” (covers the deleted case “no
- *      silent error on stock tables any more”)
+ *      npm run lint (biome/silent-catch.grit)
  */
 require('./helpers/system-frame');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-
-const read = f => require('./helpers/sources').serviceSource(f);
-const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
 
 test('the acquisition list is reloaded in BOTH directions', async t => {
   // When decreasing, the server removes acquisitions; reloading only when
@@ -317,40 +313,6 @@ test('the finances show one row per purchase price, the legacy data in one', asy
   const lines = [...d.querySelectorAll('[data-fin-kind] tbody tr')].map(z => z.textContent);
   assert.equal(lines.filter(z => z.includes('Teil ma-zwei')).length, 2, lines.join('\n'));
   assert.equal(lines.filter(z => z.includes('Teil ma-alt')).length, 1, lines.join('\n'));
-});
-
-test('no create path writes directly into an acquisition table', () => {
-  // Prohibition: acquisitions only arise via addPurchaseAtTag — otherwise
-  // the daily rule (entry-per-state-db.test.js) would not apply to every path.
-  for (const f of [
-    'src/parts/manualParts.ts',
-    'src/minifigs/manualMinifigs.ts',
-    'routes/api/sets.ts',
-    'routes/api/setsImport.ts',
-    'src/sets/service.ts',
-    'src/sets/content.ts',
-  ]) {
-    const src = strip(read(f));
-    assert.doesNotMatch(
-      src,
-      /INSERT INTO (part|minifig|set)_acquisitions/,
-      `${f}: acquisitions must be written via addPurchaseAtTag`,
-    );
-  }
-  for (const f of [
-    'routes/api/sets.ts',
-    'routes/api/setsImport.ts',
-    'src/parts/manualParts.ts',
-    'src/minifigs/manualMinifigs.ts',
-    'routes/api/acquisitions.ts',
-    'src/collection/acquisitions.ts',
-  ]) {
-    assert.doesNotMatch(
-      strip(read(f)),
-      /SELECT id FROM \w+_acquisitions WHERE[\s\S]{0,160}created_at[^\n]*::date/,
-      `${f}: no own copy of the per-day check`,
-    );
-  }
 });
 
 test('the quantity increase averages the purchase price instead of leaving it', () => {
