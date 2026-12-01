@@ -14856,6 +14856,7 @@
         },
         "required": [
           "quantity",
+          "average_price",
           "priced_rows"
         ],
         "additionalProperties": {}
@@ -21727,7 +21728,11 @@
           "baseline_price",
           "pnl_amount",
           "pnl_percent",
-          "baseline_pnl_percent"
+          "baseline_pnl_percent",
+          "tile_price",
+          "tile_pnl_pct",
+          "tile_source",
+          "tile_value_total"
         ],
         "additionalProperties": {}
       },
@@ -23456,7 +23461,12 @@
           "max_purchase_price",
           "avg_purchase_price",
           "used_count",
-          "instructions"
+          "instructions",
+          "purchase_total",
+          "tile_price",
+          "tile_pnl_pct",
+          "tile_source",
+          "tile_value_total"
         ],
         "additionalProperties": {}
       },

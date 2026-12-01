@@ -1,5 +1,33 @@
 {
   "_note": "Which routes the app calls, under which name and with which Kotlin parameters. Address, placeholders, response and body types come from the contract: Web-App/scripts/contract-kotlin-api.js generates core-data/.../data/api/*Api.kt (npm run contract).",
+  "addresses": {
+    "_note": "Addresses the app builds itself (streams, downloads, the image proxy, sign-out without Retrofit): generated into core-model ApiAddresses.kt; each must start a contract path unless outsideContract says why not.",
+    "LOGOUT": {
+      "path": "api/v2/auth/logout"
+    },
+    "ROTATE_TOKEN": {
+      "path": "api/v2/auth/rotate-token"
+    },
+    "IMG_PROXY": {
+      "path": "api/v2/img-proxy",
+      "outsideContract": "served by routes/imgProxy.ts, not a JSON route"
+    },
+    "SET_ADD_STREAM": {
+      "path": "api/v2/sets/add-stream"
+    },
+    "CSV_IMPORT_STREAM": {
+      "path": "api/v2/sets/import/csv/stream"
+    },
+    "PARTS_LIST_PDF_STREAM": {
+      "path": "api/v2/sets/partslist-pdf/stream/"
+    },
+    "VOUCHERS": {
+      "path": "api/v2/vouchers/"
+    },
+    "VOUCHERS_EXPORT_PDF": {
+      "path": "api/v2/vouchers/export/pdf"
+    }
+  },
   "interfaces": [
     {
       "name": "AccountApi",

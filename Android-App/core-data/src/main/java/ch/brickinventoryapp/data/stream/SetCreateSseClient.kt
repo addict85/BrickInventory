@@ -4,6 +4,7 @@ import ch.brickinventoryapp.contract.AddSetResponse
 import ch.brickinventoryapp.data.di.SseClient
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
+import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.domain.Condition
@@ -54,7 +55,7 @@ internal class SetCreateSseClient @Inject constructor(
     override fun create(wish: EntryRequest): Flow<SetCreateStep> {
         // Address and token are set by the client's guard, as for every fetch.
         val request = Request.Builder()
-            .url("${PLACEHOLDER_BASE}api/v2/sets/add-stream")
+            .url("${PLACEHOLDER_BASE}${ApiAddresses.SET_ADD_STREAM}")
             .header("Accept", "text/event-stream")
             .post(createBody(wish))
             .build()

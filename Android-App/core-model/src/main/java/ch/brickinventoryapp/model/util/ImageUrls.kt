@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.model.util
 
+import ch.brickinventoryapp.model.api.ApiAddresses
 import java.net.URLEncoder
 
 /**
@@ -15,7 +16,7 @@ import java.net.URLEncoder
  * serves no other spelling. A saved value starts with „/“ and only gets the server address in
  * front, therefore no detection is needed here.
  */
-const val IMG_PROXY = "/api/v2/img-proxy"
+const val IMG_PROXY = "/${ApiAddresses.IMG_PROXY}"
 
 /**
  * Image address for a tile or list — small, with thumbnail where possible.

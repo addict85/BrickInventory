@@ -11,6 +11,7 @@ on:
       - 'Android-App/core-contract/src/main/java/**'
       - 'Android-App/core-data/src/main/java/ch/brickinventoryapp/data/api/**'
       - 'Android-App/tools/contract/app-api.json'
+      - 'Android-App/core-model/src/main/java/ch/brickinventoryapp/model/api/**'
       - '.github/**'
       - 'docs/**'
       - 'README.md'
@@ -88,8 +89,8 @@ jobs:
         run: |
           set -eu
           npm run contract
-          git diff --exit-code -- . ../shared ../Android-App/core-contract ../Android-App/core-data/src/main/java/ch/brickinventoryapp/data/api
-          untracked=$(git ls-files --others --exclude-standard -- . ../shared ../Android-App/core-contract ../Android-App/core-data/src/main/java/ch/brickinventoryapp/data/api)
+          git diff --exit-code -- . ../shared ../Android-App/core-contract ../Android-App/core-data/src/main/java/ch/brickinventoryapp/data/api ../Android-App/core-model/src/main/java/ch/brickinventoryapp/model/api
+          untracked=$(git ls-files --others --exclude-standard -- . ../shared ../Android-App/core-contract ../Android-App/core-data/src/main/java/ch/brickinventoryapp/data/api ../Android-App/core-model/src/main/java/ch/brickinventoryapp/model/api)
           [ -z "$untracked" ] || { echo "::error::generated but not checked in: $untracked"; exit 1; }
       # The colour vocabulary of both UIs comes from shared/color-words.json.
       - name: Erzeugte Farbwörter aktuell

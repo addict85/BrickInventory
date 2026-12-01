@@ -219,4 +219,46 @@ function withoutToken(doc, spec = JSON.parse(fs.readFileSync(SPEC, 'utf8'))) {
   return [...new Set(routes)].sort();
 }
 
-module.exports = { SPEC, TARGET_DIR, files, appRoutes, withoutToken };
+const ADDRESSES_FILE = path.join(
+  ANDROID,
+  'core-model',
+  'src',
+  'main',
+  'java',
+  'ch',
+  'brickinventoryapp',
+  'model',
+  'api',
+  'ApiAddresses.kt',
+);
+
+/** The addresses the app builds itself; each starts a contract path unless the list says why not. @param {any} doc */
+function addresses(doc, spec = JSON.parse(fs.readFileSync(SPEC, 'utf8'))) {
+  const paths = Object.keys(doc.paths);
+  return Object.entries(spec.addresses ?? {})
+    .filter(([name]) => name !== '_note')
+    .map(([name, a]) => {
+      const entry = /** @type {{ path: string, outsideContract?: string }} */ (a);
+      if (!entry.outsideContract && !paths.some(p => p.startsWith(`/${entry.path}`)))
+        throw new Error(`app-api.json: address ${name} (${entry.path}) starts no path of the contract`);
+      return { name, path: entry.path };
+    });
+}
+
+/** ApiAddresses.kt in core-model, so that every module builds them from one place. @param {any} doc */
+function addressesKotlin(doc, spec = JSON.parse(fs.readFileSync(SPEC, 'utf8'))) {
+  const lines = addresses(doc, spec).map(a => `    const val ${a.name} = "${a.path}"`);
+  return [
+    'package ch.brickinventoryapp.model.api',
+    '',
+    `// ${HINT}`,
+    '',
+    '/** Addresses the app builds itself (streams, downloads, image proxy), relative to the server. */',
+    'object ApiAddresses {',
+    ...lines,
+    '}',
+    '',
+  ].join('\n');
+}
+
+module.exports = { SPEC, TARGET_DIR, ADDRESSES_FILE, files, appRoutes, withoutToken, addresses, addressesKotlin };

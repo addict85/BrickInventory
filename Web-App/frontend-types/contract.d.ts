@@ -77,7 +77,7 @@ export type AcquisitionsResponse = {
 export type AcquisitionTotals = {
   quantity: number;
   amount?: number;
-  average_price?: number | null;
+  average_price: number | null;
   priced_rows: number;
   currency?: string;
   without_rate?: number;
@@ -1648,10 +1648,10 @@ export type PnlSetRow = {
   pnl_amount: number | null;
   pnl_percent: number | null;
   baseline_pnl_percent: number | null;
-  tile_price?: number | null;
-  tile_pnl_pct?: number | null;
-  tile_source?: 'market' | 'purchase' | null;
-  tile_value_total?: number | null;
+  tile_price: number | null;
+  tile_pnl_pct: number | null;
+  tile_source: 'market' | 'purchase' | null;
+  tile_value_total: number | null;
   [feld: string]: unknown;
 };
 export type PnlTotals = {
@@ -2018,11 +2018,11 @@ export type SetItem = {
     [feld: string]: unknown;
   } | null;
   price_comparison_url?: string | null;
-  purchase_total?: number | null;
-  tile_price?: number | null;
-  tile_pnl_pct?: number | null;
-  tile_source?: 'market' | 'purchase' | null;
-  tile_value_total?: number | null;
+  purchase_total: number | null;
+  tile_price: number | null;
+  tile_pnl_pct: number | null;
+  tile_source: 'market' | 'purchase' | null;
+  tile_value_total: number | null;
   [feld: string]: unknown;
 };
 export type SetMinifigsResponse = {

@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.network.di
 
+import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.network.data.api.ErrorBody
 import ch.brickinventoryapp.network.util.APP_API_VERSION
@@ -49,7 +50,7 @@ interface RotationReason {
 }
 
 /** Path of the rotation itself: its own response triggers no further one. */
-private const val ROTATIONS_PATH = "/api/v2/auth/rotate-token"
+private const val ROTATIONS_PATH = "/${ApiAddresses.ROTATE_TOKEN}"
 
 /**
  * A 401 with these codes means "confirmation wrong or missing", not "token

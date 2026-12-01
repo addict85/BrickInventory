@@ -8,6 +8,7 @@
  *   A  in contract-kotlin-api.js operation() without its `if (!op) throw` → red:
  *      “the generator refuses a route the contract does not have”
  *   B  the query check in functionText() removed → red: “… a query parameter …”
+ *   D  the address check in addresses() removed → red: “… an address that starts no path …”
  *   C  a hand edit in SetsApi.kt (getSetDetail returning SetsResponse) → red: “the interfaces in core-data
  *      are the generated ones”
  *   F  in ErrorCode.kt BARCODE_NO_SET("barcode_no_set") → red: “every error code
@@ -30,12 +31,19 @@ test('the interfaces in core-data are the generated ones', () => {
   assert.ok(Object.keys(want).length >= 10, 'fewer interface files than expected');
   for (const [name, text] of Object.entries(want))
     assert.equal(fs.readFileSync(path.join(api.TARGET_DIR, name), 'utf8'), text, `${name}: npm run contract`);
+  assert.equal(fs.readFileSync(api.ADDRESSES_FILE, 'utf8'), api.addressesKotlin(doc), 'ApiAddresses.kt: npm run contract');
 });
 
 test('the generator refuses a route the contract does not have', () => {
   const s = spec();
   s.interfaces[0].functions[0].route = 'GET /api/v2/does-not-exist';
   assert.throws(() => api.files(doc, s), /not in the contract/);
+});
+
+test('the generator refuses an address that starts no path of the contract', () => {
+  const s = spec();
+  s.addresses.VOUCHERS.path = 'api/v2/nowhere/';
+  assert.throws(() => api.addresses(doc, s), /VOUCHERS/);
 });
 
 test('the generator refuses a query parameter the contract does not have', () => {

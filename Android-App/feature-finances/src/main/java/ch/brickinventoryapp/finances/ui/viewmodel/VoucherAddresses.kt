@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.finances.ui.viewmodel
 
 import ch.brickinventoryapp.finances.ui.VoucherPdfTarget
+import ch.brickinventoryapp.model.api.ApiAddresses
 
 /**
  * The addresses for the existing PDF viewer. It loads them with the
@@ -9,10 +10,10 @@ import ch.brickinventoryapp.finances.ui.VoucherPdfTarget
  * VouchersRepository.pdfRelease() and is valid for one fetch.
  */
 internal fun voucherPdfAddress(serverUrl: String, id: Int, ticket: String? = null): String =
-    withTicket(serverUrl.trimEnd('/') + "/api/v2/vouchers/" + id + "/pdf", ticket)
+    withTicket(serverUrl.trimEnd('/') + "/" + ApiAddresses.VOUCHERS + id + "/pdf", ticket)
 
 internal fun voucherExportAddress(serverUrl: String, ticket: String? = null): String =
-    withTicket(serverUrl.trimEnd('/') + "/api/v2/vouchers/export/pdf", ticket)
+    withTicket(serverUrl.trimEnd('/') + "/" + ApiAddresses.VOUCHERS_EXPORT_PDF, ticket)
 
 internal fun voucherPdfAddress(serverUrl: String, target: VoucherPdfTarget): String =
     if (target.id == null) voucherExportAddress(serverUrl, target.ticket) else voucherPdfAddress(serverUrl, target.id, target.ticket)

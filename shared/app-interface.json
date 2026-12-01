@@ -1891,5 +1891,15 @@
     "POST /api/v2/auth/qr-login/collect",
     "POST /api/v2/auth/qr-login/discard",
     "POST /api/v2/auth/register"
+  ],
+  "addresses": [
+    "/api/v2/auth/logout",
+    "/api/v2/auth/rotate-token",
+    "/api/v2/img-proxy",
+    "/api/v2/sets/add-stream",
+    "/api/v2/sets/import/csv/stream",
+    "/api/v2/sets/partslist-pdf/stream/",
+    "/api/v2/vouchers/",
+    "/api/v2/vouchers/export/pdf"
   ]
 }

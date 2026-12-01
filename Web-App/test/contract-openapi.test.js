@@ -160,12 +160,13 @@ function responseFields(o) {
 test('response fields are required where the server always delivers them: optional and nullable ones become fewer', () => {
   // An optional or nullable field becomes nullable in OpenAPI, the UI types and in Kotlin.
   // Per contract file so that it is visible where the contract is still soft; total 1728 → 1449 fields,
-  // optional 719 → 329 (41.6 % → 22.7 %), nullable 700 → 484.
+  // optional 719 → 329 (41.6 % → 22.7 %), nullable 700 → 484. The money the server now computes
+  // for the clients (purchase_total, tile_*, average_price, day_change) is null where unknown.
   const LIMIT = {
-    inventory: { free: 10, nullable: 12 },
+    inventory: { free: 10, nullable: 13 },
     settings: { free: 14, nullable: 11 },
     minifigs: { free: 21, nullable: 27 },
-    finances: { free: 61, nullable: 123 },
+    finances: { free: 60, nullable: 131 },
     shared: { free: 35, nullable: 50 },
     device: { free: 0, nullable: 0 },
     vouchers: { free: 10, nullable: 17 },
@@ -173,7 +174,7 @@ test('response fields are required where the server always delivers them: option
     catalog: { free: 2, nullable: 21 },
     account: { free: 52, nullable: 55 },
     wanted: { free: 32, nullable: 33 },
-    sets: { free: 39, nullable: 58 },
+    sets: { free: 39, nullable: 63 },
     parts: { free: 9, nullable: 20 },
     management: { free: 42, nullable: 51 },
   };

@@ -38,7 +38,7 @@ export const AcquisitionTotals = z.looseObject({
   /** Sum in `currency`; foreign currencies converted, not included without a rate. Missing without a price. */
   amount: z.number().optional(),
   /** Per piece, weighted by quantity over the priced rows; null without a price. */
-  average_price: z.number().nullable().optional(),
+  average_price: z.number().nullable(),
   priced_rows: z.number().int(),
   currency: z.string().optional(),
   without_rate: z.number().int().optional(),

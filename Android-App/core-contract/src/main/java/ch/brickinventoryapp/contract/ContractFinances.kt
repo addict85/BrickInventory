@@ -210,10 +210,10 @@ data class PnlSetRow(
     @SerialName("pnl_amount") val pnlAmount: Double?,
     @SerialName("pnl_percent") val pnlPercent: Double?,
     @SerialName("baseline_pnl_percent") val baselinePnlPercent: Double?,
-    @SerialName("tile_price") val tilePrice: Double? = null,
-    @SerialName("tile_pnl_pct") val tilePnlPct: Double? = null,
-    @SerialName("tile_source") val tileSource: String? = null,
-    @SerialName("tile_value_total") val tileValueTotal: Double? = null,
+    @SerialName("tile_price") val tilePrice: Double?,
+    @SerialName("tile_pnl_pct") val tilePnlPct: Double?,
+    @SerialName("tile_source") val tileSource: String?,
+    @SerialName("tile_value_total") val tileValueTotal: Double?,
 )
 
 @Serializable
