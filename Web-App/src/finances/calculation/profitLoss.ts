@@ -1,5 +1,13 @@
 import type { Viewer } from '../../household';
-import { valueSet, valueAcquisitionRows, weightedPurchase, developmentPercent, tileValues } from '../setValue';
+import {
+  valueSet,
+  valueAcquisitionRows,
+  weightedPurchase,
+  developmentPercent,
+  tileValues,
+  NO_TILE,
+  type TileValue,
+} from '../setValue';
 import { effectiveCondition } from './condition';
 import { traceMinifigs, traceParts, type ItemTrace } from './pieceValuation';
 import type { Scope } from './prices';
@@ -189,16 +197,11 @@ function itemPosition(kind: 'part' | 'fig', r: ReturnType<typeof itemRow>, trace
 const estimatedIn = (rows: Array<{ price_estimated?: boolean | null; purchase_price?: unknown }>) =>
   rows.filter(a => a.price_estimated && a.purchase_price != null).length;
 
-/** ONE calculation for /pnl and /finance/overview: rows for the response and the positions
- * behind the cards, chart and price range — computed once, so they cannot disagree. */
-export async function profitLossSnapshot(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope) {
-  // Two quantities: viewerId — whose SETTINGS apply; ids — WHOSE DATA
-  // is calculated. With the filter "sub-accounts" viewerId is missing from ids.
-  const uids = await k.household.scopeFrom(idsChoice);
-  const currency = await k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY);
-  const sets = await k.profitLoss.setsWithEntries(uids);
+/** The set rows of /pnl, for all sets in scope or only `only`: the gallery asks for one page. */
+async function setRows(k: FinancesContext, uids: number[], currency: string, only?: string[]) {
+  const sets = await k.profitLoss.setsWithEntries(uids, only);
   // From the acquisitions, so that gallery, detail and finances show the same numbers.
-  const acqRows = sets.length ? await k.acquisitions.loadSetEntries(uids, currency) : [];
+  const acqRows = sets.length ? await k.acquisitions.loadSetEntries(uids, currency, only) : [];
   const perSet = new Map<string, Acquisition[]>();
   for (const a of acqRows) {
     const l = perSet.get(a.set_number);
@@ -206,8 +209,25 @@ export async function profitLossSnapshot(k: FinancesContext, viewerId: number, i
     else perSet.set(a.set_number, [a]);
   }
   const values = await setMarketValues(k, sets, perSet, currency);
+  return { acqRows, values, setResults: sets.map(s => pnlSetRow(s, values)) };
+}
 
-  const setResults = sets.map(s => pnlSetRow(s, values));
+/** The tile numbers of some sets (gallery page), from the same rows as /pnl. */
+export async function setTiles(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope, setNumbers: string[]) {
+  if (!setNumbers.length) return new Map<string, TileValue>();
+  const uids = await k.household.scopeFrom(idsChoice);
+  const currency = await k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY);
+  return tileValues((await setRows(k, uids, currency, setNumbers)).setResults);
+}
+
+/** ONE calculation for /pnl and /finance/overview: rows for the response and the positions
+ * behind the cards, chart and price range — computed once, so they cannot disagree. */
+export async function profitLossSnapshot(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope) {
+  // Two quantities: viewerId — whose SETTINGS apply; ids — WHOSE DATA
+  // is calculated. With the filter "sub-accounts" viewerId is missing from ids.
+  const uids = await k.household.scopeFrom(idsChoice);
+  const currency = await k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY);
+  const { acqRows, values, setResults } = await setRows(k, uids, currency);
   const tile = tileValues(setResults);
   const [partsTrace, figsTrace] = await Promise.all([traceParts(k, viewerId, uids), traceMinifigs(k, viewerId, uids)]);
   const partsVal = partsTrace.response,
@@ -265,7 +285,7 @@ export async function profitLossSnapshot(k: FinancesContext, viewerId: number, i
   };
   return {
     currency,
-    sets: setResults.map(r => ({ ...r, ...tile.get(r.set_number) })),
+    sets: setResults.map(r => ({ ...r, ...(tile.get(r.set_number) ?? NO_TILE) })),
     totals,
     positions,
     sections: {

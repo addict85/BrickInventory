@@ -4,7 +4,7 @@ import type { FinancesReadContract } from '../readContract';
 
 /** One row per set across all accounts: the calculation merges the purchases per
  * set number; two accounts with the same set would otherwise count twice. */
-export function setsWithEntries(db: DbInterface, l: FinancesReadContract, uids: number[]) {
+export function setsWithEntries(db: DbInterface, l: FinancesReadContract, uids: number[], only?: string[]) {
   return db.all<{
     set_number: string;
     name: string | null;
@@ -34,9 +34,9 @@ export function setsWithEntries(db: DbInterface, l: FinancesReadContract, uids: 
               COUNT(*) FILTER (WHERE condition = 'U')  AS used_count
        FROM ${l.setAcquisitions('= ANY($1)')} e GROUP BY user_id, set_number
      ) a ON a.user_id = s.user_id AND a.set_number = s.set_number
-     WHERE s.user_id = ANY($1)
+     WHERE s.user_id = ANY($1) AND ($2::text[] IS NULL OR s.set_number = ANY($2))
      GROUP BY s.set_number, rs.name, rs.year, c.image_local, c.image_url`,
-    [uids],
+    [uids, only ?? null],
   );
 }
 

@@ -14897,6 +14897,12 @@
           "amount": {
             "type": "number"
           },
+          "average_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "priced_rows": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -17121,6 +17127,12 @@
                     "null"
                   ]
                 },
+                "purchase_total": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
                 "qty_avg_price": {
                   "deprecated": true,
                   "description": "deprecated, dropped with API version 3; use avg_price instead",
@@ -17186,6 +17198,12 @@
                           "null"
                         ]
                       },
+                      "purchase_total": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "avg_price": {
                         "type": [
                           "number",
@@ -17227,6 +17245,9 @@
                       "original_purchase_price": {
                         "type": "number"
                       },
+                      "original_purchase_total": {
+                        "type": "number"
+                      },
                       "purchase_currency": {
                         "type": "string"
                       },
@@ -17239,6 +17260,7 @@
                       "condition",
                       "quantity",
                       "purchase_price",
+                      "purchase_total",
                       "avg_price",
                       "total_avg",
                       "value_total",
@@ -17265,6 +17287,7 @@
                 "set_number",
                 "source",
                 "storage_id",
+                "purchase_total",
                 "qty_avg_price",
                 "pnl_percent",
                 "display_value",
@@ -17349,6 +17372,16 @@
               }
             ]
           },
+          "day_change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverviewDayChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "chart": {
             "$ref": "#/components/schemas/OverviewChart"
           }
@@ -17363,6 +17396,7 @@
           "excluded",
           "sections",
           "price_range",
+          "day_change",
           "chart"
         ],
         "additionalProperties": {}
@@ -20305,6 +20339,30 @@
         ],
         "additionalProperties": {}
       },
+      "OverviewDayChange": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "percent": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "amount",
+          "percent",
+          "since"
+        ],
+        "additionalProperties": {}
+      },
       "OverviewExcluded": {
         "type": "object",
         "properties": {
@@ -20906,6 +20964,12 @@
                     "null"
                   ]
                 },
+                "purchase_total": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
                 "qty_avg_price": {
                   "deprecated": true,
                   "description": "deprecated, dropped with API version 3; use avg_price instead",
@@ -20971,6 +21035,12 @@
                           "null"
                         ]
                       },
+                      "purchase_total": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "avg_price": {
                         "type": [
                           "number",
@@ -21012,6 +21082,9 @@
                       "original_purchase_price": {
                         "type": "number"
                       },
+                      "original_purchase_total": {
+                        "type": "number"
+                      },
                       "purchase_currency": {
                         "type": "string"
                       },
@@ -21024,6 +21097,7 @@
                       "condition",
                       "quantity",
                       "purchase_price",
+                      "purchase_total",
                       "avg_price",
                       "total_avg",
                       "value_total",
@@ -21051,6 +21125,7 @@
                 "color_name",
                 "color_hex",
                 "unit_price",
+                "purchase_total",
                 "qty_avg_price",
                 "pnl_percent",
                 "display_value",
@@ -21731,6 +21806,12 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "tile_value_total": {
+            "type": [
+              "number",
+              "null"
             ]
           }
         },
@@ -23474,6 +23555,44 @@
               "string",
               "null"
             ]
+          },
+          "purchase_total": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tile_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tile_pnl_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tile_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "market",
+                  "purchase"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tile_value_total": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
@@ -24978,6 +25097,12 @@
               "null"
             ]
           },
+          "purchase_total": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "from_cache": {
             "type": "boolean"
           },
@@ -25012,6 +25137,12 @@
                   "maximum": 9007199254740991
                 },
                 "purchase_price": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "purchase_total": {
                   "type": [
                     "number",
                     "null"
@@ -25058,6 +25189,9 @@
                 "original_purchase_price": {
                   "type": "number"
                 },
+                "original_purchase_total": {
+                  "type": "number"
+                },
                 "purchase_currency": {
                   "type": "string"
                 },
@@ -25070,6 +25204,7 @@
                 "condition",
                 "quantity",
                 "purchase_price",
+                "purchase_total",
                 "avg_price",
                 "total_avg",
                 "value_total",
@@ -25132,6 +25267,7 @@
           "value_total",
           "pnl_percent",
           "purchase_price",
+          "purchase_total",
           "from_cache",
           "is_fallback",
           "no_price",

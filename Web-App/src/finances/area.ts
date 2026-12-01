@@ -56,6 +56,7 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
       valueMinifigs: bound(k)(pieceValuation.valueMinifigs),
       valueParts: bound(k)(pieceValuation.valueParts),
       gainAndLoss: bound(k)(gainLossService.gainAndLoss),
+      setTiles: bound(k)(gainLossService.setTiles),
       setState: bound(k)(prices.conditionOfSet),
       emptyPriceCache: bound(k)(prices.emptyPriceCache),
       fetchPrice: bound(k)(prices.fetchPrice),

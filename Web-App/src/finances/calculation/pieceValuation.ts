@@ -18,7 +18,7 @@ import { loadBlNumbersBefore } from './blLookup';
 import { preloadPartPrices, preloadMinifigPrices } from './piecePrices';
 import { countFlagged } from './queries';
 import { NO_COLOR, conditionOf } from '../../infra/validate';
-import { toCents, inTenThousandths } from '../../infra/money';
+import { toCents, inTenThousandths, rowValue } from '../../infra/money';
 import type { FinancesContext } from '../context';
 import {
   type ConditionState,
@@ -67,6 +67,7 @@ function valueManual(key: string, acqs: repo.ManualEntry[], priceMap: Map<string
     conditions: valued.by_condition.map(b => b.condition),
     acquisitions: rows,
     purchase_price: hasCost ? purchasePrice : null,
+    purchase_total: hasCost ? rowValue(purchasePrice, totalQty) : null,
     pnl_pct: hasCost ? calcPnlPct(purchasePrice, unitVal) : null,
     pnl_percent: hasCost ? pnlPercent(purchasePrice, unitVal) : null,
     avg_price: unitVal,

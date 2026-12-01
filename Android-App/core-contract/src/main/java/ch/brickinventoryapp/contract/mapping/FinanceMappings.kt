@@ -113,6 +113,7 @@ fun ValuationSet.asView() = ValuationSetView(
     acquisitions = acquisitions.map { it.asView() },
     mixed = mixed,
     error = error,
+    purchaseTotal = purchaseTotal.asMoney(),
 )
 
 fun Totals.asView() = SumsView(

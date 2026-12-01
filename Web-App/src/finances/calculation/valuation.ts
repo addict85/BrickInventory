@@ -13,7 +13,7 @@ import { DEFAULT_PRICE_CONDITION, setPriceFromStock, priceTtlHours, type Scope, 
 import { countFlagged } from './queries';
 import type { loadSetEntries } from '../repository/acquisitions';
 import { NO_COLOR, conditionOf } from '../../infra/validate';
-import { toCents, inTenThousandths } from '../../infra/money';
+import { toCents, inTenThousandths, rowValue } from '../../infra/money';
 import type { Payload } from '../../jobQueue';
 import { PRICE_ITEM_AT_MOST, rememberPricesBefore } from '../priceItems';
 import { errorText } from '../../infra/errorTexts';
@@ -118,6 +118,7 @@ function assessSet(set: ValuedSet, acqs: SetEntry[], l: ValuationState) {
     conditions,
     mixed: conditions.length > 1,
     purchase_price: purchase,
+    purchase_total: rowValue(purchase, qty),
     min_price: weighted('min_price'),
     avg_price: unitAvg,
     max_price: weighted('max_price'),

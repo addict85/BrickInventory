@@ -50,15 +50,16 @@ export function galleryEmpty(filtered, q) {
 export function priceLine(s) {
   const buy = s.avg_purchase_price ?? s.max_purchase_price;
   // The server says where tile_price comes from: without a market price it is the purchase price.
-  const market = !!s._price && (s._source ? s._source === 'market' : true);
-  const buyAmount = buy != null ? fmtMoney(buy, accountCurrency) : s._price ? fmtMoney(s._price, accountCurrency) : '';
+  const market = !!s.tile_price && s.tile_source === 'market';
+  const buyAmount =
+    buy != null ? fmtMoney(buy, accountCurrency) : s.tile_price ? fmtMoney(s.tile_price, accountCurrency) : '';
   const amount = market
-    ? fmtN(s._price, accountCurrency)
+    ? fmtN(s.tile_price, accountCurrency)
     : s.purchase_price_estimated && buyAmount
       ? String(estimatedPurchase(buyAmount))
       : buyAmount;
   // A gift shows as a badge next to the condition: in the price box it read as a property of the market price.
-  const pnl = isGift(buy) ? '' : pnlBadge(s._pnl_pct, buy);
+  const pnl = isGift(buy) ? '' : pnlBadge(s.tile_pnl_pct, buy);
   if (!amount && !pnl) return '';
   const kind = amount
     ? html`<span class="price-kind">${tRaw(market ? 'gallery.card.market' : 'gallery.card.paid')}</span>`

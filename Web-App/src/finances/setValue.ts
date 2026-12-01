@@ -1,6 +1,6 @@
 /** Per acquisition with the price of its condition, because mixed inventories would otherwise
  * get a wrong average. */
-import { inTenThousandths, toCents, asText } from '../infra/money';
+import { inTenThousandths, toCents, asText, rowValue } from '../infra/money';
 import { conditionOf } from '../infra/validate';
 import type { FinancesContext } from './context';
 
@@ -141,6 +141,8 @@ export interface AcquisitionValueRow {
   quantity: number;
   /** null = no purchase price captured. 0 = captured and gifted — not the same. */
   purchase_price: number | null;
+  /** purchase_price for the row's quantity, so that no client multiplies money. */
+  purchase_total: number | null;
   avg_price: number | null;
   total_avg: string | null;
   value_total: number | null;
@@ -149,6 +151,7 @@ export interface AcquisitionValueRow {
   created_at: Date | string | null;
   /** A purchase price in a foreign currency without a rate: it does not count, but it is shown. */
   original_purchase_price?: number;
+  original_purchase_total?: number;
   purchase_currency?: string;
   price_estimated?: true;
 }
@@ -168,9 +171,13 @@ export interface EntryForValue {
 }
 
 /** The price paid in another currency, as it was entered. */
-function foreignPurchase(a: EntryForValue) {
+function foreignPurchase(a: EntryForValue, quantity: number) {
   return a.purchase_price_foreign && a.original_purchase_price != null
-    ? { original_purchase_price: parseFloat(String(a.original_purchase_price)), purchase_currency: String(a.currency) }
+    ? {
+        original_purchase_price: parseFloat(String(a.original_purchase_price)),
+        original_purchase_total: rowValue(a.original_purchase_price, quantity) ?? 0,
+        purchase_currency: String(a.currency),
+      }
     : {};
 }
 
@@ -188,13 +195,14 @@ function valueRow(setNumber: string, a: EntryForValue, prices: Map<string, numbe
     condition,
     quantity,
     purchase_price: purchase,
+    purchase_total: rowValue(purchase, quantity),
     avg_price: unit,
     total_avg: total != null ? asText(total) : null,
     value_total: total,
     pnl_pct: pnlPct(purchase, unit),
     pnl_percent: pnlPercent(purchase, unit),
     created_at: a.created_at ?? null,
-    ...foreignPurchase(a),
+    ...foreignPurchase(a, quantity),
     ...(a.price_estimated && purchase != null ? { price_estimated: true as const } : {}),
   };
 }
@@ -221,7 +229,12 @@ export interface TileValue {
   tile_price: number | null;
   tile_pnl_pct: number | null;
   tile_source: 'market' | 'purchase' | null;
+  /** Market value of the whole quantity; null without a market price, so a purchase fallback never looks like value. */
+  tile_value_total: number | null;
 }
+
+/** A set without any price row. */
+export const NO_TILE: TileValue = { tile_price: null, tile_pnl_pct: null, tile_source: null, tile_value_total: null };
 
 export interface TileSource {
   set_number: string;
@@ -268,10 +281,12 @@ export function tileValues(rows: TileSource[]): Map<string, TileValue> {
     const purchase = weightedBy(zs, 'purchase_price');
     const source = market > 0 ? 'market' : purchase != null ? 'purchase' : null;
     const shown = source === 'market' ? market : purchase;
+    const quantity = zs.reduce((n, z) => n + Math.max(1, Number(z.quantity) || 1), 0);
     from.set(nr, {
       tile_price: shown != null ? toCents(inTenThousandths(shown) ?? 0) : null,
       tile_pnl_pct: tilePct(zs, market),
       tile_source: source,
+      tile_value_total: source === 'market' ? toCents((inTenThousandths(market) ?? 0) * quantity) : null,
     });
   }
   return from;

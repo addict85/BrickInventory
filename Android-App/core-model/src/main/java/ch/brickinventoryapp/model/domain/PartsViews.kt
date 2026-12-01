@@ -114,6 +114,8 @@ data class ManualPartView(
     val owners: List<AccountView> = emptyList(),
     val acquisitions: List<ValuationPurchaseView> = emptyList(),
     val storage: String? = null,
+    /** Purchase price of all copies of the row, from the server: the app does not multiply money. */
+    val purchaseTotal: Money? = null,
 )
 
 data class ManualMinifigView(
@@ -139,6 +141,8 @@ data class ManualMinifigView(
     val owners: List<AccountView> = emptyList(),
     val acquisitions: List<ValuationPurchaseView> = emptyList(),
     val storage: String? = null,
+    /** Purchase price of all copies of the row, from the server: the app does not multiply money. */
+    val purchaseTotal: Money? = null,
 )
 
 /** In which sets a part or a figure is contained; [header] describes the item itself. */
@@ -164,4 +168,6 @@ data class ValuationPurchaseView(
     val pnlPct: String? = null,
     val pnlPercent: Double? = null,
     val createdAt: Instant? = null,
+    /** Purchase price of all copies of the row, from the server: the app does not multiply money. */
+    val purchaseTotal: Money? = null,
 )

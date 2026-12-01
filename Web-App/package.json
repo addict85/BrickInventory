@@ -6,7 +6,7 @@
   "scripts": {
     "start": "NODE_ENV=production node dist/server.js",
     "dev": "node scripts/build-frontend.js && NODE_ENV=development tsx watch server.ts",
-    "build": "node scripts/generate-design-tokens.js && node scripts/build-ts.js --outdir dist && node scripts/build-frontend.js",
+    "build": "node scripts/generate-design-tokens.js && node scripts/generate-color-words.js && node scripts/build-ts.js --outdir dist && node scripts/build-frontend.js",
     "typecheck": "tsc --noEmit",
     "typecheck:frontend": "tsc -p tsconfig.frontend.json && tsc -p tsconfig.frontend-scripts.json",
     "typecheck:tests": "tsc -p tsconfig.test.json",

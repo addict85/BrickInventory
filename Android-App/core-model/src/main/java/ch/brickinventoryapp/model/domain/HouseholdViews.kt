@@ -54,6 +54,8 @@ data class InvitationView(val code: String, val validSeconds: Int?)
 data class PurchaseSumsView(
     val quantity: Int = 0,
     val amount: Money? = null,
+    /** Per piece over the priced purchases, weighted by quantity: the server's, not summed here. */
+    val averagePrice: Money? = null,
 )
 
 data class LocationView(

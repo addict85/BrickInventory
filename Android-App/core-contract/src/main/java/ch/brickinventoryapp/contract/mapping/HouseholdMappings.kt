@@ -41,6 +41,7 @@ fun Acquisition.asView() = PurchaseView(
 fun AcquisitionTotals.asView() = PurchaseSumsView(
     quantity = quantity,
     amount = amount.asMoney(),
+    averagePrice = averagePrice.asMoney(),
 )
 
 fun Storage.asView() = LocationView(
