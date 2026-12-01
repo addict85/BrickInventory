@@ -187,12 +187,16 @@ handelte der Prozess für jede gerade aktive Sitzung.
     angenommen, Sitzung und Token), `step-up-ui`, `second-factor-sensitive-db`.
   Die Mail an die alte Adresse trägt „Das war ich nicht“: ein Einmal-Link,
   der die Adressänderung zurücknimmt und alle Zugänge beendet — `email-not-me-db`.
-  Die Hinweis-Mails nach Passwortwechsel und abgeschaltetem zweitem Faktor tragen
+  Die Hinweis-Mails nach Passwortwechsel, abgeschaltetem zweitem Faktor, neuem App-Zugang,
+  neuem Passkey, neuer QR-Kopplung und Haushaltsbeitritt tragen
   „Das war ich nicht – Konto sperren“: ein signierter Link (7 Tage, einmal gültig,
-  `src/account/accountLock.ts`), der alle Sitzungen, Tokens und Passkeys beendet, eine
-  offene Adressänderung verwirft und das Passwort durch ein unbekanntes ersetzt; zurück
-  nur über „Passwort vergessen“, Eintrag `account_locked` im Verwaltungsprotokoll —
-  `account-lock-db`, `mail-link-lock-ui`.
+  `src/account/accountLock.ts`), der alle Sitzungen, Tokens und Passkeys beendet, wie
+  „Passwort vergessen“ die Verknüpfung mit Hauptkonten und offene Haushaltseinladungen
+  löst, eine offene Adressänderung verwirft und das Passwort durch ein unbekanntes ersetzt;
+  die Mail `account_locked` nennt, was wegfiel. Zurück nur über „Passwort vergessen“,
+  Eintrag `account_locked` im Verwaltungsprotokoll — `account-lock-db`,
+  `account-lock-more-notices-db`, `mail-link-lock-ui`. Eine Signatur, die nicht aus
+  64 Hex-Zeichen besteht, ist „Link ungültig“ (`sameSignature` in `src/infra/secret.ts`).
 - Der Code beim Einrichten des zweiten Faktors hat eine Bremse je Konto
   **und** Zugang (Sitzung, gehasht, oder Token-Familie über `created_at`, das
   der Tausch erbt): `src/account/passwordConfirmation.ts`,
@@ -795,9 +799,10 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Passkeys ohne zweiten Faktor**: Ein Konto ohne TOTP kann sich mit Passkey
   ODER Passwort anmelden; der Passkey verschärft die Passwortanmeldung nicht.
   Passkeys brauchen einen Namen in `APP_BASE_URL` (keine IP-Adresse).
-- **Haushalt nach einem Einbruch**: Zurücksetzen löst Haushaltsverknüpfungen
-  nicht; die Hinweis-Mail nennt die Hauptkonten, trennen muss der Inhaber
-  selbst (Einstellungen → Haushalt).
+- **Haushalt nach einem Einbruch**: „Passwort vergessen“ und „Konto sperren“ lösen nur
+  die Verknüpfung nach oben (Hauptkonten, die dieses Konto sehen) und offene Einladungen.
+  Unterkonten, die der Eindringling diesem Konto angehängt hat, bleiben; sie sehen nichts
+  von diesem Konto, und die Hinweis-Mail an jedes Unterkonto meldet den Beitritt.
 - **Alte Wiederherstellungscodes** (vor dem 01.11.2026, 50 Bit, SHA-256) gelten, bis
   sie verbraucht oder neu erzeugt sind.
 - **Datenschlüssel auf demselben Rechner**: `schluessel/` liegt neben `data/`.
@@ -855,11 +860,14 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Step-up ohne zweiten Faktor ist das Passwort**: Wer Sitzung und Passwort zusammen
   abgreift (Phishing-Seite, Schadsoftware im Browser), besteht den Step-up. Mit TOTP oder
   Passkey nicht. Ausgleich: Hinweis-Mail mit „Das war ich nicht – Konto sperren“ nach
-  Passwortwechsel und abgeschaltetem Faktor, die Mail an die alte Adresse mit „Das war ich
+  Passwortwechsel, abgeschaltetem Faktor und jedem neuen dauerhaften Zugang, die Mail an die alte Adresse mit „Das war ich
   nicht“, Bestätigungsbremse je Zugang und Konto mit Mail an den Inhaber.
-- **Step-up in der App nur mit Code oder Passwort**: Die App bietet für den Step-up keinen
-  Passkey an (Credential Manager nur bei der Anmeldung); wer nur Passkeys nutzt, bestätigt
-  mit einem Wiederherstellungscode oder im Browser. Konto löschen gibt es in der App nicht.
+- **Passkey als Step-up nur mit zweitem Faktor, auch in der App**: Wie in der Web-App
+  bietet die App den Passkey im Step-up-Dialog an, sobald der zweite Faktor aktiv ist
+  (Credential Manager mit den Optionen `second_factor` des Servers, rpId gegen die
+  eingetragene Server-Adresse geprüft: `PasskeyStepUp.kt`, `StepUpGate`, `StepUpDialog`) —
+  `AccountViewModelTest`. Ohne zweiten Faktor ist der Step-up das Passwort (siehe oben).
+  Konto löschen gibt es auch in der App, mit demselben Step-up (Menü → Konto).
 - **Passkey anlegen ohne TOTP fragt nichts**: Ein Eindringling mit Sitzung kann einen
   Passkey hinzufügen und sich damit später wieder anmelden; als Step-up-Beweis zählt er
   ohne aktiven zweiten Faktor nicht. Ausgleich: Hinweis-Mail „neuer Passkey“, Passkey-Liste
@@ -877,7 +885,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 | --- | --- | --- |
 | Erbeutete Sitzung oder App-Token | Step-up für E-Mail, Passwort, 2FA, Konto löschen; Leerlauf- und Höchstdauer; „andere beenden“; Sitzungsversion | `step-up-db`, `session-version-db`, `session-idle-db` |
 | Erbeutetes Passwort | zweiter Faktor (Pflicht für Verwalter), Tages- und Kontobremse, kein `voll`-Token aus dem Passwort allein | `second-factor-db`, `login-daily-limit-db`, `full-scope-token-db` |
-| Unbemerkte Kontoänderung | Hinweis-Mails mit „Das war ich nicht“ (Adresse) und „Konto sperren“ (Passwort, 2FA) | `email-not-me-db`, `account-lock-db`, `access-hint-db` |
+| Unbemerkte Kontoänderung | Hinweis-Mails mit „Das war ich nicht“ (Adresse) und „Konto sperren“ (Passwort, 2FA, neuer Zugang, Haushalt) | `email-not-me-db`, `account-lock-db`, `account-lock-more-notices-db`, `access-hint-db` |
 | Verwalter als Angreifer | 24-Stunden-Ankündigung, Mail an Ziel und alle Verwalter, anfügbares Verwaltungsprotokoll | `admin-takeover-db` |
 | Bösartige Bilder | Kopfprüfung, sharp `limitInputPixels`, Jimp nur nach der Kopfprüfung | `image-pixel-limit` |
 | Workflow-Angriffe (Lieferkette) | Actions per SHA, zizmor, Environments mit Freigabe nur von `main` | `workflow-location`, `tools/release-paths.test.js` (App) |

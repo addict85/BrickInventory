@@ -15,6 +15,7 @@ import { revertEmailChange } from './changeProfile';
 import { lockTokenAccount } from './accountLock';
 import type { Takeover, TakeoverKind } from './repository/takeovers';
 import type { AccountContext } from './context';
+import type { ResetSideEffects } from '../mail';
 
 export function writeRole(k: AccountContext, actor: number, target: number, wanted: boolean) {
   return withAccessEnd(k, target, async t => {
@@ -212,18 +213,21 @@ export async function redeemMailLink(
 }
 
 /** Whoever changed the password knows it: it becomes unknown to everyone, so only "forgot
- * password" (the owner's mailbox) opens the account again. */
+ * password" (the owner's mailbox) opens the account again. Main accounts above it and open
+ * invitations fall as on a reset: an intruder could have linked themselves to keep reading. */
 async function lockByLink(k: AccountContext, token: string): Promise<void> {
   const uid = await lockTokenAccount(k, token);
   const unknown = await hashPassword(crypto.randomBytes(32).toString('base64url'));
-  const locked = await withAccessEnd(k, uid, async t => {
-    if (!(await t.accounts.setPasswordHash(uid, unknown))) return false;
+  const resolved = await withAccessEnd(k, uid, async (t): Promise<ResetSideEffects | null> => {
+    if (!(await t.accounts.setPasswordHash(uid, unknown))) return null;
     await endAccesses(t, uid);
     await t.factors.revokePasskeys(uid);
-    await t.accounts.discardPendingAddress(uid);
+    const household = await t.household.unlinkForeignAccess(uid);
+    const address = await t.accounts.discardPendingAddress(uid);
     await rememberAdminAction(t, uid, uid, 'account_locked');
-    return true;
+    return { household: household.mainAccounts, invitations: household.invitations, address };
   });
-  if (!locked) failDomain('conflict', 'cancel_link_invalid');
-  hintInBackground(k, uid, 'account_locked');
+  if (!resolved) failDomain('conflict', 'cancel_link_invalid');
+  k.household.reportHouseholdChange();
+  hintInBackground(k, uid, 'account_locked', undefined, { resolved });
 }

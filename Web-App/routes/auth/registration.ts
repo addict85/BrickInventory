@@ -151,7 +151,7 @@ export function buildRegistrationRouter(d: Pick<Services, 'settings' | 'mail' | 
       return {};
     },
   );
-  // "This wasn't me" after a password change or a disabled second factor: locks the account.
+  // "This wasn't me" from a notice mail (src/account/accountNotice.ts): locks the account.
   router.endpoint(
     'POST /api/v2/auth/lock-account',
     ipThrottle(d.account, 'konto-sperren', 20, 60 * 60 * 1000),

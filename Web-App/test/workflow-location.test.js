@@ -18,6 +18,8 @@
  *   J  `expired_at` removed from one entry of .github/trivy-operation.yaml → red “… without an expiry date”
  *   K  `sparse-checkout` removed from android-signing.yml's sign job → red “… checks out only the
  *      signing scripts”
+ *   L  ZAP_IMAGE of the API scan without its digest → red “the signed-in API scan uses the pinned
+ *      ZAP image …”; `::add-mask::$token` removed from zap-api-scan.sh → red the same
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -166,6 +168,10 @@ test('the security run checks code, dependencies, image, the running server and 
   assert.match(baseline.with.docker_name, /@sha256:[0-9a-f]{64}$/, 'the ZAP image is not pinned by digest');
   assert.ok(fs.existsSync(path.join(W.GITHUB, baseline.with.rules_file_name.replace(/^\.github\//, ''))));
   assert.equal(W.step(zap, 'Server starten').env.NODE_ENV, 'production');
+  const api = W.step(zap, 'ZAP-API mit Anmeldung');
+  assert.equal(api.env.ZAP_IMAGE, baseline.with.docker_name, 'the signed-in API scan uses the pinned ZAP image …');
+  assert.ok(fs.existsSync(path.join(W.GITHUB, 'zap-api-rules.tsv')));
+  assert.match(W.scriptText('zap-api-scan.sh'), /::add-mask::\$token/, '… and masks its token');
   // ZAP once waited for a 404 until its timeout: v1 is gone.
   const stale = [...W.workflowFiles().map(f => path.join(W.WORKFLOWS, f)), ...scripts()].filter(f =>
     fs.readFileSync(f, 'utf8').includes('/api/v1'),

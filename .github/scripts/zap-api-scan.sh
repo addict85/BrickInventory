@@ -1,0 +1,39 @@
+#!/bin/bash
+# Authenticated ZAP API scan against the server started by zap-server.sh (run in Web-App): a
+# throwaway account with sample stock, its app token as Bearer header on every request ZAP sends
+# (ZAP_AUTH_HEADER_VALUE, applied by ZAP's replacer), the operations from docs/openapi-v2.json.
+# ZAP_IMAGE names the pinned image. Reports land in $RUNNER_TEMP/zap-api.
+set -euo pipefail
+: "${ZAP_IMAGE:?ZAP_IMAGE missing}"
+BASE=http://localhost:3000
+USER_NAME=zap-api
+password=$(openssl rand -hex 24)
+echo "::add-mask::$password"
+
+PROFILE_USER=$USER_NAME PROFILE_PASSWORD=$password node scripts/profile-account.js
+body=$(jq -n --arg u "$USER_NAME" --arg p "$password" '{username: $u, password: $p, label: "ZAP"}')
+token=$(curl -fsS -H 'content-type: application/json' --data "$body" "$BASE/api/v2/auth/login" | jq -r '.token // empty')
+if [ -z "$token" ]; then
+  echo "::error title=ZAP-API::the scan account got no token"
+  exit 1
+fi
+echo "::add-mask::$token"
+# Without the header every operation would only show the 401: a scan that tests nothing.
+test "$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer $token" "$BASE/api/v2/auth/me")" = 200
+
+work=$(mktemp -d)
+chmod 777 "$work"
+node ../.github/scripts/zap-openapi.js docs/openapi-v2.json "$work/openapi.json" "$BASE"
+cp ../.github/zap-api-rules.tsv "$work/rules.tsv"
+
+export ZAP_AUTH_HEADER_VALUE="Bearer $token"
+status=0
+docker run --rm --network host -v "$work:/zap/wrk:rw" -e ZAP_AUTH_HEADER_VALUE \
+  "$ZAP_IMAGE" zap-api-scan.py -t openapi.json -f openapi -c rules.tsv -I \
+  -r zap-api.html -J zap-api.json \
+  -z '-config scanner.maxScanDurationInMins=25 -config scanner.maxRuleDurationInMins=3' || status=$?
+
+mkdir -p "$RUNNER_TEMP/zap-api"
+cp "$work"/zap-api.html "$work"/zap-api.json "$RUNNER_TEMP/zap-api/" 2>/dev/null || true
+# 0: clean or warnings only (-I); 1: a FAIL rule in zap-api-rules.tsv hit; anything else: ZAP broke.
+exit "$status"

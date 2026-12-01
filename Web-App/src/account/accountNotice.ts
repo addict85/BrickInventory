@@ -7,8 +7,15 @@ import { inSystemContext } from '../infra/accountContext';
 import type { AccountContext } from './context';
 import { lockToken } from './accountLock';
 
-/** After these an intruder may hold the account: the mail carries "lock the account". */
-const LOCK_LINK: ReadonlySet<AccountNotice> = new Set(['password_changed', 'second_factor_disabled']);
+/** After these an intruder may hold the account or a lasting access to it (a token, passkey or QR
+ * pairing outlives a password change): the mail carries "lock the account". */
+const LOCK_LINK: ReadonlySet<AccountNotice> = new Set([
+  'password_changed',
+  'second_factor_disabled',
+  'token_added',
+  'passkey_added',
+  'qr_access_added',
+]);
 
 type Details = {
   name?: string | undefined;
@@ -93,7 +100,7 @@ export async function joinHousehold(k: AccountContext, uid: number, code: string
       .userValue(uid, 'language', 'de')
       .catch(reportAndDeliver('einstellungen:sprache', 'de'));
     void k.mail
-      .mailHouseholdLinked(me.email, me.username, r.linked_to.username, String(language ?? 'de'))
+      .mailHouseholdLinked(me.email, me.username, r.linked_to.username, String(language ?? 'de'), lockToken(k, uid))
       .catch(logAndContinue('haushalt:hinweismail'));
   }
   return r;
