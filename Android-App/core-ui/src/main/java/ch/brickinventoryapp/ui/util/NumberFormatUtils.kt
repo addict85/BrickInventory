@@ -45,7 +45,7 @@ fun fmtMoney(amount: Double, currencyCode: CurrencyCode?): String {
 }
 
 /** An amount of money, first rounded to cents like on the server (halves away from zero). */
-fun fmtMoney(amount: Money, currencyCode: CurrencyCode?): String = fmtMoney(amount.onRappen().toDouble(), currencyCode)
+fun fmtMoney(amount: Money, currencyCode: CurrencyCode?): String = fmtMoney(amount.toCents().toDouble(), currencyCode)
 
 /** Like [fmtMoney], "—" without an amount. */
 fun fmtMoneyOrDash(amount: Money?, currencyCode: CurrencyCode?): String = amount?.let { fmtMoney(it, currencyCode) } ?: "—"
@@ -86,4 +86,4 @@ fun fmtAmount(v: Double, minFractionDigits: Int = 2, maxFractionDigits: Int = 2)
 }
 
 fun fmtAmount(amount: Money, minFractionDigits: Int = 2, maxFractionDigits: Int = 2): String =
-    fmtAmount(amount.onRappen().toDouble(), minFractionDigits, maxFractionDigits)
+    fmtAmount(amount.toCents().toDouble(), minFractionDigits, maxFractionDigits)

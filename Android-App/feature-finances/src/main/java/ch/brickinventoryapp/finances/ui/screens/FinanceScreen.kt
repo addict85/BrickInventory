@@ -32,10 +32,10 @@ import ch.brickinventoryapp.model.util.fmtStatus
 import ch.brickinventoryapp.model.util.numbersLocale
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.ScopeFilterChip
-import ch.brickinventoryapp.shared.ui.axisAmount
-import ch.brickinventoryapp.shared.ui.chartSummary
-import ch.brickinventoryapp.shared.ui.tickDate
+import ch.brickinventoryapp.uiinventory.ui.ScopeFilterChip
+import ch.brickinventoryapp.uiinventory.ui.axisAmount
+import ch.brickinventoryapp.uiinventory.ui.chartSummary
+import ch.brickinventoryapp.uiinventory.ui.tickDate
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.ui.components.CrossLink
 import ch.brickinventoryapp.ui.components.EmptySymbol

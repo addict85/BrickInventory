@@ -17,7 +17,7 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CacheMetricsView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.ConditionToggle
+import ch.brickinventoryapp.uiinventory.ui.ConditionToggle
 import ch.brickinventoryapp.ui.components.PartialLoadFailed
 import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.components.SelectionField

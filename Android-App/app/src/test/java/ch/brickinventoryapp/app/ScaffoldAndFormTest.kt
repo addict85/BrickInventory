@@ -82,10 +82,10 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.util.PASSWORD_MIN_CHARS
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.GalleryStatChip
-import ch.brickinventoryapp.shared.ui.MetricsSeries
-import ch.brickinventoryapp.shared.ui.StatChipV2
-import ch.brickinventoryapp.shared.ui.partsBreakdown
+import ch.brickinventoryapp.uiinventory.ui.GalleryStatChip
+import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
+import ch.brickinventoryapp.uiinventory.ui.StatChipV2
+import ch.brickinventoryapp.uiinventory.ui.partsBreakdown
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.components.AddFab
 import ch.brickinventoryapp.ui.components.BrandsHeader

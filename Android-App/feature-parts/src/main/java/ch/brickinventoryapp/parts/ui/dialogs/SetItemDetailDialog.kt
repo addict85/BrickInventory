@@ -20,9 +20,9 @@ import ch.brickinventoryapp.parts.ui.SetItemUiState
 import ch.brickinventoryapp.parts.ui.screens.PartDetailHeader
 import ch.brickinventoryapp.parts.ui.viewmodel.SetItemActions
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.LocationField
-import ch.brickinventoryapp.shared.ui.TableRow
-import ch.brickinventoryapp.shared.ui.quantityFromSet
+import ch.brickinventoryapp.uiinventory.ui.LocationField
+import ch.brickinventoryapp.uiinventory.ui.TableRow
+import ch.brickinventoryapp.uiinventory.ui.quantityFromSet
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.BackButton
 import ch.brickinventoryapp.ui.components.DetailTopAppBar

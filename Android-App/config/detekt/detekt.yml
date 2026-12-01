@@ -26,7 +26,7 @@ complexity:
   TooManyFunctions:
     # Default thresholds. Test samples list one builder per case, previews (src/debug)
     # one function per screen state; that is their job.
-    excludes: ['**/test/**', '**/testFixtures/**', '**/core-testing/**', '**/src/debug/**']
+    excludes: ['**/test/**', '**/testFixtures/**', '**/src/debug/**']
     # An implementation must have every function of its interface: the interface is
     # judged, not each implementation once more.
     ignoreOverridden: true
@@ -74,7 +74,7 @@ style:
     # Only the data layer knows the wire: HTTP clients, Retrofit interfaces and contract DTOs stay
     # in core-data/core-network/core-contract, so areas and state work on domain types.
     active: true
-    excludes: ['**/core-contract/**', '**/core-data/**', '**/core-network/**', '**/core-security/**', '**/core-testing/**', '**/src/test/**', '**/src/androidTest/**', '**/src/testFixtures/**']
+    excludes: ['**/core-contract/**', '**/core-data/**', '**/core-network/**', '**/core-security/**', '**/src/test/**', '**/src/androidTest/**', '**/src/testFixtures/**']
     imports:
       - value: 'androidx.lifecycle.AndroidViewModel'
         reason: 'inject @ApplicationContext instead, so the ViewModel can be built in a JVM test'

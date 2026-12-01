@@ -17,10 +17,10 @@ import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.EntryFields
-import ch.brickinventoryapp.shared.ui.OwnerPicker
-import ch.brickinventoryapp.shared.ui.entryInvalid
-import ch.brickinventoryapp.shared.ui.entryValues
+import ch.brickinventoryapp.uiinventory.ui.EntryFields
+import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
+import ch.brickinventoryapp.uiinventory.ui.entryInvalid
+import ch.brickinventoryapp.uiinventory.ui.entryValues
 import ch.brickinventoryapp.ui.components.AddDialog
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.theme.Shapes

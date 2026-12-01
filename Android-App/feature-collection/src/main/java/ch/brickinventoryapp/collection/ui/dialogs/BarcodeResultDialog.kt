@@ -29,11 +29,11 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.ConditionRow
-import ch.brickinventoryapp.shared.ui.InfoBadge
-import ch.brickinventoryapp.shared.ui.OwnerPicker
-import ch.brickinventoryapp.shared.ui.PurchasePriceField
-import ch.brickinventoryapp.shared.ui.StorageLocationEntry
+import ch.brickinventoryapp.uiinventory.ui.ConditionRow
+import ch.brickinventoryapp.uiinventory.ui.InfoBadge
+import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
+import ch.brickinventoryapp.uiinventory.ui.PurchasePriceField
+import ch.brickinventoryapp.uiinventory.ui.StorageLocationEntry
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.AddDialog

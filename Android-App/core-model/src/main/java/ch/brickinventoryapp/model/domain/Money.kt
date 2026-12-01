@@ -5,14 +5,14 @@ import java.math.RoundingMode
 
 /**
  * An amount in ten-thousandths, as the server holds it (NUMERIC(12,4), `Web-App/src/infra/money.ts`):
- * integral, so that totals and comparisons do not hang on binary fractions. The currency stands on account
- * or response, not on every amount; a field next to it carries it where the server names it.
+ * integral, so that comparisons do not hang on binary fractions. No sums or products: totals, values
+ * and gains come from the server, so the app cannot compute a figure of its own. The currency stands on
+ * account or response; a field next to it carries it where the server names it.
  */
 @JvmInline
 value class Money(val tenThousandths: Long) : Comparable<Money> {
-    operator fun plus(other: Money) = Money(tenThousandths + other.tenThousandths)
+    /** Only for the set detail's market-minus-purchase tile: the server sends both prices there, not the difference. */
     operator fun minus(other: Money) = Money(tenThousandths - other.tenThousandths)
-    operator fun times(quantity: Int) = Money(tenThousandths * quantity)
 
     val positive: Boolean get() = tenThousandths > 0
 
@@ -20,8 +20,8 @@ value class Money(val tenThousandths: Long) : Comparable<Money> {
 
     fun asBigDecimal(): BigDecimal = BigDecimal.valueOf(tenThousandths, PLACES)
 
-    /** To centimes, halves away from zero like the server's aufRappen(). */
-    fun onRappen(): BigDecimal = asBigDecimal().setScale(2, RoundingMode.HALF_UP)
+    /** To cents, halves away from zero like the server's toCents(). */
+    fun toCents(): BigDecimal = asBigDecimal().setScale(2, RoundingMode.HALF_UP)
 
     /** For the wire format and for chart heights; calculation uses [tenThousandths]. */
     fun asDouble(): Double = tenThousandths / FACTOR.toDouble()
@@ -33,7 +33,7 @@ value class Money(val tenThousandths: Long) : Comparable<Money> {
         private const val FACTOR = 10_000L
         val NULL = Money(0)
 
-        /** Like the server's inZehntel4(); what is not a finite number is not an amount. */
+        /** Like the server's inTenThousandths(); what is not a finite number is not an amount. */
         fun from(amount: Double): Money? = if (amount.isFinite()) Money(Math.round(amount * FACTOR)) else null
 
         fun from(amount: BigDecimal): Money = Money(amount.setScale(PLACES, RoundingMode.HALF_UP).unscaledValue().toLong())

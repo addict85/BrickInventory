@@ -915,7 +915,7 @@ class UisRulesTest {
             val row = setRows(vm.financeState.value.valuation!!.sets).map { it.second }
                 .first { it.quantity > 1 && it.purchasePrice != null && it.value != null }
             // Computed ourselves, not from purchaseTotal: otherwise the test would check the calculation with itself.
-            val total = row.purchasePrice!! * row.quantity
+            val total = Money(row.purchasePrice!!.tenThousandths * row.quantity)
             val purchase = ctx.getString(R.string.finance_purchase_total, fmtMoney(total, CurrencyCode("CHF")),
                 fmtMoney(row.purchasePrice!!, CurrencyCode("CHF")))
             compose.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))

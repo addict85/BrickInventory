@@ -56,9 +56,9 @@ class ClientRendersOnlyTest {
         compose.setContent {
             BrickInventoryManagerTheme {
                 LazyColumn {
-                    item { FinanceHero(overview) { "CHF ${it?.onRappen()?.toPlainString()}" } }
-                    item { FinanceDetails(overview, { "CHF ${it?.onRappen()?.toPlainString()}" }) { "" } }
-                    financeGrandTotal(overview) { "CHF ${it?.onRappen()?.toPlainString()}" }
+                    item { FinanceHero(overview) { "CHF ${it?.toCents()?.toPlainString()}" } }
+                    item { FinanceDetails(overview, { "CHF ${it?.toCents()?.toPlainString()}" }) { "" } }
+                    financeGrandTotal(overview) { "CHF ${it?.toCents()?.toPlainString()}" }
                 }
             }
         }

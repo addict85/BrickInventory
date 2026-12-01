@@ -17,9 +17,9 @@ plugins {
 val COVERAGE_MIN = 82
 
 // One coverage report over every module the app ships (koverXmlReportApp, koverHtmlReportApp);
-// core-testing and baselineprofile hold test code, not app code.
+// baselineprofile holds test code, not app code.
 dependencies {
-    for (module in subprojects.map { it.path }.filter { it !in setOf(":core-testing", ":baselineprofile") }) {
+    for (module in subprojects.map { it.path }.filter { it != ":baselineprofile" }) {
         kover(project(module))
     }
 }

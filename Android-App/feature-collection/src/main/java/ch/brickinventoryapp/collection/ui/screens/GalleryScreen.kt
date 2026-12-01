@@ -33,10 +33,10 @@ import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.ActiveFilter
-import ch.brickinventoryapp.shared.ui.SearchWithFilter
-import ch.brickinventoryapp.shared.ui.accountFilter
-import ch.brickinventoryapp.shared.ui.storageFilter
+import ch.brickinventoryapp.uiinventory.ui.ActiveFilter
+import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
+import ch.brickinventoryapp.uiinventory.ui.accountFilter
+import ch.brickinventoryapp.uiinventory.ui.storageFilter
 import ch.brickinventoryapp.state.ui.FilterCount
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState

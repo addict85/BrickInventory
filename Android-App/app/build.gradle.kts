@@ -248,7 +248,6 @@ dependencies {
     implementation(project(":feature-finances"))
     implementation(project(":feature-account"))
     implementation(project(":feature-management"))
-    testImplementation(project(":core-testing"))
     testImplementation(testFixtures(project(":core-state")))
     // Photo studio, sample images and recorded image requests (core-ui testFixtures).
     testImplementation(testFixtures(project(":core-ui")))
@@ -286,8 +285,7 @@ dependencies {
     // Installs the Baseline Profile on devices without Play's cloud profiles (sideloaded APK).
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":baselineprofile"))
-    // junit, org.json, coroutines-test and mockwebserver: brickinventory.android.unittests;
-    // Retrofit including converters comes with core-testing.
+    // junit, org.json, coroutines-test and mockwebserver: brickinventory.android.unittests.
     // Compose BOM and the compose group (ui, material3, hilt-navigation-compose,
     // coil-compose …): brickinventory.android.compose; Hilt: …android.hilt.
     implementation(libs.androidx.lifecycle.runtime.ktx)

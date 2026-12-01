@@ -3,7 +3,7 @@ package ch.brickinventoryapp.state.ui
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.resources.errorTextToCode
+import ch.brickinventoryapp.resources.errorCodeText
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation
@@ -51,7 +51,7 @@ fun errorTextArgument(f: Outcome.Failure): Int? = (f as? Outcome.Failure.Server)
  */
 fun errorMessage(f: Outcome.Failure): Message {
     if (f.message.isNotBlank()) return Message.Text(f.message)
-    errorTextToCode(f.code)?.let { return Message.Resource(it) }
+    errorCodeText(f.code)?.let { return Message.Resource(it) }
     return Message.Resource(errorTextId(f), listOfNotNull(errorTextArgument(f)))
 }
 
