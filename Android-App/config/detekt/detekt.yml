@@ -98,8 +98,8 @@ style:
     active: false
   WildcardImport:
     # Star imports only for AndroidX building-block packages a screen takes dozens of
-    # names from; own packages one by one, so an import reveals the module. The two
-    # excluded files follow as soon as they are touched anyway.
+    # names from; own packages one by one, so an import reveals the module. The one
+    # excluded file follows as soon as it is touched.
     active: true
     excludeImports:
       - 'androidx.compose.material3.*'
@@ -114,7 +114,7 @@ style:
       - 'androidx.compose.ui.graphics.*'
       - 'androidx.navigation.compose.*'
       - 'androidx.camera.core.*'
-    excludes: ['**/shared/ui/SetDetailComponents.kt', '**/management/ui/screens/MonitoringScreen.kt']
+    excludes: ['**/management/ui/screens/MonitoringScreen.kt']
   ReturnCount:
     # Returning early instead of nesting is project style, also after a check in the
     # middle of a function (network responses, passkeys).
