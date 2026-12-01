@@ -233,6 +233,7 @@ export const READING_ACTIONS = new Set([
   'onStorageChange',
   'openAcqModal',
   'openCatModal',
+  'quickAddCatalogSet',
   'openImageLightboxFromEl',
   'openLogViewer',
   'openManAcqModal',

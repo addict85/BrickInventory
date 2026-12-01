@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -60,7 +61,9 @@ fun CatalogSetCard(
     serverUrl: String,
     onClick: (String) -> Unit,
     /** Position in the tile wall — only for the cap color of the `noppe` design. */
-    position: Int = 0
+    position: Int = 0,
+    /** The plus in the image corner: adding without reading the detail first. Without it, no plus. */
+    onAdd: ((String) -> Unit)? = null,
 ) {
     val isBrick = LocalIsBrickTheme.current
     val isStud = LocalIsStudTheme.current
@@ -94,6 +97,7 @@ fun CatalogSetCard(
                 // in the tile on the tablet.
                 Box(Modifier.fillMaxWidth().aspectRatio(CATALOG_IMAGE_RATIO)) {
                     CatalogCardImage(set, imageLoader, serverUrl, isBrick, isGloss)
+                    if (onAdd != null) CatalogQuickAdd(set, onAdd)
                 }
                 CatalogCardText(set, ownershipAnnouncement)
             }
@@ -143,6 +147,18 @@ private fun BoxScope.CatalogCardImage(set: CatalogSetView, imageLoader: ImageLoa
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline),
             )
         }
+    }
+}
+
+/** The plus at the image's bottom edge; its name says which set it adds. */
+@Composable
+private fun BoxScope.CatalogQuickAdd(set: CatalogSetView, onAdd: (String) -> Unit) {
+    val name = stringResource(R.string.action_for, stringResource(R.string.catalog_add_to_gallery), set.name ?: set.setNumber)
+    FilledTonalIconButton(
+        onClick = { onAdd(set.setNumber) },
+        modifier = Modifier.align(Alignment.BottomEnd).padding(CATALOG_BADGE_EDGE),
+    ) {
+        Icon(Icons.Default.Add, contentDescription = name)
     }
 }
 

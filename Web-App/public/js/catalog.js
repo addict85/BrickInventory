@@ -420,7 +420,11 @@ function catCard(s) {
   const thema = s.theme_id;
   const hue = thema != null && Number.isInteger(thema) ? html` data-fan="${((thema % 12) + 12) % 12}"` : '';
   const k = tileName();
-  return html`<div class="sc"${hue} tabindex="0" role="button"${k.attr} data-sn="${s.set_number}" data-year="${s.year || ''}" data-click="openCatModal" data-arg="${s.set_number}">
+  // The plus in the corner is a mouse shortcut like the tiles' delete cross (no button inside the card);
+  // the key „+“ is its keyboard path.
+  return html`<div class="sc"${hue} tabindex="0" role="button"${k.attr} aria-keyshortcuts="+" data-sn="${s.set_number}" data-year="${s.year || ''}" data-click="openCatModal" data-arg="${s.set_number}">
+    <div class="ca"><span class="delbtn addbtn" data-click="quickAddCatalogSet" aria-hidden="true" data-arg="${s.set_number}"
+         data-key-hint="${tRaw('catalog.add_key')}" title="${tRaw('catalog.add_to_gallery')}">${ico('plus')}</span></div>
     <div class="sci">${img}</div>
     <div class="scb">
       <div class="snum">${s.set_number}</div>
@@ -488,6 +492,23 @@ async function openCatModal(setNumber) {
   // what it shows anyway. An export of _catCurSet would be a second path to the same state.
   G('cat-modal').dataset.setNumber = s.set_number;
   G('cat-modal').classList.add('open');
+}
+
+/**
+ * The plus on a card: the same detail with its add form, the cursor already in the quantity. After the
+ * dialog took the focus, so closing it still returns to the card.
+ * @param {string} setNumber
+ * @param {Event | undefined} ev
+ */
+async function quickAddCatalogSet(setNumber, ev) {
+  ev?.stopPropagation();
+  await openCatModal(setNumber);
+  if (!G('cat-modal').classList.contains('open')) return;
+  requestAnimationFrame(() => {
+    const qty = /** @type {HTMLInputElement} */ (G('cat-m-qty'));
+    qty.focus();
+    qty.select();
+  });
 }
 
 function closeCatModal() {
@@ -578,6 +599,7 @@ registerActions({
   loadCatalogSets,
   closeCatModal,
   openCatModal,
+  quickAddCatalogSet,
 });
 
 // The application draws the bar (#app-scrollbar); the catalog only supplies the year next to it. Read from

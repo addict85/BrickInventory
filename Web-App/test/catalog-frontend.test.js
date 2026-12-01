@@ -142,6 +142,7 @@ w.eval(`
   // Bild und Platzhalter kommen aus bilder.js; hier zählt nur die Kachel.
   window.imageTag = o => '<img src="' + o.src + '" alt="">';
   window.placeholderContent = () => '';
+  window.ico = () => '';
   // Den gemeinsamen Scrollbalken stellt js/rollbalken.js; hier zählt nur, DASS
   // der Katalog sein Etikett dort anmeldet.
   window.__scrollLabelFn = undefined;
