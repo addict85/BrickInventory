@@ -390,7 +390,10 @@ test('tags build without Gradle cache, and only the build job writes it', () => 
 test('signing and publishing only from main, with keys only in the environments', () => {
   const release = W.workflow('android-release.yml');
   assert.deepEqual(Object.keys(W.triggers(release)).sort(), ['workflow_dispatch', 'workflow_run']);
-  assert.deepEqual(W.triggers(release).workflow_run, { workflows: [W.workflow('android.yml').name], types: ['completed'] });
+  assert.deepEqual(W.triggers(release).workflow_run, {
+    workflows: [W.workflow('android.yml').name],
+    types: ['completed'],
+  });
   for (const condition of [
     "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'",
     "github.event.workflow_run.conclusion == 'success'",

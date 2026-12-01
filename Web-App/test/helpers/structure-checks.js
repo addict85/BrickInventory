@@ -13,12 +13,6 @@ const STRUCTURE_FILES = {
   'build-tooling.test.js': 'build scripts, package.json, Dockerfile, compose and CI configuration',
   'jobs-typescript.test.js': 'build of jobs/ and its export form',
   'dockerfile.test.js': 'the Dockerfile',
-  'compose-hardening.test.js': 'hardening in compose.yaml',
-  'compose-limits-key.test.js': 'limits and mounts in compose.yaml',
-  'ca-root-compose.test.js': 'mounts of the Caddy data in compose.yaml',
-  'secrets-set-up.test.js': 'the secret files compose.yaml mounts',
-  'workflow-location.test.js': 'the GitHub workflows and Dependabot',
-  'workflow-tag.test.js': 'how the release workflow passes its input',
   'start-bans.test.js': 'the start script in package.json',
   'version.test.js': 'package.json carries no install script',
   'pdfjs-version.test.js': 'PDF.js version in package.json, lockfile and the delivered files',
@@ -128,4 +122,17 @@ const STRUCTURE_CHECKS = {
   "set-value.test.js: guide_type is 'sold' everywhere, not 'stock'": 'ban on guide_type stock',
 };
 
-module.exports = { STRUCTURE_FILES, STRUCTURE_CHECKS };
+/**
+ * Not source text: these files assert structure on configuration as its own tool reads it
+ * (`docker compose config`, the workflows as parsed YAML) and run the scripts behind it.
+ */
+const TOOL_READ_FILES = {
+  'workflow-location.test.js': 'the GitHub workflows and Dependabot, parsed',
+  'workflow-tag.test.js': 'the gate script of docker-publish.yml, run; inputs.tag in the parsed workflow',
+  'compose-hardening.test.js': 'hardening in compose.yaml via docker compose config',
+  'compose-limits-key.test.js': 'limits and mounts via docker compose config, create-keys.sh run',
+  'ca-root-compose.test.js': 'mounts via docker compose config, the Caddy start loop run',
+  'secrets-set-up.test.js': 'secret files via docker compose config, setup-secrets.sh run',
+};
+
+module.exports = { STRUCTURE_FILES, STRUCTURE_CHECKS, TOOL_READ_FILES };

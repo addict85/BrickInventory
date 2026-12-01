@@ -4,7 +4,8 @@
  * by the service `schluessel`, whose script really runs here (paths bent into
  * a sandbox, owner the current user).
  *
- * Counter-checks (measured 03.11.2026, each alone):
+ * compose.yaml is read as Docker reads it (helpers/compose.js). Counter-checks (measured
+ * 03.11.2026, A and B again on 01.12.2026 against `docker compose config`, each alone):
  *   A  mem_limit deleted for caddy → red: “every service has limits" (caddy)
  *   B  ./schluessel for jobs again without :ro → red: “… read-only" (jobs)
  *   C  in the script the check for the old key deleted → red: “an
@@ -22,55 +23,40 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const compose = fs.readFileSync(path.join(ROOT, 'compose.yaml'), 'utf8');
+const { composeConfig, mounts } = require('./helpers/compose');
 
-function serviceFn(name) {
-  const lines = compose.split('\n');
-  const start = lines.findIndex(l => new RegExp(`^  ${name}:\\s*$`).test(l));
-  assert.ok(start >= 0, `Service ${name} is missing`);
-  const block = [];
-  for (const l of lines.slice(start + 1)) {
-    if (/^\s*#/.test(l)) continue;
-    if (/^ {0,2}\S/.test(l)) break;
-    block.push(l);
-  }
-  return block.join('\n');
-}
-const SERVICES = [
-  ...compose.slice(compose.indexOf('\nservices:'), compose.indexOf('\nvolumes:')).matchAll(/^ {2}([a-z-]+):\s*$/gm),
-].map(m => m[1]);
-
-/** Default from `${VAR:-wert}` or the value itself, in bytes or as a number. */
-const value = raw => raw.replace(/^\$\{\w+:-(.*)\}$/, '$1');
-const byte = raw => {
-  const m = value(raw).match(/^(\d+)([kmg])?$/i);
-  return m ? Number(m[1]) * { k: 2 ** 10, m: 2 ** 20, g: 2 ** 30 }[m[2]?.toLowerCase() ?? ''] || Number(m?.[1]) : NaN;
-};
-
-test('every service has limits for memory, processes and CPU', () => {
-  assert.ok(SERVICES.length >= 6, `nur ${SERVICES.join(', ')}`);
+test('every service has limits for memory, processes and CPU', t => {
+  const services = composeConfig(t)?.services;
+  if (!services) return;
+  const names = Object.keys(services);
+  assert.ok(names.length >= 6, `only ${names.join(', ')}`);
   const missing = [];
-  for (const n of SERVICES) {
-    const b = serviceFn(n);
-    const mem = b.match(/^\s+mem_limit:\s*(\S+)/m)?.[1],
-      pids = b.match(/^\s+pids_limit:\s*(\d+)/m)?.[1];
-    const cpus = b.match(/^\s+cpus:\s*(\S+)/m)?.[1];
-    if (!mem || !(byte(mem) >= 32 * 2 ** 20 && byte(mem) <= 4 * 2 ** 30)) missing.push(`${n}: mem_limit ${mem}`);
-    if (!pids || Number(pids) > 512) missing.push(`${n}: pids_limit ${pids}`);
-    if (!cpus || !(Number(value(cpus)) > 0 && Number(value(cpus)) <= 4)) missing.push(`${n}: cpus ${cpus}`);
+  for (const [n, s] of Object.entries(services)) {
+    const mem = Number(s.mem_limit);
+    if (!(mem >= 32 * 2 ** 20 && mem <= 4 * 2 ** 30)) missing.push(`${n}: mem_limit ${s.mem_limit}`);
+    if (!(s.pids_limit > 0 && s.pids_limit <= 512)) missing.push(`${n}: pids_limit ${s.pids_limit}`);
+    if (!(Number(s.cpus) > 0 && Number(s.cpus) <= 4)) missing.push(`${n}: cpus ${s.cpus}`);
   }
   assert.deepEqual(missing, [], 'every service has limits');
 });
 
-test('app and jobs only see the data key read-only', () => {
+test('app and jobs only see the data key read-only', t => {
+  const services = composeConfig(t)?.services;
+  if (!services) return;
   for (const n of ['app', 'jobs']) {
-    const b = serviceFn(n);
-    assert.match(b, /^\s+- \.\/schluessel:\/app\/schluessel:ro\s*$/m, `${n}: „./schluessel“ read-only`);
-    assert.match(b, /schluessel:\s*\n\s+condition: service_completed_successfully/, `${n} does not wait for the key`);
+    const key = services[n].volumes.find(v => v.target === '/app/schluessel');
+    assert.ok(
+      key && key.read_only === true && mounts({ volumes: [key] })[0] === 'schluessel:/app/schluessel',
+      `${n}: „./schluessel“ read-only`,
+    );
+    assert.equal(
+      services[n].depends_on?.schluessel?.condition,
+      'service_completed_successfully',
+      `${n} does not wait for the key`,
+    );
   }
-  const s = serviceFn('schluessel');
-  assert.match(s, /entrypoint: \["sh", "\/app\/create-keys\.sh"\]/);
-  assert.match(s, /network_mode: none/);
+  assert.deepEqual(services.schluessel.entrypoint, ['sh', '/app/create-keys.sh']);
+  assert.equal(services.schluessel.network_mode, 'none');
   const copy = fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8');
   assert.match(copy, /^COPY .*\bcreate-keys\.sh\b.* \.\/$/m, 'the script is not in the image');
   assert.match(copy, /^COPY .*\bdata-permissions\.sh\b.* \.\/$/m, 'data-permissions.sh is not in the image');

@@ -115,9 +115,11 @@ test('a second run changes nothing, PGWEB=ja only fills the empty ones', t => {
   assert.equal(s.read('pgweb_db_password'), pw);
 });
 
-test('compose.yaml mounts exactly these files', () => {
-  const compose = fs.readFileSync(path.join(ROOT, 'compose.yaml'), 'utf8');
-  const part = compose.slice(compose.search(/^secrets:/m));
-  const files = [...part.matchAll(/^\s+file:\s*\.\/geheimnisse\/(\S+)\s*$/gm)].map(m => m[1]).sort();
+test('compose.yaml mounts exactly these files', t => {
+  const config = require('./helpers/compose').composeConfig(t);
+  if (!config) return;
+  const files = Object.values(config.secrets)
+    .map(x => path.relative(path.join(ROOT, 'geheimnisse'), x.file))
+    .sort();
   assert.deepEqual(files, NAMES);
 });
