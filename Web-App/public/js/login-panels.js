@@ -5,7 +5,7 @@ import { LANG, tRaw } from '../i18n.js';
 import { api, emptyCache } from './api.js';
 import { G, buttonBusy } from './dom.js';
 import { formError, passwordRuleText } from './form.js';
-import { setGallerySets } from './state.js';
+import { loggedInAccount, setGallerySets } from './state.js';
 import { removeStartupScaffold } from './start-box.js';
 import { resetGive } from './progress.js';
 import { setupCheckButtonRefresh } from './setup-status.js';
@@ -41,6 +41,10 @@ export function showRequiredSwitch() {
   removeStartupScaffold();
   G('app').style.display = 'none';
   showPanel('required-change');
+  // Only the first administrator's start password lives in a file; anyone else got theirs from an admin.
+  const hint = G('required-hint');
+  hint.dataset.i18n = loggedInAccount?.isAdmin ? 'required.hint_admin' : 'required.hint';
+  hint.textContent = tRaw(hint.dataset.i18n);
   G('lp').value = '';
   G('required-new').focus();
 }

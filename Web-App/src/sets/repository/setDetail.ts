@@ -9,7 +9,7 @@ import { setMasterJoin, SET } from '../../../db/catalogView';
 export function setMaster(db: DbInterface, setNumber: string) {
   return db.get<SetMaster>(
     `SELECT ${SET.name} AS name, ${SET.year} AS year, ${SET.theme} AS theme,
-           ${SET.parts} AS pieces, c.minifigs, c.image_url, c.image_local,
+           ${SET.parts} AS pieces, ${SET.minifigs} AS minifigs, c.image_url, c.image_local,
            ${SET.name} = 'Set ' || rs.set_num AND ${SET.year} IS NULL AND ${SET.theme} IS NULL
              AND ${SET.parts} IS NULL AS placeholder
       FROM (SELECT $1::text AS nr) x
@@ -23,7 +23,7 @@ export function setMaster(db: DbInterface, setNumber: string) {
 export function setCatalog(db: DbInterface, setNumber: string) {
   return db.get<SetMaster>(
     `SELECT ${SET.name} AS name, c.image_local, c.image_url, ${SET.year} AS year,
-           ${SET.parts} AS pieces, ${SET.theme} AS theme, c.minifigs
+           ${SET.parts} AS pieces, ${SET.theme} AS theme, ${SET.minifigs} AS minifigs
       FROM rb_sets rs LEFT JOIN rb_themes rt ON rt.id = rs.theme_id
       LEFT JOIN set_catalog c ON c.set_number = rs.set_num
      WHERE rs.set_num = $1`,

@@ -8,7 +8,7 @@ import { api } from './api.js';
 import { emptyState, reportHits, ico, G, queryAll, setHtml } from './dom.js';
 import { scopeQuery } from './account-filter.js';
 import { hasCurve, onSnapshot, overviewQuery, showChart, showChartFailure } from './value-curve.js';
-import { showMetrics } from './finance-metrics.js';
+import { showAccessHint, showMetrics } from './finance-metrics.js';
 import { legend, pmRows, setRow, totalCells, totalsTable } from './finance-rows.js';
 import { viewState } from './view-state.js';
 /** @typedef {import('./finance-rows.js').RowContext} RowContext */
@@ -30,11 +30,23 @@ function pmTableHead() {
   return html`<thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.name')}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads()}<th title="${t('finance.price_status')}"><span aria-hidden="true">${tRaw('finance.price_status_short')}</span><span class="vh">${t('finance.price_status')}</span></th></tr></thead>`;
 }
 
+/** Purchases without a price: the purchase sum leaves them out, so its label says how many.
+ * @param {{ purchase_price?: number | string | null, acquisitions?: { purchase_price?: number | string | null }[] | null }[]} items */
+function withoutPurchase(items) {
+  return items.reduce((n, it) => {
+    const acqs = it.acquisitions || [];
+    if (acqs.length) return n + acqs.filter(a => a.purchase_price == null).length;
+    return n + (it.purchase_price == null ? 1 : 0);
+  }, 0);
+}
+/** @param {number} n purchases without a price */
+const sumLabel = n => (n ? tRaw('finance.sum_without_purchase', { n }) : tRaw('finance.sum'));
+
 /** Section of manually recorded parts or minifigs; empty without entries.
- * @param {{ kind: string, title: string, symbol: string, rows: import('./escaping.js').Markup, count: number, purchase: number, value: number, cur: string }} o */
+ * @param {{ kind: string, title: string, symbol: string, rows: import('./escaping.js').Markup, count: number, purchase: number, value: number, cur: string, withoutPrice: number }} o */
 function manualSection(o) {
   if (!o.count) return '';
-  const foot = html`<tfoot><tr><td colspan="4" class="fin-footer-l">${tRaw('finance.sum')}</td>${totalCells(o.purchase, o.value, o.cur)}<td colspan="2"></td></tr></tfoot>`;
+  const foot = html`<tfoot><tr><td colspan="4" class="fin-footer-l">${sumLabel(o.withoutPrice)}</td>${totalCells(o.purchase, o.value, o.cur)}<td colspan="2"></td></tr></tfoot>`;
   return html`
     <div class="tw space-top-125" data-fin-kind="${o.kind}" tabindex="0" role="region" aria-label="${o.title}">
       <h2 class="ctitle fin-section">${ico(o.symbol)} ${o.title}</h2>
@@ -42,9 +54,9 @@ function manualSection(o) {
     </div>`;
 }
 
-/** @param {import('./escaping.js').Markup} rows @param {{ sets: number }} purchase @param {{ sets: number }} value @param {string} cur */
-function setsTable(rows, purchase, value, cur) {
-  return html`<div class="tw" data-fin-kind="sets" tabindex="0" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tRaw('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tRaw('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tRaw('col.name'))}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads(true)}<th title="${t('finance.price_status')}"><span aria-hidden="true">${tRaw('finance.price_status_short')}</span><span class="vh">${t('finance.price_status')}</span></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${tRaw('finance.sum')}</td>${totalCells(purchase.sets, value.sets, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
+/** @param {import('./escaping.js').Markup} rows @param {{ sets: number }} purchase @param {{ sets: number }} value @param {string} cur @param {number} withoutPrice */
+function setsTable(rows, purchase, value, cur, withoutPrice) {
+  return html`<div class="tw" data-fin-kind="sets" tabindex="0" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tRaw('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tRaw('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tRaw('col.name'))}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads(true)}<th title="${t('finance.price_status')}"><span aria-hidden="true">${tRaw('finance.price_status_short')}</span><span class="vh">${t('finance.price_status')}</span></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${sumLabel(withoutPrice)}</td>${totalCells(purchase.sets, value.sets, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
 }
 
 /** Placeholder while loading; an existing table stays put. @returns {boolean} whether a table was already there */
@@ -137,6 +149,7 @@ export async function loadFinance() {
   const allRows = [...(d.sets || []), ...partsItems, ...figsItems];
   const multiAccount = new Set(allRows.flatMap(z => (z.owners || []).map(o => o.id))).size > 1;
   showMetrics(overview);
+  showAccessHint(d.sets.some(s => s.error_code === 'no_bricklink_access'));
   showChart(overview);
   const empty = !d.sets.length && !partsItems.length && !figsItems.length;
   G('tab-finance')?.classList.toggle('finances-empty', empty);
@@ -257,7 +270,7 @@ function renderFinanceTables() {
       : '';
   setHtml(
     G('fin-tbl'),
-    html`${noHits}${setsTable(joinHtml(setRows.slice(0, financesState.limit)), st.purchase, st.value, st.cur)}${manualSection(
+    html`${noHits}${setsTable(joinHtml(setRows.slice(0, financesState.limit)), st.purchase, st.value, st.cur, withoutPurchase(st.sets))}${manualSection(
       {
         kind: 'parts',
         title: tRaw('parts.manual_section'),
@@ -267,6 +280,7 @@ function renderFinanceTables() {
         purchase: st.purchase.parts,
         value: st.value.parts,
         cur: st.cur,
+        withoutPrice: withoutPurchase(st.parts),
       },
     )}${manualSection({
       kind: 'figs',
@@ -277,6 +291,7 @@ function renderFinanceTables() {
       purchase: st.purchase.figs,
       value: st.value.figs,
       cur: st.cur,
+      withoutPrice: withoutPurchase(st.figs),
     })}${more}${totalsTable(st.purchase, st.value, st.cur, st.basis, [sets.length, parts.length, figs.length].filter(n => n > 0).length > 1)}`,
   );
   if (q) reportHits(tRaw('match.entries', { n: sets.length + parts.length + figs.length }));

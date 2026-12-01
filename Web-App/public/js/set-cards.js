@@ -67,7 +67,9 @@ export function priceLine(s) {
   const pct = pnl
     ? html`<span title="${tRaw('gallery.card.pnl_hint')}"><span class="vh">${tRaw('gallery.card.pnl_hint')}: </span>${pnl}</span>`
     : '';
-  return html`${kind}<span class="price">${rawHtml(amount)}</span>${pct ? html`<span class="price-pnl">${pct}</span>` : ''}`;
+  // Next to "×2" a bare amount read like the total of both copies; the finances say "je" too.
+  const each = amount && s.quantity > 1 ? html` <span class="price-kind">${tRaw('gallery.card.each')}</span>` : '';
+  return html`${kind}<span class="price">${rawHtml(amount)}</span>${each}${pct ? html`<span class="price-pnl">${pct}</span>` : ''}`;
 }
 
 /** thumbUrl() only applies to locally stored images (the _thumb variant). Sets with no local copy go

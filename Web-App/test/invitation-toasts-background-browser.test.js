@@ -18,8 +18,10 @@
  *   F  priceRow again with gift in the price box → red: “gift as a badge”
  *   G  jobIconSvg without imgDl and pdfJobs → red: “background jobs: every service
  *      with an icon”
- *   H  priceStatusBadge without a neutral branch → red: “price missing: gray when it
- *      is missing almost everywhere” (6 red triangles)
+ *   H  (01.12.2026) priceStatusBadge without the branch for missing BrickLink access → red:
+ *      “price missing without BrickLink access: grey, the reason under the value card” (1 red
+ *      triangle)
+ *   M  (01.12.2026) showAccessHint() not called → red: the same test (no hint under the card)
  *   I  the rules .button-floating > span { display: none } removed → red:
  *      “floating button: only icon” (measured again 05.11.2026 with waiting for the state:
  *      red after 5 s at “when scrolling only the icon”)
@@ -38,6 +40,7 @@ const { LAYOUT } = require('./helpers/layout-measurement');
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
 const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`;
 const open = `getComputedStyle(document.getElementById('confirm-modal')).display !== 'none'`;
+const stepUpOpen = `document.getElementById('stepup-modal').style.display === 'flex'`;
 const CODE = /^[2-9A-HJKMNP-Z]{4}(-[2-9A-HJKMNP-Z]{4}){3}$/;
 
 test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, async t => {
@@ -57,10 +60,6 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
   const geh = async path => {
     await b.evaluate(`location.hash = '#/${path}'; true`);
     await sleep(300);
-  };
-  const closed = async () => {
-    await b.evaluate(klick('#cd-cancel'));
-    await until(`!(${open})`, 'Dialog zu');
   };
   const others = (
     await db.get(
@@ -88,13 +87,14 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
     // As typed: lower case and without dashes.
     await b.evaluate(`document.getElementById('household-redeem-code').value = ${JSON.stringify(code.replace(/-/g, '').toLowerCase())};
       document.querySelector('[data-click="redeemHouseholdInvite"]').click(); true`);
-    await until(open, 'Confirmation');
-    assert.equal(await b.evaluate(text('#cd-title')), `Einladung von „${OTHERS}“ annehmen?`);
+    await until(stepUpOpen, 'Confirmation with the proof');
+    assert.equal(await b.evaluate(text('#su-title')), `Einladung von „${OTHERS}“ annehmen?`);
     assert.match(
-      await b.evaluate(text('#cd-msg')),
+      await b.evaluate(text('#su-msg')),
       new RegExp(`„${OTHERS}“ kann danach deine Sets, Teile und Minifiguren sehen und ändern`),
     );
-    await closed();
+    await b.evaluate(klick('#su-cancel'));
+    await until(`!(${stepUpOpen})`, 'Dialog zu');
     // A wrong code opens no dialog, and without login the route reveals nothing.
     await b.evaluate(`document.getElementById('household-redeem-code').value = 'AAAA-BBBB-CCCC-DDDD';
       document.querySelector('[data-click="redeemHouseholdInvite"]').click(); true`);
@@ -102,7 +102,7 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
       `[...document.querySelectorAll('#toasts .toast.error')].some(x => /abgelaufen|ungültig/i.test(x.textContent))`,
       'Refusal',
     );
-    assert.equal(await b.evaluate(open), false);
+    assert.equal(await b.evaluate(stepUpOpen), false);
     const foreign = await fetch(`http://127.0.0.1:${port}/api/v2/settings/household/redeem/check`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -181,7 +181,7 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
     assert.deepEqual(without, []);
   });
 
-  await t.test('price missing: grey if it is missing almost everywhere', async () => {
+  await t.test('price missing without BrickLink access: grey, the reason under the value card', async () => {
     const count = `({ rot: document.querySelectorAll('#fin-tbl tbody .pst-err').length, grau: document.querySelectorAll('#fin-tbl [data-fin-kind="sets"] tbody .pst-empty').length })`;
     // The table of the previous visit is still there for a moment; wait until it marks all held sets.
     const chars = async sets => {
@@ -190,9 +190,15 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
       await until(`(c => c.rot + c.grau === ${sets})(${count})`, `Finances with ${sets} sets marked`, 300);
       return b.evaluate(count);
     };
-    // Without a price in the cache and without BrickLink access the fetch fails.
+    // Without BrickLink access nothing is fetched, so nothing failed: no alarm, but the reason.
     await holdsSet(db, app.uid, '60001-1', 1, { price: 20, addedAt: '2026-06-03T10:00:00Z' });
-    assert.deepEqual(await chars(1), { rot: 1, grau: 0 }, 'a single failure stays red');
+    assert.deepEqual(await chars(1), { rot: 0, grau: 1 }, 'missing access is no failed fetch');
+    assert.match(await b.evaluate(text('#fin-access-hint')), /Ohne BrickLink-Zugang gibt es keine Marktpreise/);
+    assert.equal(
+      await b.evaluate(`!!document.querySelector('#fin-access-hint [data-click="openBricklinkSettings"]')`),
+      true,
+      'an administrator gets the way to enter the access',
+    );
     for (const nr of ['60002-1', '60003-1', '60004-1', '60005-1', '60006-1'])
       await holdsSet(db, app.uid, nr, 1, { price: 20, addedAt: '2026-06-03T10:00:00Z' });
     assert.deepEqual(await chars(6), { rot: 0, grau: 6 }, 'if it is missing almost everywhere, it is no alarm');
