@@ -83,7 +83,7 @@ Etikett auf `main` liegt. Die vier Secrets `KEYSTORE_BASE64`,
 Beschreibungsschlüssel (verschlüsselt, mit `BESCHREIBUNG_PASS`) in
 `release-beschreibung`. Danach prüft *APK prüfen* das signierte APK (R8,
 16-KB-Ausrichtung), erst dann veröffentlicht `release` — erneut nach Freigabe.
-Siehe *Release signieren* und `docs/ANDROID-RELEASE.md`.
+Siehe `docs/ANDROID-RELEASE.md` (Teil 2, *Release signieren*).
 
 ## Tests
 

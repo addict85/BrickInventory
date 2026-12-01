@@ -195,7 +195,7 @@ Der Link bleibt über alle Builds derselbe: GitHub leitet ihn auf die als
 unveränderliche Release mit dem APK an
 ([Android-Release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml)).
 Signiert und veröffentlicht wird nur ein Etikett auf `main`; andere Zweige ergeben ein
-unsigniertes APK, das nur als Artefakt des Laufs liegt. Siehe [`Android-App/docs/RELEASE.md`](Android-App/docs/RELEASE.md).
+unsigniertes APK, das nur als Artefakt des Laufs liegt. Siehe [`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md).
 
 Der frühere Link `…/releases/download/apk-neuste/BrickInventory.apk` ist eingefroren
 (Stand 2.11.2026). Eine App, die vor dieser Umstellung installiert wurde, findet
