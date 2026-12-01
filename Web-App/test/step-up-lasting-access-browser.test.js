@@ -38,6 +38,13 @@ test('step-up before lasting access in the browser', { timeout: 180_000 }, async
     )
   ).id;
   t.after(() => db.run('DELETE FROM users WHERE id = $1', [main]).catch(() => {}));
+  // Both accounts of a household keep one currency: the main account takes the sub-account's.
+  await db.run(
+    `INSERT INTO user_settings (user_id, key, value)
+     SELECT $1, 'currency', COALESCE((SELECT value FROM user_settings WHERE user_id = $2 AND key = 'currency'),
+       (SELECT value FROM global_settings WHERE key = 'currency'), 'CHF')`,
+    [main, uid],
+  );
   const linked = async () =>
     !!(await db.get('SELECT 1 FROM account_links WHERE main_user_id = $1 AND sub_user_id = $2', [main, uid]));
 
