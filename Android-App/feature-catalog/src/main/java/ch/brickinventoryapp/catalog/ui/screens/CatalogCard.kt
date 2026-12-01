@@ -30,6 +30,7 @@ import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.TileBalance
+import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.movementReduced
 import ch.brickinventoryapp.ui.components.readAloudAs
 import ch.brickinventoryapp.ui.components.withFont
@@ -153,12 +154,12 @@ private fun BoxScope.CatalogCardImage(set: CatalogSetView, imageLoader: ImageLoa
 /** The plus at the image's bottom edge; its name says which set it adds. */
 @Composable
 private fun BoxScope.CatalogQuickAdd(set: CatalogSetView, onAdd: (String) -> Unit) {
-    val name = stringResource(R.string.action_for, stringResource(R.string.catalog_add_to_gallery), set.name ?: set.setNumber)
-    FilledTonalIconButton(
-        onClick = { onAdd(set.setNumber) },
-        modifier = Modifier.align(Alignment.BottomEnd).padding(CATALOG_BADGE_EDGE),
-    ) {
-        Icon(Icons.Default.Add, contentDescription = name)
+    val label = stringResource(R.string.catalog_add_to_gallery)
+    val name = stringResource(R.string.action_for, label, set.name ?: set.setNumber)
+    WithTooltip(label, Modifier.align(Alignment.BottomEnd).padding(CATALOG_BADGE_EDGE)) {
+        FilledTonalIconButton(onClick = { onAdd(set.setNumber) }) {
+            Icon(Icons.Default.Add, contentDescription = name)
+        }
     }
 }
 
