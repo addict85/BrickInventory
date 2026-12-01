@@ -93,7 +93,7 @@ Parameter. Ohne Zeilenschutz sind `users`, `admin_log`, `rate_limit_attempts`,
 `global_settings`, Kataloge und Zwischenspeicher; dort schützen der Filter im
 Repository und die Rechte der Rolle (`postgres/app-role.sh`: kein `password_hash`,
 keine `user_sessions`). Die Systemrolle (`BYPASSRLS`) sieht alles; was im
-Systemrahmen läuft, prüft die Berechtigung selbst. Mehr in `docs/SICHERHEIT.md`.
+Systemrahmen läuft, prüft die Berechtigung selbst. Mehr in [`docs/SICHERHEIT.md`](../../docs/SICHERHEIT.md).
 
 ## Schema
 

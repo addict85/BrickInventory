@@ -57,8 +57,8 @@ export async function asAdmin(account: AccountServices, req: Request): Promise<b
 }
 
 /** Behind loginAtInbox, before reading the body. Which steps are protected is said by
- * the marker `schritt` on the contract; res.locals.step records what was released here,
- * so vertragsRouter checks at the route itself (a second line, in case the mapping here goes wrong). */
+ * the marker `step` on the contract; res.locals.step records what was released here,
+ * so contractRouter checks at the route itself (a second line, in case the mapping here goes wrong). */
 export function stepProtectionAtInbox(account: AccountServices) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const action = routeForRequest(req.method, req.baseUrl + req.path)?.step;
