@@ -81,6 +81,6 @@ export async function readableImage(filePath: string) {
   } catch (_) {
     return false; // not readable → do not decode
   } finally {
-    await fh?.close().catch(e => reportError('bild-wache:close', e));
+    await fh?.close().catch(e => reportError('image-watch:close', e));
   }
 }

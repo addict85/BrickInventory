@@ -3,7 +3,7 @@ import { input } from '../infra/validate';
 import { failDomain, type ErrorCode } from '../infra/errorTexts';
 import { CURRENCY_LIST } from './currencies';
 
-/** The same list as ALLOWED in public/js/theme-boot.js (theme.test.js). */
+/** The same list as ALLOWED in public/js/theme-boot.js, which runs before the bundle and cannot import it. */
 export const DESIGNS: readonly string[] = ['classic', 'brick', 'werkbank', 'farbfaecher', 'noppe', 'hochglanz'];
 
 /** A global value is stored as text, even if it comes as a number. */

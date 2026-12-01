@@ -12,7 +12,7 @@
  *   B  mouseenter back in DELEGATED → red: “hover triggers"
  *   C  ONLY check for change removed → red: “change with a foreign handler"
  *   D  fallback to window back in resolveAction() → red: “window.open"
- *   E  genuine() removed from nutzerKnopf() in einstellungen.js → red: “real
+ *   E  genuine() removed from nutzerKnopf() in settings.js → red: “real
  *      button of the user list works"
  */
 const test = require('node:test');

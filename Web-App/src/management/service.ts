@@ -118,7 +118,7 @@ export async function priceJobStatus(k: ManagementContext) {
   try {
     last = JSON.parse((await k.jobQueue.readState('preis_job_stand')) ?? '{}');
   } catch (e) {
-    reportError('management:preis-stand', e);
+    reportError('management:price-state', e);
   }
   const running = plan?.status === 'running';
   const job = {

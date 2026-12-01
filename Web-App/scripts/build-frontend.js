@@ -17,7 +17,7 @@ const PUBLIC = path.join(ROOT, 'public');
  * What counts is the devDependency in package.json — it is used as soon as
  * `npm ci` has run. This value only applies when someone calls the script without
  * installation, and should therefore match package.json
- * (test/build-tooling.test.js checks that).
+ * (keep both in step).
  */
 const ESBUILD_VERSION = '0.28.2';
 

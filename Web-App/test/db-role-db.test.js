@@ -50,7 +50,7 @@
  *      migration role creates later …” (permission denied for table spaeter)
  *   R  `GRANT CONNECT, TEMPORARY` → only CONNECT → red: “… may not DROP …”,
  *      “the catalog import swaps as runtime role” (temporary tables)
- *   S  csvTausch.ts again `CREATE UNLOGGED TABLE` → red: “the catalog import
+ *   S  csvSwap.ts again `CREATE UNLOGGED TABLE` → red: “the catalog import
  *      swaps as runtime role” (permission denied for schema public)
  *   T  the database handed back to the runtime role → red: “existing
  *      installation”, “new installation”, “… may not DROP …”

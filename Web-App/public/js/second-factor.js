@@ -56,7 +56,6 @@ const button = (/** @type {string} */ action, /** @type {string} */ text, kind =
   html`<button type="button" class="btn ${kind} ${rawHtml(buttonKind())}" data-click="${action}"${genuine()}>${rawHtml(text)}</button>`;
 const row = (/** @type {string} */ content) =>
   html`<div class="${secondFactorState.mandatory ? 'sf-buttons-wide' : 'sf-buttons'}">${rawHtml(content)}</div>`;
-// Spelled out rather than behind a helper: test/dom-ids.test.js only finds literal id attributes.
 const CODE_FIELD = (/** @type {string} */ label, length = 24) =>
   html`<div class="fg"><label for="sf-code">${rawHtml(label)}</label><input type="text" id="sf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="${length}" data-first-focus /></div>`;
 

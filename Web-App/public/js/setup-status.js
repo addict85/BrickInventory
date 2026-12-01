@@ -10,8 +10,8 @@ import { viewState } from './view-state.js';
 // explains installing the root certificate. The response carries only flags and the public
 // certificate (src/profile/setupStatus.ts) — no accounts, no keys.
 
-/** Order of the checks; the texts sit as fixed keys next to them, so no path assembles an
- * i18n name (test/i18n-calls.test.js). */
+/** Order of the checks; the texts sit as fixed keys next to them, so every i18n key can be found by
+ * searching. */
 const STEPS = [
   { id: 'database', name: 'es.step.database', hint: 'es.hint.database' },
   { id: 'base_url', name: 'es.step.basis_url', hint: 'es.hint.basis_url' },

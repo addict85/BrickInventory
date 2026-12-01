@@ -23,7 +23,7 @@ export function fitJimp(
  * they appeared as a white area in dark mode. Delivered with the type from the first bytes. */
 export async function previewType(file: string): Promise<'image/png' | 'image/jpeg'> {
   const header = Buffer.alloc(4);
-  const fd = await fs.promises.open(file, 'r').catch(withoutMissingFile('vorschau:typ', null));
+  const fd = await fs.promises.open(file, 'r').catch(withoutMissingFile('preview:type', null));
   if (!fd) return 'image/jpeg';
   try {
     await fd.read(header, 0, 4, 0);
@@ -117,7 +117,7 @@ export async function previewFrom(localPath: string) {
         .filter(f => f.startsWith(path.basename(thumbFs)) && f.endsWith('.tmp.jpg'));
       for (const r of rest) fs.unlinkSync(path.join(path.dirname(fsPath), r));
     } catch (e) {
-      reportError('vorschau:reste', e);
+      reportError('preview:leftovers', e);
     }
     return null;
   }

@@ -120,7 +120,7 @@ function openLogViewer() {
   win.document.close();
 }
 
-/** One spelled-out key per server code: that way test/i18n-calls.test.js checks that it exists. */
+/** One spelled-out key per server code, so every key can be found by searching. */
 /** @type {Record<string, (w?: Record<string, string | number>) => string>} */
 const SUB_TEXTS = {
   part_mapped: w => tRaw('monitor.sub.part_mapped', w),
@@ -290,7 +290,7 @@ const actions = (/** @type {string} */ k, /** @type {JobStatus} */ j) =>
 const serviceName = (/** @type {string} */ k, /** @type {JobStatus} */ j) =>
   tRaw('monitor.job.' + k) !== 'monitor.job.' + k ? tRaw('monitor.job.' + k) : j.label || k;
 
-/** Fixed keys instead of composed ones (test/i18n-calls.test.js); text as in the log (src/http/proxyHint.ts). */
+/** Fixed keys instead of composed ones; the text as in the log (src/http/proxyHint.ts). */
 const PROXY_HINT = {
   gateway: 'monitor.proxy.gateway',
   docker_network: 'monitor.proxy.docker_network',

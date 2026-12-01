@@ -216,7 +216,7 @@ export function installLog(output: Output = PROCESS): () => void {
 }
 
 /** Without an installed sink the console is the output: tests read it, scripts print it. This
- * module is the only place in src/ that touches the console (test/layers.test.js). */
+ * module is the only place in src/ that touches the console (review rule). */
 function emit(level: Level, args: unknown[]): void {
   if (!P.z) {
     console[level === 'info' ? 'log' : level](...args);

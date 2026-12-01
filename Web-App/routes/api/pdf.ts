@@ -75,7 +75,7 @@ function deliverAndCleanOn(
   res.setHeader('Content-Disposition', 'attachment; filename="teileliste.pdf"');
   const cleanUp = () => {
     _pdfFs.unlink(pdfPath).catch(withoutMissingFile('pdf:datei loeschen'));
-    d.catalog.pdf.remove(jobId, uid).catch((e: unknown) => reportError('pdf:auftrag-loeschen', e));
+    d.catalog.pdf.remove(jobId, uid).catch((e: unknown) => reportError('pdf:delete-job', e));
   };
   streamFileToResponse(res, pdfPath, cleanUp, req);
 }

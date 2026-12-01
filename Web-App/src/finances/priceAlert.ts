@@ -152,7 +152,7 @@ export async function checkSet(k: FinancesContext, setNumber: string, post: Alar
   let sent = 0;
   for (const a of alerts) {
     const priceRow = await repo.cachePriceForAlarm(k.db, a.set_number, a.condition, a.currency_code).catch(e => {
-      reportError('preisalarm:preis-lesen', e);
+      reportError('price-alert:read-price', e);
       return null;
     });
     const price = priceRow?.market_price ?? null;
@@ -166,7 +166,7 @@ export async function checkSet(k: FinancesContext, setNumber: string, post: Alar
       if (a.triggered) {
         await repo
           .setAlarmBack(k.db, a.user_id, a.set_number, a.condition)
-          .catch(e => reportError('preisalarm:merker-loeschen', e));
+          .catch(e => reportError('price-alert:clear-flag', e));
       }
       continue;
     }
@@ -178,7 +178,7 @@ export async function checkSet(k: FinancesContext, setNumber: string, post: Alar
         sent++;
       } catch (e) {
         // Do NOT set the flag — try again on the next run.
-        reportError('preisalarm:versand', e);
+        reportError('price-alert:send', e);
         continue;
       }
     }
@@ -186,7 +186,7 @@ export async function checkSet(k: FinancesContext, setNumber: string, post: Alar
       .resolveAlarmFrom(k.db, a.user_id, a.set_number, a.condition, price)
       // Unset, the next run reports the same threshold once more — annoying,
       // but better than silent.
-      .catch(e => reportError('preisalarm:merker-setzen', e));
+      .catch(e => reportError('price-alert:set-flag', e));
   }
   return sent;
 }
@@ -195,7 +195,7 @@ export async function checkSet(k: FinancesContext, setNumber: string, post: Alar
 type ActiveAlarm = Awaited<ReturnType<typeof repo.allActiveAlerts>>[number];
 async function send(k: FinancesContext, post: AlarmPost, a: ActiveAlarm, price: number, threshold: number) {
   // The alert goes out even without a name; the mail then only names the set number.
-  const read = await attempts('preisalarm:name', repo.setNameFromMaster(k.db, a.set_number));
+  const read = await attempts('price-alert:name', repo.setNameFromMaster(k.db, a.set_number));
   const name = read.ok ? read.value : null;
   const mail = await post.buildAlertMail({
     username: a.username,

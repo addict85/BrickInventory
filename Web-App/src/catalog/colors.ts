@@ -34,7 +34,7 @@ export async function colorList(k: CatalogContext): Promise<Color[]> {
   const loaded = await k.catalogMaster.loadedColors();
   if (loaded.length) return loaded;
   // Without Rebrickable the built-in emergency list remains; as such it is short.
-  const fetched = await attempts('farben:rebrickable', k.externalSources.sources.getBrickColors());
+  const fetched = await attempts('colors:rebrickable', k.externalSources.sources.getBrickColors());
   if (fetched.ok && fetched.value.length) return fetched.value;
   return FALLBACK_LIST;
 }

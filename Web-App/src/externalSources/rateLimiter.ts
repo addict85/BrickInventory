@@ -75,14 +75,14 @@ export async function waitOnTick(tick: Tick): Promise<void> {
     if (wait > 0) await new Promise(res => setTimeout(res, wait));
   } catch (e) {
     tick.disruptedUntil = clock.now() + 60_000;
-    reportError('drossel:gemeinsamer-takt', e);
+    reportError('throttle:shared-cadence', e);
   }
 }
 
 /** A 429 applies to all processes. */
 function suspendTick({ api, apiTick, disruptedUntil, clock = systemClock }: Tick, waitMs: number) {
   if (clock.now() < disruptedUntil) return;
-  apiTick.pushTick(api, waitMs).catch(e => reportError('drossel:takt-aussetzen', e));
+  apiTick.pushTick(api, waitMs).catch(e => reportError('throttle:pause-cadence', e));
 }
 
 /** One call per second for all processes together: the throttles only order within the process, the spacing

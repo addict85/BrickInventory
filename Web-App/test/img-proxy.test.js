@@ -1,13 +1,7 @@
 /**
  * Image proxy: delivery, caching, diagnosis.
  *
- * Counter-checks for the cases moved to image-proxy-deckel.test.js (type check, placeholder)
- * and img-cache-serve.test.js (304) stand there; for 304 each
- * the `req.fresh` line removed in src/images/http/imageCacheDelivery.ts → red there
- * “known state → 304 and NO image” (08.11.2026). Double slashes
- * in the path → sicherheit-querschnitt-db I (normalization removed → red there).
- * Counters and log of the failures, content check of the probe →
- * image-proxy-deckel.test.js I and J. The streamed path (temp files, completeness, unpacking,
+ * Type check, placeholder, failure counters and the probe: image-proxy-deckel.test.js. The streamed path (temp files, completeness, unpacking,
  * abort, Cache-Control): img-proxy-stream.test.js; the probes over the server: admin-probes-db.test.js;
  * minifigure images of the holding: image-follow-up-preview-db.test.js.
  */

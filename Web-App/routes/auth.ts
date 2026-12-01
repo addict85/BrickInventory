@@ -265,7 +265,7 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
     const uid = signedInUserId(req);
     await requireStepUp(d.account, req, res);
     await d.account.removeAccount(uid, null);
-    log.info(`[konto] Konto ${uid} hat sich selbst gelöscht`);
+    log.info(`[account] Konto ${uid} hat sich selbst gelöscht`);
     req.session.destroy(() => res.clearCookie(sessionCookieName(), sessionCookieOptions()).json({ success: true }));
   });
 

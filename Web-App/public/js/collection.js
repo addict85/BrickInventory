@@ -350,9 +350,6 @@ subscribe('metricsLoad', () => loadStats());
 subscribe('collectionDraw', () => renderGallery());
 subscribe('setAggregate', agg => applySetAggregate(/** @type {Partial<Tile> | null | undefined} */ (agg)));
 
-// No comment between the names: test/bundle-smoke.test.js splits the keys at commas, and a comment
-// would wander into the first name.
-
 registerActions({
   loadGallery,
   renderGallery,

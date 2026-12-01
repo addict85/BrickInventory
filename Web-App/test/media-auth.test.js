@@ -1,12 +1,6 @@
 /**
  * Images and PDFs require a login without exception.
- *
- * Counter-checks for the cases deleted on 08.11.2026 that run elsewhere:
- * login and `private` on image and instructions → image-scope-db.test.js
- * (deliverImage without 401 or with `public` → red there); PDF download without
- * requireToken → wiring-running-db.test.js red.
- * “the web app never calls a CDN directly” → images-proxy-ui.test.js
- * (imgUrl() or fullUrl() return a CDN address raw → red there, H or D).
+ * That the web app never calls a CDN directly checks images-proxy-ui.test.js.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -36,8 +30,3 @@ test('the SQL migrations end up in the build', t => {
   assert.ok(source.length >= 100, `only ${source.length} migrations found`);
   assert.deepEqual(sql(path.join(out, 'db')), source, 'every .sql file is in the build');
 });
-
-// Who may read uploaded instructions is checked by test/data-files-db.test.js at the handler.
-
-// “a shared instruction file survives until the last row is gone” is checked by
-// test/sets-routes-db.test.js on the running router (deleting by both accounts).

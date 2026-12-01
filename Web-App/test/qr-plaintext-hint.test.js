@@ -8,7 +8,7 @@
  *      “http:// …”
  *   B  (01.11.2026) qr.klartext_hinweis and tls.ohne_https at the old text
  *      („… geht unverschlüsselt mit“) → red: “http:// …” and “without HTTPS …”
- *   C  (08.11.2026) in einstellungen.js again `let secs = 1800` → red: “the
+ *   C  (08.11.2026) in settings.js again `let secs = 1800` → red: “the
  *      countdown counts from the server's duration”; settings.qr.hint in de.js
  *      again with „30 Minuten“ → red: there (hint does not name 5 minutes).
  *      That the server names 300 seconds is checked by login-rules-db.test.js.

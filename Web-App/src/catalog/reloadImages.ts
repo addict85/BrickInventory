@@ -120,7 +120,7 @@ const givesFile = (fp: string) =>
   fs.promises
     .access(fp)
     .then(() => true)
-    .catch(withoutMissingFile('teile-enrich:access', false));
+    .catch(withoutMissingFile('parts-enrich:access', false));
 
 /** Missing previews too: otherwise they only arise on capture and would have
  * no second chance. */
@@ -153,7 +153,7 @@ async function catchUpPreviews(k: CatalogContext, withoutPreview: string[]): Pro
     cleared: 0,
   });
   for (const web of withoutPreview) {
-    const r = await attempts('teile-enrich:vorschau', () => k.images.createPreview(web));
+    const r = await attempts('parts-enrich:preview', () => k.images.createPreview(web));
     if (r.ok && r.value) thumbsCreated++;
   }
   log.info(`[img-redl] ${thumbsCreated} missing previews created (of ${withoutPreview.length})`);

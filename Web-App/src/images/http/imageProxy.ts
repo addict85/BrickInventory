@@ -45,7 +45,7 @@ function sendPlaceholder(res: Response) {
       return fs.readFileSync(path.join(PUBLIC_DIR, 'assets', 'set-placeholder.svg'));
     } catch (e) {
       // Exception: without a readable placeholder the proxy answers 404; the image really is missing.
-      reportError('bild-proxy:platzhalter', e);
+      reportError('image-proxy:placeholder', e);
       return Buffer.alloc(0);
     }
   });
@@ -156,7 +156,7 @@ function intoCache(
     if (aborted) return;
     aborted = true;
     ws.destroy();
-    fs.promises.unlink(tmpFile).catch(withoutMissingFile('bild-proxy:unlink'));
+    fs.promises.unlink(tmpFile).catch(withoutMissingFile('image-proxy:unlink'));
     imgProxyFailures.other++;
     imgProxyFailures.lastError = `${reason}: ${url}`;
     log.error(`[img-proxy] ${reason} — weder gecacht noch verkleinert: ${url}`);
@@ -183,24 +183,24 @@ function intoCache(
       const st = await fs.promises.stat(tmpFile);
       if (!enc && expected > 0 && st.size !== expected) {
         log.error(`[img-proxy] unvollständig (${st.size}/${expected} Bytes), nicht gecacht: ${url}`);
-        await fs.promises.unlink(tmpFile).catch(withoutMissingFile('bild-proxy:unlink'));
+        await fs.promises.unlink(tmpFile).catch(withoutMissingFile('image-proxy:unlink'));
         return;
       }
       await fs.promises.writeFile(cacheFile + '.ct', contentType);
       await fs.promises.rename(tmpFile, cacheFile);
       rememberCacheGrowth(st.size, d.images.imageLimits().cacheMaxBytes);
       if (o.setNumber)
-        await setImageFromCache(d, url, o.setNumber, cacheFile).catch(e => countProxyError('img-proxy:setbild', e));
+        await setImageFromCache(d, url, o.setNumber, cacheFile).catch(e => countProxyError('img-proxy:set-image', e));
       // Create it right away, otherwise later for a whole tile wall at once.
       if (wantThumb) {
         if (createMay) d.images.queueThumb(cacheFile, thumbFile);
         else note();
       }
     } catch (_) {
-      fs.promises.unlink(tmpFile).catch(withoutMissingFile('bild-proxy:unlink'));
+      fs.promises.unlink(tmpFile).catch(withoutMissingFile('image-proxy:unlink'));
     }
   });
-  ws.on('error', () => fs.promises.unlink(tmpFile).catch(withoutMissingFile('bild-proxy:unlink')));
+  ws.on('error', () => fs.promises.unlink(tmpFile).catch(withoutMissingFile('image-proxy:unlink')));
 }
 
 /** Decompress, even if identity was requested: not every CDN sticks to it.
@@ -282,7 +282,7 @@ async function setImageFromCache(d: ImageServices, url: string, setNumber: strin
   try {
     await storeAsSetImage(d, cacheFile, setNumber);
   } catch (e) {
-    return withoutMissingFile('img-proxy:setbild')(e);
+    return withoutMissingFile('img-proxy:set-image')(e);
   }
   reserveOnce(d, url, setNumber);
 }

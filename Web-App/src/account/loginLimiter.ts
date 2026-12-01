@@ -40,9 +40,7 @@ const _successKey = (ip: string, key: string) => `login-erfolg|${addressDigest(i
 async function accountKey(k: AccountContext, username: string): Promise<string> {
   // Exception: with a disrupted database the throttle keeps counting in memory
   // (inMemory); without an account then by the name, instead of locking the login.
-  const z = await k.accounts
-    .accountToNames(singleValue(username))
-    .catch(reportAndDeliver('anmeldung:konto-kennung', null));
+  const z = await k.accounts.accountToNames(singleValue(username)).catch(reportAndDeliver('login:account-id', null));
   if (z?.id) return `konto:${z.id}`;
   return `name:${namedDigest(z?.identifier ?? singleValue(username).toLowerCase())}`;
 }
@@ -171,7 +169,7 @@ export function reportLoginEvent(
 ): void {
   const { ip, account, kind, method } = details;
   // The keys are the fields of the security events that monitoring reads; they stay as they are.
-  log.warn(`[anmeldung] ${event}`, {
+  log.warn(`[login] ${event}`, {
     ereignis: event,
     ...(ip ? { address: throttleAddress(ip) } : {}),
     konto: account ?? 'unbekannt',
@@ -184,7 +182,7 @@ export function reportLoginEvent(
 export type LoginMethod = 'passwort' | 'passwort+code' | 'passwort+passkey' | 'passkey' | 'qr';
 export function reportLogin(details: { ip?: string | undefined; account: number; method: LoginMethod }): void {
   const { ip, account, method } = details;
-  log.info('[anmeldung] anmeldung_erfolgreich', {
+  log.info('[login] anmeldung_erfolgreich', {
     ereignis: 'anmeldung_erfolgreich',
     ...(ip ? { address: throttleAddress(ip) } : {}),
     konto: account,

@@ -17,7 +17,7 @@
  *      “foreign currency and tile …”
  *   E  loadLocations() fills the select from /v2/storage again → red:
  *      “new storage location …”
- *   F  the listener on languageChanged in konten-orte.js deleted → red:
+ *   F  the listener on languageChanged in account-locations.js deleted → red:
  *      “language switch …” (afterwards also the two following ones, the page stays
  *      English)
  *   G  data-i18n-aria not evaluated → red: the same three

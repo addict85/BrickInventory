@@ -149,7 +149,7 @@ test('backup and restore', async t => {
       `INSERT INTO user_sessions (sid, sess, expire) VALUES ('sicherung-sid', '{"userId":1}', NOW() + INTERVAL '1 day')`,
     );
     await db.run(`INSERT INTO rate_limit_attempts (key, count, first_at) VALUES ('login-name|name:abc', 1, NOW())`);
-    await db.run(`INSERT INTO app_logs (level, message) VALUES ('warn', '[anmeldung] sicherung')`);
+    await db.run(`INSERT INTO app_logs (level, message) VALUES ('warn', '[login] sicherung')`);
   });
 
   // The options backup.sh passes to pg_dump, from a run of the script with a recording `docker`:

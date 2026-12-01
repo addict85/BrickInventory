@@ -14,7 +14,7 @@
  *      in the step-up dialog, the new address waits for its link”
  *   D  discardToasts again “all with a button stay” → red: “toast of the view
  *      closes on switching”
- *   E  Delete branch removed in aktionen.js → red: “delete cross: Delete on the card”
+ *   E  Delete branch removed in actions.js → red: “delete cross: Delete on the card”
  *   F  priceRow again with gift in the price box → red: “gift as a badge”
  *   G  jobIconSvg without imgDl and pdfJobs → red: “background jobs: every service
  *      with an icon”

@@ -9,10 +9,10 @@
  *   A  the dispatchEvent(change) removed in locationSelected → red: “web app:
  *      in the set detail …” and “web app: the part …” (no PUT)
  *   B  in set-detail.js loadLocationSelection without the owners → red: same place (owner=)
- *   C  in set-teile.js `if (type === 'part')` → `if (true)` → red: “web app: the
+ *   C  in set-parts.js `if (type === 'part')` → `if (true)` → red: “web app: the
  *      part …” (field on the figure)
  *   D  maxlength="60" → "80" in locationBlock → red: “the length limit …”
- *   E  in kontofilter.js addLocationParam without p.set → red: “web app: the filter …”
+ *   E  in account-filter.js addLocationParam without p.set → red: “web app: the filter …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

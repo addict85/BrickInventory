@@ -216,7 +216,7 @@ type FigImportResult = { fig_number: string; action: string; fig_name?: string |
 /** Without Rebrickable, the minifig is entered without a name; the image job won't fetch it later. */
 async function minifigInfo(k: MinifigsContext, figNumber: string, typedName: string | null) {
   if (typedName) return { figName: typedName, imageUrl: null };
-  const fetch = await attempts('figuren:import-info', k.externalSources.sources.getMinifigInfo(figNumber));
+  const fetch = await attempts('figs:import-info', k.externalSources.sources.getMinifigInfo(figNumber));
   const info = fetch.ok ? fetch.value : null;
   return { figName: info ? info.fig_name : null, imageUrl: info ? info.image_url : null };
 }
@@ -248,7 +248,7 @@ async function importMinifigRow(
     await k.inventory.bookDailyEntry('fig', uid, [figNumber], acquisition);
     return { fig_number: figNumber, action: 'updated' };
   }
-  // A name from the file is an input of this account (katalogPflege.ts).
+  // A name from the file is an input of this account (catalogMaintenance.ts).
   await k.catalog.rememberMinifig(figNumber, figName, imageUrl, null, k.db, typed ? uid : null);
   await k.inventory.manual.createRow('fig', uid, [figNumber]);
   if (blFigNumber) await k.catalog.rememberOwnBlNumber(uid, 'fig', figNumber, blFigNumber);
@@ -266,7 +266,7 @@ export async function importMinifigsCsv(k: MinifigsContext, uid: number, text: s
     try {
       results.push(await importMinifigRow(k, uid, row, figNumber));
     } catch (e) {
-      results.push({ fig_number: figNumber, action: 'error', error: publicError(e, 'figuren-csv:zeile').error });
+      results.push({ fig_number: figNumber, action: 'error', error: publicError(e, 'figs-csv:row').error });
     }
   }
   const count = (action: string) => results.filter(r => r.action === action).length;

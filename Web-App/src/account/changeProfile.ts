@@ -96,7 +96,7 @@ async function addressMails(
     String(
       valueOr(
         await attempts(
-          'anmeldung:sprache',
+          'login:language',
           inSystemContext('adressmail', () => k.settings.userValue(uid, 'language', 'de')),
         ),
         'de',
@@ -110,21 +110,21 @@ async function addressMails(
     if (basis)
       sent = valueOr(
         await attempts(
-          'anmeldung:versuchsmail',
+          'login:attempt-mail',
           k.mail.mailRegistrationAttempt(holder.email, await language(holder.id), 'adresse'),
         ),
         { success: false },
       ).success;
   } else if (basis) {
     sent = valueOr(
-      await attempts('anmeldung:bestaetigungsmail', k.mail.mailVerification(email, token, basis, lang, 'adresse')),
+      await attempts('login:confirmation-mail', k.mail.mailVerification(email, token, basis, lang, 'adresse')),
       { success: false },
     ).success;
   }
   // The old address learns about it — if it was not the owner, they notice that way.
   if (user.email)
     await attempts(
-      'anmeldung:hinweis-alte-adresse',
+      'login:notice-old-address',
       k.mail.mailEmailChanged(
         user.email,
         user.username,

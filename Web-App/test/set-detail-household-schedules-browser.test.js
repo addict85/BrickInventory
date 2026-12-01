@@ -160,7 +160,7 @@ async function pathTilesAxis(_t, a) {
   );
   assert.ok(width >= 16, `icon too small (${width} px)`);
   await b.evaluate(`document.documentElement.toggleAttribute('data-dark', true); true`);
-  const kontrast = await b.evaluate(`(() => { const rgb = s => s.match(/[\\d.]+/g).slice(0, 3).map(Number);
+  const contrastMode = await b.evaluate(`(() => { const rgb = s => s.match(/[\\d.]+/g).slice(0, 3).map(Number);
     const lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
     const L = f => 0.2126 * lin(f[0]) + 0.7152 * lin(f[1]) + 0.0722 * lin(f[2]);
     const reason = e => { for (let x = e; x; x = x.parentElement) { const f = getComputedStyle(x).backgroundColor; if (!/rgba\\(.*, 0\\)|transparent/.test(f)) return rgb(f); } return [255, 255, 255]; };
@@ -168,7 +168,7 @@ async function pathTilesAxis(_t, a) {
   await b.evaluate(
     `document.documentElement.toggleAttribute('data-dark', false); ${basket}.parentElement.removeAttribute('style'); true`,
   );
-  assert.ok(kontrast >= 3, `trash can in the dark ${kontrast.toFixed(2)}:1`);
+  assert.ok(contrastMode >= 3, `trash can in the dark ${contrastMode.toFixed(2)}:1`);
 
   await b.evaluate(`document.querySelector('#gallery [data-click="openModal"][data-arg="10294-1"]').click(); true`);
   await until(`document.querySelectorAll('#m-sparkline-content svg text').length > 3`, 'Diagramm');
@@ -195,13 +195,13 @@ test('set detail in the household, schedules, tiles', { concurrency: 1, timeout:
   }
   await a.settle();
   /** @type {[string, (t: import('node:test').TestContext, a: object) => Promise<void>][]} */
-  const pruefungen = [
-    ['Set-Detail im Haushalt', setDetailInHousehold],
-    ['Einstellungen an einem Ort', settingsOneLocation],
-    ['Telefon: erste Karte', phoneFirstCard],
-    ['Pfad, Kacheln, Achse', pathTilesAxis],
+  const checks = [
+    ['set detail in the household', setDetailInHousehold],
+    ['settings in one place', settingsOneLocation],
+    ['phone: first card', phoneFirstCard],
+    ['path, tiles, axis', pathTilesAxis],
   ];
-  for (const [name, fn] of pruefungen) {
+  for (const [name, fn] of checks) {
     await a.b.evaluate(CLOSE);
     await t.test(name, () => fn(t, a));
   }

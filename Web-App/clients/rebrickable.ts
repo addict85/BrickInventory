@@ -56,7 +56,7 @@ export function parseThrottleWait(body: string) {
     const match = data?.detail?.match(/(\d+)\s*second/);
     if (match) return parseInt(match[1], 10) * 1000 + 500;
   } catch (e) {
-    reportError('kontingent:retry-after-lesen', e);
+    reportError('quota:read-retry-after', e);
   }
   return 5000;
 }
@@ -137,7 +137,7 @@ export async function rebrickableRaw(url: string, rbKey: string): Promise<{ stat
   }).then(
     r => ({ status: r.status, body: r.body.toString('utf8') }),
     (e: unknown) => {
-      reportError('rebrickable:abruf', e);
+      reportError('rebrickable:fetch', e);
       return { status: 0, body: '' };
     },
   );
@@ -224,7 +224,7 @@ async function fetchSetParts(kl: Rb, n: string): Promise<{ parts: RbSetPart[]; r
     try {
       data = checkResponse('Rebrickable', SetPartPage, JSON.parse(body));
     } catch (e) {
-      reportError('rebrickable:teile-seite', e);
+      reportError('rebrickable:parts-page', e);
       break;
     }
     allParts.push(...(data.results || []));
@@ -440,7 +440,7 @@ async function lookupPart(kl: Rb, partNumber: string, colorId?: number | null) {
         if (cd.part_img_url) image_url = cd.part_img_url;
       }
     } catch (e) {
-      reportError('rebrickable:farbbild', e);
+      reportError('rebrickable:color-image', e);
     }
   }
 

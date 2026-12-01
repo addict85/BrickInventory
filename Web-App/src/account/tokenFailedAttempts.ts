@@ -44,5 +44,5 @@ export async function forgetFailedAttempts(k: AccountContext): Promise<void> {
   locked().clear();
   await k.throttle
     .forgetCounter(BUCKET, { alsoBelow: true })
-    .catch((e: unknown) => reportError('token-fehlversuch:vergessen', e));
+    .catch((e: unknown) => reportError('token-failure:forget', e));
 }

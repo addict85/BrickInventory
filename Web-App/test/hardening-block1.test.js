@@ -18,10 +18,6 @@
  *      → red: “minifigures and finances request preview images”
  *   F  `closeAllSse()` deleted in herunterfahren() → red: “open
  *      event streams …” (end only after the deadline of 8 s)
- * Deleted because a behavior test executes the same: “price presence
- * depends on avg_price” (price-rule-db.test.js), preview of parts and sets
- * (listen-paging-oberflaeche, bilder-proxy-oberflaeche), thumb=1 at the proxy
- * (img-cache-serve.test.js).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

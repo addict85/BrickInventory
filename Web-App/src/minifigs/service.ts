@@ -24,7 +24,7 @@ export async function partsOfMinifig(kx: MinifigsContext, figNumber: string) {
     const enrich = parentSet
       ? kx.catalog.enrichSetMinifigs(parentSet.set_number)
       : kx.catalog.enrichSetParts(figNumber);
-    await enrich.catch(logAndContinue('figuren:anreichern'));
+    await enrich.catch(logAndContinue('figs:enrich'));
     kat = await catalogParts(kx, figNumber);
   }
   const byPart = new Map(kat.map(r => [`${r.part_number}|${r.color_id}`, r]));

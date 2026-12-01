@@ -6,9 +6,9 @@
  * browser does (first retry, then original size, then placeholder).
  *
  * Counter-checks (measured on 28.10.):
- *   A  in aktionen.js again removeAttribute('src') instead of imagePlaceholder()
+ *   A  in actions.js again removeAttribute('src') instead of imagePlaceholder()
  *      → red: “gallery: broken image becomes the placeholder"
- *   B  the alt omitted in imageTag() (bilder.js) → red: “alt on every image"
+ *   B  the alt omitted in imageTag() (images.js) → red: “alt on every image"
  *   C  (03.11.) placeholderContent('set') again the icon instead of
  *      set-placeholder.svg → red: “gallery: broken image becomes the placeholder"
  */

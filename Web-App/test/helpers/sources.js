@@ -101,7 +101,7 @@ function replaceServices(area, spare) {
 }
 
 /** The public side of a scope (index.js) together with its services of this test file:
- *  whatever index.js does not export is passed on to testServices()[bereich] on call,
+ *  whatever index.js does not export is passed on to testServices()[area] on call,
  *  so that a file only builds the services when a test calls them. */
 /** @param {string} area @returns {any} */
 function areaPage(area) {
@@ -216,7 +216,7 @@ function buildAndRequire() {
  *  A test that loads such a module directly calls them with the context of this test file. */
 const _withContext = new Map();
 const CONTEXT_FN =
-  /^(?:export )?(?:async )?function (\w+)(?:<[^(]*>)?\(\s*kx?: \w+(?:Kontext|Context)\b|^(?:export )?const (\w+) = (?:async )?\(\s*kx?: \w+(?:Kontext|Context)\b/gm;
+  /^(?:export )?(?:async )?function (\w+)(?:<[^(]*>)?\(\s*kx?: \w+Context\b|^(?:export )?const (\w+) = (?:async )?\(\s*kx?: \w+Context\b/gm;
 /** The names of the context services of a source, also passed-on ones (export { a as b } [from './x']). */
 function contextNames(ts, depth = 0) {
   const source = fs.existsSync(ts) ? fs.readFileSync(ts, 'utf8') : '';
@@ -240,18 +240,8 @@ function contextNames(ts, depth = 0) {
   return names;
 }
 function withContext(rel, mod) {
-  const m =
-    /^src\/(\w+)\/(?!index\.js$|bereich\.js$|kontext\.js$|area\.js$|context\.js$|repository\/|http\/)[\w/]+\.js$/.exec(
-      rel,
-    );
-  if (
-    !m ||
-    !(
-      fs.existsSync(path.join(ROOT, 'src', m[1], 'bereich.ts')) ||
-      fs.existsSync(path.join(ROOT, 'src', m[1], 'area.ts'))
-    )
-  )
-    return mod;
+  const m = /^src\/(\w+)\/(?!index\.js$|area\.js$|context\.js$|repository\/|http\/)[\w/]+\.js$/.exec(rel);
+  if (!m || !fs.existsSync(path.join(ROOT, 'src', m[1], 'area.ts'))) return mod;
   if (!_withContext.has(rel)) {
     const names = contextNames(path.join(ROOT, rel.replace(/\.js$/, '.ts')));
     const area = () => testContext(m[1]);

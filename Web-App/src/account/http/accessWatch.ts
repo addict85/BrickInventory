@@ -53,7 +53,7 @@ export function watchViaAccess(
         end();
       }
     } catch (e) {
-      reportError('strom:zugang', e);
+      reportError('stream:access', e);
     } finally {
       running = false;
     }

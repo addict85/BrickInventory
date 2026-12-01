@@ -90,7 +90,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
     back();
     await emptyCounter();
     await db
-      .run(`DELETE FROM app_logs WHERE message LIKE $1 OR (message LIKE '%[anmeldung]%' AND message ~ $2)`, [
+      .run(`DELETE FROM app_logs WHERE message LIKE $1 OR (message LIKE '%[login]%' AND message ~ $2)`, [
         `%prot-test-${P}%`,
         `"konto":(${uid}|${zfId})\\M`,
       ])

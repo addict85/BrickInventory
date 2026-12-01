@@ -83,7 +83,7 @@ async function fetchAndCachePrice(
         const g2 = await k.catalog.priceGuide(setNumber, fallback, guideType, currency);
         await savePrice(k, setNumber, fallback, currency, g2);
       } catch (e) {
-        reportError('preis-job:rueckfall-zustand', e);
+        reportError('price-job:fallback-condition', e);
       }
     }
   }
@@ -106,7 +106,7 @@ interface RunState {
 /** Wishlist items too: /price-history only reads the cache; without this run their history would stay empty. */
 async function pricePlacesPerAccount(k: FinancesContext): Promise<Map<number, string[]>> {
   const own = await k.priceRun.inventoryPlaces();
-  const wanted = await attempts('preis-job:gewuenschte', k.priceRun.wantedListsPlaces());
+  const wanted = await attempts('price-job:wanted', k.priceRun.wantedListsPlaces());
   if (!wanted.ok) report('wanted list not readable — own sets only');
   const perAccount = new Map<number, string[]>();
   for (const r of [...own, ...(wanted.ok ? wanted.value : [])].sort((a, b) => a.user_id - b.user_id)) {
@@ -183,9 +183,9 @@ async function refreshAccount(kx: FinancesContext, userId: number, setNumbers: s
 /** Once per run, not per fetch; a failure is recorded in the state, throwing it would repeat the whole run. */
 async function afterTheRun(k: FinancesContext, job?: JobContext) {
   report('Writing daily price_history snapshot from price_cache...');
-  const state = await attempts('preis-job:tagesstand', k.priceRun.writeDailyStatus());
+  const state = await attempts('price-job:daily-state', k.priceRun.writeDailyStatus());
   if (state.ok) report(`Daily snapshot: ${state.value} price history entries inserted`);
-  const alerts = await attempts('preis-job:preisalarme', async () => {
+  const alerts = await attempts('price-job:price-alerts', async () => {
     const waiting = await k.priceRun.setsWithAlarm();
     let reported = 0;
     for (const sn of waiting) reported += await checkSet(k, sn, k.mail);
@@ -341,7 +341,7 @@ async function rememberStatus(k: FinancesContext, fresh: Record<string, unknown>
   );
   await k.jobQueue
     .setState(PRICE_STATUS, JSON.stringify({ ...previous, ...fresh, log: _log.slice(0, 15) }))
-    .catch(logAndContinue('preis-job:stand'));
+    .catch(logAndContinue('price-job:progress'));
 }
 
 export { runPriceRefresh, fetchPriceForSet, fetchAndCachePrice, statesPerSet, conditionsNeededFor };

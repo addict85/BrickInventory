@@ -68,7 +68,7 @@ export async function colorChart(k: FinancesContext): Promise<Map<number, number
  * is not readable: with the Rebrickable color the price of another part would come back. */
 export async function resolveBlColorId(k: FinancesContext, rbColorId: number): Promise<number | null> {
   if (rbColorId == null || rbColorId === NO_COLOR) return 0;
-  const memo = await attempts('prices:farbkarte', colorChart(k));
+  const memo = await attempts('prices:color-map', colorChart(k));
   if (!memo.ok) return null;
   const hits = memo.value.get(Number(rbColorId));
   return hits != null ? Number(hits) : rbColorId;

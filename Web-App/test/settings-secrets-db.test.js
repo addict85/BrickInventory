@@ -60,7 +60,7 @@ const EXEMPT = new Map([
     '/export',
     'Die Konfigurations-Sicherung lässt Geheimnisse ganz weg statt sie ' +
       'zu maskieren; für Nicht-Verwalter enthält sie gar keine globalen ' +
-      'Werte (test/settings-check-db.test.js).',
+      'Werte.',
   ],
   [
     '/export/data',
@@ -73,12 +73,7 @@ const EXEMPT = new Map([
       'ohne Login erreichbar, damit der Login-Bildschirm passt.',
   ],
   ['/tokens', 'Listet App-Token, keine Einstellungen. Die Token selbst stehen ' + 'nur als Hash in der Datenbank.'],
-  [
-    '/setup',
-    'Stand des Einrichtungs-Assistenten: je Quelle nur ja/nein, ' +
-      'keine Werte, und nur für Verwalter. Dass kein Schlüssel ' +
-      'herauskommt, prüft test/setup-db.test.js.',
-  ],
+  ['/setup', 'Stand des Einrichtungs-Assistenten: je Quelle nur ja/nein, ' + 'keine Werte, und nur für Verwalter.'],
 ]);
 
 function readRoutes() {

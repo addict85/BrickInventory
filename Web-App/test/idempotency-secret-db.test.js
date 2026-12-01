@@ -5,7 +5,7 @@
  * gets 409 instead of a second run.
  *
  * Counter-checks (measured 01.11.2026):
- *   A  dienst.ts and middleware.ts at state e21f747 → red: all five cases,
+ *   A  service.ts and middleware.ts at state e21f747 → red: all five cases,
  *      first “the TOTP secret stands in no column" (idempotency: 1)
  *   B  responseIsSecret() always returns false → red: cases 1–3 (the body is stored,
  *      albeit encrypted; the repetition gets 200 with replay)

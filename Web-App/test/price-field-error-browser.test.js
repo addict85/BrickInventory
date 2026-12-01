@@ -2,7 +2,7 @@
  * Error message at the price field with currency choice (dialog „Set hinzufügen“), measured in Chrome at 390 and
  * 1280 px: the price field keeps its width, the message stands below the whole row.
  *
- * Counter-check (measured 08.11.2026): in fieldError (formular.js) the message put directly behind the
+ * Counter-check (measured 08.11.2026): in fieldError (form.js) the message put directly behind the
  * input field again instead of behind the wrapper `.price-with-currency`
  *   → red in both widths: price field only ~25 px wide, message next to the currency.
  *

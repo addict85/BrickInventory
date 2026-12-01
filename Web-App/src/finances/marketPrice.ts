@@ -46,7 +46,7 @@ export async function partState(k: FinancesContext, userId: number, partNumber: 
     const row = await k.marketPrices.partEntryState(userId, partNumber, colorId);
     if (row && parseInt(row.cnt, 10) > 0) return Number(row.any_used) > 0 ? 'U' : 'N';
   } catch (e) {
-    reportError('teile:zustand-ermitteln', e);
+    reportError('parts:find-condition', e);
   }
   return k.settings.userDefaultCondition(userId);
 }
@@ -261,7 +261,7 @@ export async function estimateMinifigsPrice(
           priced++;
         }
       } catch (e) {
-        reportError('marktpreis:teil-in-figur', e);
+        reportError('market-price:part-in-fig', e);
       }
     }
     log.info(
@@ -293,7 +293,7 @@ async function minifigCondition(k: FinancesContext, userId: number, figNumber: s
     const row = await k.marketPrices.minifigEntryState(userId, figNumber);
     if (row && parseInt(row.cnt, 10) > 0) return Number(row.any_used) > 0 ? 'U' : 'N';
   } catch (e) {
-    reportError('minifiguren:zustand-ermitteln', e);
+    reportError('minifigs:find-condition', e);
   }
   return k.settings.userDefaultCondition(userId);
 }

@@ -108,7 +108,7 @@ async function backfillPartColorsImages(k: CatalogContext) {
         done++;
       }
     } catch (e) {
-      reportError('kaufpreis-nachtrag:teilebild', e);
+      reportError('purchase-price-addendum:part-image', e);
     }
     await sleep(1500);
   }

@@ -226,7 +226,7 @@ async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PE
         await client.query(`COMMENT ON SCHEMA ${schema} IS ${client.escapeLiteral(`vor ${open.join(', ')}`)}`);
         await client.query('COMMIT');
       } catch (e: unknown) {
-        await client.query('ROLLBACK').catch((r: unknown) => reportError('migration:sicherung', r));
+        await client.query('ROLLBACK').catch((r: unknown) => reportError('migration:backup', r));
         throw e;
       }
     });

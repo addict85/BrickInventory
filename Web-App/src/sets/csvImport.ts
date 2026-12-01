@@ -106,7 +106,7 @@ export async function startSetCsvImport(sk: SetsContext, userId: number, text: s
   } catch (e) {
     await attempts(
       'csv-import:fehler vermerken',
-      sk.jobQueue.jobUpdate(userId, { status: 'error', error: publicError(e, 'csv-import:einstellen').error }, run),
+      sk.jobQueue.jobUpdate(userId, { status: 'error', error: publicError(e, 'csv-import:enqueue').error }, run),
     );
     throw e;
   }

@@ -20,7 +20,7 @@
  *      → each red: „Verwaltung: wartendes Konto, Schalter ohne Mail“
  *   H  .voucher-actions > .more-menu again flex → red: „Gutscheinkarte ruhig“
  *   I  offline banner again with a date → red: „Offline-Band: heute“
- *   K  fallback to the heading in dialoge.js gone → red: „Fokus nach Esc
+ *   K  fallback to the heading in dialogs.js gone → red: „Fokus nach Esc
  *      bei Direktaufruf“
  *   L  „Registrieren“ again <p> / confirming stays bp without a pending
  *      address → each red: „Bestätigung angemeldet“
