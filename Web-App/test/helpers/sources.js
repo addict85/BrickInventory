@@ -544,57 +544,19 @@ function coreSource() {
 }
 
 /**
- * Where which router hangs — READ from server.ts, not copied: a
- * check that copies the wiring does not check the wiring.
- * @returns [{ mount: '/api/v2/sets', file: '<abs>/routes/sets.ts', name: 'sets' }]
- *          without routes/api/* — that is the index itself.
- */
-/** @param {{ withoutParts?: boolean }} [o] withoutParts: only the mounted modules, not the files of an assembly */
-function routerMounts(o = {}) {
-  const src = withoutComments(fs.readFileSync(path.join(ROOT, 'startup/app.ts'), 'utf8'));
-  // `import xRouter from '../routes/x'` at the top, `app.use('/api/…', xRouter)` below.
-  const filePerName = new Map(
-    [...src.matchAll(/import\s+(?:\{\s*)?(\w+)(?:\s*\})?\s+from\s+['"](?:\.\.?\/)+(routes\/[^'"]+)['"]/g)].map(m => [
-      m[1],
-      m[2],
-    ]),
-  );
-  const out = [];
-  // A router with a factory is mounted as `baueXRouter(d)`.
-  for (const m of src.matchAll(/app\.use\(\s*['"](\/api[^'"]*)['"]\s*,\s*(\w+)(?:\(\w+\))?\s*\)/g)) {
-    const filePath = filePerName.get(m[2]);
-    if (!filePath || filePath.startsWith('routes/api')) continue;
-    out.push({
-      mount: m[1].replace(/\/+$/, ''),
-      file: path.join(ROOT, filePath + '.ts'),
-      name: filePath.replace(/^routes\//, ''),
-    });
-    // An assembly (routes/auth.ts) mounts its parts under the same address.
-    const parts = path.join(ROOT, filePath);
-    if (!o.withoutParts && fs.existsSync(parts) && fs.statSync(parts).isDirectory())
-      for (const n of fs
-        .readdirSync(parts)
-        .filter(n => n.endsWith('.ts'))
-        .sort())
-        out.push({
-          mount: m[1].replace(/\/+$/, ''),
-          file: path.join(parts, n),
-          name: `${filePath.replace(/^routes\//, '')}/${n.replace(/\.ts$/, '')}`,
-        });
-  }
-  return out;
-}
-
-/**
- * The address in ONE place (startup/app.ts): a test bench that mounts routers by hand
- * would stay green after a move.
- * @param {string} name file name without routes/ and without .ts, e.g. 'auth'.
+ * The address of an API router as startup/app.ts mounts it (its ROUTERS table).
+ * @param {'health' | 'api' | 'auth'} name
  */
 function mounting(name) {
-  const hits = routerMounts().filter(r => r.name === name);
-  if (hits.length !== 1)
-    throw new Error(`routes/${name}.ts is mounted ${hits.length} times in startup/app.ts — expected: exactly once`);
-  return hits[0].mount;
+  buildDist();
+  return require(path.join(ROOT, 'dist', 'startup', 'app.js')).ROUTERS[name].mount;
+}
+
+/** All API routers of startup/app.ts on a test bench, with the services of this test file. */
+function mountRouters(/** @type {import('express').Express} */ app) {
+  buildDist();
+  for (const r of Object.values(require(path.join(ROOT, 'dist', 'startup', 'app.js')).ROUTERS))
+    app.use(r.mount, withAccountTheRequest(r.build(testServices())));
 }
 
 /**
@@ -694,7 +656,7 @@ module.exports = {
   handlerModule,
   startSource,
   coreSource,
-  routerMounts,
+  mountRouters,
   mounting,
   section,
   viewSource,

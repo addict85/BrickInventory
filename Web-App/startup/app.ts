@@ -195,7 +195,7 @@ const securityHeaders =
     next();
   };
 
-function sessionInPostgres(pool: Pool, secret: string, k: AppConfig): RequestHandler {
+export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig): RequestHandler {
   // In PostgreSQL, so that sessions survive a restart; the schema creates the table.
   const PgSession = connectPgSimple(session);
   const sessionStorage = new PgSession({
@@ -255,6 +255,13 @@ function filesAndImages(app: express.Express, d: Services, config: AppConfig): v
   );
 }
 
+/** The API routers and their addresses in one table: test benches mount the same entries. */
+export const ROUTERS = {
+  health: { mount: '/api/v2', build: buildHealthRouter },
+  api: { mount: '/api/v2', build: buildApiRouter },
+  auth: { mount: '/api/v2/auth', build: buildAuthRouter },
+} as const;
+
 function apiRoutes(app: express.Express, d: Services): void {
   const check = checkContract();
   if (check) app.use('/api/v2', check);
@@ -264,10 +271,10 @@ function apiRoutes(app: express.Express, d: Services): void {
     req.path !== '/v2/' && req.path.length > 1 && req.path.endsWith('/') ? unknownApiPath(req, res) : next(),
   );
   // Before the entrance: asked before schema, migrations and /api/v2 routers are in place.
-  app.use('/api/v2', buildHealthRouter(d));
+  app.use(ROUTERS.health.mount, ROUTERS.health.build(d));
   apiInbox(app, d);
-  app.use('/api/v2', buildApiRouter(d));
-  app.use('/api/v2/auth', buildAuthRouter(d));
+  app.use(ROUTERS.api.mount, ROUTERS.api.build(d));
+  app.use(ROUTERS.auth.mount, ROUTERS.auth.build(d));
 }
 
 /** The entrance in front of all /api/v2 routers. */

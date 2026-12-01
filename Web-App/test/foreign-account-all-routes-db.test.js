@@ -137,9 +137,7 @@ test('a foreign account sees and changes no data of another via any route', {
     req.apiUser = { user_id: as, username: name, is_admin: 0 };
     next();
   });
-  app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));
-  for (const r of S.routerMounts())
-    app.use(r.mount, require('./helpers/sources').routerFrom(_req, `routes/${r.name}.js`));
+  require('./helpers/sources').mountRouters(app);
   const srv = app.listen(0);
   t.after(async () => {
     srv.closeAllConnections?.();

@@ -35,7 +35,7 @@ const _req = require('./helpers/sources').buildAndRequire();
 const { catalogSet } = require('./helpers/inventory');
 const { importWorker } = require('./helpers/jobs');
 const { dataOrSkip } = require('./helpers/db');
-const { routerMounts, testData } = require('./helpers/sources');
+const { testData } = require('./helpers/sources');
 const db = testData();
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
@@ -208,9 +208,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     req.apiUser = { user_id: as.id, username: as.name, is_admin: as.admin ? 1 : 0 };
     next();
   });
-  app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));
-  for (const r of routerMounts())
-    app.use(r.mount, require('./helpers/sources').routerFrom(_req, `routes/${r.name}.js`));
+  require('./helpers/sources').mountRouters(app);
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   const basis = `http://127.0.0.1:${srv.address().port}`;
