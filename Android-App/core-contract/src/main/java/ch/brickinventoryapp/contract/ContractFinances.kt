@@ -14,7 +14,8 @@ import kotlinx.serialization.json.JsonElement
 data class ConditionValuation(
     @SerialName("market_price") val marketPrice: Double?,
     @SerialName("purchase_price") val purchasePrice: Double?,
-    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR) @SerialName("pnl_pct") val pnlPctText: String? = null,
+    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR)
+    @SerialName("pnl_pct") val pnlPctText: String? = null,
     @SerialName("pnl_percent") val pnlPct: Double?,
 )
 
@@ -42,7 +43,8 @@ data class FigsValuationResponse(
     @SerialName("page_size") val pageSize: Int,
     @SerialName("currency") val currency: CurrencyCode,
     @SerialName("figs") val figs: List<FigValuationItem>,
-    @Deprecated("deprecated, dropped with API version 3; use value_total instead", level = DeprecationLevel.ERROR) @SerialName("total_value") val totalValue: String? = null,
+    @Deprecated("deprecated, dropped with API version 3; use value_total instead", level = DeprecationLevel.ERROR)
+    @SerialName("total_value") val totalValue: String? = null,
     @SerialName("value_total") val valueTotal: Double,
     @SerialName("prices_pending") val pricesPending: Int,
     @SerialName("foreign_currency_purchases") val foreignCurrencyPurchases: Int,
@@ -174,7 +176,8 @@ data class PartsValuationResponse(
     @SerialName("page_size") val pageSize: Int,
     @SerialName("currency") val currency: CurrencyCode,
     @SerialName("parts") val parts: List<PartValuationItem>,
-    @Deprecated("deprecated, dropped with API version 3; use value_total instead", level = DeprecationLevel.ERROR) @SerialName("total_value") val totalValue: String? = null,
+    @Deprecated("deprecated, dropped with API version 3; use value_total instead", level = DeprecationLevel.ERROR)
+    @SerialName("total_value") val totalValue: String? = null,
     @SerialName("value_total") val valueTotal: Double,
     @SerialName("prices_pending") val pricesPending: Int,
     @SerialName("foreign_currency_purchases") val foreignCurrencyPurchases: Int,
@@ -205,8 +208,10 @@ data class PnlSetRow(
     @SerialName("quantity") val quantity: Int,
     @SerialName("current_price") val currentPrice: Double?,
     @SerialName("baseline_price") val baselinePrice: Double?,
-    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR) @SerialName("pnl_pct") val pnlPct: String? = null,
-    @Deprecated("deprecated, dropped with API version 3; use baseline_pnl_percent instead", level = DeprecationLevel.ERROR) @SerialName("baseline_pnl_pct") val baselinePnlPct: String? = null,
+    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR)
+    @SerialName("pnl_pct") val pnlPct: String? = null,
+    @Deprecated("deprecated, dropped with API version 3; use baseline_pnl_percent instead", level = DeprecationLevel.ERROR)
+    @SerialName("baseline_pnl_pct") val baselinePnlPct: String? = null,
     @SerialName("pnl_amount") val pnlAmount: Double?,
     @SerialName("pnl_percent") val pnlPercent: Double?,
     @SerialName("baseline_pnl_percent") val baselinePnlPercent: Double?,
@@ -223,7 +228,8 @@ data class PnlTotals(
     @SerialName("pnl_purchase") val pnlPurchase: String,
     @SerialName("purchase") val purchase: String,
     @SerialName("current") val current: String,
-    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR) @SerialName("pnl_pct") val pnlPct: String? = null,
+    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR)
+    @SerialName("pnl_pct") val pnlPct: String? = null,
     @SerialName("pnl_percent") val pnlPercent: Double?,
     @SerialName("foreign_currency_purchases") val foreignCurrencyPurchases: Int,
     @SerialName("sets_purchase") val setsPurchase: String,
@@ -287,7 +293,8 @@ data class PriceHistoryResponse(
     @SerialName("history_used") val historyUsed: List<PriceHistoryPoint>,
     @SerialName("by_condition") val byCondition: PriceByCondition,
     @SerialName("chart") val chart: PriceChartData,
-    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR) @SerialName("pnl_pct") val pnlPct: String? = null,
+    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR)
+    @SerialName("pnl_pct") val pnlPct: String? = null,
     @SerialName("pnl_percent") val pnlPercent: Double? = null,
     @SerialName("purchase_price") val purchasePrice: Double? = null,
 )
@@ -330,7 +337,8 @@ data class ValuationAcquisition(
     @SerialName("avg_price") val avgPrice: Double?,
     @SerialName("total_avg") val totalAvg: String?,
     @SerialName("value_total") val valueTotal: Double?,
-    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR) @SerialName("pnl_pct") val pnlPct: String? = null,
+    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR)
+    @SerialName("pnl_pct") val pnlPct: String? = null,
     @SerialName("pnl_percent") val pnlPercent: Double?,
     @SerialName("created_at") val createdAt: String?,
     @SerialName("original_purchase_price") val originalPurchasePrice: Double = 0.0,
@@ -348,7 +356,8 @@ data class ValuationResponse(
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
     @SerialName("page_size") val pageSize: Int,
-    @Deprecated("deprecated, dropped with API version 3; use value_total instead", level = DeprecationLevel.ERROR) @SerialName("total_value") val totalValue: String? = null,
+    @Deprecated("deprecated, dropped with API version 3; use value_total instead", level = DeprecationLevel.ERROR)
+    @SerialName("total_value") val totalValue: String? = null,
     @SerialName("value_total") val valueTotal: Double,
     @SerialName("prices_pending") val pricesPending: Int,
     @SerialName("currency") val currency: CurrencyCode,
@@ -365,7 +374,8 @@ data class ValuationSet(
     @SerialName("condition") val condition: String,
     @SerialName("conditions") val conditions: List<String>,
     @SerialName("error_code") val errorCode: String? = null,
-    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR) @SerialName("pnl_pct") val pnlPct: String? = null,
+    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR)
+    @SerialName("pnl_pct") val pnlPct: String? = null,
     @SerialName("user_id") val userId: Int,
     @SerialName("set_number") val setNumber: String,
     @SerialName("added_at") val addedAt: String?,

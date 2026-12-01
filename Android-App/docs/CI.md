@@ -26,7 +26,7 @@ Die Schritte selbst stehen als Skripte unter `.github/scripts/android/` und
 `.github/scripts/release/`; Web-App/test/ci-scripts.test.js und
 `tools/release-paths.test.js` führen sie mit Stellvertretern aus. Die Python-Prüfungen
 (`manifest-check.py`, `release-check.py`, `checksum-compare.py`) haben ihre Tests daneben
-(`tools/*.test.js`); sie laufen ohne Gradle im Job `vertrag`.
+(`tools/*.test.js`); sie laufen ohne Gradle im Job `contract`.
 
 Der Job `changes` (dorny/paths-filter) entscheidet mit einer Pfadliste für Push
 und Pull-Request, ob der Lauf etwas zu tun hat; Etiketten und Läufe

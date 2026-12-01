@@ -288,7 +288,7 @@ test('a deprecated field is optional and marked in a response, and left out of a
   );
   assert.match(
     kt,
-    /@Deprecated\("use value_total", level = DeprecationLevel\.ERROR\) @SerialName\("total_value"\) val totalValue: String\? = null,/,
+    /@Deprecated\("use value_total", level = DeprecationLevel\.ERROR\)\n {4}@SerialName\("total_value"\) val totalValue: String\? = null,/,
   );
   assert.match(kt, /@SerialName\("value_total"\) val valueTotal: Double,/);
   assert.doesNotMatch(kt, /from_user_id/);

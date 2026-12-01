@@ -402,9 +402,10 @@ function kind(f) {
         : `val ${name}: ${kotlin(t)} = ${defaultValue ?? emptyValue(t)}`;
     const ser = x.ktType.form === 'primitive' ? Z.DOMAIN_TYPES[x.ktType.name]?.serializer : undefined;
     const serialWith = ser ? `@Serializable(with = ${ser.split('.').pop()}::class) ` : '';
-    // ERROR, not WARNING: Kotlin warnings do not fail the build, and a new read must.
+    // ERROR, not WARNING: Kotlin warnings do not fail the build, and a new read must. On its own line,
+    // so the field stays within ktlint's line length.
     const outdated = x.deprecated
-      ? `@Deprecated(${JSON.stringify(x.deprecated)}, level = DeprecationLevel.ERROR) `
+      ? `@Deprecated(${JSON.stringify(x.deprecated)}, level = DeprecationLevel.ERROR)\n    `
       : '';
     return `    ${outdated}${serialWith}@SerialName(${JSON.stringify(x.json)}) ${decl},`;
   });
