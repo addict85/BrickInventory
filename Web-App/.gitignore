@@ -6,7 +6,7 @@ node_modules
 dist
 
 # Das Frontend-Bündel ist ein Erzeugnis aus public/js/ (scripts/build-frontend.js,
-# gebaut von npm run build, Dockerfile, CI und test-lauf.js). Auch Zwischendatei
+# gebaut von npm run build, Dockerfile, CI und scripts/test-run.js). Auch Zwischendatei
 # (.tmp) und Sourcemap (.map) gehören nicht nach git.
 public/js/app.bundle.js
 public/js/app.bundle.js.*
@@ -14,7 +14,7 @@ public/js/app.bundle.js.*
 # Laufzeitdaten: Bilder, Vorschaubilder, Uploads, Zwischenstände
 data/
 schluessel/
-# Docker-Secrets (scripts/geheimnisse-einrichten.sh) und Empfänger der Sicherung
+# Docker-Secrets (scripts/setup-secrets.sh) und Empfänger der Sicherung
 geheimnisse/
 backup-empfaenger.txt
 # Standardziel von scripts/backup.sh: Dumps samt Schlüsselkopie

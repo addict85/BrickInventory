@@ -66,10 +66,10 @@ internal class SetsRepositoryImpl @Inject constructor(
         return r.promised({ it.success }) { it.asRecorded() }
     }
 
-    override suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Double?, condition: Condition?): Outcome<Int?> =
+    override suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?): Outcome<Int?> =
         // The server may cap (foreign copies stay): its number applies.
         store.caughtUp({ r -> FollowUp.SetQuantitySet(setNumber, r.quantity ?: quantity).takeIf { r.success } }) {
-            safeCall { api.updateSetQuantity(setNumber, UpdateQuantityRequest(quantity = quantity, quantityDelta = null, purchasePrice = purchasePrice, condition = condition)) }
+            safeCall { api.updateSetQuantity(setNumber, UpdateQuantityRequest(quantity = quantity, quantityDelta = null, purchasePrice = purchasePrice?.asDouble(), condition = condition)) }
         }.promised({ it.success }) { it.quantity }
 
     /** Change the quantity by [step]; the server computes under the stock lock. */

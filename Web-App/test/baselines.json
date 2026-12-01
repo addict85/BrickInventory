@@ -12,5 +12,6 @@
   "fixedWaitsInTests": 100,
   "testsBendingRequire": 11,
   "testsWithRouterServer": 11,
-  "sourceReadingTests": 99
+  "sourceReadingTests": 99,
+  "germanCommentLinesInTests": 66
 }

@@ -10,9 +10,9 @@ import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.NO_COLOR
 import ch.brickinventoryapp.model.domain.PurchaseCorrection
-import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
@@ -123,7 +123,7 @@ class PurchasesViewModel @Inject constructor(
 
     // ── Changing ───────────────────────────────────────────────────────────────
 
-    override fun updateAcquisition(setNumber: String, acqId: Int, purchasePrice: Double?, condition: Condition?,
+    override fun updateAcquisition(setNumber: String, acqId: Int, purchasePrice: Money?, condition: Condition?,
                           quantity: Int?, date: String?) {
         viewModelScope.launch {
             when (val r = household.updateAcquisition(setNumber, acqId, purchasePrice, condition, quantity, date)) {
@@ -170,11 +170,11 @@ class PurchasesViewModel @Inject constructor(
 
     override fun updateManualAcquisition(
         type: ItemKind, id: String, colorId: Int, acqId: Int,
-        unitPrice: Double?, condition: Condition?, quantity: Int?, date: String?,
+        unitPrice: Money?, condition: Condition?, quantity: Int?, date: String?,
     ) {
         viewModelScope.launch {
             val tag = date?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
-            val req = PurchaseCorrection(price = unitPrice.asMoney(), condition = condition, quantity = quantity, datum = tag)
+            val req = PurchaseCorrection(price = unitPrice, condition = condition, quantity = quantity, datum = tag)
             val r = if (type == ItemKind.FIG) household.updateFigAcquisition(id, acqId, req)
                     else household.updatePartAcquisition(id, colorId, acqId, req)
             if (r is Outcome.Success) {

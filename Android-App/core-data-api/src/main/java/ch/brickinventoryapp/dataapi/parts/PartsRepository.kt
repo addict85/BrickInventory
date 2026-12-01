@@ -42,7 +42,7 @@ interface PartsRepository : PartsLookupRepository, StorageLocationsRepository {
                          condition: Condition? = null, ownerUserId: Int? = null,
                          storage: String? = null): Outcome<Recorded>
 
-    suspend fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Double?, condition: Condition? = null, owner: Int? = null): Outcome<Unit>
+    suspend fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Money?, condition: Condition? = null, owner: Int? = null): Outcome<Unit>
 
     suspend fun deletePart(partNumber: String, colorId: Int, owner: Int? = null): Outcome<Unit>
 

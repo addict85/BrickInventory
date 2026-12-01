@@ -7,6 +7,7 @@ import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.CategoryChoice
 import ch.brickinventoryapp.model.domain.ColorPicker
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.parts.ui.PartsFilter
 import ch.brickinventoryapp.parts.ui.viewmodel.MinifigsViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
@@ -242,7 +243,7 @@ class PartsViewModelTest {
         vm.loadParts()
         assertEquals(listOf(1), vm.partsState.value.manualParts?.map { it.quantity })
         val fetches = paths.requestsTo("GET /api/v2/parts/manual").size
-        vm.updatePart("3001", 5, quantity = 3, unitPrice = 0.1)
+        vm.updatePart("3001", 5, quantity = 3, unitPrice = Money(1_000))
         assertEquals("the new quantity from the store", listOf(3), vm.partsState.value.manualParts?.map { it.quantity })
         assertEquals("without a new fetch", fetches, paths.requestsTo("GET /api/v2/parts/manual").size)
         assertEquals("t${R.string.vm_saved}", t.messages.text)

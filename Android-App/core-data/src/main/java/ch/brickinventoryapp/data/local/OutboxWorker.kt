@@ -35,6 +35,9 @@ internal class OutboxWorker @AssistedInject constructor(
 
     companion object {
         const val NAME = "ausgang-senden"
+
+        /** First retry delay; doubled per run up to WorkManager's cap (OutboxRetryWindowTest sums it). */
+        const val BACKOFF_SECONDS = 30L
     }
 }
 
@@ -49,7 +52,7 @@ internal class WorkManagerPlanner @Inject constructor(
     override fun scheduleWork() {
         val job = OneTimeWorkRequestBuilder<OutboxWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, OutboxWorker.BACKOFF_SECONDS, TimeUnit.SECONDS)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(OutboxWorker.NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, job)
     }

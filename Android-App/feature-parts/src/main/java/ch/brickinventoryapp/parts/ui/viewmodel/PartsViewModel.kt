@@ -14,6 +14,7 @@ import ch.brickinventoryapp.model.domain.CategoryChoice
 import ch.brickinventoryapp.model.domain.ColorPicker
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -214,7 +215,7 @@ class PartsViewModel @Inject constructor(
         }
     }
 
-    override fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Double?,
+    override fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Money?,
                    condition: Condition?, owner: Int?) =
         applyChangeTo(messages, messages.text(R.string.vm_saved)) {
             repo.updatePart(partNumber, colorId, quantity, unitPrice, condition, owner)

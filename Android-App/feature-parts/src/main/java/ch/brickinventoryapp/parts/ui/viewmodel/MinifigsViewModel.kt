@@ -12,6 +12,7 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.FigureEntry
 import ch.brickinventoryapp.model.domain.FigureOrder
 import ch.brickinventoryapp.model.domain.ItemKind
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.parts.ui.MinifigsUiState
@@ -169,7 +170,7 @@ class MinifigsViewModel @Inject constructor(
         }
     }
 
-    override fun updateMinifig(figNumber: String, quantity: Int, unitPrice: Double?, blFigNumber: String?,
+    override fun updateMinifig(figNumber: String, quantity: Int, unitPrice: Money?, blFigNumber: String?,
                       condition: Condition?, owner: Int?) =
         applyChangeTo(messages, messages.text(R.string.vm_saved)) {
             figures.updateMinifig(figNumber, quantity, unitPrice, blFigNumber, condition, owner)

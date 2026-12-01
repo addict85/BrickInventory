@@ -66,6 +66,11 @@ const METRICS = {
   testsBendingRequire: () =>
     [...tests(), ...files('test/helpers', /\.js$/)].filter(f => /\.prototype\.require\s*=|\._load\s*=/.test(read(f)))
       .length,
+  /** Comments in tests written as German sentences; the server code has none (ratchets.test.js). */
+  germanCommentLinesInTests: () => {
+    const { germanCommentLines } = require(path.join(WEB, 'test', 'helpers', 'german-comments'));
+    return [...tests(), ...files('test/helpers', /\.js$/)].reduce((n, f) => n + germanCommentLines(read(f)).length, 0);
+  },
   /** routerServer assembles its own routers, bypassing session and admin checks of buildApp. */
   testsWithRouterServer: () => tests().filter(f => /\brouterServer\(/.test(read(f))).length,
   /** Tests that read source text instead of running the code (test/helpers/structure-checks.js). */

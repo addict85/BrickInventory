@@ -79,7 +79,7 @@ SHA-256-Fingerabdruck auf dem Gerät mit dem auf dem Server vergleichen**
 `scripts/setup-ca.sh`). Er steht auch in den Einstellungen unter „Sicherheit“; die
 Android-App braucht das nicht: Sie pinnt den Fingerabdruck aus dem QR-Code und
 vertraut der Wurzel ohne systemweite Installation. Schritt für
-Schritt: `UPGRADE.md`, Abschnitt 14.
+Schritt: `UPGRADE.md#wurzelzertifikat`.
 
 **Das Risiko der Wurzel und die beschränkte CA.** Ein installiertes
 Wurzelzertifikat gilt auf dem Gerät für jede Adresse, die es nicht
@@ -145,7 +145,7 @@ Wer ohne TLS betreiben will (etwa zum Ausprobieren auf `localhost`), nimmt in
 gehen dann lesbar durchs Netz; Passkeys gibt es
 dann nicht. Browser erreichen den Server dann nur unter dem Namen aus
 `APP_BASE_URL` (oder `localhost`); ein anderer Name oder die blosse IP-Adresse
-bekommt 421 (UPGRADE.md, Abschnitt 35).
+bekommt 421 (UPGRADE.md#startpruefungen).
 
 ### Pfade anpassen
 
@@ -192,12 +192,12 @@ Alles davon steht als Auftrag in der Tabelle `jobs`, auch die Zeitpläne;
 „Monitoring → Hintergrundarbeiten“ zeigt sie samt Fehlern und lässt sie
 abbrechen, wiederholen oder vorziehen. Ohne Compose (`npm start`) gilt
 `ROLE=beides`: ein Prozess für alles. Ein Update von einer Fassung mit
-Cluster beschreibt UPGRADE.md, Abschnitt 15.
+Cluster beschreibt UPGRADE.md#mehrere-web-prozesse.
 
 Mehrere `app`-Prozesse auf derselben Datenbank sind erlaubt (etwa
 `docker compose up --scale app=2` hinter einem Lastverteiler): Anfragebudget,
 PDF-Tickets und Anmeldebremsen zählen in PostgreSQL, Zwischenspeicher leeren
-sich über `LISTEN/NOTIFY` in allen Prozessen (UPGRADE.md, Abschnitt 71).
+sich über `LISTEN/NOTIFY` in allen Prozessen (UPGRADE.md#mehrere-web-prozesse).
 
 ### Metriken und Protokoll
 Jeder Prozess zählt im Prometheus-Textformat: HTTP-Antworten je Routenmuster
@@ -214,8 +214,8 @@ Auftragsläufe und Warteschlange (`jobs_runs_total`, `job_duration_seconds`,
 - `jobs` hat keinen HTTP-Server; mit `METRICS_PORT` (z. B. 9464) öffnet er nur
   `/metrics` darauf, mit denselben Regeln.
 
-Das Protokoll ist eine JSON-Zeile je Meldung (`zeit`, `stufe`, `message`,
-`pid`, `rid`, `kontext`) auf stdout/stderr, daneben in `app_logs` für
+Das Protokoll ist eine JSON-Zeile je Meldung (`time`, `level`, `message`,
+`pid`, `rid`, `context`) auf stdout/stderr, daneben in `app_logs` für
 „Monitoring → Protokoll“. `rid` ist die Kennung der Anfrage: Caddy setzt
 `X-Request-Id`, die App übernimmt sie (sonst eine eigene), schickt sie in jeder
 Antwort zurück und nennt sie in Fehlerantworten als `request_id`. Ein
@@ -307,7 +307,7 @@ Empfänger stehen in `./backup-empfaenger.txt` (einer je Zeile); der private
 Schlüssel liegt auf einem anderen Rechner und wird nur zum Wiederherstellen
 gebraucht (`BACKUP_AGE_IDENTITAET=… ./scripts/restore.sh …`). Ohne Empfänger
 sichert das Skript nichts, ausser mit ausdrücklichem `BACKUP_KLARTEXT=ja`.
-Einrichten: UPGRADE.md, Abschnitt 33.
+Einrichten: UPGRADE.md#ca-einrichten.
 Ein Dateikopie-Backup von `pgdata/` bei laufendem PostgreSQL ist **wertlos**.
 
 **Regelmässig sichern** — der Server tut es nicht von selbst. Ein Eintrag in
@@ -331,7 +331,7 @@ gesichert, kommt das praktisch nicht vor.
 
 **Sicherungen sind Geheimnisse.** API-Schlüssel, SMTP-Passwort,
 Gutscheinnummern und -PINs und die Geheimnisse des zweiten Faktors liegen verschlüsselt im
-Dump; der Schlüssel dazu steht in `schluessel/datenschluessel` (ältere Installationen: `data/.datenschluessel`, siehe UPGRADE.md Abschnitt 21; oder in `DATA_KEY`).
+Dump; der Schlüssel dazu steht in `schluessel/datenschluessel` (ältere Installationen: `data/.datenschluessel`, siehe UPGRADE.md#datenschluessel-ort; oder in `DATA_KEY`).
 **Diese Datei mitsichern, aber getrennt vom Dump** — ohne sie lassen sich die
 Werte nach einer Wiederherstellung nicht mehr lesen und müssen neu eingegeben
 werden; Konten mit zweitem Faktor kommen dann nicht mehr herein. `backup.sh`
@@ -437,7 +437,7 @@ der Zeit von pgweb). Was die Leserolle sieht, steht als Allowlist je Tabelle in
 | `SESSION_SECRET` | Pflicht in Produktion (der Start bricht sonst ab). Mit Docker als Datei: `SESSION_SECRET_FILE` (setzt `compose.yaml`). |
 | `NODE_ENV` | Nur `development` und `test` lockern die Regeln (Startverbote, Superuser-Verbot, Fehlertexte, sicheres Cookie). **Ohne Angabe gelten die Regeln des Betriebs** wie mit `production`. |
 | `PGSSLMODE` | TLS zur Datenbank. Liegt sie auf einem anderen Rechner (nicht `postgres`, nicht Loopback), `verify-full` setzen (oder `sslmode=verify-full` in `DATABASE_URL`); sonst warnt der Start mit `[datenbank]`. |
-| `DATA_KEY_ALT_FILE` | Nur während eines Schlüsselwechsels: der vorige Datenschlüssel (`scripts/rotate-data-key.sh`, UPGRADE.md Abschnitt 43). |
+| `DATA_KEY_ALT_FILE` | Nur während eines Schlüsselwechsels: der vorige Datenschlüssel (`scripts/rotate-data-key.sh`, UPGRADE.md#datenschluessel-wechseln). |
 | `MAIL_CONSOLE_WITH_TOKEN` | Ohne SMTP schreibt der Server jede Mail ins Log, den Link darin **ohne Token** — das Log sieht jeder Verwalter, und ein Rücksetz-Link ist ein Zugang zum Konto. Die Empfängeradresse steht dort maskiert (`m…@example.org`). `1` zeigt den vollständigen Link und die volle Adresse, etwa auf einem Entwicklungsrechner ohne Mailserver. Mit `NODE_ENV=production` verweigert der Server damit den Start. |
 | `BRICK_HOST` | Name oder IP-Adresse des Servers für Caddy (Pflicht mit `compose.yaml`). Ohne `APP_BASE_URL` gilt `https://BRICK_HOST`. Passkeys brauchen einen Namen, keine IP-Adresse. |
 | `CA_CERTIFICATE` | Pfad zum Wurzelzertifikat der internen CA (setzt `compose.yaml`). Daraus kommen `/ca.crt` und der Fingerabdruck `fp` im QR-Code. |
@@ -473,11 +473,11 @@ npm run test:serial                          # alles nacheinander auf der Basis-
 ```
 
 `npm test` (`scripts/test-run.js`) baut einmal nach `dist/`, legt aus
-`TEST_DATABASE_URL` eine Vorlage-Datenbank `<name>_vorlage` an (Basis und
+`TEST_DATABASE_URL` eine Vorlage-Datenbank `<name>_template` an (Basis und
 Migrationen) und gibt jeder Testdatei eine eigene Kopie davon. Die Dateien
 laufen parallel (`TEST_PARALLEL`, Vorgabe doppelte Kernzahl, höchstens 8),
-Browser-Tests und Dateien mit der Marke `@einzeln` danach einzeln. Was die
-Suite an Datenbanken und Rollen anlegt, heisst `<name>_vorlage_…`; der nächste
+Browser-Tests und Dateien mit der Marke `@serial` danach einzeln. Was die
+Suite an Datenbanken und Rollen anlegt, heisst `<name>_template_…`; der nächste
 Lauf räumt Reste davon ab. Der Benutzer der Test-DB braucht `CREATEDB`, einige
 Dateien (Datenbankrolle, Sicherung) Superuser-Rechte.
 
@@ -507,9 +507,16 @@ Die betroffenen Dateien überspringen sich dann selbst.
 
 **Abdeckung:** `npm run coverage` (= `npm test -- --coverage`) misst Server
 (`dist/`) und Oberfläche (über ein Mess-Bündel mit Sourcemap bis `public/js/`)
-und schreibt `coverage/lcov.info`, `coverage-summary.json` und
-`coverage/bereiche.json`. `node scripts/coverage.js check` vergleicht die
-Bereiche mit `scripts/coverage-limits.json`; die CI macht beides.
+und schreibt `coverage/lcov.info`, `coverage-final.json`, `coverage-summary.json` und
+`coverage/areas.json`. `node scripts/coverage.js check` vergleicht die
+Bereiche mit `scripts/coverage-limits.json`.
+
+**In der CI** läuft die Suite in vier Teilen (`npm test -- --shard i/4 --summary
+<datei>`; die Dateien werden nach dem Hash ihres Pfads verteilt, Browser-,
+`@serial`- und übrige Dateien je für sich). Der Pflicht-Job `test` wartet auf alle
+Teile und die Prüfungen, gibt mit `node scripts/test-run.js --aggregate <ordner>`
+die gemeinsame Abschlusszeile samt Übersprungenen aus und prüft die mit
+`node scripts/coverage.js merge <ordner>` zusammengeführte Abdeckung.
 
 Die API gibt es nur unter `/api/v2/`. Ihr Vertrag (zod-Schemata in
 `src/contract/`) wird im Testlauf an jeder Antwort geprüft; der Abgleich

@@ -18,6 +18,7 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.HouseholdStatusView
 import ch.brickinventoryapp.model.domain.InvitationView
 import ch.brickinventoryapp.model.domain.MemberView
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PurchaseChange
 import ch.brickinventoryapp.model.domain.PurchaseCorrection
 import ch.brickinventoryapp.model.domain.PurchasesView
@@ -76,12 +77,12 @@ internal class HouseholdRepositoryImpl @Inject constructor(
     override suspend fun getAcquisitions(setNumber: String): Outcome<PurchasesView> =
         safeCall { api.getAcquisitions(setNumber) }.mapData { it.asPurchases() }
 
-    override suspend fun updateAcquisition(setNumber: String, acqId: Int, purchasePrice: Double?,
+    override suspend fun updateAcquisition(setNumber: String, acqId: Int, purchasePrice: Money?,
                                   condition: Condition?, quantity: Int?, date: String?,
                                   ownerUserId: Int?): Outcome<PurchaseChange> =
         withSummary { api.updateAcquisition(setNumber, acqId,
             // changeForSet(): sets carry the price as `purchase_price`.
-            changeForSet(purchasePrice, condition, quantity, date, ownerUserId)) }
+            changeForSet(purchasePrice?.asDouble(), condition, quantity, date, ownerUserId)) }
 
     override suspend fun deleteAcquisition(setNumber: String, acqId: Int): Outcome<PurchaseChange> =
         withSummary { api.deleteAcquisition(setNumber, acqId) }

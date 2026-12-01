@@ -59,7 +59,7 @@ def certificate(output_path, expected_path):
         print(f'Expected values unreadable: {e}')
         return 2
     if not expected:
-        print(f'{expected_path} names no certificate. Enter the SHA-256 of the release certificate (docs/RELEASE.md).')
+        print(f'{expected_path} names no certificate. Enter the SHA-256 of the release certificate (docs/ANDROID-RELEASE.md, Teil 2).')
         return 2
     with open(output_path, encoding='utf-8') as f:
         actual = [m.lower() for m in re.findall(r'certificate SHA-256 digest: ([0-9a-fA-F]{64})', f.read())]

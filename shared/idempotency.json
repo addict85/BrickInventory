@@ -1,0 +1,4 @@
+{
+  "$comment": "How long the server keeps an Idempotency-Key with its stored response. The app's outbox retries an edit for at most Reconcile.MAX_ATTEMPTS runs with WorkManager's backoff; that span must end before the key expires, or a retry whose first response got lost would act twice. Web: test/idempotency-db.test.js holds EXPIRY_HOURS to this value. Android: OutboxRetryWindowTest computes the retry span and asserts it is shorter.",
+  "keyExpiryHours": 72
+}

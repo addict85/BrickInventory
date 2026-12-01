@@ -219,7 +219,7 @@ test('the release path runs on fixed images with pinned signing tools and hands 
     .split('\n')
     .map(z => z.split('#')[0].trim())
     .find(z => /^[0-9a-f]{64}$/.test(z));
-  assert.ok(fs.readFileSync(path.join(ANDROID, 'docs', 'RELEASE.md'), 'utf8').includes(`SHA-256 ${cert}`), 'docs/RELEASE.md does not name the certificate');
+  assert.ok(fs.readFileSync(path.join(ANDROID, '..', 'docs', 'ANDROID-RELEASE.md'), 'utf8').includes(`SHA-256 ${cert}`), 'docs/ANDROID-RELEASE.md does not name the certificate');
   const publish = W.scriptText('release/publish.sh');
   for (const s of ['tools/release-certificate.sha256', 'Signierzertifikat SHA-256: \\`$CERT\\`', 'apksigner verify --print-certs'])
     assert.ok(publish.includes(s), `release step without “${s}”`);

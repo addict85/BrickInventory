@@ -8,6 +8,7 @@ import ch.brickinventoryapp.data.testing.testMinifigsRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.model.domain.ItemKind
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
@@ -97,7 +98,7 @@ class PurchasesViewModelTest {
         vm.loadAcquisitions("75192-1")
         assertTrue("List loaded", vm.manDetailState.value.acquisitions.isNotEmpty())
         val before = paths.requestsTo("GET /api/v2/sets/75192-1/acquisitions").size
-        vm.updateAcquisition("75192-1", 7, purchasePrice = 499.0)
+        vm.updateAcquisition("75192-1", 7, purchasePrice = Money(4_990_000))
         assertTrue("reloaded", paths.requestsTo("GET /api/v2/sets/75192-1/acquisitions").size > before)
         val tile = runBlocking { t.sets().observeSets().first().list.single() }
         assertEquals("the gallery tile reads the summary", 1, tile.usedCount)
@@ -160,15 +161,15 @@ class PurchasesViewModelTest {
         // The server reads the price field under the name of its column; under
         // the wrong name, it leaves the price silently unchanged.
         val vm = vm()
-        vm.updateAcquisition("75192-1", 7, purchasePrice = 499.0)
+        vm.updateAcquisition("75192-1", 7, purchasePrice = Money(4_990_000))
         val set = body("PUT /api/v2/sets/75192-1/acquisitions/7")
         assertTrue("Set: $set", "\"purchase_price\":499.0" in set && !set("unit_price", set))
 
-        vm.updateManualAcquisition(ItemKind.PART, "3001", 5, 9, unitPrice = 0.25)
+        vm.updateManualAcquisition(ItemKind.PART, "3001", 5, 9, unitPrice = Money(2_500))
         val part = body("PUT /api/v2/parts/3001/5/acquisitions/9")
         assertTrue("part: $part", "\"unit_price\":0.25" in part && !set("purchase_price", part))
 
-        vm.updateManualAcquisition(ItemKind.FIG, "sw0001", 0, 3, unitPrice = 12.0)
+        vm.updateManualAcquisition(ItemKind.FIG, "sw0001", 0, 3, unitPrice = Money(120_000))
         val figure = body("PUT /api/v2/minifigs/sw0001/acquisitions/3")
         assertTrue("figure: $figure", "\"unit_price\":12.0" in figure && !set("purchase_price", figure))
     }

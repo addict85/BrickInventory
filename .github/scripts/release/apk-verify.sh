@@ -42,10 +42,10 @@ KEY_RESULT=0
 python3 tools/release-check.py key "$A/description-key.pem" core-resources/src/main/res/raw/description_key.pem || KEY_RESULT=$?
 if [ "$KEY_RESULT" = 3 ]; then
   if [ "$REAL" = "true" ]; then
-    echo "::error title=Beschreibungsschlüssel fehlt::description_key.pem is empty; the description would count with the APK key. Set it up first (Android-App/docs/RELEASE.md, “Beschreibungsschlüssel”). Nothing is published."
+    echo "::error title=Beschreibungsschlüssel fehlt::description_key.pem is empty; the description would count with the APK key. Set it up first (docs/ANDROID-RELEASE.md, “Beschreibungsschlüssel”). Nothing is published."
     exit 1
   fi
-  echo "::warning title=Beschreibungsschlüssel fehlt::The app names no description key (Android-App/docs/RELEASE.md, “Beschreibungsschlüssel”); a release does not publish like that."
+  echo "::warning title=Beschreibungsschlüssel fehlt::The app names no description key (docs/ANDROID-RELEASE.md, “Beschreibungsschlüssel”); a release does not publish like that."
 elif [ "$REAL" = "true" ] && [ "$KEY_RESULT" != 0 ]; then
   echo "::error::The app demands a description key, the description carries none of them (environment release-beschreibung). Nothing is published."
   exit 1

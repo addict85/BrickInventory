@@ -13,6 +13,9 @@
  *   `const fehlerZahl = 1;` in src/infra/config.ts → “German identifiers …” red (server);
  *   the same in test/app-scrollbar.test.js → red (tests); `'zuLaden'` added to NOT_OURS.STORED → red
  *   `assert.ok(1, 'Die Liste fehlt')` in app-scrollbar.test.js → “no German assertion messages” red
+ *   (01.12.2026) the old German comment back in startup/database.ts → “German comment sentences …” red;
+ *   germanCommentLinesInTests one below the count → “counts stay at or below …” red;
+ *   FROZEN altbestand_v2 pointed at db/migrate.ts → “frozen German names still live …” red
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -174,4 +177,28 @@ test('no German assertion messages; no German names in the UI code', () => {
   const allowed = new Set([...contractNames(), ...Object.values(NOT_OURS_UI).flat()]);
   assert.ok(allowed.has('tile_price'), 'the contract delivers no names');
   assert.deepEqual(germanNames(allowed), [], 'German names in the UI code: rename them to English');
+});
+
+test('German comment sentences: none in the server code and scripts', () => {
+  const { germanCommentLines } = require('./helpers/german-comments');
+  assert.deepEqual(
+    germanCommentLines(
+      '// Die Rolle hebt den Zeilenschutz auf, wenn sie die Tabellen besitzt.\n// Keeps the list as it is.',
+    ),
+    ['// Die Rolle hebt den Zeilenschutz auf, wenn sie die Tabellen besitzt.'],
+    'sample sentence',
+  );
+  const found = [...serverFiles(), ...files(path.join(WEB, 'scripts'), /\.(ts|js)$/)].flatMap(f =>
+    germanCommentLines(read(f)).map(l => `${rel(f)}: ${l.slice(0, 100)}`),
+  );
+  assert.deepEqual(found, [], 'German comment sentences; comments are English (CLAUDE.md)');
+});
+
+test('frozen German names still live where test/helpers/not-ours.js says', () => {
+  const { FROZEN } = require('./helpers/not-ours');
+  assert.ok(FROZEN.length >= 5, 'the list is empty');
+  const gone = FROZEN.filter(({ name, file }) => !read(path.join(WEB, file)).includes(name)).map(
+    ({ name, file }) => `${name} (${file})`,
+  );
+  assert.deepEqual(gone, [], 'renamed: remove the entry from FROZEN');
 });
