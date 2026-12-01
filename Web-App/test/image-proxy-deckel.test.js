@@ -107,7 +107,7 @@ const hole = address =>
   }));
 // The cache writes after the response; the wait is for the files, not for a fixed time.
 const imagesInCache = () =>
-  fs.existsSync(cacheDir) ? fs.readdirSync(cacheDir).filter(f => /^[0-9a-f]{40}$/.test(f)).length : 0;
+  fs.existsSync(cacheDir) ? fs.readdirSync(cacheDir).filter(f => /^[0-9a-f]{64}$/.test(f)).length : 0;
 
 test.after(async () => {
   https.get = original;
@@ -149,7 +149,7 @@ test('the fourth foreign image is throttled, hits and other accounts are not', a
   assert.equal((await hole('https://cdn.rebrickable.com/media/parts/d4.png')).status, 200, 'other account throttled');
   // The cache keeps writing after the response; if the file only lands in the
   // next test, it counts against the cap there (seen like that in the full run).
-  const images = () => fs.readdirSync(cacheDir).filter(f => /^[0-9a-f]{40}$/.test(f)).length;
+  const images = () => fs.readdirSync(cacheDir).filter(f => /^[0-9a-f]{64}$/.test(f)).length;
   for (const end = Date.now() + 5000; images() < 6 && Date.now() < end; ) await pause(100);
   assert.equal(images(), 6);
 });

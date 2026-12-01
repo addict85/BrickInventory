@@ -126,7 +126,7 @@ test('an image exactly at the limit goes out and into the cache', async t => {
   assert.deepEqual([r.status, r.n], [200, SET_IMG_MAX_BYTES]);
   assert.ok(
     await until(() =>
-      inCache().some(f => /^[0-9a-f]{40}$/.test(f) && fs.statSync(path.join(cacheDir, f)).size === SET_IMG_MAX_BYTES),
+      inCache().some(f => /^[0-9a-f]{64}$/.test(f) && fs.statSync(path.join(cacheDir, f)).size === SET_IMG_MAX_BYTES),
     ),
     'not in the cache',
   );
