@@ -56,7 +56,10 @@ test('step-up before lasting access in the browser', { timeout: 180_000 }, async
     await b.evaluate(`document.getElementById('su-code').value = ${JSON.stringify(furtherCodes[0])};
       document.getElementById('su-confirm').click(); true`);
     await until(`!(${stepUpOpen})`, 'Step-up dialog closed');
-    for (let i = 0; i < 50 && !(await linked()); i++) await new Promise(r => setTimeout(r, 100));
+    await until(
+      `[...document.querySelectorAll('#toasts .toast')].some(x => x.textContent.includes(${JSON.stringify(`Mit ${MAIN} verknüpft`)}))`,
+      'Toast after linking',
+    );
     assert.equal(await linked(), true, 'linked after the code');
   });
 

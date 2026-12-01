@@ -144,7 +144,9 @@ export async function checkCredentials(
   const withFactor = (passkeyResponse !== undefined && passkeyResponse !== null) || !!String(code ?? '').trim();
   if (await onlyStillWithFactor(k, ip, name, user?.id, withFactor))
     return refusal('too_many', 'account_daily_limit', undefined, false, true);
-  if (!withFactor && (!user || (await k.factors.isActive(user.id)))) return askForCode(k, ip, name, user, password);
+  // The factor lookup runs for unknown names too (id 0 has none): the same queries, the same time.
+  const factorOn = await k.factors.isActive(user?.id ?? 0);
+  if (!withFactor && (!user || factorOn)) return askForCode(k, ip, name, user, password);
   const passwordRefusal = await checkPassword(k, ip, name, user, password, withFactor);
   if (passwordRefusal || !user) return passwordRefusal ?? refusal('not_signed_in', 'credentials_invalid');
   const factor = await checkSecondFactor(k, { ip, name, uid: user.id }, { code, passkeyResponse });

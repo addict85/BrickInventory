@@ -184,7 +184,9 @@ handelte der Prozess für jede gerade aktive Sitzung.
   - Tests: `step-up-db` (jede markierte Route ohne Beweis abgelehnt, mit falschem
     abgelehnt, mit Beweis angenommen, Sitzung und Token), `household-join-db`,
     `passkeys-db`, `step-up-ui`, `step-up-lasting-access-browser` (Haushalt und QR im
-    echten Browser), `second-factor-sensitive-db`; in der App `HouseholdViewModelTest`.
+    echten Browser), `second-factor-sensitive-db`; in der App `SettingsViewModelTest`
+    (Haushaltsbeitritt über `StepUpGate`). Die App legt selbst weder App-Token noch
+    QR-Zugang noch Passkey an; diese Schritte gibt es nur in der Web-Oberfläche.
   Die Mail an die alte Adresse trägt „Das war ich nicht“: ein Einmal-Link,
   der die Adressänderung zurücknimmt und alle Zugänge beendet — `email-not-me-db`.
   Die Hinweis-Mails nach Passwortwechsel, abgeschaltetem zweitem Faktor, neuem App-Zugang,
@@ -219,9 +221,9 @@ handelte der Prozess für jede gerade aktive Sitzung.
   (`src/account/loginCheck.ts`) — `login-password-oracle-db`, `second-factor-db`,
   `second-factor-daily-limit-db`. Restrisiko: Ein falsches Passwort auf einem Konto
   **ohne** zweiten Faktor bleibt `credentials_invalid`; diese Antwort unterscheidet ein
-  solches Konto von einem unbekannten Namen. Die Oberfläche zeigt nach
-  `second_factor_required` das Codefeld mit dem Hinweis, dass sich Name und Passwort
-  erst danach zeigen; ein geänderter Name blendet es wieder aus.
+  solches Konto von einem unbekannten Namen. Web-Oberfläche und App zeigen nach
+  `second_factor_required` das Codefeld (im Web mit dem Hinweis, dass sich Name und
+  Passwort erst danach zeigen); ein geänderter Name blendet es wieder aus.
 - Sperre je Adresse und je Konto mit wachsender Wartezeit:
   `src/account/loginLimiter.ts` — `login-lock-db`, `ip-throttle-parallel-db`.
 - Tagesgrenze: Nach 50 Fehlversuchen in 24 Stunden gilt das Passwort nur noch

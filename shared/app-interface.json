@@ -1491,8 +1491,13 @@
       "path": "/api/v2/settings/household/redeem",
       "type": "GenericResponse",
       "query": [],
-      "body": null,
-      "body_fields": []
+      "body": "HouseholdRedeemRequest",
+      "body_fields": [
+        "code",
+        "password",
+        "factor_code",
+        "passkey"
+      ]
     },
     {
       "method": "POST",

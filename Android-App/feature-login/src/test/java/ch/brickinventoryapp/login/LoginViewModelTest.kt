@@ -238,6 +238,19 @@ class LoginViewModelTest {
         assertTrue(store.log.none { it.startsWith("token:") })
     }
 
+    /** Counter-check (01.12.2026): forgetCode() left empty → red here (the code field stayed). */
+    @Test
+    fun `another name forgets the code field, the server asks unknown names too`() {
+        paths.responses["/api/v2/auth/login"] = """{"success":false,"second_factor":true,"passkey":true,"error":"Code fehlt"}"""
+        paths.codes["/api/v2/auth/login"] = 401
+        val vm = vm()
+        vm.password.login("brickfna", "geheim")
+        assertTrue("Codefeld", vm.loginState.value.codeNeeded)
+        vm.password.forgetCode()
+        assertFalse("the code field belonged to the mistyped name", vm.loginState.value.codeNeeded)
+        assertFalse(vm.loginState.value.passkeyInsteadOfCode)
+    }
+
     @Test
     fun `a second QR attempt after a successful sign-in reports no error`() {
         paths.responses["/api/v2/auth/qr-login"] = """{"success":false,"error":"Ungültiges oder abgelaufenes Token"}"""

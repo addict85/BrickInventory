@@ -3,6 +3,7 @@ package ch.brickinventoryapp.dataapi.account
 import ch.brickinventoryapp.model.domain.HouseholdStatusView
 import ch.brickinventoryapp.model.domain.InvitationView
 import ch.brickinventoryapp.model.domain.MemberView
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.flow.Flow
@@ -29,7 +30,8 @@ interface HouseholdRepository : AcquisitionsRepository {
 
     suspend fun createHouseholdInvite(): Outcome<InvitationView>
 
-    suspend fun redeemHouseholdInvite(code: String): Outcome<Unit>
+    /** [proof]: the step-up proof; joining gives the main account lasting access. */
+    suspend fun redeemHouseholdInvite(code: String, proof: StepUpProof = StepUpProof()): Outcome<Unit>
 
     suspend fun unlinkHousehold(subUserId: Int? = null, mainUserId: Int? = null): Outcome<Unit>
 

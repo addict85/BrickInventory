@@ -81,6 +81,7 @@ fun HouseholdRoute(
     onBack: () -> Unit,
 ) {
     val household by vm.householdState.collectAsStateWithLifecycle()
+    val stepUp by vm.stepUp.collectAsStateWithLifecycle()
     // Redeem invitation and unlink accounts: no tap through an overlay.
     OverlayGuard()
     Subpage(stringResource(R.string.household_title), snackbarHostState, onBack) {
@@ -92,6 +93,8 @@ fun HouseholdRoute(
             onUnlinkParent = { id -> vm.unlinkHousehold(mainUserId = id) },
             onDiscard = { id -> vm.discardSeparateAccount(id) },
         )
+        // Without a passkey button: the code or a recovery code proves the factor here.
+        stepUp?.let { StepUpDialog(it, onConfirm = vm::stepUpConfirm, onCancel = vm::stepUpCancel) }
     }
 }
 
