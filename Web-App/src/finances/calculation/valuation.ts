@@ -18,6 +18,7 @@ import type { Payload } from '../../jobQueue';
 import { PRICE_ITEM_AT_MOST, rememberPricesBefore } from '../priceItems';
 import { errorText } from '../../infra/errorTexts';
 import type { FinancesContext } from '../context';
+import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
 export type ConditionState = 'N' | 'U';
 export type Item = Payload<'price_refresh'>['items'][number];
@@ -169,7 +170,7 @@ export async function valueSets(kx: FinancesContext, viewerId: number, idsChoice
   // filter "sub-accounts" the asking account is missing from ids.
   const uids = await kx.household.scopeFrom(idsChoice);
   const [currency, ttl, guideType] = await Promise.all([
-    kx.settings.userValue(viewerId, 'currency', 'EUR'),
+    kx.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY),
     priceTtlHours(kx),
     kx.settings.userValue(viewerId, 'price_guide_type', 'sold'),
   ]);

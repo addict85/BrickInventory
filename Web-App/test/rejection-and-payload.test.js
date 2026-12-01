@@ -38,7 +38,7 @@ test('household routes: payload and refusal', { concurrency: 1 }, async t => {
     ids.push((await db.get('INSERT INTO users (username, password_hash) VALUES ($1,$2) RETURNING id', [n, hash])).id);
   const [a, b, c] = ids;
   // Account c carries another currency: the refusal carries placeholders.
-  await db.run(`INSERT INTO user_settings (user_id, key, value) VALUES ($1, 'currency', 'CHF')`, [c]);
+  await db.run(`INSERT INTO user_settings (user_id, key, value) VALUES ($1, 'currency', 'GBP')`, [c]);
   t.after(async () => {
     await db.run('DELETE FROM users WHERE id = ANY($1)', [ids]).catch(() => {});
     await db.pool.end().catch(() => {});
@@ -79,7 +79,7 @@ test('household routes: payload and refusal', { concurrency: 1 }, async t => {
     refusal(await post(a, 'redeem', { code: await invitation(a), password: PASS }), 'account_with_itself');
     const currency = await post(c, 'redeem', { code: await invitation(a), password: PASS });
     refusal(currency, 'currency_mismatch');
-    assert.match(currency.body.error, /CHF/, 'The currencies are not in the sentence');
+    assert.match(currency.body.error, /GBP/, 'The currencies are not in the sentence');
 
     const ok = await post(b, 'redeem', { code: await invitation(a), password: PASS });
     assert.equal(ok.status, 200, JSON.stringify(ok.body));

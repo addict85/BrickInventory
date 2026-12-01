@@ -1,5 +1,6 @@
 import { asIds, type Viewer } from '../household';
 import type { InventoryContext } from './context';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 /** Span all three domains and therefore belong to none of them. */
 export async function getStats(k: InventoryContext, userIdChoice: Viewer | number | number[]) {
@@ -31,7 +32,7 @@ export async function getStats(k: InventoryContext, userIdChoice: Viewer | numbe
     manual_parts: single,
     total_minifigs: Number(minifigsRow?.t ?? 0),
     total_instructions: Number(instrRow?.total_instructions ?? 0),
-    currency: cur?.value || 'EUR',
+    currency: cur?.value || (await k.settings.globalValue('default_currency')) || DEFAULT_CURRENCY,
     user_default_condition: ownState || null,
     default_condition: effectiveCondition,
   };

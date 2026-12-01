@@ -5,6 +5,8 @@ import { G, setHtml } from './dom.js';
 import { toast, showError } from './messages.js';
 import { esc, html, rawHtml, joinHtml } from './escaping.js';
 import { confirmDelete } from './confirm-prompt.js';
+import { registerView } from './view-hooks.js';
+import { subscribe } from './events.js';
 // Settings, section household: invite, join, unlink. An account then sees the inventories of the
 // linked accounts; the rules for it live in the server (src/household).
 
@@ -209,3 +211,7 @@ registerActions({
   unlinkFromParent,
   dismissFormerLink,
 });
+
+registerView('household', { open: loadHousehold });
+
+subscribe('householdChanged', () => loadHousehold());

@@ -104,7 +104,18 @@ test('delete buttons on tiles carry a trash can, no ✕', () => {
 
   // The self-proof counts across ALL files, not per file
   let buttonsTotal = 0;
-  for (const file of ['collection.js', 'sets-table.js', 'parts.js', 'minifigs.js', 'set-detail.js']) {
+  for (const file of [
+    'collection.js',
+    'set-cards.js',
+    'sets-table.js',
+    'parts.js',
+    'parts-cards.js',
+    'minifigs.js',
+    'fig-cards.js',
+    'manual-items.js',
+    'set-detail.js',
+    'set-instructions.js',
+  ]) {
     const src = fs.readFileSync(path.join(PUB, 'js', file), 'utf8');
     // `del\w*` and not `delete\w*`: the gallery tile calls `delSetStop`.
     // With the narrower pattern the search found NOTHING there — and the self-proof
@@ -139,7 +150,7 @@ test('delete buttons on tiles carry a trash can, no ✕', () => {
   );
 
   // The affected buttons may no longer contain ✕
-  const gallery = fs.readFileSync(path.join(PUB, 'js', 'collection.js'), 'utf8');
+  const gallery = fs.readFileSync(path.join(PUB, 'js', 'set-cards.js'), 'utf8');
   assert.doesNotMatch(gallery, /class="delbtn"[^>]*>✕/, 'Set tile still shows ✕');
 
   // The trash on the tile is a mouse path and hidden from assistive
@@ -161,9 +172,10 @@ test('delete buttons on tiles carry a trash can, no ✕', () => {
   // .delbtn inside. Previously the minifigure button was a "btn bd" with its own
   // inline style and permanently visible, parts had none at all.
   for (const [file, expected] of /** @type {[string, number][]} */ ([
-    ['collection.js', 1],
+    ['set-cards.js', 1],
     ['parts.js', 1],
-    ['minifigs.js', 2],
+    ['minifigs.js', 1],
+    ['fig-cards.js', 1],
   ])) {
     const src = fs.readFileSync(path.join(PUB, 'js', file), 'utf8');
     const n = (src.match(/<div class="ca"><(?:button|span) class="delbtn"/g) || []).length;

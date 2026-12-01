@@ -75,7 +75,7 @@ test('valuation and set quantity without row-by-row queries', { concurrency: 1 }
     await holdsPart(db, uid, nr, { quantity: 2, price: 1 });
     await db.run(
       `INSERT INTO part_price_cache (part_number, color_id, condition, currency_code, avg_price, qty_avg_price)
-                  VALUES ($1, 0, 'N', 'EUR', 1.5, 1.4)`,
+                  VALUES ($1, 0, 'N', 'CHF', 1.5, 1.4)`,
       [nr],
     );
   }
@@ -84,7 +84,7 @@ test('valuation and set quantity without row-by-row queries', { concurrency: 1 }
     await db.run(`INSERT INTO bl_mapping (type, rb_id, bl_id) VALUES ('fig', $1, $2)`, [nr, nr + 'bl']);
     await db.run(
       `INSERT INTO minifig_price_cache (fig_number, condition, currency_code, avg_price, qty_avg_price)
-                  VALUES ($1, 'N', 'EUR', 4, 4)`,
+                  VALUES ($1, 'N', 'CHF', 4, 4)`,
       [nr + 'bl'],
     );
   }

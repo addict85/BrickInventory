@@ -8,6 +8,7 @@ import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
 import { ownAccess } from '../../src/account';
+import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 
 export function buildSettingsRouter(
   d: Pick<Services, 'settings' | 'mail' | 'household' | 'account' | 'profile' | 'management'>,
@@ -82,7 +83,7 @@ export function buildSettingsRouter(
   ] as const;
 
   const APP_DEFAULTS: Record<string, string> = {
-    currency: 'EUR',
+    currency: DEFAULT_CURRENCY,
     price_condition: 'N',
     price_cache_ttl: '24',
     default_price_condition: 'N',

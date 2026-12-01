@@ -8,6 +8,7 @@ import { toast, showError } from './messages.js';
 import { loggedInAccount } from './state.js';
 import { html, rawHtml } from './escaping.js';
 import { confirmDelete } from './confirm-prompt.js';
+import { subscribe } from './events.js';
 // Settings, Administration section: create, lock, unlock accounts, manage rights. Only
 // administrators see it — the server checks every action itself.
 /** @typedef {import('../../frontend-types/contract').AccountInList} Account */
@@ -309,3 +310,5 @@ registerActions({
   toggleAdmin,
   toggleActive,
 });
+
+subscribe('usersChanged', () => loadUsers());

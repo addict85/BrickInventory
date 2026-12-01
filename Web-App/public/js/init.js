@@ -1,29 +1,22 @@
 import { registerActions } from './registry.js';
-import { colorName, locale, t, tRaw } from '../i18n.js';
+import { colorName, locale, tRaw } from '../i18n.js';
 import { escHex, esc, html } from './escaping.js';
-import { errorMessage, api, apiRaw, stream } from './api.js';
+import { api } from './api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { emptyState, ico, G, buttonBusy, queryAll, setHtml } from './dom.js';
 import { fieldError, isSetNumber } from './form.js';
-import { toast, showError } from './messages.js';
-import { buildWantedXmlPieces } from './bricklink-xml.js';
+import { showError } from './messages.js';
+import { subscribe } from './events.js';
+import { buildList } from './build-list-state.js';
+import { reportTo } from './error-capture.js';
 
-// Safety net for unhandled errors and the temporary parts list. The application is started by
-// session.js (startApp), not when loading this module.
+// The build list (Bauliste): sets in, parts list out, compared with the own stock. Its state is
+// in build-list-state.js, the PDF and BrickLink exports in build-list-export.js.
 
 // ── PARTS LIST (temporary parts list, resets on page leave) ─────────────────
-/**
- * @typedef {{ set_number: string, name: string, unknown?: boolean }} PlSet
- * @typedef {{ part_number: string, bl_part_number: string, part_name: string, color_name: string, color_hex: string | null,
- *   color_id: number, bl_color_id?: number | null, quantity: number, image_local?: string | null, image_url: string | null, is_fig?: boolean }} PlPart
- * @typedef {{ type: string, part: string, color: number | null, colorName?: string, qty: number }} MissingPart
- */
-/** The sets of the parts list; it only applies until leaving the page. @type {PlSet[]} */
-let _plSets = [];
-/** The generated parts list. @type {PlPart[] | null} */
-let _plParts = null;
-/** Rebrickable → BrickLink color number. @type {Record<string, number>} */
-let _rbToBlColor = {};
+/** @typedef {import('./build-list-state.js').PlSet} PlSet */
+/** @typedef {import('./build-list-state.js').PlPart} PlPart */
+/** @typedef {import('./build-list-state.js').MissingPart} MissingPart */
 
 /** Counts the runs of plGenerate: a fast second addition overtakes the first, and only the last one
  * draws. */
@@ -50,7 +43,7 @@ async function plAddSet() {
   const names = nrs.map(nr => {
     const normalized = nr.includes('-') ? nr : nr + '-1';
     const entry = { set_number: normalized, name: normalized, unknown: false };
-    _plSets.push(entry);
+    buildList.sets.push(entry);
     // Name from the catalog; if it does not know the number, the chip says so instead of silently counting it as a set without parts
     // along.
     return api('GET', `/v2/sets/info/${normalized}`)
@@ -60,7 +53,7 @@ async function plAddSet() {
         entry.unknown = d.in_catalog === false;
         plRenderSets();
       })
-      .catch(() => {});
+      .catch(reportTo('init'));
   });
   G('pl-setnr').value = '';
   G('pl-setnr').focus();
@@ -75,16 +68,16 @@ export function plRenderSets() {
   const c = G('pl-sets');
   if (!c) return;
   // Resetting only has something to do once there are sets or a finished list.
-  G('btn-pl-reset').disabled = !_plSets.length && !_plParts;
+  G('btn-pl-reset').disabled = !buildList.sets.length && !buildList.parts;
   // Without a set there is nothing to recompute; what to do is said once by the empty state.
-  G('btn-pl-gen').hidden = !_plSets.length;
-  if (!_plSets.length) {
+  G('btn-pl-gen').hidden = !buildList.sets.length;
+  if (!buildList.sets.length) {
     setHtml(c, emptyState({ ico: 'list', titleKey: 'pl.no_sets', textKey: 'pl.empty_like' }));
     return;
   }
   setHtml(
     c,
-    _plSets.map(
+    buildList.sets.map(
       (s, i) => html`
     <div class="pl-chip${s.unknown ? ' unknown' : ''}">
       <span class="pl-chip-nr">${s.set_number}</span>
@@ -102,13 +95,13 @@ export function plRenderSets() {
  * @param {number} i
  */
 function plRemoveSet(i) {
-  _plSets.splice(i, 1);
-  _plParts = null;
+  buildList.sets.splice(i, 1);
+  buildList.parts = null;
   G('pl-result').replaceChildren();
   G('pl-status').textContent = '';
   plExportStatus();
   plRenderSets();
-  if (_plSets.length) plGenerate();
+  if (buildList.sets.length) plGenerate();
 }
 
 /** Merging happens by the Rebrickable number, because the inventory is queried by it: several mold
@@ -178,9 +171,9 @@ async function plColorMap() {
 
 /** @param {number} errors @param {{ set_number: string }[]} known @param {{ set_number: string }[]} unknown */
 function plSummary(errors, known, unknown) {
-  const parts = (_plParts || []).reduce((s, x) => s + (Number(x.quantity) || 0), 0).toLocaleString(locale());
+  const parts = (buildList.parts || []).reduce((s, x) => s + (Number(x.quantity) || 0), 0).toLocaleString(locale());
   return (
-    `${tRaw('pl.summary_parts', { n: (_plParts || []).length, parts })} ${tRaw('pl.summary_sets', { n: known.length })}` +
+    `${tRaw('pl.summary_parts', { n: (buildList.parts || []).length, parts })} ${tRaw('pl.summary_sets', { n: known.length })}` +
     (errors ? ` (${tRaw('monitor.errors_n', { n: errors })})` : '') +
     (unknown.length
       ? ` · ${tRaw('pl.unknown_n', { n: unknown.length, numbers: unknown.map(s => s.set_number).join(', ') })}`
@@ -195,7 +188,7 @@ async function plGenerate() {
     await plAddSet();
     return;
   }
-  if (!_plSets.length) {
+  if (!buildList.sets.length) {
     fieldError('pl-setnr', tRaw('pl.first_set'));
     return;
   }
@@ -203,17 +196,17 @@ async function plGenerate() {
   G('pl-status').textContent = tRaw('pl.loading_lists');
   G('btn-pl-gen').disabled = true;
   G('pl-result').replaceChildren();
-  _plParts = null;
+  buildList.parts = null;
   plExportStatus();
 
   /** @type {Record<string, PlPart>} key "part number|color" or "fig:number" */
   const combined = {};
   let errors = 0;
   const rbToBlColor = await plColorMap();
-  _rbToBlColor = rbToBlColor;
+  buildList.rbToBl = rbToBlColor;
 
-  const known = _plSets.filter(s => !s.unknown),
-    unknown = _plSets.filter(s => s.unknown);
+  const known = buildList.sets.filter(s => !s.unknown),
+    unknown = buildList.sets.filter(s => s.unknown);
   for (const s of known) {
     G('pl-status').textContent = tRaw('pl.loading_set', { set: s.set_number });
     // Use user-independent CSV endpoints (work for all users regardless of import history)
@@ -231,7 +224,7 @@ async function plGenerate() {
   }
 
   if (run !== _plRun) return;
-  _plParts = Object.values(combined);
+  buildList.parts = Object.values(combined);
   G('pl-status').textContent = plSummary(errors, known, unknown);
   G('btn-pl-gen').disabled = false;
   plRenderTable(errors);
@@ -313,7 +306,7 @@ function plExportStatus() {
   const box = G('pl-export'),
     options = /** @type {HTMLDetailsElement | null} */ (document.getElementById('pl-options'));
   if (!box) return;
-  const empty = !_plParts?.length;
+  const empty = !buildList.parts?.length;
   box.hidden = empty;
   if (options) {
     options.hidden = empty;
@@ -335,12 +328,12 @@ function plPartRow(p) {
   const pkey = `${p.part_number}__${p.color_id || 0}`;
   // No fallback to the Rebrickable color number: that would yield a valid file with the wrong color.
   // Empty means unknown; plExportBricklink leaves such items out and names them.
-  const blColorId = p.bl_color_id ?? _rbToBlColor[p.color_id] ?? '';
+  const blColorId = p.bl_color_id ?? buildList.rbToBl[p.color_id] ?? '';
   return html`<div data-style="display:flex;align-items:center;gap:10px;padding:5px 4px;border-bottom:1px solid var(--bdr)">${img}<span data-style="font-family:monospace;font-size:var(--fs-2);color:var(--b600);min-width:65px;flex-shrink:0" title="Rebrickable: ${p.part_number}">${p.bl_part_number || p.part_number}</span><span data-style="flex:1;font-size:var(--fs-3)">${p.part_name}</span><span data-style="font-weight:700;font-size:var(--fs-3);width:6.5em;text-align:right;flex-shrink:0">×${p.quantity.toLocaleString(locale())}</span><span data-style="width:6.5em;flex-shrink:0;padding-left:6px"><input inputmode="numeric" type="number" min="0" value="0" data-key="${pkey}" data-need="${p.quantity}" data-part="${p.bl_part_number || p.part_number}" data-color="${blColorId}" data-rb-color="${p.color_id || 0}" data-color-name="${p.color_name || ''}" data-type="${(p.bl_part_number || p.part_number || 'P').startsWith('fig-') ? 'M' : 'P'}" class="pl-have-input" aria-label="${tRaw('pl.col_have')}: ${p.bl_part_number || p.part_number} ${p.color_name || ''}" data-style="width:58px;height:28px;border:1px solid var(--field-border);border-radius:5px;padding:0 6px;font-size:var(--fs-2);text-align:center" /></span></div>`;
 }
 
 function plRenderTable(error = 0) {
-  if (!_plParts?.length) {
+  if (!buildList.parts?.length) {
     // Name the cause: missing parts lists come from the Rebrickable catalog, not from the input.
     setHtml(
       G('pl-result'),
@@ -357,7 +350,7 @@ function plRenderTable(error = 0) {
   // Group by color
   /** @type {Record<string, { color_name: string, color_hex: string | null, parts: PlPart[] }>} */
   const byColor = {};
-  for (const p of _plParts) {
+  for (const p of buildList.parts) {
     const k = p.color_name;
     if (!byColor[k]) byColor[k] = { color_name: p.color_name, color_hex: p.color_hex, parts: [] };
     byColor[k].parts.push(p);
@@ -383,302 +376,13 @@ function plRenderTable(error = 0) {
   setHtml(G('pl-result'), markup);
 }
 
-async function plExportPdf() {
-  if (!_plParts?.length) return;
-  const btn = G('btn-pl-pdf');
-  // The release remembers the label instead of setting it anew at the end: here '📄 PDF' stood as a
-  // literal, although the button carries a data-i18n in the markup.
-  const free = btn ? buttonBusy(btn, tRaw('pdf.creating')) : () => {};
-  try {
-    const pdfParts = _plParts.map(p => ({
-      part_number: p.part_number,
-      bl_part_number: p.bl_part_number || p.part_number,
-      part_name: p.part_name,
-      color_name: p.color_name,
-      color_hex: p.color_hex,
-      color_id: p.color_id,
-      quantity: p.quantity,
-      image_url: p.image_url,
-      image_local: p.image_local || null,
-      is_fig: p.is_fig || false,
-    }));
-
-    // Step 1: start the async PDF job
-    const startResp = await apiRaw('POST', '/v2/sets/partslist-pdf', { body: { sets: _plSets, parts: pdfParts } });
-    if (!startResp.ok) throw new Error(`HTTP ${startResp.status}`);
-    const { jobId } = await startResp.json();
-    if (!jobId) throw new Error(tRaw('pdf.no_job_id'));
-
-    // Step 2: SSE instead of polling — the result comes immediately when finished. Fallback to polling if EventSource
-    // is not available.
-    if (btn) btn.textContent = tRaw('pdf.loading_images');
-    await /** @type {Promise<void>} */ (
-      new Promise((resolve, reject) => {
-        let settled = false;
-        // Countdown of the estimated remaining time (from etaSeconds from the server).
-        /** @type {number | null} */
-        let etaTimer = null;
-        /** @type {number} */
-        let etaRemaining = 0;
-        const stopEta = () => {
-          if (etaTimer) {
-            clearInterval(etaTimer);
-            etaTimer = null;
-          }
-        };
-        const startEta = (/** @type {number} */ sec) => {
-          if (etaTimer || !sec || sec <= 0) return;
-          etaRemaining = sec;
-          const tick = () => {
-            if (btn)
-              btn.textContent = etaRemaining > 0 ? tRaw('pdf.eta', { sec: etaRemaining }) : tRaw('pdf.almost_done');
-            if (etaRemaining > 0) etaRemaining--;
-          };
-          tick();
-          etaTimer = setInterval(tick, 1000);
-        };
-        const finish = (/** @type {string | null} */ err) => {
-          stopEta();
-          if (!settled) {
-            settled = true;
-            err ? reject(new Error(err)) : resolve();
-          }
-        };
-
-        const trySSE = () => {
-          const s = stream(`/v2/sets/partslist-pdf/stream/${jobId}`, {
-            event: ({ status, error, etaSeconds }) => {
-              if (status === 'running' && etaSeconds != null) startEta(etaSeconds);
-              if (status === 'done') {
-                s?.close();
-                finish(null);
-              } else if (status === 'error') {
-                s?.close();
-                finish(error || tRaw('pdf.server_error'));
-              }
-            },
-            error: () => {
-              if (!settled) pollPdfStatus(jobId, btn, finish, startEta);
-            },
-          });
-          if (!s) pollPdfStatus(jobId, btn, finish, startEta);
-        };
-        trySSE();
-      })
-    );
-
-    // Step 3: Download
-    const dlResp = await apiRaw('GET', `/v2/sets/partslist-pdf/download/${jobId}`);
-    if (!dlResp.ok) throw new Error(tRaw('pdf.download_error', { status: dlResp.status }));
-    const blob = await dlResp.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'parts-list.pdf';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-    toast(tRaw('pdf.created'), 'success');
-  } catch (e) {
-    console.error('PDF error:', e);
-    toast(tRaw('pdf.error_prefix') + ' ' + errorMessage(e), 'error');
-  } finally {
-    free();
-  }
-}
-
-// Polling fallback for the PDF export (only if EventSource is not available).
-/**
- * @param {string} jobId @param {HTMLElement | null} _btn
- * @param {(err: string | null) => void} finish @param {(sec: number) => void} startEta
- */
-async function pollPdfStatus(jobId, _btn, finish, startEta) {
-  const deadline = Date.now() + 10 * 60 * 1000;
-  while (Date.now() < deadline) {
-    await new Promise(r => setTimeout(r, 1500));
-    try {
-      const r = await apiRaw('GET', `/v2/sets/partslist-pdf/status/${jobId}`);
-      // An error status (job unknown, server gone) ends the waiting right away.
-      if (!r.ok) {
-        finish(tRaw('pdf.server_error'));
-        return;
-      }
-      const { status, error, etaSeconds } = await r.json();
-      if (status === 'running' && etaSeconds != null && startEta) startEta(etaSeconds);
-      if (status === 'done') {
-        finish(null);
-        return;
-      }
-      if (status === 'error') {
-        finish(error || t('pdf.server_error'));
-        return;
-      }
-    } catch (e) {
-      finish(errorMessage(e));
-      return;
-    }
-  }
-  finish(tRaw('pdf.timeout'));
-}
-
 export function plInit() {
   plRenderSets();
 }
 
-/** What is missing according to the table (demand minus available), with BrickLink color. */
-function missingParts() {
-  // Collect all fields "available" from the table
-  const inputs = /** @type {HTMLInputElement[]} */ (queryAll('.pl-have-input'));
-  /** @type {MissingPart[]} */
-  const missing = [];
-  inputs.forEach(inp => {
-    const need = parseInt(inp.dataset.need ?? '', 10) || 0;
-    const have = parseInt(inp.value, 10) || 0;
-    const diff = need - have;
-    if (diff > 0) {
-      const rbColor = parseInt(inp.dataset.rbColor ?? '', 10) || 0;
-      // `data-color` is empty if the catalog knows no BrickLink color
-      // (see plRenderTable). The map is asked once more, because it may not yet have been loaded when the table
-      // was drawn.
-      const raw = inp.dataset.color;
-      const fromCard = _rbToBlColor[rbColor];
-      const blColor = fromCard ?? (raw === '' || raw === undefined ? null : parseInt(raw, 10));
-      missing.push({
-        type: inp.dataset.type || 'P',
-        part: inp.dataset.part ?? '',
-        color: blColor != null && Number.isFinite(blColor) ? blColor : null,
-        colorName: inp.dataset.colorName || '',
-        qty: diff,
-      });
-    }
-  });
-  return missing;
-}
-
-/** @param {Record<string, MissingPart>} blMap @param {string} key @param {MissingPart} item */
-function addMissing(blMap, key, item) {
-  const there = blMap[key];
-  if (there) there.qty += item.qty;
-  else blMap[key] = item;
-}
-
-/** The parts of a minifig; false if they could not be read (then the whole figure goes on the list).
- * @param {Record<string, MissingPart>} blMap @param {MissingPart} m */
-async function addMinifigParts(blMap, m) {
-  try {
-    const dp = await api('GET', `/v2/minifigs/${encodeURIComponent(m.part)}/parts`);
-    if (!dp?.success || !dp.parts?.length) return false;
-    // MinifigParts does not name the fields of a row; this is how src/minifigs delivers them.
-    const parts =
-      /** @type {{ part_number: string, bl_part_number?: string | null, color_id: number, bl_color_id?: number | null, quantity?: number }[]} */ (
-        dp.parts
-      );
-    for (const p of parts) {
-      const blNum = p.bl_part_number || p.part_number;
-      // The same rule as in the table: no mapping means UNKNOWN, not "take the
-      // Rebrickable number".
-      const blColId = p.bl_color_id ?? _rbToBlColor[p.color_id] ?? null;
-      const qty = parseInt(String(p.quantity || 1), 10) * m.qty;
-      addMissing(blMap, `P|${blNum}|${blColId}`, { type: 'P', part: blNum, color: blColId, qty });
-    }
-    return true;
-  } catch (_) {
-    return false;
-  }
-}
-
-/** Resolve figures into their parts and add up identical BrickLink number+color.
- * @param {MissingPart[]} missing @returns {Promise<MissingPart[]>} */
-async function resolveMinifigs(missing) {
-  // Expand minifigs into individual parts and deduplicate by BL-ID + color
-  /** @type {Record<string, MissingPart>} key "kind|part number|color" */
-  const blMap = {};
-  for (const m of missing) {
-    if (m.type !== 'M') addMissing(blMap, `P|${m.part}|${m.color || 0}`, { ...m });
-    else if (!(await addMinifigParts(blMap, m)))
-      // Fallback: add whole minifig
-      addMissing(blMap, `M|${m.part}|0`, { type: 'M', part: m.part, color: 0, qty: m.qty });
-  }
-  return Object.values(blMap);
-}
-
-/** One chunk in a new tab (for copying), several as downloads. @param {string[]} pieces */
-function deliverWantedXml(pieces) {
-  if (pieces.length === 1) {
-    const blob = new Blob([pieces[0]], { type: 'text/plain; charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const tab = window.open(url, '_blank');
-    if (!tab) {
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'bricklink-wanted.xml';
-      a.click();
-      toast(tRaw('pdf.popup_blocked'), 'info');
-    } else {
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    }
-  } else {
-    for (const [i, part] of pieces.entries()) {
-      const url = URL.createObjectURL(new Blob([part], { type: 'text/plain; charset=utf-8' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `bricklink-wanted-${i + 1}.xml`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    }
-  }
-}
-
-async function plExportBricklink() {
-  // Ensure BL color mapping is loaded (may be empty if plGenerate was called before sync)
-  if (!Object.keys(_rbToBlColor).length) {
-    try {
-      const cm = await api('GET', '/v2/parts/bl-color-map');
-      if (cm?.success && cm.map) _rbToBlColor = /** @type {Record<string, number>} */ (cm.map);
-    } catch (_) {}
-  }
-  const condition = G('pl-bl-condition')?.value || 'X';
-  const missing = missingParts();
-  if (!missing.length) {
-    toast(tRaw('pl.none_missing'), 'info');
-    return;
-  }
-
-  const expanded = await resolveMinifigs(missing);
-
-  // Items without a known BrickLink color do not go along, they are named: a guessed color orders
-  // the wrong part, and one only notices at the parcel. Figures (type M) have no color and are never
-  // affected.
-  const withoutColor = expanded.filter(m => m.type !== 'M' && (m.color === null || m.color === undefined));
-  const exportable = expanded.filter(m => !withoutColor.includes(m));
-
-  const pieces = buildWantedXmlPieces(exportable.map(m => ({ ...m, condition })));
-
-  // BrickLink rejects a file above BL_UPLOAD_MAX_BYTES entirely. One chunk opens in the tab for copying as
-  // before; several are downloaded — one tab per chunk would be a popup storm.
-  deliverWantedXml(pieces);
-
-  toast(tRaw('pl.bl_exported', { n: exportable.length }), 'success');
-  if (pieces.length > 1) toast(tRaw('pl.bl_split', { n: pieces.length }), 'info');
-  // Last and as a message of its own, so that it does not get lost next to the success message: what is missing has to be
-  // read.
-  if (withoutColor.length) {
-    toast(
-      tRaw('pl.bl_no_color', {
-        n: withoutColor.length,
-        list:
-          withoutColor
-            .slice(0, 5)
-            .map(m => (m.colorName ? `${m.part} (${m.colorName})` : m.part))
-            .join(', ') + (withoutColor.length > 5 ? ' …' : ''),
-      }),
-      'error',
-    );
-  }
-}
-
 function plReset() {
-  _plSets = [];
-  _plParts = null;
+  buildList.sets = [];
+  buildList.parts = null;
   G('pl-result').replaceChildren();
   G('pl-status').textContent = '';
   plExportStatus();
@@ -707,8 +411,6 @@ function chooseView(id, value) {
 registerActions({
   chooseView,
   plAddSet,
-  plExportBricklink,
-  plExportPdf,
   plFillStock,
   plGenerate,
   plRemoveSet,
@@ -721,7 +423,24 @@ registerActions({
  * Imported bindings are read-only in ES modules. The function keeps the knowledge of what "empty" means for
  * this state where the state is defined.
  */
+/** The build list of one account must not survive into the next login. */
+subscribe('loggedOut', () => {
+  resetPartsList();
+  const plResult = G('pl-result');
+  if (plResult) plResult.replaceChildren();
+  const plSetsEl = G('pl-sets');
+  if (plSetsEl) plSetsEl.replaceChildren();
+  const plStatus = G('pl-status');
+  if (plStatus) plStatus.textContent = '';
+  ['btn-pl-pdf', 'btn-pl-bl', 'pl-bl-condition', 'pl-stock-row'].forEach(id => {
+    const el = G(id);
+    if (el) el.style.display = 'none';
+  });
+});
+subscribe('appStart', () => plRenderSets());
+subscribe('appShown', () => plInit());
+
 export function resetPartsList() {
-  _plParts = null;
-  _plSets = [];
+  buildList.parts = null;
+  buildList.sets = [];
 }

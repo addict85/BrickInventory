@@ -1,17 +1,12 @@
 import { isTrusted, registerActions, resolveAction } from './registry.js';
-import { imagePlaceholder, imageProvisional, imageLoaded, fullUrl, zoomStatus, PLACEHOLDER_SET } from './images.js';
-import { G, atPhoneSwitch } from './dom.js';
+import { imagePlaceholder, imageProvisional, imageLoaded, zoomStatus, PLACEHOLDER_SET } from './images.js';
+import { G } from './dom.js';
 import { setLang } from './account.js';
 import { toast } from './messages.js';
 import { tRaw } from '../i18n.js';
 import { saveJobSchedule } from './monitor.js';
-import { openPdfViewer } from './pdfviewer.js';
-import { allMinifigs, deleteManualFig, renderFigs, renderManualFigsTable, updateManualFig } from './minifigs.js';
-import { deleteWantedItem } from './wanted.js';
-import { autosaveSet, closeImageLightbox, openImageLightbox } from './set-detail.js';
-import { setQuantitiesField } from './detail-fields.js';
+import { deleteManualFig, deleteManualPart, updateManualFig } from './manual-items.js';
 import { hideProgress } from './progress.js';
-import { deleteManualPart } from './parts.js';
 
 // A delegated dispatcher for data-click & co. instead of onclick in markup: that way the CSP needs no
 // script-src 'unsafe-inline', and an overlooked XSS hole still runs into this line of defense.
@@ -66,6 +61,7 @@ import { deleteManualPart } from './parts.js';
       'saveState',
       'saveSetLocation',
       'saveStandardState',
+      'saveDefaultCurrency',
       'savePartColor',
       'savePartLocation',
       'startSetCsvImport',
@@ -346,37 +342,6 @@ function closeImportProgress() {
   if (b) b.style.display = 'none';
 }
 
-/**
- * @param {Event} ev
- * @this {HTMLElement}
- */
-function lightboxBackdrop(ev) {
-  if (ev && ev.target === this) closeImageLightbox();
-}
-
-/**
- *
- * Prefers data-orig over this.src: since the switch to thumbnails the tiles show a shrunk version, which
- * would look blurry in the zoom. data-orig carries the full resolution.
- * @this {HTMLElement}
- */
-function openImageLightboxFromEl() {
-  // Called from the image itself or from the button around a dialog image.
-  const img = this instanceof HTMLImageElement ? this : this.querySelector('img');
-  if (!img) return;
-  const src = img.dataset.orig && img.dataset.orig !== '/assets/set-placeholder.svg' ? img.dataset.orig : img.src;
-  // The dialog's title names what the image shows (set, part, figure), with a subtitle carrying the number.
-  const dialog = this.closest('.ovl');
-  const name = [
-    dialog?.querySelector('.mtit')?.textContent,
-    dialog?.querySelector('.msubtitle, [id$="-sub"]')?.textContent,
-  ]
-    .map(s => (s || '').trim())
-    .filter(Boolean)
-    .join(' – ');
-  openImageLightbox(typeof fullUrl === 'function' ? fullUrl(src) : src, name);
-}
-
 /** @this {HTMLSelectElement} */
 function setLangFromEl() {
   setLang(this.value);
@@ -385,18 +350,6 @@ function setLangFromEl() {
 function setDark() {
   window.__bimDark?.(this.value);
 }
-
-/**
- * The figures tab's view switch applies to both lists: it sits above both, so it also switches the
- * manually recorded figures.
- */
-function renderFigsAll() {
-  renderFigs(allMinifigs());
-  renderManualFigsTable();
-}
-atPhoneSwitch(() => {
-  if (G('figs-view')?.value === 'table') renderFigsAll();
-});
 
 // ── Wrappers for handlers that used to be an expression in the attribute ────
 // All get `this` = the triggering element and the event as the last argument (see the dispatcher above).
@@ -478,42 +431,6 @@ export function deleteManualPartStop(partNumber, colorId, owner, ev) {
   deleteManualPart(partNumber, parseInt(colorId, 10) || 0, owner);
 }
 
-/**
- * Delete a wanted item from its row.
- *
- * Since 24.09 the row opens the detail view across its WHOLE area — back then because it no longer had a
- * button. Now it has one again, and that's exactly why it needs the same stop-wrapped form as the tiles
- * next to it.
- * @param {string} arg
- * @param {Event | undefined} ev
- */
-export function stopDeleteWantedItem(arg, ev) {
-  ev?.stopPropagation();
-  deleteWantedItem(arg);
-}
-
-/**
- * @param {string} href
- * @param {string} desc
- * @param {Event | undefined} ev
- */
-export function openPdfViewerLink(href, desc, ev) {
-  ev?.preventDefault();
-  openPdfViewer(href, desc || '');
-}
-
-export function mQtyDec() {
-  const n = parseInt(G('m-qty').value || '1', 10);
-  if (n <= 1) return;
-  setQuantitiesField(n - 1);
-  autosaveSet();
-}
-
-export function mQtyInc() {
-  setQuantitiesField(parseInt(G('m-qty').value || '1', 10) + 1);
-  autosaveSet();
-}
-
 // ── Register handlers with the dispatcher (see js/registry.js) ──────────────
 // Names below are registry-exposed (data-click/data-change in index.html) — kept unchanged.
 registerActions({
@@ -523,13 +440,6 @@ registerActions({
   closePwModal,
   deleteManualFigStop,
   deleteManualPartStop,
-  stopDeleteWantedItem,
-  lightboxBackdrop,
-  mQtyDec,
-  mQtyInc,
-  openImageLightboxFromEl,
-  openPdfViewerLink,
-  renderFigsAll,
   saveJobMinutes,
   saveJobTime,
   saveManualFigBl,

@@ -10,6 +10,8 @@ const { JSDOM } = require('jsdom');
 const { sleep } = require('./helpers/time');
 
 const SOURCE = path.join(__dirname, '..', 'public', 'js', 'pdfviewer.js');
+// The gestures (Ctrl + wheel, pinch) live in their own module; the viewer calls into it.
+const GESTURES = path.join(__dirname, '..', 'public', 'js', 'zoom-gestures.js');
 
 const CONTAINER_W = 600;
 const CONTAINER_H = 400;
@@ -29,7 +31,8 @@ function withoutModuleShell(src) {
  *        before it is evaluated. Must change something, otherwise it fails.
  */
 async function workbench(rebuild) {
-  let code = withoutModuleShell(fs.readFileSync(SOURCE, 'utf8'));
+  let code =
+    withoutModuleShell(fs.readFileSync(GESTURES, 'utf8')) + '\n' + withoutModuleShell(fs.readFileSync(SOURCE, 'utf8'));
   if (rebuild) {
     const prior = code;
     code = rebuild(code);

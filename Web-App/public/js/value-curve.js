@@ -94,6 +94,11 @@ export function showChart(o) {
   if (!el) return;
   _last = o;
   G('portfolio-current').textContent = o.cards.market_value > 0 ? fmtN(o.cards.market_value, o.currency) : '—';
+  // The curve covers the comparable positions; when that is not all of them, its header says so
+  // instead of showing a second "Marktwert" next to the headline card.
+  G('portfolio-current-label').textContent = o.cards.value_partial
+    ? tRaw('finance.comparable', { n: o.positions.valued, of: o.positions.total })
+    : tRaw('finance.market_label');
   // With no history at all ("Max" empty) there is no period to choose from.
   const noHistory = !o.chart.enough_history && _chartPeriod === 'max';
   setPeriodButtons(noHistory);

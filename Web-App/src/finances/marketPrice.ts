@@ -8,6 +8,7 @@ import { marketPriceFrom } from '../catalog';
 import { NO_COLOR, conditionOf } from '../infra/validate';
 import type { FinancesContext } from './context';
 import { log } from '../infra/log';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 // A leaf without back references, so that callers import properly instead of late with require().
 export async function currentMarketPrice(
@@ -16,7 +17,7 @@ export async function currentMarketPrice(
   userId: number,
   condition: string | null = null,
 ) {
-  const currency = String(await k.settings.userValue(userId, 'currency', 'EUR'));
+  const currency = String(await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));
   // Parameter → user → global → 'N'.
   const effectiveCond = condition || (await k.settings.userDefaultCondition(userId));
   // condition as a hint: when creating, there is no acquisition yet from which
@@ -52,7 +53,7 @@ export async function partState(k: FinancesContext, userId: number, partNumber: 
 
 async function cacheSettings(k: FinancesContext, viewerId: number): Promise<{ currency: string; ttl: number }> {
   const [currency, ttlRaw] = await Promise.all([
-    k.settings.userValue(viewerId, 'currency', 'EUR'),
+    k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY),
     k.settings.globalValue('price_cache_ttl', '24'),
   ]);
   return { currency: String(currency), ttl: Math.max(1, parseInt(String(ttlRaw), 10)) };
@@ -176,7 +177,7 @@ export async function marketPriceWithOrigin(
   userId: number,
   condition: string | null = null,
 ) {
-  const currency = await k.settings.userValue(userId, 'currency', 'EUR');
+  const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
   const ttlHours = (await k.settings.globalValue('price_cache_ttl', '24')) || '24';
   const effCond = condition || (await partState(k, userId, partNumber, colorId));
   const priceData = await priceOrNone(
@@ -219,7 +220,7 @@ export async function estimateMinifigsPrice(
   condition = DEFAULT_PRICE_CONDITION,
 ): Promise<{ price: number; abdeckung: number | null } | null> {
   try {
-    const currency = await k.settings.userValue(userId, 'currency', 'EUR');
+    const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
     const cond0 = conditionOf(condition, DEFAULT_PRICE_CONDITION);
 
     // Look in the cache first: otherwise every figure would cost one fetch per part.
@@ -304,7 +305,7 @@ export async function figMarketPriceWithOrigin(
   blFigNumber?: string | null,
   condition: string | null = null,
 ) {
-  const currency = await k.settings.userValue(userId, 'currency', 'EUR');
+  const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
   const effCond = condition || (await minifigCondition(k, userId, figNumber));
   // BrickLink first, even without an own bl_fig_number: usually the own
   // number matches the BrickLink number.

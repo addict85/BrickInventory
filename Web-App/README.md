@@ -274,9 +274,9 @@ npm run check-contract  # Vertrag gegen einen laufenden Server (BASE_URL), nur v
 Grenzen, die nur sinken dürfen, stehen in einer Datei: `test/baselines.json`
 (Lint- und Formatfunde, Testtypen, stumme Fänge der Oberfläche, `rawHtml()` …).
 `npm run baselines:update` senkt jede auf den gemessenen Wert und hebt keine an;
-`test/ratchets.test.js` ist rot, sobald ein Wert darüber liegt. Bekannte
-Import-Kanten zwischen Ansichten stehen in
-`.dependency-cruiser-known-violations.json`; das Update streicht verschwundene.
+`test/ratchets.test.js` ist rot, sobald ein Wert darüber liegt. Import-Kanten
+zwischen Ansichten kennt `npm run deps` keine mehr: Ansichten reden über
+`events.js` und `view-hooks.js`, Geteiltes ist ein Baustein.
 
 **Fassungen.** Massgeblich ist, was ausgeliefert und in der CI geprüft wird:
 

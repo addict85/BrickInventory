@@ -9,6 +9,7 @@ import { toCents, inTenThousandths, sumFrom } from '../../infra/money';
 import type * as repo from '../repository/profitLoss';
 import { marketPriceFrom } from '../../catalog';
 import type { FinancesContext } from '../context';
+import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
 type PnlSet = Awaited<ReturnType<typeof repo.setsWithEntries>>[number];
 type Acquisition = Awaited<ReturnType<typeof loadSetEntries>>[number];
@@ -194,7 +195,7 @@ export async function profitLossSnapshot(k: FinancesContext, viewerId: number, i
   // Two quantities: viewerId — whose SETTINGS apply; ids — WHOSE DATA
   // is calculated. With the filter "sub-accounts" viewerId is missing from ids.
   const uids = await k.household.scopeFrom(idsChoice);
-  const currency = await k.settings.userValue(viewerId, 'currency', 'EUR');
+  const currency = await k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY);
   const sets = await k.profitLoss.setsWithEntries(uids);
   // From the acquisitions, so that gallery, detail and finances show the same numbers.
   const acqRows = sets.length ? await k.acquisitions.loadSetEntries(uids, currency) : [];

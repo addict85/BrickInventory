@@ -28,11 +28,14 @@ export const PATHS = {
   locations: 'lagerorte',
   household: 'haushalt',
   data: 'daten',
-  trash: 'trash',
-  comparison: 'compare',
-  app: 'app',
+  trash: 'papierkorb',
+  comparison: 'vergleich',
+  app: 'android-app',
 };
-const VIEW = Object.fromEntries(Object.entries(PATHS).map(([a, p]) => [p, a]));
+/** Earlier paths keep working: bookmarks and links in old mails point there. */
+const ALIASES = { trash: 'trash', compare: 'comparison', app: 'app' };
+/** @type {Record<string, string>} */
+const VIEW = { ...ALIASES, ...Object.fromEntries(Object.entries(PATHS).map(([a, p]) => [p, a])) };
 const VIEWS = new Set([
   'profile',
   'vouchers',

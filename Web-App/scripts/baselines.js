@@ -6,11 +6,9 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
 
 const WEB = path.join(__dirname, '..');
 const FILE = path.join(WEB, 'test', 'baselines.json');
-const KNOWN = path.join(WEB, '.dependency-cruiser-known-violations.json');
 
 const read = (/** @type {string} */ rel) => fs.readFileSync(path.join(WEB, rel), 'utf8');
 /** @param {string} dir @param {RegExp} name @returns {string[]} paths relative to WEB */
@@ -80,28 +78,6 @@ const METRICS = {
   },
 };
 
-/** Import edges between UI views that dependency-cruiser still accepts (known violations). */
-function pruneKnownViolations() {
-  const r = spawnSync(
-    process.execPath,
-    [
-      path.join(WEB, 'node_modules', 'dependency-cruiser', 'bin', 'dependency-cruiser.mjs'),
-      '--output-type',
-      'json',
-      ...DEPS_SCOPE,
-    ],
-    { cwd: WEB, encoding: 'utf8', maxBuffer: 1 << 28 },
-  );
-  /** @typedef {{ from: string, to: string, rule: { name: string } }} Violation */
-  const key = (/** @type {Violation} */ v) => `${v.from} ${v.to} ${v.rule.name}`;
-  const now = new Set(JSON.parse(r.stdout).summary.violations.map(key));
-  /** @type {Violation[]} */
-  const known = JSON.parse(fs.readFileSync(KNOWN, 'utf8'));
-  const kept = known.filter(v => now.has(key(v)));
-  fs.writeFileSync(KNOWN, `${JSON.stringify(kept, null, 2)}\n`);
-  return known.length - kept.length;
-}
-
 /** What npm run deps cruises. */
 const DEPS_SCOPE = ['src', 'routes', 'jobs', 'db', 'clients', 'startup', 'server.ts', 'public/js', 'public/i18n.js'];
 
@@ -126,7 +102,6 @@ function main() {
   for (const k of Object.keys(actual)) console.log(`${k}: ${actual[k]} (baseline ${baselines[k]})`);
   if (mode === '--update') {
     fs.writeFileSync(FILE, `${JSON.stringify(lower(baselines, actual), null, 2)}\n`);
-    console.log(`known dependency violations pruned: ${pruneKnownViolations()}`);
   }
   if (over.length) {
     console.error(`above the baseline (never raised automatically): ${over.join(', ')}`);

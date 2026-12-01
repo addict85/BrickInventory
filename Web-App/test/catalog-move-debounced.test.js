@@ -13,7 +13,7 @@ const JS = path.join(__dirname, '..', 'public', 'js');
 /** Remove import/export — the file is evaluated here as a classic script. */
 function withoutModuleShell(src) {
   return (
-    'function registerActions(){}\n' +
+    'function registerActions(){}\nfunction registerView(){}\nfunction subscribe(){}\n' +
     'function tRaw(k, v){ return typeof t === "function" ? t(k, v) : k; }\n' +
     src.replace(/^import[^;]*;\s*$/gm, '').replace(/^export\s+/gm, '')
   );
@@ -34,6 +34,8 @@ async function measureMove(withDebounce) {
     withoutModuleShell(fs.readFileSync(path.join(JS, 'components.js'), 'utf8')) +
     '\n' +
     withoutModuleShell(fs.readFileSync(path.join(JS, 'load-guard.js'), 'utf8')) +
+    '\n' +
+    withoutModuleShell(fs.readFileSync(path.join(JS, 'catalog-card.js'), 'utf8')) +
     '\n' +
     withoutModuleShell(fs.readFileSync(path.join(JS, 'catalog.js'), 'utf8'));
   if (!withDebounce) {

@@ -171,7 +171,7 @@ export function acquisitionDaySql(alias = ''): string {
  * price in another currency would falsify averages. The currency comes
  * once per query from [kontowaehrungJoin]. */
 export function inAccountCurrency(table: string, alias = 'kw'): string {
-  return `${table}.currency = COALESCE(${alias}.value, 'EUR')`;
+  return `${table}.currency = COALESCE(${alias}.value, account_currency(${table}.user_id))`;
 }
 
 /** The account currency as a JOIN source for [inKontowaehrung]. */

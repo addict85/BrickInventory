@@ -6,6 +6,7 @@ import type { CsvImportReport } from '../infra/csvExport';
 import * as repo from './repository/setDetail';
 import { attempts } from '../infra/result';
 import type { SetsContext } from './context';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 /** In the inventory's condition. null: no set in scope. */
 export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer | number[], sn: string) {
@@ -47,7 +48,7 @@ export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer
 /** The currency from the settings, not from the request: two sources
  * would drift apart at the next change. */
 export async function currencyOf(sk: SetsContext, uid: number): Promise<string> {
-  return String(await sk.settings.userValue(uid, 'currency', 'EUR'));
+  return String(await sk.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
 }
 
 export function readSetAlerts(sk: SetsContext, uid: number, sn: string) {

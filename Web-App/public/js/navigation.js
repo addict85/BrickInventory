@@ -1,41 +1,19 @@
-// Tabs, user menu, views and the filters that reload several lists. Stands above all views and
-// may load each; the router reaches the views via targets.js, not via an import.
+// Tabs, user menu, views and the filters that reload several lists. Each view registers what it
+// does on open, reset and reload (view-hooks.js); the router reaches the views via targets.js.
 import { registerTarget } from './targets.js';
 import { registerActions } from './registry.js';
 import { G, emptyState, queryAll, queryOne, setHtml, rollKind } from './dom.js';
 import { loggedInAccount, lastImportAt } from './state.js';
-import { loadSchedules, loadMonitor, stopMonitor } from './monitor.js';
-import { resetMinifigsFilter, loadManualFigsTable, loadMinifigs } from './minifigs.js';
-import { initCatalog, resetCatalog } from './catalog.js';
-import { pollJobStatus, stopJobPolling } from './admin.js';
-import { loadAlertOverview } from './alerts.js';
-import { loadLocationManagement } from './storage-locations.js';
-import {
-  loadApiLimits,
-  loadCacheStats,
-  loadCacheTtl,
-  loadProfile,
-  loadRateLimitStats,
-  loadSettings,
-} from './settings.js';
-import { loadTls, loadTokens } from './accesses.js';
-import { loadHousehold } from './household.js';
-import { loadVouchers } from './vouchers.js';
-import { loadWanted, resetWantedFilter } from './wanted.js';
 import { loadTrash } from './trash.js';
-import { loadPasskeys } from './passkeys.js';
-import { loadSecondFactor } from './second-factor.js';
-import { loadParts, resetPartsFilter, loadManualParts } from './parts.js';
-import { loadBrickColors } from './part-add.js';
-import { reportView, reportFilter } from './router.js';
-import { setLocationMode, setScopeMode } from './account-filter.js';
-import { collectionSubtitle } from './account-locations.js';
+import { registerView, runView } from './view-hooks.js';
+import { reportView } from './router.js';
 import { setScrollLabel } from './scrollbar.js';
 import { tRaw } from '../i18n.js';
 import { subscribe, emit } from './events.js';
 import { esc } from './escaping.js';
 import { toast } from './messages.js';
 import { api } from './api.js';
+import { closeMenu } from './menus.js';
 
 /** The nav tab's icon also before the page title, copied from the tab so both stay alike. @param {string | undefined} tab */
 function syncTabTitleIcon(tab) {
@@ -71,7 +49,7 @@ function markGroup(tab) {
   collection?.classList.toggle('group-active', !!tab && COLLECTION.includes(tab));
   document
     .querySelector('.ntab[data-tab="more"]')
-    ?.classList.toggle('group-active', !!tab && (MORE_TABS.includes(tab) || tab in VIEWS));
+    ?.classList.toggle('group-active', !!tab && (MORE_TABS.includes(tab) || VIEWS.has(tab)));
   // The three buttons switch the view; the open one is the current page.
   queryAll('.collection-choice [data-arg]').forEach(b => {
     if (b.dataset.arg === tab) b.setAttribute('aria-current', 'page');
@@ -143,46 +121,19 @@ const afterImportAgain = load => {
   if (Date.now() - lastImportAt < 30000) setTimeout(load, 5000);
 };
 
-/** What a tab loads when it is opened. @type {Record<string, () => void>} */
-const TAB_LOADERS = {
+/** What a tab loads when it is opened; a list fed by an import that just ran loads once more.
+ * @param {string} tab */
+function loadTab(tab) {
   // loadGallery() loads the metrics itself; a second call cost double on the budget (apiThrottle.ts).
-  gallery: () => emit('collectionLoad'),
-  catalog: () => initCatalog(),
-  wanted: () => loadWanted(),
-  parts: () => {
-    loadParts();
-    loadManualParts();
-    loadBrickColors();
-    afterImportAgain(() => {
-      loadParts();
-      loadManualParts();
-    });
-  },
-  minifigs: () => {
-    loadMinifigs();
-    afterImportAgain(loadMinifigs);
-  },
+  if (tab === 'gallery') emit('collectionLoad');
   // loadFinance already fetches parts+minifigs valuation in parallel
-  finance: () => emit('financesLoad'),
-  // The tab only carries the admin sections; whatever used to be loaded along here is fetched by the
-  // respective view when opening (see openView below). Whoever looks up the API keys needs no voucher list.
-  settings: () => {
-    showSettingAccess();
-    loadSettings();
-    if (loggedInAccount?.isAdmin) {
-      loadApiLimits();
-      loadCacheTtl();
-      loadSchedules();
-    }
-  },
-  monitor: () => {
-    loadMonitor();
-    loadCacheStats();
-    loadRateLimitStats();
-    stopJobPolling();
-    pollJobStatus();
-  },
-};
+  else if (tab === 'finance') emit('financesLoad');
+  else {
+    if (tab === 'settings') showSettingAccess();
+    runView(tab, 'open');
+  }
+  if (tab === 'parts' || tab === 'minifigs') afterImportAgain(() => runView(tab, 'reload'));
+}
 
 export function bindTabs() {
   queryAll('.ntab').forEach(t => {
@@ -208,8 +159,8 @@ export function bindTabs() {
       // The year label at the scroll bar belongs ONLY in the catalog. Without this unregistering the function registered there
       // kept delivering a year — even in the gallery, where the number means nothing.
       if (tab !== 'catalog') setScrollLabel(null);
-      TAB_LOADERS[tab]?.();
-      if (tab !== 'monitor' && stopMonitor()) stopJobPolling();
+      loadTab(tab);
+      if (tab !== 'monitor') runView('monitor', 'leave');
     });
   });
   // On every bindTabs() call (also after login), so every title has its icon before the first click.
@@ -218,31 +169,23 @@ export function bindTabs() {
   });
 }
 
-// The views behind "More", as in the Android app; each loads only what it shows.
-/** @type {Record<string, () => unknown>} */
-const VIEWS = {
-  profile: () => {
-    loadSettings();
-    loadProfile();
-    loadSecondFactor();
-    loadPasskeys();
-  },
-  vouchers: () => loadVouchers(),
-  alerts: () => loadAlertOverview(),
-  locations: () => loadLocationManagement(),
-  household: () => loadHousehold(),
-  data: () => {},
-  trash: () => loadTrash(),
-  comparison: () => {},
-  app: () => {
-    loadTokens();
-    loadTls();
-  },
-};
+// The views behind "More", as in the Android app; each loads only what it shows (its 'open' hook).
+const VIEWS = new Set([
+  'profile',
+  'vouchers',
+  'alerts',
+  'locations',
+  'household',
+  'data',
+  'trash',
+  'comparison',
+  'app',
+]);
+registerView('trash', { open: loadTrash });
 
 /** Open a view from the menu. @param {string} name */
 export function openView(name) {
-  if (!VIEWS[name]) return;
+  if (!VIEWS.has(name)) return;
   const surface = G('tab-' + name);
   if (!surface) return;
   const fromMenu = fromList();
@@ -261,7 +204,7 @@ export function openView(name) {
   // middle of a foreign page.
   window.scrollTo({ top: 0, behavior: rollKind() });
   if (fromMenu) focusOnTitle(surface);
-  VIEWS[name]();
+  runView(name, 'open');
 }
 
 /**
@@ -340,82 +283,6 @@ function observeTitle(surface) {
   _titleObserver.observe(h1);
 }
 
-function closeMenu(focusBack = false) {
-  const pop = G('umenu-pop');
-  const inside = !!pop && pop.contains(document.activeElement);
-  if (pop) pop.style.display = 'none';
-  const button = G('btn-umenu');
-  if (button) button.setAttribute('aria-expanded', 'false');
-  if (button && focusBack && inside) button.focus();
-}
-
-/** The visible entries; `admin-only` is hidden for other accounts. */
-function menuEntries() {
-  return /** @type {HTMLElement[]} */ ([...(G('umenu-pop')?.querySelectorAll('[role="menuitem"]') ?? [])]).filter(
-    e => e.style.display !== 'none',
-  );
-}
-
-/** Opens the menu and sets the focus on the first (or last) entry. */
-function openMenu(last = false) {
-  const pop = G('umenu-pop');
-  if (!pop) return;
-  pop.style.display = 'block';
-  G('btn-umenu')?.setAttribute('aria-expanded', 'true');
-  const e = menuEntries();
-  (last ? e[e.length - 1] : e[0])?.focus();
-}
-
-/** Open and close the menu. */
-export function userMenu() {
-  const pop = G('umenu-pop');
-  if (!pop) return;
-  if (pop.style.display !== 'none') {
-    closeMenu();
-    return;
-  }
-  openMenu();
-}
-
-// Keyboard according to the APG pattern "Menu Button": a screen reader announces role=menu, and users then expect
-// arrow keys instead of Tab.
-document.addEventListener('keydown', ev => {
-  const target = ev.target instanceof Element ? ev.target : null;
-  if (target?.id === 'btn-umenu' && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) {
-    ev.preventDefault();
-    openMenu(ev.key === 'ArrowUp');
-    return;
-  }
-  if (!target?.closest('#umenu-pop')) return;
-  const e = menuEntries(),
-    i = e.indexOf(/** @type {HTMLElement} */ (target));
-  const nach = { ArrowDown: (i + 1) % e.length, ArrowUp: (i - 1 + e.length) % e.length, Home: 0, End: e.length - 1 }[
-    ev.key
-  ];
-  if (nach !== undefined) {
-    ev.preventDefault();
-    e[nach]?.focus();
-    return;
-  }
-  if (ev.key === 'Tab') closeMenu();
-});
-
-// Close when someone taps next to it or presses Escape. Escape brings the focus back to the menu button,
-// otherwise it would fall to the page start.
-document.addEventListener('click', ev => {
-  const pop = G('umenu-pop');
-  if (!pop || pop.style.display === 'none') return;
-  if (ev.target instanceof Element && ev.target.closest('.umenu-wrap')) return;
-  closeMenu();
-});
-
-document.addEventListener('keydown', ev => {
-  if (ev.key === 'Escape') {
-    closeMenu(true);
-    closeImportMenus(null, true);
-  }
-});
-
 // Logged out, #content is hidden; the skip link then leads into the login form instead of nowhere.
 document.querySelector('.skip-link')?.addEventListener('click', ev => {
   if (G('content')?.checkVisibility?.() !== false) return;
@@ -426,116 +293,6 @@ document.querySelector('.skip-link')?.addEventListener('click', ev => {
   if (!field) return;
   ev.preventDefault();
   field.focus();
-});
-
-/** Close open import menus, except the one in which `except` lies. @param {Node | null} except */
-function closeImportMenus(except, focusBack = false) {
-  /** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll('details.import-menu[open]')).forEach(d => {
-    if (except && d.contains(except)) return;
-    d.open = false;
-    if (focusBack && d.contains(document.activeElement)) d.querySelector('summary')?.focus();
-  });
-}
-
-// A click next to it closes the menu; a choice within it (file, template) as well.
-document.addEventListener('click', ev => {
-  const target = ev.target instanceof Element ? ev.target : null;
-  closeImportMenus(target);
-  const d = /** @type {HTMLDetailsElement|null} */ (target?.closest('.import-toggle a')?.closest('details') ?? null);
-  if (d) d.open = false;
-});
-
-document.addEventListener('change', ev => {
-  const d =
-    ev.target instanceof Element
-      ? /** @type {HTMLDetailsElement|null} */ (ev.target.closest('details.import-menu'))
-      : null;
-  if (d) d.open = false;
-});
-
-/**
- * Clear all filters of a view (button in the empty state without hits).
- * @param {string} view
- */
-function resetFilter(view) {
-  if (view === 'gallery') {
-    G('gs').value = '';
-    G('gtheme').value = '';
-    setLocationMode('gallery', '');
-    if (G('storage-gallery')) G('storage-gallery').value = '';
-    emit('collectionLoad');
-  } else if (view === 'wanted') resetWantedFilter();
-  else if (view === 'catalog') resetCatalog();
-  else if (view === 'parts') resetPartsFilter();
-  else if (view === 'minifigs') resetMinifigsFilter();
-  reportFilter();
-}
-
-/**
- * Switch — reloads ONLY the affected view, as with the account filter.
- *
- * In the parts tab BOTH lists: since the storage location filter also hits the manually captured parts
- * (getManualParts), switching without loadManualParts() would be a half-applied filter — at the top
- * unfiltered, at the bottom filtered. The same reasoning as for onScopeChange() below.
- * @param {string} view
- */
-export function onStorageChange(view) {
-  const el = G('storage-' + view);
-  if (!el) return;
-  setLocationMode(view, el.value);
-  if (view === 'gallery') emit('collectionLoad');
-  if (view === 'parts') {
-    loadParts();
-    loadManualParts();
-  }
-}
-
-/**
- * Switch — reloads ONLY the affected view.
- *
- * The choice applies per view; reloading all four at the same time would touch three views nobody
- * is looking at right now, and trigger price fetches along the way.
- * @param {string} view
- */
-export function onScopeChange(view) {
-  const el = G('scope-' + view);
-  if (!el) return;
-  setScopeMode(view, el.value);
-  collectionSubtitle(view);
-  if (view === 'gallery') emit('collectionLoad');
-  // Parts and minifigures each have TWO lists (from sets, captured by hand) with their own endpoints.
-  if (view === 'parts') {
-    loadParts();
-    loadManualParts();
-  }
-  if (view === 'minifigs') {
-    loadMinifigs();
-    loadManualFigsTable();
-  }
-  if (view === 'finance') emit('financesLoad');
-  if (view === 'wanted') loadWanted();
-}
-
-// A real language change rebuilds the open tab. The gallery is only redrawn: a reload
-// emptied the grid in between.
-subscribe('languageChanged', ({ realSwitch }) => {
-  if (!realSwitch) return;
-  const active = /** @type {HTMLElement|null} */ (document.querySelector('.ntab.active'))?.dataset?.tab;
-  if (active === 'parts') {
-    loadParts();
-    loadManualParts();
-  }
-  if (active === 'minifigs') loadMinifigs();
-  if (active === 'finance') emit('financesLoad');
-  if (active === 'settings') {
-    loadSettings();
-    loadProfile();
-  }
-  if (active === 'monitor') {
-    loadMonitor();
-    loadCacheStats();
-  }
-  if (active === 'gallery') emit('collectionDraw');
 });
 
 /** From a dialog to a page; the dialog's own close button runs first, so it cleans up as usual.
@@ -587,13 +344,13 @@ registerTarget({ view: openView });
 
 registerActions({
   toggleFilter,
-  resetFilter,
-  userMenu,
   openView,
   openTab,
   importInto,
   openComparison,
   viewFromDialog,
-  onScopeChange,
-  onStorageChange,
 });
+
+subscribe('appStart', () => bindTabs());
+subscribe('appShown', () => bindTabs());
+subscribe('appRouted', () => refreshPageName());

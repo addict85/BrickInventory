@@ -4,12 +4,12 @@ import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { formError } from './form.js';
 import { toast, showError } from './messages.js';
-import { loadUsers } from './user-management.js';
 import { html, rawHtml } from './escaping.js';
 import { fmtDate } from './format.js';
 import { emit } from './events.js';
 import { loggedInAccount } from './state.js';
 import { confirmDelete, withStepUp } from './confirm-prompt.js';
+import { registerView } from './view-hooks.js';
 
 // ═══ Second factor in the profile (server: src/factors/secondFactor.ts) ══════════════
 // Flow: QR code and key → confirm code → show the ten recovery codes once. After that: disable
@@ -249,7 +249,7 @@ export async function resetSecondFactor(uid, name) {
     d.effective_at ? tRaw('users.takeover_later', { time: fmtDate(d.effective_at, 'datetime') }) : tRaw('sf.disabled'),
     'success',
   );
-  loadUsers();
+  emit('usersChanged');
 }
 
 /** Set up: reloading opens the app. */
@@ -270,3 +270,5 @@ registerActions({
   saveRecoveryCodes,
   resetSecondFactor,
 });
+
+registerView('profile', { open: loadSecondFactor });

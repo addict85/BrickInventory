@@ -63,7 +63,7 @@ test('a new copy follows the acquisitions, not the stored value', { concurrency:
     ])
       await db.run(
         `INSERT INTO price_cache (set_number,condition,currency_code,min_price,avg_price,max_price,qty_avg_price,total_quantity,fetched_at)
-                    VALUES ($1,$2,'EUR',$3,$3,$3,$3,5,NOW())
+                    VALUES ($1,$2,'CHF',$3,$3,$3,$3,5,NOW())
                     ON CONFLICT (set_number,condition,currency_code) DO UPDATE SET avg_price=$3`,
         [SET, c, p],
       );

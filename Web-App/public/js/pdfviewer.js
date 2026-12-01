@@ -3,6 +3,7 @@ import { registerActions } from './registry.js';
 import { G, setHtml } from './dom.js';
 import { tRaw } from '../i18n.js';
 import { html } from './escaping.js';
+import { attachZoomGestures } from './zoom-gestures.js';
 
 /** @type {PdfDocument | null} */
 let _pdfDoc = null;
@@ -317,23 +318,6 @@ function pdfZoomReset() {
   _pdfSetZoom(1, null, null);
 }
 
-/**
- * Ctrl/⌘ + wheel zooms the PDF instead of the whole UI; without a modifier key the wheel keeps scrolling, because one
- * mostly pages through instructions. The pointer is the anchor.
- */
-/** @param {WheelEvent} ev */
-function _pdfRad(ev) {
-  if (!ev.ctrlKey && !ev.metaKey) return;
-  ev.preventDefault();
-  const container = G('pdf-viewer-pages');
-  if (!container) return;
-  const r = container.getBoundingClientRect();
-  // Depending on the device deltaY is pixels, lines or pages — only the sign is reliable everywhere, the
-  // magnitude is not. Hence a fixed step.
-  const f = ev.deltaY < 0 ? PDF_ZOOM_STEP : 1 / PDF_ZOOM_STEP;
-  _pdfSetZoom(_pdfZoom * f, ev.clientX - r.left, ev.clientY - r.top);
-}
-
 /** Keyboard: + / − / 0, while the PDF window is open. */
 /** @param {KeyboardEvent} ev */
 function _pdfKey(ev) {
@@ -354,50 +338,6 @@ function _pdfKey(ev) {
   }
 }
 
-// ── Two-finger gesture ──────────────────────────────────────────────────────
-//
-// The browser can zoom by itself (the page has no user-scalable=no), but it zooms the viewport:
-// header and buttons grow along, and the image becomes soft because the canvas stays the same. Here
-// the PAGE is zoomed and re-rendered instead, which is why the viewer intercepts the gesture.
-let _pdfPinchGap = 0,
-  _pdfPinchZoom = 1;
-
-/** @param {Touch} t1 @param {Touch} t2 */
-function _pdfGap(t1, t2) {
-  const dx = t1.clientX - t2.clientX,
-    dy = t1.clientY - t2.clientY;
-  return Math.sqrt(dx * dx + dy * dy);
-}
-
-/** @param {TouchEvent} ev */
-function _pdfTouchStart(ev) {
-  if (ev.touches.length !== 2) {
-    _pdfPinchGap = 0;
-    return;
-  }
-  _pdfPinchGap = _pdfGap(ev.touches[0], ev.touches[1]);
-  _pdfPinchZoom = _pdfZoom;
-}
-
-/** @param {TouchEvent} ev */
-function _pdfTouchMove(ev) {
-  if (ev.touches.length !== 2 || !_pdfPinchGap) return;
-  ev.preventDefault();
-  const container = G('pdf-viewer-pages');
-  if (!container) return;
-  const r = container.getBoundingClientRect();
-  const now = _pdfGap(ev.touches[0], ev.touches[1]);
-  // The anchor is the middle between the fingers — the point both enclose.
-  const mx = (ev.touches[0].clientX + ev.touches[1].clientX) / 2 - r.left;
-  const my = (ev.touches[0].clientY + ev.touches[1].clientY) / 2 - r.top;
-  _pdfSetZoom(_pdfPinchZoom * (now / _pdfPinchGap), mx, my);
-}
-
-/** @param {TouchEvent} ev */
-function _pdfTouchEnd(ev) {
-  if (ev.touches.length < 2) _pdfPinchGap = 0;
-}
-
 /**
  * Register listeners on the container once, not on every openPdfViewer(): otherwise after ten PDFs one
  * wheel turn would zoom tenfold. passive:false, so that preventDefault() applies and the browser does not zoom along.
@@ -406,11 +346,7 @@ function _pdfAttachListenerOne() {
   const container = G('pdf-viewer-pages');
   if (!container || container.dataset.zoomReady === '1') return;
   container.dataset.zoomReady = '1';
-  container.addEventListener('wheel', _pdfRad, { passive: false });
-  container.addEventListener('touchstart', _pdfTouchStart, { passive: true });
-  container.addEventListener('touchmove', _pdfTouchMove, { passive: false });
-  container.addEventListener('touchend', _pdfTouchEnd, { passive: true });
-  container.addEventListener('touchcancel', _pdfTouchEnd, { passive: true });
+  attachZoomGestures(container, { zoom: () => _pdfZoom, setZoom: _pdfSetZoom, step: PDF_ZOOM_STEP });
   document.addEventListener('keydown', _pdfKey);
 }
 
@@ -456,3 +392,15 @@ function printPdfViewer() {
 
 // The buttons in the PDF window register here: the handler belongs to the module that implements it.
 registerActions({ closePdfViewer, printPdfViewer, pdfZoomIn, pdfZoomOut, pdfZoomReset });
+
+/**
+ * @param {string} href
+ * @param {string} desc
+ * @param {Event | undefined} ev
+ */
+export function openPdfViewerLink(href, desc, ev) {
+  ev?.preventDefault();
+  openPdfViewer(href, desc || '');
+}
+
+registerActions({ openPdfViewerLink });

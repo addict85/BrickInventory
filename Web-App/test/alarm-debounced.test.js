@@ -14,7 +14,7 @@ const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 const { BUNDLE_FILE, placeBundleSafe } = require('./helpers/bundle');
 placeBundleSafe();
 const BUNDLE = fs.readFileSync(BUNDLE_FILE, 'utf8');
-const ADMIN = fs.readFileSync(path.join(ROOT, 'public', 'js', 'detail-fields.js'), 'utf8');
+const ADMIN = fs.readFileSync(path.join(ROOT, 'public', 'js', 'price-alert-field.js'), 'utf8');
 
 /**
  * The three controls of the alert — cut FROM THE REAL SOURCE TEXT.

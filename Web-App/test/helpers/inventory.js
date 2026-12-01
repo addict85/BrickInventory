@@ -362,6 +362,12 @@ async function patternHousehold(db, uid) {
     )
   ).id;
   await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1, $2)', [uid, kid]);
+  // A household has one currency: the child takes the main account's (account_currency()).
+  await db.run(
+    `INSERT INTO user_settings (user_id, key, value) SELECT $2, 'currency', account_currency($1)
+     ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value`,
+    [uid, kid],
+  );
   await holdsSet(db, kid, '21318-1', 1, { price: 210, addedAt: '2026-06-02T10:00:00Z' });
   return kid;
 }

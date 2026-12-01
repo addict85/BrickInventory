@@ -5,6 +5,7 @@ import { tRaw } from '../i18n.js';
 import { api } from './api.js';
 import { G } from './dom.js';
 import { toast } from './messages.js';
+import { background } from './error-capture.js';
 
 // Codes printed on set boxes: EAN-13 in Europe, UPC-A in North America; EAN-8 on a few small polybags.
 const BOX_FORMATS = ['ean_13', 'upc_a', 'ean_8'];
@@ -63,7 +64,7 @@ async function startScan(formats) {
   const video = /** @type {HTMLVideoElement} */ (/** @type {unknown} */ (G('add-scan-video')));
   video.srcObject = stream;
   G('add-scan-box').hidden = false;
-  await video.play().catch(() => {});
+  await background(video.play(), 'barcode-scan:play');
   const detector = new window.BarcodeDetector({ formats });
   const tick = async () => {
     if (!running) return;

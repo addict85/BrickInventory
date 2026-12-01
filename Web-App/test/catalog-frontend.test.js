@@ -36,6 +36,10 @@ const CODE =
   '\n' +
   stripModuleSyntax(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'load-guard.js'), 'utf8')) +
   '\n' +
+  // Events and view hooks have no listener in the sandbox; the card markup is the real one.
+  'function subscribe() {}\nfunction registerView() {}\n' +
+  stripModuleSyntax(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'catalog-card.js'), 'utf8')) +
+  '\n' +
   stripModuleSyntax(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'catalog.js'), 'utf8'));
 const dom = new JSDOM(
   `<!doctype html><html><body>
@@ -241,7 +245,11 @@ test('catalog frontend: page blocks, year filter, own scroll bar', async () => {
     /_catItems = _catItems\.concat\(d\.sets\);[\s\S]{0,200}_loadVisiblePages\(\)/.test(source),
     null,
   );
-  check('Kacheln tragen ihr Jahr', /data-year="/.test(source), null);
+  check(
+    'Kacheln tragen ihr Jahr',
+    /data-year="/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'catalog-card.js'), 'utf8')),
+    null,
+  );
   // Unloaded pages are ONE empty block, not 60 tile placeholders: with
   // 25 000 sets that would be over 25 000 elements at once.
   check('leere Seite ist ein einzelner Block', /class="cat-page cat-page-ph" data-page=/.test(source), null);
