@@ -285,7 +285,7 @@ export async function importWantedListCsv(k: WantedContext, owner: number, text:
       }
     } catch (e) {
       errors++;
-      results.push({ set_number: setNumber, action: 'error', error: publicError(e, 'wanted-csv:zeile').error });
+      results.push({ set_number: setNumber, action: 'error', error: publicError(e, 'wanted-csv:row').error });
     }
   }
   return { added, updated, errors, records, results, skipped };

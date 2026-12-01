@@ -133,8 +133,8 @@ handelte der Prozess für jede gerade aktive Sitzung.
   nimmt ihn nur auf, wenn die Kette gegen die öffentlichen Wurzeln oder die
   interne CA hält; sonst fehlt das Feld. Die App
   vergleicht ihn beim ersten Kontakt und bricht bei Abweichung ab
-  (`CODE_MISMATCH`, nicht bestätigbar); fehlt das Feld (ältere Server), bleibt
-  alles wie bisher: `src/infra/tlsLeaf.ts`, `ServerTrust.kt` — `tls-leaf`,
+  (`CODE_MISMATCH`, nicht bestätigbar); fehlt das Feld (ältere Server), gilt die
+  gewöhnliche Kettenprüfung: `src/infra/tlsLeaf.ts`, `ServerTrust.kt` — `tls-leaf`,
   `tls-root-db`, `CertificatePinTest` (Gegenprobe `code-leaf-unchecked`).
 - `TRUST_PROXY` nennt genau Caddy; dahinter Cookie mit `Secure` und HSTS:
   `src/infra/config.ts` (`cookieSicher`), `server.ts` — `tls-root-db`, `hsts`.
@@ -145,8 +145,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - „Passwort ≠ Benutzername“ gilt auch beim Ändern mit App-Token und beim
   Setzen durch den Verwalter (Name aus der Tabelle) — `password-rule-db`.
 - **Schrittweise Bestätigung (Step-up) für die Kontoschritte und für jeden dauerhaften
-  Zugang** (Entscheide des Inhabers vom 30.11.2026 und 01.12.2026; ersetzen für diese
-  Schritte den Entscheid vom 26.11.2026):
+  Zugang** (Entscheid des Inhabers):
   - Kontoschritte: E-Mail ändern (`PUT /auth/profile` mit neuer Adresse), Passwort ändern
     (`POST /auth/change-password`), zweiten Faktor einrichten, abschalten oder neue
     Wiederherstellungscodes (`/auth/second-factor/setup|disable|codes`) und Konto löschen
@@ -154,7 +153,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   - Dauerhafte Zugänge, die eine erbeutete Sitzung überleben würden: dauerhaften App-Token
     anlegen (`POST /auth/token-create`), QR-Zugang anlegen (`POST /auth/qr-token`), Passkey
     anlegen und löschen (`POST /auth/passkey/register/options`, `DELETE /auth/passkeys/:id`,
-    immer, nicht mehr nur mit TOTP) und einem Haushalt beitreten
+    immer, auch ohne TOTP) und einem Haushalt beitreten
     (`POST /settings/household/redeem`; dort heisst das Codefeld `factor_code`, weil `code`
     der Einladungscode ist).
   - Für Sitzung **und** App-Token gleich.
@@ -181,7 +180,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
     (`DELETE /auth/users/:id/second-factor`, nach 24 Stunden mit Mail und Abbruchlink,
     Eintrag `second_factor_removed` im Verwaltungsprotokoll); danach gilt wieder das
     Passwort als Beweis — `step-up-db`, `admin-takeover-db`.
-  - Einzige Ausnahme, die erzwungene Ersteinrichtung (Entscheid des Inhabers, 01.12.2026):
+  - Einzige Ausnahme, die erzwungene Ersteinrichtung (Entscheid des Inhabers):
     Die Anmeldung mit dem Startpasswort gilt als Beweis für den erzwungenen
     Passwortwechsel, dieser Wechsel als Beweis für die erzwungene Einrichtung des zweiten
     Faktors (Verwalter ohne Faktor); ebenso eine frische Anmeldung eines Verwalters ohne
@@ -217,8 +216,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   (gezählt als Fehlversuch). Einen neuen Bestätigungslink gibt
   `POST /auth/bestaetigung-erneut` mit gleicher Antwort und Dauer für jede
   Adresse — `account-deactivate-db`.
-- Kein Passwort-Orakel bei zweitem Faktor (Entscheid des Inhabers, 01.12.2026; ersetzt
-  die frühere bewusste Ausnahme): Ohne Code antwortet ein Konto mit aktivem zweitem
+- Kein Passwort-Orakel bei zweitem Faktor (Entscheid des Inhabers): Ohne Code antwortet ein Konto mit aktivem zweitem
   Faktor immer 401 `second_factor_required`, ob das Passwort stimmt oder nicht; ein
   unbekannter Name antwortet genauso. Der Hash läuft in jedem Fall (gleiche Dauer), und
   der Versuch zählt in jedem Fall als Fehlversuch (gleiche Sperre). Erst mit Code prüft
@@ -619,8 +617,8 @@ handelte der Prozess für jede gerade aktive Sitzung.
   Internet; den Weg ins Heimnetz sperrt optional eine `DOCKER-USER`-Regel auf
   ihr festes Subnetz (UPGRADE.md#caddy-image) — `compose-hardening`.
 - Mehrere Web-Prozesse je Datenbank: Budget je Konto und PDF-Tickets zählen in
-  PostgreSQL (`api_budget`, `pdf_tickets`, Migration 0135), Anmelde- und
-  Gutscheinbremsen schon vorher; die Kontoschranke schützt bewusst den Speicher
+  PostgreSQL (`api_budget`, `pdf_tickets`, Migration 0135), ebenso Anmelde- und
+  Gutscheinbremsen; die Kontoschranke schützt bewusst den Speicher
   des einzelnen Prozesses (UPGRADE.md#mehrere-web-prozesse) — `web-two-instances-db`.
 - Ohne `NODE_ENV` gelten alle Regeln des Betriebs (Startverbote, Superuser-
   Verbot, verborgene 5xx-Texte, sicheres Cookie); nur `development` und
@@ -632,8 +630,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   verfallen nach 30 Tagen, das Verwaltungsprotokoll nach einem Jahr —
   `account-delete-traces-db`. Sicherungen enthalten Sitzungen,
   Anmeldezähler und Protokollzeilen nicht — `backup-restore-db`.
-- Kein Datenbank-Werkzeug im Browser: pgweb (Debian 11 ohne Pflege) ist
-  entfernt — `compose-operation`. Zum Nachsehen dient `psql` als Leserolle
+- Kein Datenbank-Werkzeug im Browser — `compose-operation`. Zum Nachsehen dient `psql` als Leserolle
   `brickinventory_lesen` im Postgres-Container. Die Leserolle liest nur eine
   Allowlist je Tabelle (`LESEN_SPALTEN` in `postgres/app-role.sh`): eine neue
   Tabelle oder Spalte bleibt unlesbar, bis sie dort steht; Tokens, Sitzungen,
@@ -674,8 +671,7 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
 - R8 verkleinert und benennt um, auch die API-Modelle; Keep-Regeln nur, wo
   Reflexion oder das Framework es verlangen (`Android-App/app/proguard-rules.pro`).
 
-- **MASVS-R wird nicht angestrebt, Play Integrity nicht eingebaut** (Prüfung vom
-  14.11.2026, M3): Die App wird nicht über Google Play verteilt; Play Integrity
+- **MASVS-R wird nicht angestrebt, Play Integrity nicht eingebaut**: Die App wird nicht über Google Play verteilt; Play Integrity
   bräuchte ein Google-Cloud-Projekt und ein Play-Konto, meldete jede Prüfung an
   Google und schlösse eigene ROMs aus. Was davon für die Daten zählt, prüft der
   Server selbst und nicht umgehbar in der App: Den Geräteschlüssel des
@@ -759,7 +755,7 @@ Vorschlag.
 2. **Zweiter Prüfer.** Eine zweite Person (eigenes Konto mit Zwei-Faktor) unter
    *Settings → Environments → release* und *release-beschreibung* als
    *Required reviewer* eintragen und *Prevent self-review* einschalten; der
-   Workflow meldet das dann nicht mehr als Warnung. Der zweite Prüfer gibt nur
+   Workflow meldet das dann nicht als Warnung. Der zweite Prüfer gibt nur
    frei, wenn Etikett, Commit und Änderungen zu einer angekündigten Fassung passen.
    *Allow administrators to bypass* bleibt aus (der Workflow prüft es).
    - Prüfen: `gh api repos/<besitzer>/<repo>/environments/release --jq '.protection_rules'`

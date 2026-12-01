@@ -1,5 +1,5 @@
 /** Fills set_parts_catalog from the Rebrickable API so that a set's parts list
- * has names and images. setBilderLaden.ts loads images in the background; until
+ * has names and images. loadSetImages.ts loads images in the background; until
  * then the CDN address applies. */
 import { newestInventory } from './rbInventory';
 import { withVersion } from '../infra/setNumber';

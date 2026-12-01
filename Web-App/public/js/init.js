@@ -9,18 +9,18 @@ import { showError } from './messages.js';
 import { subscribe } from './events.js';
 import { buildList } from './build-list-state.js';
 import { reportTo } from './error-capture.js';
+import { viewState } from './view-state.js';
 
-// The build list (Bauliste): sets in, parts list out, compared with the own stock. Its state is
-// in build-list-state.js, the PDF and BrickLink exports in build-list-export.js.
-
-// ── PARTS LIST (temporary parts list, resets on page leave) ─────────────────
 /** @typedef {import('./build-list-state.js').PlSet} PlSet */
 /** @typedef {import('./build-list-state.js').PlPart} PlPart */
 /** @typedef {import('./build-list-state.js').MissingPart} MissingPart */
-
-/** Counts the runs of plGenerate: a fast second addition overtakes the first, and only the last one
- * draws. */
-let _plRun = 0;
+const initState = viewState(() => ({
+  // The build list (Bauliste): sets in, parts list out, compared with the own stock. Its state is
+  // in build-list-state.js, the PDF and BrickLink exports in build-list-export.js.
+  /** Counts the runs of plGenerate: a fast second addition overtakes the first, and only the last one
+   * draws. */
+  plRun: 0,
+}));
 
 /** Adding recomputes the list right away: a second step "create" was regularly forgotten. */
 async function plAddSet() {
@@ -192,7 +192,7 @@ async function plGenerate() {
     fieldError('pl-setnr', tRaw('pl.first_set'));
     return;
   }
-  const run = ++_plRun;
+  const run = ++initState.plRun;
   G('pl-status').textContent = tRaw('pl.loading_lists');
   G('btn-pl-gen').disabled = true;
   G('pl-result').replaceChildren();
@@ -223,7 +223,7 @@ async function plGenerate() {
     }
   }
 
-  if (run !== _plRun) return;
+  if (run !== initState.plRun) return;
   buildList.parts = Object.values(combined);
   G('pl-status').textContent = plSummary(errors, known, unknown);
   G('btn-pl-gen').disabled = false;

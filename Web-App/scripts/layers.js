@@ -1,6 +1,6 @@
 // The layer order of the server, read by .dependency-cruiser.cjs (npm run deps).
 
-/** From bottom to top: an area imports only areas of lower levels (docs/architecture.md, "Rangfolge"). */
+/** From bottom to top: an area imports only areas of lower levels, areas of one level not each other. */
 const LEVELS = [
   ['src/infra'],
   ['src/contract'],

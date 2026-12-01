@@ -55,33 +55,33 @@ async function size(b, width, height, phone) {
   });
 }
 
-async function geh(a, hash, ready, was) {
+async function go(a, hash, ready, was) {
   await a.b.evaluate(CLOSE);
   await a.b.evaluate(`location.hash = ${JSON.stringify(hash)}; true`);
   await a.until(ready, was, 200);
   await a.settle(5000);
 }
 
-async function kachelnamen(_t, a, name) {
+async function tileNames(_t, a, name) {
   const { b } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery [data-arg="21318-1"]')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery [data-arg="21318-1"]')`, 'Sammlung');
   const set = await vorgelesen(b, '#gallery .sc[data-arg="21318-1"]');
   assert.equal(set.name, '21318-1 Tree House');
   assert.match(set.description, /2019 · Ideas/);
   assert.match(set.description, /Marktpreis/);
   assert.match(set.description, new RegExp(`${name} \\(ich\\)`));
 
-  await geh(a, '#/teile', `!!document.querySelector('#tab-parts .part-card')`, 'Teile');
+  await go(a, '#/teile', `!!document.querySelector('#tab-parts .part-card')`, 'Teile');
   const part = await vorgelesen(b, '#tab-parts .part-card');
   assert.match(part.name, /^\d+ (Brick|Plate) \d x \d \S+$/);
   assert.ok(part.name.length <= 40, part.name);
   assert.match(part.description, /×12/);
 
-  await geh(a, '#/minifiguren', `!!document.querySelector('#tab-minifigs [role="button"]')`, 'Minifiguren');
+  await go(a, '#/minifiguren', `!!document.querySelector('#tab-minifigs [role="button"]')`, 'Minifiguren');
   const minifig = await vorgelesen(b, '#tab-minifigs [role="button"][data-arg2="fig-000001"]');
   assert.equal(minifig.name, 'fig-000001 Marty McFly');
 
-  await geh(a, '#/katalog', `!!document.querySelector('#catalog-grid .sc')`, 'Katalog');
+  await go(a, '#/katalog', `!!document.querySelector('#catalog-grid .sc')`, 'Katalog');
   const catalog = await vorgelesen(b, '#catalog-grid .sc[data-arg="10294-1"]');
   assert.equal(catalog.name, '10294-1 Titanic');
   assert.match(catalog.description, /Teile/);
@@ -89,7 +89,7 @@ async function kachelnamen(_t, a, name) {
 
 async function wantedUnknown(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/merkliste', `!!document.querySelector('#mk-list .mk-row')`, 'Merkliste');
+  await go(a, '#/merkliste', `!!document.querySelector('#mk-list .mk-row')`, 'Merkliste');
   assert.equal((await vorgelesen(b, '#mk-list .mk-row')).name, '10276-1');
   assert.match(await b.evaluate(text('#mk-list .mk-row .mk-sub')), /^Set noch nicht im Katalog · Neuware$/);
   const prior = b.eventList.length;
@@ -105,9 +105,9 @@ async function wantedUnknown(_t, a) {
   await b.evaluate(CLOSE);
 }
 
-async function kontoangaben(_t, a, name) {
+async function accountDetails(_t, a, name) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery [data-arg="21318-1"]')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery [data-arg="21318-1"]')`, 'Sammlung');
   assert.deepEqual(
     await b.evaluate(
       `[...document.querySelectorAll('#gallery .sc[data-arg="21318-1"] .owner-badge')].map(e => e.textContent)`,
@@ -124,9 +124,9 @@ async function kontoangaben(_t, a, name) {
   await b.evaluate(CLOSE);
 }
 
-async function preiskasten(_t, a) {
+async function priceBox(_t, a) {
   const { b } = a;
-  await geh(a, '#/sammlung', `document.querySelectorAll('#gallery .price-badge:not([hidden])').length >= 3`, 'Preise');
+  await go(a, '#/sammlung', `document.querySelectorAll('#gallery .price-badge:not([hidden])').length >= 3`, 'Preise');
   const lower = await b.evaluate(`(() => {
     const k = [...document.querySelectorAll('#gallery .sc')].map(c => ({ upper: Math.round(c.getBoundingClientRect().top),
       p: c.querySelector('.price-badge:not([hidden])')?.getBoundingClientRect().bottom }));
@@ -138,7 +138,7 @@ async function preiskasten(_t, a) {
 
 async function storageLocations(_t, a) {
   const { b } = a;
-  await geh(a, '#/lagerorte', `document.querySelectorAll('#storage-list .location-input').length > 0`, 'Lagerorte');
+  await go(a, '#/lagerorte', `document.querySelectorAll('#storage-list .location-input').length > 0`, 'Lagerorte');
   const cells = await b.evaluate(`[...document.querySelector('#storage-list .location-grid > div').children]
     .map(z => { const r = z.getBoundingClientRect(); return [r.left, r.right, getComputedStyle(z).borderBottomWidth]; })`);
   for (let i = 1; i < cells.length; i++)
@@ -149,7 +149,7 @@ async function storageLocations(_t, a) {
   );
 }
 
-async function menueseiten(_t, a) {
+async function menuPages(_t, a) {
   const { b } = a;
   for (const [hash, sel] of [
     ['#/alarme', '#tab-alerts'],
@@ -157,13 +157,13 @@ async function menueseiten(_t, a) {
     ['#/gutscheine', '#tab-vouchers'],
     ['#/konto', '#tab-profile'],
   ]) {
-    await geh(a, hash, `document.querySelector('${sel}').classList.contains('active')`, hash);
+    await go(a, hash, `document.querySelector('${sel}').classList.contains('active')`, hash);
     const without = await b.evaluate(`[...document.querySelectorAll('${sel} h2.stit')].filter(h => h.checkVisibility())
       .filter(h => !h.querySelector('svg')).map(h => h.textContent.trim())`);
     assert.deepEqual(without, [], `${hash}: card heading without an icon`);
   }
   // The main button stands at the bottom right of the form.
-  await geh(a, '#/gutscheine', `!!document.querySelector('[data-click="saveVoucher"]')?.checkVisibility()`, 'Voucher');
+  await go(a, '#/gutscheine', `!!document.querySelector('[data-click="saveVoucher"]')?.checkVisibility()`, 'Voucher');
   const right = await b.evaluate(`(() => { const k = document.querySelector('[data-click="saveVoucher"]');
     const f = document.getElementById('v-number').getBoundingClientRect();
     return [k.getBoundingClientRect().right, document.getElementById('v-number').closest('.sform, .ssec').getBoundingClientRect().right, f.right]; })()`);
@@ -171,7 +171,7 @@ async function menueseiten(_t, a) {
   // Amount and currency of the price alert on one line, even when narrow.
   await size(b, 320, 700, true);
   try {
-    await geh(a, '#/alarme', `!!document.querySelector('#alerts-list .alert-item-field')`, 'Alarme');
+    await go(a, '#/alarme', `!!document.querySelector('#alerts-list .alert-item-field')`, 'Alarme');
     const situation =
       await b.evaluate(`(() => { const f = document.querySelector('#alerts-list .alert-item-field').getBoundingClientRect(),
       w = document.querySelector('#alerts-list .alert-item-currency').getBoundingClientRect();
@@ -191,15 +191,15 @@ async function buildList(_t, a) {
   await b.evaluate(
     `(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('bim_rb_hint_dismissed')) localStorage.removeItem(k); return true; })()`,
   );
-  await geh(a, '#/bauliste', `document.getElementById('tab-partslist').classList.contains('active')`, 'Bauliste');
+  await go(a, '#/bauliste', `document.getElementById('tab-partslist').classList.contains('active')`, 'Bauliste');
   assert.equal(await b.evaluate(`document.getElementById('rb-hint').checkVisibility()`), true, 'band is missing');
-  await geh(a, '#/finanzen', `document.getElementById('tab-finance').classList.contains('active')`, 'Finanzen');
+  await go(a, '#/finanzen', `document.getElementById('tab-finance').classList.contains('active')`, 'Finanzen');
   assert.equal(await b.evaluate(`document.getElementById('rb-hint').checkVisibility()`), false, 'band in finances');
 }
 
 async function largeFont(_t, a) {
   const { b } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   try {
     await b.evaluate(`document.documentElement.style.fontSize = '32px'; true`);
     await a.settle(2000);
@@ -219,7 +219,7 @@ async function setDetail(_t, a) {
     [390, true],
   ]) {
     await size(b, width, phone ? 844 : 900, phone);
-    await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
+    await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
     await b.evaluate(`document.querySelector('#gallery .sc[data-arg="21318-1"]').click(); true`);
     await until(
       `!!document.querySelector('#m-det .dr') && !!document.querySelector('#m-sparkline-content svg')`,
@@ -246,7 +246,7 @@ async function phone(_t, a) {
   const { b, until } = a;
   await size(b, 390, 844, true);
   try {
-    await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+    await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
     const button = '#tab-gallery .filter-button';
     const closed = await b.evaluate(`getComputedStyle(document.querySelector('${button}')).backgroundColor`);
     await b.evaluate(`document.querySelector('${button}').click(); true`);
@@ -262,14 +262,14 @@ async function phone(_t, a) {
     assert.equal(new Set(upper).size, 1, `metrics staggered: ${upper}`);
 
     // Parts and figures in as many columns as the sets.
-    await geh(a, '#/teile', `!!document.querySelector('#tab-parts .part-card')`, 'Teile');
+    await go(a, '#/teile', `!!document.querySelector('#tab-parts .part-card')`, 'Teile');
     const columns = await b.evaluate(`new Set([...document.querySelectorAll('#tab-parts .parts-grid')].at(-1)
       .querySelectorAll('.part-card').values().map(k => Math.round(k.getBoundingClientRect().left))).size`);
     assert.equal(columns, 2, 'parts not in two columns');
 
     // Background jobs: if the heading only sticks out a few pixels below the header, the
     // title does not additionally stand in the header.
-    await geh(a, '#/hintergrund', `!!document.querySelector('#tab-monitor .ptitle')?.checkVisibility()`, 'Hintergrund');
+    await go(a, '#/hintergrund', `!!document.querySelector('#tab-monitor .ptitle')?.checkVisibility()`, 'Hintergrund');
     await b.evaluate(`(() => { const head = document.querySelector('header').getBoundingClientRect().bottom;
       const h = document.querySelector('#tab-monitor .ptitle').getBoundingClientRect();
       window.scrollBy(0, h.bottom - head - 6); return true; })()`);
@@ -306,17 +306,17 @@ test('tile names, grid, 200 % font, phone', { concurrency: 1, timeout: 400_000 }
   t.after(() => a.db.run(`DELETE FROM jobs WHERE type = 'account_files' AND status = 'pending'`).catch(() => {}));
   await a.settle();
   /** @type {[string, (t: import('node:test').TestContext, a: object, name: string) => Promise<void>][]} */
-  const pruefungen = [
-    ['Kachelnamen', kachelnamen],
-    ['Merkliste: Set nicht im Katalog', wantedUnknown],
-    ['Kontoangaben', kontoangaben],
-    ['Preiskasten auf einer Höhe', preiskasten],
-    ['Lagerorte', storageLocations],
-    ['Menüseiten', menueseiten],
-    ['Bauliste mit Schlüsselband', buildList],
-    ['200 % Schrift', largeFont],
-    ['Set-Detail: Preisverlauf über die volle Breite', setDetail],
-    ['Telefon', phone],
+  const checks = [
+    ['tile names', tileNames],
+    ['wanted list: set not in the catalog', wantedUnknown],
+    ['account details', accountDetails],
+    ['price box at one height', priceBox],
+    ['storage locations', storageLocations],
+    ['menu pages', menuPages],
+    ['build list with a lanyard', buildList],
+    ['200 % font', largeFont],
+    ['set detail: price history across the full width', setDetail],
+    ['phone', phone],
   ];
-  for (const [title, fn] of pruefungen) await t.test(title, () => fn(t, a, name));
+  for (const [title, fn] of checks) await t.test(title, () => fn(t, a, name));
 });

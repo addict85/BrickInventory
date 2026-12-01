@@ -7,7 +7,7 @@
  * Counter-checks (measured 16.11.2026, each on its own):
  *   A  in verbraucheCode the condition `old_valid_until > NOW()` deleted → red: “an expired
  *      code of the old kind no longer applies” (200 instead of 401)
- *   B  in anmeldepruefung.ts the mail for 'wiederherstellung_alt' deleted → red: “a code
+ *   B  in loginCheck.ts the mail for 'wiederherstellung_alt' deleted → red: “a code
  *      of the old kind applies until the deadline, with mail …”
  *   C  pruefeCode without codesSindNeu() → red: “a code of the new kind lifts the deadline …”
  *   D  in 0122 the check for the already existing column deleted → red: “the migration

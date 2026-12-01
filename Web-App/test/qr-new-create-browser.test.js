@@ -4,7 +4,7 @@
  * Real server, real Chrome; only the lifetime of the first code is shortened to 4 s
  * (response of /qr-token rewritten) so that its counter expires in the test.
  *
- * Counter-check (measured 12.11.2026): the state of the day of zugaenge.js in which
+ * Counter-check (measured 12.11.2026): the state of the day of accesses.js in which
  * generateQrCode only holds the counter locally and lets it keep running when regenerating
  * → red: „der zweite Code steht nach Ablauf des ersten nicht mehr da“.
  */

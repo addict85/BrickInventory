@@ -10,6 +10,7 @@ import { scopeQuery } from './account-filter.js';
 import { hasCurve, onSnapshot, overviewQuery, showChart, showChartFailure } from './value-curve.js';
 import { showMetrics } from './finance-metrics.js';
 import { legend, pmRows, setRow, totalCells, totalsTable } from './finance-rows.js';
+import { viewState } from './view-state.js';
 /** @typedef {import('./finance-rows.js').RowContext} RowContext */
 /** @typedef {import('./finance-rows.js').ValuedSet} ValuedSet */
 
@@ -156,7 +157,7 @@ export async function loadFinance() {
   const errorRows = d.sets.filter(s => s.error).length;
   /** @type {RowContext} */
   const ctx = { cur, severalAccounts: multiAccount, errorNeutral: errorRows >= 3 && errorRows * 2 >= d.sets.length };
-  _finState = { sets: d.sets, parts: partsItems, figs: figsItems, ...sumsFrom(overview), cur, ctx };
+  financesState.loaded = { sets: d.sets, parts: partsItems, figs: figsItems, ...sumsFrom(overview), cur, ctx };
   renderFinanceTables();
 }
 
@@ -174,17 +175,23 @@ function priceHeads(sortable = false) {
 // 1,500 sets produced 1,578 rows all at once (101,738 px, 51,000 nodes). Shown in blocks instead; search
 // and sort act on all items, the totals keep describing the whole inventory.
 const FIN_BLOCK = 100;
-let _finSearch = '',
-  _finLimit = FIN_BLOCK;
-/** @type {{ field: string, ab: boolean }} */
-let _finSort = { field: '', ab: false };
-/** @type {null | { sets: ValuedSet[], parts: import('../../frontend-types/contract').PartsValuationResponse['parts'], figs: import('../../frontend-types/contract').FigsValuationResponse['figs'], purchase: { sets: number, parts: number, figs: number, all: number }, value: { sets: number, parts: number, figs: number, all: number }, cur: string, basis: FinBasis, ctx: RowContext }} */
-let _finState = null;
+const financesState = viewState(() => ({
+  search: '',
+  limit: FIN_BLOCK,
+  /** @type {{ field: string, ab: boolean }} */
+  sort: { field: '', ab: false },
+  /** @type {null | { sets: ValuedSet[], parts: import('../../frontend-types/contract').PartsValuationResponse['parts'], figs: import('../../frontend-types/contract').FigsValuationResponse['figs'], purchase: { sets: number, parts: number, figs: number, all: number }, value: { sets: number, parts: number, figs: number, all: number }, cur: string, basis: FinBasis, ctx: RowContext }} */
+  loaded: null,
+  /** @type {IntersectionObserver | null} */
+  observer: null,
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  searchTimer: undefined,
+}));
 
 /** @param {string} field @param {boolean} on */
 function sortState(field, on) {
   if (!on) return '';
-  return html` aria-sort="${_finSort.field === field ? (_finSort.ab ? 'descending' : 'ascending') : 'none'}"`;
+  return html` aria-sort="${financesState.sort.field === field ? (financesState.sort.ab ? 'descending' : 'ascending') : 'none'}"`;
 }
 /** @param {string} field @param {boolean} on @param {import('./escaping.js').Markup | string} content */
 function sortButton(field, on, content) {
@@ -195,7 +202,7 @@ function sortButton(field, on, content) {
 
 /** @param {ValuedSet} s @returns {number | string} */
 function sortValue(s) {
-  const f = _finSort.field;
+  const f = financesState.sort.field;
   if (f === 'name') return String(s.name || s.set_number).toLocaleLowerCase();
   if (f === 'purchase') return (Number(s.purchase_price) || 0) * (s.quantity || 1);
   if (f === 'value') return Number(s.value_total) || 0;
@@ -204,9 +211,9 @@ function sortValue(s) {
 
 /** Tables from the current state: search, sort and the block limit. */
 function renderFinanceTables() {
-  const st = _finState;
+  const st = financesState.loaded;
   if (!st) return;
-  const q = _finSearch.toLocaleLowerCase();
+  const q = financesState.search.toLocaleLowerCase();
   const matches = (/** @type {unknown[]} */ ...fields) =>
     !q ||
     fields.some(f =>
@@ -215,12 +222,12 @@ function renderFinanceTables() {
         .includes(q),
     );
   const sets = st.sets.filter(s => matches(s.name, s.set_number));
-  if (_finSort.field)
+  if (financesState.sort.field)
     sets.sort((a, b) => {
       const x = sortValue(a),
         y = sortValue(b);
       const r = x < y ? -1 : x > y ? 1 : 0;
-      return _finSort.ab ? -r : r;
+      return financesState.sort.ab ? -r : r;
     });
   const parts = st.parts.filter(p => matches(p.part_name, p.part_number, p.color_name));
   const figs = st.figs.filter(f => matches(f.fig_name, f.fig_number));
@@ -228,7 +235,7 @@ function renderFinanceTables() {
     const acqs = s.acquisitions || [];
     return acqs.length <= 1 ? [setRow(s, acqs[0] || null, st.ctx)] : acqs.map(a => setRow(s, a, st.ctx));
   });
-  const manLimit = Math.round(_finLimit / 2);
+  const manLimit = Math.round(financesState.limit / 2);
   const partsRows = parts
     .slice(0, manLimit)
     .map(p =>
@@ -240,26 +247,28 @@ function renderFinanceTables() {
     );
   const figsRows = figs.slice(0, manLimit).map(f => pmRows(f, html`${f.fig_name || f.fig_number}`, st.ctx));
   const rest =
-    Math.max(0, setRows.length - _finLimit) +
+    Math.max(0, setRows.length - financesState.limit) +
     Math.max(0, parts.length - manLimit) +
     Math.max(0, figs.length - manLimit);
   const more = rest ? html`<div class="load-dot" id="fin-sentinel" aria-hidden="true"></div>` : '';
   const noHits =
     q && !setRows.length && !parts.length && !figs.length
-      ? html`<p class="text-mut">${tRaw('common.no_hits', { query: _finSearch })}</p>`
+      ? html`<p class="text-mut">${tRaw('common.no_hits', { query: financesState.search })}</p>`
       : '';
   setHtml(
     G('fin-tbl'),
-    html`${noHits}${setsTable(joinHtml(setRows.slice(0, _finLimit)), st.purchase, st.value, st.cur)}${manualSection({
-      kind: 'parts',
-      title: tRaw('parts.manual_section'),
-      symbol: 'part',
-      rows: joinHtml(partsRows),
-      count: parts.length,
-      purchase: st.purchase.parts,
-      value: st.value.parts,
-      cur: st.cur,
-    })}${manualSection({
+    html`${noHits}${setsTable(joinHtml(setRows.slice(0, financesState.limit)), st.purchase, st.value, st.cur)}${manualSection(
+      {
+        kind: 'parts',
+        title: tRaw('parts.manual_section'),
+        symbol: 'part',
+        rows: joinHtml(partsRows),
+        count: parts.length,
+        purchase: st.purchase.parts,
+        value: st.value.parts,
+        cur: st.cur,
+      },
+    )}${manualSection({
       kind: 'figs',
       title: tRaw('finance.figs_section'),
       symbol: 'minifig',
@@ -276,52 +285,51 @@ function renderFinanceTables() {
   finSentinelBind();
 }
 
-/** @type {IntersectionObserver | null} */
-let _finIO = null;
 /** As in the catalog: when the table's end comes into view, the next block follows. The marker is
  * recreated on every redraw; a new observer reports right away whether it is already visible (tall windows). */
 function finSentinelBind() {
-  _finIO?.disconnect();
+  financesState.observer?.disconnect();
   const s = G('fin-sentinel');
   if (!s) return;
   if (typeof IntersectionObserver === 'function') {
-    _finIO = new IntersectionObserver(
+    financesState.observer = new IntersectionObserver(
       es => {
         if (es.some(e => e.isIntersecting)) finMore();
       },
       { rootMargin: '600px' },
     );
-    _finIO.observe(s);
+    financesState.observer.observe(s);
   } else {
     // Without an observer there is no scrolling to track: better to show everything than leave rows
     // unreachable.
-    _finLimit = Infinity;
+    financesState.limit = Infinity;
     renderFinanceTables();
   }
 }
 
-/** @type {ReturnType<typeof setTimeout> | undefined} */
-let _finSearchTimer;
 /** @this {HTMLInputElement} */
 function finSearch() {
   const value = this.value.trim();
-  clearTimeout(_finSearchTimer);
-  _finSearchTimer = setTimeout(() => {
-    _finSearch = value;
-    _finLimit = FIN_BLOCK;
+  clearTimeout(financesState.searchTimer);
+  financesState.searchTimer = setTimeout(() => {
+    financesState.search = value;
+    financesState.limit = FIN_BLOCK;
     renderFinanceTables();
   }, 200);
 }
 /** @param {string} field */
 function finSort(field) {
-  _finSort = { field: field, ab: _finSort.field === field ? !_finSort.ab : field !== 'name' };
+  financesState.sort = {
+    field: field,
+    ab: financesState.sort.field === field ? !financesState.sort.ab : field !== 'name',
+  };
   renderFinanceTables();
   /** @type {HTMLElement | null} */ (
     document.querySelector(`#fin-tbl [data-click="finSort"][data-arg="${field}"]`)
   )?.focus();
 }
 function finMore() {
-  _finLimit += FIN_BLOCK;
+  financesState.limit += FIN_BLOCK;
   renderFinanceTables();
 }
 // Category filter like in the Android app; empty selection means all. Filtering hides rather than

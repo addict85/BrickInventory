@@ -38,7 +38,7 @@ export function registerCollectors(db: Pick<Db, 'pool' | 'systemPool' | 'systemW
       heartbeat.clear();
       if (q.job_process.age_seconds !== null) heartbeat.set({}, Math.max(0, q.job_process.age_seconds));
     } catch (e) {
-      reportError('metriken:warteschlange', e);
+      reportError('metrics:queue', e);
     }
   });
 }
@@ -54,7 +54,7 @@ export function startMetricsServer(port: number, token: string | undefined): Ser
       renderMetrics().then(
         text => res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8' }).end(text),
         (e: unknown) => {
-          reportError('metriken:ausgabe', e);
+          reportError('metrics:output', e);
           res.writeHead(500).end();
         },
       );

@@ -4,6 +4,7 @@ import { tRaw } from '../i18n.js';
 import { onDialogChange, isOpen, topDialog } from './dialogs.js';
 import { jumpTo } from './targets.js';
 import { loggedInAccount } from './state.js';
+import { viewState } from './view-state.js';
 
 // Every view as #/path, filters as a query behind it: a hash router needs no server routes, and
 // login links (?token=, ?set=) stay untouched. Open dialogs are history entries, so that "back"
@@ -98,12 +99,14 @@ function defaultFor(id) {
   return _default.get(id);
 }
 
-let _view = 'gallery';
-let _applyOn = 0; // > 0 while the router itself switches (no new entry)
-let _ownBack = 0; // own history.back() after closing a dialog
-/** @type {(() => void)[]} */
-let _afterwards = []; // entries that may only be set after this back
-let _started = false;
+const routerState = viewState(() => ({
+  view: 'gallery',
+  applyOn: 0, // > 0 while the router itself switches (no new entry)
+  ownBack: 0, // own history.back() after closing a dialog
+  /** @type {(() => void)[]} */
+  afterwards: [], // entries that may only be set after this back
+  started: false,
+}));
 
 /** The open settings section as a path (read from the bar). */
 function section() {
@@ -138,7 +141,7 @@ function filterOf(view) {
 }
 
 /** The address of the current view, with filters and subpage. */
-function address(view = _view) {
+function address(view = routerState.view) {
   let path = '#/' + PATHS[view];
   if (view === 'settings' && section()) path += '/' + section();
   const q = filterOf(view);
@@ -146,7 +149,7 @@ function address(view = _view) {
 }
 
 function state(extra = {}) {
-  return { brick: 1, view: _view, dlg: openDialogs(), ...extra };
+  return { brick: 1, view: routerState.view, dlg: openDialogs(), ...extra };
 }
 
 function openDialogs() {
@@ -159,10 +162,10 @@ function openDialogs() {
  */
 export function reportView(view) {
   if (!PATHS[view]) return;
-  const newValue = view !== _view;
+  const newValue = view !== routerState.view;
   if (newValue) discardToasts();
-  _view = view;
-  if (!_started || _applyOn) return;
+  routerState.view = view;
+  if (!routerState.started || routerState.applyOn) return;
   // An open dialog does not stay above a page change.
   const url = address();
   if (!newValue && location.hash === url) return;
@@ -171,15 +174,16 @@ export function reportView(view) {
 
 /** Settings section switched by click. */
 export function reportSection() {
-  if (!_started || _applyOn || _view !== 'settings' || location.hash === address()) return;
+  if (!routerState.started || routerState.applyOn || routerState.view !== 'settings' || location.hash === address())
+    return;
   history.pushState(state({ dlg: [] }), '', address());
 }
 
 /** Filters have changed: replace the address, no new entry per key press. */
 export function reportFilter() {
-  if (!_started || _applyOn) return;
+  if (!routerState.started || routerState.applyOn) return;
   if (openDialogs().length) return;
-  history.replaceState({ ...(history.state || {}), brick: 1, view: _view }, '', address());
+  history.replaceState({ ...(history.state || {}), brick: 1, view: routerState.view }, '', address());
 }
 
 /**
@@ -188,7 +192,7 @@ export function reportFilter() {
 function dialogAddress(id) {
   if (id === 'set-modal') {
     const nr = G('set-modal')?.dataset.number;
-    if (nr) return '#/' + PATHS[_view] + '/set/' + encodeURIComponent(nr);
+    if (nr) return '#/' + PATHS[routerState.view] + '/set/' + encodeURIComponent(nr);
   }
   return location.hash || address();
 }
@@ -199,9 +203,9 @@ function dialogAddress(id) {
  */
 /** @param {HTMLElement} dialog @param {boolean} open */
 function dialogSwitched(dialog, open) {
-  if (!_started || !dialog.id) return;
-  if (_ownBack > 0) {
-    _afterwards.push(() => dialogSwitched(dialog, open));
+  if (!routerState.started || !dialog.id) return;
+  if (routerState.ownBack > 0) {
+    routerState.afterwards.push(() => dialogSwitched(dialog, open));
     return;
   }
   const batch = openDialogs();
@@ -213,7 +217,7 @@ function dialogSwitched(dialog, open) {
   // Closed by the user (button, Escape, save): remove the own entry again, otherwise "back" would need
   // an empty step.
   if (batch.at(-1) === dialog.id) {
-    _ownBack++;
+    routerState.ownBack++;
     history.back();
   } else if (batch.includes(dialog.id))
     history.replaceState(state({ dlg: batch.filter(d => d !== dialog.id) }), '', location.href);
@@ -221,11 +225,11 @@ function dialogSwitched(dialog, open) {
 
 /** @param {() => void} fn */
 function withRouter(fn) {
-  _applyOn++;
+  routerState.applyOn++;
   try {
     return fn();
   } finally {
-    _applyOn--;
+    routerState.applyOn--;
   }
 }
 
@@ -254,7 +258,7 @@ function showView(view, sub) {
   if (rejected) view = 'gallery';
   withRouter(() => {
     if (view === 'settings' && SECTION_ID[sub]) jumpTo('settingsSection', SECTION_ID[sub]);
-    if (view !== _view || !document.getElementById('tab-' + view)?.classList.contains('active')) {
+    if (view !== routerState.view || !document.getElementById('tab-' + view)?.classList.contains('active')) {
       if (VIEWS.has(view)) jumpTo('view', view);
       else {
         const tab = /** @type {HTMLElement|null} */ (document.querySelector(`.ntab[data-tab="${view}"]`));
@@ -262,8 +266,8 @@ function showView(view, sub) {
       }
     }
   });
-  if (view !== _view) discardToasts();
-  _view = view;
+  if (view !== routerState.view) discardToasts();
+  routerState.view = view;
   return rejected;
 }
 
@@ -332,11 +336,11 @@ function applyOn(target, dlg) {
 }
 
 window.addEventListener('popstate', ev => {
-  if (!_started) return;
-  if (_ownBack > 0) {
-    if (--_ownBack === 0) {
-      const f = _afterwards;
-      _afterwards = [];
+  if (!routerState.started) return;
+  if (routerState.ownBack > 0) {
+    if (--routerState.ownBack === 0) {
+      const f = routerState.afterwards;
+      routerState.afterwards = [];
       for (const x of f) x();
     }
     return;
@@ -359,21 +363,21 @@ window.addEventListener('popstate', ev => {
   }
   // Dialogs that cannot be restored drop out of the entry.
   const open = dlg.filter(id => (G(id) && isOpen(G(id))) || (id === 'set-modal' && target.set));
-  history.replaceState({ brick: 1, view: _view, dlg: open }, '', location.href);
+  history.replaceState({ brick: 1, view: routerState.view, dlg: open }, '', location.href);
 });
 
 /** After login: read the address and open the matching view. */
 export function routeOnStart() {
   const target = readAddress();
-  _started = true;
+  routerState.started = true;
   if (!target) {
     const unknown = isAppPath();
-    history.replaceState({ brick: 1, view: _view, dlg: [] }, '', location.pathname + location.search);
+    history.replaceState({ brick: 1, view: routerState.view, dlg: [] }, '', location.pathname + location.search);
     if (unknown) sayRedirect('unknown');
     return;
   }
   const rejected = applyOn(target, []);
-  history.replaceState({ brick: 1, view: _view, dlg: [] }, '', address());
+  history.replaceState({ brick: 1, view: routerState.view, dlg: [] }, '', address());
   if (rejected) {
     sayRedirect('admin');
     return;
@@ -387,7 +391,7 @@ if (typeof document !== 'undefined') {
   for (const kind of ['input', 'change'])
     document.addEventListener(kind, ev => {
       const id = /** @type {HTMLElement} */ (ev.target)?.id;
-      if (id && FILTER_FIELD.get(id) === _view) reportFilter();
+      if (id && FILTER_FIELD.get(id) === routerState.view) reportFilter();
     });
   onDialogChange(dialogSwitched);
 }

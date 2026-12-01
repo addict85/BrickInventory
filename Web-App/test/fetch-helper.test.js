@@ -9,12 +9,12 @@
  *   A  in src/images/setImages.ts the old fetch (https.get with
  *      tryGet(res.headers.location)) brought back → red: “downloadSetImage
  *      survives every redirect" (uncaughtException ERR_INVALID_URL)
- *   B  in abruf.ts the host list only checked for the start address
+ *   B  in fetch.ts the host list only checked for the start address
  *      (nextRedirect without o.hosts, sprung() only at u === start) → red:
  *      “foreign host is rejected" and “downloadSetImage survives …"
- *   C  in abruf.ts the count in the data handler of holeHttps removed → red:
+ *   C  in fetch.ts the count in the data handler of holeHttps removed → red:
  *      “body without length over the limit"
- *   D  in fremdeAdressen.ts the header filter on host change removed → red:
+ *   D  in foreignAddresses.ts the header filter on host change removed → red:
  *      “Authorization does not stay on host change"
  */
 const test = require('node:test');
@@ -104,8 +104,8 @@ async function reason(promise) {
   try {
     await promise;
   } catch (e) {
-    assert.ok(e instanceof FetchError, `no AbrufFehler: ${e}`);
-    return e.reason;
+    if (!(e instanceof FetchError)) throw new Error(`no FetchError: ${e}`);
+    return /** @type {{ reason: unknown }} */ (e).reason;
   }
   assert.fail('no error');
 }
@@ -117,7 +117,7 @@ test('a relative redirect is resolved against the starting address', async () =>
   assert.equal(r.body.length, IMAGE.length);
 });
 
-// Counter-check (measured 02.11.2026): in abruf.ts the condition “only GET follows”
+// Counter-check (measured 02.11.2026): in fetch.ts the condition “only GET follows”
 // removed → red (the POST lands as GET on /bild.jpg, status 200).
 test('a POST follows no redirect', async () => {
   const prior = seen.length;

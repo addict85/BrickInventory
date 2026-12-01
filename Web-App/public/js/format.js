@@ -189,8 +189,7 @@ function dateOptions(kind) {
 }
 
 /**
- * A date the same everywhere: "05.01.2024" (de), "5 Jan 2024" (en). Before, every place had toLocaleDateString()
- * ("5.1.2024") next to its own forms.
+ * A date the same everywhere: "05.01.2024" (de), "5 Jan 2024" (en), not the browser's toLocaleDateString().
  * @param {string|number|Date|null|undefined} v
  * @param {'tag'|'time'|'datetime'|'lang'|'when'} [kind]  lang: "1. Juni 2026"; when: "10:03" today, otherwise
  *   "tomorrow 10:03", "yesterday 10:03" or date with time

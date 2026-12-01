@@ -1,5 +1,5 @@
 /** POST /settings without HTTP. Here instead of in src/settings, because mail, log
- * and Brickset queue are higher levels (test/layers.test.js). */
+ * and Brickset queue are higher levels (scripts/layers.js). */
 import { SECRET_KEYS, isMasked, isValidGlobalValue } from '../settings';
 import { failDomain } from '../infra/errorTexts';
 import { inSystemContext } from '../infra/accountContext';

@@ -14,12 +14,14 @@ import { registerView } from './view-hooks.js';
 import { setVouchers, vouchers } from './voucher-list.js';
 import { subscribe } from './events.js';
 import { COPY_ICON_SVG, _plaintext, countryCurrency, fetchPlaintext, groupNumber } from './voucher-list.js';
+import { viewState } from './view-state.js';
 
-// Vouchers (LEGO gift cards) sit in the profile instead of a tab of their own, to be quickly reachable.
-
-/** The id of the voucher currently being edited; null = new entry. */
-/** @type {number | string | null} */
-let _edited = null;
+const vouchersState = viewState(() => ({
+  // Vouchers (LEGO gift cards) sit in the profile instead of a tab of their own, to be quickly reachable.
+  /** The id of the voucher currently being edited; null = new entry. */
+  /** @type {number | string | null} */
+  edited: null,
+}));
 
 /** @param {string} id */
 const el = (/** @type {string} */ id) => /** @type {Field} */ (document.getElementById(id));
@@ -113,7 +115,7 @@ export async function loadVouchers() {
   const removeEmpty = /** @type {HTMLInputElement | null} */ (G('vouchers-remove-empty'));
   if (removeEmpty) removeEmpty.checked = settingsSnapshot?.remove_empty_vouchers === '1';
   const cur = G('v-currency');
-  if (cur && !_edited && !G('v-amount')?.value) cur.value = countryCurrency();
+  if (cur && !vouchersState.edited && !G('v-amount')?.value) cur.value = countryCurrency();
   checkCurrency();
   setHtml(
     list,
@@ -143,7 +145,7 @@ export async function loadVouchers() {
 }
 
 function clearForm() {
-  _edited = null;
+  vouchersState.edited = null;
   const cur = G('v-currency');
   if (cur) cur.value = countryCurrency();
   checkCurrency();
@@ -175,7 +177,7 @@ function setFormTitle(key, icon) {
 export function editVoucher(id) {
   const g = vouchers().find(x => String(x.id) === String(id));
   if (!g) return;
-  _edited = g.id;
+  vouchersState.edited = g.id;
   // Without a fetch the form carries the mask; the server leaves it standing as "unchanged".
   const k = _plaintext.get(g.id);
   el('v-number').value = k ? k.number : g.number;
@@ -211,12 +213,12 @@ const VOUCHER_FIELDS = {
 
 /** @param {VoucherInput} v */
 async function updateVoucher(v) {
-  const d = await api('PUT', `/v2/vouchers/${_edited}`, v);
+  const d = await api('PUT', `/v2/vouchers/${vouchersState.edited}`, v);
   if (!d?.success) {
     responseError(d, VOUCHER_FIELDS, tRaw('vouchers.save_error'));
     return;
   }
-  _plaintext.delete(_edited);
+  _plaintext.delete(vouchersState.edited);
   toast(tRaw('vouchers.saved'), 'success');
   clearForm();
   const pdfRow = el('v-pdf').parentElement;
@@ -306,7 +308,7 @@ export async function saveVoucher() {
     return;
   }
   const v = { number, pin, amount: voucherAmount.value ?? '', currency: el('v-currency')?.value || 'CHF' };
-  if (_edited) await updateVoucher(v);
+  if (vouchersState.edited) await updateVoucher(v);
   else if (file) await uploadVoucherPdf(file, v);
   else await createVoucher(v);
 }
@@ -359,7 +361,7 @@ export async function saveVoucherCountry() {
   if (!field) return;
   const d = await api('POST', '/v2/settings', { voucher_country: field.value });
   if (d?.success && settingsSnapshot) settingsSnapshot.voucher_country = G('voucher-country')?.value;
-  if (!_edited) {
+  if (!vouchersState.edited) {
     const cur = G('v-currency');
     if (cur) cur.value = countryCurrency();
   }

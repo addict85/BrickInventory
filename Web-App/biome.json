@@ -80,6 +80,10 @@
       "includes": ["routes/**", "!routes/api/middleware.ts"]
     },
     {
+      "path": "./biome/view-state.grit",
+      "includes": ["public/js/**", "!public/js/state.js", "!public/js/app.bundle.js", "!public/js/logviewer.js"]
+    },
+    {
       "path": "./biome/ui-markup.grit",
       "includes": ["public/js/**", "!public/js/dom.js", "!public/js/monitor.js", "!public/js/logviewer.js"]
     },

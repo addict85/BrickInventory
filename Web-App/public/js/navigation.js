@@ -14,6 +14,7 @@ import { esc } from './escaping.js';
 import { toast } from './messages.js';
 import { api } from './api.js';
 import { closeMenu } from './menus.js';
+import { viewState } from './view-state.js';
 
 /** The nav tab's icon also before the page title, copied from the tab so both stay alike. @param {string | undefined} tab */
 function syncTabTitleIcon(tab) {
@@ -225,8 +226,16 @@ function showPageName(surface, inHeader) {
   observeTitle(surface);
 }
 
-/** @type {MutationObserver | null} */
-let _setDetailObserver = null;
+const navigationState = viewState(() => ({
+  /** @type {MutationObserver | null} */
+  setDetailObserver: null,
+  /**
+   * On the phone the page name only stands in the header once the heading has scrolled out; otherwise it would state
+   * twice below each other.
+   * @type {IntersectionObserver | null}
+   */
+  titleObserver: null,
+}));
 /**
  * Open set detail: the window title names the set, after closing the page again. Observed
  * instead of set at every closing path: button, Esc, background and the purchase price dialog close it.
@@ -234,7 +243,7 @@ let _setDetailObserver = null;
 function observeSetDetail() {
   const dialog = G('set-modal'),
     title = G('m-tit');
-  if (_setDetailObserver || !dialog || !title || typeof MutationObserver !== 'function') return;
+  if (navigationState.setDetailObserver || !dialog || !title || typeof MutationObserver !== 'function') return;
   let open = false;
   const setUp = () => {
     const name = (title.textContent || '').trim();
@@ -246,9 +255,9 @@ function observeSetDetail() {
       refreshPageName();
     }
   };
-  _setDetailObserver = new MutationObserver(setUp);
-  _setDetailObserver.observe(dialog, { attributes: true, attributeFilter: ['class'] });
-  _setDetailObserver.observe(title, { childList: true, characterData: true, subtree: true });
+  navigationState.setDetailObserver = new MutationObserver(setUp);
+  navigationState.setDetailObserver.observe(dialog, { attributes: true, attributeFilter: ['class'] });
+  navigationState.setDetailObserver.observe(title, { childList: true, characterData: true, subtree: true });
 }
 
 /** At startup the collection is already open without a tab having been clicked: set the title anyway. */
@@ -259,17 +268,11 @@ export function refreshPageName() {
   showPageName(surface, !tab || tab.classList.contains('ntab-sub'));
 }
 
-/**
- * On the phone the page name only stands in the header once the heading has scrolled out; otherwise it would state
- * twice below each other.
- * @type {IntersectionObserver | null}
- */
-let _titleObserver = null;
 /** @param {Element | null} surface */
 function observeTitle(surface) {
   const header = G('header-view'),
     h1 = surface?.querySelector('.ptitle');
-  _titleObserver?.disconnect();
+  navigationState.titleObserver?.disconnect();
   if (!header || !h1 || typeof IntersectionObserver !== 'function') return;
   // Measured on the real header bar (taller than 64 px at 200 % font) and immediately, not only in the first
   // callback: until then the previous page's state applied, and the title briefly stood twice below each other.
@@ -277,10 +280,13 @@ function observeTitle(surface) {
   // rejects the resulting "--Npx" with an exception, so the margin never goes below 0.
   const bar = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 64);
   header.classList.toggle('title-visible', h1.getBoundingClientRect().bottom > bar);
-  _titleObserver = new IntersectionObserver(([e]) => header.classList.toggle('title-visible', e.isIntersecting), {
-    rootMargin: `-${Math.round(bar)}px 0px 0px 0px`,
-  });
-  _titleObserver.observe(h1);
+  navigationState.titleObserver = new IntersectionObserver(
+    ([e]) => header.classList.toggle('title-visible', e.isIntersecting),
+    {
+      rootMargin: `-${Math.round(bar)}px 0px 0px 0px`,
+    },
+  );
+  navigationState.titleObserver.observe(h1);
 }
 
 // Logged out, #content is hidden; the skip link then leads into the login form instead of nowhere.

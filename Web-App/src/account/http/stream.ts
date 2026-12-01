@@ -64,7 +64,7 @@ export function openStream(account: AccountServices, req: Request, res: Response
     if (o.onlyChanges && json === lastUsed) return;
     lastUsed = json;
     if (!res.write(`data: ${json}\n\n`) && o.backpressure) {
-      log.warn(`[strom] Gegendruck (${o.backpressure}) — Verbindung wird geschlossen`);
+      log.warn(`[stream] Gegendruck (${o.backpressure}) — Verbindung wird geschlossen`);
       end();
     }
   };

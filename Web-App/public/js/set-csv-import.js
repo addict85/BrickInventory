@@ -15,6 +15,7 @@ import {
 } from './progress.js';
 import { importCounter, logRow, addCsvLog, setProgBar } from './progress-steps.js';
 import { confirmDelete } from './confirm-prompt.js';
+import { viewState } from './view-state.js';
 
 // Set CSV import from the gallery: preflight check, the job's stream, and polling if the stream drops.
 // CSV import via SSE stream — choosing a file starts the import directly (like the parts import)
@@ -151,11 +152,11 @@ function showCsvProgress(s, ctx) {
 function finishCsvImport(s, ctx, fi) {
   // The timeout-retry hint only applies here.
   logNewResults(s, ctx, tRaw('csv.timeout_retry'));
-  _failedRows = (s.results || []).filter(r => !r.success);
+  setCsvImportState.failedRows = (s.results || []).filter(r => !r.success);
   const failedButton = G('btn-failed-rows');
-  if (failedButton) failedButton.hidden = !_failedRows.length;
+  if (failedButton) failedButton.hidden = !setCsvImportState.failedRows.length;
   if ((s.err ?? 0) > 0) {
-    const errorSets = _failedRows;
+    const errorSets = setCsvImportState.failedRows;
     const errorList = errorSets.map(r => r.set_number + ': ' + (r.error || '?')).join('; ');
     console.warn('[CSV import] errors: ' + errorList);
   }
@@ -167,13 +168,15 @@ function finishCsvImport(s, ctx, fi) {
   if (fi) fi.value = '';
 }
 
-/** @type {{ set_number?: string, error?: string | null }[]} */
-let _failedRows = [];
+const setCsvImportState = viewState(() => ({
+  /** @type {{ set_number?: string, error?: string | null }[]} */
+  failedRows: [],
+}));
 
 /** The rows that failed, as a CSV the user can fix and read in again (same first column as the template). */
 function downloadFailedRows() {
   const cell = (/** @type {unknown} */ v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [['set_number', 'error'], ..._failedRows.map(r => [r.set_number, r.error])].map(r =>
+  const lines = [['set_number', 'error'], ...setCsvImportState.failedRows.map(r => [r.set_number, r.error])].map(r =>
     r.map(cell).join(','),
   );
   const url = URL.createObjectURL(new Blob([`${lines.join('\n')}\n`], { type: 'text/csv' }));

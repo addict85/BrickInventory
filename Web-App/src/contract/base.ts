@@ -92,7 +92,7 @@ export const ErrorBody = z.looseObject({
   code: z.string().regex(/^[a-z][a-z0-9_]*$/),
 });
 
-/** The codes from fehlerTexte.ts as a component of their own: the app branches on them
+/** The codes from errorTexts.ts as a component of their own: the app branches on them
  * (Fehlercode.kt), and Android-App/tools/contract/contract-kotlin.test.js keeps both lists together. The
  * runtime check above stays with the pattern because codes outside the table are
  * sent as well (vertrag_verletzt). */

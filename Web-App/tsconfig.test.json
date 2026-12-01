@@ -1,6 +1,6 @@
 {
-  // Typprüfung der Tests (CommonJS, checkJs), vorerst ohne strict: Die Zahl der
-  // Meldungen ist eine Ratsche (scripts/check-test-types.js), sie darf nur sinken.
+  // Type check of the tests (CommonJS, checkJs), strict except implicit any and null checks:
+  // those two still report about 3,500 and 230 places in old tests (see the commit of this line).
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -11,7 +11,9 @@
     "lib": ["es2022", "dom", "dom.iterable"],
     "skipLibCheck": true,
     "types": ["node"],
-    "strict": false
+    "strict": true,
+    "noImplicitAny": false,
+    "strictNullChecks": false
   },
   "include": ["test/**/*.js"],
   "exclude": ["test/fixtures"]

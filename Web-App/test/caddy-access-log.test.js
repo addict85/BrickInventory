@@ -10,6 +10,9 @@
  *   C  `request>headers>Authorization delete` deleted → red: “… without credentials”
  *      (Caddy itself only redacts the value; the line still says a header was there)
  *   D  `resp_headers>Set-Cookie delete` deleted → red: the same
+ *   E  `header_up X-Request-Id {http.request.uuid}` deleted → red: “… request identifier”
+ *   F  `default_sni {$BRICK_HOST}` deleted → red: “without SNI …”
+ *   G  the port-80 block serves `respond 200` instead of redir → red: “port 80 only redirects …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -29,12 +32,14 @@ if (!CADDY && process.env.REQUIRE_CADDY === '1') throw new Error('REQUIRE_CADDY=
 
 const SECRET = 'geheim-7f3a9c';
 
-test('Caddy logs requests without query string and credentials', {
+test('Caddy logs requests without query string and credentials, and fronts the app', {
   skip: !CADDY && 'no Caddy (CADDY_BIN)',
   timeout: 120_000,
 }, async t => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caddy-log-'));
+  const requestIds = [];
   const app = http.createServer((req, res) => {
+    requestIds.push(req.headers['x-request-id']);
     req.resume();
     res.setHeader('Set-Cookie', `sid=${SECRET}; HttpOnly`);
     res.end('ok');
@@ -54,14 +59,14 @@ test('Caddy logs requests without query string and credentials', {
       });
     });
   let port = 0;
-  const request = (route, headers = {}) =>
+  const request = (route, headers = {}, servername = 'nas.example.lan') =>
     new Promise(done => {
       https
         .get(
           {
             host: '127.0.0.1',
             port,
-            servername: 'nas.example.lan',
+            servername,
             rejectUnauthorized: false,
             path: route,
             headers: { host: 'nas.example.lan', ...headers },
@@ -75,10 +80,11 @@ test('Caddy logs requests without query string and credentials', {
     });
   let stdout = '',
     stderr = '',
-    ready = null;
+    ready = null,
+    redirect = 0;
   for (let attempt = 1; ready !== 200; attempt++) {
     port = await freePort();
-    const redirect = await freePort();
+    redirect = await freePort();
     const file = fs
       .readFileSync(path.join(ROOT, 'Caddyfile'), 'utf8')
       .replace('https://{$BRICK_HOST} {', `https://{$BRICK_HOST}:${port} {`)
@@ -120,6 +126,7 @@ test('Caddy logs requests without query string and credentials', {
       authorization: `Bearer ${SECRET}`,
       cookie: `sid=${SECRET}`,
       referer: `https://nas.example.lan/sets?code=${SECRET}`,
+      'x-request-id': 'chosen-by-the-client',
     }),
     200,
   );
@@ -144,5 +151,27 @@ test('Caddy logs requests without query string and credentials', {
     for (const h of ['Authorization', 'Cookie', 'Referer'])
       assert.equal(parsed.request?.headers?.[h], undefined, `${h} is in the log`);
     assert.equal(parsed.resp_headers?.['Set-Cookie'], undefined, 'Set-Cookie is in the log');
+  });
+
+  await t.test('the app gets the request identifier of Caddy', () => {
+    assert.match(String(requestIds.at(-1)), /^[0-9a-f-]{36}$/);
+  });
+
+  await t.test('without SNI the certificate of the host answers', async () => {
+    assert.equal(await request('/api/v2/health', {}, ''), 200);
+  });
+
+  await t.test('port 80 only redirects, also for the root certificate', async () => {
+    for (const p of ['/api/v2/health', '/ca.crt']) {
+      const r = await new Promise(done =>
+        http
+          .get({ host: '127.0.0.1', port: redirect, path: p, headers: { host: 'nas.example.lan' } }, res => {
+            res.resume();
+            done({ status: res.statusCode, location: res.headers.location });
+          })
+          .on('error', e => done({ status: String(e) })),
+      );
+      assert.deepEqual(r, { status: 308, location: `https://nas.example.lan${p}` });
+    }
   });
 });

@@ -18,7 +18,7 @@ export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer
   const currency = await currencyOf(sk, uid);
   const guideType = String(await sk.settings.userValue(uid, 'price_guide_type', 'sold'));
   const ttlHours = String(await sk.settings.globalValue('price_cache_ttl', '24'));
-  const price = await attempts('sets:preis', async () =>
+  const price = await attempts('sets:price', async () =>
     sk.finances.fetchPrice(sn, await sk.finances.setState(scope, sn), guideType, currency, ttlHours, null),
   );
   if (!price.ok)

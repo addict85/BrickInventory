@@ -7,14 +7,16 @@ import { fmtDate } from './format.js';
 import { reportAtField, toast, showError } from './messages.js';
 import { LANG, locale, t, tRaw } from '../i18n.js';
 import { showJobs } from './job-list.js';
+import { viewState } from './view-state.js';
 /** @typedef {import('../../frontend-types/contract').JobPause} QueuePause */
 /** @typedef {import('../../frontend-types/contract').Job} QueueJob */
 /** @typedef {import('../../frontend-types/contract').JobStatus} JobStatus */
-
-/** Timer of the job list while the tab is open. @type {ReturnType<typeof setTimeout> | null} */
-let _monitorTimer = null;
-/** Counts the runs: a response after stopping schedules no new round. */
-let _monitorRun = 0;
+const monitorState = viewState(() => ({
+  /** Timer of the job list while the tab is open. @type {ReturnType<typeof setTimeout> | null} */
+  monitorTimer: null,
+  /** Counts the runs: a response after stopping schedules no new round. */
+  monitorRun: 0,
+}));
 
 // What logviewer.js writes at runtime, e.g. the changing label of the auto button.
 const WINDOW_TEXTS = ['common.loading', 'common.network_error', 'log.none_found', 'log.entries', 'toast.error'].concat(
@@ -118,7 +120,7 @@ function openLogViewer() {
   win.document.close();
 }
 
-/** One spelled-out key per server code: that way test/i18n-calls.test.js checks that it exists. */
+/** One spelled-out key per server code, so every key can be found by searching. */
 /** @type {Record<string, (w?: Record<string, string | number>) => string>} */
 const SUB_TEXTS = {
   part_mapped: w => tRaw('monitor.sub.part_mapped', w),
@@ -288,7 +290,7 @@ const actions = (/** @type {string} */ k, /** @type {JobStatus} */ j) =>
 const serviceName = (/** @type {string} */ k, /** @type {JobStatus} */ j) =>
   tRaw('monitor.job.' + k) !== 'monitor.job.' + k ? tRaw('monitor.job.' + k) : j.label || k;
 
-/** Fixed keys instead of composed ones (test/i18n-calls.test.js); text as in the log (src/http/proxyHint.ts). */
+/** Fixed keys instead of composed ones; the text as in the log (src/http/proxyHint.ts). */
 const PROXY_HINT = {
   gateway: 'monitor.proxy.gateway',
   docker_network: 'monitor.proxy.docker_network',
@@ -335,12 +337,15 @@ export async function loadMonitor() {
   const el = G('monitor-content');
   if (!el) return;
   stopMonitor();
-  const run = ++_monitorRun;
+  const run = ++monitorState.monitorRun;
   // Calm every 15 s, every 5 s while something is running; a failed fetch still schedules the next round.
   const round = async () => {
     const active = await render();
-    if (run !== _monitorRun) return;
-    _monitorTimer = setTimeout(() => ifVisible(() => run === _monitorRun && round()), active ? 5000 : 15000);
+    if (run !== monitorState.monitorRun) return;
+    monitorState.monitorTimer = setTimeout(
+      () => ifVisible(() => run === monitorState.monitorRun && round()),
+      active ? 5000 : 15000,
+    );
   };
   const render = async () => {
     const d = await apiData('GET', '/v2/admin/jobs');
@@ -378,10 +383,10 @@ export async function loadMonitor() {
 
 /** When leaving the tab: stop polling. @returns {boolean} whether it was running */
 export function stopMonitor() {
-  _monitorRun++;
-  if (!_monitorTimer) return false;
-  clearTimeout(_monitorTimer);
-  _monitorTimer = null;
+  monitorState.monitorRun++;
+  if (!monitorState.monitorTimer) return false;
+  clearTimeout(monitorState.monitorTimer);
+  monitorState.monitorTimer = null;
   return true;
 }
 

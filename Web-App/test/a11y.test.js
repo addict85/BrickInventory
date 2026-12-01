@@ -10,12 +10,11 @@
  *   C  role="dialog" removed from #confirm-modal → red: “modal overlays …”
  *   D  in i18n.js `document.documentElement.lang = lang;` deleted → red:
  *      “the language is on the <html> element”
- *   E  in priceStatusBadge() (finanzen.js) aria-label of the error badge
+ *   E  in priceStatusBadge() (finances.js) aria-label of the error badge
  *      removed → red: “meaningful signs …”
  *   F  #btn-sav-pw without text and data-i18n, with aria-label="btn-sav-pw" →
  *      red: “no aria-label that is only the identifier”
  *   G  #btn-sav-pw without text and data-i18n → red: “every visible control …”
- * Replaces bedienelement-name.test.js, which checked the same rules via regex on the markup.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -190,7 +190,7 @@ async function storeSetMinifigs(
     let image = f.image_url || null;
     if (!image)
       image =
-        valueOr(await attempts('sets:minifigur-info', k.externalSources.sources.getMinifigInfo(f.fig_number)), null)
+        valueOr(await attempts('sets:minifig-info', k.externalSources.sources.getMinifigInfo(f.fig_number)), null)
           ?.image_url || null;
     await k.catalog.rememberMinifig(f.fig_number, f.fig_name, image);
     await k.catalog.rememberSetMinifigs(n, [{ figNumber: f.fig_number, quantity: f.quantity }]);

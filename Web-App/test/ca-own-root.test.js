@@ -52,7 +52,6 @@ const freePort = () =>
 
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'setup-ca.sh');
-const compose = fs.readFileSync(path.join(ROOT, 'compose.yaml'), 'utf8');
 const ossl = (...args) => spawnSync('openssl', args, { encoding: 'utf8' });
 
 function setUpAccount(dir, host, more = {}) {
@@ -99,18 +98,7 @@ function leafValid(dir, san, place = { crt: `${dir}/zwischen.crt`, key: `${dir}/
 
 const public_key = pem => crypto.createPublicKey(pem).export({ type: 'spki', format: 'der' }).toString('base64');
 
-/** The script behind Caddy's `command: [sh, -c, |]`, as Compose passes it ($$ → $). */
-function caddyScript() {
-  const z = compose.split('\n');
-  const start = z.findIndex(l => /^ {2}caddy:\s*$/.test(l));
-  const i = z.findIndex((l, j) => j > start && /^\s+- \|\s*$/.test(l));
-  const body = [];
-  for (const l of z.slice(i + 1)) {
-    if (!/^ {8}/.test(l)) break;
-    body.push(l.slice(8));
-  }
-  return body.join('\n').replace(/\$\$/g, '$');
-}
+const caddyScript = require('./helpers/compose').caddyStartScript;
 
 test('openssl is there', () => assert.equal(ossl('version').status, 0, 'without openssl the CA cannot be checked'));
 

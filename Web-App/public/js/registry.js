@@ -6,12 +6,9 @@ import { html } from './escaping.js';
 const _actions = new Map();
 
 /**
- * Register handlers.
- *
- * Called at the end of each module with an object literal of its own handlers: `registerActions({
- * loadGallery, openModal })`. The shorthand notation ensures that key and function name cannot
- * drift apart.
- *
+ * Register handlers, at the end of each module as `registerActions({ loadGallery, openModal })`: the
+ * shorthand keeps key and function name from drifting apart, and the build checks every name the
+ * markup uses (checkActions in scripts/build-frontend.js).
  * @param {Record<string, Function>} map
  */
 export function registerActions(map) {

@@ -21,7 +21,7 @@ export type { CatalogPart, ListedPart, SetMaster } from './rows';
  * src/inventory/purchasePriceBackfill.ts fills it in later. */
 async function priceForNewEntry(sk: SetsContext, userId: number, setNumber: string) {
   // Via the scope: with a bare ID the main account would not find the sub-account's set.
-  const scope = valueOr(await attempts('sets:kaufpreis-blickfeld', sk.household.scopeIds(userId)), [userId]);
+  const scope = valueOr(await attempts('sets:purchase-price-view', sk.household.scopeIds(userId)), [userId]);
   const cond = await sk.finances.setState(scope, setNumber);
   // The ACCOUNT's currency: the price is looked up and stored in it.
   const currency = String(await sk.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));

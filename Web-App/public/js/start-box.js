@@ -3,6 +3,7 @@
 import { t, tRaw } from '../i18n.js';
 import { apiRaw } from './api.js';
 import { G } from './dom.js';
+import { viewState } from './view-state.js';
 
 /** The static startup scaffold from index.html gives way once login, app or startup progress show up. */
 export function removeStartupScaffold() {
@@ -65,8 +66,8 @@ export async function waitForStartup() {
   const STALL_TIMEOUT = 180000; // 3 min without any status change → give up
   let lastChangeAt = Date.now();
   let lastSig = '';
-  // If the server does not answer at all, only the grey scaffold used to sit there, indefinitely. After six
-  // seconds the page now says so and offers an immediate retry; the poll keeps running regardless.
+  // If the server does not answer at all, the page says so after six seconds and offers a retry instead of
+  // a grey scaffold forever; the poll keeps running regardless.
   let errorSince = 0;
   /** @type {() => void} */
   let retryNow = () => {};
@@ -142,15 +143,17 @@ export async function checkSession() {
   }
 }
 
-/** @type {ReturnType<typeof setInterval> | undefined} */
-let _sessionTimer;
+const startBoxState = viewState(() => ({
+  /** @type {ReturnType<typeof setInterval> | undefined} */
+  sessionTimer: undefined,
+}));
 /**
  * Startup scaffold with reason and "retry", while it's still open whether the session is valid. Throttled,
  * the next attempt waits out the server's deadline: an earlier version only counted again against the budget.
  * @param {{ error?: unknown, status?: number }} d @param {number} waitSec @param {() => unknown} retry
  */
 export function sessionUnresolved(d, waitSec, retry) {
-  clearInterval(_sessionTimer);
+  clearInterval(startBoxState.sessionTimer);
   let remaining = d.status === 429 ? Math.max(5, waitSec || 60) : 15;
   // Throttled, the server's message names minutes while the box counts seconds: two time statements for
   // the same wait. Then only the counter shows, under a title that names the reason.
@@ -166,12 +169,12 @@ export function sessionUnresolved(d, waitSec, retry) {
         : `${tRaw('startup.session_open_text')} ${tRaw('startup.next_attempt', { sek: remaining })}${code}`,
     });
   const retryAgain = () => {
-    clearInterval(_sessionTimer);
+    clearInterval(startBoxState.sessionTimer);
     retry();
   };
   render();
   G('start-again').onclick = retryAgain;
-  _sessionTimer = setInterval(() => {
+  startBoxState.sessionTimer = setInterval(() => {
     if (--remaining <= 0) retryAgain();
     else render();
   }, 1000);

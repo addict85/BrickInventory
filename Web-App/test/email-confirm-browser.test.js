@@ -22,9 +22,9 @@
  *
  * The token stands in the fragment (#token=), which no browser sends to the server.
  * Counter-checks (measured 13.11.2026, each alone, bundle rebuilt):
- *   G  sitzung.js reads the token only from location.search again → red:
+ *   G  session.js reads the token only from location.search again → red:
  *      “logged in …” (timeout: confirmation page)
- *   H  the hashchange listener in sitzung.js deleted → red: “logged out …”
+ *   H  the hashchange listener in session.js deleted → red: “logged out …”
  *      (timeout: error text on a wrong link; a second link in the
  *      same tab only changes the fragment)
  */

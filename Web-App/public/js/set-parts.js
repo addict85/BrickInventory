@@ -101,7 +101,6 @@ export async function openSetItemDetail(type, id, colorId) {
   modal.classList.add('open');
 
   // Pass the account scope along as everywhere: in a household, the sibling account's set belongs too.
-  // scopeQuery() appended, not in the path, so test/frontend-api-paths.test.js can read the address.
   const url =
     (type === 'fig'
       ? `/v2/minifigs/${encodeURIComponent(id)}/sets`

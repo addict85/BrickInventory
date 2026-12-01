@@ -31,7 +31,7 @@
   }
 
   var KEY = 'bim_theme';
-  // Must match DESIGNS in src/contract/globalRules.ts — a test keeps both in sync (theme.test.js).
+  // Must match DESIGNS in src/contract/globalRules.ts: this script runs before the bundle and cannot import it.
   var ALLOWED = ['classic', 'brick', 'werkbank', 'farbfaecher', 'noppe', 'hochglanz'];
 
   /**

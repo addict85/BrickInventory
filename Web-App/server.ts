@@ -137,7 +137,7 @@ function startChecks(k: ReturnType<typeof config>, web: boolean): void {
 async function startListeners(services: Services, web: boolean): Promise<void> {
   // Hints into the log: one that fails holds up neither the start nor the others.
   const hints: [string, () => Promise<unknown>][] = [
-    ['start:smtp-altlast', () => services.mail.reportSmtpLegacySetting()],
+    ['start:smtp-legacy', () => services.mail.reportSmtpLegacySetting()],
     ...services.account.addressHints(),
   ];
   if (web) for (const [where, hint] of hints) await hint().catch(logAndContinue(where));

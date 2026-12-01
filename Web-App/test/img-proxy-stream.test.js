@@ -176,6 +176,27 @@ test('a cut-off response is neither cached nor kept', async t => {
   assert.deepEqual(left(), []);
 });
 
+// Counter-check (seen red): `pool: true` removed from the proxy's openImage call → red here.
+test('the proxy fetch takes the shared connection pool', async t => {
+  const images = testServices().images;
+  const options = [];
+  const open = images.openImage;
+  t.mock.method(images, 'openImage', (url, o) => {
+    options.push(o);
+    return open.call(images, url, o);
+  });
+  await httpsStub(t, (_c, res) => {
+    res.writeHead(200, { 'content-type': 'image/png' });
+    res.end(IMAGE);
+  });
+  await (await fetch(proxied(cdn('pool')))).arrayBuffer();
+  assert.ok(options.length > 0, 'the proxy did not fetch');
+  assert.ok(
+    options.every(o => o?.pool === true),
+    JSON.stringify(options),
+  );
+});
+
 test('streamed briefly, cached with ETag', async t => {
   const u = cdn('etag');
   await httpsStub(t, (_c, res) => {

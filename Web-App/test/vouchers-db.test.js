@@ -550,7 +550,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
     // ── Deleting ────────────────────────────────────────────────────────────
     // Counter-check (26.11.2026): a password check back into DELETE /vouchers/:id
     // → red “deleting without a password” (400 instead of 200).
-    // Row and file stay marked for the undo; the cleanup removes them (voucher-undo-db.test.js).
+    // Row and file stay marked for the undo; the cleanup removes them.
     await t.test('deleting needs only the login and hides the card, row and file stay for the undo', async () => {
       const list = await (await hole('/api/v2/vouchers', cookieGrandparent)).json();
       const withPdf = list.vouchers.find(v => v.has_pdf);

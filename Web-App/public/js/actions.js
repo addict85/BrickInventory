@@ -161,11 +161,9 @@ import { hideProgress } from './progress.js';
       return;
     }
 
-    // Arguments: data-arg, data-arg2, data-arg3 … in that order. data-val="1" appends the field's current
-    // value — covers the many handlers that used to read this.value.
+    // Arguments: data-arg, data-arg2, data-arg3 … in that order; data-val="1" appends the field's value.
     const args = [];
-    // data-self="1": element as the first argument. Several existing handlers used to expect `this`
-    // explicitly (e.g. triggerCsvSync(this)).
+    // data-self="1": the element as the first argument, for handlers that work on it (triggerCsvSync).
     if (el.dataset.self === '1') args.push(el);
     for (const key of ['data-arg', 'data-arg2', 'data-arg3', 'data-arg4', 'data-arg5', 'data-arg6']) {
       if (!el.hasAttribute(key)) break;
@@ -329,8 +327,8 @@ import { hideProgress } from './progress.js';
     );
 })();
 
-// ── Small helpers for handlers that used to be an expression in the attribute ──
-// The dispatcher calls with `this` = the triggering element and the event as the last argument.
+// Small helpers for the markup: the dispatcher calls with `this` = the triggering element and the event
+// as the last argument.
 
 function closePwModal() {
   G('pw-modal')?.classList.remove('open');
@@ -351,8 +349,7 @@ function setDark() {
   window.__bimDark?.(this.value);
 }
 
-// ── Wrappers for handlers that used to be an expression in the attribute ────
-// All get `this` = the triggering element and the event as the last argument (see the dispatcher above).
+// Wrappers for the markup; like above, `this` is the triggering element and the event comes last.
 
 /**
  * @param {Event | undefined} ev

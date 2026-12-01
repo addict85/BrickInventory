@@ -53,7 +53,7 @@ async function size(b, width, phone) {
   });
 }
 
-async function geh(a, hash, ready, was) {
+async function go(a, hash, ready, was) {
   await a.b.evaluate(CLOSE);
   await a.b.evaluate(`location.hash = ${JSON.stringify(hash)}; true`);
   await a.until(ready, was, 200);
@@ -169,7 +169,7 @@ async function images(_t, a) {
       ]) {
         const where = `${width} px ${dark ? 'dark' : 'hell'}`;
         await size(b, width, phone);
-        await geh(a, '#/sammlung', `document.querySelectorAll('#gallery .sc').length >= 9`, 'Sammlung');
+        await go(a, '#/sammlung', `document.querySelectorAll('#gallery .sc').length >= 9`, 'Sammlung');
         await b.evaluate(`document.getElementById('vg').click(); true`);
         await until(`!!document.querySelector('#gallery .sgrid')`, 'Kacheln');
         await b.evaluate(`document.querySelectorAll('#gallery img').forEach(i => { i.loading = 'eager'; }); true`);
@@ -219,7 +219,7 @@ async function images(_t, a) {
 
 async function minusAtOne(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="10300-1"]')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="10300-1"]')`, 'Sammlung');
   await b.evaluate(`document.querySelector('#gallery .sc[data-arg="10300-1"]').click(); true`);
   await until(`document.getElementById('m-qty')?.value === '1' && !!document.getElementById('m-qty-dec')`, 'Detail');
   const writing = () =>
@@ -272,7 +272,7 @@ async function floatingButton(_t, a) {
         ['#/sammlung', 'gallery'],
         ['#/minifiguren', 'minifigs'],
       ]) {
-        await geh(a, hash, `document.getElementById('tab-${tab}').classList.contains('active')`, tab);
+        await go(a, hash, `document.getElementById('tab-${tab}').classList.contains('active')`, tab);
         await a.sleep(300);
         await b.evaluate(`scrollTo(0, document.documentElement.scrollHeight); true`);
         await a.settle();
@@ -297,9 +297,9 @@ async function floatingButton(_t, a) {
   }
 }
 
-async function tabellenansicht(_t, a) {
+async function tableView(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   await b.evaluate(`document.getElementById('vl').click(); true`);
   await until(`!!document.querySelector('#gallery table')`, 'Tabelle');
   // Re-sorted, the list reloads: the table stands there before the prices, the market value comes afterwards.
@@ -328,7 +328,7 @@ async function tabellenansicht(_t, a) {
 
 async function financeColumns(_t, a) {
   const { b } = a;
-  await geh(a, '#/finanzen', `!!document.querySelector('#fin-tbl [data-fin-kind="parts"] tbody tr')`, 'Finanzen');
+  await go(a, '#/finanzen', `!!document.querySelector('#fin-tbl [data-fin-kind="parts"] tbody tr')`, 'Finanzen');
   const m =
     await b.evaluate(`(() => { const visible = z => { const k = z.cloneNode(true); k.querySelectorAll('.vh').forEach(v => v.remove());
       return k.textContent.trim() || (k.querySelector('img, svg') ? 'Bild' : ''); };
@@ -352,13 +352,13 @@ async function financeTerms(_t, a) {
   const lines = `(z => Math.round(z.getBoundingClientRect().height / parseFloat(getComputedStyle(z).lineHeight)))(document.querySelector('#fin-basis > span'))`;
   await size(b, 390, true);
   try {
-    await geh(a, '#/finanzen', `!document.getElementById('fin-basis').hidden`, 'Finanzen');
+    await go(a, '#/finanzen', `!document.getElementById('fin-basis').hidden`, 'Finanzen');
     const phone = await b.evaluate(lines);
     assert.ok(phone <= 3, `explanation row on the phone over ${phone} lines`);
   } finally {
     await size(b, 1280, false);
   }
-  await geh(a, '#/finanzen', `!document.getElementById('fin-basis').hidden`, 'Finanzen');
+  await go(a, '#/finanzen', `!document.getElementById('fin-basis').hidden`, 'Finanzen');
   const m =
     await b.evaluate(`({ title: ${text('#fin-cost-basis-title')}, help: document.getElementById('fin-cost-basis-title').title,
     paid: ${text('#fin-paid')}, lines: ${lines}, basis: ${text('#fin-basis')} })`);
@@ -401,7 +401,7 @@ async function jobs(_t, a) {
     d.jobs[x] = { ...d.jobs[x], status: 'idle', total: 10, progress: 3 }; d.jobs[y] = { ...d.jobs[y], status: 'running', total: 10, progress: 5 };
     window.__dienste = [x, y]; return new Response(JSON.stringify(d), { status: 200, headers: { 'Content-Type': 'application/json' } }); }; true`);
   try {
-    await geh(
+    await go(
       a,
       '#/hintergrund',
       `!!window.__dienste && !!document.querySelector('.mon-services tbody tr') && !!document.querySelector('.mon-kinds .mon-extra')`,
@@ -430,7 +430,7 @@ async function jobs(_t, a) {
 
 async function secondFactor(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/konto', `!!document.querySelector('#sf-surface [data-click="newRecoveryCodes"]')`, 'Konto');
+  await go(a, '#/konto', `!!document.querySelector('#sf-surface [data-click="newRecoveryCodes"]')`, 'Konto');
   assert.equal(await b.evaluate(`!!document.querySelector('#sf-surface input')`), false, 'code field for two actions');
   const dialog = `({ isOpen: document.getElementById('confirm-modal').style.display === 'flex', title: ${text('#cd-title')},
     code: !!document.querySelector('#confirm-modal [autocomplete="one-time-code"]'),
@@ -459,7 +459,7 @@ async function secondFactor(_t, a) {
 
 async function pageTitle(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="10300-1"]')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="10300-1"]')`, 'Sammlung');
   const prior = await b.evaluate('document.title');
   await b.evaluate(`document.querySelector('#gallery .sc[data-arg="10300-1"]').click(); true`);
   await until(`document.title === 'Back to the Future Time Machine – BrickInventory'`, 'Titel mit Setnamen', 50);
@@ -475,7 +475,7 @@ async function buildList(_t, a) {
       [390, true],
     ]) {
       await size(b, width, phone);
-      await geh(a, '#/bauliste', `document.getElementById('tab-partslist').classList.contains('active')`, 'Bauliste');
+      await go(a, '#/bauliste', `document.getElementById('tab-partslist').classList.contains('active')`, 'Bauliste');
       const m = await b.evaluate(`({ field: document.getElementById('pl-setnr').getBoundingClientRect().width,
         card: document.querySelector('#tab-partslist .ph').getBoundingClientRect().width })`);
       if (phone)
@@ -491,7 +491,7 @@ async function wantedTo(_t, a) {
   const { b } = a;
   await size(b, 390, true);
   try {
-    await geh(a, '#/merkliste', `!!document.querySelector('#mk-list .mk-row')`, 'Merkliste');
+    await go(a, '#/merkliste', `!!document.querySelector('#mk-list .mk-row')`, 'Merkliste');
     const m = await b.evaluate(`(() => { const d = document.getElementById('mk-box'), h = d.querySelector('summary h2');
       const kd = d.getBoundingClientRect(), kh = h.getBoundingClientRect();
       return { isOpen: d.open, upper: Math.round(kh.top - kd.top), lower: Math.round(kd.bottom - kh.bottom) }; })()`);
@@ -522,21 +522,21 @@ test('quantity, table values, second factor, build list', { concurrency: 1, time
   t.after(() => a.db.run(`DELETE FROM jobs WHERE type = 'exchange_rates' AND status = 'pending'`).catch(() => {}));
   await a.settle();
   /** @type {[string, (t: import('node:test').TestContext, a: object) => Promise<void>][]} */
-  const pruefungen = [
-    ['„−“ bei einem Exemplar', minusAtOne],
-    ['Schwebender Knopf verdeckt nichts', floatingButton],
-    ['Tabellenansicht mit Kaufpreis und Marktwert', tabellenansicht],
-    ['Finanzen ohne leere Spalte', financeColumns],
-    ['Finanzbegriffe', financeTerms],
-    ['Aufträge und Fortschritt', jobs],
-    ['Seitentitel im Set-Detail', pageTitle],
-    ['Bauliste: breites Feld', buildList],
-    ['Merkliste zugeklappt', wantedTo],
-    ['Bilder verschiedener Form', images],
+  const checks = [
+    ['“−” at one copy', minusAtOne],
+    ['floating button hides nothing', floatingButton],
+    ['table view with purchase price and market value', tableView],
+    ['finances without an empty column', financeColumns],
+    ['finance terms', financeTerms],
+    ['jobs and progress', jobs],
+    ['page title in the set detail', pageTitle],
+    ['build list: wide field', buildList],
+    ['wanted list collapsed', wantedTo],
+    ['images of different shapes', images],
     // Reloads the page.
-    ['Serverfehler für Verwalter', serverErrorAdmin],
+    ['server error for administrators', serverErrorAdmin],
     // Replaces the recovery codes: last.
     ['second factor: the code in the step-up dialog', secondFactor],
   ];
-  for (const [title, fn] of pruefungen) await t.test(title, () => fn(t, a));
+  for (const [title, fn] of checks) await t.test(title, () => fn(t, a));
 });

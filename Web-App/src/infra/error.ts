@@ -1,5 +1,5 @@
 // Domain-free and without Express: db/, clients/ and every service report via this.
-// How an error becomes an HTTP response is in httpAntwort.ts.
+// How an error becomes an HTTP response is in httpResponse.ts.
 import { ERRORS, errorText, responseLanguage, type ErrorCode } from './errorTexts';
 import { transactionOfPath } from './accountContext';
 import { log } from './log';

@@ -1,8 +1,9 @@
 /**
  * The app's release paths: the scripts of .github/scripts/release run in bash against a simulated
- * store (publishing, the version rule, the tag rulesets, bypass actors), and the Android workflows
- * are read as parsed YAML for what only they decide (fixed runner images, pinned signing tools,
- * the APK name Gradle assigns, proposals as pull requests). Runs in android.yml, job contract.
+ * store (publishing, the version rule, the tag rulesets, bypass actors). What the workflows and the
+ * signing script declare (fixed runner images, pinned signing tools, the APK name Gradle assigns,
+ * proposals as pull requests) is checked by .github/scripts/release-guard.js. Runs in android.yml,
+ * job contract.
  *
  * Counter-checks (measured 01.12.2026, each alone, then reverted):
  *   A  publish.sh: `--latest` → `--latest=false` → red “the new version becomes Latest”
@@ -12,10 +13,6 @@
  *   E  repo-protected.sh: `deletion` dropped from the required tag rules → red “without deletion protection”
  *   F  repo-protected.sh: the `exclude` loop removed → red “an excluded tag counts as protected”
  *   G  rulesets-no-bypass.sh: FOREIGN for branch rulesets fixed to 0 → red “a bypass right on main”
- *   H  android-signing.yml's sign job on ubuntu-latest → red “… runs on a changing image”
- *   I  sign.sh: the checksum line of zipalign removed → red “the signing tools are not pinned”
- *   J  android.yml: `pull-requests: write` added to the checksums job → red “only the proposing job …”
- *   K  build.gradle.kts writes “Brickinventory.apk” → red “Gradle and the release mean the same file”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -23,7 +20,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const W = require('../../Web-App/test/helpers/workflows');
 
-const ANDROID = path.join(__dirname, '..');
 
 /**
  * A `gh` stand-in with releases as folders (remote/<tag>/<attachment>): `release create`
@@ -115,10 +111,9 @@ test('the version release carries all attachments, becomes Latest and follows th
 });
 
 test('the signing path compares the versionCode with the Latest release, transitionally with apk-neuste', t => {
-  const tool = fs.readFileSync(path.join(__dirname, 'release-check.py'), 'utf8');
   const status = (latest, newest) => {
     const o = releaseStore(t);
-    o.write('work/tools/release-check.py', tool);
+    fs.copyFileSync(path.join(__dirname, 'release-check.py'), path.join(o.dir, 'work/tools/release-check.py'));
     if (latest) o.write('remote/android-v1/version-signiert.json', o.description(latest, 'b'.repeat(40)));
     else o.write('remote/android-v1/BrickInventory-5.apk', 'old');
     o.write('remote/apk-neuste/version.json', JSON.stringify({ versionCode: newest, commit: 'b' }));
@@ -198,73 +193,4 @@ test('signing only without bypass actors in the rulesets', t => {
   assert.notEqual(blind.status, 0, 'an unreadable bypass list counts as empty');
   assert.match(blind.stdout, /REGELN_LESETOKEN/);
   assert.notEqual(state({ bypass_actors: [] }, { bypass_actors: [app] }).status, 0, 'an app in the bypass list of the tags');
-});
-
-test('the release path runs on fixed images with pinned signing tools and hands out no probe APK', () => {
-  for (const file of ['android.yml', 'android-signing.yml', 'android-release.yml', 'android-attestation.yml'])
-    for (const [id, j] of Object.entries(W.workflow(file).jobs))
-      if (j['runs-on']) assert.equal(j['runs-on'], 'ubuntu-24.04', `${file}:${id} runs on a changing image`);
-  const sign = W.scriptText('release/sign.sh');
-  assert.match(sign, /TOOLS="\$ANDROID_HOME\/build-tools\/\d+\.\d+\.\d+"/, 'tools “the newest of the image”');
-  assert.match(
-    sign,
-    /[0-9a-f]{64} "\$TOOLS\/zipalign"[\s\\]+[0-9a-f]{64} "\$TOOLS\/lib\/apksigner\.jar"[\s\\]+\| sha256sum -c -/,
-    'the signing tools are not pinned',
-  );
-  assert.match(sign, /if \[ "\$REAL" != "true" \]; then\n\s+mv "\$APK_OUT" "\$OUT_DIR\/apk\/release\/BrickInventory\.apk\.probe-nicht-installieren"/);
-  assert.match(sign, /\$\(\(ISSUED \+ 7 \* 86400\)\)/, 'the description is valid for seven days');
-  assert.doesNotMatch(sign, /openssl pkcs12|-exportcert|version\.sig/, 'no PEM export of the APK key');
-  const cert = fs
-    .readFileSync(path.join(ANDROID, 'tools', 'release-certificate.sha256'), 'utf8')
-    .split('\n')
-    .map(z => z.split('#')[0].trim())
-    .find(z => /^[0-9a-f]{64}$/.test(z));
-  assert.ok(fs.readFileSync(path.join(ANDROID, '..', 'docs', 'ANDROID-RELEASE.md'), 'utf8').includes(`SHA-256 ${cert}`), 'docs/ANDROID-RELEASE.md does not name the certificate');
-  const publish = W.scriptText('release/publish.sh');
-  for (const s of ['tools/release-certificate.sha256', 'Signierzertifikat SHA-256: \\`$CERT\\`', 'apksigner verify --print-certs'])
-    assert.ok(publish.includes(s), `release step without “${s}”`);
-  const filter = W.step(W.job('android.yml', 'changes'), 'filter').with.filters;
-  for (const p of ['.github/workflows/android*.yml', '.github/scripts/release/**', '.github/scripts/android/**'])
-    assert.ok(filter.includes(`'${p}'`), `the path filter misses ${p}`);
-});
-
-// New checksums decide which bytes the build accepts: they come as a pull request, never as a push.
-test('checksums come as a pull request, screenshots only as PNG', () => {
-  const jobs = W.workflow('android.yml').jobs;
-  assert.deepEqual(jobs['checksums-propose'].permissions, { contents: 'write', 'pull-requests': 'write' });
-  const writers = Object.entries(jobs).filter(([, j]) => j.permissions?.['pull-requests'] === 'write').map(([id]) => id);
-  assert.deepEqual(writers, ['checksums-propose'], 'only the proposing job opens pull requests');
-  assert.deepEqual(jobs['checksums-summary'].permissions, { contents: 'read' }, 'the summary is created without write access');
-  assert.ok(!JSON.stringify(jobs['checksums-summary']).includes('gradle'), 'the summary is produced without Gradle');
-  assert.match(W.scriptText('android/checksums-summary.sh'), /tools\/checksum-compare\.py/);
-  const propose = W.scriptText('android/propose.sh');
-  assert.match(propose, /git push origin "HEAD:refs\/heads\/\$BRANCH"/);
-  assert.match(propose, /gh pr create --base "\$GITHUB_REF_NAME" --head "\$BRANCH"/);
-  assert.doesNotMatch(propose + W.scriptText('android/propose-checksums.sh'), /HEAD:\$GITHUB_REF_NAME|python|gradlew/, 'with write access no tool runs');
-  assert.match(W.scriptText('android/propose-checksums.sh'), /BRANCH="checksums\/\$GITHUB_RUN_ID"/);
-  const images = W.scriptText('android/commit-screenshots.sh');
-  assert.match(images, /89504e470d0a1a0a/, 'only PNG is checked in');
-  assert.match(images, /git add Android-App\/\*\/src\/test\/screenshots\/\*\.png/);
-  assert.equal(jobs['screenshots-commit'].if, "github.ref != 'refs/heads/main'");
-});
-
-// The name of the release APK stands in ONE place: Gradle assigns it (copyReleaseApkAsBrickInventory),
-// the workflows and scripts only name it; two spellings once went unnoticed while they agreed.
-test('Gradle and the release mean the same file, delivered raw and never renamed by a script', () => {
-  const gradle = fs.readFileSync(path.join(ANDROID, 'app', 'build.gradle.kts'), 'utf8');
-  const targets = [...gradle.matchAll(/val target = File\(dir,\s*"([^"]+\.apk)"\)/g)].map(m => m[1]);
-  assert.equal(targets.length, 1, `APK target names in build.gradle.kts: ${targets}`);
-  const built = gradle.slice(gradle.indexOf('val built ='), gradle.indexOf('if (built != null)'));
-  assert.ok(built.indexOf('app-release.apk') >= 0 && built.indexOf('app-release.apk') < built.indexOf('app-release-unsigned.apk'), 'Gradle prefers the signed APK');
-  const texts = [
-    ...['android.yml', 'android-signing.yml', 'android-release.yml'].map(f => fs.readFileSync(path.join(W.WORKFLOWS, f), 'utf8')),
-    ...fs.readdirSync(path.join(W.SCRIPTS, 'release')).map(f => W.scriptText(`release/${f}`)),
-  ].join('\n');
-  const agp = new Set(['app-release.apk', 'app-release-unsigned.apk', 'app-debug.apk']);
-  const named = new Set([...texts.matchAll(/(?<!RUNNER_TEMP\/)\b[\w.-]+\.apk\b/g)].map(m => m[0]).filter(n => !agp.has(n) && !n.includes('$')));
-  assert.deepEqual([...named], [targets[0]], 'Gradle and the release mean the same file');
-  assert.doesNotMatch(texts, /^\s*(mv|cp)\s+\S*app-release\S*\.apk\s/m, 'a script renames the APK again');
-  const uploads = Object.values(W.workflow('android.yml').jobs).flatMap(j => (j.steps ?? []).filter(s => /upload-artifact@/.test(s.uses ?? '')));
-  assert.ok(uploads.length > 0);
-  assert.ok(!uploads.some(s => String(s.with?.path).includes(targets[0])), 'the APK hangs on an artifact and comes out as a zip');
 });

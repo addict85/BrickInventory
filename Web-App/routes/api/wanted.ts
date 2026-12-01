@@ -56,7 +56,7 @@ async function importInStream(
   });
   await d.collection.runImport(uid, 'wanted_xml', eingabe, { progress: f => row({ progress: f }) }).then(
     r => row({ success: true, ...r }),
-    (e: unknown) => row({ success: false, ...publicError(e, 'wanted-import:strom', req) }),
+    (e: unknown) => row({ success: false, ...publicError(e, 'wanted-import:stream', req) }),
   );
   watch();
   if (!res.writableEnded) res.end();

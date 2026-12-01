@@ -149,15 +149,36 @@ test('backup and restore', async t => {
       `INSERT INTO user_sessions (sid, sess, expire) VALUES ('sicherung-sid', '{"userId":1}', NOW() + INTERVAL '1 day')`,
     );
     await db.run(`INSERT INTO rate_limit_attempts (key, count, first_at) VALUES ('login-name|name:abc', 1, NOW())`);
-    await db.run(`INSERT INTO app_logs (level, message) VALUES ('warn', '[anmeldung] sicherung')`);
+    await db.run(`INSERT INTO app_logs (level, message) VALUES ('warn', '[login] sicherung')`);
   });
 
-  // The same options as backup.sh: what is measured is what the script backs up.
-  const options = (
-    fs.readFileSync(path.join(ROOT, 'scripts', 'backup.sh'), 'utf8').match(/^DUMP_OPTIONS="([^"]+)"$/m)?.[1] ?? ''
-  )
-    .split(' ')
-    .filter(Boolean);
+  // The options backup.sh passes to pg_dump, from a run of the script with a recording `docker`:
+  // what is measured here is what the script backs up.
+  const options = (() => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'backup-options-'));
+    try {
+      const bin = path.join(tmp, 'bin');
+      const work = path.join(tmp, 'installation');
+      fs.mkdirSync(bin);
+      fs.mkdirSync(path.join(work, 'data'), { recursive: true });
+      fs.writeFileSync(
+        path.join(bin, 'docker'),
+        `#!/bin/sh\n[ "$5" = pg_dump ] && printf '%s\\n' "$@" > '${path.join(tmp, 'args')}'\nprintf -- '-- PostgreSQL database dump complete\\n'\n`,
+        { mode: 0o755 },
+      );
+      const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'backup.sh'), path.join(tmp, 'target')], {
+        cwd: work,
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, BACKUP_KLARTEXT: 'ja' },
+        timeout: CALL_DEADLINE,
+      });
+      assert.equal(r.status, 0, r.stderr);
+      const args = fs.readFileSync(path.join(tmp, 'args'), 'utf8').split('\n');
+      return args.slice(args.indexOf('pg_dump') + 1, args.indexOf('-U'));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  })();
 
   /** Rows per table of the public schema: the comparison after the restore covers every table,
    * not only the ones the cases below name. */

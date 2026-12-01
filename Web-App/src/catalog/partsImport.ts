@@ -18,7 +18,7 @@ function localPartImage(partNum: string, colorId: number, imageUrl: string | nul
     const file = `${partNum}_${colorId}${path.extname(new URL(imageUrl).pathname) || '.png'}`;
     return fs.existsSync(path.join(PART_IMAGES_DIR, file)) ? `/images/parts/${file}` : null;
   } catch (e) {
-    reportError('teile-import:bildpfad', e);
+    reportError('parts-import:image-path', e);
     return null;
   }
 }
@@ -91,11 +91,11 @@ async function rememberBlPage(k: CatalogContext, batch: string[], data: BlPage |
   for (const part of data?.results || []) {
     const blIds = part.external_ids?.BrickLink;
     const blNum = Array.isArray(blIds) && blIds.length > 0 ? blIds[0]! : part.part_num;
-    await rememberBlNumber(k, 'part', part.part_num, blNum).catch(logAndContinue('bl-nummern:merken'));
+    await rememberBlNumber(k, 'part', part.part_num, blNum).catch(logAndContinue('bl-numbers:remember'));
   }
   const returned = new Set((data?.results || []).map(p => p.part_num));
   for (const pn of batch) {
-    if (!returned.has(pn)) await rememberBlNumberUnchanged(k, 'part', pn).catch(logAndContinue('bl-nummern:merken'));
+    if (!returned.has(pn)) await rememberBlNumberUnchanged(k, 'part', pn).catch(logAndContinue('bl-numbers:remember'));
   }
 }
 
@@ -103,7 +103,7 @@ function parseBlPage(body: string): BlPage | null | undefined {
   try {
     return JSON.parse(body);
   } catch (e) {
-    reportError('bl-nummern:antwort', e);
+    reportError('bl-numbers:response', e);
     return undefined;
   }
 }

@@ -9,6 +9,7 @@ import { setGallerySets } from './state.js';
 import { removeStartupScaffold } from './start-box.js';
 import { resetGive } from './progress.js';
 import { setupCheckButtonRefresh } from './setup-status.js';
+import { viewState } from './view-state.js';
 
 /**
  * @param {string} name
@@ -178,19 +179,21 @@ export function showLogin(o = {}) {
   showPanel('login');
   checkRegistrationEnabled();
 }
-/** Counter of the queries for the login methods. Logout and expired session
- * both ask; if the older answer arrives last, it no longer counts. */
-let _loginMethodsRun = 0;
+const loginPanelsState = viewState(() => ({
+  /** Counter of the queries for the login methods. Logout and expired session
+   * both ask; if the older answer arrives last, it no longer counts. */
+  loginMethodsRun: 0,
+}));
 export async function checkRegistrationEnabled() {
   // The same occasion as the login methods: whoever shows the login page should know whether the
   // initial setup is still open — at startup as after logout.
   setupCheckButtonRefresh();
-  const run = ++_loginMethodsRun;
+  const run = ++loginPanelsState.loginMethodsRun;
   // Only stands again once the most recent answer is entered (browser tests wait for it).
   delete G('login-screen').dataset.loginMethods;
   try {
     const d = await api('GET', '/v2/auth/registration-status');
-    if (run !== _loginMethodsRun || d.success === false) return;
+    if (run !== loginPanelsState.loginMethodsRun || d.success === false) return;
     const wrap = G('link-register-wrap');
     if (wrap) wrap.style.display = d.enabled ? '' : 'none';
     // Only offer methods the server supports; if the information is missing (older server), everything stays as it was.

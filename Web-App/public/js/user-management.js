@@ -82,8 +82,7 @@ const reportResult = (d, immediate) =>
     d.effective_at ? tRaw('users.takeover_later', { time: fmtDate(d.effective_at, 'datetime') }) : immediate,
     'success',
   );
-// Written out rather than assembled, so each key appears as a literal call in the source and
-// the dictionary check (i18n-calls.test.js) finds it.
+// Written out rather than assembled, so each key can be found by searching.
 /** @type {Record<string, () => string>} */
 const ACTIONS = {
   account_created: () => tRaw('users.action.account_created'),

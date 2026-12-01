@@ -9,7 +9,7 @@
  *   A  minifigure tile from sets again without tabindex and role (minifigs.js) →
  *      red: “every click surface is operable” (minifigures: DIV.part-card
  *      openSetItemDetail) and “minifigure from set via keyboard”
- *   B  finance row of parts and minifigures again without tabindex (finanzen.js)
+ *   B  finance row of parts and minifigures again without tabindex (finances.js)
  *      → red: “every click surface is operable” (finances: TR openManDetail)
  *   C  table row of the minifigures again without tabindex → red: “every click surface
  *      is operable” (minifigures table: TR openSetItemDetail)

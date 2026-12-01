@@ -3,7 +3,7 @@
  *
  * ── Counter-checks (carried out) ──────────────────────────────────────────────
  *
- *   a) preventDefault() removed from the listener → case 2 red.
+ *   a) preventDefault() removed from the submit listener in js/actions.js → case 2 red.
  *   b) type="button" removed on btn-login → case 3 red.
  */
 const test = require('node:test');
@@ -14,30 +14,13 @@ const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..');
 const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+const { moduleWindow } = require('./helpers/bundle');
 
-/**
- * Cut only the form listener out of js/actions.js.
- *
- * The same technique as in test/app-scrollbar.test.js: evaluating the whole file
- * would mean rebuilding half the dispatcher including the registry. The
- * cut hangs on the comment marker — if it disappears, this test fails,
- * and that is intended: then the listener has been rebuilt.
- */
-function listenerCode() {
-  const raw = fs.readFileSync(path.join(ROOT, 'public', 'js', 'actions.js'), 'utf8');
-  const from = raw.indexOf("  document.addEventListener('submit'");
-  assert.ok(from > 0, 'The submit listener is no longer in js/actions.js');
-  const until = raw.indexOf('});', raw.indexOf('button.click()', from)) + 3;
-  const piece = raw.slice(from, until);
-  assert.match(piece, /preventDefault/, 'The cut-out block is not the right one');
-  return piece;
-}
-
-/** The real index.html in jsdom, with the listener in front. */
+/** The real index.html with the dispatcher of js/actions.js. */
 function stage() {
-  const dom = new JSDOM(HTML, { runScripts: 'outside-only' });
-  dom.window.eval(listenerCode());
-  return dom;
+  const w = moduleWindow({ actions: 'actions.js' }, { html: HTML, fetch: () => ({ success: true }) });
+  w.console.warn = () => {};
+  return { window: w };
 }
 
 test('every password field of a HUMAN lies in a form', () => {

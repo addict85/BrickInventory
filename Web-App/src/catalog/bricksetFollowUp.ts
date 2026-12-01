@@ -21,7 +21,7 @@ async function bricksetFollowUp(k: CatalogContext, n: Payload<'brickset'>, run?:
     }
   } catch (e) {
     if (e instanceof JobMove) throw e;
-    reportError('brickset-retry:kontingent', e);
+    reportError('brickset-retry:quota', e);
   }
 
   checkAbort(run);

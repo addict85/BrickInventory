@@ -25,6 +25,7 @@ import {
 } from './login-panels.js';
 import { showApp } from './app-shell.js';
 import { background } from './error-capture.js';
+import { viewState } from './view-state.js';
 
 /** Starts the application. Called exclusively from js/main.js, after all modules have been evaluated. */
 export function startApp() {
@@ -38,8 +39,25 @@ export function startApp() {
 subscribe('passwordChangeRequired', () => showRequiredSwitch());
 subscribe('secondFactorRequired', () => showSecondRequired());
 
-/** Account of the expired session: if another one logs in, the page reloads instead of showing its state. */
-let _expiredAccount = /** @type {number | null} */ (null);
+const sessionState = viewState(() => ({
+  /** Account of the expired session: if another one logs in, the page reloads instead of showing its state. */
+  expiredAccount: /** @type {number | null} */ (null),
+  /** Time of the last login via the form (for the case above). */
+  signedInUm: 0,
+  /** The server has confirmed that it set the cookie (cookie_missing: false); then a 401 is real. */
+  cookieSet: false,
+  /** @type {string | null} */
+  resetToken: null,
+  /** @type {string | null} */
+  verifyToken: null,
+  verifySignedIn: false,
+  /**
+   * When logged in the page leads back into the collection; if nothing is waiting, "confirm" is no longer the
+   * suggested step.
+   * @type {string | null}
+   */
+  verifyEmail: null,
+}));
 /**
  * A 401 means: the session is no longer valid. Instead of one hint per click above old data it goes
  * back to the login with "session expired" — as in the Android app.
@@ -47,33 +65,19 @@ let _expiredAccount = /** @type {number | null} */ (null);
 subscribe('sessionEnded', path => {
   if (path.startsWith('/v2/auth/me') || path.startsWith('/v2/auth/login')) return;
   if (!loggedInAccount) return; // was never logged in — nothing to end
-  _expiredAccount = loggedInAccount.id;
+  sessionState.expiredAccount = loggedInAccount.id;
   setAccount(null);
   // Already without a session right after login, on a page without HTTPS: the Secure cookie is missing.
   // "Expired" sent the operator into a loop of repeated logins.
-  const withoutCookie = Date.now() - _signedInUm < 60_000 && !_cookieSet && withoutHttps();
+  const withoutCookie = Date.now() - sessionState.signedInUm < 60_000 && !sessionState.cookieSet && withoutHttps();
   showLogin({ expired: true, hint: withoutCookie ? tRaw('auth.cookie_missing') : undefined });
 });
-/** Time of the last login via the form (for the case above). */
-let _signedInUm = 0;
-/** The server has confirmed that it set the cookie (cookie_missing: false); then a 401 is real. */
-let _cookieSet = false;
 /** http://localhost counts as a secure context for the browser, but carries no Secure cookie from the server. */
 const withoutHttps = () => window.isSecureContext === false || location.protocol === 'http:';
 // Up front only the sentence for every user; what the operator has to do (COOKIE_SECURE) is said by auth.cookie_missing
 // only when the cookie is really missing.
 const _withoutHttpsHint = G('login-without-https');
 if (_withoutHttpsHint) _withoutHttpsHint.hidden = !withoutHttps();
-
-// ── AUTH & PANELS ─────────────────────────────────────
-/** @type {string | null} */
-let _resetToken = null;
-/**
- * @type {string}
- */
-/** @type {string | null} */
-let _verifyToken = null;
-let _verifySignedIn = false;
 
 function requiredLogout() {
   G('btn-logout')?.click();
@@ -106,10 +110,10 @@ G('btn-required')?.addEventListener('click', async () => {
   const token = new URLSearchParams(location.hash.slice(1)).get('token') || params.get('token');
   // The link from the mail confirms nothing by itself; only the button (POST) does.
   if (token && location.pathname === '/verify') {
-    _verifyToken = token;
+    sessionState.verifyToken = token;
     showPanel('verify');
   } else if (token && (location.pathname.includes('reset-password') || params.get('type') === 'reset')) {
-    _resetToken = token;
+    sessionState.resetToken = token;
     showPanel('reset');
   } else if (token && acceptMailLink(token, location.pathname)) showPanel('maillink');
   if (token) history.replaceState({}, '', location.pathname);
@@ -122,14 +126,14 @@ G('btn-verify')?.addEventListener('click', async () => {
     btn = G('btn-verify');
   formError(err, '');
   btn.disabled = true;
-  const d = await api('POST', '/v2/auth/confirm-email', { token: _verifyToken });
+  const d = await api('POST', '/v2/auth/confirm-email', { token: sessionState.verifyToken });
   btn.disabled = false;
   if (!d.success) {
     formError(err, d.error || tRaw('settings.error'));
     return;
   }
-  _verifyToken = null;
-  if (_verifySignedIn) {
+  sessionState.verifyToken = null;
+  if (sessionState.verifySignedIn) {
     await confirmedSignedIn();
     return;
   }
@@ -140,11 +144,11 @@ G('btn-verify')?.addEventListener('click', async () => {
 });
 G('link-verify-to-login')?.addEventListener('click', e => {
   e.preventDefault();
-  if (_verifySignedIn) {
+  if (sessionState.verifySignedIn) {
     location.replace('/');
     return;
   }
-  _verifyToken = null;
+  sessionState.verifyToken = null;
   showPanel('login');
 });
 
@@ -162,14 +166,14 @@ G('btn-reset')?.addEventListener('click', async () => {
     formError(err, rule, ['reset-pass']);
     return;
   }
-  if (!_resetToken) {
+  if (!sessionState.resetToken) {
     formError(err, tRaw('reset.invalid_token'));
     return;
   }
   const btn = G('btn-reset');
   btn.disabled = true;
   btn.textContent = tRaw('reset.saving');
-  const d = await api('POST', '/v2/auth/reset-password', { token: _resetToken, password: p });
+  const d = await api('POST', '/v2/auth/reset-password', { token: sessionState.resetToken, password: p });
   btn.disabled = false;
   btn.textContent = tRaw('reset.button');
   if (d.success) {
@@ -203,10 +207,10 @@ export async function checkAuth() {
   showOffline(false);
   // The user is under `user` with `is_admin`, as in the login response; loggedInAccount keeps isAdmin, id and
   // username. Even when logged in (new address in the profile) confirmation comes first, then the application opens.
-  _verifySignedIn = !!d.loggedIn;
-  if (_verifyToken) showConfirmationTarget(!!d.loggedIn);
+  sessionState.verifySignedIn = !!d.loggedIn;
+  if (sessionState.verifyToken) showConfirmationTarget(!!d.loggedIn);
   // Logged in means: `user` is there; the contract leaves it optional because /auth/me also answers when logged out.
-  if (d.loggedIn && !_verifyToken && !openMailLink()) {
+  if (d.loggedIn && !sessionState.verifyToken && !openMailLink()) {
     setAccount(
       /** @type {import('./state.js').Account} */ ({ ...d, ...(d.user || {}), isAdmin: d.user?.is_admin === true }),
     );
@@ -216,7 +220,12 @@ export async function checkAuth() {
     removeStartupScaffold();
     G('app').style.display = 'none';
     // Don't override reset/verified panels that were already set from URL params
-    if (!_resetToken && !_verifyToken && !openMailLink() && !G('verified-msg')?.style.display.includes('block')) {
+    if (
+      !sessionState.resetToken &&
+      !sessionState.verifyToken &&
+      !openMailLink() &&
+      !G('verified-msg')?.style.display.includes('block')
+    ) {
       showPanel('login');
     }
     checkRegistrationEnabled();
@@ -232,7 +241,7 @@ async function showConfirmationTarget(loggedIn) {
     btn = G('btn-verify');
   if (!el || !btn) return;
   btn.disabled = true;
-  const v = await api('POST', '/v2/auth/confirm-email/preview', { token: _verifyToken });
+  const v = await api('POST', '/v2/auth/confirm-email/preview', { token: sessionState.verifyToken });
   const p = loggedIn ? await api('GET', '/v2/auth/profile') : null;
   const u = p?.success ? p.user : null;
   if (!v?.success) {
@@ -258,16 +267,10 @@ async function showConfirmationTarget(loggedIn) {
   if (u) confirmationSignedIn(u.new_email);
 }
 /**
- * When logged in the page leads back into the collection; if nothing is waiting, "confirm" is no longer the
- * suggested step.
- * @type {string | null}
- */
-let _verifyEmail = null;
-/**
  * @param {string | null | undefined} email
  */
 function confirmationSignedIn(email) {
-  _verifyEmail = email || null;
+  sessionState.verifyEmail = email || null;
   const back = G('link-verify-to-login');
   if (back) {
     back.textContent = tRaw('verify.to_collection');
@@ -280,7 +283,12 @@ function confirmationSignedIn(email) {
 async function confirmedSignedIn() {
   history.replaceState({}, '', '/');
   await checkAuth();
-  toast(_verifyEmail ? tRaw('verify.confirmed', { email: _verifyEmail }) : tRaw('verify.confirmed_short'), 'success');
+  toast(
+    sessionState.verifyEmail
+      ? tRaw('verify.confirmed', { email: sessionState.verifyEmail })
+      : tRaw('verify.confirmed_short'),
+    'success',
+  );
 }
 /** @type {[string, string][]} */
 const LOGIN_REQUIRED = [
@@ -330,7 +338,7 @@ function askSecondFactor(d, code) {
 /** Every login starts with "all accounts" — BEFORE showApp(), so that the select fields are created right
  * away with the reset value. @param {import('../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d */
 function enterAfterLogin(d) {
-  if (_expiredAccount !== null && _expiredAccount !== d.user?.id) {
+  if (sessionState.expiredAccount !== null && sessionState.expiredAccount !== d.user?.id) {
     location.reload();
     return;
   }
@@ -340,8 +348,8 @@ function enterAfterLogin(d) {
   resetScopeModes();
   formError(G('lerr'), '');
   G('login-hint').hidden = true;
-  _signedInUm = Date.now();
-  _cookieSet = d.cookie_missing === false;
+  sessionState.signedInUm = Date.now();
+  sessionState.cookieSet = d.cookie_missing === false;
   openApp();
 }
 

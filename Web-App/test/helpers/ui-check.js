@@ -13,7 +13,7 @@
  *      (axe nested-interactive)
  *   E  phone rule of the import menu removed → “import menu” (overflow)
  * Counter-checks (01.11.2026, each alone, measured on classic/desktop):
- *   F  `summary` out of FOKUSSIERBAR (dialoge.js) → “set detail” (“more
+ *   F  `summary` out of FOKUSSIERBAR (dialogs.js) → “set detail” (“more
  *      actions” not reachable via Tab)
  *   G  file field of the instructions back to display:none → “set detail” (button without keyboard)
  *   H  --field-border back to var(--bdr) → almost every view (field border 1.18:1)

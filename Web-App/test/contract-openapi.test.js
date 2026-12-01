@@ -11,7 +11,7 @@
  *      renamed → red: “every route has a contract” names it
  *   C  an entry 'GET /api/v2/gibt-es-nicht' added → red: “no contract
  *      without a route”
- *   D  the same key in sets.ts and teile.ts → red: “no key
+ *   D  the same key in sets.ts and parts.ts → red: “no key
  *      twice” (the later one would silently overwrite the earlier one)
  *   E  (05.11.2026) `klein: true` removed from 'GET /api/v2/storage' → red:
  *      “every long list takes pages” names /api/v2/storage

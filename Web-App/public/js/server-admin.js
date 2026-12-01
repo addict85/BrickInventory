@@ -17,6 +17,7 @@ import { confirmDelete } from './confirm-prompt.js';
 import { COUNTRY_TO_CURRENCY, DEFAULT_CURRENCY } from './currencies.js';
 import { loadMonitor, loadSchedules, stopMonitor } from './monitor.js';
 import { registerView } from './view-hooks.js';
+import { viewState } from './view-state.js';
 // caches, defaults for new accounts, the app theme, sub-pages of the settings tab, and the config
 // export/import. Fills its fields when the account settings are applied ('settingsApplied').
 
@@ -69,7 +70,7 @@ async function loadSmtpSettings(settings) {
   if (G('smtp-tls-ca')) G('smtp-tls-ca').value = s.smtp_tls_ca || '';
   if (G('smtp-tls-legacy')) G('smtp-tls-legacy').style.display = s.smtp_insecure_tls === '1' ? '' : 'none';
   if (G('reg-enabled')) G('reg-enabled').checked = s.registration_enabled === '1';
-  loadedSmtp = JSON.stringify(smtpFormValues());
+  serverAdminState.loadedSmtp = JSON.stringify(smtpFormValues());
   registrationMailHint();
 }
 
@@ -85,9 +86,11 @@ async function registrationMailHint() {
   hint.textContent = none ? tRaw(box.checked ? 'settings.reg_paused' : 'settings.reg_needs_mail') : '';
 }
 
-// The server requires the admin password whenever an SMTP value changes; it is only asked for
-// then, not on every save or test.
-let loadedSmtp = '';
+const serverAdminState = viewState(() => ({
+  // The server requires the admin password whenever an SMTP value changes; it is only asked for
+  // then, not on every save or test.
+  loadedSmtp: '',
+}));
 function smtpFormValues() {
   return {
     smtp_host: G('smtp-host')?.value.trim() || '',
@@ -105,10 +108,11 @@ async function saveSmtp() {
   const values = smtpFormValues();
   // Save unchanged too when the old-exception hint is still showing: only a save clears it.
   const legacy = G('smtp-tls-legacy');
-  if (JSON.stringify(values) === loadedSmtp && (!legacy || legacy.style.display === 'none')) return { success: true };
+  if (JSON.stringify(values) === serverAdminState.loadedSmtp && (!legacy || legacy.style.display === 'none'))
+    return { success: true };
   const d = await api('POST', '/v2/settings', values);
   if (d.success) {
-    loadedSmtp = JSON.stringify(values);
+    serverAdminState.loadedSmtp = JSON.stringify(values);
     if (legacy) legacy.style.display = 'none';
     registrationMailHint();
   }

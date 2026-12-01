@@ -15,9 +15,12 @@ import { hideProgress, showProgress } from './progress.js';
 import { handleSseEvent } from './progress-steps.js';
 import { streamDone, streamRequest } from './import-stream.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
+import { viewState } from './view-state.js';
 
-/** The set in the detail dialog. @type {import('../../frontend-types/contract').CatalogSetDetail | null} */
-let _catCurSet = null;
+const catalogDetailState = viewState(() => ({
+  /** The set in the detail dialog. @type {import('../../frontend-types/contract').CatalogSetDetail | null} */
+  curSet: null,
+}));
 // ── Detail-Modal ──────────────────────────────────────────────────────────────
 /** @param {string} setNumber */
 async function openCatModal(setNumber) {
@@ -28,7 +31,7 @@ async function openCatModal(setNumber) {
   }
   const s = d.set;
   if (!s) return;
-  _catCurSet = s;
+  catalogDetailState.curSet = s;
   G('cat-m-tit').textContent = s.name || s.set_number;
   G('cat-m-sub').textContent = s.set_number;
   emptyLocationField('cat-m-storage');
@@ -91,27 +94,23 @@ async function quickAddCatalogSet(setNumber, ev) {
 
 function closeCatModal() {
   G('cat-modal').classList.remove('open');
-  _catCurSet = null;
+  catalogDetailState.curSet = null;
 }
 
 // ── Add to gallery — uses the existing add-stream SSE flow ───────────────────
 async function addCatalogSetToGallery() {
-  if (!_catCurSet) return;
-  const num = _catCurSet.set_number;
+  if (!catalogDetailState.curSet) return;
+  const num = catalogDetailState.curSet.set_number;
   const price = amountFromField('cat-m-price');
   const quantity = quantityFromField('cat-m-qty');
   if (!price.ok || !quantity.ok) return;
   const qty = quantity.value;
   const purchase_price = price.value;
   const condition = G('cat-m-cond').value || 'N';
-  // Send the account along (the owner's find): the catalog dialog was the FOURTH capture path — gallery form,
-  // manual part and manual minifigure have long asked for the account, here it was missing. Consequence: a set
-  // added from the catalog always ended up in the own account without anyone noticing. Exactly the pattern
-  // that runs through this project.
+  // The account, like every other capture path: without it a set from the catalog silently lands in
+  // the own account.
   const owner_user_id = selectedOwner('cat-m-owner');
-  // Read BEFORE closing: closeCatModal() clears the dialog, afterwards the field is empty. The owner's
-  // finding from 24.09. ("from the catalog into the gallery — storage location cannot be set") would otherwise only be half
-  // fixed.
+  // Read before closing: closeCatModal() clears the dialog.
   const storage = selectedStorage('cat-m-storage');
   closeCatModal();
   showProgress(tRaw('gallery.adding_set', { num }), false);
