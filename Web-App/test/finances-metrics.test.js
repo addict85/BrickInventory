@@ -143,7 +143,7 @@ test('without market prices: what was paid at the top and in the sums, a hint in
     assert.equal(text(d.getElementById('fin-pnl-sub')), 'Braucht Kauf- und Marktpreise');
     const setsFuss = d.querySelector('[data-fin-kind="sets"] tfoot');
     assert.match(num(text(setsFuss)), /1028\.00/, 'The totals row of the sets does not show the cost basis');
-    const sum = d.querySelector('.dt-sum tbody');
+    const sum = d.querySelector('.dt-sum tfoot');
     assert.match(num(text(sum)), /1097\.93/, 'The grand total does not show the cost basis');
   } finally {
     w.close();

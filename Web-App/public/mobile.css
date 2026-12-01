@@ -726,9 +726,9 @@
   .voucher-row :is(.v-btn, .btn) { font-size: var(--fs-2); }
   .voucher-row .v-btn { width: 44px; padding: 0; }
   .voucher-row .v-btn .v-btn-text { display: none; }
-  .voucher-row .voucher-actions { flex: 1 1 100%; margin-left: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .voucher-row .voucher-actions { flex: 1 1 100%; margin-left: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .voucher-actions > .more-menu { display: block; }
-  .voucher-actions > .btn, .voucher-actions > .more-menu > summary { width: 100%; justify-content: center; white-space: nowrap; }
+  .voucher-actions > .btn, .voucher-actions > .more-menu > summary { width: 100%; justify-content: center; }
   :is([data-click="queryAllBalances"], [data-click="exportVouchers"]) { flex: 1 1 100%; }
   /* Thumb-sized targets also in the toast and the build list chip. */
   .toast-action { min-height: 44px; }

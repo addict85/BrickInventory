@@ -35,7 +35,7 @@ export function galleryEmpty(filtered, q) {
   return emptyState({
     ico: 'set',
     title: tRaw('gallery.empty'),
-    // The import button reads „Importieren“ on a wide screen and is the ••• at the top right on the phone.
+    // The import button carries its label on a wide screen and is the ••• at the top right on the phone.
     text: html`<span class="hint-wide">${tRaw('gallery.empty_hint')}</span><span class="hint-phone">${tRaw('gallery.empty_hint_phone')}</span>`,
     button: { text: tRaw('gallery.empty_first'), click: 'openCapture', arg: 'set' },
   });
