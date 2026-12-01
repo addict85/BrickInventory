@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.finances.ui.FinanceRow
 import ch.brickinventoryapp.finances.ui.minifigRows
@@ -232,7 +233,7 @@ internal fun LazyListScope.financeSetRows(valuation: ValuationView, showSets: Bo
                     rowPurchase?.let {
                         Text(
                             purchaseLabel(fmtValue(it), row.purchasePrice.takeIf { rowQty > 1 }?.let(fmtValue)),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.resources.R
@@ -85,7 +86,7 @@ internal fun ManualFinanceRow(
                 purchaseStr?.let {
                     Text(
                         purchaseLabel(it, purchaseEach),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -121,7 +122,10 @@ internal fun PriceColumn(label: String, value: String, color: androidx.compose.u
     }
 }
 
-/** As on the web: „Kaufpreis CHF 800.00 (je CHF 400.00)“ — one word for one price, the copies in brackets. */
+/**
+ * As on the web: „Kaufpreis CHF 800.00 (je CHF 400.00)“, one word for one price. The bracket
+ * goes on its own line: on one line it squeezed the set's name into single letters.
+ */
 @Composable
 internal fun purchaseLabel(total: String, each: String?): String =
     if (each != null) stringResource(R.string.finance_purchase_total, total, each)

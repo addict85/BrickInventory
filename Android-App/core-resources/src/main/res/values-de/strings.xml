@@ -590,7 +590,7 @@
     <string name="catalog_name_english">Name auf Englisch, wie bei Rebrickable und BrickLink</string>
     <string name="finance_purchase_short">Kaufpreis %1$s</string>
     <string name="finance_price_failed">Abruf fehlgeschlagen</string>
-    <string name="finance_purchase_total">Kaufpreis %1$s (je %2$s)</string>
+    <string name="finance_purchase_total">Kaufpreis %1$s\n(je %2$s)</string>
     <string name="household_scope_label">Konten</string>
     <string name="household_scope_all">Alle Konten</string>
     <string name="household_scope_own">Eigene</string>

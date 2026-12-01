@@ -599,7 +599,7 @@
     <string name="catalog_name_english">Name in English, as on Rebrickable and BrickLink</string>
     <string name="finance_purchase_short">Purchase price %1$s</string>
     <string name="finance_price_failed">Fetch failed</string>
-    <string name="finance_purchase_total">Purchase price %1$s (%2$s each)</string>
+    <string name="finance_purchase_total">Purchase price %1$s\n(%2$s each)</string>
     <string name="household_scope_label">Accounts</string>
     <string name="household_scope_all">All accounts</string>
     <string name="household_scope_own">Own</string>

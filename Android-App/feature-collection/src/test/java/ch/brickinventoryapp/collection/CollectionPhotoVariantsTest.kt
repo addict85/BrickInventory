@@ -255,7 +255,7 @@ class CollectionPhotoVariantsTest {
     private fun dialogSetAddPhoto(name: String, font: Float, device: String = "phone") {
         studio.showDialog(name, device = device, font = font) {
             AddSetDialog(onDismiss = {}, onAdd = {}, storageLocations = listOf("Keller", "Estrich"), immediatelyFocus = false,
-                currency = CurrencyCode.CHF, onScan = {})
+                currency = CurrencyCode.CHF, onScan = {}, suggest = { emptyList() })
         }
         studio.dialogPhoto(name, "classic", false, device, font)
         if (font == 1f && device == "phone") {
