@@ -1,9 +1,8 @@
 /** The address comes as a value; which one a request has is decided by the HTTP layer. */
 import { log } from '../infra/log';
-import crypto from 'node:crypto';
 import { singleValue } from '../infra/validate';
 import { reportAndDeliver } from '../infra/error';
-import { searchValue } from '../infra/secret';
+import { searchValue, sameSignature } from '../infra/secret';
 import { failDomain, type ErrorCode } from '../infra/errorTexts';
 import type { AccountContext } from './context';
 import { throttleAddress } from '../infra/throttleAddress';
@@ -142,7 +141,7 @@ export async function approveLogin(k: AccountContext, token: string): Promise<vo
   const uid = Number(u),
     until = Number(b);
   const expected = Number.isInteger(uid) && Number.isInteger(until) ? releaseSignature(uid, fingerprint, until) : '';
-  const real = expected.length === sig.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig));
+  const real = sameSignature(expected, sig);
   if (!real || until * 1000 <= k.clock.now()) failDomain('conflict', 'approval_link_invalid');
   if ((await k.throttle.countAttempt(`login-freigabe-benutzt|${sig}`, ACCOUNT_WINDOW_MIN)) > 1)
     failDomain('conflict', 'approval_link_invalid');
