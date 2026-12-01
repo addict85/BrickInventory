@@ -9,7 +9,6 @@
  *   A  a character changed in <style id="start-style">, hash not recomputed
  *      (static copy) → red: “the hash matches the delivered block”
  *   B  removeStartupScaffold() removed in showApp() → red: “logged in: skeleton gone”
- *   C  styles.css again in the <head> → red: “before the first stylesheet”
  *   D  (08.11.2026) the two rules for [data-theme=brick] deleted from the start style
  *      → red: “Stein (blue): header blue, background blue-gray”
  *   E  the setting of data-signed-out deleted in startPageHtml() → red:

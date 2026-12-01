@@ -18,11 +18,7 @@
  *      CDN address via the proxy itself (bilder-proxy-oberflaeche D).
  *   E  (30.11.2026) de.js reset.invalid_token back to “Ungültiger Token.” → red: “the German texts
  *      … plain language”
- *   E  (16.11.2026) in en.js “email” once back to “e-mail” → red: “no text stands untranslated in both languages” (checkTerms); in de.js
- *      csv.import_title back to “CSV Import” → red: same place; settings.users_new back to “Neuen Benutzer
- *      erstellen” → red: same place
- *   F  (16.11.2026) users.role.user (de) back to “Benutzer” → red: “no text … untranslated” and “the
- *      roles are called …”; maillink.cancel.ok back to “übrigen Verwalter”, FEHLER.admins_only (de)
+ *   F  (16.11.2026) users.role.user (de) back to “Benutzer” → red: “the roles are called …”; maillink.cancel.ok back to “übrigen Verwalter”, FEHLER.admins_only (de)
  *      back to “Nur für Admins”, settings.admins_only (en) back to “Admins only” → each red: “the roles are called …”
  */
 const test = require('node:test');

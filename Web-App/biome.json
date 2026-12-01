@@ -2,6 +2,19 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "plugins": [
     {
+      "path": "./biome/outbound-http.grit",
+      "includes": [
+        "server.ts",
+        "src/**",
+        "jobs/**",
+        "routes/**",
+        "db/**",
+        "startup/**",
+        "clients/**",
+        "!src/infra/fetch.ts"
+      ]
+    },
+    {
       "path": "./biome/sql-in-repositories.grit",
       "includes": [
         "server.ts",

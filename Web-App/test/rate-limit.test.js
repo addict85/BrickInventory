@@ -1,7 +1,6 @@
 /**
  * Daily limit for Rebrickable API calls.
  *
- * Counter-check: REBRICKABLE_DEFAULT_DAILY in src/externalSources/apiQuota.ts set to 4000 → red “default daily limit is 25000 — in ONE place”.
  * Counter-check (22.11.2026): value="4000" on #lim-rb in index.html → red “the input field shows the same default”.
  * Shared counters and limits across workers: rate-limit-shared-db.test.js.
  */
