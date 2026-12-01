@@ -18,11 +18,11 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
 6. `detekt` gegen `config/detekt/baseline.xml`
 7. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
 8. Mutationstests der Sicherheitsmodule: `:core-security:pitest :core-network:pitest`
-   und für Token-Ablage und Serververtrauen `:core-data:pitest` (mit den
-   Robolectric-Tests von core-data, mutiert auch `ServerTrust`/`PinTrust` aus
-   core-security; `build-logic/…/Mutation.kt`); rot unter der Schwelle im
-   Build-Skript des Moduls, die Punktzahl steht in der Zusammenfassung des Laufs
-   (`tools/mutation-score.py`)
+   (`build-logic/…/Mutation.kt`); rot unter der Schwelle im Build-Skript des
+   Moduls, die Punktzahl steht in der Zusammenfassung des Laufs
+   (`tools/mutation-score.py`). core-data hat keinen pitest-Lauf: Die
+   Robolectric-Tests laufen in pitest in Zeitüberschreitungen; Token-Ablage und
+   Serververtrauen prüfen dort die Unit-Tests und die Gegenproben-Patches.
 
 Die Schritte selbst stehen als Skripte unter `.github/scripts/android/` und
 `.github/scripts/release/`; Web-App/test/ci-scripts.test.js und

@@ -16,6 +16,8 @@
  *   `new Set()` → red „the security run of a tagged commit stays after main moves on“
  * Counter-check (measured 29.11.2026): `|| tooOld(r)` removed → red „every finished run older
  *   than seven days goes …“ (only [1] instead of [1, 2, 3])
+ * Counter-check (measured 01.12.2026): `!kept(r) &&` removed in deletable() → red „release and
+ *   security runs are never deleted …“ (all of [1, 2, 3, 4, 5, 6, 7] instead of [7])
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -108,4 +110,18 @@ test('every finished run older than seven days goes, whatever it is; running one
     run(5, 40, 'main', '2026-11-28T00:00:00Z'),
   ];
   assert.deepEqual(deletable(runs, '2026-11-29T12:00:00Z').sort(), [1, 2, 3]);
+});
+
+test('release and security runs are never deleted, however old', () => {
+  const at = (id, file) => ({ ...run(id, id, 'main', '2026-08-01T00:00:00Z'), path: `.github/workflows/${file}` });
+  const runs = [
+    at(1, 'android-release.yml'),
+    at(2, 'android-signing.yml'),
+    at(3, 'android-tag.yml'),
+    at(4, 'docker-publish.yml'),
+    at(5, 'security.yml'),
+    { ...at(6, 'android-attestation.yml'), path: '.github/workflows/android-attestation.yml@refs/heads/main' },
+    at(7, 'web-ci.yml'),
+  ];
+  assert.deepEqual(deletable(runs, '2026-11-29T12:00:00Z'), [7]);
 });

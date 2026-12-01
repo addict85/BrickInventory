@@ -2,7 +2,7 @@
 
 *English version below.*
 
-Stand: 27. November 2026
+Stand: 1. Dezember 2026
 
 ## Verantwortlich und Kontakt
 
@@ -44,15 +44,43 @@ Die App enthält **keine Werbung, kein Tracking, keine Analyse- und keine Abstur
 
 ## Dritte
 
-Die App selbst überträgt keine Daten an Dritte. **Dein Server** fragt für die Bewertung
-öffentliche Katalog- und Preisdaten bei BrickLink, Rebrickable und LEGO ab (z. B. Setnummern
-und Gutscheinguthaben). Welche Daten dabei übertragen werden, hängt von der Konfiguration
-deines Servers ab.
+Die App selbst überträgt keine Daten an Dritte. **Dein Server** ruft folgende Dienste auf
+(nur über HTTPS; Weiterleitungen folgt er nur zu diesen Hosts). Dabei
+erfährt der jeweilige Dienst die IP-Adresse deines Servers, nicht die deines Geräts.
+
+| Host | Wofür | Was übertragen wird |
+|---|---|---|
+| `api.bricklink.com` | Preise und Katalogdaten | Set-, Teile- und Figurennummern; die BrickLink-API-Schlüssel des Betreibers (OAuth) |
+| `www.bricklink.com`, `img.bricklink.com` | Bilder | Set-, Teile- und Figurennummern (in der Adresse des Bildes) |
+| `rebrickable.com`, `cdn.rebrickable.com` | Katalog (Sets, Teile, Figuren, Farben, Themen), Bilder, Katalog-Downloads | Set-, Teile- und Figurennummern, gescannte Barcodes (Suche); der Rebrickable-API-Schlüssel des Betreibers |
+| `brickset.com`, `images.brickset.com` | Setdaten, Bauanleitungen, Bilder | Setnummern, gescannte Barcodes; der Brickset-API-Schlüssel des Betreibers (kein Brickset-Benutzerkonto) |
+| `www.lego.com` | Guthaben von LEGO-Gutscheinen | **Gutscheinnummer und PIN** des abgefragten Gutscheins, das gewählte Land; nur wenn du das Guthaben abfragst. Der Server meldet sich dafür als Gast an, nicht mit einem LEGO-Konto. |
+| `lego.com`, `www.lego.com`, `assets.lego.com`, `lego.brickinstructions.com`, `bdpinstructions.s3.amazonaws.com` | Bauanleitungen (PDF und Vorschaubilder) | Setnummern |
+| `api.upcitemdb.com` | Produktname zu einem gescannten Barcode | der **gescannte Barcode** (EAN/UPC), nur wenn Rebrickable und Brickset ihn nicht kennen |
+| `www.ecb.europa.eu` | Wechselkurse | nichts ausser der Abfrage selbst |
+| `android.googleapis.com` | Sperrliste der Android-Geräteschlüssel (Key Attestation) | nichts ausser der Abfrage selbst |
+| Mailserver des Betreibers (SMTP) | Bestätigungs- und Hinweis-Mails | Empfängeradresse, Benutzername und Inhalt der Mail |
+
+Die API-Schlüssel trägt der Betreiber ein; ohne Schlüssel unterbleibt die jeweilige Abfrage.
+Links zu BrickLink oder Toppreise in der Oberfläche öffnet dein Browser, nicht der Server.
 
 ## Speicherdauer und Löschung
 
 Daten bleiben auf deinem Server, bis du sie löschst. In der App kannst du dein Konto löschen.
 Beim Abmelden oder Deinstallieren entfernt Android die lokal gespeicherten Daten der App.
+
+Daten zur IP-Adresse speichert der Server nur zum Schutz der Anmeldung und nur befristet:
+
+- **Zähler gegen Missbrauch** (Anmeldeversuche, Links aus Mails): enthalten die IP-Adresse
+  (bei IPv6 den Netzanteil) und werden einen Tag nach dem letzten Versuch gelöscht.
+- **Bekannte Anmeldeorte:** ein Schlüsselwert (HMAC) aus Adresse und Konto, aus dem sich die
+  Adresse nicht zurückrechnen lässt; gelöscht 30 Tage nach der letzten Anmeldung von dort.
+- **App-Zugänge und QR-Kopplungen:** nur der Adressbereich (/24 bzw. /48), solange der
+  Zugang besteht; eine QR-Kopplung wird eine Stunde nach Ablauf gelöscht.
+- **Protokoll:** Anmeldeereignisse mit Adresse stehen im Server-Protokoll; die Kopie in der
+  Datenbank (Verwaltung → Protokoll) wird nach 48 Stunden gelöscht. Das Zugriffsprotokoll
+  des vorgeschalteten Caddy enthält Adresse, Pfad und Status, aber keine Abfrageparameter,
+  Cookies oder Tokens; Docker behält davon höchstens 5 × 10 MB (`compose.yaml`).
 
 ## Deine Rechte
 
@@ -68,7 +96,7 @@ der oben genannten Adresse.
 
 # Privacy Policy – BrickInventory
 
-Last updated: 27 November 2026
+Last updated: 1 December 2026
 
 ## Controller and contact
 
@@ -109,14 +137,43 @@ The app contains **no ads, no tracking, no analytics and no crash-reporting serv
 
 ## Third parties
 
-The app itself sends no data to third parties. **Your server** retrieves public catalogue and
-price data from BrickLink, Rebrickable and LEGO for valuation (e.g. set numbers and voucher
-balances). Which data is transferred depends on your server's configuration.
+The app itself sends no data to third parties. **Your server** contacts the following services
+(HTTPS only; it follows redirects only to these hosts). Each service sees
+your server's IP address, not your device's.
+
+| Host | Purpose | Data sent |
+|---|---|---|
+| `api.bricklink.com` | prices and catalogue data | set, part and minifigure numbers; the operator's BrickLink API keys (OAuth) |
+| `www.bricklink.com`, `img.bricklink.com` | images | set, part and minifigure numbers (in the image URL) |
+| `rebrickable.com`, `cdn.rebrickable.com` | catalogue (sets, parts, minifigures, colours, themes), images, catalogue downloads | set, part and minifigure numbers, scanned barcodes (search); the operator's Rebrickable API key |
+| `brickset.com`, `images.brickset.com` | set data, building instructions, images | set numbers, scanned barcodes; the operator's Brickset API key (no Brickset user account) |
+| `www.lego.com` | balance of LEGO gift cards | **card number and PIN** of the card queried and the chosen country; only when you check the balance. The server signs in as a guest, not with a LEGO account. |
+| `lego.com`, `www.lego.com`, `assets.lego.com`, `lego.brickinstructions.com`, `bdpinstructions.s3.amazonaws.com` | building instructions (PDF and previews) | set numbers |
+| `api.upcitemdb.com` | product name for a scanned barcode | the **scanned barcode** (EAN/UPC), only if Rebrickable and Brickset do not know it |
+| `www.ecb.europa.eu` | exchange rates | nothing beyond the request itself |
+| `android.googleapis.com` | revocation list of Android device keys (key attestation) | nothing beyond the request itself |
+| the operator's mail server (SMTP) | confirmation and notice mails | recipient address, username and the mail's content |
+
+The operator enters the API keys; without a key the respective lookup does not happen. Links to
+BrickLink or Toppreise in the interface are opened by your browser, not by the server.
 
 ## Retention and deletion
 
 Data stays on your server until you delete it. You can delete your account in the app. When you
 sign out or uninstall, Android removes the app's locally stored data.
+
+The server keeps IP-related data only to protect sign-in, and only for a limited time:
+
+- **Abuse counters** (sign-in attempts, links from mails): contain the IP address (for IPv6 the
+  network part) and are deleted one day after the last attempt.
+- **Known sign-in places:** a keyed hash (HMAC) of address and account from which the address
+  cannot be recovered; deleted 30 days after the last sign-in from there.
+- **App tokens and QR pairings:** only the address range (/24 or /48), as long as the token
+  exists; a QR pairing is deleted one hour after it expires.
+- **Logs:** sign-in events with the address are in the server log; the copy in the database
+  (Administration → Log) is deleted after 48 hours. The access log of the Caddy in front
+  contains address, path and status, but no query parameters, cookies or tokens; Docker keeps at most 5 × 10 MB of it
+  (`compose.yaml`).
 
 ## Your rights
 

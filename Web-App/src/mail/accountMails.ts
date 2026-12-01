@@ -3,6 +3,7 @@
 import type { MailContext } from './context';
 import { esc, emailTemplate, emailBtn, infoBox, DIVIDER, mailTheme } from './template';
 import { sendMail } from './transport';
+import { baseUrl } from '../infra/baseUrl';
 
 /** No name: the address is unconfirmed, and both name and username are chosen by whoever
  * registers — a greeting built from them would carry foreign text into a server mail.
@@ -226,8 +227,11 @@ export async function sendHouseholdLinkedMail(
   username: string,
   mainAccount: string,
   lang = 'de',
+  lockToken?: string,
 ) {
   const theme = await mailTheme(k);
+  const base = baseUrl();
+  const lock = base && lockToken ? `${base}/konto-sperren#token=${lockToken}` : null;
   const L =
     lang === 'en'
       ? {
@@ -246,10 +250,20 @@ export async function sendHouseholdLinkedMail(
        <p style="margin:0 0 16px">dein Konto ist jetzt Unterkonto von <strong>${esc(mainAccount)}</strong>. Dieses Konto sieht und ändert deine Sammlung.</p>`,
           note: 'Warst du das nicht, melde dich an, ändere dein Passwort und verlasse den Haushalt unter Menü → Haushalt — oder wende dich an den Administrator.',
         };
+  // The link goes in the text after the first paragraph, before the advice.
+  const button = lang === 'en' ? 'This wasn’t me – lock the account' : 'Das war ich nicht – Konto sperren';
+  const paragraphs = L.text.split('\n\n');
+  if (lock) paragraphs.splice(2, 0, `${button}:\n${lock}`);
   return sendMail(k, {
     to,
     subject: L.subject,
-    text: L.text,
-    html: emailTemplate(L.title, L.subject, `${L.html}${infoBox(L.note, theme)}`, theme),
+    text: paragraphs.join('\n\n'),
+    ...(lock ? { link: lock } : {}),
+    html: emailTemplate(
+      L.title,
+      L.subject,
+      `${L.html}${lock ? emailBtn(lock, button, theme) : ''}${infoBox(L.note, theme)}`,
+      theme,
+    ),
   });
 }
