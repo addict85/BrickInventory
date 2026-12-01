@@ -12,6 +12,10 @@ or {
   `sendError($...)` as $hit where {
     register_diagnostic(span=$hit, message="Throw (failDomain, notFound) instead of answering in the route.", severity="error")
   },
+  or { JsStringLiteralExpression(), JsTemplateExpression() } as $hit where {
+    $hit <: r"(?s).*\baccount_links\b.*",
+    register_diagnostic(span=$hit, message="Routes do not query household links; src/household does.", severity="error")
+  },
   `$f($...)` as $hit where {
     $f <: or { `scopeIds`, `writeTargetOrNull`, `scopeKind`, `asIds`, `storageAccounts`, `scopeFrom`, `writeAreaFrom` },
     register_diagnostic(span=$hit, message="Routes do not resolve accounts; the service does.", severity="error")

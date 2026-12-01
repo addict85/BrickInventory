@@ -12,5 +12,5 @@
   "fixedWaitsInTests": 100,
   "testsBendingRequire": 11,
   "testsWithRouterServer": 11,
-  "sourceReadingTests": 100
+  "sourceReadingTests": 99
 }

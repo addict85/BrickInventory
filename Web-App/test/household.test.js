@@ -95,26 +95,8 @@ test('invitation and write right against the database', { concurrency: 1 }, asyn
   });
 });
 
-test('web app and app get the same endpoints', () => {
-  // Stage 6: the four household routes now exist only once, under
-  // /api/v2; the web app calls the same address (requireToken takes both
-  // credentials). Previously this check spanned TWO files and required
-  // that both offer everything — the weaker version of the same statement.
-  const src = read('routes/api/settings.ts');
-  for (const fn of ['householdStatus', 'createInvitation', 'joinHousehold', 'unlinkAccounts']) {
-    assert.ok(src.includes(fn), `routes/api/settings.ts: ${fn} is missing`);
-  }
-  // And the second version must not come back: every household route exactly once.
-  for (const path of [
-    "/api/v2/settings/household'",
-    "/api/v2/settings/household/invite'",
-    "/api/v2/settings/household/redeem'",
-    "/api/v2/settings/household/unlink'",
-  ])
-    assert.equal(src.split(path).length - 1, 1, `${path} is not in routes/api/settings.ts exactly once`);
-  // No own rule in the route — they are in src/household/household.ts.
-  assert.doesNotMatch(src, /account_links/, 'Routes must not query account_links themselves');
-});
+// The household routes exist once (one-router-per-path.test.js, “every route exactly once”), the
+// household-*-db tests call them over HTTP, and biome/thin-routes.grit bans account_links in routes/.
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Household view: lists, finances, moving, write rights
