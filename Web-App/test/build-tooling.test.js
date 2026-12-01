@@ -101,7 +101,7 @@ test('compose.yaml no longer mounts anything into public/', () => {
 test("the data directory is the app's only data volume, the key lies next to it", () => {
   const compose = read('compose.yaml');
   // app and jobs mount the same ./data; besides that only the data key,
-  // which precisely should not live in data/ (UPGRADE.md, section 21).
+  // which precisely should not live in data/ (UPGRADE.md#datenschluessel-ort).
   const appMounts = [...new Set([...compose.matchAll(/^\s*-\s*\.\/[^\s:#]+:(\/app[^\s:#]*)/gm)].map(m => m[1]))].sort();
   assert.deepEqual(
     appMounts,

@@ -216,9 +216,10 @@ Android-App/   Kotlin + Jetpack Compose, Hilt, Retrofit, CameraX + ML Kit
 | Tests | 578 Testdateien | 120 Testdateien, 575 Prüfungen |
 | Laufzeit | Node 26, PostgreSQL 18 | Android 11+ (API 30) |
 
-Beide Bäume tragen eine ausführliche Änderungshistorie mit Begründungen:
-[`Web-App/CHANGELOG-fixes.md`](Web-App/CHANGELOG-fixes.md) und
-[`Android-App/CHANGELOG-fixes.md`](Android-App/CHANGELOG-fixes.md). Die
+Die Begründung einer Änderung steht in ihrer Commit-Nachricht (`git log -p`);
+was Betreiber beim Update tun, in
+[`Web-App/docs/ops/UPGRADE.md`](Web-App/docs/ops/UPGRADE.md), eine kurze Liste in
+[`Web-App/CHANGELOG.md`](Web-App/CHANGELOG.md). Die
 Invarianten der App stehen in
 [`Android-App/INVARIANTEN.md`](Android-App/INVARIANTEN.md).
 
