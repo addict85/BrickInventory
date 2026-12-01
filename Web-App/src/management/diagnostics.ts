@@ -12,6 +12,7 @@ import { Degradations } from '../infra/result';
 import { withoutBricklinkPrice } from '../infra/setNumber';
 import { failDomain } from '../infra/errorTexts';
 import type { ManagementContext } from './context';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
@@ -166,14 +167,14 @@ export async function priceProbe(k: ManagementContext, uid: number, setNumber: s
         'mit dem gespeicherten Wert, das hier vorher stand, ist weggefallen. ' +
         'Weicht "chosen_for_price" von der Anzeige ab, liegt der Fehler dort.',
     },
-    currency: currRow?.value || 'EUR',
+    currency: currRow?.value || (await k.settings.globalValue('default_currency')) || DEFAULT_CURRENCY,
     ttl_hours: parseInt(ttlRow || '24', 10),
     price_cache: cacheRows,
     price_history_last5: histRows,
   };
 
   // The same currency as the valuation, otherwise the probe would show other cache rows.
-  out.currency = await k.settings.userValue(uid, 'currency', 'EUR');
+  out.currency = await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY);
   // "BrickLink does not know the set": if it is set, fetchPrice silently delivers 0.
   const catalog = await k.catalog.catalogEntry(setNumber);
   out.katalog = catalog ? { ...catalog, applies_as_unknown: withoutBricklinkPrice(catalog) } : null;

@@ -12,6 +12,7 @@
  *   D  exception for input fields removed          → red: “Escape in the field closes"
  *   E  (28.10.) the exception again for every field instead of only for table cells
  *      → red: “the first Escape does not close"
+ *   F  #confirm-modal z-index removed from styles.css → red: “The confirmation stays open"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -25,10 +26,18 @@ const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 const { BUNDLE_FILE, placeBundleSafe } = require('./helpers/bundle');
 placeBundleSafe();
 const BUNDLE = fs.readFileSync(BUNDLE_FILE, 'utf8');
+// The stacking order lives in the stylesheet (#confirm-modal z-index): the bench takes those rules
+// (the whole sheet would hide elements jsdom cannot lay out).
+const CSS = (
+  fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8').match(/#[a-z0-9-]+\{z-index:\d+\}/g) ?? []
+).join('\n');
 
 async function win() {
   const dom = new jsdom.JSDOM(HTML, { runScripts: 'outside-only', url: 'http://localhost/' });
   const w = dom.window;
+  const style = w.document.createElement('style');
+  style.textContent = CSS;
+  w.document.head.append(style);
   w.fetch = async () => ({
     ok: true,
     status: 200,

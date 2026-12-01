@@ -7,16 +7,13 @@ import { fmtPct } from './format.js';
 import { toast, showError } from './messages.js';
 import {
   gibStart,
-  importCounter,
-  logRow,
   csvPollActive,
-  addCsvLog,
   hideProgress,
-  setProgBar,
   showProgress,
   setCsvPollActive,
   showImportCompletion,
 } from './progress.js';
+import { importCounter, logRow, addCsvLog, setProgBar } from './progress-steps.js';
 import { confirmDelete } from './confirm-prompt.js';
 
 // Set CSV import from the gallery: preflight check, the job's stream, and polling if the stream drops.

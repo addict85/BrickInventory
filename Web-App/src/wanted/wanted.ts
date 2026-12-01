@@ -12,11 +12,12 @@ import { imageIfPresent } from '../images';
 import { toCsv, csvRowsFromRequest, csvDate, csvFirst } from '../infra/csvExport';
 import { possibleSetNumber, withVersion, normalizeSetNumber } from '../infra/setNumber';
 import type { WantedContext } from './context';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 /** Each condition on its own: if BrickLink doesn't know one, the other still
  * comes through, and a missing price is a dash, not an error. */
 export async function pricesForBothConditions(k: WantedContext, uid: number, setNumber: string) {
-  const currency = String(await k.settings.userValue(uid, 'currency', 'EUR'));
+  const currency = String(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
   if (!possibleSetNumber(withVersion(setNumber)) || !(await k.catalog.setKnownInCatalog(setNumber)))
     return { currency, current: {} };
   const guideType = String(await k.settings.userValue(uid, 'price_guide_type', 'sold'));

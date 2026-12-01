@@ -11,6 +11,7 @@ import { normalizeLocation } from '../inventory';
 import { normalizeSetNumber } from '../infra/setNumber';
 import * as detailRepo from './repository/setDetail';
 import type { SetsContext } from './context';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 export type { CatalogPart, ListedPart, SetMaster } from './rows';
 
 /** Create, change and output sets — one implementation for web and app, so that
@@ -23,7 +24,7 @@ async function priceForNewEntry(sk: SetsContext, userId: number, setNumber: stri
   const scope = valueOr(await attempts('sets:kaufpreis-blickfeld', sk.household.scopeIds(userId)), [userId]);
   const cond = await sk.finances.setState(scope, setNumber);
   // The ACCOUNT's currency: the price is looked up and stored in it.
-  const currency = String(await sk.settings.userValue(userId, 'currency', 'EUR'));
+  const currency = String(await sk.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));
   const cached = valueOr(
     await attempts('set-service:cached', sk.finances.marketPriceFromCache(setNumber, currency, cond)),
     null,

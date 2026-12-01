@@ -270,8 +270,9 @@ npm test                # siehe „Tests“
 npm run check-contract  # Vertrag gegen einen laufenden Server (BASE_URL), nur von Hand
 ```
 
-Lint, Format und Typprüfungen sind ohne Befund grün, jeder Befund ist rot. Bekannte
-Import-Kanten zwischen Ansichten stehen in `.dependency-cruiser-known-violations.json`.
+Lint, Format und Typprüfungen sind ohne Befund grün, jeder Befund ist rot. Import-Kanten
+zwischen Ansichten kennt `npm run deps` keine: Ansichten reden über `events.js` und
+`view-hooks.js`, Geteiltes ist ein Baustein.
 
 **Fassungen.** Massgeblich ist, was ausgeliefert und in der CI geprüft wird:
 

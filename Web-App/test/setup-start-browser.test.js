@@ -61,8 +61,15 @@ test('setup wizard only above an empty collection', { concurrency: 1, timeout: 3
 
   await t.test('empty collection: wizard, text and headings', async () => {
     await until(open, 'Assistent');
+    // First the currency, then the sources.
+    const first = await b.evaluate(`document.querySelector('#setup-modal .wiz-step.active')?.textContent || ''`);
+    assert.match(first, /Währung/);
+    await b.evaluate(`document.getElementById('wiz-next').click(); true`);
+    await until(
+      `/Rebrickable/.test(document.querySelector('#setup-modal .wiz-step.active')?.textContent || '')`,
+      'Quellen',
+    );
     const text = await b.evaluate(`document.querySelector('#setup-modal .wiz-step.active')?.textContent || ''`);
-    assert.match(text, /Rebrickable/);
     assert.doesNotMatch(text, /bleibt die Sammlung leer/);
     const findings = await b.evaluate(`(async () => { if (!window.axe) (0, eval)(${JSON.stringify(AXE)});
       const r = await axe.run(document, { runOnly: ['heading-order'] }); return r.violations.flatMap(v => v.nodes.map(n => v.id + ' ' + n.target.join(' '))); })()`);

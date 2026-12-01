@@ -42,7 +42,10 @@ test('abc is rejected, with a message at the field', async () => {
     assert.equal(r.sent, false, '„abc“ went to the server');
     assert.match(r.error, /„abc“ ist keine Setnummer/);
     assert.equal(r.field.getAttribute('aria-invalid'), 'true');
-    assert.equal(r.field.getAttribute('aria-describedby'), 'add-num-error');
+    assert.ok(
+      r.field.getAttribute('aria-describedby').split(' ').includes('add-num-error'),
+      'the message is not tied to the field',
+    );
     assert.equal(o.d.activeElement, r.field, 'The focus is not in the field');
     // Typing clears the message away.
     r.field.value = '1';

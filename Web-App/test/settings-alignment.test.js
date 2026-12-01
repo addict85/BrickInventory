@@ -140,6 +140,7 @@ test('the storage locations are laid out like a table', () => {
     t: (k, v) => k + ' ' + JSON.stringify(v || {}),
     tRaw: k => k,
     loadLocations: async () => {},
+    background: (/** @type {Promise<unknown>} */ work) => work,
     // success: true, otherwise the function turns back right at the start. And the
     // occupancy is keyed on `ort`, not on `name` — exactly the owner's situation:
     // three places with content, one empty, so that the column „Belegung" really

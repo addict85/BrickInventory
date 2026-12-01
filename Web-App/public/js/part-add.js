@@ -6,24 +6,23 @@ import { api } from './api.js';
 import { G, setHtml } from './dom.js';
 import { amountFromField, quantityFromField, purchaseDateValid } from './form.js';
 import { toast } from './messages.js';
-import { csvImportStatus, priceOriginHint } from './minifigs.js';
+import { csvImportStatus, priceOriginHint } from './manual-items.js';
+import { loadBrickColors } from './brick-colors.js';
+import { emit } from './events.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
-import { loadManualParts } from './parts.js';
+import { registerView } from './view-hooks.js';
 
 // Capture a part by hand: form at the top of the parts tab, color selection and CSV import.
 /** @typedef {import('../../frontend-types/contract').BrickColor} BrickColor */
-// Inline add-part form (at the very top of the parts tab)
 /** @type {BrickColor[]} */
 let _brickColors = [];
 
-export async function loadBrickColors() {
-  if (_brickColors.length) return _brickColors;
-  const d = await api('GET', '/v2/parts/brick-colors');
-  if (d.success) {
-    _brickColors = d.colors;
-    renderColorDropdown();
-  }
-  return _brickColors;
+/** Inline add-part form (at the very top of the parts tab): its color list. */
+async function fillColorDropdown() {
+  const colors = await loadBrickColors();
+  if (!colors.length || colors === _brickColors) return;
+  _brickColors = colors;
+  renderColorDropdown();
 }
 
 function updateColorDot() {
@@ -70,7 +69,7 @@ function partAdded(d, res, colorSel) {
   G('ap-date').value = '';
   emptyLocationField('ap-storage');
   if (colorSel) colorSel.selectedIndex = 0;
-  loadManualParts();
+  emit('manualPartsChanged');
   // See the figure capture above: a sentence takes longer than a check mark.
   setTimeout(
     () => {
@@ -127,7 +126,7 @@ async function importPartsCsv() {
     path: '/v2/parts/import/csv',
     show: l => csvImportStatus('part-csv-status', l ? 'running' : 'hide', tRaw('import.running')),
   });
-  if (d) loadManualParts();
+  if (d) emit('manualPartsChanged');
 }
 
 G('btn-csv-template').onclick = e => {
@@ -145,3 +144,6 @@ registerActions({
   importPartsCsv,
   updateColorDot,
 });
+
+// The add form's color list; loaded once, then cached.
+registerView('parts', { open: fillColorDropdown });

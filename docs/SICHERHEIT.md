@@ -153,8 +153,8 @@ handelte der Prozess für jede gerade aktive Sitzung.
   Konto löschen (`DELETE /auth/account`). Für Sitzung **und** App-Token gleich.
   - Beweis: Mit aktivem zweitem Faktor nur dieser — TOTP-Code, Wiederherstellungscode
     oder Passkey mit Nutzerprüfung (UV); das Passwort allein genügt dann nicht. Ohne
-    zweiten Faktor das aktuelle Passwort. Jeder Schritt braucht seinen eigenen Beweis;
-    es gibt kein Zeitfenster: Ein TOTP-Schritt, ein Wiederherstellungscode und eine
+    zweiten Faktor das aktuelle Passwort. Jeder Schritt braucht seinen eigenen Beweis (eine
+    Ausnahme unten); es gibt kein Zeitfenster: Ein TOTP-Schritt, ein Wiederherstellungscode und eine
     Passkey-Challenge gelten je einmal.
   - Ein Mechanismus: Die Route trägt im Vertrag `stepUp` (`stepUpProof()` in
     `src/contract/base.ts`, OpenAPI `x-step-up`), prüft mit `requireStepUp()`
@@ -174,6 +174,15 @@ handelte der Prozess für jede gerade aktive Sitzung.
     (`DELETE /auth/users/:id/second-factor`, nach 24 Stunden mit Mail und Abbruchlink,
     Eintrag `second_factor_removed` im Verwaltungsprotokoll); danach gilt wieder das
     Passwort als Beweis — `step-up-db`, `admin-takeover-db`.
+  - Einzige Ausnahme, die erzwungene Ersteinrichtung (Entscheid des Inhabers, 01.12.2026):
+    Die Anmeldung mit dem Startpasswort gilt als Beweis für den erzwungenen
+    Passwortwechsel, dieser Wechsel als Beweis für die erzwungene Einrichtung des zweiten
+    Faktors (Verwalter ohne Faktor); ebenso eine frische Anmeldung eines Verwalters ohne
+    Faktor für dessen Einrichtung. Nur in der Browser-Sitzung (kein App-Token), nur für
+    genau diesen einen Schritt, einmal und höchstens fünf Minuten
+    (`src/account/http/onboardingProof.ts`, `requireStepUp(…, schritt)`). Ein mitgesandter
+    Beweis wird wie immer geprüft; eine gewöhnliche Sitzung braucht ihn weiter —
+    `onboarding-step-up-db`.
   - Tests: `step-up-db` (jede markierte Route ohne Beweis abgelehnt, mit Beweis
     angenommen, Sitzung und Token), `step-up-ui`, `second-factor-sensitive-db`.
   Die Mail an die alte Adresse trägt „Das war ich nicht“: ein Einmal-Link,

@@ -161,7 +161,7 @@ test('with market prices: total value and P&L', async () => {
     // Behind it stands what it is computed against; the percent in the chart computes against the period.
     assert.match(
       num(text(d.getElementById('fin-pnl-sub'))),
-      /^\+[^0-9]*71\.00[^0-9]*$/,
+      /^\+[^0-9]*71\.00[^0-9]*·Vergleichbar:1von4Positionen$/,
       `Amount does not match the percentage: ${text(d.getElementById('fin-pnl-sub'))}`,
     );
     assert.match(text(d.getElementById('fin-pnl-sub')), /zum Kaufpreis/);

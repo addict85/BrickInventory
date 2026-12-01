@@ -19,6 +19,8 @@ declare module 'express-session' {
     mustChangePassword?: boolean;
     /** users.session_version at login; if it differs, the session has ended. */
     sitzungsVersion?: number;
+    /** One forced first-run step that needs no further proof (src/account/http/onboardingProof.ts). */
+    onboardingProof?: { step: 'password_change' | 'second_factor_setup'; until: number };
   }
 }
 

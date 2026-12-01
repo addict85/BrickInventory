@@ -50,7 +50,7 @@ test('a quantity increase on the sub-account set lands in the own account', { co
     // Set AND acquisition belong to the sub-account.
     // Market price in the cache: the new acquisition should get IT and not the
     // purchase price of the other account — its purchase is not mine.
-    await db.run(`INSERT INTO global_settings (key,value) VALUES ('currency','EUR')
+    await db.run(`INSERT INTO global_settings (key,value) VALUES ('default_currency','EUR')
                   ON CONFLICT (key) DO UPDATE SET value='EUR'`);
     await db.run(`DELETE FROM price_cache WHERE set_number=$1`, [SN]);
     await db.run(

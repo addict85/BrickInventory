@@ -1,0 +1,209 @@
+// The job queue under "Hintergrundarbeiten": counts per kind, the running and waiting jobs with
+// their error, and the actions on them (cancel, run now, empty a kind).
+import { genuine, registerActions } from './registry.js';
+import { html, joinHtml, rawHtml } from './escaping.js';
+import { api } from './api.js';
+import { ico, G, setHtml } from './dom.js';
+import { fmtDate } from './format.js';
+import { toast, showError } from './messages.js';
+import { locale, t, tRaw } from '../i18n.js';
+import { kindName, statusName } from './job-names.js';
+/** @typedef {import('../../frontend-types/contract').JobPause} QueuePause */
+/** @typedef {import('../../frontend-types/contract').Job} QueueJob */
+
+/** A server error message in one sentence without networking knowledge; the original stays expandable for debugging.
+ * @param {unknown} text */
+export function errorShort(text) {
+  const s = String(text || '');
+  if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|fetch failed|network|socket hang up/i.test(s))
+    return tRaw('monitor.err.net');
+  if (/timed? ?out|ETIMEDOUT|Zeitüberschreitung/i.test(s)) return tRaw('monitor.err.timeout');
+  if (/\b429\b|rate.?limit|too many/i.test(s)) return tRaw('monitor.err.limit');
+  if (/\b40[13]\b|unauthori[sz]ed|forbidden|api.?key|schlüssel/i.test(s)) return tRaw('monitor.err.auth');
+  if (/\b404\b|not found/i.test(s)) return tRaw('monitor.err.missing');
+  return tRaw('monitor.err.other');
+}
+
+/** @param {unknown} text */
+function errorBox(text) {
+  return html`<details class="error-box"><summary>${ico('warning')} ${errorShort(text)}</summary><code>${text}</code></details>`;
+}
+
+// Seven identical "start now" are indistinguishable for screen readers: the name names the kind too.
+export const button = (
+  /** @type {string} */ action,
+  /** @type {string} */ arg,
+  /** @type {string} */ text,
+  purpose = '',
+) =>
+  html`<button class="btn bs btn-sm" type="button" data-click="${action}"${genuine()} data-arg="${arg}"${purpose ? html` aria-label="${text}: ${purpose}"` : ''}>${text}</button>`;
+/** Only when one kind has several open jobs: which one is the regular run, which one a retry.
+ * @param {QueueJob} a @param {Set<string>} multiple */
+function jobRole(a, multiple) {
+  const open = a.status === 'pending' || a.status === 'running';
+  if (!open || !multiple.has(a.type)) return '';
+  if (a.scheduled) return tRaw('monitor.jobs.regular');
+  return a.attempts > 1 || a.error_message ? tRaw('monitor.jobs.retry') : '';
+}
+
+/** @param {QueueJob} a @param {boolean} waiting @param {string} time */
+function jobWhen(a, waiting, time) {
+  if (waiting) return tRaw('monitor.jobs.waiting_bis', { time });
+  if (a.status === 'pending') return tRaw(a.scheduled ? 'monitor.jobs.scheduled' : 'monitor.jobs.due', { time });
+  return a.status === 'running' ? time : '';
+}
+
+/** @param {QueueJob} a @param {boolean} waiting */
+function jobHint(a, waiting) {
+  const status = a.progress?.total
+    ? `${Math.round(a.progress.done ?? 0)} / ${a.progress.total}`
+    : a.progress?.text || '';
+  const shownError = a.error_message && (a.status === 'pending' || a.status === 'error');
+  return joinHtml(
+    [
+      waiting && a.error_message ? html`<span class="mon-quiet">${a.error_message}</span>` : '',
+      !waiting && shownError ? errorBox(a.error_message) : '',
+      a.attempts > 1 && !waiting
+        ? html`<span class="mon-quiet">${tRaw('monitor.jobs.attempt', { n: a.attempts, max: a.max_attempts })}</span>`
+        : '',
+      status ? html`<span class="mon-quiet">${status}</span>` : '',
+    ],
+    ' ',
+  );
+}
+
+/** A row of the individual jobs. If a kind is open several times, the role at the name says which entry
+ * is a retry and which is the regular run. @param {QueueJob} a @param {Set<string>} multiple */
+const jobRow = (a, multiple) => {
+  const role = jobRole(a, multiple);
+  const time = fmtDate(a.status === 'running' ? a.started_at : a.due_at, 'when');
+  // Postponed is not failed: the server says so (waiting), not the text of the reason.
+  const waiting = a.status === 'pending' && a.waiting && !!a.due_at && new Date(a.due_at) > new Date();
+  const when = jobWhen(a, waiting, time);
+  const hint = jobHint(a, waiting);
+  const action =
+    a.status === 'pending' || a.status === 'running' ? button('cancelJob', a.id, tRaw('monitor.jobs.cancel')) : '';
+  return html`<tr>
+    <td><strong>${kindName(a.type)}</strong>${a.set_number ? html` <span class="mon-quiet">${a.set_number}</span>` : ''}${role ? html` <span class="mon-role">${role}</span>` : ''}</td>
+    <td><span class="mon-state mon-${waiting ? 'waiting' : a.status}">${waiting ? tRaw('monitor.jobs.waiting') : statusName(a.status)}</span></td>
+    <td>${when}</td>
+    <td>${hint}</td>
+    <td><div class="mon-buttons">${action}</div></td>
+  </tr>`;
+};
+
+/** Per kind the jobs by status, the next run (the earliest waiting job) and the retries after an error.
+ * @param {import('../../frontend-types/api').ApiSuccess<'GET', '/v2/admin/job-queue'>} d the job queue */
+function jobCounts(d) {
+  /** @type {Record<string, Record<string, number>>} */
+  const number = {};
+  for (const z of d.summary) {
+    number[z.type] ||= {};
+    number[z.type][z.status] = z.count;
+  }
+  /** @type {Record<string, string>} */
+  const next = {};
+  /** @type {Record<string, number>} */
+  const afterError = {};
+  for (const a of d.jobs) {
+    if (a.status !== 'pending') continue;
+    if (a.due_at && (!next[a.type] || a.due_at < next[a.type])) next[a.type] = a.due_at;
+    if (a.attempts > 1 || a.error_message) afterError[a.type] = (afterError[a.type] || 0) + 1;
+  }
+  const kinds = Object.keys(number).sort((a, b) => kindName(a).localeCompare(kindName(b), locale()));
+  return { number, next, kinds, afterError };
+}
+
+const digit = (/** @type {number | undefined} */ n, cls = '') =>
+  html`<span class="mon-digit${n ? html`${' '}${rawHtml(cls)}` : ' null'}">${n || 0}</span>`;
+
+/** @param {string[]} kinds @param {Record<string, Record<string, number>>} number
+ * @param {Record<string, number>} afterError @param {Record<string, string>} next */
+function jobKindsTable(kinds, number, afterError, next) {
+  return html`<div class="tw"><table class="dt mon-table mon-kinds" aria-label="${tRaw('table.job_kinds')}">
+      <thead><tr><th>${tRaw('monitor.col.kind')}</th><th class="number">${tRaw('monitor.col.open')}</th><th class="number">${tRaw('monitor.col.running')}</th><th class="number">${tRaw('monitor.col.error')}</th><th>${tRaw('monitor.col.next')}</th><th>${tRaw('monitor.col.actions')}</th></tr></thead>
+      <tbody>${kinds.map(
+        kind => html`<tr>
+        <td>${kindName(kind)}</td>
+        <td class="number">${digit(number[kind].pending)}${afterError[kind] ? html`<span class="mon-quiet mon-extra">${tRaw('monitor.jobs.of_which_nach_error', { n: afterError[kind] })}</span>` : ''}</td>
+        <td class="number">${digit(number[kind].running, 'mon-running')}</td>
+        <td class="number">${digit(number[kind].error, 'mon-error')}</td>
+        <td>${next[kind] ? fmtDate(next[kind], 'when') : ''}</td>
+        <td><div class="mon-buttons">${button('runJobKindNow', kind, tRaw('monitor.jobs.now'), kindName(kind))}${number[kind].pending ? button('emptyJobKind', kind, tRaw('monitor.jobs.clear'), kindName(kind)) : ''}</div></td>
+      </tr>`,
+      )}</tbody></table></div>`;
+}
+
+/** The card "background jobs": per kind the numbers with "now" and "clear", below the individual
+ * running, waiting and failed jobs (GET /api/v2/admin/jobs). */
+export async function showJobs() {
+  const el = G('jobs-card');
+  if (!el) return;
+  const d = await api('GET', '/v2/admin/job-queue');
+  if (!d?.success) {
+    el.replaceChildren();
+    return;
+  }
+  const { number, next, kinds, afterError } = jobCounts(d);
+  const more = d.jobs.length - 40;
+  const perKind = d.jobs.filter(a => a.status === 'pending' || a.status === 'running').map(a => a.type);
+  const multiple = new Set(perKind.filter((kind, i) => perKind.indexOf(kind) !== i));
+  const pause = (/** @type {QueuePause} */ p) =>
+    t('monitor.jobs.pause', { kind: kindName(p.type), bis: fmtDate(p.until_at, 'when'), reason: p.reason || '' });
+  setHtml(
+    el,
+    html`
+    <h2 class="mon-title" id="mon-t-jobs" tabindex="-1">${ico('list')}<span>${tRaw('monitor.jobs.title')}</span></h2>
+    <p class="mon-hint">${tRaw('monitor.jobs.hint')}</p>
+    ${d.job_process.running ? '' : html`<p class="mon-warning">${ico('warning')} ${tRaw('monitor.jobs.no_process')}</p>`}
+    ${d.pauses.map(p => html`<p class="mon-quiet">${ico('pause')} ${pause(p)}</p>`)}
+    ${d.image_demand ? html`<p class="mon-quiet">${tRaw('monitor.jobs.bildbedarf', { n: d.image_demand })}</p>` : ''}
+    ${kinds.length ? jobKindsTable(kinds, number, afterError, next) : ''}
+    ${
+      d.jobs.length
+        ? html`<details class="mon-single"${openSingle() ? ' open' : ''}>
+      <summary class="mon-subtitle">${tRaw('monitor.jobs.single')} <span class="mon-quiet">(${d.jobs.length})</span></summary>
+      <div class="tw"><table class="dt mon-table" aria-labelledby="mon-t-jobs">
+      <thead><tr><th>${tRaw('monitor.col.job')}</th><th>${tRaw('monitor.col.state')}</th><th>${tRaw('monitor.col.time')}</th><th>${tRaw('monitor.col.hint')}</th><th>${tRaw('monitor.col.actions')}</th></tr></thead>
+      <tbody>${d.jobs.slice(0, 40).map(a => jobRow(a, multiple))}</tbody></table></div>
+      ${more > 0 ? html`<p class="mon-quiet">${tRaw('monitor.jobs.more', { n: more })}</p>` : ''}</details>`
+        : html`<h3 class="mon-subtitle">${tRaw('monitor.jobs.single')}</h3><p class="mon-quiet">${tRaw('monitor.jobs.empty')}</p>`
+    }`,
+  );
+}
+/** Individual jobs: collapsed on the phone, otherwise open; a click applies until reloading. @type {boolean | null} */
+let _openSingle = null;
+const openSingle = () => _openSingle ?? !(typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches);
+if (typeof document !== 'undefined')
+  document.addEventListener(
+    'toggle',
+    ev => {
+      const d = ev.target;
+      if (d instanceof HTMLDetailsElement && d.classList.contains('mon-single')) _openSingle = d.open;
+    },
+    true,
+  );
+
+/** @param {string} id */
+async function cancelJob(id) {
+  const d = await api('POST', `/v2/admin/job-queue/${encodeURIComponent(id)}/cancel`);
+  if (!d?.success) showError(d);
+  await showJobs();
+}
+
+/** @param {string} kind */
+async function runJobKindNow(kind) {
+  const d = await api('POST', `/v2/admin/job-queue/kind/${encodeURIComponent(kind)}/now`);
+  if (!d?.success) showError(d);
+  await showJobs();
+}
+
+/** @param {string} kind */
+async function emptyJobKind(kind) {
+  const d = await api('DELETE', `/v2/admin/job-queue/kind/${encodeURIComponent(kind)}`);
+  if (d?.success) toast(tRaw('monitor.jobs.emptied', { n: d.removed }), 'success');
+  else showError(d);
+  await showJobs();
+}
+
+registerActions({ cancelJob, runJobKindNow, emptyJobKind });

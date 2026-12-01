@@ -1231,8 +1231,8 @@ CREATE OR REPLACE FUNCTION account_currency(uid integer)
 AS $function$
   SELECT COALESCE(
     (SELECT NULLIF(value, '') FROM user_settings WHERE user_id = uid AND key = 'currency'),
-    (SELECT NULLIF(value, '') FROM global_settings WHERE key = 'currency'),
-    'EUR')
+    (SELECT NULLIF(value, '') FROM global_settings WHERE key = 'default_currency'),
+    'CHF')
 $function$;
 
 CREATE OR REPLACE FUNCTION accounts_with_set(sn text)

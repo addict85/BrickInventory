@@ -92,7 +92,8 @@
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/></symbol>
   <symbol id="i-finances" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
-  <symbol id="i-wanted" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+  <symbol id="i-wanted" viewBox="0 0 24 24"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
   <symbol id="i-catalog" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M20 19v2H6"/><path d="M9 7h7"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.5 10.5 L21.9 11.0 L21.9 13.0 L19.5 13.5 L18.3 16.2 L19.8 18.3 L18.3 19.8 L16.2 18.3 L13.5 19.5 L13.0 21.9 L11.0 21.9 L10.5 19.5 L7.8 18.3 L5.7 19.8 L4.2 18.3 L5.7 16.2 L4.5 13.5 L2.1 13.0 L2.1 11.0 L4.5 10.5 L5.7 7.8 L4.2 5.7 L5.7 4.2 L7.8 5.7 L10.5 4.5 L11.0 2.1 L13.0 2.1 L13.5 4.5 L16.2 5.7 L18.3 4.2 L19.8 5.7 L18.3 7.8z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-monitoring" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 17v-5M12 17V8M16 17v-3"/></symbol>
@@ -157,7 +158,7 @@
       <div class="text-3-mut">Manager</div>
     </div>
   </div>
-  <div data-style="width:360px">
+  <div class="startup-box">
     <!-- Gesamtfortschritt -->
     <div class="progress-title" data-i18n="startup.overall">Gesamtfortschritt</div>
     <div class="bar">
@@ -210,17 +211,17 @@
         <button type="button" class="btn bp button-wide" id="btn-login" data-i18n="login.submit">Anmelden</button>
         <button type="button" class="btn bs button-wide space-top-075" id="btn-passkey" data-click="passkeyLogin" data-i18n="pk.login" hidden>Mit Passkey anmelden</button>
       </form>
-      <div data-style="display:flex;justify-content:space-between;margin-top:.85rem;font-size:var(--fs-2)">
+      <div class="login-links">
         <a class="color-primary" href="#" id="link-forgot" data-i18n="login.forgot">Passwort vergessen?</a>
         <span class="text-mut" id="forgot-admin" data-i18n="login.forgot_admin" hidden>Passwort vergessen? Der Administrator kann es zurücksetzen.</span>
-        <span id="link-register-wrap" data-style="display:none"><span data-i18n="login.register_prompt">Neu hier?</span> <a href="#" id="link-register" data-style="color:var(--b600);font-weight:600" data-i18n="login.register_link">Registrieren</a></span>
+        <span id="link-register-wrap" data-style="display:none"><span data-i18n="login.register_prompt">Neu hier?</span> <a href="#" id="link-register" data-i18n="login.register_link">Registrieren</a></span>
       </div>
       <div class="login-footer">
         <p class="text-small text-mut login-footer-hint" id="setup-check-hint" hidden data-i18n="es.link_hint">Frisch installiert? Hier siehst du, ob Datenbank, HTTPS, erstes Konto und Rebrickable-Schlüssel eingerichtet sind.</p>
         <button type="button" class="btn bs btn-sm" id="btn-setup-check" hidden aria-describedby="setup-check-hint" data-click="checkSetup" data-i18n="es.link">Was fehlt noch zur Einrichtung?</button>
       </div>
       <div class="start-footer" data-version></div>
-      <div id="verified-msg" role="status" data-style="display:none;margin-top:.75rem;padding:.65rem .9rem;background:var(--g50);border:1px solid var(--g300);border-radius:7px;font-size:var(--fs-2);color:var(--g700)"><span data-i18n="verify.success" data-ico="ok">E-Mail erfolgreich bestätigt. Du kannst dich jetzt anmelden.</span></div>
+      <div id="verified-msg" role="status" data-style="display:none"><span data-i18n="verify.success" data-ico="ok">E-Mail erfolgreich bestätigt. Du kannst dich jetzt anmelden.</span></div>
     </div>
 
     <!-- ── REGISTRATION ─────────────────────────────────────────────── -->
@@ -303,12 +304,12 @@
     <!-- ── REPLACE THE START PASSWORD (server: 403 password_change_required) ─ -->
     <div id="panel-required-change" data-style="display:none">
       <h1 class="login-subline" data-i18n="required.title">Vorläufiges Passwort ersetzen</h1>
-      <div class="text-small space-bottom-075" data-i18n="required.hint">Dieses Passwort ist vorläufig: das Startpasswort aus dem Protokoll oder eines, das ein Administrator vergeben hat. Bitte zuerst ein eigenes setzen.</div>
+      <div class="text-small space-bottom-075" data-i18n="required.hint">Dieses Passwort ist vorläufig: das Startpasswort aus data/admin-startpasswort.txt oder eines, das ein Administrator vergeben hat. Bitte zuerst ein eigenes setzen.</div>
       <div class="lerr" id="required-err" role="alert"></div>
       <form class="sform" data-submit="btn-required">
-        <div class="fg"><label for="required-new" data-i18n="settings.password.new">Neues Passwort</label><input type="password" id="required-new" autocomplete="new-password" aria-describedby="required-rule" />
+        <div class="fg"><label for="required-new" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="required-new" autocomplete="new-password" aria-describedby="required-rule" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="required-new" aria-pressed="false" aria-controls="required-new" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
           <div class="text-small" id="required-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
-        <div class="fg"><label for="required-repeat" data-i18n="settings.password.repeat">Passwort wiederholen</label><input type="password" id="required-repeat" autocomplete="new-password" /></div>
+        <div class="fg"><label for="required-repeat" data-i18n="settings.password.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="required-repeat" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="required-repeat" aria-pressed="false" aria-controls="required-repeat" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <button type="button" class="btn bp button-wide" id="btn-required" data-i18n="reset.button">Passwort ändern</button>
       </form>
     </div>
@@ -332,7 +333,7 @@
       <div class="prog-step" id="ps-image"><span class="step-icon"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg></span><span class="step-txt" data-i18n="prog.step_image">Bild herunterladen</span></div>
     </div>
     <div class="prog-hint" id="prog-hint" data-i18n="prog.hint_background">Teile, Anleitungen, Teilbilder und Preise werden danach im Hintergrund geladen.</div>
-    <div class="prog-bar-wrap" id="prog-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="prog-title-txt"><div class="prog-bar" id="prog-bar" data-style="width:0%"></div></div>
+    <div class="prog-bar-wrap" id="prog-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="prog-title-txt"><div class="prog-bar" id="prog-bar"></div></div>
     <div class="prog-footer" id="prog-footer" role="status" data-i18n="common.please_wait">Bitte warten…</div>
     <div id="csv-log" class="csv-log" data-style="display:none"></div>
     <div class="button-row-center">
@@ -377,8 +378,8 @@
         <div class="import-bar-bar" data-click="gibToggle">
           <div id="gib-fill" class="bar-fill"></div>
         </div>
-        <span id="gib-text" data-style="font-size:var(--fs-1);font-weight:600;color:var(--s700);white-space:nowrap;cursor:pointer" data-click="gibToggle">0%</span>
-        <span id="gib-chevron" data-style="font-size:var(--fs-1);color:var(--mut);cursor:pointer" data-click="gibToggle">▾</span>
+        <span id="gib-text" data-click="gibToggle">0%</span>
+        <span id="gib-chevron" data-click="gibToggle">▾</span>
       </div>
       <div class="umenu">
         <!-- ── THE MENU IN THE USER NAME ── -->
@@ -487,20 +488,20 @@
             <option value="" data-i18n="gallery.filter.all">Alle Themen</option>
           </select>
           <select class="w-auto" id="gsort" aria-label="Sortierung" data-i18n="gallery.sort_label" data-i18n-attr="aria-label">
-            <option value="added_desc" data-i18n="gallery.sort.added">Neueste zuerst</option>
-            <option value="added_asc" data-i18n="gallery.sort.oldest">Älteste zuerst</option>
+            <option value="added_desc" data-i18n="gallery.sort.added">Zuletzt hinzugefügt</option>
+            <option value="added_asc" data-i18n="gallery.sort.oldest">Zuerst hinzugefügt</option>
             <option value="name_asc" data-i18n="gallery.sort.name">Name A–Z</option>
+            <option value="name_desc" data-i18n="gallery.sort.name_desc">Name Z–A</option>
             <option value="num_asc" data-i18n="gallery.sort.number">Nummer ↑</option>
-            <option value="year_desc" data-i18n="gallery.sort.year">Jahr</option>
+            <option value="num_desc" data-i18n="gallery.sort.num_desc">Nummer ↓</option>
+            <option value="year_desc" data-i18n="gallery.sort.year">Jahr ↓</option>
+            <option value="year_asc" data-i18n="gallery.sort.year_asc">Jahr ↑</option>
             <option value="price_desc" data-i18n="gallery.sort.price_desc">Preis ↓</option>
             <option value="price_asc" data-i18n="gallery.sort.price_asc">Preis ↑</option>
             <option value="qty_desc" data-i18n="gallery.sort.qty_desc">Anzahl ↓</option>
             <option value="qty_asc" data-i18n="gallery.sort.qty_asc">Anzahl ↑</option>
             <option value="purchase_desc" data-i18n="gallery.sort.purchase_desc">Kaufdatum ↓</option>
             <option value="purchase_asc" data-i18n="gallery.sort.purchase_asc">Kaufdatum ↑</option>
-            <option value="name_desc" data-i18n="gallery.sort.name_desc" hidden>Name Z–A</option>
-            <option value="num_desc" data-i18n="gallery.sort.num_desc" hidden>Nummer ↓</option>
-            <option value="year_asc" data-i18n="gallery.sort.year_asc" hidden>Jahr ↑</option>
           </select>
           <select id="scope-gallery" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="gallery" data-style="display:none"></select>
           <!-- Location: the same shape as the account filter next to it. Stays … -->
@@ -584,11 +585,11 @@
           <option value="U" data-i18n="common.condition_used">Gebraucht</option>
         </select>
         <select class="w-auto" id="mksort" aria-label="Sortierung" data-i18n="gallery.sort_label" data-i18n-attr="aria-label" data-change="loadWanted">
-          <option value="added_desc" data-i18n="gallery.sort.added">Neueste zuerst</option>
-          <option value="added_asc" data-i18n="gallery.sort.oldest">Älteste zuerst</option>
+          <option value="added_desc" data-i18n="gallery.sort.added">Zuletzt hinzugefügt</option>
+          <option value="added_asc" data-i18n="gallery.sort.oldest">Zuerst hinzugefügt</option>
           <option value="name_asc" data-i18n="gallery.sort.name">Name A–Z</option>
           <option value="num_asc" data-i18n="gallery.sort.number">Nummer ↑</option>
-          <option value="year_desc" data-i18n="gallery.sort.year">Jahr</option>
+          <option value="year_desc" data-i18n="gallery.sort.year">Jahr ↓</option>
           <option value="price_desc" data-i18n="gallery.sort.price_desc">Preis ↓</option>
           <option value="price_asc" data-i18n="gallery.sort.price_asc">Preis ↑</option>
         </select>
@@ -762,7 +763,7 @@
         <div class="chart-header">
           <h2 class="area-title no-space-bottom" data-i18n="finance.chart.label">Wert der Sammlung</h2>
           <div class="chart-values">
-            <div class="text-small"><span data-i18n="finance.market_label">Marktwert</span>: <span class="value-primary" id="portfolio-current">—</span></div>
+            <div class="text-small"><span id="portfolio-current-label">Marktwert</span>: <span class="value-primary" id="portfolio-current">—</span></div>
           </div>
           <span id="portfolio-purchase" data-style="display:none"></span>
         </div>
@@ -970,14 +971,14 @@
         </div>
         <div class="ssec full" id="usermgmt" data-style="display:none">
           <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg> <span data-i18n="settings.users_title">Kontenverwaltung</span> <span class="admin-hint" data-i18n="settings.users_admin_badge">(Administrator)</span></h2>
-          <div data-style="display:flex;align-items:center;justify-content:space-between;padding:.65rem .9rem;background:var(--s50);border:1px solid var(--bdr);border-radius:var(--rad);margin-bottom:1rem">
+          <div class="registration-box">
             <div>
               <!-- Wrapping label (the checkbox is inside) — no for= needed. -->
-                <label data-style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:var(--fs-3)">
+                <label class="registration-toggle">
                 <input class="w-auto" type="checkbox" id="reg-enabled" aria-label="Registrierung erlauben" data-i18n="settings.registration_label" data-i18n-attr="aria-label" data-change="saveRegEnabled" />
                 <span data-i18n="settings.public_reg">Öffentliche Registrierung erlauben</span>
               </label>
-              <div data-style="font-size:var(--fs-1);color:var(--mut);margin-left:24px" data-i18n="settings.public_reg.hint">Wenn deaktiviert, können nur Administratoren neue Konten anlegen.</div>
+              <div class="registration-hint" data-i18n="settings.public_reg.hint">Wenn deaktiviert, können nur Administratoren neue Konten anlegen.</div>
               <div class="text-small reg-mail-hint" id="reg-mail-hint" role="status" hidden></div>
             </div>
           </div>
@@ -1025,7 +1026,7 @@
               <div class="fg max-240 without-border"><label for="smtp-test-email" data-i18n="settings.smtp.test_to">Test-E-Mail senden an</label><input type="email" id="smtp-test-email" placeholder="deine@email.com" /></div>
               <button class="btn bs space-bottom-1px" id="btn-test-smtp" data-writing data-i18n="smtp.test_btn" data-ico="link">Verbindung testen</button>
             </div>
-            <div id="smtp-test-result" role="status" data-style="display:none;font-size:var(--fs-2);margin-top:.5rem;padding:.5rem .75rem;border-radius:6px"></div>
+            <div id="smtp-test-result" role="status" data-style="display:none"></div>
           </div>
         </div>
 
@@ -1040,11 +1041,15 @@
                 <option value="24" selected data-i18n="monitor.cache_day">1 Tag</option>
                 <option value="168" data-i18n="monitor.cache_week">1 Woche</option>
               </select></div>
-            <div class="fg"><label for="mon-default-condition" data-i18n="monitor.default_condition">Preiszustand für neue Konten</label>
-              <select id="mon-default-condition" data-change="saveStandardState">
+            <div class="fg"><label for="mon-default-condition" data-i18n="monitor.default_condition">Marktwert mit Preisen für</label>
+              <select id="mon-default-condition" data-change="saveStandardState" aria-describedby="mon-default-condition-hint">
                 <option value="N" data-i18n="monitor.condition_new">Neuware</option>
                 <option value="U" data-i18n="monitor.condition_used">Gebraucht</option>
-              </select></div>
+              </select>
+              <p class="text-small text-mut" id="mon-default-condition-hint"><span data-i18n="settings.default_condition_hint">Bestimmt, ob neue oder gebrauchte Preise für den Marktwert zählen.</span> <span data-i18n="monitor.default_condition_scope">Gilt für Konten ohne eigene Wahl.</span></p></div>
+            <div class="fg"><label for="mon-default-currency" data-i18n="settings.default_currency">Standardwährung für neue Konten</label>
+              <select id="mon-default-currency" data-change="saveDefaultCurrency" data-currencies="long" aria-describedby="mon-default-currency-hint"></select>
+              <p class="text-small text-mut" id="mon-default-currency-hint" data-i18n="settings.default_currency_hint">Gilt für Konten, die noch keine eigene Währung gewählt haben.</p></div>
             <h3 class="ctitle" data-i18n="settings.schedules">Zeitpläne der Dienste</h3>
             <div id="settings-schedules"></div>
           </div>
@@ -1116,22 +1121,14 @@
             </select>
           </div>
           <div class="fg"><label for="s-cur" data-i18n="settings.currency">Währung</label>
-            <select id="s-cur" data-change="saveCurrency">
-              <option value="EUR" data-i18n="currency.eur">EUR – Euro</option>
-              <option value="CHF" data-i18n="currency.chf">CHF – Schweizer Franken</option>
-              <option value="USD" data-i18n="currency.usd">USD – US-Dollar</option>
-              <option value="GBP" data-i18n="currency.gbp">GBP – Britisches Pfund</option>
-              <option value="SEK" data-i18n="currency.sek">SEK – Schwedische Krone</option>
-              <option value="NOK" data-i18n="currency.nok">NOK – Norwegische Krone</option>
-              <option value="AUD" data-i18n="currency.aud">AUD – Australischer Dollar</option>
-              <option value="CAD" data-i18n="currency.cad">CAD – Kanadischer Dollar</option>
-            </select>
+            <select id="s-cur" data-change="saveCurrency" data-currencies="long"></select>
           </div>
-          <div class="fg"><label for="s-default-condition" data-i18n="settings.default_condition">Eigener Zustand beim Hinzufügen</label>
-            <select id="s-default-condition" data-change="saveState">
+          <div class="fg"><label for="s-default-condition" data-i18n="settings.default_condition">Marktwert mit Preisen für</label>
+            <select id="s-default-condition" data-change="saveState" aria-describedby="s-default-condition-hint">
               <option value="N" data-i18n="common.condition_new">Neuware</option>
               <option value="U" data-i18n="common.condition_used">Gebraucht</option>
             </select>
+            <p class="text-small text-mut" id="s-default-condition-hint" data-i18n="settings.default_condition_hint">Bestimmt, ob neue oder gebrauchte Preise für den Marktwert zählen.</p>
           </div>
         </div>
       </section>
@@ -1274,17 +1271,7 @@
               </div>
               <div class="fg">
                 <label for="v-currency" data-i18n="settings.currency">Währung</label>
-                <select id="v-currency" aria-describedby="v-currency-hint" data-change="checkCurrency">
-                  <option value="CHF">CHF</option>
-                  <option value="EUR">EUR</option>
-                  <option value="USD">USD</option>
-                  <option value="GBP">GBP</option>
-                  <option value="SEK">SEK</option>
-                  <option value="NOK">NOK</option>
-                  <option value="AUD">AUD</option>
-                  <option value="CAD">CAD</option>
-                  <option value="DKK">DKK</option>
-                </select>
+                <select id="v-currency" aria-describedby="v-currency-hint" data-change="checkCurrency" data-currencies></select>
                 <p class="text-small voucher-deviation-hint" id="v-currency-hint" hidden></p>
               </div>
             </div>
@@ -1371,7 +1358,7 @@
       <div class="ssec space-bottom-125" id="storage-new-card">
         <div class="sform">
           <h2 class="stit" data-ico="plus" data-i18n="storage.new_ph">Neuer Lagerort</h2>
-          <div class="sgrid2" data-style="gap:.5rem;grid-template-columns:1fr auto">
+          <div class="location-add-row sgrid2">
             <div class="fg">
               <label for="storage-new" data-i18n="col.name">Name</label>
               <input type="text" id="storage-new" data-counter maxlength="60"
@@ -1544,7 +1531,7 @@
       <div class="ssec space-bottom-125">
         <h2 class="stit" data-i18n="settings.qr.title" data-ico="app">QR-Code für die Android-App</h2>
         <p class="text-medium space-bottom-1" data-i18n="settings.qr.hint">Scanne diesen Code in der Android-App, um Server-URL und Login automatisch zu konfigurieren. Der Code ist 5 Minuten gültig und kann nur einmal verwendet werden.</p>
-        <div id="qr-container" data-style="display:flex;flex-direction:column;align-items:flex-start;gap:.75rem">
+        <div id="qr-container">
           <!-- Hidden URL field — auto-filled from window.location -->
           <!-- How long should the access opened by THIS code stay valid? … -->
           <form class="sform qr-form" data-submit="btn-gen-qr">
@@ -1558,7 +1545,7 @@
           </div>
           <div><button type="button" class="btn bp" id="btn-gen-qr" data-writing data-i18n="settings.qr.generate" data-ico="refresh">QR-Code generieren</button></div>
           </form>
-          <div id="qr-code" data-style="background:#fff;padding:12px;border-radius:8px;border:1px solid var(--bdr);display:inline-block"></div>
+          <div id="qr-code"></div>
           <div class="text-small" id="qr-hint"></div>
           <!-- What the server actually recorded — not what was chosen above … -->
           <div class="text-small" id="qr-access-hint"></div>
@@ -1667,7 +1654,7 @@
 </div>
 
 <!-- Confirm Dialog -->
-<div class="ovl" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cd-title" data-style="display:none;z-index:400">
+<div class="ovl" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cd-title" data-style="display:none">
   <div class="modal dialog-narrow-center">
     <div class="dialog-symbol" id="cd-icon"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg></div>
     <h2 class="dialog-title-center" id="cd-title" data-i18n="common.delete_title">Löschen?</h2>
@@ -1690,7 +1677,7 @@
     <form class="without-border" data-submit="su-confirm">
     <div id="su-pw-wrap" class="step-up-field" hidden>
       <label for="su-pw" data-i18n="stepup.password">Aktuelles Passwort</label>
-      <input type="password" id="su-pw" autocomplete="current-password">
+      <div class="secret-field"><input type="password" id="su-pw" autocomplete="current-password"><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="su-pw" aria-pressed="false" aria-controls="su-pw" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
     </div>
     <div id="su-code-wrap" class="step-up-field" hidden>
       <label for="su-code" data-i18n="stepup.code">Code aus der Authenticator-App oder Wiederherstellungscode</label>
@@ -1714,8 +1701,8 @@
             <div class="fg"><label for="ap-num-inline" data-i18n="parts.num_label">Teilenummer *</label><input type="text" id="ap-num-inline" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 3001" data-i18n="parts.num_ph" data-i18n-attr="placeholder" aria-required="true" /></div>
             <div class="fg"><label for="ap-color-select" data-i18n="parts.color_label">Farbe</label>
               <div class="row gap-6 items-center">
-                <div id="ap-color-dot" data-style="width:20px;height:20px;border-radius:50%;background:var(--s200);border:1px solid var(--bdr);flex-shrink:0"></div>
-                <select id="ap-color-select" data-style="height:max(38px,2.6em);padding:.45rem .7rem;flex:1" data-change="updateColorDot">
+                <div id="ap-color-dot"></div>
+                <select id="ap-color-select" data-change="updateColorDot">
                   <option value="" data-i18n="parts.add.no_color">Keine Farbe</option>
                 </select>
               </div>
@@ -1759,13 +1746,13 @@
     <div class="mhd"><h2 class="mtit" id="add-set-tit" data-i18n="gallery.add.title">Set hinzufügen</h2><button class="btn bs btn-sm" data-click="closeCapture" data-arg="set" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <!-- A two-column grid: labels and fields line up, the button closes at the bottom right. -->
     <form class="capture-grid" data-submit="btn-add" novalidate>
-      <div class="fg"><label for="add-num" data-i18n="gallery.add.number">Setnummer *</label><input type="text" id="add-num" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" aria-required="true" /><button type="button" class="btn bs btn-sm add-scan-btn" id="btn-add-scan" hidden><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg><span data-i18n="gallery.add.scan">Barcode scannen</span></button></div>
+      <div class="fg"><label for="add-num" data-i18n="gallery.add.number">Setnummer *</label><span class="suggest-anchor"><input type="text" id="add-num" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" aria-required="true" aria-describedby="add-num-hint" autocomplete="off" /><ul class="suggest-list" id="add-num-list" hidden></ul></span><span class="text-small text-mut" id="add-num-hint" data-i18n="gallery.add.number_hint">Nummer oder Name, z. B. „Falcon“</span><button type="button" class="btn bs btn-sm add-scan-btn" id="btn-add-scan" hidden><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg><span data-i18n="gallery.add.scan">Barcode scannen</span></button></div>
       <!-- Camera preview for the barcode; only shown while a scan runs (barcode-scan.js). -->
       <div class="add-scan-box" id="add-scan-box" hidden><video id="add-scan-video" muted playsinline aria-label="Kamerabild für den Barcode" data-i18n="gallery.add.scan_video" data-i18n-attr="aria-label"></video><button type="button" class="btn bs btn-sm" id="btn-add-scan-stop" data-i18n="gallery.add.scan_stop">Scannen beenden</button></div>
       <div class="fg"><label for="add-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="add-qty" value="1" min="1" /></div>
-      <div class="fg"><label for="add-price"><span data-i18n="gallery.add.price">Kaufpreis (optional)</span> <span class="text-small" data-i18n="gallery.add.price_hint">(leer = heutiger Marktpreis, Gewinn startet bei 0)</span></label>
+      <div class="fg"><label for="add-price"><span data-i18n="gallery.add.price">Kaufpreis (optional)</span> <span class="text-small" data-i18n="gallery.add.price_hint">(leer = heutiger Marktpreis, falls bekannt – sonst „unbekannt“, später nachtragbar)</span></label>
         <span class="price-with-currency"><input inputmode="decimal" type="text" autocomplete="off" id="add-price" placeholder="z. B. 79,99" data-i18n="gallery.add.price_ph" data-i18n-attr="placeholder" data-i18n-amount="79.99" />
-        <select id="add-currency" class="selection-compact" aria-label="Währung des Kaufpreises" data-i18n="capture.currency" data-i18n-attr="aria-label"><option value="EUR">EUR</option><option value="CHF">CHF</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="SEK">SEK</option><option value="NOK">NOK</option><option value="AUD">AUD</option><option value="CAD">CAD</option></select></span></div>
+        <select id="add-currency" class="selection-compact" aria-label="Währung des Kaufpreises" data-i18n="capture.currency" data-i18n-attr="aria-label" data-currencies></select></span></div>
       <div class="fg"><label for="add-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="add-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
       <div class="fg"><label for="add-date" data-i18n="capture.bought_am">Gekauft am</label><input class="height-38" type="date" id="add-date" data-today /></div>
       <!-- Account choice: only visible in a household (see loadHouseholdMembers) -->
@@ -1794,15 +1781,15 @@
     <div id="m-instr" class="il"></div>
     <!-- No purchase links here … -->
     <div class="mfooter spread flex-wrap gap-8">
-      <!-- Deleting is the only action here; behind "More actions" it no longer stands
-         alone and red in the thumb area. -->
+      <!-- Deleting stands visible, as in the app: it goes to the trash with "Undo", so it needs no
+         hiding; the rarer re-import waits behind "More actions". -->
       <details class="more-menu v-more nach-top">
         <summary class="btn bs" data-i18n="common.more_actions" data-ico="menu">Weitere Aktionen</summary>
         <div class="more-list">
       <button class="btn bs" type="button" data-click="reimportOpenSetParts"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="detail.reimport_parts">Teile neu importieren</span></button>
-      <button class="btn bd" id="btn-md" data-writing aria-label="Set löschen" data-i18n="detail.delete" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="common.delete">Löschen</span></button>
         </div>
       </details>
+      <button class="btn bd" id="btn-md" data-writing aria-label="Set löschen" data-i18n="detail.delete" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="common.delete">Löschen</span></button>
     </div>
   </div>
 </div>
@@ -1826,8 +1813,8 @@
     </div>
     <div class="mfooter spread flex-wrap gap-8">
       <!-- The two purchase links SIDE BY SIDE, and below them … -->
-      <div data-style="display:flex;flex-direction:column;gap:16px;align-items:stretch">
-        <div data-style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch">
+      <div class="wanted-detail-actions">
+        <div class="wanted-detail-buttons">
           <a class="btn bs button-filled" id="mk-m-bricklink" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="catalog.buy_bricklink" data-ico="basket">Auf BrickLink kaufen</a>
           <a class="btn bs button-filled" id="mk-m-comparison" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="detail.compare" data-ico="monitoring">Preisvergleich</a>
         </div>
@@ -1851,7 +1838,7 @@
       <button class="btn bs btn-sm" data-click="closeTakeover" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
     <form data-submit="mk-take-ok" novalidate>
-    <div data-style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:12px">
+    <div class="wanted-take-row">
       <div class="fg max-82"><label for="mk-take-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="mk-take-qty" value="1" min="1" /></div>
       <div class="fg max-120"><label for="mk-take-price" data-i18n="gallery.add.price">Kaufpreis (optional)</label><input inputmode="decimal" type="text" autocomplete="off" id="mk-take-price" placeholder="—" /></div>
       <div class="fg max-110"><label for="mk-take-cond" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="mk-take-cond"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div><div class="fg max-220" id="mk-take-storage-box"><span class="field-title" id="mk-take-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="mk-take-storage-slot"></span></div>
@@ -1889,10 +1876,10 @@
         <div class="fg max-110"><label for="cat-m-alert-val" data-i18n="wanted.threshold">Schwelle (optional)</label><input inputmode="decimal" type="text" autocomplete="off" id="cat-m-alert-val" placeholder="—" /></div>
       </div>
       <!-- BrickLink one row higher, the two … -->
-      <div data-style="display:flex;width:100%">
+      <div class="catalog-detail-buttons">
         <a class="btn bs button-filled" id="cat-m-bricklink" href="#" target="_blank" rel="noopener" data-i18n="catalog.buy_bricklink" data-ico="basket">Auf BrickLink kaufen</a>
       </div>
-      <div data-style="display:flex;gap:8px;align-items:stretch;width:100%">
+      <div class="catalog-detail-row">
         <button class="btn bs button-filled" id="cat-m-wish" data-click="catalogToWanted" data-i18n="wanted.add.submit" data-ico="plus">Auf die Merkliste</button>
         <button class="btn bp button-filled" id="cat-m-add" data-writing data-i18n="catalog.add_to_gallery" data-ico="plus">Zur Sammlung hinzufügen</button>
       </div>
@@ -1906,25 +1893,25 @@
   <div class="modal max-1360">
     <div class="mhd">
       <div>
-        <h2 class="mtit" id="wxml-tit" data-style="display:flex;align-items:center;gap:7px"><span data-wanted-icon="1"></span><span data-i18n="wanted.preview_title">Wanted-Liste prüfen</span></h2>
+        <h2 class="mtit" id="wxml-tit"><span data-wanted-icon="1"></span><span data-i18n="wanted.preview_title">Wanted-Liste prüfen</span></h2>
         <div class="text-small space-top-2" id="wanted-xml-sub"></div>
       </div>
       <button class="btn bs btn-sm" data-click="closeWantedXml" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
     <!-- Import progress. The same two … -->
-    <div id="wanted-xml-progress" data-style="display:none;margin-bottom:.6rem">
+    <div id="wanted-xml-progress" data-style="display:none">
       <div class="prog-bar-wrap space-bottom-035" role="progressbar"
            id="wanted-xml-bar-wrap" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
            aria-label="Fortschritt des Imports" data-i18n="wanted.progress_label" data-i18n-attr="aria-label">
-        <div class="prog-bar" id="wanted-xml-bar" data-style="width:0%"></div>
+        <div class="prog-bar" id="wanted-xml-bar"></div>
       </div>
       <div class="text-small" id="wanted-xml-progress-text"></div>
     </div>
-    <div id="wanted-xml-report" data-style="font-size:var(--fs-2);margin-bottom:.6rem"></div>
+    <div id="wanted-xml-report"></div>
     <!-- padding-right instead of nothing: the table is 100% wide, and the … -->
-    <div id="wanted-xml-table" data-style="max-height:52vh;overflow:auto;padding-right:14px"></div>
-    <div data-style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:.8rem">
-      <label data-style="display:flex;align-items:center;gap:5px;font-size:var(--fs-2);cursor:pointer">
+    <div id="wanted-xml-table"></div>
+    <div class="wanted-xml-options">
+      <label class="wanted-xml-rb">
         <input type="checkbox" id="wanted-rb" /><span data-i18n="settings.wanted_rb">Offene über Rebrickable nachfragen</span>
       </label>
       <button class="btn bs" type="button" id="wanted-xml-new" data-click="rereadWantedXml" data-i18n="wanted.reload">↻ Neu einlesen</button>
@@ -1942,7 +1929,7 @@
       </div>
       <button class="btn bs btn-sm" data-click="closeManDetail" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
-    <img id="man-detail-img" alt="" data-style="width:100%;max-height:160px;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem;display:none" />
+    <img id="man-detail-img" alt="" data-style="display:none" />
     <div id="man-detail-body"></div>
     <!-- No "Back" here: it was the second way out of … -->
     <div class="mfooter spread">
@@ -1963,7 +1950,7 @@
     </div>
     <!-- data-click="openImageLightboxFromEl" is the zoom; its address is in data-orig and set on opening. -->
     <img id="setitem-img" tabindex="0" role="button" aria-label="Bild vergrössern" data-i18n="common.zoom_image" data-i18n-attr="aria-label" data-click="openImageLightboxFromEl"
-         data-style="width:100%;max-height:160px;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem;display:none;cursor:zoom-in" />
+         data-style="display:none" />
     <div id="setitem-body"></div>
     <div class="mfooter">
       <button class="btn bs" data-click="closeSetItemDetail" data-i18n="acq.back">Zurück</button>
@@ -1972,7 +1959,7 @@
 </div>
 
 <!-- PDF viewer modal (in-app display of instructions) -->
-<div class="ovl" id="pdf-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-viewer-title" data-style="display:none;z-index:500">
+<div class="ovl" id="pdf-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-viewer-title" data-style="display:none">
   <div class="pdf-frame">
     <div class="pdf-header">
       <h2 id="pdf-viewer-title" class="pdf-title">PDF</h2>
@@ -2054,13 +2041,20 @@
     <div class="text-small space-bottom-075" id="wiz-steps"></div>
 
     <section class="wiz-step" data-step="password">
-      <p class="text-3" data-i18n="setup.pw_hint">Das Startpasswort stand nur im Protokoll des Servers. Bitte jetzt ein eigenes setzen.</p>
+      <p class="text-3" data-i18n="setup.pw_hint">Das Startpasswort stand in data/admin-startpasswort.txt. Bitte jetzt ein eigenes setzen.</p>
       <div class="lerr" id="wiz-pw-error" role="alert"></div>
       <form class="sform" data-submit="wiz-pw-set">
-        <div class="fg"><label for="wiz-pw-new" data-i18n="settings.password.new">Neues Passwort</label><input type="password" id="wiz-pw-new" autocomplete="new-password" data-first-focus /></div>
-        <div class="fg"><label for="wiz-pw-repeat" data-i18n="settings.password.repeat">Passwort wiederholen</label><input type="password" id="wiz-pw-repeat" autocomplete="new-password" /></div>
+        <div class="fg"><label for="wiz-pw-new" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="wiz-pw-new" autocomplete="new-password" data-first-focus /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-pw-new" aria-pressed="false" aria-controls="wiz-pw-new" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+        <div class="fg"><label for="wiz-pw-repeat" data-i18n="settings.password.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="wiz-pw-repeat" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-pw-repeat" aria-pressed="false" aria-controls="wiz-pw-repeat" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <div><button type="button" class="btn bp" id="wiz-pw-set" data-click="setupPassword" data-i18n="setup.pw_set">Passwort setzen</button></div>
       </form>
+    </section>
+
+    <section class="wiz-step" data-step="currency">
+      <h2 class="wiz-title" data-i18n="setup.currency_title">Währung</h2>
+      <p class="text-3" id="wiz-currency-hint" data-i18n="setup.currency_hint">In dieser Währung stehen Kaufpreise und Marktwerte. Sie gilt für dein Konto und als Vorgabe für neue Konten; ändern lässt sie sich später unter Konto.</p>
+      <div class="fg"><label for="wiz-currency" data-i18n="settings.currency">Währung</label><select id="wiz-currency" data-currencies="long" aria-describedby="wiz-currency-hint"></select></div>
+      <div class="lerr" id="wiz-currency-error" role="alert"></div>
     </section>
 
     <section class="wiz-step" data-step="rebrickable">

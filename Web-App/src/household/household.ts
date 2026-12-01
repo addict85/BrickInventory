@@ -26,6 +26,7 @@ import {
   type Writer,
   type Viewer,
 } from './rules';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 /** Per set of services: the state counts the changes, the dependents (images) listen in. */
 const state = (k: HouseholdContext) => k.compartments.slot('householdVersion', () => ({ value: 0 }));
@@ -181,8 +182,8 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
     k.transact(async t => {
       await lockHouseholdCurrency(t.db);
       const [curMain, curSub] = await Promise.all([
-        t.settings.userValue(mainId, 'currency', 'EUR'),
-        t.settings.userValue(subId, 'currency', 'EUR'),
+        t.settings.userValue(mainId, 'currency', DEFAULT_CURRENCY),
+        t.settings.userValue(subId, 'currency', DEFAULT_CURRENCY),
       ]);
       if (String(curMain) !== String(curSub)) return { main: String(curMain), sub: String(curSub) };
       await t.repository.link(mainId, subId);
@@ -239,7 +240,7 @@ export async function householdStatus(k: HouseholdContext, uid: number) {
   const [parents, openInvites, currency, separated] = await Promise.all([
     k.repository.accountNames(h.parentIds, 'username'),
     ab.orElse('einladungen', k.repository.openInvitations(id), 0),
-    k.settings.userValue(id, 'currency', 'EUR'),
+    k.settings.userValue(id, 'currency', DEFAULT_CURRENCY),
     k.repository.separateChains(id),
   ]);
   const parentList = parents;
