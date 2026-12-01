@@ -170,6 +170,7 @@
     <string name="gallery_set_number_placeholder" tools:ignore="TypographyDashes">e.g. 75192-1 or 75192</string>
     <string name="gallery_purchase_price">Purchase price (optional)</string>
     <string name="gallery_purchase_currency">Paid in</string>
+    <string name="gallery_purchase_today">today</string>
     <string name="gallery_add">Add</string>
 
     <!-- ══════════════ Minifigs screen ══════════════ -->

@@ -241,7 +241,7 @@ private fun AcquisitionTotals(totals: PurchaseSumsView, currency: CurrencyCode) 
  * that tapping changes it. The form follows the app language like every date (fmtTag).
  */
 @Composable
-internal fun PurchaseDate(createdAt: Instant?, changeOn: () -> Unit) {
+internal fun PurchaseDate(createdAt: Instant?, empty: String = "—", changeOn: () -> Unit) {
     Row(
         // heightIn instead of minimumInteractiveComponentSize: that only enlarges the tap area around the
         // button, the button surface itself stayed 44 dp (PurchaseDateTest).
@@ -254,7 +254,7 @@ internal fun PurchaseDate(createdAt: Instant?, changeOn: () -> Unit) {
     ) {
         Text(stringResource(R.string.acq_bought_at), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(fmtTag(createdAt) ?: "—", style = MaterialTheme.typography.bodyMedium,
+        Text(fmtTag(createdAt) ?: empty, style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
     }
 }

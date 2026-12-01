@@ -234,7 +234,10 @@ private fun ManualValueTiles(entry: ManualEntry, currency: CurrencyCode) {
     ValueTiles(
         market = (fig?.avgPrice ?: part?.avgPrice)?.let { fmtMoney(it, currency) }
             ?: stringResource(R.string.gallery_card_no_market),
-        purchase = (fig?.purchasePrice ?: part?.purchasePrice)?.let { fmtMoney(it, currency) }
+        // The tile's order (ManualTileFooter): the weighted average of all purchases first, otherwise
+        // the tile said „unbekannt“ above a list of priced purchases.
+        purchase = (fig?.avgPurchasePrice ?: fig?.unitPrice ?: fig?.purchasePrice
+            ?: part?.avgPurchasePrice ?: part?.unitPrice ?: part?.purchasePrice)?.let { fmtMoney(it, currency) }
             ?: stringResource(R.string.detail_purchase_none),
         pnl = fig?.pnlPercent ?: part?.pnlPercent,
         modifier = Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium),

@@ -154,6 +154,7 @@
     <string name="gallery_set_number_placeholder" tools:ignore="TypographyDashes">z. B. 75192-1 oder 75192</string>
     <string name="gallery_purchase_price">Kaufpreis (optional)</string>
     <string name="gallery_purchase_currency">Bezahlt in</string>
+    <string name="gallery_purchase_today">heute</string>
     <string name="gallery_add">Hinzufügen</string>
 
     <!-- ══════════════ Minifigs screen ══════════════ -->

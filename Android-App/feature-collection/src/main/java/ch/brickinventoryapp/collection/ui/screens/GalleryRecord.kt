@@ -197,7 +197,7 @@ fun AddSetDialog(
         SelectionField(stringResource(R.string.gallery_purchase_currency),
             CurrencyCode.SELECTABLE.map { it.code to it.code }, chosen = paidIn, onChoice = { paidIn = it },
             modifier = Modifier.fillMaxWidth())
-        PurchaseDate(purchaseDay?.let(::dayStart) ?: Instant.now()) { pickingDay = true }
+        PurchaseDate(purchaseDay?.let(::dayStart), stringResource(R.string.gallery_purchase_today)) { pickingDay = true }
         if (pickingDay) PurchaseDatePicker(purchaseDay?.let(::dayStart), onDismiss = { pickingDay = false }) { purchaseDay = it }
         ConditionRow(condition = condition, onUiState = { condition = it })
         StorageLocationEntry(storageLocation, storageLocations, { storageLocation = it })
