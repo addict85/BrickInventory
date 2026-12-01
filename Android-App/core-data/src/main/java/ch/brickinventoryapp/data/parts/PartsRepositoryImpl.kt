@@ -44,7 +44,6 @@ import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.domain.Recorded
 import ch.brickinventoryapp.model.domain.StockLocationView
 import ch.brickinventoryapp.model.domain.UsageView
-import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
@@ -202,10 +201,10 @@ internal class PartsRepositoryImpl @Inject constructor(
      *
      * @param owner owner of the card; null = own account.
      */
-    override suspend fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Double?, condition: Condition?, owner: Int?): Outcome<Unit> {
+    override suspend fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Money?, condition: Condition?, owner: Int?): Outcome<Unit> {
         val previous = store.read(Slots.MANUAL_PARTS)?.list
             ?.firstOrNull { it.partNumber == partNumber && it.colorId == colorId && (owner == null || it.userId == owner) }?.quantity
-        val change = QuantityChange(quantity = quantity, step = previous?.let { quantity - it }, unitPrice = unitPrice.asMoney(),
+        val change = QuantityChange(quantity = quantity, step = previous?.let { quantity - it }, unitPrice = unitPrice,
             condition = condition)
         return store.write(Editing.EditPart(partNumber, colorId, change, owner), { GenericResponse(success = true) }) { key ->
             safeCall { api.updatePart(partNumber, colorId, change.asRequest(), owner, key) }

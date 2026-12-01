@@ -2,6 +2,7 @@ package ch.brickinventoryapp.state.ui.viewmodel
 
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.NO_COLOR
 
 /**
@@ -12,12 +13,12 @@ import ch.brickinventoryapp.model.domain.NO_COLOR
 interface PurchasesActions {
     fun loadAcquisitions(setNumber: String)
     fun loadManualAcquisitions(type: ItemKind, id: String, colorId: Int = NO_COLOR)
-    fun updateAcquisition(setNumber: String, acqId: Int, purchasePrice: Double? = null, condition: Condition? = null,
+    fun updateAcquisition(setNumber: String, acqId: Int, purchasePrice: Money? = null, condition: Condition? = null,
                           quantity: Int? = null, date: String? = null)
     fun deleteAcquisition(setNumber: String, acqId: Int)
     fun updateManualAcquisition(
         type: ItemKind, id: String, colorId: Int, acqId: Int,
-        unitPrice: Double? = null, condition: Condition? = null, quantity: Int? = null, date: String? = null,
+        unitPrice: Money? = null, condition: Condition? = null, quantity: Int? = null, date: String? = null,
     )
     fun deleteManualAcquisition(type: ItemKind, id: String, colorId: Int, acqId: Int)
     /** Delete with „undo“; without a snackbar offering it, delete right away. */

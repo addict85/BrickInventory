@@ -9,6 +9,12 @@ android {
     namespace = "ch.brickinventoryapp.core.dataapi"
 }
 
+// Parameter names in the bytecode: DataApiMoneyTest (core-data) reads them by reflection to keep
+// prices and amounts typed as Money.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
+    compilerOptions.javaParameters.set(true)
+}
+
 dependencies {
     api(project(":core-model"))
     // Flow in the interfaces; every module that uses them brings coroutines itself.

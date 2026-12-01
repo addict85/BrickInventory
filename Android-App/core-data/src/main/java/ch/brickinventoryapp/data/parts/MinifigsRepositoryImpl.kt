@@ -26,7 +26,6 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.domain.Recorded
 import ch.brickinventoryapp.model.domain.UsageView
-import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
@@ -90,10 +89,10 @@ internal class MinifigsRepositoryImpl @Inject constructor(
      *
      * @param owner owner of the card; null = own account.
      */
-    override suspend fun updateMinifig(figNumber: String, quantity: Int, unitPrice: Double?, blFigNumber: String?, condition: Condition?, owner: Int?): Outcome<Unit> {
+    override suspend fun updateMinifig(figNumber: String, quantity: Int, unitPrice: Money?, blFigNumber: String?, condition: Condition?, owner: Int?): Outcome<Unit> {
         val previous = store.read(Slots.MANUAL_FIGURES)?.list
             ?.firstOrNull { it.figNumber == figNumber && (owner == null || it.userId == owner) }?.quantity
-        val change = QuantityChange(quantity = quantity, step = previous?.let { quantity - it }, unitPrice = unitPrice.asMoney(),
+        val change = QuantityChange(quantity = quantity, step = previous?.let { quantity - it }, unitPrice = unitPrice,
             condition = condition, blNumber = blFigNumber)
         return store.write(Editing.EditFigure(figNumber, change, owner), { GenericResponse(success = true) }) { key ->
             safeCall { api.updateMinifig(figNumber, change.asRequest(), owner, key) }
