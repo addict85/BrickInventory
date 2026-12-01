@@ -268,4 +268,32 @@ internal fun DeleteAccountCard(onDelete: () -> Unit) {
     }
 }
 
+/**
+ * The collection into the trash, as the web's danger zone: restorable for 30 days, so one
+ * question suffices and no step-up follows. [running] keeps a second tap from sending twice.
+ */
+@Composable
+internal fun DeleteAllDataCard(running: Boolean, onDelete: () -> Unit) {
+    var asks by rememberSaveable { mutableStateOf(false) }
+    if (asks) Prompt(
+        title = stringResource(R.string.data_delete_confirm_title),
+        text = stringResource(R.string.data_delete_confirm_text),
+        confirm = stringResource(R.string.data_delete_confirm),
+        onConfirm = { asks = false; onDelete() },
+        onCancel = { asks = false },
+        symbol = Icons.Default.Delete,
+    )
+    SettingsCard(title = stringResource(R.string.data_delete_title), icon = Icons.Default.Delete) {
+        Text(stringResource(R.string.data_delete_text), style = MaterialTheme.typography.bodyMedium)
+        OutlinedButton(
+            onClick = { asks = true },
+            enabled = !running,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            border = BorderStroke(1.dp, if (running) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.error),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(DELETE_ALL_DATA),
+        ) { Text(stringResource(R.string.data_delete_button)) }
+    }
+}
+
 internal const val DELETE_ACCOUNT = "delete-account"
+internal const val DELETE_ALL_DATA = "delete-all-data"

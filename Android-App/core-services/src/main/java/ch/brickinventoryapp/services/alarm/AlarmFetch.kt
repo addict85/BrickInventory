@@ -3,6 +3,7 @@ package ch.brickinventoryapp.services.alarm
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.AlarmFetchView
 import ch.brickinventoryapp.model.domain.PriceAlertView
+import ch.brickinventoryapp.model.util.webGrouping
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -74,10 +75,10 @@ internal object AlarmFetch {
             maximumFractionDigits = 2
         }
         val price = a.lastlyPrice
-        val threshold = format.format(a.threshold.asBigDecimal())
+        val threshold = webGrouping(format.format(a.threshold.asBigDecimal()))
         return if (price == null)
             "${a.setNumber}: $direction $threshold"
         else
-            "${a.setNumber}: ${format.format(price.asBigDecimal())} ($direction $threshold)"
+            "${a.setNumber}: ${webGrouping(format.format(price.asBigDecimal()))} ($direction $threshold)"
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalContext
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.util.DateYear
 import ch.brickinventoryapp.model.util.fmtDatum
+import ch.brickinventoryapp.model.util.webGrouping
 import java.text.NumberFormat
 import java.time.Instant
 
@@ -33,7 +34,7 @@ fun fmtInput(amount: Money): String = fmtInput(amount.onRappen().toDouble())
 fun fmtInt(v: Int): String {
     val nf = NumberFormat.getNumberInstance(appNumberLocale())
     nf.maximumFractionDigits = 0
-    return nf.format(v)
+    return webGrouping(nf.format(v))
 }
 
 /**
@@ -48,7 +49,7 @@ fun fmtPercent(percent: Double): String {
     // Round first: -0.04 would otherwise read "-0.0 %", a minus before a zero.
     val rounded = Math.round(percent * 10) / 10.0
     if (rounded == 0.0) return nf.format(0.0)
-    val text = nf.format(rounded / 100.0)
+    val text = webGrouping(nf.format(rounded / 100.0))
     return if (rounded > 0) "+$text" else text
 }
 

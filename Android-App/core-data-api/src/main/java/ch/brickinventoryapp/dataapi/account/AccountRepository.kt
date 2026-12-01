@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.dataapi.account
 
 import ch.brickinventoryapp.model.domain.AccountOwner
+import ch.brickinventoryapp.model.domain.PasskeyOverview
 import ch.brickinventoryapp.model.domain.ProfileChange
 import ch.brickinventoryapp.model.domain.ProfileSaved
 import ch.brickinventoryapp.model.domain.ProfileView
@@ -37,4 +38,9 @@ interface AccountRepository : SignInRepository, DeviceAccessRepository, AccountS
 
     /** Deletes the own account for good; [proof] is the step-up the server requires. */
     suspend fun deleteAccount(proof: StepUpProof = StepUpProof()): Outcome<Unit>
+
+    suspend fun getPasskeys(): Outcome<PasskeyOverview>
+
+    /** How many were removed (0: already gone); [proof] is the step-up the server always asks for. */
+    suspend fun deletePasskey(id: Int, proof: StepUpProof = StepUpProof()): Outcome<Int>
 }

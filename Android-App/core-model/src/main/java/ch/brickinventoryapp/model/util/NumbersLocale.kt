@@ -13,3 +13,10 @@ fun numbersLocale(language: Locale, device: Locale): Locale {
         ?: device.country.takeIf { device.language == target && it.length == 2 }
     return Locale.forLanguageTag(if (land != null) "$target-$land" else if (target == "de") "de-CH" else "en-GB")
 }
+
+/**
+ * The web's Intl groups de-CH thousands with ' (U+0027), the platform's CLDR with ’ (U+2019):
+ * the same amount looked different in the two clients. Every formatted number goes through
+ * here; the input parser (NumericInput) accepts both signs.
+ */
+fun webGrouping(formatted: String): String = formatted.replace('\u2019', '\'')

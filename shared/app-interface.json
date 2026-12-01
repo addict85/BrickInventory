@@ -340,6 +340,26 @@
     },
     {
       "method": "GET",
+      "path": "/api/v2/auth/passkeys",
+      "type": "PasskeyList",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v2/auth/passkeys/{id}",
+      "type": "Deleted",
+      "query": [],
+      "body": "SecondFactorRequest",
+      "body_fields": [
+        "code",
+        "passkey",
+        "password"
+      ]
+    },
+    {
+      "method": "GET",
       "path": "/api/v2/auth/profile",
       "type": "ProfileResponse",
       "query": [],
@@ -662,6 +682,14 @@
           "required": false
         }
       ],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v2/inventory",
+      "type": "HoldingCleared",
+      "query": [],
       "body": null,
       "body_fields": []
     },

@@ -4,6 +4,7 @@ package ch.brickinventoryapp.data.api
 
 import ch.brickinventoryapp.contract.AppThemeResponse
 import ch.brickinventoryapp.contract.DefaultConditionResponse
+import ch.brickinventoryapp.contract.Deleted
 import ch.brickinventoryapp.contract.Done
 import ch.brickinventoryapp.contract.EndOthersRequest
 import ch.brickinventoryapp.contract.ForgotPasswordRequest
@@ -14,6 +15,7 @@ import ch.brickinventoryapp.contract.LoginRequest
 import ch.brickinventoryapp.contract.LoginResponse
 import ch.brickinventoryapp.contract.MeResponse
 import ch.brickinventoryapp.contract.OthersEnded
+import ch.brickinventoryapp.contract.PasskeyList
 import ch.brickinventoryapp.contract.PasskeyLoginRequest
 import ch.brickinventoryapp.contract.PasskeyOptions
 import ch.brickinventoryapp.contract.PasskeyOptionsRequest
@@ -170,6 +172,17 @@ interface AccountApi {
         @Path("tokenId") tokenId: String,
         @Body confirmation: SecondFactorRequest,
     ): Response<TokenRevocation>
+
+    /** The own passkeys. Adding one stays in the browser: the server takes a new one only from a session (routes/auth/passkey.ts). */
+    @GET("api/v2/auth/passkeys")
+    suspend fun getPasskeys(): Response<PasskeyList>
+
+    /** Removes one own passkey; the body carries the step-up proof the server always asks for. */
+    @HTTP(method = "DELETE", path = "api/v2/auth/passkeys/{id}", hasBody = true)
+    suspend fun deletePasskey(
+        @Path("id") id: Int,
+        @Body proof: SecondFactorRequest,
+    ): Response<Deleted>
 
     /** All other sign-ins and app accesses in one request: a code applies only once. */
     @POST("api/v2/settings/sessions/end-others")

@@ -185,7 +185,7 @@ private fun SetNumberField(
     OutlinedTextField(
         value = value,
         onValueChange = { onValue(if (byName) it.take(QUERY_MAX) else NumericInput.setNumber(it)) },
-        label = { Text(stringResource(R.string.gallery_set_number)) },
+        label = { Text(stringResource(if (byName) R.string.gallery_set_by_number_or_name else R.string.gallery_set_number)) },
         isError = numberError(value, missing, byName) != null,
         supportingText = {
             numberError(value, missing, byName)?.let { Text(stringResource(it), Modifier.announce()) }

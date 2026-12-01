@@ -30,6 +30,14 @@ internal interface SecondFactorActions {
     fun secondFactorBack()
 }
 
+/** The passkeys card: list and removal; the removal always goes through the step-up dialog. */
+internal interface PasskeysActions {
+    fun loadPasskeys()
+    fun removePasskeyQuestion(id: Int)
+    fun cancelPasskeyRemoval()
+    fun removePasskeyConfirm()
+}
+
 /** The step-up dialog of the takeover steps (StepUpGate) and the password change that uses it. */
 internal interface StepUpActions {
     /** From the settings: the dialog asks for the proof first. */

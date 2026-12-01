@@ -284,6 +284,33 @@
           ]
         },
         {
+          "name": "getPasskeys",
+          "route": "GET /api/v2/auth/passkeys",
+          "params": [],
+          "doc": [
+            "/** The own passkeys. Adding one stays in the browser: the server takes a new one only from a session (routes/auth/passkey.ts). */"
+          ]
+        },
+        {
+          "name": "deletePasskey",
+          "route": "DELETE /api/v2/auth/passkeys/{id}",
+          "hasBody": true,
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "proof"
+            }
+          ],
+          "doc": [
+            "/** Removes one own passkey; the body carries the step-up proof the server always asks for. */"
+          ]
+        },
+        {
           "name": "endOther",
           "route": "POST /api/v2/settings/sessions/end-others",
           "params": [
@@ -2661,6 +2688,14 @@
           "name": "emptyTrash",
           "route": "DELETE /api/v2/trash",
           "params": []
+        },
+        {
+          "name": "deleteOwnInventory",
+          "route": "DELETE /api/v2/inventory",
+          "params": [],
+          "doc": [
+            "/** Every own set, manual part and figure into the trash; never what a linked account holds. */"
+          ]
         }
       ],
       "file": "SetsApi.kt"

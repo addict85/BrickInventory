@@ -67,5 +67,8 @@ interface SetsRepository {
 
         /** Deletes every entry the caller may write; the number removed. */
         suspend fun emptyTrash(): Outcome<Int>
+
+        /** Every own set, manual part and figure into the trash (restorable); how many went. */
+        suspend fun deleteOwnInventory(): Outcome<Int>
     }
 }

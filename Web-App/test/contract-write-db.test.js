@@ -71,6 +71,7 @@ const OMITTED = new Map([
   ['POST /api/v2/vouchers/{id}/pdf-grant', 'verlangt Passwort und zweiten Faktor; Ticket geprüft in gutscheine-db'],
   ['POST /api/v2/vouchers/export/pdf-grant', 'verlangt Passwort und zweiten Faktor; Ticket geprüft in gutscheine-db'],
   ['DELETE /api/v2/auth/account', 'löscht das Konto dieses Laufs; mit Nachweis geprüft in step-up-db'],
+  ['DELETE /api/v2/auth/passkeys/{id}', 'braucht einen eingerichteten Passkey; mit Nachweis geprüft in step-up-db'],
   ['POST /api/v2/device/key', 'nur mit App-Token, dieser Lauf hat eine Sitzung; geprüft in schrittschutz-db'],
   ['POST /api/v2/device/key/nonce', 'nur mit App-Token in seinen ersten Minuten; geprüft in schrittschutz-db'],
   [
@@ -711,6 +712,9 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       },
     },
     { m: 'DELETE', p: '/api/v2/admin/job-queue/kind/{kind}' },
+
+    // Everything own into the trash: late, because the steps above need the stock.
+    { m: 'DELETE', p: '/api/v2/inventory' },
 
     // ── Finally: change password (discards all tokens), log out ───────────
     { m: 'POST', p: '/api/v2/auth/change-password', body: { current: PASS, newPassword: PASS + 'x' } },

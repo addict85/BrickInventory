@@ -5,6 +5,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.util.DateYear
 import ch.brickinventoryapp.model.util.calendarDay
 import ch.brickinventoryapp.model.util.fmtDatum
+import ch.brickinventoryapp.model.util.webGrouping
 import ch.brickinventoryapp.ui.util.withCurrencyGap
 import java.text.NumberFormat
 import java.time.Instant
@@ -38,7 +39,7 @@ fun axisAmount(value: Money, currencyCode: CurrencyCode, locale: Locale, compact
             minimumFractionDigits = 0
         }
     }.getOrNull() ?: return compactAmount(value.asDouble(), locale)
-    return withCurrencyGap(nf.format(value.asBigDecimal()))
+    return withCurrencyGap(webGrouping(nf.format(value.asBigDecimal())))
 }
 
 /** An amount in at most four characters plus unit: 850, 1,7k, 12k, 1,2M. */

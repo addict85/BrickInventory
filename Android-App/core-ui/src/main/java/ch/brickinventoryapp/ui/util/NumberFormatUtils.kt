@@ -4,6 +4,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.util.numbersLocale
+import ch.brickinventoryapp.model.util.webGrouping
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -38,7 +39,7 @@ fun fmtMoney(amount: Double, currencyCode: CurrencyCode?): String {
         nf.currency = Currency.getInstance((currencyCode ?: CurrencyCode.EUR).code)
         nf.minimumFractionDigits = 2
         nf.maximumFractionDigits = 2
-        withCurrencyGap(nf.format(amount))
+        withCurrencyGap(webGrouping(nf.format(amount)))
     } catch (_: Exception) {
         "${currencyCode?.code.orEmpty()}\u00A0${fmtAmount(amount)}".trim()
     }
@@ -58,7 +59,7 @@ fun fmtMoneyWhole(amount: Double, currencyCode: CurrencyCode?): String = try {
     nf.currency = Currency.getInstance((currencyCode ?: CurrencyCode.EUR).code)
     nf.minimumFractionDigits = 0
     nf.maximumFractionDigits = 0
-    withCurrencyGap(nf.format(amount))
+    withCurrencyGap(webGrouping(nf.format(amount)))
 } catch (_: IllegalArgumentException) {
     "${currencyCode?.code.orEmpty()}\u00A0${fmtAmount(amount, 0, 0)}".trim()
 }
@@ -82,7 +83,7 @@ fun fmtAmount(v: Double, minFractionDigits: Int = 2, maxFractionDigits: Int = 2)
     val nf = NumberFormat.getNumberInstance(appNumberLocale())
     nf.minimumFractionDigits = minFractionDigits
     nf.maximumFractionDigits = maxFractionDigits
-    return nf.format(v)
+    return webGrouping(nf.format(v))
 }
 
 fun fmtAmount(amount: Money, minFractionDigits: Int = 2, maxFractionDigits: Int = 2): String =

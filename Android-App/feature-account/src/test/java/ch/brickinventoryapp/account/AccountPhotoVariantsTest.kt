@@ -22,6 +22,7 @@ import ch.brickinventoryapp.account.ui.TrashUiState
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
 import ch.brickinventoryapp.account.ui.screens.CsvImportCard
 import ch.brickinventoryapp.account.ui.screens.CsvImportRoute
+import ch.brickinventoryapp.account.ui.screens.DeleteAllDataCard
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
@@ -198,6 +199,9 @@ class AccountPhotoVariantsTest {
         world.paths.responses["/api/v2/settings/tokens"] = """{"success":true,"tokens":[
             {"token_id":"a1","label":"Pixel 8","created_at":"2026-09-01T10:00:00Z","last_used":"2026-11-02T18:00:00Z","current":true,"scope":"app"},
             {"token_id":"b2","label":"Galaxy Tab","created_at":"2026-06-12T10:00:00Z","last_used":"2026-10-20T08:00:00Z","scope":"app"}]}"""
+        world.paths.responses["/api/v2/auth/passkeys"] = """{"success":true,"available":true,"passkeys":[
+            {"id":3,"name":"Pixel 8","transports":"internal","created_at":"2026-09-01T10:00:00Z","last_used":"2026-11-02T18:00:00Z"},
+            {"id":4,"name":"MacBook","transports":"internal","created_at":"2026-07-15T10:00:00Z","last_used":null}]}"""
     }
 
     @Test fun accountPhone() = accountPhoto(false, "phone")
@@ -294,7 +298,8 @@ class AccountPhotoVariantsTest {
         val account = world.account()
         val full = level(name, font)
         studio.show(full, dark = dark, font = font) {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, account = account, onBack = {})
+            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, account = account,
+                dataDeletion = { DeleteAllDataCard(running = false) {} }, onBack = {})
         }
         compose.onNodeWithText(ctx.getString(section)).performScrollTo()
         studio.pause()
@@ -307,6 +312,11 @@ class AccountPhotoVariantsTest {
     @Test fun accountSecondFactorLight() = accountSectionPhoto("account-second-factor", R.string.zf_title, false, 1f)
     @Test fun accountSecondFactorDark() = accountSectionPhoto("account-second-factor", R.string.zf_title, true, 1f)
     @Test fun accountSecondFactorFont200() = accountSectionPhoto("account-second-factor", R.string.zf_title, false, 2f)
+    @Test fun accountPasskeysLight() = accountSectionPhoto("account-passkeys", R.string.passkeys_title, false, 1f)
+    @Test fun accountPasskeysDark() = accountSectionPhoto("account-passkeys", R.string.passkeys_title, true, 1f)
+    @Test fun accountPasskeysFont200() = accountSectionPhoto("account-passkeys", R.string.passkeys_title, false, 2f)
+    @Test fun accountDangerZoneLight() = accountSectionPhoto("account-danger-zone", R.string.data_delete_title, false, 1f)
+    @Test fun accountDangerZoneFont200() = accountSectionPhoto("account-danger-zone", R.string.data_delete_title, false, 2f)
 
     private fun locationsEmptyPhoto(dark: Boolean, font: Float) {
         val name = level("storage-locations-empty", font)

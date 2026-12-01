@@ -15,10 +15,13 @@ import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation
+import ch.brickinventoryapp.uistate.running
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -40,6 +43,10 @@ internal class TrashViewModel @Inject constructor(
     /** Fresh on every visit: something deleted elsewhere in the meantime belongs on the list. */
     val state: StateFlow<TrashUiState> = _state.refreshingOn(flowOf(Unit)) { load() }
         .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
+
+    /** Only whether a bulk step runs: the account page's card must not load the whole trash for it. */
+    val clearing: StateFlow<Boolean> = _state.map { it.clear.running }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun load() {
         viewModelScope.launch {
@@ -80,6 +87,25 @@ internal class TrashViewModel @Inject constructor(
                 is Outcome.Failure -> messages.show(errorMessage(r))
             }
             _state.update { it.copy(restoring = null) }
+        }
+    }
+
+    /**
+     * Everything own into the trash, as the web's „Alle meine Daten löschen“: restorable for 30 days,
+     * so the page asks once and no step-up follows. The local stock is fetched again at once.
+     */
+    fun deleteOwnInventory() {
+        if (_state.value.busy) return
+        _state.update { it.copy(clear = Operation.Running) }
+        viewModelScope.launch {
+            when (val r = sets.deleteOwnInventory()) {
+                is Outcome.Success -> {
+                    messages.show(Message.Quantity(R.plurals.data_deleted, r.data))
+                    stock.stock()
+                }
+                is Outcome.Failure -> messages.show(errorMessage(r))
+            }
+            _state.update { it.copy(clear = Operation.Done) }
         }
     }
 

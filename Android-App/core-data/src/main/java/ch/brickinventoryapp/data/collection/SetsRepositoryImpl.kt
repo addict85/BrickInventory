@@ -117,6 +117,9 @@ internal class SetsRepositoryImpl @Inject constructor(
 
     override suspend fun emptyTrash(): Outcome<Int> =
         safeCall { api.emptyTrash() }.promised({ it.success }) { it.removed }
+
+    override suspend fun deleteOwnInventory(): Outcome<Int> =
+        safeCall { api.deleteOwnInventory() }.promised({ it.success }) { it.sets + it.parts + it.minifigs }
 }
 
 /**

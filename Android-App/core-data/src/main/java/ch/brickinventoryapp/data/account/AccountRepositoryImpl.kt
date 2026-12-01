@@ -39,6 +39,8 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.DesignState
 import ch.brickinventoryapp.model.domain.DeviceView
 import ch.brickinventoryapp.model.domain.Login
+import ch.brickinventoryapp.model.domain.PasskeyOverview
+import ch.brickinventoryapp.model.domain.PasskeyView
 import ch.brickinventoryapp.model.domain.ProfileChange
 import ch.brickinventoryapp.model.domain.ProfileSaved
 import ch.brickinventoryapp.model.domain.ProfileView
@@ -182,6 +184,14 @@ internal class AccountRepositoryImpl @Inject constructor(
 
     override suspend fun deleteAccount(proof: StepUpProof): Outcome<Unit> =
         safeCall { api.deleteAccount(proof.asRequest()) }.promised({ it.success }) { }
+
+    override suspend fun getPasskeys(): Outcome<PasskeyOverview> =
+        safeCall { api.getPasskeys() }.promised({ it.success }) { r ->
+            PasskeyOverview(r.available, r.passkeys.map { PasskeyView(it.id, it.name, it.createdAt, it.lastUsed) })
+        }
+
+    override suspend fun deletePasskey(id: Int, proof: StepUpProof): Outcome<Int> =
+        safeCall { api.deletePasskey(id, proof.asRequest()) }.promised({ it.success }) { it.deleted }
 
     override suspend fun getTokens(): Outcome<List<DeviceView>> =
         safeCall { api.getTokens() }.promised({ it.success }, { it.error }) { r -> r.tokens.map { it.asDevice() } }

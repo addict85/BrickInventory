@@ -135,7 +135,7 @@
     <string name="gallery_pnl_profit">Gewinn %1$s</string>
     <string name="gallery_pnl_loss">Verlust %1$s</string>
     <string name="gallery_card_market">Marktpreis</string>
-    <string name="gallery_card_no_market">kein Marktpreis</string>
+    <string name="gallery_card_no_market">Kein Marktpreis</string>
     <string name="gallery_delete_title">Set löschen?</string>
     <string name="gallery_delete_text">%1$s kommt mit seinen Teilen für 30 Tage in den Papierkorb und lässt sich von dort zurückholen.</string>
     <string name="common_undo">Rückgängig</string>
@@ -153,6 +153,7 @@
     <string name="gallery_add_set_title">Set hinzufügen</string>
     <string name="gallery_add_manually">Manuell erfassen</string>
     <string name="gallery_set_number">Setnummer</string>
+    <string name="gallery_set_by_number_or_name">Set (Nummer oder Name)</string>
     <string name="gallery_set_number_placeholder" tools:ignore="TypographyDashes">z. B. 75192-1 oder 75192</string>
     <string name="gallery_set_number_or_name">Nummer oder Name, z. B. 75192 oder „Falcon“</string>
     <string name="gallery_suggestions">Sets aus dem Katalog</string>
@@ -243,7 +244,7 @@
     <string name="detail_alert_threshold">Grenzpreis (%1$s)</string>
     <string name="detail_alert_hint">Wird nach dem Tippen gespeichert</string>
     <string name="detail_alert_saved">Gespeichert: Preis %1$s %2$s · %3$s</string>
-    <string name="detail_price_none_yet">noch kein Preis</string>
+    <string name="detail_price_none_yet">Noch kein Marktpreis</string>
     <string name="detail_purchase_none">unbekannt</string>
     <string name="detail_storage_none">Kein Lagerort</string>
     <string name="detail_storage_ph">Wählen oder neu eintippen, z. B. Kiste 3</string>
@@ -698,33 +699,33 @@
     <string name="pdfview_default_name">Anleitung</string>
     <!-- Angemeldete Geraete (Token-Verwaltung) -->
     <string name="tokens_title">Angemeldete Geräte</string>
-    <string name="tokens_hint">Jede Anmeldung – im Browser, in der App oder per QR-Code – stellt einen Zugang aus. Ein verlorenes oder verkauftes Gerät sperrst du hier aus, ohne dein Passwort zu ändern.</string>
-    <string name="tokens_none">Keine Zugänge.</string>
+    <string name="tokens_hint">Hier stehen die Geräte, die mit deinem Konto angemeldet sind. Ein verlorenes oder verkauftes Gerät meldest du hier ab, ohne dein Passwort zu ändern.</string>
+    <string name="tokens_none">Keine weiteren Geräte angemeldet.</string>
     <string name="tokens_reload">Aktualisieren</string>
-    <string name="tokens_current">dieses Gerät</string>
+    <string name="tokens_current">Dieses Gerät</string>
     <string name="login_full_access">Mit Administratorrechten anmelden</string>
     <string name="login_full_access_hint">Nur nötig, um auf diesem Gerät Konten, Designs oder den Server zu verwalten. Zum Sammeln braucht es das nicht.</string>
     <string name="tokens_full_access">Vollzugriff</string>
     <string name="tokens_already_gone">Dieses Gerät war schon abgemeldet.</string>
     <string name="tokens_never">nie</string>
-    <string name="tokens_unused">nie benutzt</string>
-    <string name="tokens_row_hint">Angemeldet %1$s · zuletzt benutzt %2$s · läuft ab %3$s</string>
+    <string name="tokens_unused">noch nie</string>
+    <string name="tokens_row_hint">Angemeldet am %1$s · zuletzt aktiv %2$s · läuft ab %3$s</string>
     <string name="tokens_revoke_title">Gerät abmelden?</string>
-    <string name="tokens_revoke_text">„%1$s" verliert den Zugang. Wer dieses Gerät benutzt, muss sich neu anmelden.</string>
+    <string name="tokens_revoke_text">„%1$s“ wird abgemeldet. Wer dieses Gerät benutzt, muss sich neu anmelden.</string>
     <string name="tokens_revoke_confirm">Abmelden</string>
     <string name="tokens_revoked">Gerät abgemeldet</string>
     <string name="tokens_revoke_others">Alle anderen abmelden</string>
     <string name="tokens_revoke_others_title">Alle anderen abmelden?</string>
     <plurals name="tokens_revoke_others_text">
-        <item quantity="one">%1$d anderer Zugang verliert seine Berechtigung. Dieses Gerät bleibt angemeldet.</item>
-        <item quantity="other">%1$d andere Zugänge verlieren ihre Berechtigung. Dieses Gerät bleibt angemeldet.</item>
+        <item quantity="one">%1$d anderes Gerät wird abgemeldet. Dieses Gerät bleibt angemeldet.</item>
+        <item quantity="other">%1$d andere Geräte werden abgemeldet. Dieses Gerät bleibt angemeldet.</item>
     </plurals>
     <plurals name="tokens_revoked_n">
-        <item quantity="one">%1$d Zugang abgemeldet</item>
-        <item quantity="other">%1$d Zugänge abgemeldet</item>
+        <item quantity="one">%1$d Gerät abgemeldet</item>
+        <item quantity="other">%1$d Geräte abgemeldet</item>
     </plurals>
-    <string name="tokens_no_others">Es gibt keine anderen Zugänge.</string>
-    <string name="tokens_self_unknown">Der eigene Zugang ist nicht erkennbar – ohne ihn liesse sich nicht sagen, welche die „anderen" sind.</string>
+    <string name="tokens_no_others">Es sind keine weiteren Geräte angemeldet.</string>
+    <string name="tokens_self_unknown">Dieses Gerät ist in der Liste nicht erkennbar – ohne es liesse sich nicht sagen, welche die „anderen“ sind.</string>
 
     <!-- ══════════════ Konto anlegen / Passwort vergessen ══════════════ -->
     <string name="login_no_account">Noch kein Konto? Registrieren</string>
@@ -760,7 +761,7 @@
     <string name="account_password_title">Passwort ändern</string>
     <string name="account_password_current">Aktuelles Passwort</string>
     <string name="account_password_new">Neues Passwort</string>
-    <string name="account_password_hint">Alle Zugänge dieses Kontos werden verworfen – auch diese App. Du musst dich danach neu anmelden.</string>
+    <string name="account_password_hint">Alle Geräte dieses Kontos werden abgemeldet – auch diese App. Du musst dich danach neu anmelden.</string>
     <string name="account_password_changed">Passwort geändert. Bitte melde dich neu an.</string>
     <string name="account_password_button">Passwort ändern</string>
     <string name="start_password_title">Startpasswort ersetzen</string>
@@ -846,8 +847,8 @@
     <string name="wanted_no_results">Kein gemerktes Set gefunden</string>
     <string name="wanted_empty">Noch nichts auf der Merkliste</string>
     <string name="wanted_owned">Schon vorhanden</string>
-    <string name="wanted_alert_below">Alarm unter %1$s</string>
-    <string name="wanted_alert_above">Alarm über %1$s</string>
+    <string name="wanted_alert_below">fällt unter %1$s</string>
+    <string name="wanted_alert_above">steigt über %1$s</string>
     <string name="wanted_added">Auf die Merkliste gesetzt</string>
     <string name="wanted_already">Stand schon auf der Merkliste</string>
     <string name="wanted_deleted">„%1$s“ von der Merkliste entfernt</string>
@@ -963,8 +964,8 @@
     <string name="zf_required_codes_title">Codes für den Notfall</string>
     <string name="zf_required_next">Weiter zur App</string>
     <plurals name="zf_active">
-        <item quantity="one">Eingerichtet · %d Wiederherstellungscode übrig</item>
-        <item quantity="other">Eingerichtet · %d Wiederherstellungscodes übrig</item>
+        <item quantity="one">Eingerichtet · noch %d Wiederherstellungscode</item>
+        <item quantity="other">Eingerichtet · noch %d Wiederherstellungscodes</item>
     </plurals>
     <string name="acq_price_estimated">Geschätzt: Marktpreis, kein bezahlter Betrag</string>
     <string name="acq_bought_at">Gekauft am</string>
@@ -1146,8 +1147,8 @@
         <item quantity="other">%1$d Änderungen warten und werden beim nächsten Verbinden gesendet</item>
     </plurals>
     <plurals name="password_at_least">
-        <item quantity="one">Mindestens %1$d Zeichen</item>
-        <item quantity="other">Mindestens %1$d Zeichen</item>
+        <item quantity="one">Mindestens %1$d Zeichen, kein häufig verwendetes Passwort.</item>
+        <item quantity="other">Mindestens %1$d Zeichen, kein häufig verwendetes Passwort.</item>
     </plurals>
     <string name="login_access_scope">Was diese App darf</string>
     <!-- UI-Prüfung 11 (Android) -->
@@ -1326,4 +1327,26 @@
     <string name="csv_format_figs">fig_number, bl_fig_number, quantity, unit_price, condition, acquired_at</string>
     <string name="csv_format_wanted">set_number, condition, created_at</string>
     <string name="csv_format_alerts">set_number, condition, direction, threshold, currency_code</string>
+    <string name="passkeys_title">Passkeys</string>
+    <string name="passkeys_hint">Anmelden ohne Passwort mit Fingerabdruck, Gesicht oder Geräte-PIN. Mit eingeschaltetem zweitem Faktor ersetzt ein Passkey auch den Code.</string>
+    <string name="passkeys_none">Noch kein Passkey eingerichtet.</string>
+    <string name="passkeys_row_hint">Eingerichtet am %1$s · zuletzt benutzt %2$s</string>
+    <string name="passkeys_remove_for">Passkey „%1$s“ entfernen</string>
+    <string name="passkeys_remove_title">Passkey entfernen?</string>
+    <string name="passkeys_remove_text">„%1$s“ kann danach nicht mehr anmelden. Im nächsten Schritt bestätigst du mit deinem Passwort, deinem Code oder einem Passkey.</string>
+    <string name="passkeys_remove_confirm">Weiter zum Bestätigen</string>
+    <string name="passkeys_removed">Passkey entfernt</string>
+    <string name="passkeys_already_gone">Dieser Passkey war schon entfernt.</string>
+    <string name="passkeys_add_in_web">Neue Passkeys richtest du in der Web-App unter Konto &amp; Einstellungen → Passkeys ein.</string>
+    <string name="passkeys_without_domain">Passkeys sind auf diesem Server noch nicht eingerichtet – bitte den Administrator fragen.</string>
+    <string name="data_delete_title">Sammlung leeren</string>
+    <string name="data_delete_text">Alle deine Sets, manuell erfassten Teile und Minifiguren kommen in den Papierkorb. Dort lassen sie sich 30 Tage lang wiederherstellen.</string>
+    <string name="data_delete_button">Alle meine Daten löschen…</string>
+    <string name="data_delete_confirm_title">Alle Daten löschen?</string>
+    <string name="data_delete_confirm_text">Alle deine Sets, manuell erfassten Teile und Minifiguren kommen in den Papierkorb. Dort lassen sie sich 30 Tage lang wiederherstellen, danach werden sie endgültig gelöscht.</string>
+    <string name="data_delete_confirm">Alles löschen</string>
+    <plurals name="data_deleted">
+        <item quantity="one">%1$d Element in den Papierkorb gelegt</item>
+        <item quantity="other">%1$d Elemente in den Papierkorb gelegt</item>
+    </plurals>
 </resources>

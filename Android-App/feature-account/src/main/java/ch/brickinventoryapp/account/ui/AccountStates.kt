@@ -5,6 +5,7 @@ import ch.brickinventoryapp.model.domain.CsvImportKind
 import ch.brickinventoryapp.model.domain.CsvResultView
 import ch.brickinventoryapp.model.domain.DeviceView
 import ch.brickinventoryapp.model.domain.HouseholdStatusView
+import ch.brickinventoryapp.model.domain.PasskeyView
 import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.domain.ProfileView
 import ch.brickinventoryapp.model.domain.TrashItemView
@@ -78,6 +79,19 @@ internal data class DevicesUiState(
 internal data class DevicesPrompt(
     val tokenId: String?,
     val operation: Operation = Operation.Done,
+)
+
+/**
+ * The account's passkeys: list and removal. Adding stays in the web app, since the
+ * server registers a passkey only from a browser session.
+ */
+internal data class PasskeysUiState(
+    val fetch: Load<Unit> = Load.Data(Unit),
+    /** False: the server has no passkey domain; null while unknown. */
+    val available: Boolean? = null,
+    val passkeys: List<PasskeyView> = emptyList(),
+    /** The passkey whose removal is being asked about; null = no question open. */
+    val removing: PasskeyView? = null,
 )
 
 /** State of the household card in settings. */

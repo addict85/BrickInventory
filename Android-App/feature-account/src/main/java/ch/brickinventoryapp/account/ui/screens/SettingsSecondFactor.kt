@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -41,6 +42,7 @@ import ch.brickinventoryapp.ui.components.charByChar
 import ch.brickinventoryapp.ui.components.readAloudAs
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
+import ch.brickinventoryapp.ui.theme.LocalStatusColors
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
@@ -142,8 +144,12 @@ internal fun SecondFactorCard(
             }
             // 3. Active: new codes or disable.
             secondFactorUiState.active == true -> {
-                Text(pluralStringResource(R.plurals.zf_active, secondFactorUiState.codesRemaining, secondFactorUiState.codesRemaining),
-                    color = MaterialTheme.colorScheme.primary)
+                // A status, not an action: body text with a check, not the primary colour of a link.
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    Icon(Icons.Default.CheckCircle, null, tint = LocalStatusColors.current.success, modifier = Modifier.size(20.dp))
+                    Text(pluralStringResource(R.plurals.zf_active, secondFactorUiState.codesRemaining, secondFactorUiState.codesRemaining),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                }
                 // Wrapping: in one Row at 200 % the first button took the width and squeezed
                 // „Abschalten“ to a sliver, or pushed it off the card.
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small),

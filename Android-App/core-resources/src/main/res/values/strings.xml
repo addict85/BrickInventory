@@ -151,7 +151,7 @@
     <string name="gallery_pnl_profit">Gain %1$s</string>
     <string name="gallery_pnl_loss">Loss %1$s</string>
     <string name="gallery_card_market">Market price</string>
-    <string name="gallery_card_no_market">no market price</string>
+    <string name="gallery_card_no_market">No market price</string>
     <string name="gallery_delete_title">Delete set?</string>
     <string name="gallery_delete_text">%1$s and its parts go to the trash for 30 days and can be restored from there.</string>
     <string name="common_undo">Undo</string>
@@ -169,6 +169,7 @@
     <string name="gallery_add_set_title">Add set</string>
     <string name="gallery_add_manually">Enter manually</string>
     <string name="gallery_set_number">Set number</string>
+    <string name="gallery_set_by_number_or_name">Set (number or name)</string>
     <string name="gallery_set_number_placeholder" tools:ignore="TypographyDashes">e.g. 75192-1 or 75192</string>
     <string name="gallery_set_number_or_name">Number or name, e.g. 75192 or “Falcon”</string>
     <string name="gallery_suggestions">Sets from the catalog</string>
@@ -259,7 +260,7 @@
     <string name="detail_alert_threshold">Limit price (%1$s)</string>
     <string name="detail_alert_hint">Saved automatically after typing</string>
     <string name="detail_alert_saved">Saved: price %1$s %2$s · %3$s</string>
-    <string name="detail_price_none_yet">no price yet</string>
+    <string name="detail_price_none_yet">No market price yet</string>
     <string name="detail_purchase_none">unknown</string>
     <string name="detail_storage_ph">Pick one or type a new one, e.g. box 3</string>
     <string name="detail_storage_none">No storage location</string>
@@ -711,33 +712,33 @@
     <string name="pdfview_default_name">Instructions</string>
     <!-- Angemeldete Geraete (Token-Verwaltung) -->
     <string name="tokens_title">Signed-in devices</string>
-    <string name="tokens_hint">Every sign-in — in the browser, in the app or via QR code — issues an access token. Lock out a lost or sold device here, without changing your password.</string>
-    <string name="tokens_none">No access tokens.</string>
+    <string name="tokens_hint">These are the devices signed in to your account. Sign out a lost or sold device here, without changing your password.</string>
+    <string name="tokens_none">No other devices signed in.</string>
     <string name="tokens_reload">Refresh</string>
-    <string name="tokens_current">this device</string>
+    <string name="tokens_current">This device</string>
     <string name="login_full_access">Sign in with administrator rights</string>
     <string name="login_full_access_hint">Only needed to manage users, designs or the server from this device. Collecting works without it.</string>
     <string name="tokens_full_access">full access</string>
     <string name="tokens_already_gone">This device was already signed out.</string>
     <string name="tokens_never">never</string>
-    <string name="tokens_unused">never used</string>
-    <string name="tokens_row_hint">Signed in %1$s · last used %2$s · expires %3$s</string>
+    <string name="tokens_unused">never</string>
+    <string name="tokens_row_hint">Signed in on %1$s · last active %2$s · expires %3$s</string>
     <string name="tokens_revoke_title">Sign out device?</string>
-    <string name="tokens_revoke_text">“%1$s” loses access. Whoever uses that device has to sign in again.</string>
+    <string name="tokens_revoke_text">“%1$s” is signed out. Whoever uses that device has to sign in again.</string>
     <string name="tokens_revoke_confirm">Sign out</string>
     <string name="tokens_revoked">Device signed out</string>
     <string name="tokens_revoke_others">Sign out all others</string>
     <string name="tokens_revoke_others_title">Sign out all others?</string>
     <plurals name="tokens_revoke_others_text">
-        <item quantity="one">%1$d other token loses access. This device stays signed in.</item>
-        <item quantity="other">%1$d other tokens lose access. This device stays signed in.</item>
+        <item quantity="one">%1$d other device is signed out. This device stays signed in.</item>
+        <item quantity="other">%1$d other devices are signed out. This device stays signed in.</item>
     </plurals>
     <plurals name="tokens_revoked_n">
-        <item quantity="one">%1$d token signed out</item>
-        <item quantity="other">%1$d tokens signed out</item>
+        <item quantity="one">%1$d device signed out</item>
+        <item quantity="other">%1$d devices signed out</item>
     </plurals>
-    <string name="tokens_no_others">There are no other tokens.</string>
-    <string name="tokens_self_unknown">This device\'s own token is not identifiable — without it there is no way to tell which ones are “the others”.</string>
+    <string name="tokens_no_others">No other devices are signed in.</string>
+    <string name="tokens_self_unknown">This device cannot be identified in the list — without it there is no way to tell which ones are “the others”.</string>
 
     <!-- ══════════════ Create account / forgot password ══════════════ -->
     <string name="login_no_account">No account yet? Register</string>
@@ -773,7 +774,7 @@
     <string name="account_password_title">Change password</string>
     <string name="account_password_current">Current password</string>
     <string name="account_password_new">New password</string>
-    <string name="account_password_hint">All access tokens of this account are revoked — including this app. You will have to sign in again.</string>
+    <string name="account_password_hint">Every device of this account is signed out — including this app. You will have to sign in again.</string>
     <string name="account_password_changed">Password changed. Please sign in again.</string>
     <string name="account_password_button">Change password</string>
     <string name="start_password_title">Replace the initial password</string>
@@ -864,8 +865,8 @@
     <string name="wanted_no_results">No saved set found</string>
     <string name="wanted_empty">Nothing on the wishlist yet</string>
     <string name="wanted_owned">Already owned</string>
-    <string name="wanted_alert_below">Alert below %1$s</string>
-    <string name="wanted_alert_above">Alert above %1$s</string>
+    <string name="wanted_alert_below">falls below %1$s</string>
+    <string name="wanted_alert_above">rises above %1$s</string>
     <string name="wanted_added">Added to the wishlist</string>
     <string name="wanted_already">Already on the wishlist</string>
     <string name="wanted_deleted">“%1$s” removed from the wishlist</string>
@@ -1169,8 +1170,8 @@
         <item quantity="other">%1$d changes are waiting and will be sent on the next connection</item>
     </plurals>
     <plurals name="password_at_least">
-        <item quantity="one">At least %1$d character</item>
-        <item quantity="other">At least %1$d characters</item>
+        <item quantity="one">At least %1$d character, not a commonly used password.</item>
+        <item quantity="other">At least %1$d characters, not a commonly used password.</item>
     </plurals>
     <string name="login_access_scope">What this app may do</string>
     <!-- UI-Prüfung 11 (Android) -->
@@ -1344,4 +1345,26 @@
     <string name="account_delete_confirm">Continue to confirm</string>
     <string name="stepup_passkey">Confirm with a passkey</string>
     <string name="stepup_text_code_or_passkey">Enter a code from your authenticator app or a recovery code – or confirm with a passkey.</string>
+    <string name="passkeys_title">Passkeys</string>
+    <string name="passkeys_hint">Sign in without a password using fingerprint, face or device PIN. With two-factor authentication on, a passkey also replaces the code.</string>
+    <string name="passkeys_none">No passkey set up yet.</string>
+    <string name="passkeys_row_hint">Set up on %1$s · last used %2$s</string>
+    <string name="passkeys_remove_for">Remove passkey “%1$s”</string>
+    <string name="passkeys_remove_title">Remove passkey?</string>
+    <string name="passkeys_remove_text">“%1$s” will no longer be able to sign in. In the next step you confirm with your password, your code or a passkey.</string>
+    <string name="passkeys_remove_confirm">Continue to confirm</string>
+    <string name="passkeys_removed">Passkey removed</string>
+    <string name="passkeys_already_gone">This passkey was already removed.</string>
+    <string name="passkeys_add_in_web">You add new passkeys in the web app under Account &amp; settings → Passkeys.</string>
+    <string name="passkeys_without_domain">Passkeys are not set up on this server yet – please ask the administrator.</string>
+    <string name="data_delete_title">Empty collection</string>
+    <string name="data_delete_text">All your sets, manually entered parts and minifigures go to the trash. You can restore them there for 30 days.</string>
+    <string name="data_delete_button">Delete all my data…</string>
+    <string name="data_delete_confirm_title">Delete all data?</string>
+    <string name="data_delete_confirm_text">All your sets, manually entered parts and minifigures go to the trash. You can restore them there for 30 days; after that they are deleted for good.</string>
+    <string name="data_delete_confirm">Delete everything</string>
+    <plurals name="data_deleted">
+        <item quantity="one">%1$d item moved to the trash</item>
+        <item quantity="other">%1$d items moved to the trash</item>
+    </plurals>
 </resources>

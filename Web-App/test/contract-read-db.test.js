@@ -222,6 +222,12 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
     sub,
   ]);
   await _req('src/account/deviceToken.js').createToken(uid, 'Vertragsprobe');
+  // The app lists passkeys (Konto): one row with every field filled, so the list is not empty.
+  await db.run(
+    `INSERT INTO passkeys (user_id, credential_id, public_key, transports, name, last_used)
+     VALUES ($1, $2, '\\x00', 'internal', 'Vertragsprobe', NOW())`,
+    [uid, `vertrag-${process.pid}`],
+  );
   // Background jobs: a job with progress and a pause so that
   // /admin/jobs delivers no empty lists.
   const job = await {

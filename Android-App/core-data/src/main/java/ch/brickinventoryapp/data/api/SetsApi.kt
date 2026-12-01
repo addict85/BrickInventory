@@ -9,6 +9,7 @@ import ch.brickinventoryapp.contract.CsvImportStatus
 import ch.brickinventoryapp.contract.Done
 import ch.brickinventoryapp.contract.GenericAdminResponse
 import ch.brickinventoryapp.contract.GenericResponse
+import ch.brickinventoryapp.contract.HoldingCleared
 import ch.brickinventoryapp.contract.MinifigsResponse
 import ch.brickinventoryapp.contract.MoveSetRequest
 import ch.brickinventoryapp.contract.MoveSetResponse
@@ -321,4 +322,8 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
 
     @DELETE("api/v2/trash")
     suspend fun emptyTrash(): Response<TrashEmptied>
+
+    /** Every own set, manual part and figure into the trash; never what a linked account holds. */
+    @DELETE("api/v2/inventory")
+    suspend fun deleteOwnInventory(): Response<HoldingCleared>
 }

@@ -11,6 +11,7 @@ import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.DevicesSettingsViewModel
@@ -106,12 +107,15 @@ fun AccountRoute(
     // Tied to the destination: profile, devices and a half-set-up
     // second factor only live as long as the page is open.
     account: AccountViewModel = hiltViewModel(),
+    /** The collection-into-the-trash card; a slot, because it fetches its own ViewModel (TrashViewModel). */
+    dataDeletion: @Composable () -> Unit = {},
     onBack: () -> Unit,
 ) {
     val accountUiState by account.accountPage.collectAsStateWithLifecycle()
     val devicesUiState by account.devicesState.collectAsStateWithLifecycle()
     val secondFactorUiState by account.secondFactorState.collectAsStateWithLifecycle()
     val stepUp by account.stepUp.collectAsStateWithLifecycle()
+    val passkeysUiState by account.passkeysState.collectAsStateWithLifecycle()
     // Profile, devices and second factor load while observing their state (AccountViewModel);
     // the design moved to the settings, next to the other choices that follow the account.
     // Password, second factor, devices: a slipped-in tap turned off protection here.
@@ -132,6 +136,7 @@ fun AccountRoute(
             onTurnOff = { account.disableSecondFactor() },
             onBack = { account.secondFactorBack() },
         )
+        PasskeysCard(passkeysUiState, account)
         stepUp?.let {
             StepUpDialog(it, onConfirm = account::stepUpConfirm, onCancel = account::stepUpCancel,
                 onPasskey = account::stepUpPasskey)
@@ -143,8 +148,16 @@ fun AccountRoute(
             onConfirm = { account.redeemConfirm() },
             onCancel = { account.cancelRedeem() },
         )
+        dataDeletion()
         DeleteAccountCard(onDelete = account::deleteAccount)
     }
+}
+
+/** The card behind AccountRoute's dataDeletion, wired to the trash's ViewModel. */
+@Composable
+internal fun DeleteAllDataRoute(trash: TrashViewModel = hiltViewModel()) {
+    val running = trash.clearing.collectAsStateWithLifecycle().value
+    DeleteAllDataCard(running, trash::deleteOwnInventory)
 }
 
 /** CSV import. */

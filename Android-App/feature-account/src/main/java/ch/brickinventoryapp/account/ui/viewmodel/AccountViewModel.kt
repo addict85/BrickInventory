@@ -6,6 +6,7 @@ import ch.brickinventoryapp.account.ui.AccountUiState
 import ch.brickinventoryapp.account.ui.DesignChoice
 import ch.brickinventoryapp.account.ui.DevicesPrompt
 import ch.brickinventoryapp.account.ui.DevicesUiState
+import ch.brickinventoryapp.account.ui.PasskeysUiState
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.account.ui.StepUpKind
 import ch.brickinventoryapp.account.ui.StepUpPrompt
@@ -59,7 +60,7 @@ class AccountViewModel @Inject constructor(
     private val session: Session,
     private val sessionService: SessionRepository,
     private val passkeyOrigin: PasskeyOrigin,
-) : ViewModel(), DevicesActions, SecondFactorActions, StepUpActions {
+) : ViewModel(), DevicesActions, SecondFactorActions, StepUpActions, PasskeysActions {
 
     private val _accountState = MutableStateFlow(AccountUiState())
     val accountState = _accountState.asStateFlow()
@@ -72,6 +73,12 @@ class AccountViewModel @Inject constructor(
     internal val secondFactor: StateFlow<SecondFactorUiState> = _secondFactorState.asStateFlow()
     val secondFactorState: StateFlow<SecondFactorUiState> = _secondFactorState.refreshingOn(flowOf(Unit)) { loadSecondFactor() }
         .stateIn(viewModelScope, WHILE_SHOWN, _secondFactorState.value)
+
+    private val _passkeysState = MutableStateFlow(PasskeysUiState())
+    internal val passkeysState: StateFlow<PasskeysUiState> = _passkeysState.refreshingOn(flowOf(Unit)) { loadPasskeys() }
+        .stateIn(viewModelScope, WHILE_SHOWN, _passkeysState.value)
+    /** The passkeys as they are, without loading on showing: for the tests. */
+    internal val passkeys: StateFlow<PasskeysUiState> = _passkeysState.asStateFlow()
 
     /**
      * The account state, as the account page reads it: only whoever opens it loads the profile.
@@ -302,6 +309,49 @@ class AccountViewModel @Inject constructor(
             }
             _devicesState.update { it.copy(prompt = null) }
             if (error == null) loadDevices() else messages.show(errorMessage(error))
+        }
+    }
+
+    // ── Passkeys ─────────────────────────────────────────────────────────────
+
+    override fun loadPasskeys() {
+        viewModelScope.launch {
+            _passkeysState.update { it.copy(fetch = Load.Loads) }
+            when (val r = account.getPasskeys()) {
+                is Outcome.Success -> _passkeysState.update {
+                    it.copy(fetch = Load.Data(Unit), available = r.data.available, passkeys = r.data.passkeys)
+                }
+                is Outcome.Failure -> _passkeysState.update { it.copy(fetch = loadError(r)) }
+            }
+        }
+    }
+
+    override fun removePasskeyQuestion(id: Int) {
+        val passkey = _passkeysState.value.passkeys.firstOrNull { it.id == id } ?: return
+        _passkeysState.update { it.copy(removing = passkey) }
+    }
+
+    override fun cancelPasskeyRemoval() = _passkeysState.update { it.copy(removing = null) }
+
+    /**
+     * A passkey is a login of its own: removing one always takes a fresh proof (owner rule,
+     * server requireStepUp), so the dialog comes before the request, not after a refusal.
+     */
+    override fun removePasskeyConfirm() {
+        val passkey = _passkeysState.value.removing ?: return
+        _passkeysState.update { it.copy(removing = null) }
+        gate.run(asked = true) { proof ->
+            when (val r = account.deletePasskey(passkey.id, proof)) {
+                is Outcome.Success -> {
+                    messages.show(Message.Resource(if (r.data > 0) R.string.passkeys_removed else R.string.passkeys_already_gone))
+                    loadPasskeys()
+                    null
+                }
+                is Outcome.Failure -> {
+                    if (!stepUpRefusal(r)) messages.show(errorMessage(r))
+                    r
+                }
+            }
         }
     }
 

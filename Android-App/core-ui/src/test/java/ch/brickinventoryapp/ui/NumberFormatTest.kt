@@ -8,6 +8,7 @@ import ch.brickinventoryapp.ui.util.fmtInput
 import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtMoneyOrDash
+import ch.brickinventoryapp.ui.util.fmtMoneyWhole
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.Locale
@@ -22,6 +23,8 @@ import java.util.Locale
  *   C  isGroupingUsed not turned off in fmtInput() → red „ein Eingabefeld bekommt den Betrag ohne Tausendertrennung zurück“
  *   E  amountExamples() with the fixed strings "12,50" and "1.299,00" → red „the input example is
  *      written like every other amount“ (de-CH and en-GB)
+ *   F  webGrouping() returning its input unchanged → red „de-CH groups thousands with the web's apostrophe“
+ *      (the platform gave 1’863.90 with U+2019) and „de-DE writes point and comma, de-CH …“
  */
 class NumberFormatTest {
 
@@ -87,13 +90,23 @@ class NumberFormatTest {
     @Test
     fun `de-DE writes point and comma, de-CH apostrophe and point`() {
         withDevice("de-DE") { assertEquals("4.894,77", fmtAmount(4894.77)) }
-        withDevice("de-CH") { assertEquals("4\u2019894.77", fmtAmount(4894.77)) }
+        withDevice("de-CH") { assertEquals("4'894.77", fmtAmount(4894.77)) }
         withDevice("en-US") { assertEquals("4,894.77", fmtAmount(4894.77)) }
+    }
+
+    /** The web's Intl writes „CHF 1'863.90“ (U+0027); the same amount must not read differently here. */
+    @Test
+    fun `de-CH groups thousands with the web's apostrophe`() {
+        withDevice("de-CH") {
+            assertEquals("CHF\u00A01'863.90", fmtMoney(1863.9, CurrencyCode("CHF")).replace(' ', '\u00A0'))
+            assertEquals("CHF\u00A01'720", fmtMoneyWhole(1720.0, CurrencyCode("CHF")).replace(' ', '\u00A0'))
+            assertEquals("60'000", fmtInt(60000))
+        }
     }
 
     @Test
     fun `the input example is written like every other amount`() {
-        withDevice("de-CH") { assertEquals(listOf("149.95", "1’299.00"), NumericInput.amountExamples().toList()) }
+        withDevice("de-CH") { assertEquals(listOf("149.95", "1'299.00"), NumericInput.amountExamples().toList()) }
         withDevice("de-DE") { assertEquals(listOf("149,95", "1.299,00"), NumericInput.amountExamples().toList()) }
         withDevice("en-GB") { assertEquals(listOf("149.95", "1,299.00"), NumericInput.amountExamples().toList()) }
     }
