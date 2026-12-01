@@ -206,9 +206,11 @@ function securitySentences(o: NoticeDetails, en: boolean) {
     second_factor_disabled: en
       ? 'the second factor of your account was turned off.'
       : 'der zweite Faktor deines Kontos wurde abgeschaltet.',
-    account_locked: en
-      ? 'your account was locked via the link in a notice mail: all sign-ins, app tokens and passkeys were ended and the password no longer works. Set a new password via “Forgot password”.'
-      : 'dein Konto wurde über den Link in einer Hinweis-Mail gesperrt: Alle Anmeldungen, App-Zugänge und Passkeys sind beendet, das Passwort gilt nicht mehr. Setze über „Passwort vergessen“ ein neues.',
+    account_locked:
+      (en
+        ? 'your account was locked via the link in a notice mail: all sign-ins, app tokens and passkeys were ended and the password no longer works. Set a new password via “Forgot password”.'
+        : 'dein Konto wurde über den Link in einer Hinweis-Mail gesperrt: Alle Anmeldungen, App-Zugänge und Passkeys sind beendet, das Passwort gilt nicht mehr. Setze über „Passwort vergessen“ ein neues.') +
+      sideEffectsSentence(o.resolved, en),
     login_throttled: en
       ? 'there were several failed sign-in attempts for your account; further attempts are slowed down for now.'
       : 'für dein Konto gab es mehrere fehlgeschlagene Anmeldeversuche; weitere Versuche werden vorerst gebremst.',
