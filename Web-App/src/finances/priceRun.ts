@@ -11,6 +11,7 @@ import { conditionOf } from '../infra/validate';
 import type { FinancesContext } from './context';
 import { checkSet } from './priceAlert';
 import { log } from '../infra/log';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 /** The job runs in the job process, reading happens in the web process — hence in laufzustand. */
 export const PRICE_STATUS = 'preis_job_stand';
@@ -160,7 +161,7 @@ async function refreshSet(
 
 /** 'sold' = prices actually achieved in the last six months; five sets in parallel. */
 async function refreshAccount(kx: FinancesContext, userId: number, setNumbers: string[], st: RunState, k?: JobContext) {
-  const currency = await kx.settings.userValue(userId, 'currency', 'EUR');
+  const currency = await kx.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
   const ttlHours = (await kx.settings.globalValue('price_cache_ttl', '24')) || '24';
   const valid = setNumbers.filter(sn => /^[a-zA-Z0-9]+-\d+$/.test(sn));
   // Three queries per account instead of per set.
@@ -308,7 +309,7 @@ async function fetchPriceForSet(
   const ck = await k.settings.globalValue('bricklink_consumer_key', '');
   if (!ck) return;
   try {
-    const currency = await k.settings.userValue(userId, 'currency', 'EUR');
+    const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
     const guideType = 'sold';
     // All conditions the set has — otherwise one half is missing for mixed sets.
     const conditions = await conditionsNeededFor(k, setNumber, userId, hintCondition);

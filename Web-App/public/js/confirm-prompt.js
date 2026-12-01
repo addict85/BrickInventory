@@ -132,6 +132,11 @@ function askProof(password, passkey, error) {
     /** @param {{ password: string } | { code: string } | { passkey: object } | null} result */
     const done = result => {
       pw.value = code.value = '';
+      // A revealed password must not greet the next confirmation in plain text.
+      pw.type = 'password';
+      const eye = document.querySelector('[data-click="toggleSecret"][data-arg="su-pw"]');
+      eye?.setAttribute('aria-pressed', 'false');
+      eye?.querySelector('use')?.setAttribute('href', '#i-eye');
       modal.style.display = 'none';
       for (const id of ['su-confirm', 'su-cancel', 'su-passkey']) G(id).onclick = null;
       resolve(result);

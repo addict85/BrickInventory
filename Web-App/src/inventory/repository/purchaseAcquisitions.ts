@@ -1,5 +1,6 @@
 import type { DbInterface, Row } from '../../../db/database';
 import { acquisitionDaySql, ENTRY_TABLES as SHAPES, type AcquisitionKind } from '../../../db/stockQuantity';
+import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
 /** Identical purchases of one day are one row (unique index, migration 0070). */
 
@@ -141,7 +142,7 @@ export async function inCurrencyOfAccount(
        FROM unnest($2::numeric[], $3::text[], $4::date[]) WITH ORDINALITY AS t(b, c, d, i)`,
     [uid, amounts, currencies, days],
   );
-  const currency = (await db.get<{ w: string }>('SELECT account_currency($1) AS w', [uid]))?.w ?? 'EUR';
+  const currency = (await db.get<{ w: string }>('SELECT account_currency($1) AS w', [uid]))?.w ?? DEFAULT_CURRENCY;
   const from: (number | null)[] = amounts.map(() => null);
   for (const z of rows) from[Number(z.i) - 1] = z.k == null ? null : Number(z.k);
   return { currency, amounts: from };

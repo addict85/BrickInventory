@@ -7,6 +7,7 @@ import { Degradations } from '../../src/infra/result';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
+import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 
 export function buildPartsRouter(
   d: Pick<
@@ -137,7 +138,7 @@ export function buildPartsRouter(
   // The same implementation as for the webapp; it sits at the bottom so fixed paths match first.
   router.endpoint('GET /api/v2/parts/:partNumber/:colorId/price-history', requireToken, async req => {
     const uid = req.apiUser.user_id;
-    const currency = await d.settings.userValue(uid, 'currency', 'EUR');
+    const currency = await d.settings.userValue(uid, 'currency', DEFAULT_CURRENCY);
     const data = await d.finances.priceHistoryPart(
       viewOf(req),
       req.pathArgs.partNumber,

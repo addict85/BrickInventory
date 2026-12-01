@@ -7,6 +7,7 @@ import { responseError, amountFromField, fieldError } from './form.js';
 import { toast, showError } from './messages.js';
 import { openPdfViewer } from './pdfviewer.js';
 import { accountCurrency, settingsSnapshot } from './state.js';
+import { COUNTRY_TO_CURRENCY } from './currencies.js';
 import { html, joinHtml } from './escaping.js';
 import { confirmDelete } from './confirm-prompt.js';
 import { deleteRestorable } from './deletion.js';
@@ -80,9 +81,6 @@ const COUNTRY_CURRENCY = {
   'en-GB': 'GBP',
   'en-US': 'USD',
 };
-/** Without a stored issuing country, the country of the account currency (as the server derives it). */
-/** @type {Record<string, string>} */
-export const COUNTRY_TO_CURRENCY = { CHF: 'de-CH', EUR: 'de-DE', GBP: 'en-GB', USD: 'en-US' };
 export function countryCurrency() {
   const country = G('voucher-country')?.value || settingsSnapshot?.voucher_country || '';
   return COUNTRY_CURRENCY[country] || accountCurrency;
@@ -214,10 +212,19 @@ function clearForm() {
     file.value = '';
     voucherFileSelected.call(file);
   }
-  const title = el('vouchers-form-title');
-  if (title) title.textContent = tRaw('vouchers.add');
+  setFormTitle('vouchers.add', 'plus');
   const cancel = el('v-cancel');
   if (cancel) cancel.style.display = 'none';
+}
+
+/** Title and its icon together: textContent alone dropped the icon i18n.js put in front.
+ * @param {string} key @param {string} icon */
+function setFormTitle(key, icon) {
+  const title = el('vouchers-form-title');
+  if (!title) return;
+  title.dataset.i18n = key;
+  title.dataset.ico = icon;
+  setHtml(title, html`${ico(icon)}<span class="ico-text">${tRaw(key)}</span>`);
 }
 
 /** @param {string} id */
@@ -232,7 +239,7 @@ export function editVoucher(id) {
   el('v-amount').value = amountForField(g.amount);
   const cur = el('v-currency');
   if (cur) cur.value = g.currency;
-  el('vouchers-form-title').textContent = tRaw('vouchers.edit');
+  setFormTitle('vouchers.edit', 'edit');
   el('v-cancel').style.display = '';
   // The file stays as it is: a voucher gets its PDF when created. Replacing it afterwards
   // would be a process of its own and answers no question anyone has.

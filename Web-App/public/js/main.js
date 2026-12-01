@@ -14,6 +14,8 @@ import '../i18n.js';
 // Building blocks
 import './dom.js';
 import './format.js';
+import './currencies.js';
+import './set-suggest.js';
 import './messages.js';
 import './connection.js';
 import './api.js';

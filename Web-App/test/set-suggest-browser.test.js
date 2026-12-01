@@ -1,0 +1,118 @@
+/**
+ * The add dialog finds a set by name: typing „Falcon“ in the set-number field lists catalog
+ * matches as an ARIA combobox; arrow keys move the active option, Enter takes it into the field
+ * instead of submitting, Escape closes only the list. The currency pickers offer one list, CHF
+ * first, the same as the server's (src/contract/currencies.ts).
+ *
+ * Counter-checks (measured 01.12.2026, each alone, bundle rebuilt):
+ *   A  attachSetSuggest() call removed from set-add.js → red: “typing a name lists matches”
+ *   B  in set-suggest.js the Enter branch without preventDefault() → red: “Enter takes the
+ *      active option” (the form submits and the dialog closes)
+ *   C  mark() without aria-activedescendant → red: “ArrowDown marks the first option”
+ *   D  dialogs.js without the exception for an expanded combobox → red: “Escape closes only
+ *      the list”
+ *   E  DKK removed from CURRENCIES in currencies.js → red: “one currency list, CHF first”
+ *
+ * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
+ * Prerequisite: test DB via TEST_DATABASE_URL.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { startApp } = require('./helpers/app-browser');
+const { buildAndRequire } = require('./helpers/sources');
+
+const key = (k, code, vk) => ({ key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
+const DOWN = key('ArrowDown', 'ArrowDown', 40);
+const ENTER = { ...key('Enter', 'Enter', 13), text: '\r' };
+const ESC = key('Escape', 'Escape', 27);
+
+test('add dialog: catalog suggestions and one currency list', { timeout: 180_000 }, async t => {
+  const a = await startApp(t, {
+    name: `suggest_${process.pid}`,
+    holding: async db => {
+      await db.run(`INSERT INTO rb_themes (id, name) VALUES (158,'Star Wars') ON CONFLICT DO NOTHING`);
+      for (const [n, name, year] of [
+        ['75192-1', 'Millennium Falcon', 2017],
+        ['75257-1', 'Millennium Falcon', 2019],
+        ['10497-1', 'Galaxy Explorer', 2022],
+      ])
+        await db.run(
+          `INSERT INTO rb_sets (set_num,name,year,theme_id,num_parts,source) VALUES ($1,$2,$3,158,100,'csv') ON CONFLICT DO NOTHING`,
+          [n, name, year],
+        );
+    },
+  });
+  if (a.reason) {
+    t.skip(a.reason);
+    return;
+  }
+  const { b, until, settle } = a;
+  const press = async k => {
+    await b.tab('Input.dispatchKeyEvent', { type: 'keyDown', ...k });
+    await b.tab('Input.dispatchKeyEvent', { type: 'keyUp', ...k, text: undefined });
+  };
+  const state = () =>
+    b.evaluate(`(() => {
+      const f = document.getElementById('add-num'), l = document.getElementById('add-num-list');
+      return { role: f.getAttribute('role'), expanded: f.getAttribute('aria-expanded'),
+        controls: f.getAttribute('aria-controls'), active: f.getAttribute('aria-activedescendant'),
+        listHidden: l.hidden, options: [...l.querySelectorAll('[role=option]')].map(o => o.textContent.trim()),
+        value: f.value, open: document.getElementById('add-set-modal').classList.contains('open'),
+        unknown: !document.getElementById('add-unknown').hidden };
+    })()`);
+
+  await b.evaluate(`document.querySelector('[data-click="openCapture"][data-arg="set"]').click(); true`);
+  await until(`document.activeElement?.id === 'add-num'`, 'add dialog with the cursor in the number');
+
+  await t.test('typing a name lists matches', async () => {
+    await b.tab('Input.insertText', { text: 'Falcon' });
+    await until(`!document.getElementById('add-num-list').hidden`, 'suggestions', 100);
+    const s = await state();
+    assert.equal(s.role, 'combobox');
+    assert.equal(s.controls, 'add-num-list');
+    assert.equal(s.expanded, 'true');
+    assert.equal(s.options.length, 2, JSON.stringify(s.options));
+    assert.ok(
+      s.options.every(o => o.includes('Millennium Falcon')),
+      JSON.stringify(s.options),
+    );
+  });
+
+  await t.test('ArrowDown marks the first option', async () => {
+    await press(DOWN);
+    const s = await state();
+    assert.equal(s.active, 'add-num-list-0', 'ArrowDown marks the first option');
+    assert.equal(await b.evaluate(`document.activeElement.id`), 'add-num', 'focus stays in the field');
+  });
+
+  await t.test('Enter takes the active option', async () => {
+    await press(ENTER);
+    // A submit would start the add request; once requests are quiet the dialog must still be open.
+    await settle(3000);
+    const s = await state();
+    assert.match(s.value, /^75\d{3}-1$/, 'Enter takes the active option');
+    assert.equal(s.listHidden, true);
+    assert.equal(s.expanded, 'false');
+    assert.equal(s.unknown, false, 'nothing was submitted');
+    assert.equal(s.open, true, 'the dialog stays open');
+  });
+
+  await t.test('Escape closes only the list', async () => {
+    await b.evaluate(`const f = document.getElementById('add-num'); f.value = ''; f.focus(); true`);
+    await b.tab('Input.insertText', { text: 'Galaxy' });
+    await until(`!document.getElementById('add-num-list').hidden`, 'suggestions', 100);
+    await press(ESC);
+    const s = await state();
+    assert.equal(s.listHidden, true, 'the list closed');
+    assert.equal(s.open, true, 'Escape closes only the list');
+  });
+
+  await t.test('one currency list, CHF first', async () => {
+    const server = [...buildAndRequire()('src/contract/currencies.js').CURRENCY_LIST];
+    assert.equal(server[0], 'CHF');
+    const pickers = await b.evaluate(`['add-currency', 'v-currency', 's-cur', 'wiz-currency', 'mon-default-currency']
+      .map(id => [...document.getElementById(id).options].map(o => o.value))`);
+    for (const p of pickers) assert.deepEqual(p, server, 'one currency list, CHF first');
+    assert.equal(await b.evaluate(`document.getElementById('add-currency').value`), 'CHF', 'CHF preselected');
+  });
+});

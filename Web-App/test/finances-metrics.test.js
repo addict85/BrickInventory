@@ -143,7 +143,7 @@ test('without market prices: what was paid at the top and in the sums, a hint in
     assert.equal(text(d.getElementById('fin-pnl-sub')), 'Braucht Kauf- und Marktpreise');
     const setsFuss = d.querySelector('[data-fin-kind="sets"] tfoot');
     assert.match(num(text(setsFuss)), /1028\.00/, 'The totals row of the sets does not show the cost basis');
-    const sum = d.querySelector('.dt-sum tfoot');
+    const sum = d.querySelector('.dt-sum tbody');
     assert.match(num(text(sum)), /1097\.93/, 'The grand total does not show the cost basis');
   } finally {
     w.close();
@@ -161,7 +161,7 @@ test('with market prices: total value and P&L', async () => {
     // Behind it stands what it is computed against; the percent in the chart computes against the period.
     assert.match(
       num(text(d.getElementById('fin-pnl-sub'))),
-      /^\+[^0-9]*71\.00[^0-9]*$/,
+      /^\+[^0-9]*71\.00[^0-9]*·Vergleichbar:1von4Positionen$/,
       `Amount does not match the percentage: ${text(d.getElementById('fin-pnl-sub'))}`,
     );
     assert.match(text(d.getElementById('fin-pnl-sub')), /zum Kaufpreis/);

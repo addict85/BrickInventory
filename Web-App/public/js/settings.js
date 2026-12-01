@@ -22,7 +22,7 @@ import {
 } from './state.js';
 import { html } from './escaping.js';
 import { confirmDelete, withStepUp } from './confirm-prompt.js';
-import { COUNTRY_TO_CURRENCY } from './vouchers.js';
+import { COUNTRY_TO_CURRENCY, DEFAULT_CURRENCY } from './currencies.js';
 // Settings: profile, theme, source credentials, mail, cache, QR login and config
 // import/export. Household, user management, alerts and storage locations have their own files.
 
@@ -165,6 +165,14 @@ export async function loadCacheTtl() {
 async function saveCacheTtl() {
   const sel = G('mon-cache-ttl');
   const d = await api('POST', '/v2/admin/cache-ttl', { ttl: sel?.value || '24' });
+  if (d.success) reportAtField(sel);
+  else showError(d);
+}
+
+/** Only accounts without an own choice follow; each account's own currency stays (0144). */
+async function saveDefaultCurrency() {
+  const sel = G('mon-default-currency');
+  const d = await api('POST', '/v2/settings', { default_currency: sel?.value || DEFAULT_CURRENCY });
   if (d.success) reportAtField(sel);
   else showError(d);
 }
@@ -418,7 +426,7 @@ G('btn-sav-pw').onclick = async () => {
 function applySettings(s) {
   // Only apply when the settings tab's fields are actually in the DOM
   if (!G('s-cur') && !G('bl-ck')) return;
-  setAccountCurrency(s.currency || 'EUR');
+  setAccountCurrency(s.currency || DEFAULT_CURRENCY);
   // Apply language preference from server only if explicitly set
   if (s.language && I18N[s.language] && s.language !== LANG) applyLang(s.language, false);
   _updateLangSelect();
@@ -427,6 +435,7 @@ function applySettings(s) {
     if (el) el.value = v;
   };
   _set('s-cur', accountCurrency);
+  _set('mon-default-currency', s.default_currency || DEFAULT_CURRENCY);
   _set('s-default-condition', s.user_default_condition || s.default_price_condition || 'N');
   // The vouchers' issuing country. OUTSIDE the isAdmin block: the value is not secret and is shipped
   // to everyone (sanitizeGlobal lets it through) — only an admin may set it, and that is why the field
@@ -705,6 +714,7 @@ registerActions({
   saveAppDesign,
   saveCacheTtl,
   saveStandardState,
+  saveDefaultCurrency,
   saveCurrency,
   saveState,
   setOwnDesign,

@@ -69,7 +69,7 @@ export async function loadLocationManagement() {
               data-arg2="${o.id === defaultId ? 1 : 0}"
               title="${tRaw(o.id === defaultId ? 'storage.default_is' : 'storage.default_set')}"
               aria-label="${tRaw(o.id === defaultId ? 'storage.default_is' : 'storage.default_set')}"
-              aria-pressed="${o.id === defaultId ? 'true' : 'false'}">${ico(o.id === defaultId ? 'star-full' : 'wanted')}</button></span>
+              aria-pressed="${o.id === defaultId ? 'true' : 'false'}">${ico(o.id === defaultId ? 'star-full' : 'star')}</button></span>
       <span data-style="padding:6px 0 6px 8px;border-bottom:1px solid var(--bdr);display:flex;align-items:center"><button class="btn bs location-icon" data-click="deleteLocation"${genuine()} data-arg="${o.id}"
               aria-label="${tRaw('common.delete')}: ${o.name}${occupied ? ` (${tRaw('storage.first_move_items', { like: how })})` : ''}" title="${occupied ? tRaw('storage.first_move_items', { like: how }) : tRaw('common.delete')}"
               data-arg2="${o.name}"${occupied ? ' disabled' : ''}>${ico('delete')}</button></span>

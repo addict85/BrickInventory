@@ -666,6 +666,8 @@
 
     /* TOAST */
     #toasts{position:fixed;bottom:1.25rem;right:1.25rem;display:flex;flex-direction:column;gap:7px;z-index:9999}
+    /* Wide screens: under the tab bar, beside the page title, instead of over the last row of cards. */
+    @media (min-width:641px){#toasts{top:calc(var(--header-h) + 3.75rem);bottom:auto}}
     .toast{background:var(--sur);border:1px solid var(--bdr);border-radius:10px;padding:11px 15px;font-size:var(--fs-3);min-width:240px;max-width:360px;display:flex;align-items:center;gap:9px;box-shadow:var(--sh2);animation:tIn .25s ease}
     /* Closing stays at the top right, however the rest wraps. */
     .toast{cursor:default;flex-wrap:wrap;position:relative}
@@ -1140,6 +1142,14 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 /* ── Dialog "Add set": two columns, button at the bottom right ── */
 .capture-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(10em,calc(50% - .5rem))),1fr));gap:.75rem 1rem;align-items:start}
 .capture-grid .fg{min-width:0}
+.capture-grid .fg:has(> .suggest-list){position:relative}
+.suggest-list{position:absolute;left:0;right:0;z-index:20;margin:2px 0 0;padding:4px;list-style:none;background:var(--sur);border:1px solid var(--bdr);border-radius:8px;box-shadow:var(--sh2);max-height:16rem;overflow-y:auto}
+.suggest-item{display:flex;gap:.5rem;align-items:baseline;padding:8px 10px;border-radius:6px;cursor:pointer;min-height:24px}
+.suggest-item[aria-selected="true"]{background:var(--b50,var(--s100));outline:2px solid var(--b600);outline-offset:-2px}
+@media (hover:hover){.suggest-item:hover{background:var(--s100)}}
+.suggest-nr{font-variant-numeric:tabular-nums;color:var(--b600);white-space:nowrap}
+.suggest-name{flex:1;min-width:0}
+.suggest-year{color:var(--mut);font-size:var(--fs-2)}
 .capture-grid .fg select,.capture-grid .fg input{width:100%}
 .capture-grid .row > select{flex:1 1 auto;min-width:0}
 .capture-grid .price-with-currency input{width:auto;flex:1 1 8em}

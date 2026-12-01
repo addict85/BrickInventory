@@ -12,9 +12,11 @@ import { handleSseEvent, hideProgress, showProgress, streamDone, streamRequest }
 import { setLastImportAt } from './state.js';
 import { jumpTo } from './targets.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
+import { attachSetSuggest } from './set-suggest.js';
 
 G('btn-add').onclick = addSet;
 G('add-num').addEventListener('input', resetUnknown);
+attachSetSuggest(G('add-num'), G('add-num-list'), resetUnknown);
 // Enter from any field submits: the form names btn-add in data-submit (actions.js).
 G('add-num').form?.addEventListener('reset', resetUnknown);
 /**

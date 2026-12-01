@@ -25,6 +25,7 @@ import { initScrollbar } from './scrollbar.js';
 import { bindTabs, refreshPageName } from './navigation.js';
 import { loadHouseholdMembers } from './account-locations.js';
 import { showOpenAlerts } from './detail-fields.js';
+import { DEFAULT_CURRENCY } from './currencies.js';
 
 /** Starts the application. Called exclusively from js/main.js, after all modules have been evaluated. */
 export function startApp() {
@@ -513,7 +514,7 @@ function showApp() {
   const settings = api('GET', '/v2/settings/raw').then(d => {
     if (d.success && d.settings) {
       setSettingsSnapshot(d.settings);
-      setAccountCurrency(d.settings.currency || 'EUR');
+      setAccountCurrency(d.settings.currency || DEFAULT_CURRENCY);
       applyTheme(d.settings.app_theme);
       // The server's language wins (explicit choice); update localStorage too
       const srvLang = d.settings.language;

@@ -28,19 +28,19 @@ function showCostCard(o) {
   G('fin-cost-basis-sub').textContent = tRaw('finance.stat.purchase_hint');
 }
 
-/** Without a value the card says how many positions lack a market price instead of "—". @param {Overview} o */
+/** The one headline value: everything with a market price, as in the app. The comparable part
+ * belongs to the P&L card, which computes with it. Without a value the card says how many
+ * positions lack a market price instead of "—". @param {Overview} o */
 function showValueCard(o) {
   const c = o.cards;
-  titleWithHelp(
-    G('fin-value-title'),
-    tRaw(c.value_partial ? 'finance.stat.value_basis' : 'finance.stat.value'),
-    c.value_partial,
-  );
-  if (c.market_value > 0) {
-    G('fin-value').textContent = fmtN(c.market_value, o.currency);
-    G('fin-value-sub').textContent = c.value_partial
-      ? tRaw('finance.stat.value_of', { amount: fmtN(c.total_market_value, o.currency) })
-      : tRaw('finance.stat.value_hint');
+  titleWithHelp(G('fin-value-title'), tRaw('finance.stat.value'), false);
+  if (c.total_market_value > 0) {
+    G('fin-value').textContent = fmtN(c.total_market_value, o.currency);
+    const missing = o.positions.without_market_price;
+    G('fin-value-sub').textContent =
+      missing > 0
+        ? `${tRaw('finance.stat.value_hint')} · ${tRaw('finance.stat.value_without', { n: missing })}`
+        : tRaw('finance.stat.value_hint');
     return;
   }
   const missing = o.positions.without_market_price;
@@ -60,9 +60,14 @@ function showPnlCard(o) {
   }
   setHtml(G('fin-total-pnl'), pnlBadge(c.pnl_percent));
   const b = c.pnl_amount;
-  G('fin-pnl-sub').textContent = tRaw('finance.pnl_vs_purchase', {
-    amount: `${b >= 0 ? '+' : '−'}${fmtN(Math.abs(b), o.currency)}`,
-  });
+  const vs = tRaw('finance.pnl_vs_purchase', { amount: `${b >= 0 ? '+' : '−'}${fmtN(Math.abs(b), o.currency)}` });
+  // Only positions with both prices compare; saying how many keeps the percentage from reading
+  // as the result of the whole collection.
+  const partial = c.value_partial || c.cost_partial;
+  G('fin-pnl-sub').textContent = partial
+    ? `${vs} · ${tRaw('finance.comparable', { n: o.positions.valued, of: o.positions.total })}`
+    : vs;
+  G('fin-stat-pnl').title = partial ? tRaw('finance.stat.valued_help') : '';
 }
 
 /** Everything that was paid, also for positions without a market price. @param {Overview} o */

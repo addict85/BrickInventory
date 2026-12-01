@@ -66,6 +66,7 @@ import { deleteManualPart } from './parts.js';
       'saveState',
       'saveSetLocation',
       'saveStandardState',
+      'saveDefaultCurrency',
       'savePartColor',
       'savePartLocation',
       'startSetCsvImport',

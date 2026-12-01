@@ -5,6 +5,7 @@ import * as repo from './repository/values';
 import type { DbInterface } from '../../db/database';
 import type { SettingsContext } from './context';
 import { processEvent } from '../infra/event';
+import { CURRENCY_LIST, DEFAULT_CURRENCY } from '../contract/currencies';
 
 /** Stored as text; with a fallback the result is text or the fallback, never `any`. */
 export async function getSetting(k: SettingsContext, userId: number, key: string): Promise<string | null | undefined>;
@@ -18,6 +19,10 @@ export async function getSetting(
   return (await settingWithAccess(k.db, userId, key)) || fallback;
 }
 
+/** An account value whose installation default sits under another global key: the global
+ * 'currency' would read like the administrator's own currency (0144). */
+const GLOBAL_DEFAULT_KEY: Record<string, string> = { currency: 'default_currency' };
+
 /** getSetting over a passed-in access, for areas with their own context (src/sets). */
 export async function settingWithAccess(
   db: DbInterface,
@@ -27,7 +32,7 @@ export async function settingWithAccess(
 ): Promise<string | null | undefined> {
   const own = await repo.userValue(db, userId, key);
   if (own) return own;
-  return reveal(key, await repo.globalValue(db, key)) || fallback;
+  return reveal(key, await repo.globalValue(db, GLOBAL_DEFAULT_KEY[key] ?? key)) || fallback;
 }
 
 /** Secret values sit encrypted (src/infra/secret.ts). */
@@ -48,7 +53,7 @@ export async function getGlobalSetting(k: SettingsContext, key: string, fallback
 
 // What an account may set itself: these values land in pages, PDFs and
 // price lookups; "XYZ" as a currency would silently null out every valuation.
-export const CURRENCIES = new Set(['CHF', 'EUR', 'USD', 'GBP', 'SEK', 'NOK', 'AUD', 'CAD', 'DKK']);
+export const CURRENCIES = new Set<string>(CURRENCY_LIST);
 export { DESIGNS };
 const USER_RULES: Record<string, (v: string) => boolean> = {
   currency: v => CURRENCIES.has(v),
@@ -209,9 +214,15 @@ export async function userSettings(k: SettingsContext, userId: number) {
   return Object.fromEntries((await k.repository.userValues(userId)).map(r => [r.key, r.value]));
 }
 
-export async function readSettings(k: SettingsContext, userId: number, isAdmin: boolean) {
+export async function readSettings(
+  k: SettingsContext,
+  userId: number,
+  isAdmin: boolean,
+): Promise<Record<string, unknown>> {
   const raw = Object.fromEntries((await k.repository.globalValues()).map(r => [r.key, reveal(r.key, r.value)]));
-  return { ...globalValuesForView(raw, !!isAdmin), ...(await userSettings(k, userId)) };
+  // The effective currency: both front ends would otherwise each guess a default of their own.
+  const currency = String(raw.default_currency || DEFAULT_CURRENCY);
+  return { ...globalValuesForView(raw, !!isAdmin), currency, ...(await userSettings(k, userId)) };
 }
 
 /** Without secrets: the file is passed on; keys are re-entered when restoring. */

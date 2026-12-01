@@ -56,6 +56,8 @@ const CORE = [
 const BUILDING_BLOCKS = [
   'dom.js',
   'format.js',
+  'currencies.js',
+  'set-suggest.js',
   'messages.js',
   'connection.js',
   'api.js',

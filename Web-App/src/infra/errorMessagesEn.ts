@@ -23,7 +23,7 @@ export const EN: Record<keyof typeof DE, string> = {
   too_many_failed_attempts: 'Too many failed attempts — please try again in {minutes} min',
   account_daily_limit:
     'Too many failed attempts for this account in 24 hours. Sign-in now works only with password and second-factor code, with a passkey, after “Forgot password” or via the “Allow this sign-in” link the account receives by email.',
-  credentials_invalid: 'Invalid credentials',
+  credentials_invalid: 'Wrong username or password',
   enter_name_or_email: 'Please enter a username or an email address.',
   registration_disabled: 'Registration is disabled.',
   registration_needs_mail:

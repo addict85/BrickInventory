@@ -123,9 +123,10 @@ function belowPurchase(unit, qty, cur) {
 }
 
 /** Without a market price: a dash under the column header on desktop, worded out on a phone and without an
- * empty P&L cell. */
-const noMarket = () =>
-  html`<span class="fin-strich">${noValue()}</span><span class="fin-no-market">${tRaw('finance.no_market_price')}</span>`;
+ * empty P&L cell. The phone words the same state as the status symbol on desktop: "none known"
+ * and "fetch failed" are different things to fix. */
+const noMarket = (failed = false) =>
+  html`<span class="fin-strich">${noValue()}</span><span class="fin-no-market">${tRaw(failed ? 'finance.legend.error' : 'finance.no_market_price')}</span>`;
 const noPnl = () => html`<span class="text-mut fin-guv-empty">—</span>`;
 
 /** The numbers of a row: of the acquisition if there is one, else of the item. avg_price first — as
@@ -228,7 +229,7 @@ function setRow(s, acq, ctx) {
   <td class="fin-detail number"><span class="qbadge">×${qty}</span></td>
   <td class="fin-detail fin-date">${dateSrc ? fmtDate(dateSrc) : '—'}</td>
   <td class="fin-detail price-cell number">${rawHtml(purchaseCell(purchase, qty, cur, acq))}</td>
-  <td class="fin-value number price-total">${hasPrice && Number(total) > 0 ? valueWithUnit(Number(total), Number(market), qty, cur) : noMarket()}</td>
+  <td class="fin-value number price-total">${hasPrice && Number(total) > 0 ? valueWithUnit(Number(total), Number(market), qty, cur) : noMarket(!hasPrice)}</td>
   <td class="fin-guv number">${pnlBadge(pnl, purchase) || noPnl()}</td>
     <td class="fin-status">${priceStatusBadge(s, errorNeutral)}</td>
 </tr>`;
@@ -239,21 +240,24 @@ function setsTable(rows, purchase, value, cur) {
   return html`<div class="tw" data-fin-kind="sets" tabindex="0" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tRaw('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tRaw('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tRaw('col.name'))}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads(true)}<th title="${t('finance.price_status')}"><span aria-hidden="true">${tRaw('finance.price_status_short')}</span><span class="vh">${t('finance.price_status')}</span></th></tr></thead><tbody>${rawHtml(rows)}</tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${tRaw('finance.sum')}</td>${totalCells(purchase.sets, value.sets, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
 }
 
-/** Grand total under all sections. Each section's sum already sits under its own table; repeating it
- * per section would have stretched the page on a phone by three boxes showing the same numbers.
+/** Under all sections: the total over every section (only when there are several — with one it
+ * would repeat that table's sum) and the comparable positions, the only pair whose difference is
+ * a gain or loss. Absent when neither adds anything.
  * @param {{ sets: number, parts: number, figs: number, all: number }} purchase
  * @param {{ sets: number, parts: number, figs: number, all: number }} value @param {string} cur
- * @param {{ withoutMarket: number }} basis */
-function totalsTable(purchase, value, cur, basis) {
+ * @param {FinBasis} basis @param {boolean} severalSections */
+function totalsTable(purchase, value, cur, basis, severalSections) {
   const row = (/** @type {string} */ name, /** @type {number} */ buy, /** @type {number} */ w, note = '') =>
-    html`<tr><td class="fin-footer-name">${rawHtml(name)}</td>${totalCells(buy, w, cur, note)}</tr>`;
+    html`<tr><td class="fin-footer-name">${name}</td>${totalCells(buy, w, cur, note)}</tr>`;
+  const comparable = basis.partial && basis.costBasis != null;
+  if (!severalSections && !comparable) return '';
   return html`
     <div class="tw space-top-125">
-      <table class="dt dt-sum" aria-label="${tRaw('finance.sum')}">
+      <table class="dt dt-sum" aria-label="${tRaw('finance.grand.total')}">
         <thead><tr><th><span class="vh">${tRaw('finance.area')}</span></th><th>${tRaw('finance.col.purchase')}</th><th>${tRaw('finance.grand.value')}</th></tr></thead>
-        <tfoot>${row(tRaw('finance.grand.total'), purchase.all, value.all, basis.withoutMarket > 0 ? tRaw('finance.without_n', { n: basis.withoutMarket }) : '')}</tfoot>
+        <tbody>${severalSections ? row(tRaw('finance.grand.total'), purchase.all, value.all, basis.withoutMarket > 0 ? tRaw('finance.without_n', { n: basis.withoutMarket }) : '') : ''}${comparable ? row(tRaw('finance.comparable', { n: basis.valued, of: basis.total }), basis.costBasis ?? 0, basis.marketValue) : ''}</tbody>
       </table>
-      ${basis.withoutMarket > 0 ? html`<p class="fin-footnote">${tRaw('finance.sum_without_market', { n: basis.withoutMarket })}</p>` : ''}
+      ${comparable ? html`<p class="fin-footnote">${tRaw('finance.comparable_hint')}</p>` : ''}
     </div>`;
 }
 
@@ -304,6 +308,8 @@ function filterEnabled(enabled) {
   G('tab-finance')?.classList.toggle('finances-error', !enabled);
 }
 
+/** @typedef {{ withoutMarket: number, partial: boolean, valued: number, total: number, costBasis: number | null, marketValue: number }} FinBasis */
+
 /** The sections' sums and the grand total, as the overview sends them; the rows come from the valuations.
  * @param {import('./finance-metrics.js').Overview} o */
 function sumsFrom(o) {
@@ -311,7 +317,14 @@ function sumsFrom(o) {
   return {
     purchase: { sets: s.sets.purchase, parts: s.parts.purchase, figs: s.figs.purchase, all: o.cards.total_paid },
     value: { sets: s.sets.value, parts: s.parts.value, figs: s.figs.value, all: o.cards.total_market_value },
-    basis: { withoutMarket: o.positions.without_market_price },
+    basis: {
+      withoutMarket: o.positions.without_market_price,
+      partial: o.cards.value_partial || o.cards.cost_partial,
+      valued: o.positions.valued,
+      total: o.positions.total,
+      costBasis: o.cards.cost_basis,
+      marketValue: o.cards.market_value,
+    },
   };
 }
 
@@ -409,7 +422,7 @@ let _finSearch = '',
   _finLimit = FIN_BLOCK;
 /** @type {{ field: string, ab: boolean }} */
 let _finSort = { field: '', ab: false };
-/** @type {null | { sets: ValuedSet[], parts: import('../../frontend-types/contract').PartsValuationResponse['parts'], figs: import('../../frontend-types/contract').FigsValuationResponse['figs'], purchase: { sets: number, parts: number, figs: number, all: number }, value: { sets: number, parts: number, figs: number, all: number }, cur: string, basis: { withoutMarket: number }, ctx: RowContext }} */
+/** @type {null | { sets: ValuedSet[], parts: import('../../frontend-types/contract').PartsValuationResponse['parts'], figs: import('../../frontend-types/contract').FigsValuationResponse['figs'], purchase: { sets: number, parts: number, figs: number, all: number }, value: { sets: number, parts: number, figs: number, all: number }, cur: string, basis: FinBasis, ctx: RowContext }} */
 let _finState = null;
 
 /** @param {string} field @param {boolean} on */
@@ -503,7 +516,7 @@ function renderFinanceTables() {
       purchase: st.purchase.figs,
       value: st.value.figs,
       cur: st.cur,
-    })}${more}${parts.length || figs.length || st.basis.withoutMarket > 0 ? totalsTable(st.purchase, st.value, st.cur, st.basis) : ''}`,
+    })}${more}${totalsTable(st.purchase, st.value, st.cur, st.basis, [sets.length, parts.length, figs.length].filter(n => n > 0).length > 1)}`,
   );
   if (q) reportHits(tRaw('match.entries', { n: sets.length + parts.length + figs.length }));
   // The filter survives the redraw; otherwise the chips would show a selection the table no longer has.

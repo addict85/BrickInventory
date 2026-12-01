@@ -56,7 +56,9 @@ export function convertedText(a, totals) {
  * @param {number | null | undefined} amount
  */
 export function acquisitionPrice(a, amount) {
-  if (amount == null) return '';
+  // Without a price (and none the server could estimate) the row says so; an empty cell read as
+  // a display error. "Preise bearbeiten" next to it fills it in later.
+  if (amount == null) return html`<span class="text-mut acq-price-unknown">${tRaw('acq.price_unknown')}</span>`;
   // 0 means gifted; tile, table and finances say it like that, not "0,00 €".
   if (isGift(amount) && !a.price_estimated) return html`<strong>${tRaw('finance.gift')}</strong>`;
   const foreign = !!a.currency && a.currency !== accountCurrency;
