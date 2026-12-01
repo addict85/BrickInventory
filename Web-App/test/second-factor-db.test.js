@@ -185,7 +185,7 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
     assert.ok(withIt.body.token);
     const again = await signIn(NAME, code);
     assert.equal(again.status, 401, 'the same code twice');
-    assert.equal(again.body.code, 'second_factor_wrong');
+    assert.equal(again.body.code, 'credentials_or_code_invalid', 'the refusal names neither part');
 
     // Recovery code: applies once, even with a different notation.
     assert.equal((await signIn(NAME, codes[0].toUpperCase().replace('-', ' '))).status, 200);

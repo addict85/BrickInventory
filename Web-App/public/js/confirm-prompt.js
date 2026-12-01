@@ -92,21 +92,24 @@ export function setPasskeyFetch(fn) {
 }
 
 /**
- * The four account-takeover steps (e-mail, password, second factor, delete account): the
- * server names the proof it wants (`step_up`), the dialog asks for exactly that and repeats.
+ * The steps that need a fresh proof (account takeover, new lasting access): the server names
+ * the proof it wants (`step_up`), the dialog asks for exactly that and repeats.
  * @template T
  * @param {(proof: Record<string, unknown>) => Promise<T>} call
  * @param {string} [passwordField] the route's name for the password
+ * @param {string} [codeField] the route's name for the factor's code
  * @returns {Promise<T | null>} the response, or null when cancelled
  */
-export async function withStepUp(call, passwordField = 'password') {
+export async function withStepUp(call, passwordField = 'password', codeField = 'code') {
   let d = await call({});
   for (let attempt = 0; attempt < 5; attempt++) {
     const a = /** @type {{ step_up?: string, passkey?: boolean, code?: string, error?: string } | null} */ (d);
     if (!a?.step_up || a.code === 'too_many_failed_attempts') return d;
     const proof = await askProof(a.step_up === 'password', !!a.passkey && !!fetchPasskey, attempt ? a.error : '');
     if (!proof) return null;
-    d = await call('password' in proof ? { [passwordField]: proof.password } : proof);
+    d = await call(
+      'password' in proof ? { [passwordField]: proof.password } : 'code' in proof ? { [codeField]: proof.code } : proof,
+    );
   }
   return d;
 }

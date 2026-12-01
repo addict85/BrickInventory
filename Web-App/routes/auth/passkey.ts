@@ -1,11 +1,10 @@
 /** Managing passkeys in the own account; logging in with them happens in routes/auth.ts. */
 import { guardFor } from '../api/middleware';
 import { perSession, signedInUserId } from '../../src/account/http/login';
-import { requireStepUp, stepUpNotNeeded } from '../../src/account/http/stepUp';
+import { requireStepUp } from '../../src/account/http/stepUp';
 import { contractRouter } from '../../src/http/contractRouter';
 import { devicesNameValid } from '../../src/account';
 import { relyingParty } from '../../src/factors';
-import type { Request, Response } from 'express';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
 
@@ -16,9 +15,6 @@ const passkeyName = (raw: unknown) =>
 export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors'>) {
   const { requireLoginOrToken } = guardFor(d.account);
   const router = contractRouter('/api/v2/auth');
-  // With TOTP on, a passkey stands in for the code: it is part of the second factor.
-  const asSecondFactor = async (req: Request, res: Response, uid: number) =>
-    (await d.factors.isActive(uid)) ? requireStepUp(d.account, req, res) : stepUpNotNeeded(res);
 
   router.endpoint('GET /api/v2/auth/passkeys', requireLoginOrToken, async req => {
     return { available: !!relyingParty(), passkeys: await d.factors.accountPasskeys(signedInUserId(req)) };
@@ -29,7 +25,8 @@ export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors'>) {
   router.endpoint('POST /api/v2/auth/passkey/register/options', requireLoginOrToken, async (req, res) => {
     if (!perSession(req)) failDomain('forbidden', 'session_only');
     const uid = signedInUserId(req);
-    await asSecondFactor(req, res, uid);
+    // A passkey is a login of its own that survives "end other sessions": always a fresh proof.
+    await requireStepUp(d.account, req, res);
     const account = await d.account.accountShortOf(uid);
     const options = await d.factors.registrationOptions(uid, account?.username ?? String(uid));
     if (!options) failDomain('unavailable', 'passkey_without_domain');
@@ -51,7 +48,7 @@ export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors'>) {
 
   router.endpoint('DELETE /api/v2/auth/passkeys/:id', requireLoginOrToken, async (req, res) => {
     const uid = signedInUserId(req);
-    await asSecondFactor(req, res, uid);
+    await requireStepUp(d.account, req, res);
     const id = req.pathArgs.id;
     return { deleted: (await d.factors.deletePasskey(uid, id)) ? 1 : 0 };
   });

@@ -2058,6 +2058,7 @@
     "expires_in",
     "exported_at",
     "exported_by",
+    "factor_code",
     "failed",
     "fetched_at",
     "figNumber",
@@ -3742,6 +3743,15 @@
         "success",
         "members"
       ]
+    },
+    "HouseholdRedeemRequest": {
+      "fields": [
+        "code",
+        "password",
+        "factor_code",
+        "passkey"
+      ],
+      "required": []
     },
     "HouseholdStatusResponse": {
       "fields": [

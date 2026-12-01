@@ -485,6 +485,7 @@ export type ErrorCode =
   | 'too_many_failed_attempts'
   | 'account_daily_limit'
   | 'credentials_invalid'
+  | 'credentials_or_code_invalid'
   | 'enter_name_or_email'
   | 'registration_disabled'
   | 'registration_needs_mail'

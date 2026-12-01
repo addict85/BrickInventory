@@ -1366,7 +1366,8 @@ window.I18N_EN = {
   'login.user_empty': 'Please enter your username or email.',
   'login.password_empty': 'Please enter your password.',
   'login.code_empty': 'Please enter the code.',
-  'login.code_now': 'Password correct – now enter the code.',
+  'login.code_now':
+    'Now enter the code of your second factor – whether name and password are right only shows after that. No second factor? Check the username.',
   'login.code': 'Code from your authenticator app',
   'login.code_hint': 'Or one of your recovery codes.',
   'stepup.title': 'Please confirm',

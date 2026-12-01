@@ -28,6 +28,8 @@
  *   K  passkeys_widerrufen ignored → red: “a password change revokes passkeys only on request”
  *   L  (11.11.2026) in speichereChallenge() the count condition deleted → red:
  *      “above the upper limit of open challenges …” (200 instead of 503)
+ *   U  (01.12.2026) DELETE /passkeys/:id without proof when no factor is active → red:
+ *      “deleting needs the password”
  * Counter-checks (measured 15.11.2026, each on its own; login options now signed instead of stored):
  *   M  in signierteFrist() the comparison of the signature deleted → red: “an invented …”
  *   N  in signierteFrist() the purpose not checked → red: “an invented …” (second factor 200)
@@ -130,7 +132,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
   const sess = async name => (await callFn('/login', { username: name, password: PASS, without_token: true })).cookie;
   const register = async (name, key) => {
     const c = await sess(name);
-    const o = await callFn('/passkey/register/options', {}, c);
+    const o = await callFn('/passkey/register/options', { password: PASS }, c);
     assert.equal(o.status, 200, JSON.stringify(o.body));
     assert.equal(o.body.options.rp.id, RP);
     const r = await callFn(
@@ -184,7 +186,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
     const foreign = anna.signIn(await options(), { origin: 'https://boese.test' });
     assert.equal((await callFn('/passkey/login', { response: foreign })).status, 401);
     const c = await sess('pk_bert');
-    const o = await callFn('/passkey/register/options', {}, c);
+    const o = await callFn('/passkey/register/options', { password: PASS }, c);
     const r = await callFn(
       '/passkey/register',
       { response: authenticator().register(o.body.options.challenge, 'https://boese.test') },
@@ -204,7 +206,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
     assert.equal(login.body.options.userVerification, 'required');
     assert.equal(second.body.options.userVerification, 'required');
     const c = await sess('pk_bert');
-    const o = await callFn('/passkey/register/options', {}, c);
+    const o = await callFn('/passkey/register/options', { password: PASS }, c);
     assert.equal(o.body.options.authenticatorSelection.userVerification, 'required');
     const before = await db.get('SELECT count(*)::int AS n FROM passkeys WHERE user_id = $1', [ids.pk_bert]);
     const r = await callFn(
@@ -304,7 +306,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
     assert.equal(without.status, 401, 'Without an entry the server accepts no app');
   });
 
-  await t.test('deleting needs only the login', async () => {
+  await t.test('deleting needs the password', async () => {
     const c = await sess('pk_bert');
     const list = (await callFn('/passkeys', undefined, c)).body.passkeys;
     assert.equal(list.length, 2);
@@ -314,7 +316,8 @@ test('Passkeys', { concurrency: 1 }, async t => {
         headers: { 'content-type': 'application/json', cookie: c },
         body: JSON.stringify(body),
       });
-    for (const p of list) assert.equal((await (await removeIt(p.id, {})).json()).deleted, 1);
+    assert.equal((await (await removeIt(list[0].id, {})).json()).code, 'current_password_required');
+    for (const p of list) assert.equal((await (await removeIt(p.id, { password: PASS })).json()).deleted, 1);
     assert.equal((await callFn('/passkey/login', { response: bert.signIn(await options()) })).status, 401);
   });
 

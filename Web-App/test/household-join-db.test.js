@@ -1,17 +1,18 @@
 /**
- * Joining a household needs the invitation code and the login, no password or
- * second factor (docs/SICHERHEIT.md), and the owner gets a mail. Afterwards the
- * main account reads and writes the stock.
+ * Joining a household needs the invitation code and a fresh step-up proof (password, or the
+ * second factor's code when one is active), and the owner gets a mail. Afterwards the main
+ * account reads and writes the stock.
  *
  * Counter-checks (measured on 28.10.2026):
- *   B  the hint mail not sent → red: “linked without password, and
+ *   B  the hint mail not sent → red: “linked with the password, and
  *      the owner learns of it”
- * Counter-check (26.11.2026): a password check back into the route → red: “linked
- *   without password …” and “with a second factor no code either” (400 instead of 200)
  * Counter-check (measured 01.11.2026): maskAddress() bypassed in the mailer's console path
- *   → red: “linked without password, and the owner learns of it”
+ *   → red: “linked with the password, and the owner learns of it”
  * Counter-check (measured 04.11.2026): accountThrottled() removed from redeem/pruefen
  *   → red: “checking a code is throttled per account” (200 instead of 429)
+ * Counter-checks (measured 01.12.2026): requireStepUp() removed from the redeem route → red:
+ *   “without proof no link”, “linked with the password …” and “with a second factor its code …”;
+ *   requireStepUp() reading `code` instead of `factor_code` → red: “with a second factor its code …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -93,12 +94,19 @@ test('join household', { concurrency: 1 }, async t => {
   });
 
   await t.test('no link without a valid code', async () => {
-    const r = await redeemIt({ code: 'XXXX-XXXX-XXXX-XXXX' });
+    const r = await redeemIt({ code: 'XXXX-XXXX-XXXX-XXXX', password: PASS });
     assert.ok(r.status >= 400 && r.status < 500, JSON.stringify(r.body));
     assert.equal(await linkedOne(), false);
   });
 
-  await t.test('linked without password, and the owner learns about it', async () => {
+  await t.test('without proof no link', async () => {
+    const { code } = await createInvitation(main);
+    const r = await redeemIt({ code });
+    assert.deepEqual([r.status, r.body.code, r.body.step_up], [400, 'current_password_required', 'password']);
+    assert.equal(await linkedOne(), false);
+  });
+
+  await t.test('linked with the password, and the owner learns about it', async () => {
     const { code } = await createInvitation(main);
     const lines = [];
     const original = console.log;
@@ -107,7 +115,7 @@ test('join household', { concurrency: 1 }, async t => {
     };
     let r;
     try {
-      r = await redeemIt({ code });
+      r = await redeemIt({ code, password: PASS });
       for (let i = 0; i < 50 && !lines.some(z => z.includes('To:')); i++) await new Promise(f => setTimeout(f, 50));
     } finally {
       console.log = original;
@@ -126,11 +134,14 @@ test('join household', { concurrency: 1 }, async t => {
     );
   });
 
-  await t.test('with a second factor no code either', async () => {
+  await t.test('with a second factor its code, not the password', async () => {
     const zf = _req('src/factors/secondFactor.js');
     const secret = await zf.beginSetup(kind);
     assert.ok(Array.isArray(await zf.confirmSetup(kind, zf.hotp(zf.fromBase32(secret), zf.timeStep()))));
     const { code } = await createInvitation(main2);
+    const onlyPassword = await redeemIt({ code, password: PASS });
+    assert.deepEqual([onlyPassword.status, onlyPassword.body.code], [400, 'second_factor_required']);
+    const factorCode = zf.hotp(zf.fromBase32(secret), zf.timeStep() + 1);
     // Wait for the hint mail: written to stdout late, it disturbs the test run.
     const lines = [],
       original = console.log;
@@ -139,7 +150,7 @@ test('join household', { concurrency: 1 }, async t => {
     };
     let withIt;
     try {
-      withIt = await redeemIt({ code });
+      withIt = await redeemIt({ code, factor_code: factorCode });
       for (let i = 0; i < 50 && !lines.some(z => z.includes('To:')); i++) await new Promise(f => setTimeout(f, 50));
     } finally {
       console.log = original;

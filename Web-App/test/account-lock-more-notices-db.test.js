@@ -92,7 +92,7 @@ test('lock link in the notices about a new access', { concurrency: 1 }, async t 
     await household.createInvitation(uid);
     const { code } = await household.createInvitation(main);
     const session = testServer(_req, { session: { userId: uid }, t }).base;
-    const joined = await call(session, '/settings/household/redeem', { code });
+    const joined = await call(session, '/settings/household/redeem', { code, password: PASS });
     assert.equal(joined.status, 200, JSON.stringify(joined.body));
     const mail = await mailTo(/Unterkonto von/);
     const token = (mail?.text.match(LINK) ?? [])[1];
