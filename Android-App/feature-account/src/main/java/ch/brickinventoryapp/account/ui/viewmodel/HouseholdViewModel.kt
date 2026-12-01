@@ -3,6 +3,7 @@ package ch.brickinventoryapp.account.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.account.ui.HouseholdUiState
+import ch.brickinventoryapp.account.ui.PendingInvite
 import ch.brickinventoryapp.account.ui.StepUpKind
 import ch.brickinventoryapp.account.ui.StepUpPrompt
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
@@ -98,10 +99,33 @@ class HouseholdViewModel @Inject constructor(
     internal val stepUp: StateFlow<StepUpPrompt?> = gate.prompt
 
     /**
-     * The invitation code and a fresh step-up proof: the main account keeps access to this
-     * collection for good, so a stolen token alone must not link it. On success, the status reloads.
+     * First step of joining: the server names the inviter, the card asks with that name. The
+     * main account will see and change this collection, so nobody should agree blind.
      */
-    fun redeemHouseholdInvite(code: String) = gate.run(asked = false) { proof -> redeemWith(code.trim(), proof) }
+    fun checkHouseholdInvite(code: String) {
+        val trimmed = code.trim()
+        viewModelScope.launch {
+            _householdState.update { it.copy(fetch = Load.Loads) }
+            when (val r = household.checkHouseholdInvite(trimmed)) {
+                is Outcome.Success -> _householdState.update {
+                    it.copy(fetch = Load.Data(Unit), pendingInvite = PendingInvite(trimmed, r.data))
+                }
+                is Outcome.Failure -> _householdState.update { it.copy(fetch = redeemError(r)) }
+            }
+        }
+    }
+
+    fun dismissHouseholdInvite() = _householdState.update { it.copy(pendingInvite = null) }
+
+    /**
+     * After the yes, a fresh step-up proof: the main account keeps access to this collection
+     * for good, so a stolen token alone must not link it. On success, the status reloads.
+     */
+    fun acceptHouseholdInvite() {
+        val invite = _householdState.value.pendingInvite ?: return
+        _householdState.update { it.copy(pendingInvite = null) }
+        gate.run(asked = false) { proof -> redeemWith(invite.code, proof) }
+    }
 
     private suspend fun redeemWith(code: String, proof: StepUpProof): Outcome.Failure? {
         _householdState.update { it.copy(fetch = Load.Loads) }

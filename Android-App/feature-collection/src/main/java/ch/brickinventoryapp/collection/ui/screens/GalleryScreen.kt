@@ -28,6 +28,7 @@ import ch.brickinventoryapp.collection.ui.galleryDisplay
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.model.data.ScopeFilter
+import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.resources.R
@@ -83,6 +84,8 @@ internal class GalleryEvents(
     val refresh: () -> Unit,
     val setRecord: (EntryRequest) -> Unit,
     val manualEntryAcknowledged: () -> Unit,
+    /** Catalog sets for what is typed in the add dialog; without, it takes numbers only. */
+    val suggest: (suspend (String) -> List<CatalogSetView>)? = null,
 )
 
 /**
@@ -142,6 +145,7 @@ fun GalleryRoute(
             refresh = vm::refresh,
             setRecord = entryVm::addSet,
             manualEntryAcknowledged = { entryVm.acknowledgeManualEntry() },
+            suggest = entryVm::suggestSets,
         )
     }
     GalleryScreen(

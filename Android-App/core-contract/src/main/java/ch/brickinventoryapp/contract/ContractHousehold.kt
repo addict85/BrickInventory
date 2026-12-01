@@ -46,6 +46,11 @@ data class HouseholdMembersResponse(
 )
 
 @Serializable
+data class HouseholdRedeemCheckRequest(
+    @SerialName("code") @EncodeDefault(EncodeDefault.Mode.NEVER) val code: String? = null,
+)
+
+@Serializable
 data class HouseholdRedeemRequest(
     @SerialName("code") @EncodeDefault(EncodeDefault.Mode.NEVER) val code: String? = null,
     @SerialName("password") val password: String? = null,

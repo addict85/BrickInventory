@@ -2,6 +2,7 @@ package ch.brickinventoryapp.data.account
 
 import ch.brickinventoryapp.contract.AcquisitionsResponse
 import ch.brickinventoryapp.contract.GenericResponse
+import ch.brickinventoryapp.contract.HouseholdRedeemCheckRequest
 import ch.brickinventoryapp.contract.HouseholdRedeemRequest
 import ch.brickinventoryapp.contract.changeForPiece
 import ch.brickinventoryapp.contract.changeForSet
@@ -56,6 +57,10 @@ internal class HouseholdRepositoryImpl @Inject constructor(
 
     override suspend fun createHouseholdInvite(): Outcome<InvitationView> =
         safeCall { api.createHouseholdInvite() }.promised({ it.success }) { InvitationView(it.code.orEmpty(), it.expiresIn) }
+
+    override suspend fun checkHouseholdInvite(code: String): Outcome<String> =
+        safeCall { api.checkHouseholdInvite(HouseholdRedeemCheckRequest(code = code)) }
+            .promised({ it.success }) { it.inviter.username }
 
     /** The factor's code travels as `factor_code`: `code` is the invitation. */
     override suspend fun redeemHouseholdInvite(code: String, proof: StepUpProof): Outcome<Unit> =

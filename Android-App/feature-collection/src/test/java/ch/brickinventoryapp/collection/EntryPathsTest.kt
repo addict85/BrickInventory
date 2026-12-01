@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -17,6 +18,7 @@ import ch.brickinventoryapp.collection.ui.dialogs.BarcodeResultDialog
 import ch.brickinventoryapp.collection.ui.screens.AddSetDialog
 import ch.brickinventoryapp.collection.ui.screens.AdoptionDialog
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryActions
+import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.LocationEntryView
@@ -111,7 +113,7 @@ class EntryPathsTest {
         assertNull("the account's currency is not sent", wish?.currency)
         assertEquals("75192", wish?.setNumber)
 
-        compose.onNodeWithText(ctx.getString(R.string.gallery_purchase_currency)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(ctx.getString(R.string.gallery_purchase_currency_value, "CHF")).performClick()
         compose.waitForIdle()
         compose.onAllNodesWithText("EUR").onLast().performClick()
         compose.waitForIdle()
@@ -119,6 +121,34 @@ class EntryPathsTest {
         compose.waitForIdle()
         assertEquals(CurrencyCode.EUR, wish?.currency)
         assertNull("no day picked: the server takes today", wish?.purchaseDate)
+    }
+
+    /**
+     * As on the web, a name finds the set. Counter-check (measured 01.12.2026): the tap on a
+     * suggestion not putting its number into the field → red (“Falcon” went out, nothing was added).
+     */
+    @Test
+    fun `the add dialog finds a set by name and adds its number`() {
+        var wish: EntryRequest? = null
+        val asked = mutableListOf<String>()
+        show {
+            AddSetDialog(onDismiss = {}, onAdd = { wish = it }, immediatelyFocus = false, suggest = { q ->
+                asked += q
+                listOf(CatalogSetView("75192-1", "Millennium Falcon", 2017))
+            })
+        }
+        compose.onNodeWithText(ctx.getString(R.string.gallery_set_number)).performTextInput("Falcon")
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        assertEquals(listOf("Falcon"), asked)
+        compose.onNodeWithText(ctx.getString(R.string.gallery_add)).performClick()
+        compose.waitForIdle()
+        assertNull("a bare name goes out as a set number", wish)
+        compose.onNodeWithText("75192-1 · Millennium Falcon · 2017").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(ctx.getString(R.string.gallery_add)).performClick()
+        compose.waitForIdle()
+        assertEquals("75192-1", wish?.setNumber)
     }
 
     @Test

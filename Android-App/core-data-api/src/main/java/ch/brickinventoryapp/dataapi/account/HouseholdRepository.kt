@@ -30,6 +30,9 @@ interface HouseholdRepository : AcquisitionsRepository {
 
     suspend fun createHouseholdInvite(): Outcome<InvitationView>
 
+    /** The inviter's name for [code], without redeeming it: whoever agrees should know to whom. */
+    suspend fun checkHouseholdInvite(code: String): Outcome<String>
+
     /** [proof]: the step-up proof; joining gives the main account lasting access. */
     suspend fun redeemHouseholdInvite(code: String, proof: StepUpProof = StepUpProof()): Outcome<Unit>
 

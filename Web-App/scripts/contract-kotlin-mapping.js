@@ -429,6 +429,7 @@ const REQUESTS = {
   'POST /api/v2/sets/partslist-pdf': 'PdfJobRequest',
   'POST /api/v2/sets/{sn}/move': 'MoveSetRequest',
   'POST /api/v2/settings/household/redeem': 'HouseholdRedeemRequest',
+  'POST /api/v2/settings/household/redeem/check': 'HouseholdRedeemCheckRequest',
   'POST /api/v2/settings/sessions/end-others': 'EndOthersRequest',
   'POST /api/v2/storage/locations': 'StorageNameRequest',
   'POST /api/v2/vouchers': 'VoucherRequest',

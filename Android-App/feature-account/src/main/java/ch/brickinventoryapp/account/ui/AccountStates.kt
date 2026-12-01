@@ -93,7 +93,12 @@ data class HouseholdUiState(
     val redeemed: Int = 0,
     /** Time of the stored status shown because the server was unreachable; null when fresh. */
     val offlineStatus: Long? = null,
+    /** A checked invitation waiting for the user's yes; null = none asked. */
+    val pendingInvite: PendingInvite? = null,
 )
+
+/** The invitation [code] and who sent it: the question names [inviter], who gets access. */
+data class PendingInvite(val code: String, val inviter: String)
 
 /**
  * Upload a CSV file — separate from the import progress (CsvImportUiState): the upload takes seconds and ends

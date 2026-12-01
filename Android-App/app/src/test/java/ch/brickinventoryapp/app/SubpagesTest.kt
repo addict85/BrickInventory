@@ -232,6 +232,31 @@ class SubpagesTest {
         wait("unlink") { world.paths.requests.any { "household/unlink" in it } }
     }
 
+    /**
+     * Counter-check (measured 01.12.2026): the card's button calling onAcceptInvite directly
+     * instead of the check → red “… names the inviter …” (no dialog, linked at once).
+     */
+    @Test
+    fun `accepting an invitation names the inviter and links only after the yes`() {
+        world.paths.responses["/api/v2/settings/household"] = """{"success":true,"currency":"CHF"}"""
+        world.paths.responses["/api/v2/settings/household/redeem/check"] =
+            """{"success":true,"inviter":{"id":1,"username":"brickfan"}}"""
+        world.paths.responses["/api/v2/settings/household/redeem"] = """{"success":true}"""
+        val vm = world.t.track(HouseholdViewModel(world.t.session, world.t.filter(), world.t.sync,
+            testHouseholdRepository(world.t.api))).also { it.loadHousehold() }
+        show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
+        wait("household") { vm.householdState.value.status != null }
+
+        compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.household_invite_label)))
+            .performTextInput("ABCD1234")
+        compose.onNode(hasText(ctx.getString(R.string.household_redeem_submit)) and hasClickAction()).performClick()
+        wait("question") { vm.householdState.value.pendingInvite != null }
+        compose.onNodeWithText(ctx.getString(R.string.household_redeem_question, "brickfan")).fetchSemanticsNode()
+        assertTrue("linked before the yes", world.paths.requests.none { it.endsWith("household/redeem") })
+        inDialog(ctx.getString(R.string.household_redeem_submit)).performClick()
+        wait("redeem") { world.paths.requests.any { it.endsWith("household/redeem") } }
+    }
+
     /** Counter-check (run here): `onAcknowledged()` removed from FocusOnManualEntry → red “acknowledged once”. */
     @Test
     fun `after an unsuccessful scan the build list puts the cursor into the set field and acknowledges`() {

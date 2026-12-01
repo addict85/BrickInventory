@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
@@ -267,8 +268,9 @@ class ShellPhotoTest {
         val name = level("add-offline", font)
         val gallery = world.gallery().also { it.loadSets() }
         val message = SnackbarHostState()
-        val text = ctx.resources.getQuantityString(R.plurals.offline_outbox, 1, 1)
         studio.show(name, dark = dark, font = font, ready = galleryDone(gallery), condition = { gallery.galleryState.value }) {
+            // Resolved in the photo's configuration (de-CH): read from ctx before show(), it came in English.
+            val text = pluralStringResource(R.plurals.offline_outbox, 1, 1)
             Scaffold(gallery, snackbar = message, pendingChanges = 1, offlineStatus = 1_793_000_000_000L)
             LaunchedEffect(Unit) { message.showSnackbar(text, duration = SnackbarDuration.Indefinite) }
         }

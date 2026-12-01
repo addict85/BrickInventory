@@ -3,8 +3,10 @@ package ch.brickinventoryapp.data.api
 import ch.brickinventoryapp.contract.AcquisitionsResponse
 import ch.brickinventoryapp.contract.DeleteWithQuantityResponse
 import ch.brickinventoryapp.contract.GenericResponse
+import ch.brickinventoryapp.contract.HouseholdInviteCheckResponse
 import ch.brickinventoryapp.contract.HouseholdInviteResponse
 import ch.brickinventoryapp.contract.HouseholdMembersResponse
+import ch.brickinventoryapp.contract.HouseholdRedeemCheckRequest
 import ch.brickinventoryapp.contract.HouseholdRedeemRequest
 import ch.brickinventoryapp.contract.HouseholdStatusResponse
 import ch.brickinventoryapp.contract.UpdateAcquisitionRequest
@@ -90,6 +92,11 @@ interface HouseholdApi {
 
     @POST("api/v2/settings/household/invite")
     suspend fun createHouseholdInvite(): Response<HouseholdInviteResponse>
+
+    @POST("api/v2/settings/household/redeem/check")
+    suspend fun checkHouseholdInvite(
+        @Body body: HouseholdRedeemCheckRequest
+    ): Response<HouseholdInviteCheckResponse>
 
     @POST("api/v2/settings/household/redeem")
     suspend fun redeemHouseholdInvite(

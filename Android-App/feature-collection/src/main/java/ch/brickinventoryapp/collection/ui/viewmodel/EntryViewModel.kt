@@ -11,6 +11,7 @@ import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
+import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.ErrorCode
@@ -272,6 +273,9 @@ class EntryViewModel @Inject constructor(
      * Add a set by number. The server answers „already there“ in the same call (`action = "exists"`), so the
      * check display follows the event stream and closes with the answer, not after a reload.
      */
+    /** Sets from the catalog for what is typed in the add dialog: most people know the name, not the number. */
+    suspend fun suggestSets(text: String): List<CatalogSetView> = lookup.suggestions(text)
+
     fun addSet(wish: EntryRequest) {
         viewModelScope.launch {
             val input = wish.setNumber.trim()

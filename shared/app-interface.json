@@ -1501,6 +1501,16 @@
     },
     {
       "method": "POST",
+      "path": "/api/v2/settings/household/redeem/check",
+      "type": "HouseholdInviteCheckResponse",
+      "query": [],
+      "body": "HouseholdRedeemCheckRequest",
+      "body_fields": [
+        "code"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/api/v2/settings/household/unlink",
       "type": "GenericResponse",
       "query": [],
@@ -3756,6 +3766,12 @@
         "success",
         "members"
       ]
+    },
+    "HouseholdRedeemCheckRequest": {
+      "fields": [
+        "code"
+      ],
+      "required": []
     },
     "HouseholdRedeemRequest": {
       "fields": [

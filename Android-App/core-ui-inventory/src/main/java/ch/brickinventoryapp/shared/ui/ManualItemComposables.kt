@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -15,6 +17,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -216,13 +221,19 @@ fun PurchasePriceField(
     label: String,
     currency: CurrencyCode = CurrencyCode.NONE,
     onDone: (() -> Unit)? = null,
+    /** Set: the currency at the end becomes the picker, instead of a second field repeating it. */
+    onCurrency: ((CurrencyCode) -> Unit)? = null,
 ) {
     OutlinedTextField(
         value = value, onValueChange = { onValue(NumericInput.price(it)) },
         label = { Text(label) },
-        trailingIcon = if (currency.known) ({
-            Text(currency.code, Modifier.padding(end = Spacing.medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }) else null,
+        trailingIcon = when {
+            onCurrency != null -> ({ CurrencyPicker(currency, onCurrency) })
+            currency.known -> ({
+                Text(currency.code, Modifier.padding(end = Spacing.medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            })
+            else -> null
+        },
         isError = NumericInput.priceInvalid(value),
         supportingText = {
             if (NumericInput.priceInvalid(value)) Text(stringResource(R.string.record_price_invalid, *NumericInput.amountExamples()), Modifier.announce())
@@ -233,6 +244,28 @@ fun PurchasePriceField(
         keyboardOptions = NumericInput.priceKeyboard(),
         keyboardActions = if (onDone != null) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,
     )
+}
+
+/** The paid-in currency as a small menu at the field's end; TalkBack hears „Bezahlt in CHF“. */
+@Composable
+private fun CurrencyPicker(currency: CurrencyCode, onCurrency: (CurrencyCode) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val description = stringResource(R.string.gallery_purchase_currency_value, currency.code)
+    Box {
+        TextButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = description }) {
+            Text(currency.code)
+            Icon(Icons.Default.ArrowDropDown, null)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            CurrencyCode.SELECTABLE.forEach { c ->
+                DropdownMenuItem(
+                    text = { Text(c.code) },
+                    onClick = { open = false; if (c != currency) onCurrency(c) },
+                    modifier = Modifier.semantics { selected = c == currency },
+                )
+            }
+        }
+    }
 }
 
 /** The tile's image with the quantity badge, the color dot and the edit button. */

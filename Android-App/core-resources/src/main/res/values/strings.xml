@@ -168,8 +168,11 @@
     <string name="gallery_add_manually">Enter manually</string>
     <string name="gallery_set_number">Set number</string>
     <string name="gallery_set_number_placeholder" tools:ignore="TypographyDashes">e.g. 75192-1 or 75192</string>
+    <string name="gallery_set_number_or_name">Number or name, e.g. 75192 or “Falcon”</string>
+    <string name="gallery_suggestions">Sets from the catalog</string>
+    <string name="record_number_pick" tools:ignore="TypographyDashes">Tap a suggestion or enter a set number such as 10294-1.</string>
     <string name="gallery_purchase_price">Purchase price (optional)</string>
-    <string name="gallery_purchase_currency">Paid in</string>
+    <string name="gallery_purchase_currency_value">Paid in %1$s</string>
     <string name="gallery_purchase_today">today</string>
     <string name="gallery_add">Add</string>
 
@@ -238,8 +241,8 @@
     <string name="detail_storage">Storage</string>
     <string name="detail_alert">Price alert</string>
     <string name="alert_channel_name">Price alerts</string>
-    <string name="alert_channel_desc">Tells you when a set crosses one of your thresholds.</string>
-    <string name="alert_locked">A set crossed one of your thresholds.</string>
+    <string name="alert_channel_desc">Tells you when a set reaches one of your limit prices.</string>
+    <string name="alert_locked">A set reached one of your limit prices.</string>
     <string name="alert_notify">Notify me on this device</string>
     <string name="alert_notify_hint">Checks hourly in the background. Without it you only get the e-mail.</string>
     <string name="alert_notify_blocked">Android does not show price alerts on this device right now: notifications are turned off in the system settings.</string>
@@ -251,7 +254,7 @@
     <string name="detail_alert_chip_above">Rises above</string>
     <string name="detail_alert_armed">active</string>
     <string name="detail_alert_fired">triggered — active again once the price moves back</string>
-    <string name="detail_alert_threshold">Threshold (%1$s)</string>
+    <string name="detail_alert_threshold">Limit price (%1$s)</string>
     <string name="detail_alert_hint">Saved automatically after typing</string>
     <string name="detail_alert_saved">Saved: price %1$s %2$s · %3$s</string>
     <string name="detail_price_none_yet">no price yet</string>
@@ -362,7 +365,7 @@
     <string name="parts_add_button">Add</string>
     <string name="parts_order_color">By colour</string>
     <string name="parts_order_name">By name</string>
-    <string name="parts_order_quantity">By quantity</string>
+    <string name="parts_order_quantity">By count</string>
     <string name="minifigs_order_number">By number</string>
 
     <!-- ══════════════ Monitoring screen ══════════════ -->
@@ -412,7 +415,7 @@
     <string name="detail_color">Color</string>
     <string name="detail_section_item">Details</string>
     <string name="detail_set_number">Set number</string>
-    <string name="detail_added">Added</string>
+    <string name="detail_added">Added on</string>
     <string name="detail_section_market">Market price</string>
     <string name="detail_instructions_with_count">Instructions (%1$d)</string>
     <string name="detail_instructions">Instructions</string>
@@ -594,9 +597,9 @@
     <string name="catalog_buy_bricklink">Buy on BrickLink</string>
     <string name="catalog_search_bricklink">Search on BrickLink</string>
     <string name="catalog_name_english">Name in English, as on Rebrickable and BrickLink</string>
-    <string name="finance_purchase_short">Purchase price: %1$s</string>
+    <string name="finance_purchase_short">Purchase price %1$s</string>
     <string name="finance_price_failed">Fetch failed</string>
-    <string name="finance_purchase_total">Total paid: %1$s</string>
+    <string name="finance_purchase_total">Purchase price %1$s (%2$s each)</string>
     <string name="household_scope_label">Accounts</string>
     <string name="household_scope_all">All accounts</string>
     <string name="household_scope_own">Own</string>
@@ -608,7 +611,7 @@
     <string name="household_invite_section">Invite an account</string>
     <string name="household_unlink_title">Unlink account?</string>
     <string name="household_unlink_text">You will no longer belong to the main account “%1$s”. Linking again needs a new invitation.</string>
-    <string name="household_remove_title">Remove sub-account?</string>
+    <string name="household_remove_title">Unlink?</string>
     <string name="household_remove_text">You will no longer see the collection of “%1$s”. Linking again needs a new invitation.</string>
     <string name="common_learn_more">Learn more</string>
     <string name="household_intro">A main account sees the sets, parts and minifigures of its sub-accounts combined. Both accounts need the same currency.</string>
@@ -623,11 +626,13 @@
     <string name="household_invite_copy">Copy</string>
     <string name="household_invite_label">Invitation code</string>
     <string name="household_redeem_title">Accept an invitation</string>
-    <string name="household_redeem_hint">Enter the code from the main account. Your data stays yours.</string>
-    <string name="household_redeem_submit">Link</string>
+    <string name="household_redeem_hint">Enter the code from the main account. The main account then sees and edits your collection; you can unlink at any time.</string>
+    <string name="household_redeem_question">Accept the invitation from “%1$s”?</string>
+    <string name="household_redeem_confirm_text">“%1$s” can then see and change your sets, parts and minifigures. You can unlink at any time under Household.</string>
+    <string name="household_redeem_submit">Accept invitation</string>
     <string name="household_redeem_locked">Too many wrong attempts. Please try again later.</string>
     <string name="household_unlink">Unlink</string>
-    <string name="household_remove">Remove</string>
+    <string name="household_remove">Unlink</string>
     <string name="household_move_ok">Set moved — %1$s and %2$s came along.</string>
     <plurals name="household_move_parts">
         <item quantity="one">%1$d part</item>
@@ -644,8 +649,8 @@
     <string name="cd_search_clear">Clear search</string>
     <string name="cd_password_show">Show password</string>
     <string name="cd_password_hide">Hide password</string>
-    <string name="cd_qty_increase">Increase quantity</string>
-    <string name="cd_qty_decrease">Decrease quantity</string>
+    <string name="cd_qty_increase">Increase count</string>
+    <string name="cd_qty_decrease">Decrease count</string>
     <string name="cd_edit_cache_ttl">Edit cache duration</string>
     <string name="cd_edit_limits">Edit API limits</string>
     <string name="common_no_app_to_open">No app found to open this link</string>
@@ -791,7 +796,7 @@
     <string name="csv_desc_parts">Part number, quantity, colour, unit price, condition and purchase date</string>
     <string name="csv_desc_figs">Figure number (Rebrickable or BrickLink), quantity, unit price, condition and purchase date</string>
     <string name="csv_desc_wanted">Set number, condition and since when it is on the list</string>
-    <string name="csv_desc_alerts">Set number, condition, direction (below/above), threshold and currency</string>
+    <string name="csv_desc_alerts">Set number, condition, direction (below/above), limit price and currency</string>
     <string name="csv_upload_sets">Import sets…</string>
     <string name="csv_upload_parts">Import parts…</string>
     <string name="csv_upload_figs">Import minifigures…</string>
@@ -866,19 +871,19 @@
     <string name="wanted_taken">Moved into the collection</string>
     <string name="wanted_taken_existing">Was already in the collection — removed from the wishlist</string>
     <string name="wanted_need_number">Please enter a set number</string>
-    <string name="wanted_threshold">Threshold (optional)</string>
+    <string name="wanted_threshold">Limit price (optional)</string>
     <string name="detail_compare">Compare prices</string>
     <string name="wanted_since">On the list since</string>
     <string name="wanted_remove">Remove from wishlist</string>
     <string name="alerts_group">Price alerts</string>
-    <string name="alerts_intro">Create alerts here, change their threshold and direction, or remove them.</string>
+    <string name="alerts_intro">Create alerts here, change their limit price and direction, or remove them.</string>
     <string name="alerts_empty">No price alert yet. Create one below or in the detail view of a set.</string>
     <string name="alerts_armed">Active</string>
     <string name="alerts_fired">Triggered</string>
     <string name="alerts_last">last %1$s</string>
-    <string name="alerts_bad_value">The threshold must be greater than 0.</string>
+    <string name="alerts_bad_value">The limit price must be greater than 0.</string>
     <string name="alerts_delete">Delete price alert?</string>
-    <string name="alerts_confirm_delete">The price alert for %1$s will be deleted. You would have to set the threshold again.</string>
+    <string name="alerts_confirm_delete">The price alert for %1$s will be deleted. You would have to set the limit price again.</string>
 
     <!-- Vouchers (LEGO gift cards in your own profile) -->
     <string name="vouchers_title">Vouchers</string>
@@ -1059,8 +1064,8 @@
     <string name="vouchers_cd_copy_number">Copy number %1$s</string>
     <string name="nav_group_account">Account</string>
     <string name="nav_group_tools">Tools</string>
-    <string name="detail_pnl_tile">Profit/loss</string>
-    <string name="finance_stat_purchase">Purchase sum</string>
+    <string name="detail_pnl_tile">Profit / loss</string>
+    <string name="finance_stat_purchase">Purchase price</string>
     <string name="finance_stat_purchase_basis">Paid for valued items</string>
     <string name="finance_stat_purchase_hint">At the recorded purchase price</string>
     <string name="finance_stat_value">Market value</string>
@@ -1103,7 +1108,7 @@
     <string name="widget_total">Total</string>
     <string name="widget_empty">Open the app once to load the figures.</string>
     <string name="widget_as_of">As of %1$s</string>
-    <string name="widget_description">Collection value, profit/loss today and overall.</string>
+    <string name="widget_description">Collection value, profit / loss today and overall.</string>
     <string name="widget_preview_value">CHF 112,480.00</string>
     <string name="widget_preview_today">+CHF 1,035.20</string>
     <string name="widget_preview_total">+CHF 21,940.50</string>
@@ -1279,10 +1284,10 @@
     <string name="barcode_already_owned">Already in your collection (×%1$d)</string>
     <string name="alerts_create_title">Create price alert</string>
     <string name="alerts_create">Create alert</string>
-    <string name="alerts_create_lock_reason">Enter the set number and threshold, then create.</string>
+    <string name="alerts_create_lock_reason">Enter the set number and limit price, then create.</string>
     <string name="household_invite_share">Share</string>
     <string name="household_invite_valid_until">Valid until %1$s</string>
-    <string name="household_redeem_lock_reason">Enter the code, then link.</string>
+    <string name="household_redeem_lock_reason">Enter the code, then accept the invitation.</string>
     <string name="parts_quantity_hint">Number of identical parts</string>
     <string name="minifigs_quantity_hint">Number of identical minifigures</string>
     <string name="background_jobs">Jobs</string>
@@ -1291,14 +1296,14 @@
     <string name="gallery_detail_empty">Tap a set to see it here</string>
     <string name="partslist_reset_title">Reset parts list?</string>
     <string name="partslist_reset_text">All sets and the generated list will be removed.</string>
-    <string name="alerts_threshold">Threshold</string>
+    <string name="alerts_threshold">Limit price</string>
     <string name="trash_title">Trash</string>
     <string name="trash_hint">Deleted sets, manually added parts and minifigures stay here for 30 days and can be restored. After that they are removed for good.</string>
     <string name="trash_empty">The trash is empty.</string>
     <string name="trash_restore">Restore</string>
     <string name="trash_restore_was">Restore: %1$s</string>
     <string name="trash_restored">Restored</string>
-    <string name="trash_quantity">Quantity %1$d</string>
+    <string name="trash_quantity">Count %1$d</string>
     <string name="trash_until">deleted permanently on %1$s</string>
     <string name="trash_delete_final">Delete permanently</string>
     <string name="trash_delete_final_was">Delete permanently: %1$s</string>

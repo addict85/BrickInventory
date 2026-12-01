@@ -44,6 +44,7 @@ import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.management.ui.ManagementTarget
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.MIDDLE_WIDTH_DP
 import ch.brickinventoryapp.ui.NavigationMode
 import ch.brickinventoryapp.ui.TabTarget
 import ch.brickinventoryapp.ui.components.LocalOfflineHints
@@ -122,10 +123,12 @@ fun MainScaffold(
     var snackbarHeight by remember { mutableIntStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val kind = navigationMode(maxWidth.value, LocalDensity.current.fontScale)
+        val narrow = maxWidth.value < MIDDLE_WIDTH_DP
         // On wide windows the side bar stands at full height on the left, app bar
         // and content to the right of it — the same destinations as below, “More” included.
         Row(Modifier.fillMaxSize()) {
-        if (kind == NavigationMode.SIDEBAR) TabSidebar(bottomNavItems, ::isSelected, ::tabChoose)
+        if (kind == NavigationMode.SIDEBAR) TabSidebar(bottomNavItems, ::isSelected, ::tabChoose,
+            iconsOnly = narrow)
         Scaffold(
             modifier = Modifier.weight(1f).nestedScroll(collapse.nestedScrollConnection),
             topBar = {

@@ -88,7 +88,9 @@ fun HouseholdRoute(
         HouseholdCard(
             state = household,
             onCreateInvite = { vm.createHouseholdInvite() },
-            onRedeemInvite = { code -> vm.redeemHouseholdInvite(code) },
+            onRedeemInvite = { code -> vm.checkHouseholdInvite(code) },
+            onAcceptInvite = vm::acceptHouseholdInvite,
+            onDismissInvite = vm::dismissHouseholdInvite,
             onUnlink = { id -> vm.unlinkHousehold(subUserId = id) },
             onUnlinkParent = { id -> vm.unlinkHousehold(mainUserId = id) },
             onDiscard = { id -> vm.discardSeparateAccount(id) },

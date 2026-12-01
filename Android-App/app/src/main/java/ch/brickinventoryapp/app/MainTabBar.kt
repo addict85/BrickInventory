@@ -110,6 +110,11 @@ private fun RowScope.TabItem(
 internal fun TabSidebar(
     targets: List<Tab>,
     chosen: (Any) -> Boolean, onChoice: (Any) -> Unit,
+    /**
+     * A phone at large font: icons only, names for TalkBack and as a tooltip. Labelled at 200 %,
+     * the bar took a third of the width and the content wrapped every second line.
+     */
+    iconsOnly: Boolean = false,
 ) {
     val colors = tabColors(MaterialTheme.colorScheme)
     val size = MaterialTheme.typography.labelMedium.fontSize
@@ -120,7 +125,9 @@ internal fun TabSidebar(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             targets.forEach { (screen, icon, name) ->
-                TabTarget(chosen(screen), name, size, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
+                if (iconsOnly) WithTooltip(name, Modifier.fillMaxWidth()) {
+                    TabTarget(chosen(screen), name, null, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
+                } else TabTarget(chosen(screen), name, size, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
             }
         }
     }

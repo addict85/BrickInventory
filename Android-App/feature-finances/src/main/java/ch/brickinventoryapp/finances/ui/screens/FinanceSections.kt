@@ -103,7 +103,7 @@ internal fun LazyListScope.financeFigRows(figsValuation: FiguresValuationView?, 
                 quantity = row.quantity,
                 priceStr = fmtValue(row.value),
                 purchaseStr = row.purchaseTotal?.let { fmtValue(it) },
-                purchaseSum = row.quantity > 1,
+                purchaseEach = row.purchasePrice.takeIf { row.quantity > 1 }?.let { fmtValue(it) },
                 condition = row.condition,
                 pnlPercent = row.pnlPercent,
             )
@@ -142,7 +142,7 @@ internal fun LazyListScope.financePartRows(partsValuation: PartsValuationView?, 
                 quantity = row.quantity,
                 priceStr = fmtValue(row.value),
                 purchaseStr = row.purchaseTotal?.let { fmtValue(it) },
-                purchaseSum = row.quantity > 1,
+                purchaseEach = row.purchasePrice.takeIf { row.quantity > 1 }?.let { fmtValue(it) },
                 condition = row.condition,
                 pnlPercent = row.pnlPercent,
             )
@@ -231,8 +231,7 @@ internal fun LazyListScope.financeSetRows(valuation: ValuationView, showSets: Bo
                     }
                     rowPurchase?.let {
                         Text(
-                            if (rowQty > 1) stringResource(R.string.finance_purchase_total, fmtValue(it))
-                            else stringResource(R.string.finance_purchase_short, fmtValue(it)),
+                            purchaseLabel(fmtValue(it), row.purchasePrice.takeIf { rowQty > 1 }?.let(fmtValue)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

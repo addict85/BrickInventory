@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -78,7 +79,8 @@ import java.util.Locale
  *   tab-wraps          label again as text without line limit → red “tab bar …”
  *   tab-shrinks-to-7sp  lower bound again fixed 7 sp → red “tab bar never shrinks …”
  *   tab-floor-normal-size  lower bound again the normal size → red “tab label grows …”
- *   tab-own-size     all labelled, each in its own size → red “tab bar breaks …”
+ *   tab-own-size     all labelled, each in its own size → red “tab bar breaks …” (test since replaced
+ *                    by “on a phone at 200 percent the side bar shows icons …”)
  *   tab-label-slack-wide  8 dp kept free beside each label → red “at normal size every destination …”
  *   search-beside-filter-text    filter button with text already from 360 dp → red “search placeholder …”
  *   history-from-two-points   line already from two points → red “price history …”
@@ -149,8 +151,13 @@ class LargeFontAndTabletTest {
         visible
     }
 
+    /**
+     * Counter-checks (measured 01.12.2026): navigationMode() without its font condition → red
+     * here (the bottom bar labels the chosen destination); TabSidebar with iconsOnly = false
+     * → red here (five labels, the bar a third of the width).
+     */
     @Test
-    fun `tab bar breaks no word at 200 percent`() {
+    fun `on a phone at 200 percent the side bar shows icons with their names and stays narrow`() {
         val targets = fiveTargets
         show(font = 2f) {
             val nav = rememberNavController()
@@ -165,14 +172,12 @@ class LargeFontAndTabletTest {
                 NavHost(nav, startDestination = FinanceTarget.Finance) { composable<FinanceTarget.Finance> { } }
             }
         }
-        val visible = visibleLabels(targets)
-        assertTrue("the chosen destination is not labeled", ctx.getString(R.string.nav_finance) in visible)
-        // At 200 % the phone gets the side bar: every destination keeps its name, not only the chosen one.
-        // Counter-check: navigationMode() without its font condition → red here (one label of five).
-        assertEquals("labelled destinations", targets.size, visible.size)
-        visible.forEach { wholeOneRow(it, "Reiterleiste") }
-        val sizes = visible.map { layout(textNode(it)).layoutInput.style.fontSize }.toSet()
-        assertTrue("tab bar in different sizes: $sizes", sizes.size == 1)
+        // visibleLabels() asserts that each unlabelled destination carries its name and is tappable.
+        assertEquals("labelled destinations", emptyList<String>(), visibleLabels(targets))
+        val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+        val bar = compose.onNode(androidx.compose.ui.test.hasContentDescription(ctx.getString(R.string.nav_finance)))
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue("the side bar takes ${bar.right / width} of the width", bar.right <= width / 4)
     }
 
     /** The app's own five destinations at normal size: each carries its label, not only the selected one. */
@@ -206,6 +211,8 @@ class LargeFontAndTabletTest {
     /** At 200 % the labels stand at least one and a half times as large as at 100 %. */
     @Test
     fun `tab label grows at 200 percent at least to one and a half times`() {
+        // The tablet: its side bar keeps every label (a phone shows icons only at 200 %).
+        RuntimeEnvironment.setQualifiers("de-rCH-w800dp-h1280dp-port-xhdpi")
         val targets = fiveTargets
         var normal = 0f
         show(font = 2f) {
@@ -223,7 +230,10 @@ class LargeFontAndTabletTest {
             }
         }
         val visible = visibleLabels(targets)
-        assertTrue("no label visible", visible.isNotEmpty())
+        assertEquals("labelled destinations", targets.size, visible.size)
+        visible.forEach { wholeOneRow(it, "Seitenleiste") }
+        val sizes = visible.map { layout(textNode(it)).layoutInput.style.fontSize }.toSet()
+        assertTrue("side bar in different sizes: $sizes", sizes.size == 1)
         visible.forEach { text ->
             val t = layout(textNode(text))
             val set = t.layoutInput.style.fontSize.value * t.layoutInput.density.fontScale

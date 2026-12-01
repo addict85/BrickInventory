@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.account
 
+import ch.brickinventoryapp.account.ui.PendingInvite
 import ch.brickinventoryapp.account.ui.StepUpKind
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
@@ -47,7 +48,7 @@ import org.junit.Test
  * Counter-checks (measured 01.12.2026, each alone):
  *   F  the repository dropping the factor's code (`factorCode = null`) → red “with a second
  *      factor its code travels as factor_code …”
- *   G  redeemHouseholdInvite() calling the repository without the gate (no proof) →
+ *   G  acceptHouseholdInvite() calling the repository without the gate (no proof) →
  *      red “joining a household asks for the proof …” and “… factor_code …” (no dialog)
  *   I  gate.cancel() also sending the step once more → red “cancelling the proof …” and the two
  *      household tests above it
@@ -59,6 +60,7 @@ import org.junit.Test
  *       → red “a threshold of zero does not go out”
  */
 private const val REDEEM = "/api/v2/settings/household/redeem"
+private const val CHECK = "/api/v2/settings/household/redeem/check"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
@@ -78,6 +80,7 @@ class SettingsViewModelTest {
             "/api/v2/storage/locations/3" to """{"success":true,"location":{"id":3,"name":"Keller"}}""",
             "/api/v2/storage/locations" to """{"success":true,"locations":[{"id":3,"name":"Keller"}]}""",
             "/api/v2/settings" to """{"success":true}""",
+            CHECK to """{"success":true,"inviter":{"id":1,"username":"brickfan"}}""",
             "/api/v2/settings/household/redeem" to """{"success":true,"error":"Verknüpft mit brickfan"}""",
             "/api/v2/settings/household" to """{"success":true,"is_sub":true}""",
             "/api/v2/sets/household-members" to """{"success":true,"members":[{"id":1,"username":"brickfan","is_self":true},{"id":2,"username":"kind"}]}""",
@@ -159,18 +162,48 @@ class SettingsViewModelTest {
     @Test
     fun `a redeemed invitation loads status and household accounts`() {
         val vm = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api))).shown { it.householdState }
-        vm.redeemHouseholdInvite(" ABC123 ")
+        join(vm, " ABC123 ")
         assertTrue("accounts there", t.viewport.accounts.value.householdMembers.size == 2)
         assertTrue("status there", vm.householdState.value.status?.isSub == true)
-        assertTrue(paths.requestsTo("POST /api/v2/settings/household/redeem").single().isNotEmpty())
         assertTrue(redeemBodies().single().contains(""""code":"ABC123""""))
         assertEquals(1, vm.householdState.value.redeemed)
+    }
+
+    /** Code checked, question answered with yes: what the card and its question do on "Einladung annehmen". */
+    private fun join(vm: HouseholdViewModel, code: String) {
+        vm.checkHouseholdInvite(code)
+        vm.acceptHouseholdInvite()
+    }
+
+    @Test
+    fun `the question names the inviter and nothing links before the yes`() {
+        val vm = householdVm()
+        vm.checkHouseholdInvite(" ABC123 ")
+        assertEquals(PendingInvite("ABC123", "brickfan"), vm.householdState.value.pendingInvite)
+        val checked = paths.requests.indices.single { paths.requests[it].endsWith(CHECK) }
+        assertTrue(paths.bodyBytes[checked].contains(""""code":"ABC123""""))
+        vm.dismissHouseholdInvite()
+        assertNull(vm.householdState.value.pendingInvite)
+        assertTrue("linked without a yes", redeemBodies().isEmpty())
+        assertNull("no step-up without a yes", vm.stepUp.value)
+    }
+
+    @Test
+    fun `an invalid code stays on the card and asks nothing`() {
+        paths.responses[CHECK] = """{"success":false,"code":"invite_code_expired","error":"Code abgelaufen"}"""
+        paths.codes[CHECK] = 409
+        val vm = householdVm()
+        vm.checkHouseholdInvite("ABC123")
+        assertNull(vm.householdState.value.pendingInvite)
+        assertEquals("Code abgelaufen", vm.householdState.value.fetch.errorMessage.text)
+        vm.acceptHouseholdInvite()
+        assertTrue("linked without a checked code", redeemBodies().isEmpty())
     }
 
     private fun householdVm() =
         t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api))).shown { it.householdState }
 
-    private fun redeemBodies() = paths.requests.indices.filter { "household/redeem" in paths.requests[it] }.map { paths.bodyBytes[it] }
+    private fun redeemBodies() = paths.requests.indices.filter { paths.requests[it].endsWith("household/redeem") }.map { paths.bodyBytes[it] }
 
     private fun refuseRedeem(code: String, stepUp: String) {
         paths.responses[REDEEM] = """{"success":false,"error":"Bitte bestätigen","code":"$code","step_up":"$stepUp"}"""
@@ -186,7 +219,7 @@ class SettingsViewModelTest {
     fun `joining a household asks for the proof the server names and sends it along`() {
         refuseRedeem("current_password_required", "password")
         val vm = householdVm()
-        vm.redeemHouseholdInvite(" ABC123 ")
+        join(vm, " ABC123 ")
         assertEquals(StepUpKind.PASSWORD, vm.stepUp.value?.kind)
         assertEquals(0, vm.householdState.value.redeemed)
         assertTrue("the refusal belongs in the dialog", vm.householdState.value.fetch !is Load.Failure)
@@ -202,7 +235,7 @@ class SettingsViewModelTest {
     fun `with a second factor its code travels as factor_code, the invitation stays code`() {
         refuseRedeem("second_factor_required", "second_factor")
         val vm = householdVm()
-        vm.redeemHouseholdInvite("ABC123")
+        join(vm, "ABC123")
         assertEquals(StepUpKind.CODE, vm.stepUp.value?.kind)
         acceptRedeem()
         vm.gate.confirm(" 123456 ")
@@ -215,7 +248,7 @@ class SettingsViewModelTest {
     fun `cancelling the proof links nothing`() {
         refuseRedeem("current_password_required", "password")
         val vm = householdVm()
-        vm.redeemHouseholdInvite("ABC123")
+        join(vm, "ABC123")
         acceptRedeem()
         vm.gate.cancel()
         assertNull(vm.stepUp.value)
@@ -229,12 +262,12 @@ class SettingsViewModelTest {
             """{"success":false,"code":"too_many_failed_attempts","error":"Bitte in 5 Min. erneut"}"""
         paths.codes["/api/v2/settings/household/redeem"] = 429
         val vm = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api))).shown { it.householdState }
-        vm.redeemHouseholdInvite("ABC123")
+        join(vm, "ABC123")
         assertTrue("Response", vm.householdState.value.fetch is Load.Failure)
         assertEquals("Bitte in 5 Min. erneut", vm.householdState.value.fetch.errorMessage.text)
 
         paths.responses["/api/v2/settings/household/redeem"] = """{"success":false}"""
-        vm.redeemHouseholdInvite("ABC123")
+        join(vm, "ABC123")
         assertTrue("second answer", vm.householdState.value.fetch.errorMessage.text == "t${R.string.household_redeem_locked}")
     }
 }

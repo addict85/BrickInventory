@@ -50,6 +50,8 @@ internal fun HouseholdCard(
     state: HouseholdUiState,
     onCreateInvite: () -> Unit,
     onRedeemInvite: (code: String) -> Unit,
+    onAcceptInvite: () -> Unit,
+    onDismissInvite: () -> Unit,
     onUnlink: (Int) -> Unit,
     onUnlinkParent: (Int) -> Unit,
     onDiscard: (Int) -> Unit,
@@ -80,6 +82,18 @@ internal fun HouseholdCard(
         LinkedSection(st, onDiscard) { id, parent -> separate = id; separateParent = parent }
         InviteSection(state, onCreateInvite)
         RedeemSection(state, redeem, onRedeemInvite)
+    }
+
+    // The yes names who gets access; the step-up for the password follows only after it.
+    state.pendingInvite?.let { invite ->
+        Prompt(
+            title = stringResource(R.string.household_redeem_question, invite.inviter),
+            text = stringResource(R.string.household_redeem_confirm_text, invite.inviter),
+            confirm = stringResource(R.string.household_redeem_submit),
+            onConfirm = onAcceptInvite,
+            onCancel = onDismissInvite,
+            symbol = Icons.Default.Link,
+        )
     }
 
     separate?.let { id ->
@@ -221,7 +235,7 @@ private fun InviteHandOver(c: String) {
     }
 }
 
-/** Accept an invitation: only its code, the login is enough (no password, no second factor). */
+/** Accept an invitation: the code first, then a question naming the inviter, then the step-up. */
 @Composable
 private fun RedeemSection(
     state: HouseholdUiState,

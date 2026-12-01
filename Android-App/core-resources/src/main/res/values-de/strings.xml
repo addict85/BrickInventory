@@ -152,8 +152,11 @@
     <string name="gallery_add_manually">Manuell erfassen</string>
     <string name="gallery_set_number">Setnummer</string>
     <string name="gallery_set_number_placeholder" tools:ignore="TypographyDashes">z. B. 75192-1 oder 75192</string>
+    <string name="gallery_set_number_or_name">Nummer oder Name, z. B. 75192 oder „Falcon“</string>
+    <string name="gallery_suggestions">Sets aus dem Katalog</string>
+    <string name="record_number_pick" tools:ignore="TypographyDashes">Bitte einen Vorschlag antippen oder eine Setnummer wie 10294-1 eingeben.</string>
     <string name="gallery_purchase_price">Kaufpreis (optional)</string>
-    <string name="gallery_purchase_currency">Bezahlt in</string>
+    <string name="gallery_purchase_currency_value">Bezahlt in %1$s</string>
     <string name="gallery_purchase_today">heute</string>
     <string name="gallery_add">Hinzufügen</string>
 
@@ -222,8 +225,8 @@
     <string name="detail_storage">Lagerort</string>
     <string name="detail_alert">Preisalarm</string>
     <string name="alert_channel_name">Preisalarme</string>
-    <string name="alert_channel_desc">Meldet, wenn ein Set eine deiner Schwellen reisst.</string>
-    <string name="alert_locked">Ein Set hat eine deiner Schwellen gerissen.</string>
+    <string name="alert_channel_desc">Meldet, wenn ein Set einen deiner Grenzpreise erreicht.</string>
+    <string name="alert_locked">Ein Set hat einen deiner Grenzpreise erreicht.</string>
     <string name="alert_notify">Auf diesem Gerät melden</string>
     <string name="alert_notify_hint">Fragt stündlich im Hintergrund nach. Ohne ihn kommt nur die E-Mail.</string>
     <string name="alert_notify_blocked">Android zeigt Preisalarme auf diesem Gerät zurzeit nicht an: Benachrichtigungen sind in den Systemeinstellungen ausgeschaltet.</string>
@@ -235,7 +238,7 @@
     <string name="detail_alert_chip_above">Steigt über</string>
     <string name="detail_alert_armed">aktiv</string>
     <string name="detail_alert_fired">ausgelöst – wieder aktiv, sobald der Preis zurückkehrt</string>
-    <string name="detail_alert_threshold">Schwelle (%1$s)</string>
+    <string name="detail_alert_threshold">Grenzpreis (%1$s)</string>
     <string name="detail_alert_hint">Wird nach dem Tippen gespeichert</string>
     <string name="detail_alert_saved">Gespeichert: Preis %1$s %2$s · %3$s</string>
     <string name="detail_price_none_yet">noch kein Preis</string>
@@ -347,7 +350,7 @@
     <string name="parts_add_button">Hinzufügen</string>
     <string name="parts_order_color">Nach Farbe</string>
     <string name="parts_order_name">Nach Name</string>
-    <string name="parts_order_quantity">Nach Menge</string>
+    <string name="parts_order_quantity">Nach Anzahl</string>
     <string name="minifigs_order_number">Nach Nummer</string>
 
     <!-- ══════════════ Monitoring screen ══════════════ -->
@@ -397,7 +400,7 @@
     <string name="detail_color">Farbe</string>
     <string name="detail_section_item">Details</string>
     <string name="detail_set_number">Setnummer</string>
-    <string name="detail_added">Erfasst</string>
+    <string name="detail_added">Erfasst am</string>
     <string name="detail_purchase_price">Kaufpreis</string>
     <string name="detail_price_placeholder">Marktpreis</string>
     <string name="detail_section_market">Marktpreis</string>
@@ -585,9 +588,9 @@
     <string name="catalog_buy_bricklink">Auf BrickLink kaufen</string>
     <string name="catalog_search_bricklink">Auf BrickLink suchen</string>
     <string name="catalog_name_english">Name auf Englisch, wie bei Rebrickable und BrickLink</string>
-    <string name="finance_purchase_short">Kaufpreis: %1$s</string>
+    <string name="finance_purchase_short">Kaufpreis %1$s</string>
     <string name="finance_price_failed">Abruf fehlgeschlagen</string>
-    <string name="finance_purchase_total">Kaufsumme: %1$s</string>
+    <string name="finance_purchase_total">Kaufpreis %1$s (je %2$s)</string>
     <string name="household_scope_label">Konten</string>
     <string name="household_scope_all">Alle Konten</string>
     <string name="household_scope_own">Eigene</string>
@@ -599,7 +602,7 @@
     <string name="household_invite_section">Konto einladen</string>
     <string name="household_unlink_title">Verknüpfung lösen?</string>
     <string name="household_unlink_text">Du gehörst danach nicht mehr zum Hauptkonto „%1$s“. Wieder verknüpfen geht nur mit einer neuen Einladung.</string>
-    <string name="household_remove_title">Unterkonto entfernen?</string>
+    <string name="household_remove_title">Verknüpfung lösen?</string>
     <string name="household_remove_text">Du siehst die Sammlung von „%1$s“ danach nicht mehr. Wieder verknüpfen geht nur mit einer neuen Einladung.</string>
     <string name="common_learn_more">Mehr erfahren</string>
     <string name="household_intro">Ein Hauptkonto sieht die Sets, Teile und Minifiguren seiner Unterkonten zusammengefasst. Beide Konten brauchen dieselbe Währung.</string>
@@ -614,11 +617,13 @@
     <string name="household_invite_copy">Kopieren</string>
     <string name="household_invite_label">Einladungscode</string>
     <string name="household_redeem_title">Einladung annehmen</string>
-    <string name="household_redeem_hint">Gib den Code aus dem Hauptkonto ein. Deine Daten bleiben deine.</string>
-    <string name="household_redeem_submit">Verknüpfen</string>
+    <string name="household_redeem_hint">Gib den Code aus dem Hauptkonto ein. Das Hauptkonto sieht und bearbeitet danach deine Sammlung; lösen kannst du die Verknüpfung jederzeit.</string>
+    <string name="household_redeem_question">Einladung von „%1$s“ annehmen?</string>
+    <string name="household_redeem_confirm_text">„%1$s“ kann danach deine Sets, Teile und Minifiguren sehen und ändern. Lösen kannst du die Verknüpfung jederzeit unter Haushalt.</string>
+    <string name="household_redeem_submit">Einladung annehmen</string>
     <string name="household_redeem_locked">Zu viele Fehlversuche. Bitte versuche es später erneut.</string>
     <string name="household_unlink">Verknüpfung lösen</string>
-    <string name="household_remove">Entfernen</string>
+    <string name="household_remove">Verknüpfung lösen</string>
     <string name="household_move_ok">Set verschoben – %1$s und %2$s mitgenommen.</string>
     <plurals name="household_move_parts">
         <item quantity="one">%1$d Teil</item>
@@ -631,8 +636,8 @@
     <string name="cd_search_clear">Suche leeren</string>
     <string name="cd_password_show">Passwort anzeigen</string>
     <string name="cd_password_hide">Passwort verbergen</string>
-    <string name="cd_qty_increase">Menge erhöhen</string>
-    <string name="cd_qty_decrease">Menge verringern</string>
+    <string name="cd_qty_increase">Anzahl erhöhen</string>
+    <string name="cd_qty_decrease">Anzahl verringern</string>
     <string name="cd_edit_cache_ttl">Speicherdauer bearbeiten</string>
     <string name="cd_edit_limits">Abrufgrenzen bearbeiten</string>
     <string name="common_no_app_to_open">Keine App gefunden, um diesen Link zu öffnen</string>
@@ -773,7 +778,7 @@
     <string name="csv_desc_parts">Teilenummer, Anzahl, Farbe, Stückpreis, Zustand und Kaufdatum</string>
     <string name="csv_desc_figs">Figurennummer (Rebrickable oder BrickLink), Anzahl, Stückpreis, Zustand und Kaufdatum</string>
     <string name="csv_desc_wanted">Setnummer, Zustand und seit wann es auf der Liste steht</string>
-    <string name="csv_desc_alerts">Setnummer, Zustand, Richtung (unter/über), Schwelle und Währung</string>
+    <string name="csv_desc_alerts">Setnummer, Zustand, Richtung (unter/über), Grenzpreis und Währung</string>
     <string name="csv_upload_sets">Sets importieren…</string>
     <string name="csv_upload_parts">Teile importieren…</string>
     <string name="csv_upload_figs">Minifiguren importieren…</string>
@@ -848,19 +853,19 @@
     <string name="wanted_taken">In die Sammlung übernommen</string>
     <string name="wanted_taken_existing">War schon in der Sammlung – von der Merkliste entfernt</string>
     <string name="wanted_need_number">Bitte Setnummer eingeben</string>
-    <string name="wanted_threshold">Schwelle (optional)</string>
+    <string name="wanted_threshold">Grenzpreis (optional)</string>
     <string name="detail_compare">Preisvergleich</string>
     <string name="wanted_since">Auf der Liste seit</string>
     <string name="wanted_remove">Von der Merkliste entfernen</string>
     <string name="alerts_group">Preisalarme</string>
-    <string name="alerts_intro">Hier legst du Alarme an, änderst Schwelle und Richtung oder entfernst sie.</string>
+    <string name="alerts_intro">Hier legst du Alarme an, änderst Grenzpreis und Richtung oder entfernst sie.</string>
     <string name="alerts_empty">Noch kein Preisalarm gesetzt. Lege unten einen an oder in der Detailansicht eines Sets.</string>
     <string name="alerts_armed">Aktiv</string>
     <string name="alerts_fired">Ausgelöst</string>
     <string name="alerts_last">zuletzt %1$s</string>
-    <string name="alerts_bad_value">Die Schwelle muss grösser als 0 sein.</string>
+    <string name="alerts_bad_value">Der Grenzpreis muss grösser als 0 sein.</string>
     <string name="alerts_delete">Preisalarm löschen?</string>
-    <string name="alerts_confirm_delete">Der Preisalarm für %1$s wird gelöscht. Die Schwelle müsstest du danach neu setzen.</string>
+    <string name="alerts_confirm_delete">Der Preisalarm für %1$s wird gelöscht. Den Grenzpreis müsstest du danach neu setzen.</string>
 
     <!-- Gutscheine (LEGO-Geschenkkarten im eigenen Profil) -->
     <string name="vouchers_title">Gutscheine</string>
@@ -1036,8 +1041,8 @@
     <string name="vouchers_cd_copy_number">Nummer %1$s kopieren</string>
     <string name="nav_group_account">Konto</string>
     <string name="nav_group_tools">Werkzeuge</string>
-    <string name="detail_pnl_tile">Gewinn/Verlust</string>
-    <string name="finance_stat_purchase">Kaufsumme</string>
+    <string name="detail_pnl_tile">Gewinn / Verlust</string>
+    <string name="finance_stat_purchase">Kaufpreis</string>
     <string name="finance_stat_purchase_basis">Bezahlt für bewertete Teile</string>
     <string name="finance_stat_purchase_hint">Zum erfassten Kaufpreis</string>
     <string name="finance_stat_value">Marktwert</string>
@@ -1080,7 +1085,7 @@
     <string name="widget_total">Total</string>
     <string name="widget_empty">Öffne die App einmal, um die Zahlen zu laden.</string>
     <string name="widget_as_of">Stand %1$s</string>
-    <string name="widget_description">Wert der Sammlung, Gewinn/Verlust heute und gesamt.</string>
+    <string name="widget_description">Wert der Sammlung, Gewinn / Verlust heute und gesamt.</string>
     <string name="widget_preview_value">CHF 112’480.00</string>
     <string name="widget_preview_today">+CHF 1’035.20</string>
     <string name="widget_preview_total">+CHF 21’940.50</string>
@@ -1256,10 +1261,10 @@
     <string name="barcode_already_owned">Schon in deiner Sammlung (×%1$d)</string>
     <string name="alerts_create_title">Preisalarm anlegen</string>
     <string name="alerts_create">Alarm anlegen</string>
-    <string name="alerts_create_lock_reason">Setnummer und Schwelle eingeben, dann anlegen.</string>
+    <string name="alerts_create_lock_reason">Setnummer und Grenzpreis eingeben, dann anlegen.</string>
     <string name="household_invite_share">Teilen</string>
     <string name="household_invite_valid_until">Gültig bis %1$s</string>
-    <string name="household_redeem_lock_reason">Code eingeben, dann verknüpfen.</string>
+    <string name="household_redeem_lock_reason">Code eingeben, dann Einladung annehmen.</string>
     <string name="parts_quantity_hint">Anzahl gleicher Teile</string>
     <string name="minifigs_quantity_hint">Anzahl gleicher Minifiguren</string>
     <string name="background_jobs">Aufträge</string>
@@ -1268,14 +1273,14 @@
     <string name="gallery_detail_empty">Ein Set antippen, um es hier zu sehen</string>
     <string name="partslist_reset_title">Bauliste zurücksetzen?</string>
     <string name="partslist_reset_text">Alle Sets und die erstellte Liste werden entfernt.</string>
-    <string name="alerts_threshold">Schwelle</string>
+    <string name="alerts_threshold">Grenzpreis</string>
     <string name="trash_title">Papierkorb</string>
     <string name="trash_hint">Gelöschte Sets, manuell erfasste Teile und Minifiguren bleiben 30 Tage hier und lassen sich zurückholen. Danach werden sie endgültig entfernt.</string>
     <string name="trash_empty">Der Papierkorb ist leer.</string>
     <string name="trash_restore">Wiederherstellen</string>
     <string name="trash_restore_was">Wiederherstellen: %1$s</string>
     <string name="trash_restored">Wiederhergestellt</string>
-    <string name="trash_quantity">Menge %1$d</string>
+    <string name="trash_quantity">Anzahl %1$d</string>
     <string name="trash_until">wird am %1$s endgültig gelöscht</string>
     <string name="trash_delete_final">Endgültig löschen</string>
     <string name="trash_delete_final_was">Endgültig löschen: %1$s</string>

@@ -55,7 +55,7 @@ class InvitationCopyTest {
                 CompositionLocalProvider(LocalSdkLevel provides level.value) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         HouseholdCard(HouseholdUiState(status = status, inviteCode = "ABCD-1234"),
-                            onCreateInvite = {}, onRedeemInvite = {}, onUnlink = {}, onUnlinkParent = {},
+                            onCreateInvite = {}, onRedeemInvite = {}, onAcceptInvite = {}, onDismissInvite = {}, onUnlink = {}, onUnlinkParent = {},
                             onDiscard = {})
                     }
                 }
