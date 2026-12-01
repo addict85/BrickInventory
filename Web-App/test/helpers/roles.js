@@ -22,10 +22,7 @@ function asRole(url, role) {
   return u.toString();
 }
 
-/** Does the file still run as superuser? The marker stands in the head of the test file
- * (ratchet in test/roles-separation-db.test.js). @param {string} source */
+/** Does the file run as superuser? The marker `@superuser` stands in its header. @param {string} source */
 const asSuperuser = source => /^\s*(\*|\/\/)\s*@superuser\b/m.test(source);
-/** Does the file call services in the system context (helpers/system-frame.js)? @param {string} source */
-const inSystemFrame = source => /^require\('\.\/helpers\/systemrahmen'\);/m.test(source);
 
-module.exports = { roles, asRole, asSuperuser, inSystemFrame };
+module.exports = { roles, asRole, asSuperuser };

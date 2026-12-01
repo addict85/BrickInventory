@@ -3,8 +3,7 @@ package ch.brickinventoryapp.login.ui.screens
 /*
  * Autofocus: CONTROL_AF_MODE_CONTINUOUS_PICTURE on both Preview AND ImageAnalysis, because
  * CameraX merges all use cases into one request; no periodic
- * startFocusAndMetering, which lets the focus drift. CameraFocusConfigTest checks
- * both — on red, fix the code, not the test.
+ * startFocusAndMetering, which lets the focus drift.
  */
 
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop

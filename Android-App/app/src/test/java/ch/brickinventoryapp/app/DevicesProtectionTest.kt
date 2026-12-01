@@ -42,18 +42,18 @@ import java.io.File
  * screen does not count in protected areas; without a choice by the
  * user screenshots and the app overview's thumbnail are allowed.
  *
- * Counter-checks (Robolectric, measurable only in CI; job `counter-checks`):
+ * Counter-checks (Robolectric, each measured red once):
  *   (a) OverlayGuard() does not install the filter → red “a partially
  *       obscured window …” (patch partially-obscured-let-through)
  *   (b) hidePreview() with default true → red “a new installation
  *       allows screenshots …” (patch preview-default-on)
  *   (c) Schrittsperre shows the content without confirmation (`if (unlocked || reason.isNotEmpty())`) →
  *       red “the management shows itself only after the device lock”
- *       (counter-checks/management-without-device-lock.patch)
+ *
  *   (d) saveServerUrl() does not call the listeners → red “a different server cancels
- *       running calls …” (counter-checks/server-switch-without-cancel.patch)
+ *       running calls …”
  *   (e) saveServerUrl() compares only the origin for the token → red “a different
- *       path on the same host discards the token” (counter-checks/path-change-keeps-token.patch)
+ *       path on the same host discards the token”
  *   (f) PrivacyShield() without OverlayGuard() → red “sensitive pages are
  *       protected against overlays” (patch screen-protection-without-overlay)
  */

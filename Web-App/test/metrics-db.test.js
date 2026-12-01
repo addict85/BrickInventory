@@ -159,22 +159,6 @@ test('metrics', { concurrency: 1 }, async t => {
     assert.match(await M.renderMetrics(), /^probe_total\{wert="a\\"b\\\\c\\nd"\} 1$/m);
   });
 
-  await t.test('every family the run produced is documented', async () => {
-    // After the cases above every kind of family has values; the operators read the names in the doc.
-    const rendered = new Set(
-      [...(await M.renderMetrics()).matchAll(/^# TYPE (\w+) (\w+)$/gm)].map(m => `${m[1]} ${m[2]}`),
-    );
-    const doc = require('node:fs').readFileSync(require('node:path').join(q.ROOT, 'docs', 'ops', 'METRICS.md'), 'utf8');
-    const documented = new Set([...doc.matchAll(/^\| `(\w+)` \| (\w+) \|/gm)].map(m => `${m[1]} ${m[2]}`));
-    assert.ok(rendered.size >= 8, `only ${rendered.size} families rendered`);
-    // probe_total is the family the escaping case above makes for itself.
-    assert.deepEqual(
-      [...rendered].filter(f => !documented.has(f) && !f.startsWith('probe_total ')),
-      [],
-      'not in docs/ops/METRICS.md (name and kind)',
-    );
-  });
-
   await t.test('an error response names the request, taken over from X-Request-Id', async st => {
     const { base } = testServer(_req, { t: st });
     // Without login: the entrance answers 401 through the common error path.

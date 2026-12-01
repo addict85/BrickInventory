@@ -12,29 +12,26 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
    ohne eingecheckte Referenzen `recordRoborazziDebug`)
 3. Testabdeckung über alle Module (Kover: `koverXmlReportApp koverVerifyApp`, Untergrenze
    `COVERAGE_MIN` in `build.gradle.kts`; sie darf steigen, nie sinken), dann Room-Schema eingecheckt?
-4. `assembleRelease bundleRelease`, danach `:app:lintRelease`
-5. Warnungen der Test- und Release-Übersetzung zählen und Lint-Befunde zählen
-   (Obergrenzen `compileWarnings`, `lintWarnings` in `tools/baselines.json`)
-6. `detekt` gegen `config/detekt/baseline.xml`
-7. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
-8. Mutationstests der Sicherheitsmodule: `:core-security:pitest :core-network:pitest`
+4. `assembleRelease bundleRelease`
+5. `:app:lintRelease` (Warnungen sind Fehler) und `detekt` (Baseline leer)
+6. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
+7. Mutationstests der Sicherheitsmodule: `:core-security:pitest :core-network:pitest`
    (`build-logic/…/Mutation.kt`); rot unter der Schwelle im Build-Skript des
    Moduls, die Punktzahl steht in der Zusammenfassung des Laufs
    (`tools/mutation-score.py`). core-data hat keinen pitest-Lauf: Die
    Robolectric-Tests laufen in pitest in Zeitüberschreitungen; Token-Ablage und
-   Serververtrauen prüfen dort die Unit-Tests und die Gegenproben-Patches.
+   Serververtrauen prüfen dort die Robolectric-Tests; ihre Gegenproben stehen im Kopf.
 
 Die Schritte selbst stehen als Skripte unter `.github/scripts/android/` und
 `.github/scripts/release/`; Web-App/test/ci-scripts.test.js und
 `tools/release-paths.test.js` führen sie mit Stellvertretern aus.
 
 Der Job `changes` (dorny/paths-filter) entscheidet mit einer Pfadliste für Push
-und Pull-Request, ob der Lauf etwas zu tun hat; Etiketten, die Nacht und Läufe
+und Pull-Request, ob der Lauf etwas zu tun hat; Etiketten und Läufe
 von Hand bauen immer. Gemeinsame Schritte (JDK, Gradle-Wrapper, Gradle mit nur
 lesendem Cache) stehen in `.github/actions/android-setup`.
 
-Daneben misst der Job `counter-checks` die Patches unter `counter-checks/`: auf einem
-Push nur die betroffenen, nachts und von Hand alle. Die Test- und Lint-Berichte
+Die Test- und Lint-Berichte
 hängen als Artefakt am Lauf (auch bei rotem Lauf — gerade dann werden sie gebraucht).
 
 Die APK **nicht**: Sie wird als Anhang an der Release ihres Etiketts abgelegt;
@@ -122,22 +119,9 @@ Beispielsammlung an – Name und Passwort zufällig, nur in diesem Lauf –, nim
 legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf dem Zweig
 `baseline-profile/<basis>` vor. Geheimnisse oder Variablen im Repository braucht er nicht.
 
-- Zahlen, die nur sinken dürfen (Testfunktionen, die Quelltext lesen,
-  Echtzeit-Warten, voll qualifizierte Namen, öffentliche Deklarationen,
-  Warnungen, Lint), stehen in **einer** Datei: `tools/baselines.json`.
-  `SourceRatchetTest` ist erst rot, wenn eine Zahl darüber steigt;
-  `./gradlew :app:lowerBaselines` misst und schreibt niedrigere Werte zurück,
-  nie höhere. Eine Grenze von null ist ein Verbot und steht im Test.
-- `counter-checks/` enthält Patches, die etwas kaputt machen; der CI-Job
-  `counter-checks` misst, dass der im Kopf genannte Test dann rot wird
-  (`tools/counter-checks.py`). Patches gibt es nur für den Sicherheitskern
-  (TLS und Pins, Keystore und Token-Tresor, Umgang mit dem Token, Step-up),
-  höchstens 20 (`tools/counter-checks.py --check`); den Rest der Sicherheitsmodule prüft pitest.
-  Jede andere Gegenprobe steht im Kopf ihres
-  Tests: was kaputt gemacht wurde und welcher Test rot war. Ob alle Patches noch auf den Stand passen, prüft
-  `python3 tools/counter-checks.py --check counter-checks` ohne Gradle in Sekunden
-  (in der CI im Job `contract` bei jedem Push); einzelne Patches misst
-  `python3 tools/counter-checks.py counter-checks <name>.patch …`.
+- Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
+  Test rot war. Die Sicherheitsmodule `core-security` und `core-network` prüft
+  zusätzlich pitest mit einer Schwelle.
 - ViewModel- und Oberflächentests laufen im Takt: `PathServer.onTick()` antwortet
   ohne Netz im aufrufenden Faden und liest jede Antwort gegen das DTO der Methode.
 

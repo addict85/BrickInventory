@@ -55,7 +55,7 @@ import java.util.concurrent.TimeUnit
  * cache from which it delivers offline; the API client has none. Coil loads
  * via exactly this image client. Under Robolectric with a real store.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (Robolectric, each measured red once):
  *   server-client-follows-redirect  followRedirects(false) in buildInterceptorClient removed → red “no server client …”
  *   image-client-without-guard      ImageHostGuard not hooked in → red “the image client talks …”
  *   image-client-without-token         the ServerGuard taken out of the image client → red “both clients …”
@@ -63,7 +63,7 @@ import java.util.concurrent.TimeUnit
  *   coil-without-image-client          Coil without the image client's fetcher → red “Coil loads …”
  * Counter-check (run here): `if (isApiClient && BuildConfig.DEBUG)` around the recording → red
  * “both clients are logged …” (image client).
- * Counter-checks (run here, tools/counter-checks.py): server-tls-modern  RESTRICTED_TLS back to
+ * Counter-checks: server-tls-modern  RESTRICTED_TLS back to
  * MODERN_TLS → red “every server client …”; sign-out-tls-unrestricted  the sign-out client without
  * connectionSpecs → red, the same test.
  * Counter-checks (run here): previewTap no longer hooked in → red “… a preview comes from the preview

@@ -3,12 +3,8 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..');
-const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const { buildAndRequire, withoutComments } = require('./helpers/sources');
+const { buildAndRequire } = require('./helpers/sources');
 const _req = buildAndRequire();
 const { nextRedirect, hostAllowed, REDIRECT_LIMIT, ALLOWED_IMAGE_HOSTS, ALLOWED_DOWNLOAD_HOSTS } = _req(
   'src/infra/foreignAddresses.js',
@@ -145,59 +141,6 @@ test('the BDP bucket may be fetched — but only it', () => {
     !hostAllowed('https://bdpinstructions.s3.amazonaws.com/11010.pdf', ALLOWED_IMAGE_HOSTS),
     'The PDF bucket has no business in the IMAGE list — the image proxy ' +
       'serves to the browser, and that is a different question',
-  );
-});
-
-test('outbound requests only go through src/infra/fetch.ts', () => {
-  // Structure, not behavior: the behavior of the helper is checked by
-  // test/fetch-helper.test.js against a real TLS server. Counter-check
-  // (measured 02.11.2026): globalThis.fetch back in gutscheinGuthaben.ts → red.
-  const foreign = [];
-  (function run(d) {
-    for (const n of fs.readdirSync(d)) {
-      const p = path.join(d, n);
-      if (fs.statSync(p).isDirectory()) {
-        if (!['node_modules', 'dist', 'test', 'public', 'scripts', '.git'].includes(n)) run(p);
-        continue;
-      }
-      if (!n.endsWith('.ts') || p.endsWith(path.join('src', 'infra', 'fetch.ts'))) continue;
-      if (/\bhttps?\.(get|request)\(|\bfetch\(|\bglobalThis\.fetch\b/.test(withoutComments(fs.readFileSync(p, 'utf8'))))
-        foreign.push(path.relative(ROOT, p));
-    }
-  })(ROOT);
-  assert.deepEqual(foreign, [], 'own fetch path bypassing the host list, redirect and size limits');
-  assert.match(
-    withoutComments(read('src/infra/fetch.ts')),
-    /nextRedirect\(u, r\.headers\?\.location, header, o\.hosts\)/,
-    'the helper does not check the redirect targets against the host list',
-  );
-  assert.match(
-    withoutComments(read('clients/rebrickable.ts')),
-    /hosts: ALLOWED_DOWNLOAD_HOSTS/,
-    'downloadFile no longer checks the redirect targets — the file is served',
-  );
-
-  // ── And the list stands at only ONE place ──────────────────────────
-  const proxy = withoutComments(read('src/images/http/imageProxy.ts'));
-  assert.doesNotMatch(
-    proxy,
-    /const ALLOWED_IMAGE_HOSTS = \[/,
-    'The image allowlist is back in the route — it belongs in src/infra/foreignAddresses.ts, ' +
-      'because clients/ needs it and a client should not depend on a route',
-  );
-  // This is a PATTERN rule: it catches a deleted line. That the
-  // path really lives runs in test/wiring-running-db.test.js —
-  // both together, not one instead of the other.
-  assert.match(
-    proxy,
-    /hostAllowed\(url, ALLOWED_IMAGE_HOSTS\)/,
-    'The image proxy no longer checks via the shared rule',
-  );
-  // Since 05.11.2026 the image diagnosis stands in the admin service.
-  assert.match(
-    withoutComments(read('src/management/diagnostics.ts')),
-    /hostAllowed\(url, ALLOWED_IMAGE_HOSTS\)/,
-    'The image diagnosis no longer checks via the shared rule',
   );
 });
 

@@ -28,7 +28,7 @@ import java.util.Base64
  * user confirms anew, an uncheckable value never counts as trust. A restart is
  * a new instance on the same SharedPreferences.
  *
- * Counter-checks (Robolectric, measured by CI; job `counter-checks`):
+ * Counter-checks (Robolectric, each measured red once):
  *   trust-pin-plaintext           rememberPin() additionally writes the plaintext → red
  *                                    “pin and switch do not lie in plaintext”
  *   trust-unreadable-allowed       userCaAllowed() takes an unreadable value as

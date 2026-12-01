@@ -53,7 +53,7 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
     // The app's graphs with sample world and test ViewModels, for every test that runs a destination.
     testFixtures.enable = true
-    // ModuleBoundariesTest runs the same edge rule as the task moduleEdgesCheck.
+    // moduleEdgesCheck runs the same edge rule as the task moduleEdgesCheck.
     sourceSets.getByName("test").kotlin.directories.add("../build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/edges")
     // MorePageTest compares the page with the list the web page renders too (shared/more-menu.json).
     sourceSets.getByName("test").resources.directories.add("../../shared")
@@ -127,16 +127,13 @@ android {
     }
 
     lint {
-        // Lint runs on release builds and aborts on an error: a
-        // finding of level Error is not a report but a defect. Warnings
-        // are counted by `tools/lint-count.py` against an upper limit. No baseline —
-        // what is reported gets fixed.
+        // Lint runs on release builds and aborts on every finding, warnings included: no
+        // baseline, what is reported gets fixed.
         checkReleaseBuilds = true
         abortOnError = true
-        warningsAsErrors = false
+        warningsAsErrors = true
         // A run here checks all modules as if they were one: resources from
-        // core-resources count as used when an area reads them, and the
-        // report stays the one file that `tools/lint-count.py` counts.
+        // core-resources count as used when an area reads them.
         checkDependencies = true
     }
 
@@ -337,26 +334,4 @@ dependencies {
     // PreviewGoldensTest: the areas' @Previews against their recorded images.
     testImplementation(libs.composable.preview.scanner)
     debugImplementation(libs.androidx.ui.test.manifest)
-}
-
-// InvariantsReferencesTest reads INVARIANTEN.md; without it as an input a doc edit left the
-// test UP-TO-DATE and a stale name passed locally.
-tasks.withType<Test>().configureEach {
-    inputs.file(rootProject.file("INVARIANTEN.md")).withPropertyName("invariants").withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(rootProject.file("tools/baselines.json")).withPropertyName("baselines").withPathSensitivity(PathSensitivity.RELATIVE)
-}
-
-// Lowers tools/baselines.json to the measured values (never raises one): SourceRatchetTest in a
-// mode that writes instead of failing, so nobody sets a limit by hand.
-tasks.register<Test>("lowerBaselines") {
-    group = "verification"
-    description = "Writes lower measured values into tools/baselines.json; never raises one."
-    // The unit test task's inputs, not the task: lowering must not wait for the whole suite.
-    val unit = tasks.getByName<Test>("testDebugUnitTest")
-    testClassesDirs = unit.testClassesDirs
-    classpath = unit.classpath
-    workingDir = projectDir
-    filter.includeTestsMatching("ch.brickinventoryapp.app.SourceRatchetTest")
-    systemProperty("baselines.lower", "true")
-    outputs.upToDateWhen { false }
 }

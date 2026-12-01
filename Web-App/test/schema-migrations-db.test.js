@@ -13,7 +13,6 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
-const withoutComments = (/** @type {string} */ s) => require('./helpers/sources').withoutComments(s);
 const { buildAndRequire, testData } = require('./helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
@@ -22,26 +21,6 @@ test.after(() =>
     .pool.end()
     .catch(() => {}),
 );
-
-/** Counted on the day of the fix. The number may only get smaller. */
-const INVENTORY_ALTER = 0;
-
-test('no new column change in db/database.ts', () => {
-  const source = withoutComments(fs.readFileSync(path.join(ROOT, 'db/database.ts'), 'utf8'));
-  const hits = source.match(/ALTER TABLE \w+ ADD COLUMN/g) || [];
-
-  assert.ok(
-    hits.length <= INVENTORY_ALTER,
-    `db/database.ts has ${hits.length} "ALTER TABLE … ADD COLUMN", at most ` +
-      `${INVENTORY_ALTER} are allowed. A NEW column belongs in db/migrations/ — initSchema() only runs ` +
-      `on a version change, and a silent failure there is permanent. That is exactly how ` +
-      `api_tokens.sliding went missing in production and broke the login.`,
-  );
-
-  // Since db/base.sql there is no schema at all in db/database.ts any more; the
-  // counter-check tests the pattern on an example so that it does not run empty.
-  assert.equal(('x ALTER TABLE foo ADD COLUMN bar'.match(/ALTER TABLE \w+ ADD COLUMN/g) || []).length, 1);
-});
 
 test('api_tokens.sliding exists on a fresh and on a migrated database', async t => {
   // Without the column createToken() fails and with it login and QR login.

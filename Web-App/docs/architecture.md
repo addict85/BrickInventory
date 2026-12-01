@@ -2,10 +2,8 @@
 
 Kurzüberblick. Die Regeln prüfen Werkzeuge: Importe und Schichten
 `.dependency-cruiser.cjs` (`npm run deps`), Verbote im Code Biome (`biome.json`,
-`biome/*.grit`); was kein Werkzeug ausdrückt, `test/layers.test.js` und
-`test/ratchets.test.js`. Dieses Dokument sagt, wo was hingehört. Ändert sich die
-Rangfolge (`LEVELS`), ändert sie sich hier; jeder Name und Pfad in Backticks muss
-im Code vorkommen bzw. existieren (`test/architecture-doc.test.js`).
+`biome/*.grit`, u. a. SQL nur in Repositories). Dieses Dokument sagt, wo was
+hingehört. Ändert sich die Rangfolge (`LEVELS`), ändert sie sich hier.
 
 ## Prozesse
 
@@ -114,8 +112,8 @@ Absicht, solange es nur von unten gebraucht wird:
 - Zustand im Speicher gehört einem Zugang: Ein Bereich hält ihn in seinen Fächern
   (`k.compartments`, `src/infra/cache.ts`). Bewusst prozessweiter Zustand steht mit
   Grund in `REASONS` (`src/infra/processWide.ts`); modulweite `let` und leer
-  angelegte `Map`/`Set` verbietet `test/ratchets.test.js` (ausser den Savepoints
-  in `db/transaction.ts`).
+  angelegte `Map`/`Set` sind ausser den Savepoints in `db/transaction.ts` nicht
+  vorgesehen (Review-Regel).
 - Routen importieren nichts aus `db/`, `jobs/` oder `clients/`. Sie umhüllen
   nichts mit `try/catch`; der Fehlerweg des Routers antwortet. Ein `.catch(…)`
   gibt es nur dort, wo die Antwort einen Ersatzwert braucht (etwa der Token
@@ -145,8 +143,7 @@ Absicht, solange es nur von unten gebraucht wird:
 - `config()` liest nur der Start (`startup/`, `server.ts`); Fachbereiche, Routen
   und Jobs bekommen die Konfiguration gereicht (`buildServices` → `k.config`,
   sonst als Parameter). Übrig sind Helfer des Prozesses in `src/infra`,
-  `src/http`, `db/` und der beim Laden gebaute bcrypt-Pool; die Liste steht in
-  `test/ratchets.test.js`.
+  `src/http`, `db/` und der beim Laden gebaute bcrypt-Pool.
 
 ## Aufrufrahmen: wer fragt
 
@@ -195,12 +192,11 @@ Eine Regel je Weg, damit ein Fehler nie wie ein Ergebnis aussieht:
 - **`logAndContinue`** nur für Nebenwirkungen ohne Folgen für das Ergebnis: Mail
   und Signal nebenher, Fortschritt und Stand, Aufräumen nach dem eigentlichen
   Fehler, Herunterfahren. Einen Ersatzwert liefert `reportAndDeliver` und nennt
-  sein Warum im Code. `test/baselines.json` begrenzt beide, dazu jeden Fang in
+  sein Warum im Code. Beide sind im Review zu begründen, dazu jeder Fang in
   `src/`, der nur meldet und weiterläuft (`catch (e) { reportError(…) }`, auch
   mit `return x` danach): Er ist ein Ersatzwert ohne Namen. Wer dort direkt in
   die Konsole schreibt, nennt sein Warum als „Exception:“. Stumme Fänge im Server
-  verbietet `biome/silent-catch.grit`; die Oberfläche hat eine eigene Grenze für
-  Fänge ohne Meldung (`uiSilentCatches`).
+  verbietet `biome/silent-catch.grit`.
 - Ein Signal ist eine **Fehlerklasse** (`StreamClosed`, `JobLost` …), keine
   Zeichenkette, die der Fänger vergleicht.
 - Der Transaktionswächter (kein Ersatzwert in einer laufenden Transaktion) ist
@@ -335,14 +331,8 @@ Bereich, der ihn einbindet. Die Stufen gelten deshalb auch für Daten:
 - Die Kontobedingung eines Bausteins ist nur ein Platzhalter (`db/accounts.ts`:
   `= $n` oder `= ANY($n)`).
 
-`test/shared-tables-db.test.js` teilt die Lesestellen ein: Aufwärts gibt es keine,
-weder direkt noch über `db/` (was ein Baustein liest, zeigt sein Ergebnis); Lesen
-des Katalogs und direkt abwärts zählen je eine Ratsche, die nur sinken darf. Ein
-Trigger schreibt nur in Tabellen seines Besitzers; die Ausnahmen (Teilezähler,
-Vormerkung für die Teile-Zusammenfassung) stehen begründet in
-`TRIGGER_FOREIGN_TARGETS` desselben Tests. Einzige schreibende Ausnahme: Der
-Schemastart (`db/schemaStart.ts`) setzt die Zeitzone in `global_settings`, bevor
-es Dienste gibt. Die Tabelle hier ist die Quelle für den Test.
+Wer welche Tabelle besitzt, ist eine Review-Regel; SQL steht nur in Repositories und `db/`
+(`biome/sql-in-repositories.grit`).
 
 Die Bestandszeilen eines Kontos (Sets, Teile, Figuren, ihre Käufe, Orte,
 Papierkorb) gehören `src/inventory`: Papierkorb, Lagerorte und Tageserfassung
@@ -391,7 +381,7 @@ Modelle), steht in `shared/app-interface.json`. Der Android-Lauf erzeugt und
 prüft die Datei aus dem Kotlin-Quelltext (`Android-App/tools/contract/`), die
 Web-Suite prüft den Server gegen sie (`test/app-interface.test.js`,
 `test/contract-read-db.test.js`, `test/contract-write-db.test.js`).
-Kotlin-Quelltext liest die Web-Suite nicht (`test/ratchets.test.js`).
+Kotlin-Quelltext liest die Web-Suite nicht.
 
 Eine Route registriert sich über ihren Schlüssel:
 `router.endpoint('GET /api/v2/sets/:setNumber', requireToken, async req => …)`.

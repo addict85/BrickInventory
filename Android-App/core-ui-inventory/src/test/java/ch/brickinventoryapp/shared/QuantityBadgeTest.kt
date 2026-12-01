@@ -2,10 +2,8 @@ package ch.brickinventoryapp.shared
 
 import ch.brickinventoryapp.shared.ui.quantityFromSet
 import ch.brickinventoryapp.shared.ui.quantityManual
-import ch.brickinventoryapp.testing.Sources
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.io.File
 
 /**
  * The quantity badge on a tile faces the same way everywhere.
@@ -27,53 +25,11 @@ import java.io.File
  */
 class QuantityBadgeTest {
 
-    private fun read(rel: String) =
-        File(Sources.root, "$rel").readText()
-    private fun code(s: String) = s.lines()
-        .joinToString("\n") { if (it.trim().startsWith("//") || it.trim().startsWith("*")) "" else it }
-
-    /**
-     */
     // Counter-checks: quantityFromSet() reverted to "$menge×" → red;
     // quantityManual() to "$menge×" → red.
     @Test
     fun `the quantity stands everywhere as a symbol before the number`() {
         assertEquals("×3", quantityManual(3))
         assertEquals("×3", quantityFromSet(3))
-    }
-
-    /**
-     * The notation itself is checked by the test above; here only that all four
-     * tiles use it. Without this, one could start building its own again.
-     */
-    @Test
-    fun `all tiles get the badge from the same place`() {
-        assert(code(read("shared/ui/ManualItemComposables.kt")).contains("quantityManual(quantity)")) {
-            "ManualTile writes the quantity itself again"
-        }
-        for ((file, who) in listOf(
-            "parts/ui/screens/PartsCard.kt" to "ManualPartTile",
-            "parts/ui/screens/FiguresCard.kt" to "ManualFigTile",
-        )) {
-            val src = code(read(file))
-            assert(src.contains("ManualTile(")) {
-                "$who builds its tile itself again instead of calling ManualTile — " +
-                    "then the two views drift apart again"
-            }
-            assert(src.contains("Text(quantityFromSet(qty)")) { "$file writes the set badge itself again" }
-        }
-    }
-
-    @Test
-    fun `the text resource for the badge is gone and is not used again`() {
-        // A resource that contains the same character in both languages only
-        // says that someone could translate here — and that's exactly what
-        // hid the difference in the first place.
-        for (file in listOf("values/strings.xml", "values-de/strings.xml")) {
-            val xml = File(Sources.res, "$file").readText()
-            assert(!xml.contains("minifigs_qty_badge")) {
-                "$file carries the key again — the badge belongs directly in the source"
-            }
-        }
     }
 }

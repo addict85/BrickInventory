@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
  * The Keystore keys themselves: the token's only works on an unlocked device,
  * and whatever the Keystore can't open never comes back as plaintext.
  *
- * Counter-checks (Robolectric, measured by CI; job `counter-checks`):
+ * Counter-checks (Robolectric, each measured red once):
  *   token-key-without-lock    vaultSpec() without setUnlockedDeviceRequired → red
  *                                   „der Schluessel des Tokens arbeitet nur entsperrt …“
  */

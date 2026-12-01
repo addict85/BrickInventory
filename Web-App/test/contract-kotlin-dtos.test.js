@@ -25,19 +25,26 @@
  *   J  in fileTag() always the first tag instead of Common → red: “one file per tag …”
  *   K  in sample() the class default `test${t.name}()` replaced by emptyValue(t) → red: “a response
  *      shape with required fields gets a test builder …”
+ *   L  (01.12.2026) contract.js --check builds into dist/ again → red: “… and leaves dist/ alone”
+ *      (the parallel suite loads from dist/ while this runs)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const { create, files } = require('../scripts/contract-kotlin-dtos.js');
 
-test('the checked-in Kotlin types are generated from openapi-v2.json', () => {
+test('the checked-in Kotlin types are generated from openapi-v2.json, and the check leaves dist/ alone', () => {
+  require('./helpers/sources').buildAndRequire();
+  const probe = path.join(__dirname, '..', 'dist', 'src', 'contract', 'openapi.js');
+  const before = fs.statSync(probe).mtimeMs;
   const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'contract.js'), '--check'], {
     encoding: 'utf8',
   });
   assert.equal(r.status, 0, r.stderr);
+  assert.equal(fs.statSync(probe).mtimeMs, before, 'contract.js --check rewrote dist/ under the running suite');
 });
 
 /** An empty mapping, overridden as needed. @param {Record<string, any>} [more] */

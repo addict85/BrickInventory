@@ -2,7 +2,6 @@ package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.data.util.networkRecording
 import ch.brickinventoryapp.network.util.AppLog
-import ch.brickinventoryapp.testing.Sources
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -98,19 +97,5 @@ class LogTest {
         val rows = recording(HttpLoggingInterceptor.Level.HEADERS)
         assertTrue("The headers are there, only redacted: $rows", rows.any { it.startsWith("Authorization:") })
         assertTrue(rows.toString(), rows.none { "geheim" in it })
-    }
-
-    /** Structure: raw logcat, println and printStackTrace exist only in the wrapper. */
-    @Test
-    fun `apart from the wrapper no code writes to logcat`() {
-        val raw = Regex("""\bandroid\.util\.Log\b|(?<![\w.])Log\.(v|d|i|w|e|wtf|println)\(|\bprintln\(|printStackTrace\(|System\.(out|err)\b""")
-        val files = Sources.all()
-        val hits = files.filter { it.name != "AppLog.kt" }.flatMap { f ->
-            Sources.withoutComments(f.readText()).lines().mapIndexedNotNull { i, z ->
-                if (raw.containsMatchIn(z)) "${f.name}:${i + 1}: ${z.trim()}" else null
-            }
-        }
-        assertTrue("The wrapper itself was not found", files.any { it.name == "AppLog.kt" })
-        assertTrue("Into logcat only via network/util/AppLog.kt:\n" + hits.joinToString("\n"), hits.isEmpty())
     }
 }

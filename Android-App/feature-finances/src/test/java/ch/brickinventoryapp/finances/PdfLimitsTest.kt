@@ -15,7 +15,7 @@ import org.junit.Test
 /**
  * What the isolated PDF renderer reports counts as untrusted: the main process checks
  * page count and page edges, and sets the shared memory's size itself.
- * (That no Bitmap parcel is ever unpacked is checked by ModuleBoundariesTest.)
+ * (That no Bitmap parcel is ever unpacked is checked by moduleEdgesCheck.)
  *
  * Counter-checks (measured locally with kotlinc):
  *   pdf-page-count-unchecked  checkPageCount() lets every number through → red “a page count

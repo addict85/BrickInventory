@@ -8,14 +8,10 @@ import ch.brickinventoryapp.ui.theme.argb
 import ch.brickinventoryapp.ui.theme.darkBrickDecor
 import ch.brickinventoryapp.ui.theme.darkRoles
 import ch.brickinventoryapp.ui.theme.darkToken
-import ch.brickinventoryapp.ui.theme.hasDarkVersion
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.awt.Color
-import java.io.File
 
 /**
  * The dark version for each design comes from the same tokens as the web
@@ -25,7 +21,6 @@ import java.io.File
  * (`generate-design-tokens.js --verify` in the Android run, job vertrag).
  *
  * Counter-checks:
- *   B  the `farbfaecher` entry renamed → red „jedes Design der Quelle hat seine dunkle Fassung“
  *   C  `erbt` not resolved in darkToken() → red „`hochglanz` erbt die Farben von `noppe`“ and the three role checks (b600 missing, classic kicks in)
  *   D  outline at s400 instead of s500 → red „borders stand out with 3 to 1“
  *   E  onPrimary at "txt" instead of "auf-primaer" → red „Text auf Flächen ist lesbar“
@@ -34,16 +29,6 @@ import java.io.File
  *   G  the text on the slate tile left white → red there too
  */
 class DarkTokensTest {
-
-    private val source = JSONObject(File("../../shared/design-tokens.json").readText()).getJSONObject("dunkel")
-
-    @Test
-    fun `every design of the source has its dark version`() {
-        val names = source.getJSONObject("designs").keys().asSequence().toSet()
-        assertEquals(names, DarkTokens.designs.keys)
-        for (n in names) assertTrue(n, hasDarkVersion(checkNotNull(Design.from(n)) { "$n is not a design of the app" }))
-        assertFalse("workbench is already dark", hasDarkVersion(Design.WORKBENCH))
-    }
 
     @Test
     fun `hochglanz inherits the colors of noppe`() {

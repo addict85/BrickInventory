@@ -11,7 +11,7 @@
  *
  * Prerequisite: test DB via TEST_DATABASE_URL (connected as superuser).
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  */
 const test = require('node:test');
 const { environment } = require('./helpers/sources');

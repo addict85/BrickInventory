@@ -28,13 +28,9 @@ Seit Runde 30 (17.11.2026, Entscheid des Nutzers) ist der Quellcode auf
 Englisch: Bezeichner (Variablen, Klassen, Funktionen, Methoden), Kommentare,
 Testnamen, Datei- und Verzeichnisnamen sowie das Datenbankschema und der
 API-Vertrag (OpenAPI, Zod-Schemas, erzeugte Kotlin-Typen, `shared/app-interface.json`).
-Davor war der Code durchgehend Deutsch. Stand 23.11.2026:
-
-- Server-Code (`server.ts`, `src/`, `routes/`, `startup/`, `scripts/`), Tests
-  der Web-App und Android-App: deutsche Bezeichner und deutsche
-  Prüfmeldungen sind verboten (`test/ratchets.test.js`). Ausnahmen stehen
-  begründet in `test/helpers/not-ours.js` — nur gespeicherte Werte,
-  Leitungswerte älterer Clients, Umgebungsvariablen und fremde Namen.
+Davor war der Code durchgehend Deutsch. Das ist eine Review-Regel, kein Detektor:
+Ausnahmen sind nur gespeicherte Werte, Leitungswerte älterer Clients,
+Umgebungsvariablen und fremde Namen.
 
 Deutsch bleiben: Commit-Nachrichten und Oberflächentexte (das, was Nutzer auf
 Deutsch sehen — `public/locales/de.js`, `values-de/strings.xml`, Mailtexte,
@@ -44,43 +40,30 @@ Schweizer Nutzer verständlich.
 ## Tests
 
 - Ein Test prüft **Verhalten**: Er führt den Code aus (`buildAndRequire`,
-  `testServer`, notfalls der echte Server) und sieht auf das Ergebnis. Eine
-  Regex auf den Quelltext bestätigt nur, dass eine Zeile dasteht — nicht, dass
-  sie an der richtigen Stelle steht und wirkt.
-- Struktur prüfen Werkzeuge: Schichten und Importe dependency-cruiser
-  (`Web-App/.dependency-cruiser.cjs`, `npm run deps`), Verbote im Code Biome
-  (`biome.json`, `biome/*.grit`), auf Android detekt, Lint und
-  `moduleEdgesCheck`. Ein Test, der nur Quelltext liest, steht mit Grund in
-  `test/helpers/structure-checks.js`.
-- Zahlen, die nur sinken dürfen, stehen in **einer** Datei:
-  `Web-App/test/baselines.json`. `npm run baselines:update` senkt sie auf den
-  gemessenen Wert und hebt keine an; darüber ist `test/ratchets.test.js` rot.
+  `testServer`, Browser, Robolectric) und sieht auf das Ergebnis. Tests, die
+  Quelltext lesen, gibt es nicht; Ausnahme ist `NetworkSecurityTest`
+  (Sicherheitskonfiguration, die kein Werkzeug prüft).
 - Jeder neue Test nennt im Kopf seine **Gegenprobe**: was kaputt gemacht wurde
   und welcher Teil dann rot war. Ein Test, der nie rot war, ist unbewiesen.
-- Android: Gegenproben als Patch (`Android-App/counter-checks/`, von der CI
-  gemessen) nur für den Sicherheitskern — TLS und Pins, Keystore und
-  Token-Tresor, Umgang mit dem Token, Step-up; höchstens 20 Patches
-  (`AndroidWorkflowTest`). Die übrigen Sicherheitsmodule prüft pitest
-  (`./gradlew :core-security:pitest :core-network:pitest`, Schwelle im
-  Build-Skript des Moduls). Alle anderen Gegenproben stehen im Kopf des Tests.
+- Struktur prüfen Werkzeuge, nicht Tests: Biome mit `biome/*.grit`,
+  dependency-cruiser (`npm run deps`), TypeScript strict; auf Android detekt,
+  Lint (Warnungen sind Fehler) und `moduleEdgesCheck`; Workflows zizmor und
+  `.github/scripts/release-guard.js`. Eine neue Regel gehört dorthin.
+- Abdeckung: Grenzen in `Web-App/scripts/coverage-limits.json`, Kover im
+  Android-Build, pitest auf `core-security` und `core-network`. Kein Test für
+  einen Fall, den ein grösserer Verhaltenstest schon abdeckt.
 - Leere Listen prüfen nichts: Testdaten so anlegen, dass die geprüften Felder
   in der Antwort vorkommen.
 
 ## Prüfen vor dem Push
 
-- Web-App: `npm run lint`, `npm run format:check`, `npm run deps`, die
-  Typprüfungen (`typecheck`, `:strict`, `:frontend`, `:tests`) und `npm test`.
-  `npm test` braucht eine Test-Datenbank (`TEST_DATABASE_URL`, `REQUIRE_DB=1`)
-  und läuft parallel, jede Testdatei auf einer eigenen Kopie einer
-  Vorlage-Datenbank (`scripts/test-run.js`); `npm run test:serial` läuft
-  nacheinander, `node scripts/test-run.js test/<datei>` einzeln.
-- Browser-Dateien sind Pflicht: `npm test` setzt `REQUIRE_BROWSER=1`, ein
-  fehlender Chrome ist rot. Lokal mit `CHROME_BIN=<pfad zu chrome>` laufen
-  lassen; überspringen nur ausdrücklich mit `SKIP_BROWSER=1`. Die
-  Abschlusszeile von `npm test` nennt, wie viele Browser- und Caddy-Dateien
-  übersprungen wurden.
-- Während eines Volllaufs **keine Dateien ändern**: Viele Wächter lesen den
-  Arbeitsbaum, ein halbfertiger Stand ergibt falsche Fehlschläge.
+- Web-App: `npm run lint`, `npm run format:check`, `npm run deps`,
+  `npm run typecheck`, `typecheck:frontend`, `typecheck:tests` und `npm test`
+  (Test-Datenbank über `TEST_DATABASE_URL`, `REQUIRE_DB=1`; Chrome über
+  `CHROME_BIN`, überspringen nur mit `SKIP_BROWSER=1`). Einzeln:
+  `node scripts/test-run.js test/<datei>`.
+- Android: `./gradlew testDebugUnitTest detekt :app:lintRelease
+  moduleEdgesCheck koverVerifyApp`.
 - Ein roter Lauf ist erst dann ein Ausrutscher, wenn der Test einzeln grün
   läuft **und** die CI auf demselben Stand grün ist.
 

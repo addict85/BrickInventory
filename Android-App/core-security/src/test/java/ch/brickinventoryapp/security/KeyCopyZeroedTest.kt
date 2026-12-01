@@ -15,7 +15,7 @@ import javax.crypto.spec.SecretKeySpec
  * Every raw key copy that leaves StoreKey or a key provider is zeroed once the JCE object holds
  * its own clone, and the cached key stays usable for the next derivation.
  *
- * Counter-checks (patches under counter-checks/, measured with tools/counter-checks.py):
+ * Counter-checks (each measured red once):
  *   store-key-copy-not-zeroed     `key.fill(0)` in derive() removed → red “the copy handed to the
  *                                 derivation …”
  *   store-cipher-key-not-zeroed   `raw.fill(0)` in StoreCipher.spec() removed → red “the cipher

@@ -15,12 +15,6 @@ const GITHUB = path.join(ROOT, '.github');
 const WORKFLOWS = path.join(GITHUB, 'workflows');
 const SCRIPTS = path.join(GITHUB, 'scripts');
 
-/** @returns {string[]} the workflow file names */
-const workflowFiles = () => fs.readdirSync(WORKFLOWS).filter(f => /\.ya?ml$/.test(f));
-
-/** @returns {string[]} the composite actions' action.yml paths, relative to .github */
-const actionFiles = () => fs.readdirSync(path.join(GITHUB, 'actions')).map(d => path.join('actions', d, 'action.yml'));
-
 /** @param {string} file a name in .github/workflows, or a path relative to .github */
 function workflow(file) {
   const full = fs.existsSync(path.join(WORKFLOWS, file)) ? path.join(WORKFLOWS, file) : path.join(GITHUB, file);
@@ -44,28 +38,10 @@ function step(j, nameOrId) {
   return s;
 }
 
-/** Index of a step by name or id (−1 if missing), for order checks. */
-const stepIndex = (j, nameOrId) => (j.steps ?? []).findIndex(x => x.name === nameOrId || x.id === nameOrId);
-
-/** Every `uses:` of a workflow or action file: [file, job, uses]. */
-function usesOf(file) {
-  const wf = workflow(file);
-  const steps = wf.jobs
-    ? Object.entries(wf.jobs).flatMap(([id, j]) => [
-        ...(j.uses ? [[id, j.uses]] : []),
-        ...(j.steps ?? []).filter(s => s.uses).map(s => [id, s.uses]),
-      ])
-    : (wf.runs?.steps ?? []).filter(s => s.uses).map(s => ['(action)', s.uses]);
-  return steps.map(([id, uses]) => [file, id, uses]);
-}
-
 /** The scripts a step's `run` calls (`bash …/.github/scripts/x.sh`), as paths relative to .github/scripts. */
 function scriptsOf(s) {
   return [...String(s.run ?? '').matchAll(/\.github\/scripts\/([\w/.-]+\.sh)/g)].map(m => m[1]);
 }
-
-/** The text of a script in .github/scripts. */
-const scriptText = rel => fs.readFileSync(path.join(SCRIPTS, rel), 'utf8');
 
 /** A scratch folder removed after the test. */
 function scratch(t, prefix = 'ci-') {
@@ -137,23 +113,4 @@ function ghAnswering(t, answers) {
   return fakeBin(t, { gh: `case "$*" in\n${rules}\n  *) echo "unknown: $*" >&2; exit 9 ;;\nesac` });
 }
 
-module.exports = {
-  ROOT,
-  GITHUB,
-  WORKFLOWS,
-  SCRIPTS,
-  workflowFiles,
-  actionFiles,
-  workflow,
-  triggers,
-  job,
-  step,
-  stepIndex,
-  usesOf,
-  scriptsOf,
-  scriptText,
-  scratch,
-  runScript,
-  fakeBin,
-  ghAnswering,
-};
+module.exports = { ROOT, SCRIPTS, workflow, triggers, job, step, scriptsOf, scratch, runScript, fakeBin, ghAnswering };

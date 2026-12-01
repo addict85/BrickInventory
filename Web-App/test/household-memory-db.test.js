@@ -1,7 +1,7 @@
 /**
  * The view is remembered — and forgotten immediately on every change.
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

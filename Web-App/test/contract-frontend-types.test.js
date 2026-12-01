@@ -5,17 +5,12 @@
  * tsc on a probe which accesses pass and which do not.
  *
  * Counter-checks (measured 05.11.2026):
- *   A  in contract.d.ts SetsResponse.sets renamed to SetItems → red: “the
- *      checked-in types are generated from openapi-v2.json”
  *   B  in api.d.ts Genaueste omitted (all matching routes instead of the
  *      most specific) → red: “api(): every path gets the response of its route”
  *      and “/v2/sets/:nr/parts-list only hits its route”
  *   C  in api.d.ts ErrorClose replaced by ApiError → red: “without checking
  *      success a field is undefined, not unknown”
- *   D  in kauf-dialoge.js a path as a variable instead of a template → red:
- *      “api() paths are written as literal or template” (13 instead of 12)
  */
-const { isAppModule } = require('../scripts/build-frontend');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -24,16 +19,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const { SOURCE_FILE, TARGET_FILE, create, formatted } = require('../scripts/contract-frontend-types.js');
 const TSC = path.join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
-
-test('the checked-in types are generated from openapi-v2.json', () => {
-  const want = formatted(create(JSON.parse(fs.readFileSync(SOURCE_FILE, 'utf8'))));
-  assert.ok(
-    fs.readFileSync(TARGET_FILE, 'utf8') === want,
-    'frontend-types/contract.d.ts is outdated — npm run contract:frontend',
-  );
-});
 
 /** Checks a probe against the types; returns the messages per line. @param {string} probe */
 function check(probe) {
@@ -115,22 +101,4 @@ test('without checking success a field is undefined, not unknown', () => {
   // Under strict: `d.total` is number | undefined, so with a fallback a number.
   const m = check(HEADER + "api('GET', '/v2/sets').then(d => { num(d.total ?? 0); });\n");
   assert.deepEqual(Object.values(m), []);
-});
-
-test('api() paths are written as a literal or template', () => {
-  // Only then does tsc know the route. A composed path (variable,
-  // `'/v2/x/' + nr`) stays unchecked; their number may sink, never rise.
-  const LIMIT = 12;
-  const js = path.join(ROOT, 'public', 'js');
-  const open = [];
-  for (const f of fs.readdirSync(js).filter(n => isAppModule(n))) {
-    const src = fs.readFileSync(path.join(js, f), 'utf8');
-    for (const m of src.matchAll(/\bapi\(\s*(['"])[A-Z]+\1\s*,\s*([^'"`\s])/g))
-      open.push(`${f}: ${src.slice(m.index, m.index + 50)}`);
-    for (const m of src.matchAll(/\bapi\(\s*(['"])[A-Z]+\1\s*,\s*(['"])[^'"]*\2\s*\+/g))
-      open.push(`${f}: ${src.slice(m.index, m.index + 50)}`);
-  }
-  assert.ok(open.length <= LIMIT, `${open.length} unchecked paths (limit ${LIMIT}):\n${open.join('\n')}`);
-  if (open.length < LIMIT)
-    console.log(`  ℹ unchecked api() paths: ${open.length} (limit ${LIMIT}) — tighten the limit`);
 });

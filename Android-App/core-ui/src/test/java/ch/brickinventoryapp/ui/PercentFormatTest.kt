@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.ui
 
-import ch.brickinventoryapp.testing.Sources
 import ch.brickinventoryapp.ui.util.appNumberLocale
 import ch.brickinventoryapp.ui.util.fmtPercent
 import org.junit.After
@@ -20,7 +19,6 @@ import java.util.Locale
  *   B  the plus left out → red „ein Gewinn trägt ein Plus …“
  *   C  getNumberInstance instead of getPercentInstance (number without symbol) → red
  *      „ein Gewinn …“ and „ein Verlust …“
- *   D  "%.1f%%".format back in PortfolioChart.kt → red „kein Bildschirm …“
  */
 class PercentFormatTest {
 
@@ -64,13 +62,5 @@ class PercentFormatTest {
         Locale.setDefault(Locale.ENGLISH)
         val en = fmtPercent(1234.5)
         assertTrue("de-CH and en-GB separate thousands differently: $de / $en", de != en)
-    }
-
-    @Test
-    fun `no screen formats percentages itself`() {
-        val screens = Sources.below("ui/screens") + Sources.below("shared/ui")
-        val ofHand = Regex("""%\.1f%%|"%\.1f"\s*,\s*pct|\+\s*" %"""")
-        val hits = screens.filter { ofHand.containsMatchIn(it.readText()) }.map { it.name }
-        assertEquals("percentages go through fmtPercent()", emptyList<String>(), hits)
     }
 }

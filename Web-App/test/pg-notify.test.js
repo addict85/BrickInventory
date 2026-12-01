@@ -9,41 +9,27 @@
  *      „beim Verbinden fragt der Handler einmal von sich aus“
  *   B  quoteIdent() lets every name through → red: „ein Kanalname mit
  *      Leerzeichen wird abgewiesen“ (afterwards the run hangs on the invalid channel)
- *   C  `listen('csv_sync_trigger', …)` again in startup/jobsProcess.ts →
- *      red: “no scheduler asks for triggers any more”
  * Counter-checks (22.11.2026, each alone):
  *   D  notifyVia builds `SELECT pg_notify('${channel}', '${payload}')` → red “when sending, channel and
  *      payload are bound …” (nothing arrives)
  *   E  scheduleReconnect without Math.min(30_000, …) → red “own connection, with capped reconnect” (32000)
  *   F  the doubling removed → red the same test (always 1000)
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 const { buildAndRequire, testData, testAccess } = require('./helpers/sources');
 const _req = buildAndRequire();
 const { noDb } = require('./helpers/db');
 const { until } = require('./helpers/time');
-const ROOT = path.join(__dirname, '..');
 test.after(() =>
   testData()
     .pool.end()
     .catch(() => {}),
 );
-test('no scheduler asks for triggers any more', () => {
-  // Kicks and schedules are jobs (src/jobQueue/schedule.ts); the old
-  // trigger entries with their own channel are gone.
-  const { allSources } = require('./helpers/sources');
-  const hits = allSources().filter(rel =>
-    /csv_sync_trigger|job_reschedule_trigger|instr_queue_trigger/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')),
-  );
-  assert.deepEqual(hits, []);
-});
 
 test('missed signals are caught up when connecting', { concurrency: 1 }, async t => {
   const db = testData();

@@ -5,3 +5,8 @@ rules:
   # same commit, and `./` is what GitHub documents.
   self-repository:
     disable: true
+  # Every action by commit SHA, GitHub's own included: a tag can be moved under a signing job.
+  unpinned-uses:
+    config:
+      policies:
+        "*": hash-pin

@@ -61,7 +61,7 @@ import java.io.File
  * the old store key is no longer readable. Here in core-data, because the cleanup is
  * module-internal; the order around it (server, widget, session) is LogoutOrderTest in core-state.
  *
- * Counter-checks (Robolectric, measured by CI; job `counter-checks`):
+ * Counter-checks (Robolectric, each measured red once):
  *   logout-leaves-preview     preview.clearAll() removed → red "… preview"
  *   logout-leaves-part-list   cleanUpAccountFiles removed → red „… Teileliste“
  *   logout-leaves-messages    cancelAll() removed → red „… Preisalarm-Meldung“

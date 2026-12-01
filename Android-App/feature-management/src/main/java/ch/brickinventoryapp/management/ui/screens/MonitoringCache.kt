@@ -98,8 +98,7 @@ private fun CacheCard(
             //
             // It lives under filesDir and is not cleared by Android; that is why one must
             // be able to see and clear it here. `remember`, not `rememberSaveable`: the number
-            // is a measurement of the disk and would be wrong after a process death
-            // (ScreenStateTest, kind "gemessen").
+            // is a measurement of the disk and would be wrong after a process death.
             PreviewStoreRow(storeBytes, events.clearStore)
 
             // ── On which networks pre-warming is allowed ──

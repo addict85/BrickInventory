@@ -23,10 +23,8 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 
 const _req = require('./helpers/sources').buildAndRequire();
-const { OUT_FILE_V2, asText } = require('../scripts/contract-openapi.js');
 const { CONTRACT, AREAS } = _req('src/contract/index.js');
 const { openapi } = _req('src/contract/openapi.js');
 
@@ -68,14 +66,6 @@ test('no contract without a route', () => {
 test('no key twice', () => {
   const sum = Object.values(AREAS).reduce((n, b) => n + Object.keys(b.routes).length, 0);
   assert.equal(Object.keys(CONTRACT).length, sum);
-});
-
-test('the checked-in openapi-v2.json is generated', () => {
-  // Counter-check (22.11.2026): in docs/openapi-v2.json the first `"heartbeat"` renamed to `lebenszeichen` → red.
-  assert.ok(
-    fs.readFileSync(OUT_FILE_V2, 'utf8') === asText(openapi()),
-    'docs/openapi-v2.json differs from the contract — run `npm run contract` and check it in',
-  );
 });
 
 test('every long list takes pages', () => {

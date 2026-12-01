@@ -44,7 +44,7 @@ include(":app")
 // knows another, and an area sees the data layer only through core-data-api. Among the core
 // modules: core-services → core-data → core-data-api, core-offline → core-security → core-network →
 // core-model; core-navigation → core-state → core-session → core-data-api; core-ui → core-ui-state → core-model.
-// The rule: build-logic/…/edges/ModuleEdges.kt (task moduleEdgesCheck, ModuleBoundariesTest).
+// The rule: build-logic/…/edges/ModuleEdges.kt (task moduleEdgesCheck, moduleEdgesCheck).
 include(":core-model")
 include(":core-ui-state")
 include(":core-contract")

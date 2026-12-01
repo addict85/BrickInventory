@@ -45,7 +45,4 @@ function appRoutes(_req) {
   });
 }
 
-/** The app's hand-built addresses (no method known). */
-const appAddresses = () => appInterface().addresses;
-
-module.exports = { contractTo, uniform, appInterface, appRoutes, appAddresses };
+module.exports = { contractTo, uniform, appInterface, appRoutes };

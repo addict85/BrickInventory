@@ -15,7 +15,7 @@ if (process.env.NODE_TEST_CONTEXT && template && process.env.TEST_DATABASE_URL &
   const { roles, asRole, asSuperuser } = require('./roles');
   const tool = path.join(__dirname, 'test-db.js');
   const name = `${template}_${process.pid}`;
-  execFileSync(process.execPath, [tool, 'anlegen', name, template], { stdio: 'inherit' });
+  execFileSync(process.execPath, [tool, 'create', name, template], { stdio: 'inherit' });
   const url = new URL(process.env.TEST_DATABASE_URL);
   url.pathname = '/' + name;
   const su = url.toString();
@@ -35,7 +35,7 @@ if (process.env.NODE_TEST_CONTEXT && template && process.env.TEST_DATABASE_URL &
   process.env.TEST_DB_OWN = name;
   process.on('exit', () => {
     try {
-      execFileSync(process.execPath, [tool, 'loeschen', name], {
+      execFileSync(process.execPath, [tool, 'drop', name], {
         stdio: 'ignore',
         env: { ...process.env, TEST_DATABASE_URL: process.env.TEST_DB_BASIS },
       });

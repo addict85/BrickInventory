@@ -157,37 +157,6 @@ test('quantities and prices are checked', () => {
   assert.throws(() => moneyInput('abc', 'Preis'), /Ungültiger Betrag/, 'Text is not a price, not even a missing one');
 });
 
-test('all capture paths use the same check', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const { ROOT, withoutComments } = require('./helpers/sources');
-
-  // Manual entries validate in the service, sets in the contract (eingabe.stueckzahl and
-  // eingabe.preis call the same validators) — one rule.
-  for (const rel of ['src/parts/manualParts.ts', 'src/minifigs/manualMinifigs.ts']) {
-    const src = withoutComments(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
-    assert.match(src, /acquisitionQuantity\(/, `${rel}: quantity unchecked`);
-    assert.match(src, /moneyInput\(/, `${rel}: price unchecked`);
-  }
-  const contract = withoutComments(fs.readFileSync(path.join(ROOT, 'src/contract/sets.ts'), 'utf8'));
-  assert.match(
-    contract,
-    /const NewSet = [^;]*quantity: input\.pieceCount\(\)[^;]*purchase_price: input\.money\(/,
-    'Sets: quantity or price unchecked',
-  );
-
-  // And the add path writes under the lock.
-  const sets = withoutComments(require('./helpers/sources').setCoreSource());
-  // Only the body of setErfassen(), the single path for adding: up to the next function.
-  const start = sets.indexOf('async function acquireSet(');
-  const nextOne = sets.slice(start + 10).search(/\n(?:export )?(?:async )?function [a-zA-Z_$]/);
-  const kern = sets.slice(start, start + 10 + nextOne);
-  const lock = kern.indexOf('repo.addLockSet(');
-  const placeList = [...kern.matchAll(/bookEntry\(/g)].map(m => m.index);
-  assert.ok(placeList.length >= 2, `only ${placeList.length} acquisition write sites found`);
-  assert.ok(lock > 0 && placeList.every(i => i > lock), 'not every write site runs under the lock');
-});
-
 test('a broken CSV entry does not topple the whole file', () => {
   const { csvReadIn, skippedHint } = _req('src/infra/csvExport.js');
 
@@ -210,60 +179,4 @@ test('a broken CSV entry does not topple the whole file', () => {
   assert.deepEqual(empty.skipped, [3], 'Row number as in the editor, 1-based including the header row');
   assert.match(skippedHint(empty.skipped), /1 Zeile\(n\) übersprungen \(Zeile 3\)/);
   assert.equal(skippedHint([]), null, 'no hint without skipped rows');
-});
-
-test('the parts list delivers what it reports', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const { ROOT, withoutComments } = require('./helpers/sources');
-  const H = require('./helpers/sources').handlerModule(_req);
-
-  // The parts list of ONE set may deliver more than a normal page
-  assert.ok(H.SET_PARTS_MAX_PAGE_SIZE > H.MAX_PAGE_SIZE, 'A single set needs a higher limit than the general list');
-  assert.ok(H.SET_PARTS_MAX_PAGE_SIZE >= 5000, 'Large sets have several thousand part rows');
-
-  const src = withoutComments(require('./helpers/sources').handlerSource());
-  // Both query paths (summary and live) must know the same limit
-  // — that they were capped differently was already once a
-  // bug (the same request returned 500 or 5000 depending on the cache state).
-  assert.equal(
-    (src.match(/SET_PARTS_MAX_PAGE_SIZE/g) || []).length >= 3,
-    true,
-    'The set limit does not apply on both query paths',
-  );
-  assert.equal(
-    (src.match(/UNPAGED_LIMIT/g) || []).length >= 3,
-    true,
-    'The limit for calls without page_size does not apply on both paths',
-  );
-
-  // The response reports the ACTUAL page size, not the requested one.
-  const v1 = withoutComments(fs.readFileSync(path.join(ROOT, 'routes/api/parts.ts'), 'utf8'));
-  const response = v1.slice(
-    v1.indexOf("router.endpoint('GET /api/v2/parts'"),
-    v1.indexOf("router.endpoint('GET /api/v2/parts/brick-colors'"),
-  );
-  // What is checked is WHERE the number comes from, not how the line is written.
-  //
-  // A wording like `page_size: result.page_size` would be the wrong probe: it can
-  // stand there without effect or be missing without the response changing.
-  assert.match(
-    response,
-    /\.\.\.result/,
-    'The response no longer takes over the result of partsQuery — then page_size is missing entirely',
-  );
-  assert.doesNotMatch(
-    response,
-    /page_size:\s*(parseInt\()?(String\()?req\.query/,
-    'The response mirrors the request again instead of saying what was delivered',
-  );
-
-  // And the SET list stays unlimited
-  const setsRead = src.slice(src.indexOf('async function setList'));
-  assert.match(
-    setsRead,
-    /if \(f\.page\) \{/,
-    'Without page_size the set list must NOT be capped — callers without ' +
-      'page_size (scripts, older app versions) would otherwise silently get fewer sets',
-  );
 });

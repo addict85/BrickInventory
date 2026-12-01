@@ -36,7 +36,7 @@ import java.io.IOException
  * — executed on the real TokenStore; a restart is a new instance on
  * the same disk.
  *
- * Counter-checks (Robolectric, measured by CI; job `counter-checks`):
+ * Counter-checks (Robolectric, each measured red once):
  *   plaintext-stays-after-save  saveAuthToken() without remove(AUTH_TOKEN) → red
  *                                   “saving stores only encrypted now”
  *   logout-leaves-ciphertext      clearSession() without remove(AUTH_TOKEN_ENC) → red

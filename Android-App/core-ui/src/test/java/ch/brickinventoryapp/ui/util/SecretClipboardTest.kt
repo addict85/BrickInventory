@@ -18,11 +18,11 @@ import java.util.concurrent.TimeUnit
  * reads: no content preview, no keyboard suggestion. After a
  * minute it is gone again — only if our clip is still there.
  *
- * Counter-checks (Robolectric, measurable only in CI; job `counter-checks`):
+ * Counter-checks (Robolectric, each measured red once):
  *   (a) the line with IS_SECRET removed from secretClip() → red (intended)
  *   (b) the LEEREN branch in SecretClipboard.check() has no effect → red
  *       „ein kopiertes Geheimnis ist nach einer Minute weg …“
- *       (counter-checks/clipboard-does-not-clear.patch)
+ *
  */
 @RunWith(RobolectricTestRunner::class)
 class SecretClipboardTest {

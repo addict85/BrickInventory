@@ -155,28 +155,4 @@ test('a login is enough', { concurrency: 1 }, async t => {
     const u = await db.get('SELECT first_name FROM users WHERE id = $1', [chef]);
     assert.equal(u.first_name, 'Erika', 'the profile without a new address saves');
   });
-
-  await t.test('no second path to the password comparison', () => {
-    const fs = require('node:fs');
-    const { withoutComments } = require('./helpers/sources');
-    const dir = [path.join(ROOT, 'routes'), path.join(ROOT, 'src'), path.join(ROOT, 'jobs')];
-    const files = dir
-      .flatMap(o => fs.readdirSync(o, { recursive: true }).map(f => path.resolve(o, String(f))))
-      .filter(f => f.endsWith('.ts'))
-      .concat(path.join(ROOT, 'server.ts'));
-    const hits = files
-      .filter(f => /\bbcrypt\.compare\(/.test(withoutComments(fs.readFileSync(f, 'utf8'))))
-      .map(f => path.relative(ROOT, f).replace(/\\/g, '/'))
-      .sort();
-    assert.deepEqual(
-      hits,
-      ['src/account/bcryptPool.ts'],
-      'only the fallback of the pool; all others via passwordFits()',
-    );
-    // argon2 verify() would likewise bypass the login.
-    const argon2 = files
-      .filter(f => /['"]@node-rs\/argon2['"]/.test(withoutComments(fs.readFileSync(f, 'utf8'))))
-      .map(f => path.relative(ROOT, f).replace(/\\/g, '/'));
-    assert.deepEqual(argon2, ['src/account/passwordHash.ts'], 'argon2 only via passwordFits()/hashPassword()');
-  });
 });

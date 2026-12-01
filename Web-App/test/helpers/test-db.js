@@ -9,26 +9,26 @@ const { Client } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'
 
 const { roles } = require('./roles');
 
-const [, , was, name, template] = process.argv;
+const [, , command, name, template] = process.argv;
 const id = s => `"${String(s).replace(/"/g, '""')}"`;
 
 (async () => {
   const c = new Client({ connectionString: process.env.TEST_DB_BASIS || process.env.TEST_DATABASE_URL });
   await c.connect();
   try {
-    if (was === 'anlegen') {
+    if (command === 'create') {
       // TEMPLATE does not copy privileges on the database itself; they stand as in postgres/app-role.sh.
       const r = roles(template);
       await c.query(`CREATE DATABASE ${id(name)} TEMPLATE ${id(template)} OWNER ${id(r.own.name)}`);
       await c.query(`REVOKE TEMPORARY ON DATABASE ${id(name)} FROM PUBLIC`);
       await c.query(`GRANT CONNECT, TEMPORARY ON DATABASE ${id(name)} TO ${id(r.app.name)}, ${id(r.system.name)}`);
       await c.query(`GRANT CONNECT ON DATABASE ${id(name)} TO ${id(r.systemweb.name)}`);
-    } else if (was === 'loeschen') await c.query(`DROP DATABASE IF EXISTS ${id(name)} WITH (FORCE)`);
-    else throw new Error(`unknown: ${was}`);
+    } else if (command === 'drop') await c.query(`DROP DATABASE IF EXISTS ${id(name)} WITH (FORCE)`);
+    else throw new Error(`unknown: ${command}`);
   } finally {
     await c.end();
   }
 })().catch(e => {
-  console.error(`[test-db] ${was} ${name}: ${e.message}`);
+  console.error(`[test-db] ${command} ${name}: ${e.message}`);
   process.exit(1);
 });

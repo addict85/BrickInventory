@@ -193,7 +193,6 @@ val ChartNewStud = Color(0xFF1A6FD4)
  */
 val ChartUsedStud = Color(0xFFFF7A00)
 
-
 /**
  * The theme fan of the design "farbfaecher": twelve tones of equal
  * lightness and chroma, only the hue changes — that way no theme
@@ -216,7 +215,6 @@ val FanColors = listOf(
     Color(0xFFA8348A),
     Color(0xFFBB2F5E),
 )
-
 
 /**
  * The lid colors of the theme "noppe": six building brick tones the

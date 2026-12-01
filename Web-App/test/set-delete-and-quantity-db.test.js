@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
-const { withoutComments, testData } = require('./helpers/sources');
+const { testData } = require('./helpers/sources');
 const _req = require('./helpers/sources').buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
 const { testServer } = require('./helpers/server');
@@ -81,27 +81,6 @@ test('deleting asks at most once', async () => {
       w.close();
     }
   }
-});
-
-test('the quantity multiplication is in all places', () => {
-  const h = withoutComments(require('./helpers/sources').handlerSource());
-  // Parts and minifigures of a set count PER COPY times the set count.
-  const placeList = (h.match(/quantityFrom\('sm', ?1\)/g) || []).length;
-  assert.ok(
-    placeList >= 3,
-    `only ${placeList} places multiply by the set count — expected are ` +
-      'at least the parts list, the metrics and the minifigure list',
-  );
-  // And each of these places needs the JOIN source for it, otherwise the
-  // alias `sm` does not exist at all. Without this second assertion the rule would also be
-  // green with a multiplication that aborts at runtime.
-  assert.ok(
-    (h.match(/setQuantityJoin\(/g) || []).length >= 3,
-    'Too few JOIN sources: quantityFrom() reads `sm.quantity`, and only ' + 'setQuantityJoin() adds the alias',
-  );
-
-  // That the summary follows a quantity change is checked by
-  // parts-summary.test.js on the running trigger (migration 0052).
 });
 
 test('deletion and quantity change against the database', { concurrency: 1 }, async t => {

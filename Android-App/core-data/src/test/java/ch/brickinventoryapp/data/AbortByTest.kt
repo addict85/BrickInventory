@@ -11,11 +11,11 @@ import java.io.IOException
 /**
  * Whoever swallows errors does not swallow the cancellation: a cancelled caller would
  * otherwise keep running as if nothing had happened. The common helper is checked; that nobody
- * bypasses it with a broad catch is held by SourceRatchetTest.
+ * bypasses it with a broad catch is held by detekt (TooGenericExceptionCaught).
  *
  * Counter-checks:
  *   catch-swallows-cancellation   catchUnlessCancelled without cancellation branch → red “catchUnlessCancelled passes …”
- *   start-swallows-cancellation  a cleanup step with `catch (_: Exception)` → red in SourceRatchetTest
+ *   start-swallows-cancellation  a cleanup step with `catch (_: Exception)` → red in detekt
  */
 class AbortByTest {
 
