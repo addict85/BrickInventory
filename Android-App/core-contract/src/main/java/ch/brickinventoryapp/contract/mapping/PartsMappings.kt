@@ -115,6 +115,7 @@ fun PartValuationItem.asView() = ManualPartView(
     owners = owners.map { it.asView() },
     acquisitions = acquisitions.map { it.asView() },
     storage = storage,
+    purchaseTotal = purchaseTotal.asMoney(),
 )
 
 fun ValuationAcquisition.asView() = ValuationPurchaseView(
@@ -128,6 +129,7 @@ fun ValuationAcquisition.asView() = ValuationPurchaseView(
     pnlPct = pnlPct,
     pnlPercent = pnlPercent,
     createdAt = parseInstant(createdAt),
+    purchaseTotal = purchaseTotal.asMoney(),
 )
 
 fun UsingSetsResponse.asView() = UsageView(header = item?.asView(), sets = sets.map { it.asView() })

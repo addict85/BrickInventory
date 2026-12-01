@@ -43,7 +43,7 @@ class StoreVersionTest {
     private fun <T : Any> round(domain: Domain<T>, value: T): T = domain.form.decode(BrickJson, domain.form.encode(BrickJson, value))
 
     private val account = AccountName(id = 3, username = "lea")
-    private val purchase = ValuationAcquisition(id = 4, condition = Condition.USED, quantity = 2, purchasePrice = 1.5, avgPrice = 2.5,
+    private val purchase = ValuationAcquisition(id = 4, condition = Condition.USED, quantity = 2, purchasePrice = 1.5, purchaseTotal = 3.0, avgPrice = 2.5,
         totalAvg = "5,00", valueTotal = 5.0, pnlPct = "+3%", pnlPercent = 3.0, createdAt = "2026-01-01T08:00:00Z",
         originalPurchasePrice = 1.4, purchaseCurrency = "CHF", priceEstimated = true)
     private val figure = Minifig(id = 1, inSets = "10001-1", ownerIds = listOf(3), setNumber = "10001-1", storage = "Kiste", unitPrice = 2.0,
@@ -54,12 +54,13 @@ class StoreVersionTest {
         colorId = 5, colorName = "Rot", colorHex = "FF0000", quantity = 3, imageUrl = "u", imageLocal = "l", unitPrice = 0.1,
         purchasePrice = 0.3, avgPurchasePrice = 0.2, qtyAvgPrice = 0.4, avgPrice = 0.5, pnlPct = "+1%", pnlPercent = 1.0, displayValue = "1,50",
         totalValue = "1,50", valueTotal = 1.5, condition = Condition.USED, conditions = listOf(Condition.USED), userId = 3,
-        owners = listOf(account), acquisitions = listOf(purchase), storage = "Regal")
+        owners = listOf(account), acquisitions = listOf(purchase), storage = "Regal", purchaseTotal = 0.9)
     private val manualMinifig = FigValuationItem(pending = true, fromCache = true, maxPrice = 9.0, minPrice = 1.0, setNumber = "10001-1",
         source = "manual", storageId = 2, acqCount = 2, usedCount = 1, id = 6, figNumber = "sw0002", blFigNumber = "sw0002a", figName = "Leia",
         quantity = 1, imageUrl = "u", imageLocal = "l", unitPrice = 1.0, purchasePrice = 2.0, avgPurchasePrice = 3.0, qtyAvgPrice = 4.0,
         avgPrice = 5.0, pnlPct = "-1%", pnlPercent = -1.0, displayValue = "5,00", totalValue = "5,00", valueTotal = 5.0,
-        condition = Condition.NEW, conditions = listOf(Condition.NEW), userId = 3, owners = listOf(account), acquisitions = listOf(purchase), storage = "Kiste")
+        condition = Condition.NEW, conditions = listOf(Condition.NEW), userId = 3, owners = listOf(account), acquisitions = listOf(purchase), storage = "Kiste",
+        purchaseTotal = 2.0)
     private val voucher = testVoucher(id = 7, number = "6061", amount = 20.0, currency = CurrencyCode.EUR, hasPdf = true,
         createdAt = "2025-05-01T09:00:00Z", updatedAt = "2026-01-01T09:00:00Z", balanceCheckedAt = "2026-02-03")
     private val alarm = PriceAlert(setNumber = "75192-1", condition = Condition.USED, direction = AlarmDirection.OVER, threshold = 800.0,

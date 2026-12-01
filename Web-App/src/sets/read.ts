@@ -1,4 +1,5 @@
 import { forSet, mergeInstructions } from '../catalog';
+import { NO_TILE } from '../finances';
 import { resolveImageLocal } from '../images';
 import { reportError } from '../infra/error';
 import * as repo from './repository/sets';
@@ -49,8 +50,13 @@ export async function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, qu
     if (!userBySet.has(i.set_number)) userBySet.set(i.set_number, []);
     userBySet.get(i.set_number).push(i);
   }
+  // The tile's amounts come computed from finances, so that no client multiplies money.
+  const viewer = typeof userIdChoice === 'object' && 'user' in userIdChoice ? userIdChoice.user : (uids[0] ?? 0);
+  const tiles = await sk.finances.setTiles(viewer, uids, pageSetNumbers);
   const mapped = sets.map(s => ({
     ...s,
+    ...(tiles.get(s.set_number) ?? NO_TILE),
+    purchase_total: s.purchase_total != null ? Number(s.purchase_total) : null,
     // One used acquisition makes the set used (conditionFromAcquisitions).
     condition: conditionFromAcquisitions(s.acq_count, s.used_count),
     conditions: conditionsFromAcquisitions(s.acq_count, s.used_count),

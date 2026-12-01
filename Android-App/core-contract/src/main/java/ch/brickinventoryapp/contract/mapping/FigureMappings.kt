@@ -54,4 +54,5 @@ fun FigValuationItem.asView() = ManualMinifigView(
     owners = owners.map { it.asView() },
     acquisitions = acquisitions.map { it.asView() },
     storage = storage,
+    purchaseTotal = purchaseTotal.asMoney(),
 )

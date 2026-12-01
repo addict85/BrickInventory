@@ -3,15 +3,15 @@
  * test helpers) holds the result and passes it on; there is no process store. */
 import path from 'node:path';
 import { createJobs, type Login, type JobKind } from '../src/jobQueue';
-import { dbConfigFromEnvironment, createDb, type Db } from '../db/database';
+import { dbConfigFromEnvironment, createDb, type Db, type DbInterface } from '../db/database';
 import { createSets } from '../src/sets';
 import { createHousehold } from '../src/household';
 import { createMail } from '../src/mail';
 import { createIdempotency } from '../src/idempotency';
-import { createInventory } from '../src/inventory';
+import { createInventory, inventoryFinanceReadModel } from '../src/inventory';
 import { createParts } from '../src/parts';
 import { createMinifigs } from '../src/minifigs';
-import { createWanted } from '../src/wanted';
+import { createWanted, wantedFinanceReadModel } from '../src/wanted';
 import { createVouchers } from '../src/vouchers';
 import { createCollection } from '../src/collection';
 import { createManagement } from '../src/management';
@@ -170,8 +170,10 @@ function buildAreas(db: Db, components: Assigned): Services {
   const { throttle, settings, mail, jobQueue, household, factors } = reason;
   const { account, idempotency, externalSources, images, catalog } = reason;
   const { config, clock } = components;
+  // The finances read the inventory and the wanted list through the owners' own repositories.
+  const financeReadModel = (d: DbInterface) => ({ ...inventoryFinanceReadModel(d), ...wantedFinanceReadModel(d) });
   const finances = createFinances(
-    { db, clock, config, settings, jobQueue, household, catalog, externalSources, mail, readContract: READ_CONTRACT },
+    { db, clock, config, settings, jobQueue, household, catalog, externalSources, mail, readModel: financeReadModel },
     show('finances'),
   );
   const inventory = createInventory(

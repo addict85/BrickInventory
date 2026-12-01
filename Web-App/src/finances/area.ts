@@ -24,7 +24,7 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
   a.settings.onCurrencyChange(() => a.jobQueue.pullPlanBefore('prices'));
   return buildArea(
     { ...a, compartments: new Compartments() },
-    (db: Db) => access(db, a.readContract),
+    (db: Db) => access(db, a.readModel),
     (k: FinancesContext) => ({
       // The price alerts are services; the price run calls them via the context.
       priceAlert: {
@@ -56,6 +56,7 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
       valueMinifigs: bound(k)(pieceValuation.valueMinifigs),
       valueParts: bound(k)(pieceValuation.valueParts),
       gainAndLoss: bound(k)(gainLossService.gainAndLoss),
+      setTiles: bound(k)(gainLossService.setTiles),
       setState: bound(k)(prices.conditionOfSet),
       emptyPriceCache: bound(k)(prices.emptyPriceCache),
       fetchPrice: bound(k)(prices.fetchPrice),

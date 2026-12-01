@@ -321,8 +321,16 @@ Dienst des Besitzers. Ein Lesebaustein ist keine eigene Stufe: Sein SQL zählt b
 Bereich, der ihn einbindet. Die Stufen gelten deshalb auch für Daten:
 
 - Liegt der Leser über dem Besitzer, importiert er den Baustein.
-- Liegt er darunter (Einstellungen, Aufträge, Haushalt, Geräte, Bilder, Katalog,
-  Finanzen, Bestand), nennt er in `src/<bereich>/readContract.ts` die Form, die er
+- Die Finanzen lesen Bestand und Wunschliste über ein Lesemodell: Sie nennen in
+  `src/finances/readModel.ts` die Daten, die sie brauchen (keine SQL-Bausteine),
+  und die Besitzer setzen es in ihrem Repository um
+  (`src/inventory/repository/financeReadModel.ts`,
+  `src/wanted/repository/financeReadModel.ts`); `startup/wiring.ts` reicht beides
+  als `readModel` herein. Das SQL auf Bestandstabellen steht damit beim Besitzer;
+  dependency-cruiser verbietet den Finanzen `db/inventoryView.ts` und
+  `db/stockQuantity.ts` und anderen als den Besitzern das Lesemodell.
+- Liegt er sonst darunter (Einstellungen, Aufträge, Haushalt, Geräte, Bilder,
+  Katalog, Bestand), nennt er in `src/<bereich>/readContract.ts` die Form, die er
   braucht (Unterabfragen mit festen Spalten), und bekommt sie als `readContract` im
   Kontext. Gefüllt wird der Vertrag aus `READ_CONTRACT` in `src/services.ts`
   (Stufe 19, über jedem Besitzer); die Repositories nehmen ihn nach dem Zugang

@@ -1,6 +1,16 @@
 import { z } from 'zod';
 import { AccountName, time, outdated, PERCENT_TEXT } from './base';
 
+/** A set tile's numbers, computed by the server (tileValues): price shown, its source, P&L and market
+ * value of the whole quantity. The same in /sets and /finance/pnl, so both clients only display them;
+ * optional because the set detail shares SetItem without them. */
+export const TILE_VALUES = {
+  tile_price: z.number().nullable().optional(),
+  tile_pnl_pct: z.number().nullable().optional(),
+  tile_source: z.enum(['market', 'purchase']).nullable().optional(),
+  tile_value_total: z.number().nullable().optional(),
+};
+
 export const ComponentHeader = z.looseObject({
   number: z.string(),
   name: z.string().nullable().optional(),
@@ -62,6 +72,8 @@ export const ValuationAcquisition = z.looseObject({
   condition: z.string(),
   quantity: z.number().int(),
   purchase_price: z.number().nullable(),
+  /** purchase_price for the quantity, rounded once by the server. */
+  purchase_total: z.number().nullable(),
   avg_price: z.number().nullable(),
   total_avg: z.string().nullable(),
   value_total: z.number().nullable(),
@@ -69,6 +81,7 @@ export const ValuationAcquisition = z.looseObject({
   pnl_percent: z.number().nullable(),
   created_at: time.nullable(),
   original_purchase_price: z.number().optional(),
+  original_purchase_total: z.number().optional(),
   purchase_currency: z.string().optional(),
   price_estimated: z.boolean().optional(),
 });
@@ -92,6 +105,7 @@ const VALUED = {
   from_cache: z.boolean().optional(),
   max_price: z.number().nullable().optional(),
   min_price: z.number().nullable().optional(),
+  purchase_total: z.number().nullable(),
   qty_avg_price: outdated(z.number().nullable(), 'avg_price'),
   pnl_pct: PERCENT_TEXT,
   pnl_percent: z.number().nullable(),

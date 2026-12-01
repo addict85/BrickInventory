@@ -3,6 +3,7 @@
 import { priceColumn, keyColumns } from '../../db/stockQuantity';
 import * as repo from './repository/purchaseAcquisitions';
 import { conditionOf } from '../infra/validate';
+import { inTenThousandths, toCents } from '../infra/money';
 import type { InventoryContext } from './context';
 
 export type AcquisitionKind = 'set' | 'part' | 'fig';
@@ -75,31 +76,34 @@ export async function purchaseAtSameTag(
   });
 }
 
-/** @returns {{quantity:number, amount:number|null, priced_rows:number}} */
+/** Sum and per-piece average in ten-thousandths, so that no client adds or divides money.
+ * The average weighs by quantity over the priced rows only: an unpriced purchase is unknown, not free. */
 export function acquisitionTotals(rows: { quantity?: unknown; purchase_price?: unknown; unit_price?: unknown }[]): {
   quantity: number;
   amount: number | null;
+  average_price: number | null;
   priced_rows: number;
 } {
   let quantity = 0,
-    amount = 0,
+    amountZ = 0,
+    pricedPieces = 0,
     priced = 0;
   for (const r of rows || []) {
     const n = Number(r?.quantity) || 0;
     quantity += n;
     // purchase_price or unit_price per table — the fallback rule ONCE instead of
     // in every client.
-    const raw = r?.purchase_price ?? r?.unit_price;
-    const price = raw === null || raw === undefined ? null : Number(raw);
-    if (price !== null && Number.isFinite(price)) {
-      amount += price * n;
+    const price = inTenThousandths(r?.purchase_price ?? r?.unit_price);
+    if (price !== null) {
+      amountZ += price * n;
+      pricedPieces += n;
       priced++;
     }
   }
   return {
     quantity,
-    // Floating point would otherwise yield 33.980000000000004.
-    amount: priced ? Math.round(amount * 100) / 100 : null,
+    amount: priced ? toCents(amountZ) : null,
+    average_price: pricedPieces ? Math.round(amountZ / pricedPieces) / 10_000 : null,
     priced_rows: priced,
   };
 }

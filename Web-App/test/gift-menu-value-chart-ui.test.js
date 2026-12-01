@@ -41,6 +41,12 @@ const SETS = {
         quantity: 1,
         avg_purchase_price: 0,
         max_purchase_price: 0,
+        purchase_total: 0,
+        // The server no longer sends a percentage at purchase price 0; the tile must not show it even if it does.
+        tile_price: 163.8,
+        tile_pnl_pct: 1637000,
+        tile_source: 'market',
+        tile_value_total: 163.8,
       },
       {
         set_number: '21318-1',
@@ -50,6 +56,11 @@ const SETS = {
         quantity: 1,
         avg_purchase_price: 199.99,
         max_purchase_price: 199.99,
+        purchase_total: 199.99,
+        tile_price: 186.2,
+        tile_pnl_pct: -6.9,
+        tile_source: 'market',
+        tile_value_total: 186.2,
       },
     ],
   },
@@ -57,11 +68,7 @@ const SETS = {
     success: true,
     currency: 'EUR',
     totals: { grand_total: '350', purchase: '199.99' },
-    sets: [
-      // The server no longer sends a percentage at purchase price 0; the tile must not show it even if it does.
-      { set_number: '10300-1', tile_price: 163.8, tile_pnl_pct: 1637000 },
-      { set_number: '21318-1', tile_price: 186.2, tile_pnl_pct: -6.9 },
-    ],
+    sets: [],
   },
   '/v2/finance/valuation': {
     success: true,
@@ -73,6 +80,7 @@ const SETS = {
         name: 'Back to the Future',
         quantity: 1,
         purchase_price: 0,
+        purchase_total: 0,
         avg_price: 163.8,
         value_total: 163.8,
         pnl_percent: null,
@@ -82,6 +90,7 @@ const SETS = {
             condition: 'N',
             quantity: 1,
             purchase_price: 0,
+            purchase_total: 0,
             avg_price: 163.8,
             value_total: 163.8,
             pnl_percent: null,

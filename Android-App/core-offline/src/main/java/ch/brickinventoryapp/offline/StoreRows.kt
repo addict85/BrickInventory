@@ -155,6 +155,7 @@ internal data class ValuationPurchaseRow(
     @SerialName("kaufpreis_original") val purchasePriceOriginal: Double = 0.0,
     @SerialName("kaufpreis_waehrung") val purchasePriceCurrency: String = "",
     @SerialName("price_estimated") val priceEstimated: Boolean = false,
+    @SerialName("purchase_total") val purchaseTotal: Double? = null,
 )
 
 /** A manually entered part with its valuation. */
@@ -195,6 +196,7 @@ internal data class ManualPartRow(
     @SerialName("owners") val owner: List<AccountRow> = emptyList(),
     val acquisitions: List<ValuationPurchaseRow> = emptyList(),
     val storage: String? = null,
+    @SerialName("purchase_total") val purchaseTotal: Double? = null,
 )
 
 /** A manually entered figure with its valuation. */
@@ -232,6 +234,7 @@ internal data class ManualMinifigRow(
     @SerialName("owners") val owner: List<AccountRow> = emptyList(),
     val acquisitions: List<ValuationPurchaseRow> = emptyList(),
     val storage: String? = null,
+    @SerialName("purchase_total") val purchaseTotal: Double? = null,
 )
 
 /** Without PIN: it never lies on disk (VouchersRepository.withoutSecret). */

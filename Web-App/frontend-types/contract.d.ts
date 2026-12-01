@@ -77,6 +77,7 @@ export type AcquisitionsResponse = {
 export type AcquisitionTotals = {
   quantity: number;
   amount?: number;
+  average_price?: number | null;
   priced_rows: number;
   currency?: string;
   without_rate?: number;
@@ -713,6 +714,7 @@ export type FigsValuationResponse = {
     from_cache?: boolean;
     max_price?: number | null;
     min_price?: number | null;
+    purchase_total: number | null;
     qty_avg_price: number | null;
     pnl_pct?: string | null;
     pnl_percent: number | null;
@@ -724,6 +726,7 @@ export type FigsValuationResponse = {
       condition: string;
       quantity: number;
       purchase_price: number | null;
+      purchase_total: number | null;
       avg_price: number | null;
       total_avg: string | null;
       value_total: number | null;
@@ -731,6 +734,7 @@ export type FigsValuationResponse = {
       pnl_percent: number | null;
       created_at: string | null;
       original_purchase_price?: number;
+      original_purchase_total?: number;
       purchase_currency?: string;
       price_estimated?: boolean;
       [feld: string]: unknown;
@@ -753,6 +757,7 @@ export type FinanceOverviewResponse = {
   excluded: OverviewExcluded;
   sections: OverviewSections;
   price_range: OverviewPriceRange | null;
+  day_change: OverviewDayChange | null;
   chart: OverviewChart;
   [feld: string]: unknown;
 };
@@ -1358,6 +1363,12 @@ export type OverviewChartPoint = {
   y_frac: number;
   [feld: string]: unknown;
 };
+export type OverviewDayChange = {
+  amount: number;
+  percent: number | null;
+  since: string;
+  [feld: string]: unknown;
+};
 export type OverviewExcluded = {
   without_market_price_cost: number;
   without_purchase_price_value: number;
@@ -1494,6 +1505,7 @@ export type PartsValuationResponse = {
     from_cache?: boolean;
     max_price?: number | null;
     min_price?: number | null;
+    purchase_total: number | null;
     qty_avg_price: number | null;
     pnl_pct?: string | null;
     pnl_percent: number | null;
@@ -1505,6 +1517,7 @@ export type PartsValuationResponse = {
       condition: string;
       quantity: number;
       purchase_price: number | null;
+      purchase_total: number | null;
       avg_price: number | null;
       total_avg: string | null;
       value_total: number | null;
@@ -1512,6 +1525,7 @@ export type PartsValuationResponse = {
       pnl_percent: number | null;
       created_at: string | null;
       original_purchase_price?: number;
+      original_purchase_total?: number;
       purchase_currency?: string;
       price_estimated?: boolean;
       [feld: string]: unknown;
@@ -1649,6 +1663,7 @@ export type PnlSetRow = {
   tile_price?: number | null;
   tile_pnl_pct?: number | null;
   tile_source?: 'market' | 'purchase' | null;
+  tile_value_total?: number | null;
   [feld: string]: unknown;
 };
 export type PnlTotals = {
@@ -2027,6 +2042,11 @@ export type SetItem = {
     [feld: string]: unknown;
   } | null;
   price_comparison_url?: string | null;
+  purchase_total?: number | null;
+  tile_price?: number | null;
+  tile_pnl_pct?: number | null;
+  tile_source?: 'market' | 'purchase' | null;
+  tile_value_total?: number | null;
   [feld: string]: unknown;
 };
 export type SetMinifigsResponse = {
@@ -2361,6 +2381,7 @@ export type ValuationSet = {
   value_total: number;
   pnl_percent: number | null;
   purchase_price: number | null;
+  purchase_total: number | null;
   from_cache: boolean;
   is_fallback: boolean;
   condition_used?: string | null;
@@ -2370,6 +2391,7 @@ export type ValuationSet = {
     condition: string;
     quantity: number;
     purchase_price: number | null;
+    purchase_total: number | null;
     avg_price: number | null;
     total_avg: string | null;
     value_total: number | null;
@@ -2377,6 +2399,7 @@ export type ValuationSet = {
     pnl_percent: number | null;
     created_at: string | null;
     original_purchase_price?: number;
+    original_purchase_total?: number;
     purchase_currency?: string;
     price_estimated?: boolean;
     [feld: string]: unknown;

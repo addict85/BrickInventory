@@ -6,7 +6,6 @@ import { html, joinHtml } from './escaping.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { ico } from './dom.js';
 import { fmtDate, fmtMoney, fmtN, fmtPct } from './format.js';
-import { pnlBySet } from './state.js';
 /** @typedef {{ withoutMarket: number, partial: boolean, valued: number, total: number, costBasis: number | null, marketValue: number }} FinBasis */
 
 /**
@@ -89,12 +88,10 @@ function belowEstimated(acq) {
 }
 
 /** On a phone the purchase price column is missing; the row's purchase price then goes under the name.
- * @param {unknown} unit @param {unknown} qty @param {string} cur */
-function belowPurchase(unit, qty, cur) {
-  const p = unit == null || String(unit).trim() === '' ? NaN : Number(unit);
-  if (!Number.isFinite(p)) return '';
-  const amount = fmtMoney(p * (parseInt(String(qty), 10) || 1), cur);
-  return html`<span class="fin-sub-purchase"> · ${tRaw('finance.col.purchase')} ${amount}</span>`;
+ * @param {number | null | undefined} total the server's purchase_total @param {string} cur */
+function belowPurchase(total, cur) {
+  if (total == null) return '';
+  return html`<span class="fin-sub-purchase"> · ${tRaw('finance.col.purchase')} ${fmtMoney(total, cur)}</span>`;
 }
 
 /** Without a market price: a dash under the column header on desktop, worded out on a phone and without an
@@ -110,6 +107,7 @@ function pmValues(it, acq) {
   const src = acq ?? it;
   const purchase = src.purchase_price != null ? Number(src.purchase_price) : null;
   return {
+    purchaseTotal: src.purchase_total,
     qty: acq ? acq.quantity : it.quantity || 1,
     current: acq ? Number(acq.avg_price ?? 0) : Number(it.avg_price ?? it.qty_avg_price ?? 0),
     purchase,
@@ -134,16 +132,16 @@ function pmImage(it) {
 /** @param {ManualItem} it @param {import('./escaping.js').Markup} label @param {ManualAcquisition | null} acq @param {RowContext} ctx @param {string} text visible name without markup */
 function pmRow(it, label, acq, ctx, text) {
   const cur = ctx.cur;
-  const { qty, current, purchase, total, pnl } = pmValues(it, acq);
+  const { qty, current, purchase, purchaseTotal, total, pnl } = pmValues(it, acq);
   const img = pmImage(it);
   // The former third parameter onclickAttr was never set by any caller — that branch was dead and would
   // have been blocked by the CSP as an inline handler.
   return html`<tr class="cursor-pointer" ${manArgs(it)}>
     <td class="fin-image">${img}</td>
-      <td class="fin-name"><span class="fin-name-text">${rowsButton(manTarget(it), label, tRaw('row.open', { name: text, nr: it.fig_number || it.part_number || '' }))}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(it, ctx.severalAccounts)}</span><span class="fin-sub">×${qty}${belowPurchase(purchase, qty, cur)}${belowEstimated(acq)}</span></td>
+      <td class="fin-name"><span class="fin-name-text">${rowsButton(manTarget(it), label, tRaw('row.open', { name: text, nr: it.fig_number || it.part_number || '' }))}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(it, ctx.severalAccounts)}</span><span class="fin-sub">×${qty}${belowPurchase(purchaseTotal, cur)}${belowEstimated(acq)}</span></td>
     <td class="fin-detail number"><span class="qbadge">×${qty}</span></td>
     <td class="fin-detail fin-date">${acq?.created_at ? fmtDate(acq.created_at) : ''}</td>
-    <td class="fin-detail price-cell number">${purchaseCell(purchase, qty, cur, acq)}</td>
+    <td class="fin-detail price-cell number">${purchaseCell(purchase, purchaseTotal, qty, cur, acq)}</td>
     <td class="fin-value price-total number">${total > 0 ? estimatedMark(/** @type {{ estimated_from_parts?: boolean | null, abdeckung?: number | null }} */ (it), valueWithUnit(total, current, qty, cur)) : noMarket()}</td>
     <td class="fin-guv number">${pnlBadge(pnl, purchase) || noPnl()}</td>
     <td class="fin-status">${priceStatusBadge({ no_price: !(current > 0) })}</td>
@@ -173,21 +171,21 @@ export function setRow(s, acq, ctx) {
   const hasPrice = !s.error;
   const qty = acq ? acq.quantity : s.quantity;
   const purchase = acq ? acq.purchase_price : s.purchase_price;
+  const purchaseTotal = acq ? acq.purchase_total : s.purchase_total;
   const market = acq ? acq.avg_price : s.avg_price;
   const total = acq ? acq.value_total : s.value_total;
-  // Per-row P&L from the server (against THIS entry's purchase price). Without entries, the existing
-  // value from the P&L response stays.
-  const pnl = acq ? acq.pnl_percent : (s.pnl_percent ?? pnlBySet[s.set_number]?.pnl_pct);
+  // Per-row P&L from the server, against THIS entry's purchase price.
+  const pnl = acq ? acq.pnl_percent : s.pnl_percent;
   const dateSrc = acq ? acq.created_at : s.added_at;
   // The error message lives in the status symbol (tooltip), not in the total: there it broke the
   // column into five lines.
   return html`<tr class="cursor-pointer" data-click="openModal" data-arg="${s.set_number}">
   <td class="fin-image">${s.image_local || s.image_url ? imageTag({ src: imgUrl(thumbUrl(s.image_local || s.image_url) || s.image_local || s.image_url, true), alt: '', ph: 'set' }) : html`<span class="image-ph" aria-hidden="true">${placeholderContent('set')}</span>`}</td>
   <td class="fin-detail"><span class="number-small">${s.set_number}</span></td>
-    <td class="fin-name">${rowsButton({ click: 'openModal', arg: s.set_number }, s.name || '—', tRaw('row.open', { name: s.name || s.set_number, nr: s.set_number }))}${s.year ? html` <span class="fin-year">${s.year}</span>` : ''}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(s, ctx.severalAccounts)}<span class="fin-sub">${s.set_number}${s.year ? html` · ${s.year}` : ''} · ×${qty}${belowPurchase(purchase, qty, cur)}${belowEstimated(acq)}</span></td>
+    <td class="fin-name">${rowsButton({ click: 'openModal', arg: s.set_number }, s.name || '—', tRaw('row.open', { name: s.name || s.set_number, nr: s.set_number }))}${s.year ? html` <span class="fin-year">${s.year}</span>` : ''}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(s, ctx.severalAccounts)}<span class="fin-sub">${s.set_number}${s.year ? html` · ${s.year}` : ''} · ×${qty}${belowPurchase(purchaseTotal, cur)}${belowEstimated(acq)}</span></td>
   <td class="fin-detail number"><span class="qbadge">×${qty}</span></td>
   <td class="fin-detail fin-date">${dateSrc ? fmtDate(dateSrc) : '—'}</td>
-  <td class="fin-detail price-cell number">${purchaseCell(purchase, qty, cur, acq)}</td>
+  <td class="fin-detail price-cell number">${purchaseCell(purchase, purchaseTotal, qty, cur, acq)}</td>
   <td class="fin-value number price-total">${hasPrice && Number(total) > 0 ? valueWithUnit(Number(total), Number(market), qty, cur) : noMarket(!hasPrice)}</td>
   <td class="fin-guv number">${pnlBadge(pnl, purchase) || noPnl()}</td>
     <td class="fin-status">${priceStatusBadge(s, errorNeutral)}</td>
@@ -217,32 +215,31 @@ export function totalsTable(purchase, value, cur, basis, severalSections) {
 }
 
 /**
- * The purchase price column shows the row's purchase total (quantity × unit price), so the sum below it
- * can be checked against the column; the unit price shows as "each …" underneath when quantity > 1.
- * @param {unknown} unit
+ * The purchase price column shows the row's purchase total (the server's purchase_total), so the sum
+ * below it can be checked against the column; the unit price shows as "each …" underneath when quantity > 1.
+ * @param {number | null | undefined} unit
+ * @param {number | null | undefined} total
  * @param {unknown} qty
  * @param {string} cur
- * @param {{ original_purchase_price?: number, purchase_currency?: string, price_estimated?: boolean } | null} [acq]
+ * @param {{ original_purchase_total?: number, purchase_currency?: string, price_estimated?: boolean } | null} [acq]
  */
-function purchaseCell(unit, qty, cur, acq) {
-  const amount = purchaseAmount(unit, qty, cur, acq);
+function purchaseCell(unit, total, qty, cur, acq) {
+  const amount = purchaseAmount(unit, total, qty, cur, acq);
   return acq?.price_estimated ? estimatedPurchase(amount) : amount;
 }
 
 /**
- * @param {unknown} unit @param {unknown} qty @param {string} cur
- * @param {{ original_purchase_price?: number, purchase_currency?: string } | null} [acq]
+ * @param {number | null | undefined} unit @param {number | null | undefined} total @param {unknown} qty
+ * @param {string} cur @param {{ original_purchase_total?: number, purchase_currency?: string } | null} [acq]
  */
-function purchaseAmount(unit, qty, cur, acq) {
-  const p = unit == null || String(unit).trim() === '' ? NaN : Number(unit);
+function purchaseAmount(unit, total, qty, cur, acq) {
   // In a foreign currency with no rate the price doesn't count towards the total, but is still shown: a
   // dash would mean "unknown".
-  if (!Number.isFinite(p) && acq?.original_purchase_price != null)
-    return html`${fmtMoney(acq.original_purchase_price * (parseInt(String(qty), 10) || 1), acq.purchase_currency)}<span class="fin-per">${tRaw('finance.not_converted')}</span>`;
-  if (!Number.isFinite(p)) return html`<span class="text-mut">—</span>`;
-  const n = parseInt(String(qty), 10) || 1;
-  if (n <= 1) return fmtMoney(p, cur);
-  return html`${fmtMoney(p * n, cur)}<span class="fin-per">${tRaw('finance.per', { price: fmtMoney(p, cur) })}</span>`;
+  if (total == null && acq?.original_purchase_total != null)
+    return html`${fmtMoney(acq.original_purchase_total, acq.purchase_currency)}<span class="fin-per">${tRaw('finance.not_converted')}</span>`;
+  if (total == null || unit == null) return html`<span class="text-mut">—</span>`;
+  if ((parseInt(String(qty), 10) || 1) <= 1) return fmtMoney(total, cur);
+  return html`${fmtMoney(total, cur)}<span class="fin-per">${tRaw('finance.per', { price: fmtMoney(unit, cur) })}</span>`;
 }
 
 /** What the "status" column's symbols mean; one entry per line without a break, otherwise "⚠" stood alone

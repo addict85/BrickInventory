@@ -18,16 +18,13 @@ export let accountCurrency = 'CHF';
 /** The settings from /v2/settings/raw (settings). @type {Record<string, string> | null} */
 export let settingsSnapshot = null;
 /**
- * A set of the gallery: the row from /v2/sets, plus tile price, P&L and their source from
- * /v2/finance/pnl (set in collection.js).
- * @typedef {import('../../frontend-types/contract').SetItem & { _price?: number | null, _pnl_pct?: number | null, _source?: string | null }} Tile
+ * A set of the gallery: the row from /v2/sets, with the tile's numbers computed by the server.
+ * @typedef {import('../../frontend-types/contract').SetItem} Tile
  */
 /** The loaded sets of the gallery. @type {Tile[]} */
 export let gallerySets = [];
 /** The set in the detail dialog; null when it is closed. @type {Tile | null} */
 export let openSet = null;
-/** Tile price and P&L per set number from /v2/finance/pnl. @type {Record<string, { price?: number | null, pnl_pct?: number | null, source?: string | null }>} */
-export let pnlBySet = {};
 /** Timestamp (ms) of the last set import; the order display waits briefly after it. */
 export let lastImportAt = 0;
 
@@ -51,10 +48,6 @@ export function setGallerySets(v) {
 /** @param {Tile | null} v */
 export function setOpenSet(v) {
   openSet = v;
-}
-/** @param {typeof pnlBySet} v */
-export function setPnlBySet(v) {
-  pnlBySet = v;
 }
 /** @param {number} v */
 export function setLastImportAt(v) {

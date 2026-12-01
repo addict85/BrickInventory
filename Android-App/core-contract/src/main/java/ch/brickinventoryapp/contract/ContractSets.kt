@@ -268,6 +268,11 @@ data class SetItem(
     @SerialName("instructions") val instructions: List<Instruction>,
     @SerialName("bricklink") val bricklink: BrickLinkRef? = null,
     @SerialName("price_comparison_url") val priceComparisonUrl: String? = null,
+    @SerialName("purchase_total") val purchaseTotal: Double? = null,
+    @SerialName("tile_price") val tilePrice: Double? = null,
+    @SerialName("tile_pnl_pct") val tilePnlPct: Double? = null,
+    @SerialName("tile_source") val tileSource: String? = null,
+    @SerialName("tile_value_total") val tileValueTotal: Double? = null,
 )
 
 @Serializable

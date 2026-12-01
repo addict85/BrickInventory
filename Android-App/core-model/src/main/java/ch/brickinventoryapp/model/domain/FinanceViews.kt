@@ -96,6 +96,8 @@ data class ValuationSetView(
     val mixed: Boolean = false,
     /** Why there is no price for this set; null if there is one. */
     val error: String? = null,
+    /** Purchase price of all copies of the row, from the server: the app does not multiply money. */
+    val purchaseTotal: Money? = null,
 )
 
 data class SumsView(
@@ -118,7 +120,12 @@ data class FinanceOverviewView(
     val sections: OverviewSectionsView,
     val priceRange: PriceRangeView?,
     val chart: OverviewChartView,
+    /** Null offline and without a recorded day before today. */
+    val dayChange: DayChangeView? = null,
 )
+
+/** Today's market value against the last recorded day before it, as the server computed it. */
+data class DayChangeView(val amount: Money, val percent: Double?)
 
 /** [costBasis] and [pnlAmount] are null when no position has both a purchase and a market price. */
 data class OverviewCardsView(

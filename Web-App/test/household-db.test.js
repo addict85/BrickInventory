@@ -13,6 +13,10 @@
  *   E  (31.10.2026) the view filter applied in storageAccounts()
  *      (`scopeIds(uid, scopeKind(req.query.accounts))`) → red: “the
  *      storage locations of a sub-account follow the right …”
+ *   G  (01.12.2026) dayChange() against the curve's first point instead of the day before → red:
+ *      “the day change …” (190 instead of 100)
+ *   F  (01.12.2026) readSets() without the tile spread, or purchase_total from MAX() instead
+ *      of the weighted average → red: “the same set in two accounts becomes ONE row”
  *
  * Prerequisite: test DB (content is emptied!) via TEST_DATABASE_URL,
  * default postgres://tester:test@localhost/cattest. Without DB: skip.
@@ -334,6 +338,10 @@ test('household against a real database', async t => {
     await giveSet(U.kindB, '75192-1', 2, 160);
     await giveSet(U.kindA, '10290-1', 1, 50);
 
+    await db.run(
+      `INSERT INTO price_cache (set_number, condition, currency_code, avg_price, qty_avg_price)
+       VALUES ('75192-1', 'N', 'CHF', 333.3333, 333.3333)`,
+    );
     const r = await handlers.readSets(await household.scopeIds(U.parents, 'all'), {});
     const falcon = r.sets.filter(s => s.set_number === '75192-1');
     assert.equal(falcon.length, 1, 'Set appears several times');
@@ -346,6 +354,17 @@ test('household against a real database', async t => {
 
     // Purchase price quantity-weighted: (1x100 + 2x160)/3 = 140
     assert.equal(Math.round(falcon[0].avg_purchase_price), 140);
+    // The server multiplies, not the client: purchase for the quantity and the tile's market value.
+    assert.equal(falcon[0].purchase_total, 420);
+    assert.deepEqual(
+      {
+        price: falcon[0].tile_price,
+        source: falcon[0].tile_source,
+        total: falcon[0].tile_value_total,
+        pnl: falcon[0].tile_pnl_pct,
+      },
+      { price: 333.33, source: 'market', total: 1000, pnl: 138.1 },
+    );
 
     // Filter: the parent account's own view is empty, 'subs' shows both sets.
     assert.equal((await handlers.readSets(await household.scopeIds(U.parents, 'own'), {})).sets.length, 0);
@@ -469,6 +488,23 @@ test('household against a real database', async t => {
     const subs = await apiGet(U.parents, '/api/v2/finance/valuation?accounts=subs');
     assert.equal(subs.body.currency, 'SEK', 'The currency came from a sub-account instead of the asking account');
     await db.run(`UPDATE user_settings SET value='CHF' WHERE user_id=$1 AND key='currency'`, [U.parents]);
+  });
+
+  await t.test('the day change comes from the server, whatever the period', async () => {
+    const { day } = await db.get(
+      `INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at)
+       VALUES ('75192-1', 'N', 'CHF', 300, 300, NOW() - interval '1 day') RETURNING to_char(recorded_at, 'YYYY-MM-DD') AS day`,
+    );
+    await db.run(
+      `INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at)
+       VALUES ('75192-1', 'N', 'CHF', 250, 250, NOW() - interval '60 days'),
+              ('75192-1', 'N', 'CHF', 270, 270, NOW() - interval '3 days')`,
+    );
+    for (const period of ['week', 'max']) {
+      const r = await apiGet(U.parents, `/api/v2/finance/overview?period=${period}`);
+      // 3 × 333.3333 today against 3 × 300 yesterday.
+      assert.deepEqual(r.body.day_change, { amount: 100, percent: 11.11, since: day }, period);
+    }
   });
 
   await t.test('unlinking leaves the data with the owner', async () => {

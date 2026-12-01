@@ -8,12 +8,12 @@ import { html } from './escaping.js';
 import { api } from './api.js';
 import { loadGuard } from './load-guard.js';
 import { observeLazyImages } from './images.js';
-import { reportHits, G, queryAll, insertHtml, setHtml, phoneWidth, atPhoneSwitch } from './dom.js';
-import { addScopeParam, scopeQuery, addLocationParam, locationMode } from './account-filter.js';
-import { setGallerySets, gallerySets, pnlBySet, setPnlBySet } from './state.js';
-import { COLUMNS_SORT, setsTable, tableRow, valueCell } from './sets-table.js';
+import { reportHits, G, insertHtml, setHtml, phoneWidth, atPhoneSwitch } from './dom.js';
+import { addScopeParam, addLocationParam, locationMode } from './account-filter.js';
+import { setGallerySets, gallerySets } from './state.js';
+import { COLUMNS_SORT, setsTable, tableRow } from './sets-table.js';
 import { loadStats } from './metrics.js';
-import { galleryEmpty, galleryNoHits, gridCard, priceLine } from './set-cards.js';
+import { galleryEmpty, galleryNoHits, gridCard } from './set-cards.js';
 /** @typedef {import('./state.js').Tile} Tile */
 // ── GALLERY ───────────────────────────────────────────
 let curView = 'grid';
@@ -74,7 +74,6 @@ async function loadGalleryMore() {
     setGallerySets(gallerySets.concat(batch));
     if (gallerySets.length >= (_galTotal || 0)) _galDone = true;
     appendGallery(batch);
-    updateGalleryPrices();
     kickGallerySentinel(); // see explanation there
   } catch (_) {
     /* silent: the sentinel tries again on the next scroll */
@@ -213,7 +212,6 @@ export async function loadGallery(opts = {}) {
   // Only jump back AFTER drawing — before that the document is still short and the browser would clip
   // the position again.
   if (scrollY != null) requestAnimationFrame(() => window.scrollTo({ top: scrollY, behavior: 'instant' }));
-  enrichGalleryWithPrices();
 }
 
 export function renderGallery() {
@@ -240,25 +238,6 @@ export function renderGallery() {
     observeLazyImages(c); // was completely missing for the list view
   }
 }
-/**
- * Backfill prices into the existing tiles instead of rebuilding the whole wall: freshly built <img>
- * elements faded in again and made the gallery flicker.
- */
-export function updateGalleryPrices() {
-  const bySet = new Map(gallerySets.map(x => [x.set_number, x]));
-  queryAll('[data-price-for]').forEach(el => {
-    const s = bySet.get(el.dataset.priceFor ?? '');
-    if (!s) return;
-    const content = priceLine(s);
-    setHtml(el, content);
-    el.hidden = !content;
-  });
-  queryAll('[data-tab-value-for]').forEach(el => {
-    const s = bySet.get(el.dataset.tabValueFor ?? '');
-    if (s) setHtml(el, valueCell(s));
-  });
-}
-
 /** @param {string} field */
 async function sortSets(field) {
   const sel = G('gsort');
@@ -306,31 +285,6 @@ G('gs').addEventListener('input', () => {
   G('gs')._t = setTimeout(loadGallery, 250);
 });
 G('gsort').addEventListener('change', () => loadGallery());
-
-export async function enrichGalleryWithPrices() {
-  // With the account filter like loadStats(): loadGallery() calls this on every filter change.
-  const pnl = await api('GET', `/v2/finance/pnl${scopeQuery('gallery')}`);
-  if (!pnl.success) return;
-  setPnlBySet({});
-  // The server computes the tile's amount and P&L (tile_price, tile_pnl_pct in /finance/pnl,
-  // src/finances/setValue.ts tileValues); in a household, every row of a set carries the same values.
-  for (const s of pnl.sets) {
-    if (!pnlBySet[s.set_number])
-      pnlBySet[s.set_number] = { price: s.tile_price, pnl_pct: s.tile_pnl_pct, source: s.tile_source };
-  }
-  // Inject price data into cached sets
-  setGallerySets(
-    gallerySets.map(s => ({
-      ...s,
-      _price: pnlBySet[s.set_number]?.price || 0,
-      _source: pnlBySet[s.set_number]?.source,
-      _pnl_pct: pnlBySet[s.set_number]?.pnl_pct ?? undefined,
-    })),
-  );
-  // Only backfill the price containers instead of rebuilding the whole gallery — a full renderGallery()
-  // recreates every <img> and makes them fade in again (visible flicker after loading).
-  updateGalleryPrices();
-}
 
 // CSV template download
 G('btn-set-csv-template').onclick = e => {

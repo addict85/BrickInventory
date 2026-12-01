@@ -122,7 +122,10 @@ test('import, storage locations, foreign currency and catalog on the server', {
     const set = r.body.sets.find(s => s.set_number === '75313-1');
     assert.ok(set, JSON.stringify(r.body.sets.map(s => s.set_number)));
     const [a] = set.acquisitions;
-    assert.deepEqual([a.purchase_price, a.original_purchase_price, a.purchase_currency], [null, 99.99, 'USD']);
+    assert.deepEqual(
+      [a.purchase_price, a.purchase_total, a.original_purchase_price, a.original_purchase_total, a.purchase_currency],
+      [null, null, 99.99, 99.99, 'USD'],
+    );
   });
 
   await t.test("catalog: the sub-account's set is present", async () => {

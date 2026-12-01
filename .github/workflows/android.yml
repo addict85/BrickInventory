@@ -50,6 +50,7 @@ jobs:
               - 'Web-App/public/i18n.js'
               - 'Web-App/src/contract/**'
               - 'Web-App/scripts/generate-design-tokens.js'
+              - 'Web-App/scripts/generate-color-words.js'
               - 'Web-App/scripts/contract-kotlin-*.js'
               - 'Web-App/docs/openapi-v2.json'
               - '.github/workflows/android*.yml'
@@ -218,6 +219,8 @@ jobs:
         run: node --test ../Android-App/tools/contract/contract-kotlin.test.js ../Android-App/tools/release-paths.test.js
       - name: Erzeugte Design-Tokens aktuell
         run: node scripts/generate-design-tokens.js --check
+      - name: Erzeugte Farbwörter aktuell
+        run: node scripts/generate-color-words.js --check
 
   # Hilt, Room with SQLCipher and the Keystore run only on Android: an emulator Gradle creates.
   device-tests:

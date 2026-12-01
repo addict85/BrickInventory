@@ -19,8 +19,7 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.ManualMinifigView
 import ch.brickinventoryapp.model.domain.ManualPartView
-import ch.brickinventoryapp.model.domain.Money
-import ch.brickinventoryapp.model.domain.PurchaseView
+import ch.brickinventoryapp.model.domain.PurchaseSumsView
 import ch.brickinventoryapp.model.util.resolveFullUrlViaProxy
 import ch.brickinventoryapp.parts.ui.MinifigsUiState
 import ch.brickinventoryapp.parts.ui.PartsTarget
@@ -178,7 +177,7 @@ internal fun ManualItemDetailScreen(
             item { ManualItemHeader(entry, imageUrl, imageLoader) { showImageZoom = true } }
 
             // ── Value tiles like in the set detail, in every theme ───────────────
-            item { ManualValueTiles(entry, condition.manDetailState.acquisitions, currency) }
+            item { ManualValueTiles(entry, condition.manDetailState.acquisitionTotals, currency) }
 
             // ── Details: quantity and purchase prices ──────────────────────────────────
             item {
@@ -228,7 +227,7 @@ private fun ManualItemHeader(entry: ManualEntry, imageUrl: String?, imageLoader:
 
 /** The same words as in the set detail: one scaffold, one text for „kein Preis“. */
 @Composable
-private fun ManualValueTiles(entry: ManualEntry, acquisitions: List<PurchaseView>, currency: CurrencyCode) {
+private fun ManualValueTiles(entry: ManualEntry, sums: PurchaseSumsView, currency: CurrencyCode) {
     val fig = entry.fig
     val part = entry.part
     ValueTiles(
@@ -238,19 +237,11 @@ private fun ManualValueTiles(entry: ManualEntry, acquisitions: List<PurchaseView
         // „unbekannt“ above a list of priced purchases.
         purchase = (fig?.avgPurchasePrice ?: fig?.unitPrice ?: fig?.purchasePrice
             ?: part?.avgPurchasePrice ?: part?.unitPrice ?: part?.purchasePrice
-            ?: averagePaid(acquisitions))?.let { fmtMoney(it, currency) }
+            ?: sums.averagePrice)?.let { fmtMoney(it, currency) }
             ?: stringResource(R.string.detail_purchase_none),
         pnl = fig?.pnlPercent ?: part?.pnlPercent,
         modifier = Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium),
     )
-}
-
-/** Per piece over the priced purchases, weighted by quantity like the server's avg_purchase_price. */
-internal fun averagePaid(acquisitions: List<PurchaseView>): Money? {
-    val priced = acquisitions.mapNotNull { a -> a.effectivePrice?.takeIf { a.quantity > 0 }?.let { it to a.quantity } }
-    val pieces = priced.sumOf { it.second }
-    if (pieces == 0) return null
-    return Money(priced.sumOf { (price, quantity) -> price.tenThousandths * quantity } / pieces)
 }
 
 /** The same header as every detail (DetailTopAppBar), with the delete button. */
