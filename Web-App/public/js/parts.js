@@ -4,7 +4,7 @@ import { subscribe } from './events.js';
 import { loadDisplay, skeletonTiles, listLoadError, condBadges, ownerBadges, tileName } from './components.js';
 import { registerActions, genuine } from './registry.js';
 import { colorName, t, tRaw } from '../i18n.js';
-import { escHex, esc, html, rawHtml } from './escaping.js';
+import { escHex, html } from './escaping.js';
 import { api } from './api.js';
 import { loadGuard } from './load-guard.js';
 import { imageTag, imgUrl, placeholderContent, thumbUrl } from './images.js';
@@ -371,27 +371,27 @@ export function renderManualParts() {
       const imgSrc = imgUrl(thumbUrl(p.image_local || p.image_url) || p.image_local || p.image_url || '', true);
       const img = imgSrc
         ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'teil' })
-        : `<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('teil')}</span>`;
+        : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('teil')}</span>`;
       const colorRow = p.color_name
-        ? `<div class="man-tile-color">${p.color_hex ? `<span class="man-tile-swatch" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></span>` : ''}${esc(colorName(p.color_name))}</div>`
+        ? html`<div class="man-tile-color">${p.color_hex ? html`<span class="man-tile-swatch" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></span>` : ''}${colorName(p.color_name)}</div>`
         : '';
       // As for the minifigures: weighted by quantity over the acquisitions.
       const partPrice = p.avg_purchase_price ?? p.unit_price ?? p.purchase_price;
       // Unit price as in the finances with "each"; next to "×{n}" the bare amount would read as a sum.
-      const priceStr = partPrice != null ? esc(tRaw('finance.per', { price: fmtN(partPrice, accountCurrency) })) : '—';
+      const priceStr = partPrice != null ? tRaw('finance.per', { price: fmtN(partPrice, accountCurrency) }) : '—';
       const condBadge = condBadges(p);
       const k = tileName();
       return html`<div class="man-tile" tabindex="0" role="button"${k.attr} aria-keyshortcuts="Delete" data-click="openManDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}" data-style="cursor:pointer">
         <div class="ca"><span class="delbtn" data-click="deleteManualPartStop"${genuine()} aria-hidden="true" data-arg="${p.part_number}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('parts.delete.title')}">${TRASH_ICON_SVG}</span></div>
-        ${rawHtml(img)}
+        ${img}
         <div class="man-tile-num" title="${p.part_number}">${p.bl_part_number || p.part_number}</div>
         <div class="man-tile-name">${p.part_name || '—'}</div>
-        ${rawHtml(colorRow)}
+        ${colorRow}
         <div class="tile-more"${k.teil(0)}>
         <div data-style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:2px">
-          <span class="qbadge">×${p.quantity}</span>${rawHtml(condBadge)}${ownerBadges(p)}
+          <span class="qbadge">×${p.quantity}</span>${condBadge}${ownerBadges(p)}
         </div>
-        <div class="price man-price">${rawHtml(priceStr)}</div>
+        <div class="price man-price">${priceStr}</div>
         </div>
       </div>`;
     })}

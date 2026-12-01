@@ -9,7 +9,7 @@ import { toast, showError } from './messages.js';
 import { uploadCsv } from './components.js';
 import { deleteRestorable } from './deletion.js';
 import { gallerySets } from './state.js';
-import { esc, html, rawHtml } from './escaping.js';
+import { html } from './escaping.js';
 import { registerView } from './view-hooks.js';
 // Settings, price alerts section: overview, change threshold, delete, CSV import.
 
@@ -74,26 +74,26 @@ export async function loadAlertOverview() {
       // with red-green color blindness: word, shape (filled/outlined) and symbol (●/○) each carry it on
       // their own, same as elsewhere in the app.
       const badge = a.triggered
-        ? `<span class="alert-badge alert-badge-off">${esc(tRaw('alerts.fired'))}</span>`
-        : `<span class="alert-badge alert-badge-on">${esc(tRaw('alerts.armed'))}</span>`;
+        ? html`<span class="alert-badge alert-badge-off">${tRaw('alerts.fired')}</span>`
+        : html`<span class="alert-badge alert-badge-on">${tRaw('alerts.armed')}</span>`;
       // Image like in Finances: first the downloaded copy, then the address from the own collection,
       // lastly the catalog's. An alert on a set one does NOT own only has the last one — which is why it's
       // in the response at all.
       const imageSource = a.image_local || a.image_url || a.set_img_url || '';
       const image = imageSource
         ? imageTag({ src: imgUrl(thumbUrl(imageSource) || imageSource, true), alt: '', class: 'image-38', ph: 'set' })
-        : `<span class="image-ph image-38" aria-hidden="true">${placeholderContent('set')}</span>`;
+        : html`<span class="image-ph image-38" aria-hidden="true">${placeholderContent('set')}</span>`;
       // The row opens the set detail, but only if the set is in the collection — otherwise an error would
       // show instead of the dialog. The field and delete button have their own data-click, otherwise every
       // click into the field would open the dialog above it.
-      const opens = a.owns ? ` class="cursor-pointer" data-click="openModal" data-arg="${esc(a.set_number)}"` : '';
-      return html`<div class="alert-item"${rawHtml(opens)}>
-      ${rawHtml(image)}
+      const opens = a.owns ? html` class="cursor-pointer" data-click="openModal" data-arg="${a.set_number}"` : '';
+      return html`<div class="alert-item"${opens}>
+      ${image}
       <div class="alert-item-text">
         <div><strong>${a.name || a.set_number}</strong></div>
         <div class="alert-item-sub">${a.name ? html`${a.set_number}${' · '}` : ''}${condition}</div>
       </div>
-      <div class="alert-item-status">${rawHtml(badge)}<span class="alert-item-last">${last}</span></div>
+      <div class="alert-item-status">${badge}<span class="alert-item-last">${last}</span></div>
       <div class="alert-item-threshold">
         <span class="alert-item-direction">${direction}</span>
         <span class="alert-item-amount"><input inputmode="decimal" type="text" autocomplete="off" value="${amountForField(a.threshold)}" aria-label="${tRaw('detail.alert_price')} ${a.set_number}"

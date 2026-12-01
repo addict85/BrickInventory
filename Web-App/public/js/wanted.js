@@ -1,6 +1,6 @@
 import { genuine, registerActions } from './registry.js';
 import { tRaw } from '../i18n.js';
-import { esc, html, rawHtml, joinHtml } from './escaping.js';
+import { html, joinHtml } from './escaping.js';
 import { api } from './api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { emptyState, reportHits, ico, G, TRASH_ICON_SVG, buttonBusy, resetButton, setHtml } from './dom.js';
@@ -12,7 +12,7 @@ import { addScopeParam } from './account-filter.js';
 import { accountCurrency } from './state.js';
 import { selectedOwner } from './account-locations.js';
 import { registerView } from './view-hooks.js';
-import { closeTakeover, conditionText, confirmTakeover, deleteWantedItem, takeOverWantedItem } from './wanted-list.js';
+import { closeTakeover, confirmTakeover, deleteWantedItem, takeOverWantedItem } from './wanted-list.js';
 import { wantedList } from './wanted-list.js';
 import { subscribe } from './events.js';
 /** @typedef {import('../../frontend-types/contract').WantedItem} WantedRow */
@@ -34,12 +34,12 @@ function row(w) {
     : html`<span class="image-ph image-56" aria-hidden="true">${placeholderContent('set')}</span>`;
 
   // No name means: rb_sets doesn't know the set – the price paid for not keeping a second copy of the catalog data here.
-  const title = w.name ? esc(w.name) : esc(w.set_number);
-  // Without a name, the number is already the title — not again underneath.
+  const title = w.name || w.set_number;
+  // Without a name, the number is already the title — not again underneath. Plain text: html`` escapes.
   const sub = [
-    w.name ? esc(w.set_number) : esc(tRaw('wanted.unknown_short')),
+    w.name ? w.set_number : tRaw('wanted.unknown_short'),
     w.year ? String(w.year) : null,
-    conditionText(w.condition),
+    tRaw(w.condition === 'U' ? 'common.condition_used' : 'common.condition_new'),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -71,8 +71,8 @@ function row(w) {
            data-key-hint="${tRaw('tile.delete_key')}" title="${tRaw('wanted.remove')}">${TRASH_ICON_SVG}</span></div>
       ${img}
       <div class="mk-text">
-        <div class="mk-title">${rawHtml(title)}</div>
-        <div class="mk-sub"${k.teil(0)}>${rawHtml(sub)}</div>
+        <div class="mk-title">${title}</div>
+        <div class="mk-sub"${k.teil(0)}>${sub}</div>
       </div>
       <div class="mk-right"${k.teil(1)}>
         ${alert}${already}${price}

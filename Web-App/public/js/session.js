@@ -24,6 +24,7 @@ import {
   showSecondRequired,
 } from './login-panels.js';
 import { showApp } from './app-shell.js';
+import { background } from './error-capture.js';
 
 /** Starts the application. Called exclusively from js/main.js, after all modules have been evaluated. */
 export function startApp() {
@@ -380,9 +381,12 @@ G('btn-logout').onclick = async () => {
   const _wt = sessionStorage.getItem('webToken');
   // Logged out first: running requests that now end with 401 do not report "session expired".
   setAccount(null);
-  await apiRaw('POST', '/v2/auth/logout', {
-    headers: _wt ? { Authorization: 'Bearer ' + _wt } : {},
-  }).catch(() => {});
+  await background(
+    apiRaw('POST', '/v2/auth/logout', {
+      headers: _wt ? { Authorization: 'Bearer ' + _wt } : {},
+    }),
+    'session:apiRaw',
+  );
   sessionStorage.removeItem('webToken');
   // Reload instead of cleaning up: lists, dialogs, title and language of the previous account would otherwise stay in the document.
   // The login mask then speaks the browser's language again.

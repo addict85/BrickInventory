@@ -6,6 +6,7 @@ import { escHex, rawHex, esc, html, rawHtml, joinHtml } from './escaping.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl } from './images.js';
 import { G, setHtml } from './dom.js';
 import { loadBrickColors } from './brick-colors.js';
+import { background } from './error-capture.js';
 /**
  * The server's report (WantedXmlResult). The contract does not yet name the per-item fields the table
  * shows, so src/wanted writes them here.
@@ -154,7 +155,7 @@ export function drawTable(d) {
       <th>${tRaw('wanted.col_set_color')}</th>
     </tr></thead><tbody>${joinHtml(items.map(row))}</tbody></table>`,
   );
-  fillColorChoices().catch(() => {});
+  background(fillColorChoices(), 'wanted-xml-table:fillColorChoices');
 }
 
 /**

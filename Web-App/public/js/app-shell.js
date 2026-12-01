@@ -12,6 +12,7 @@ import { gibCheckOnLoad } from './progress.js';
 import { loadHouseholdMembers } from './account-locations.js';
 import { showOpenAlerts } from './price-alert-field.js';
 import { DEFAULT_CURRENCY } from './currencies.js';
+import { reportTo } from './error-capture.js';
 
 export function showApp() {
   emit('appShown');
@@ -88,12 +89,10 @@ export function showApp() {
   }
   // Without a Rebrickable key a banner points it out once per session instead of a jump into the settings.
   // Settings before amounts: otherwise prices briefly show in the default currency and then jump.
-  const bandDecided = settings
-    .catch(() => {})
-    .finally(() => {
-      if (loggedInAccount?.isAdmin) showRbHint();
-      emit('collectionLoad');
-    });
+  const bandDecided = settings.catch(reportTo('app-shell')).finally(() => {
+    if (loggedInAccount?.isAdmin) showRbHint();
+    emit('collectionLoad');
+  });
   // The skeleton covers the app until banner and account filter are settled: otherwise the header slid down by the
   // banner while loading and the search field shrank by the account selection. If the server does not answer, after 2.5 s.
   Promise.race([Promise.allSettled([bandDecided, household]), new Promise(r => setTimeout(r, 2500))]).then(

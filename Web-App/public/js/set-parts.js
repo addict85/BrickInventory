@@ -10,6 +10,7 @@ import { loadLocations, locationBlock, loadLocationSelection } from './detail-fi
 import { jumpTo } from './targets.js';
 import { registerActions } from './registry.js';
 import { emit } from './events.js';
+import { background } from './error-capture.js';
 // Detail dialog for parts and minifigs from sets: with zoom and the list of sets they occur in, without
 // a market price and without an editable quantity — the quantity comes from the inventories. Same frame
 // as openManDetail.
@@ -64,7 +65,7 @@ function itemRows(type, id, color, item) {
   if (type === 'part') {
     // The location list belongs to the owner, as with a set. owner_ids instead of owners, because grouped
     // part rows carry no owner badge.
-    loadLocationSelection(item?.owner_ids).catch(() => {});
+    background(loadLocationSelection(item?.owner_ids), 'set-parts:loadLocationSelection');
     rows.push(
       detailRow(
         t('detail.storage'),

@@ -1,7 +1,7 @@
 // The job queue under "Hintergrundarbeiten": counts per kind, the running and waiting jobs with
 // their error, and the actions on them (cancel, run now, empty a kind).
 import { genuine, registerActions } from './registry.js';
-import { html, rawHtml } from './escaping.js';
+import { html, joinHtml, rawHtml } from './escaping.js';
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { fmtDate } from './format.js';
@@ -48,8 +48,8 @@ function jobRole(a, multiple) {
 
 /** @param {QueueJob} a @param {boolean} waiting @param {string} time */
 function jobWhen(a, waiting, time) {
-  if (waiting) return t('monitor.jobs.waiting_bis', { time });
-  if (a.status === 'pending') return t(a.scheduled ? 'monitor.jobs.scheduled' : 'monitor.jobs.due', { time });
+  if (waiting) return tRaw('monitor.jobs.waiting_bis', { time });
+  if (a.status === 'pending') return tRaw(a.scheduled ? 'monitor.jobs.scheduled' : 'monitor.jobs.due', { time });
   return a.status === 'running' ? time : '';
 }
 
@@ -59,16 +59,17 @@ function jobHint(a, waiting) {
     ? `${Math.round(a.progress.done ?? 0)} / ${a.progress.total}`
     : a.progress?.text || '';
   const shownError = a.error_message && (a.status === 'pending' || a.status === 'error');
-  return [
-    waiting && a.error_message ? html`<span class="mon-quiet">${a.error_message}</span>` : '',
-    !waiting && shownError ? errorBox(a.error_message) : '',
-    a.attempts > 1 && !waiting
-      ? html`<span class="mon-quiet">${tRaw('monitor.jobs.attempt', { n: a.attempts, max: a.max_attempts })}</span>`
-      : '',
-    status ? html`<span class="mon-quiet">${status}</span>` : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  return joinHtml(
+    [
+      waiting && a.error_message ? html`<span class="mon-quiet">${a.error_message}</span>` : '',
+      !waiting && shownError ? errorBox(a.error_message) : '',
+      a.attempts > 1 && !waiting
+        ? html`<span class="mon-quiet">${tRaw('monitor.jobs.attempt', { n: a.attempts, max: a.max_attempts })}</span>`
+        : '',
+      status ? html`<span class="mon-quiet">${status}</span>` : '',
+    ],
+    ' ',
+  );
 }
 
 /** A row of the individual jobs. If a kind is open several times, the role at the name says which entry
@@ -85,8 +86,8 @@ const jobRow = (a, multiple) => {
   return html`<tr>
     <td><strong>${kindName(a.type)}</strong>${a.set_number ? html` <span class="mon-quiet">${a.set_number}</span>` : ''}${role ? html` <span class="mon-role">${role}</span>` : ''}</td>
     <td><span class="mon-state mon-${waiting ? 'waiting' : a.status}">${waiting ? tRaw('monitor.jobs.waiting') : statusName(a.status)}</span></td>
-    <td>${rawHtml(when)}</td>
-    <td>${rawHtml(hint)}</td>
+    <td>${when}</td>
+    <td>${hint}</td>
     <td><div class="mon-buttons">${action}</div></td>
   </tr>`;
 };

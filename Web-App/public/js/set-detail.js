@@ -22,6 +22,7 @@ import { openAcqModal, renderAcqModalBody } from './purchase-dialogs.js';
 import { summary, renderAcquisitionSummary } from './purchase-price-display.js';
 import { renderInstructions } from './set-instructions.js';
 import { accountName, quantityBlock, subtitle } from './set-quantity.js';
+import { background } from './error-capture.js';
 
 // Moving happens only per acquisition (the acquisition dialog, row by row), never for a whole set:
 // several acquisitions of one set in a household can belong to different accounts. The server needs
@@ -200,9 +201,9 @@ export async function openModal(sn) {
   // From here on, the alert handlers mean THIS dialog.
   setAlertField('m');
   G('set-modal').classList.add('open');
-  loadAlert(sn).catch(() => {});
+  background(loadAlert(sn), 'set-detail:loadAlert');
   // The storage-location list belongs to the set's OWNER, not the viewer — see loadLocationSelection() for why.
-  loadLocationSelection(set.owners).catch(() => {});
+  background(loadLocationSelection(set.owners), 'set-detail:loadLocationSelection');
 
   loadSetFollowups(sn, ad?.acquisitions || []);
 }

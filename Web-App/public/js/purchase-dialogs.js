@@ -14,6 +14,7 @@ import { acqSummary, sumsText, convertedText, summary } from './purchase-price-d
 export { acquisitionPrice, renderAcquisitionSummary } from './purchase-price-display.js';
 import { renderMarketRows } from './charts.js';
 import { acquisition, saved, setWithFocus, isoTag, dateField, savedBrand, showSaved } from './entry-state.js';
+import { reportTo } from './error-capture.js';
 // Purchase price modal and detail window for manual entries: both are capture, not administration, and
 // therefore do not belong in admin.js.
 /** @typedef {import('../../frontend-types/contract').HouseholdMember} Account */
@@ -214,7 +215,7 @@ function refreshAcqSummary(sn, onlyOpenSet = true) {
       const summaryEl = G('m-acq-summary');
       if (summaryEl) setHtml(summaryEl, summary(ad.acquisitions, sn));
     })
-    .catch(() => {});
+    .catch(reportTo('purchase-dialogs'));
 }
 
 /**
@@ -248,9 +249,7 @@ async function acqSave(sn, id, field, value) {
   // If a purchase price is captured in a condition for the first time, a NEW row arises for it (the server
   // delivers by_condition only for conditions with an acquisition). Without this reload it would only appear
   // on the next opening of the dialog.
-  api('GET', `/v2/sets/${sn}/price-history`)
-    .then(renderMarketRows)
-    .catch(() => {});
+  api('GET', `/v2/sets/${sn}/price-history`).then(renderMarketRows).catch(reportTo('purchase-dialogs'));
   // Pull gallery and finances along: purchase price and quantity affect the tile and the evaluation, which
   // would otherwise stay old until reloading. restore, so that the change does not cost the scrolled depth.
   emit('collectionLoad', { restore: true });
@@ -298,9 +297,7 @@ async function acqDelete(sn, id) {
   if (dvEl) setHtml(dvEl, summary(ad.acquisitions, sn));
   // As in acqSave(): a deleted acquisition changes inventory and value — and makes a condition row
   // disappear if it was the last one.
-  api('GET', `/v2/sets/${sn}/price-history`)
-    .then(renderMarketRows)
-    .catch(() => {});
+  api('GET', `/v2/sets/${sn}/price-history`).then(renderMarketRows).catch(reportTo('purchase-dialogs'));
   emit('collectionLoad', { restore: true });
   emit('financesLoad');
 }
@@ -334,7 +331,7 @@ export function closeAcqModal() {
           if (openSet) openSet.quantity = total;
         }
       })
-      .catch(() => {});
+      .catch(reportTo('purchase-dialogs'));
   }
 }
 

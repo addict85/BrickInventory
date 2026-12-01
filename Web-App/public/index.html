@@ -158,7 +158,7 @@
       <div class="text-3-mut">Manager</div>
     </div>
   </div>
-  <div data-style="width:360px">
+  <div class="startup-box">
     <!-- Gesamtfortschritt -->
     <div class="progress-title" data-i18n="startup.overall">Gesamtfortschritt</div>
     <div class="bar">
@@ -211,17 +211,17 @@
         <button type="button" class="btn bp button-wide" id="btn-login" data-i18n="login.submit">Anmelden</button>
         <button type="button" class="btn bs button-wide space-top-075" id="btn-passkey" data-click="passkeyLogin" data-i18n="pk.login" hidden>Mit Passkey anmelden</button>
       </form>
-      <div data-style="display:flex;justify-content:space-between;margin-top:.85rem;font-size:var(--fs-2)">
+      <div class="login-links">
         <a class="color-primary" href="#" id="link-forgot" data-i18n="login.forgot">Passwort vergessen?</a>
         <span class="text-mut" id="forgot-admin" data-i18n="login.forgot_admin" hidden>Passwort vergessen? Der Administrator kann es zurücksetzen.</span>
-        <span id="link-register-wrap" data-style="display:none"><span data-i18n="login.register_prompt">Neu hier?</span> <a href="#" id="link-register" data-style="color:var(--b600);font-weight:600" data-i18n="login.register_link">Registrieren</a></span>
+        <span id="link-register-wrap" data-style="display:none"><span data-i18n="login.register_prompt">Neu hier?</span> <a href="#" id="link-register" data-i18n="login.register_link">Registrieren</a></span>
       </div>
       <div class="login-footer">
         <p class="text-small text-mut login-footer-hint" id="setup-check-hint" hidden data-i18n="es.link_hint">Frisch installiert? Hier siehst du, ob Datenbank, HTTPS, erstes Konto und Rebrickable-Schlüssel eingerichtet sind.</p>
         <button type="button" class="btn bs btn-sm" id="btn-setup-check" hidden aria-describedby="setup-check-hint" data-click="checkSetup" data-i18n="es.link">Was fehlt noch zur Einrichtung?</button>
       </div>
       <div class="start-footer" data-version></div>
-      <div id="verified-msg" role="status" data-style="display:none;margin-top:.75rem;padding:.65rem .9rem;background:var(--g50);border:1px solid var(--g300);border-radius:7px;font-size:var(--fs-2);color:var(--g700)"><span data-i18n="verify.success" data-ico="ok">E-Mail erfolgreich bestätigt. Du kannst dich jetzt anmelden.</span></div>
+      <div id="verified-msg" role="status" data-style="display:none"><span data-i18n="verify.success" data-ico="ok">E-Mail erfolgreich bestätigt. Du kannst dich jetzt anmelden.</span></div>
     </div>
 
     <!-- ── REGISTRATION ─────────────────────────────────────────────── -->
@@ -333,7 +333,7 @@
       <div class="prog-step" id="ps-image"><span class="step-icon"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg></span><span class="step-txt" data-i18n="prog.step_image">Bild herunterladen</span></div>
     </div>
     <div class="prog-hint" id="prog-hint" data-i18n="prog.hint_background">Teile, Anleitungen, Teilbilder und Preise werden danach im Hintergrund geladen.</div>
-    <div class="prog-bar-wrap" id="prog-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="prog-title-txt"><div class="prog-bar" id="prog-bar" data-style="width:0%"></div></div>
+    <div class="prog-bar-wrap" id="prog-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="prog-title-txt"><div class="prog-bar" id="prog-bar"></div></div>
     <div class="prog-footer" id="prog-footer" role="status" data-i18n="common.please_wait">Bitte warten…</div>
     <div id="csv-log" class="csv-log" data-style="display:none"></div>
     <div class="button-row-center">
@@ -378,8 +378,8 @@
         <div class="import-bar-bar" data-click="gibToggle">
           <div id="gib-fill" class="bar-fill"></div>
         </div>
-        <span id="gib-text" data-style="font-size:var(--fs-1);font-weight:600;color:var(--s700);white-space:nowrap;cursor:pointer" data-click="gibToggle">0%</span>
-        <span id="gib-chevron" data-style="font-size:var(--fs-1);color:var(--mut);cursor:pointer" data-click="gibToggle">▾</span>
+        <span id="gib-text" data-click="gibToggle">0%</span>
+        <span id="gib-chevron" data-click="gibToggle">▾</span>
       </div>
       <div class="umenu">
         <!-- ── THE MENU IN THE USER NAME ── -->
@@ -971,14 +971,14 @@
         </div>
         <div class="ssec full" id="usermgmt" data-style="display:none">
           <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg> <span data-i18n="settings.users_title">Kontenverwaltung</span> <span class="admin-hint" data-i18n="settings.users_admin_badge">(Administrator)</span></h2>
-          <div data-style="display:flex;align-items:center;justify-content:space-between;padding:.65rem .9rem;background:var(--s50);border:1px solid var(--bdr);border-radius:var(--rad);margin-bottom:1rem">
+          <div class="registration-box">
             <div>
               <!-- Wrapping label (the checkbox is inside) — no for= needed. -->
-                <label data-style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:var(--fs-3)">
+                <label class="registration-toggle">
                 <input class="w-auto" type="checkbox" id="reg-enabled" aria-label="Registrierung erlauben" data-i18n="settings.registration_label" data-i18n-attr="aria-label" data-change="saveRegEnabled" />
                 <span data-i18n="settings.public_reg">Öffentliche Registrierung erlauben</span>
               </label>
-              <div data-style="font-size:var(--fs-1);color:var(--mut);margin-left:24px" data-i18n="settings.public_reg.hint">Wenn deaktiviert, können nur Administratoren neue Konten anlegen.</div>
+              <div class="registration-hint" data-i18n="settings.public_reg.hint">Wenn deaktiviert, können nur Administratoren neue Konten anlegen.</div>
               <div class="text-small reg-mail-hint" id="reg-mail-hint" role="status" hidden></div>
             </div>
           </div>
@@ -1026,7 +1026,7 @@
               <div class="fg max-240 without-border"><label for="smtp-test-email" data-i18n="settings.smtp.test_to">Test-E-Mail senden an</label><input type="email" id="smtp-test-email" placeholder="deine@email.com" /></div>
               <button class="btn bs space-bottom-1px" id="btn-test-smtp" data-writing data-i18n="smtp.test_btn" data-ico="link">Verbindung testen</button>
             </div>
-            <div id="smtp-test-result" role="status" data-style="display:none;font-size:var(--fs-2);margin-top:.5rem;padding:.5rem .75rem;border-radius:6px"></div>
+            <div id="smtp-test-result" role="status" data-style="display:none"></div>
           </div>
         </div>
 
@@ -1358,7 +1358,7 @@
       <div class="ssec space-bottom-125" id="storage-new-card">
         <div class="sform">
           <h2 class="stit" data-ico="plus" data-i18n="storage.new_ph">Neuer Lagerort</h2>
-          <div class="sgrid2" data-style="gap:.5rem;grid-template-columns:1fr auto">
+          <div class="location-add-row sgrid2">
             <div class="fg">
               <label for="storage-new" data-i18n="col.name">Name</label>
               <input type="text" id="storage-new" data-counter maxlength="60"
@@ -1531,7 +1531,7 @@
       <div class="ssec space-bottom-125">
         <h2 class="stit" data-i18n="settings.qr.title" data-ico="app">QR-Code für die Android-App</h2>
         <p class="text-medium space-bottom-1" data-i18n="settings.qr.hint">Scanne diesen Code in der Android-App, um Server-URL und Login automatisch zu konfigurieren. Der Code ist 5 Minuten gültig und kann nur einmal verwendet werden.</p>
-        <div id="qr-container" data-style="display:flex;flex-direction:column;align-items:flex-start;gap:.75rem">
+        <div id="qr-container">
           <!-- Hidden URL field — auto-filled from window.location -->
           <!-- How long should the access opened by THIS code stay valid? … -->
           <form class="sform qr-form" data-submit="btn-gen-qr">
@@ -1545,7 +1545,7 @@
           </div>
           <div><button type="button" class="btn bp" id="btn-gen-qr" data-writing data-i18n="settings.qr.generate" data-ico="refresh">QR-Code generieren</button></div>
           </form>
-          <div id="qr-code" data-style="background:#fff;padding:12px;border-radius:8px;border:1px solid var(--bdr);display:inline-block"></div>
+          <div id="qr-code"></div>
           <div class="text-small" id="qr-hint"></div>
           <!-- What the server actually recorded — not what was chosen above … -->
           <div class="text-small" id="qr-access-hint"></div>
@@ -1654,7 +1654,7 @@
 </div>
 
 <!-- Confirm Dialog -->
-<div class="ovl" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cd-title" data-style="display:none;z-index:400">
+<div class="ovl" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cd-title" data-style="display:none">
   <div class="modal dialog-narrow-center">
     <div class="dialog-symbol" id="cd-icon"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg></div>
     <h2 class="dialog-title-center" id="cd-title" data-i18n="common.delete_title">Löschen?</h2>
@@ -1701,8 +1701,8 @@
             <div class="fg"><label for="ap-num-inline" data-i18n="parts.num_label">Teilenummer *</label><input type="text" id="ap-num-inline" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 3001" data-i18n="parts.num_ph" data-i18n-attr="placeholder" aria-required="true" /></div>
             <div class="fg"><label for="ap-color-select" data-i18n="parts.color_label">Farbe</label>
               <div class="row gap-6 items-center">
-                <div id="ap-color-dot" data-style="width:20px;height:20px;border-radius:50%;background:var(--s200);border:1px solid var(--bdr);flex-shrink:0"></div>
-                <select id="ap-color-select" data-style="height:max(38px,2.6em);padding:.45rem .7rem;flex:1" data-change="updateColorDot">
+                <div id="ap-color-dot"></div>
+                <select id="ap-color-select" data-change="updateColorDot">
                   <option value="" data-i18n="parts.add.no_color">Keine Farbe</option>
                 </select>
               </div>
@@ -1813,8 +1813,8 @@
     </div>
     <div class="mfooter spread flex-wrap gap-8">
       <!-- The two purchase links SIDE BY SIDE, and below them … -->
-      <div data-style="display:flex;flex-direction:column;gap:16px;align-items:stretch">
-        <div data-style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch">
+      <div class="wanted-detail-actions">
+        <div class="wanted-detail-buttons">
           <a class="btn bs button-filled" id="mk-m-bricklink" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="catalog.buy_bricklink" data-ico="basket">Auf BrickLink kaufen</a>
           <a class="btn bs button-filled" id="mk-m-comparison" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="detail.compare" data-ico="monitoring">Preisvergleich</a>
         </div>
@@ -1838,7 +1838,7 @@
       <button class="btn bs btn-sm" data-click="closeTakeover" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
     <form data-submit="mk-take-ok" novalidate>
-    <div data-style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:12px">
+    <div class="wanted-take-row">
       <div class="fg max-82"><label for="mk-take-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="mk-take-qty" value="1" min="1" /></div>
       <div class="fg max-120"><label for="mk-take-price" data-i18n="gallery.add.price">Kaufpreis (optional)</label><input inputmode="decimal" type="text" autocomplete="off" id="mk-take-price" placeholder="—" /></div>
       <div class="fg max-110"><label for="mk-take-cond" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="mk-take-cond"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div><div class="fg max-220" id="mk-take-storage-box"><span class="field-title" id="mk-take-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="mk-take-storage-slot"></span></div>
@@ -1876,10 +1876,10 @@
         <div class="fg max-110"><label for="cat-m-alert-val" data-i18n="wanted.threshold">Schwelle (optional)</label><input inputmode="decimal" type="text" autocomplete="off" id="cat-m-alert-val" placeholder="—" /></div>
       </div>
       <!-- BrickLink one row higher, the two … -->
-      <div data-style="display:flex;width:100%">
+      <div class="catalog-detail-buttons">
         <a class="btn bs button-filled" id="cat-m-bricklink" href="#" target="_blank" rel="noopener" data-i18n="catalog.buy_bricklink" data-ico="basket">Auf BrickLink kaufen</a>
       </div>
-      <div data-style="display:flex;gap:8px;align-items:stretch;width:100%">
+      <div class="catalog-detail-row">
         <button class="btn bs button-filled" id="cat-m-wish" data-click="catalogToWanted" data-i18n="wanted.add.submit" data-ico="plus">Auf die Merkliste</button>
         <button class="btn bp button-filled" id="cat-m-add" data-writing data-i18n="catalog.add_to_gallery" data-ico="plus">Zur Sammlung hinzufügen</button>
       </div>
@@ -1893,25 +1893,25 @@
   <div class="modal max-1360">
     <div class="mhd">
       <div>
-        <h2 class="mtit" id="wxml-tit" data-style="display:flex;align-items:center;gap:7px"><span data-wanted-icon="1"></span><span data-i18n="wanted.preview_title">Wanted-Liste prüfen</span></h2>
+        <h2 class="mtit" id="wxml-tit"><span data-wanted-icon="1"></span><span data-i18n="wanted.preview_title">Wanted-Liste prüfen</span></h2>
         <div class="text-small space-top-2" id="wanted-xml-sub"></div>
       </div>
       <button class="btn bs btn-sm" data-click="closeWantedXml" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
     <!-- Import progress. The same two … -->
-    <div id="wanted-xml-progress" data-style="display:none;margin-bottom:.6rem">
+    <div id="wanted-xml-progress" data-style="display:none">
       <div class="prog-bar-wrap space-bottom-035" role="progressbar"
            id="wanted-xml-bar-wrap" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
            aria-label="Fortschritt des Imports" data-i18n="wanted.progress_label" data-i18n-attr="aria-label">
-        <div class="prog-bar" id="wanted-xml-bar" data-style="width:0%"></div>
+        <div class="prog-bar" id="wanted-xml-bar"></div>
       </div>
       <div class="text-small" id="wanted-xml-progress-text"></div>
     </div>
-    <div id="wanted-xml-report" data-style="font-size:var(--fs-2);margin-bottom:.6rem"></div>
+    <div id="wanted-xml-report"></div>
     <!-- padding-right instead of nothing: the table is 100% wide, and the … -->
-    <div id="wanted-xml-table" data-style="max-height:52vh;overflow:auto;padding-right:14px"></div>
-    <div data-style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:.8rem">
-      <label data-style="display:flex;align-items:center;gap:5px;font-size:var(--fs-2);cursor:pointer">
+    <div id="wanted-xml-table"></div>
+    <div class="wanted-xml-options">
+      <label class="wanted-xml-rb">
         <input type="checkbox" id="wanted-rb" /><span data-i18n="settings.wanted_rb">Offene über Rebrickable nachfragen</span>
       </label>
       <button class="btn bs" type="button" id="wanted-xml-new" data-click="rereadWantedXml" data-i18n="wanted.reload">↻ Neu einlesen</button>
@@ -1929,7 +1929,7 @@
       </div>
       <button class="btn bs btn-sm" data-click="closeManDetail" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
-    <img id="man-detail-img" alt="" data-style="width:100%;max-height:160px;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem;display:none" />
+    <img id="man-detail-img" alt="" data-style="display:none" />
     <div id="man-detail-body"></div>
     <!-- No "Back" here: it was the second way out of … -->
     <div class="mfooter spread">
@@ -1950,7 +1950,7 @@
     </div>
     <!-- data-click="openImageLightboxFromEl" is the zoom; its address is in data-orig and set on opening. -->
     <img id="setitem-img" tabindex="0" role="button" aria-label="Bild vergrössern" data-i18n="common.zoom_image" data-i18n-attr="aria-label" data-click="openImageLightboxFromEl"
-         data-style="width:100%;max-height:160px;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem;display:none;cursor:zoom-in" />
+         data-style="display:none" />
     <div id="setitem-body"></div>
     <div class="mfooter">
       <button class="btn bs" data-click="closeSetItemDetail" data-i18n="acq.back">Zurück</button>
@@ -1959,7 +1959,7 @@
 </div>
 
 <!-- PDF viewer modal (in-app display of instructions) -->
-<div class="ovl" id="pdf-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-viewer-title" data-style="display:none;z-index:500">
+<div class="ovl" id="pdf-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-viewer-title" data-style="display:none">
   <div class="pdf-frame">
     <div class="pdf-header">
       <h2 id="pdf-viewer-title" class="pdf-title">PDF</h2>

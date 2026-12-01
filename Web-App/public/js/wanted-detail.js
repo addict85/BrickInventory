@@ -15,6 +15,8 @@ import { priceChartSVG, renderMarketRows } from './charts.js';
 import { chartWidth } from './chart-axes.js';
 import { householdAccounts } from './account-locations.js';
 import { conditionText, deleteWantedItem, parseKey, takeOverWantedItem, wantedList } from './wanted-list.js';
+import { background } from './error-capture.js';
+import { reportTo } from './error-capture.js';
 /** @typedef {import('../../frontend-types/contract').WantedItem} WantedRow */
 
 /**
@@ -51,7 +53,7 @@ export async function openWantedDetail(arg) {
   G('mk-detail-modal').classList.add('open');
   // From here on, the alert handlers mean THIS dialog.
   setAlertField('mk-m');
-  loadAlert(set_number).catch(() => {});
+  background(loadAlert(set_number), 'wanted-detail:loadAlert');
 
   // ── The price, RIGHT AWAY ─────────────────────────────────────────────────
   //
@@ -64,7 +66,7 @@ export async function openWantedDetail(arg) {
       // Same shape as `current` in /price-history — so the same render function works here too.
       renderMarketRows({ by_condition: toDisplayFormat(pr.current) }, 'mk-m-market-rows');
     })
-    .catch(() => {});
+    .catch(reportTo('wanted-detail'));
 
   // Catalog: theme, parts, minifigs, BrickLink. If it fails (a set rb_sets doesn't know), the block stays
   // as is — the row's own figures are then all there is.
@@ -80,7 +82,7 @@ export async function openWantedDetail(arg) {
         // number) — but only when one really came back.
         showLink('mk-m-comparison', d.set?.price_comparison_url || w.price_comparison_url);
       })
-      .catch(() => {});
+      .catch(reportTo('wanted-detail'));
 
   // The HISTORY — the rows above it are already there. It comes from price_history, which the hourly
   // price job fills; since this change, for a wanted item too (src/finances/priceRun.ts). A fresh wanted
@@ -95,7 +97,7 @@ export async function openWantedDetail(arg) {
           : html`<span class="text-mut text-1">${tRaw(ph?.networkError ? 'chart.offline' : 'detail.no_history')}</span>`,
       );
     })
-    .catch(() => {});
+    .catch(reportTo('wanted-detail'));
 }
 
 /**

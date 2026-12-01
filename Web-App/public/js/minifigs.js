@@ -4,7 +4,7 @@ import { subscribe } from './events.js';
 import { genuine, registerActions } from './registry.js';
 import { listLoadError, condBadges, ownerBadges, rowsButton, skeletonTiles, tileName } from './components.js';
 import { t, tRaw } from '../i18n.js';
-import { esc, html, rawHtml } from './escaping.js';
+import { html, rawHtml } from './escaping.js';
 import { api } from './api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { emptyState, reportHits, G, TRASH_ICON_SVG, resetButton, ico, setHtml } from './dom.js';
@@ -228,7 +228,7 @@ export function renderFigs(list, target) {
           )}</td>
           <td data-style="max-width:200px">${f.fig_name || '—'}</td>
           <td><span data-style="font-family:var(--mono);font-weight:600;color:var(--b700)">${f.total_quantity || f.quantity}</span></td>
-          <td data-style="font-size:var(--fs-1);color:var(--mut)">${rawHtml(captured)}</td>
+          <td data-style="font-size:var(--fs-1);color:var(--mut)">${captured}</td>
         </tr>`;
       })}</tbody></table></div>`,
     );
@@ -336,24 +336,24 @@ export function renderManualFigsTable() {
       const imgSrc = imgUrl(thumbUrl(f.image_local || f.image_url) || f.image_local || f.image_url || '', true);
       const img = imgSrc
         ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'figur' })
-        : `<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('figur')}</span>`;
+        : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('figur')}</span>`;
       // Quantity-weighted purchase price over the acquisitions (the server computes it). unit_price is the most recently
       // written single value of the master row — with two acquisitions at different prices it was
       // wrong.
       const figPrice = f.avg_purchase_price ?? f.unit_price ?? f.purchase_price;
-      const priceStr = figPrice != null ? esc(tRaw('finance.per', { price: fmtN(figPrice, accountCurrency) })) : '—';
+      const priceStr = figPrice != null ? tRaw('finance.per', { price: fmtN(figPrice, accountCurrency) }) : '—';
       const condBadge = condBadges(f);
       const k = tileName();
       return html`<div class="man-tile" tabindex="0" role="button"${k.attr} aria-keyshortcuts="Delete" data-click="openManDetail" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0" data-style="cursor:pointer">
         <div class="ca"><span class="delbtn" data-click="deleteManualFigStop"${genuine()} aria-hidden="true" data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('figs.delete')}">${TRASH_ICON_SVG}</span></div>
-        ${rawHtml(img)}
+        ${img}
         <div class="man-tile-num">${f.fig_number}</div>
         <div class="man-tile-name">${f.fig_name || '—'}</div>
         <div class="tile-more"${k.teil(0)}>
         <div data-style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:2px">
-          <span class="qbadge">×${f.quantity}</span>${rawHtml(condBadge)}${ownerBadges(f)}
+          <span class="qbadge">×${f.quantity}</span>${condBadge}${ownerBadges(f)}
         </div>
-        <div class="price man-price">${rawHtml(priceStr)}</div>
+        <div class="price man-price">${priceStr}</div>
         </div>
       </div>`;
     })}

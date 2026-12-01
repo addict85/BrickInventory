@@ -8,6 +8,7 @@ import { fieldError, isSetNumber } from './form.js';
 import { showError } from './messages.js';
 import { subscribe } from './events.js';
 import { buildList } from './build-list-state.js';
+import { reportTo } from './error-capture.js';
 
 // The build list (Bauliste): sets in, parts list out, compared with the own stock. Its state is
 // in build-list-state.js, the PDF and BrickLink exports in build-list-export.js.
@@ -52,7 +53,7 @@ async function plAddSet() {
         entry.unknown = d.in_catalog === false;
         plRenderSets();
       })
-      .catch(() => {});
+      .catch(reportTo('init'));
   });
   G('pl-setnr').value = '';
   G('pl-setnr').focus();

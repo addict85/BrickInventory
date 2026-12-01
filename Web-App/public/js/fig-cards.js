@@ -2,7 +2,7 @@
 import { genuine } from './registry.js';
 import { condBadges, ownerBadges, tileName } from './components.js';
 import { tRaw } from '../i18n.js';
-import { esc, html, rawHtml } from './escaping.js';
+import { html } from './escaping.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl } from './images.js';
 import { TRASH_ICON_SVG } from './dom.js';
 import { fmtDate } from './format.js';
@@ -15,17 +15,17 @@ function figTileExtras(f) {
   // the sets. But only in the web app."
   const delBtn =
     f.source === 'manual'
-      ? `<div class="ca"><span class="delbtn" data-click="deleteManualFigStop"${genuine()} aria-hidden="true" data-arg="${esc(f.fig_number)}" data-arg2="${f.user_id || ''}" data-key-hint="${esc(tRaw('tile.delete_key'))}" title="${esc(tRaw('figs.delete'))}">${TRASH_ICON_SVG}</span></div>`
+      ? html`<div class="ca"><span class="delbtn" data-click="deleteManualFigStop"${genuine()} aria-hidden="true" data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${tRaw('figs.delete')}">${TRASH_ICON_SVG}</span></div>`
       : '';
   // Condition only for manually captured figures — those from sets have none of their own. The
   // owner badge on the other hand always: "whom does this belong to?" arises just the same for the figure from a
   // child's set.
   const condBadge =
     f.source === 'manual'
-      ? `<div data-style="display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin-top:3px">${condBadges(f)}</div>`
+      ? html`<div data-style="display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin-top:3px">${condBadges(f)}</div>`
       : '';
   const owner = ownerBadges(f)
-    ? `<div data-style="display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin-top:3px">${ownerBadges(f)}</div>`
+    ? html`<div data-style="display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin-top:3px">${ownerBadges(f)}</div>`
     : '';
   return { delBtn, condBadge, owner };
 }
@@ -42,14 +42,14 @@ export function figCard(f) {
   // loads `source=set`.
   const k = tileName();
   return html`<div class="part-card" tabindex="0" role="button"${k.attr}${f.source === 'manual' ? html` aria-keyshortcuts="Delete"` : ''} data-style="position:relative;cursor:pointer" data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
-    ${rawHtml(delBtn)}
+    ${delBtn}
     ${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'part-img', fade: true, orig: fullUrl(imgSrc), ph: 'figur' }) : html`<span class="image-ph part-img" aria-hidden="true">${placeholderContent('figur')}</span>`}
     <div class="part-num">${f.fig_number}</div>
     <div class="part-name">${f.fig_name || '—'}</div>
     <div class="tile-more"${k.teil(0)}>
     <div class="part-qty">×${f.total_quantity || f.quantity}</div>
-    ${rawHtml(condBadge)}
-    ${rawHtml(owner)}
+    ${condBadge}
+    ${owner}
     ${captured ? html`<div data-style="font-size:var(--fs-0);color:var(--mut)">${tRaw('gallery.card.bought')} ${captured}</div>` : ''}
     </div>
   </div>`;

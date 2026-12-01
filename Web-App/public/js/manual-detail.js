@@ -23,6 +23,8 @@ import { loadBrickColors } from './brick-colors.js';
 import { closeManDetail, manualItem } from './manual-items.js';
 import { registerTarget } from './targets.js';
 import { renderManAcqBody } from './manual-acquisitions.js';
+import { background } from './error-capture.js';
+import { reportTo } from './error-capture.js';
 /** @typedef {import('../../frontend-types/contract').AcquisitionTotals} AcquisitionTotals */
 /** @typedef {import('../../frontend-types/contract').Acquisition} Acquisition */
 
@@ -85,7 +87,7 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
   // Storage location also in the detail of manually recorded parts and minifigs: the same control and
   // the same save path as for parts from sets, only the address depends on the type. The location list
   // belongs to the owner.
-  loadLocationSelection(item?.user_id != null ? [item.user_id] : []).catch(() => {});
+  background(loadLocationSelection(item?.user_id != null ? [item.user_id] : []), 'manual-detail:loadLocationSelection');
   rows.push(
     detailRow(
       t('detail.storage'),
@@ -221,7 +223,7 @@ export async function openManDetail(type, id, colorId) {
   modal.classList.add('open');
 
   // Fill in the color choices — see the reasoning at the row above.
-  if (type === 'part') fillColorChoices(target.colorId).catch(() => {});
+  if (type === 'part') background(fillColorChoices(target.colorId), 'manual-detail:fillColorChoices');
 
   loadManPriceHistory(type, id, colorId);
 
@@ -341,7 +343,7 @@ async function manQtySave() {
       if (sumEl) setHtml(sumEl, summaryMan(acqs2, type, id, colorId));
       if (G('acq-modal').classList.contains('open')) renderManAcqBody(type, id, colorId, acqs2, ad2?.totals);
     })
-    .catch(() => {});
+    .catch(reportTo('manual-detail'));
 
   // Refresh the tile cache
   if (type === 'fig') emit('figsChanged');

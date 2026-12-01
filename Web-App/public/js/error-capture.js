@@ -48,3 +48,17 @@ export function bindGlobalErrorHandlers() {
     if (fromUs(ev.error)) reportUnexpected('script', ev.error);
   });
 }
+
+/**
+ * A fill in the background (storage locations, a price alert, the color list) that fails leaves its
+ * field as it was; the reason goes to the console with where it happened instead of nowhere.
+ * @template T @param {Promise<T> | T} work @param {string} where
+ */
+export function background(work, where) {
+  return Promise.resolve(work).catch(e => console.warn(`[${where}]`, e));
+}
+
+/** The same for a promise chain: `.catch(reportTo('where'))`. @param {string} where */
+export function reportTo(where) {
+  return (/** @type {unknown} */ e) => console.warn(`[${where}]`, e);
+}

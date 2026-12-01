@@ -17,6 +17,7 @@ import { acquisition, saved, setWithFocus, isoTag, dateField, savedBrand, showSa
 import { closeAcqModal } from './purchase-dialogs.js';
 import { closeManDetail, manualItem, manualMinifigs, manualParts } from './manual-items.js';
 import { jumpTo } from './targets.js';
+import { reportTo } from './error-capture.js';
 /** @typedef {import('../../frontend-types/contract').AcquisitionTotals} AcquisitionTotals */
 /** @typedef {import('../../frontend-types/contract').Acquisition} Acquisition */
 
@@ -181,7 +182,7 @@ function reloadManMarketRows() {
       : `/v2/parts/${encodeURIComponent(mi.id)}/${mi.colorId || 0}/price-history`;
   api('GET', u)
     .then(ph => renderMarketRows(ph, 'man-market-rows'))
-    .catch(() => {});
+    .catch(reportTo('manual-acquisitions'));
 }
 
 /**
