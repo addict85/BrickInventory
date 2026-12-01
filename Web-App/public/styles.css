@@ -1142,14 +1142,14 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 /* ── Dialog "Add set": two columns, button at the bottom right ── */
 .capture-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(10em,calc(50% - .5rem))),1fr));gap:.75rem 1rem;align-items:start}
 .capture-grid .fg{min-width:0}
-.capture-grid .fg:has(> .suggest-list){position:relative}
-.suggest-list{position:absolute;left:0;right:0;z-index:20;margin:2px 0 0;padding:4px;list-style:none;background:var(--sur);border:1px solid var(--bdr);border-radius:8px;box-shadow:var(--sh2);max-height:16rem;overflow-y:auto}
+.suggest-anchor{position:relative;display:block}
+.suggest-list{position:absolute;top:100%;left:0;right:0;z-index:20;margin:2px 0 0;padding:4px;list-style:none;background:var(--sur);border:1px solid var(--bdr);border-radius:8px;box-shadow:var(--sh2);max-height:16rem;overflow-y:auto}
 .suggest-item{display:flex;gap:.5rem;align-items:baseline;padding:8px 10px;border-radius:6px;cursor:pointer;min-height:24px}
 .suggest-item[aria-selected="true"]{background:var(--b50,var(--s100));outline:2px solid var(--b600);outline-offset:-2px}
 @media (hover:hover){.suggest-item:hover{background:var(--s100)}}
 .suggest-nr{font-variant-numeric:tabular-nums;color:var(--b600);white-space:nowrap}
 .suggest-name{flex:1;min-width:0}
-.suggest-year{color:var(--mut);font-size:var(--fs-2)}
+.suggest-year{font-size:var(--fs-2)}
 .capture-grid .fg select,.capture-grid .fg input{width:100%}
 .capture-grid .row > select{flex:1 1 auto;min-width:0}
 .capture-grid .price-with-currency input{width:auto;flex:1 1 8em}

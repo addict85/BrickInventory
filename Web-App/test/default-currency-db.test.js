@@ -13,6 +13,8 @@
  *      default applies to accounts without a choice”
  *   D  the INSERT that pins existing accounts removed from 0144 → red: “existing accounts keep
  *      their currency”
+ *   E  the condition "holds an amount" removed from that INSERT → red: “an account without
+ *      amounts follows the default” (the fresh administrator was pinned to EUR)
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 require('./helpers/system-frame');
@@ -32,7 +34,7 @@ const P = process.pid;
 
 test('default currency CHF and the administrator default', { concurrency: 1, timeout: 60_000 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
-  const names = ['plain', 'own', 'admin', 'old'].map(n => `cur_${n}_${P}`);
+  const names = ['plain', 'own', 'admin', 'old', 'fresh'].map(n => `cur_${n}_${P}`);
   const account = async (name, admin = false) => {
     await db.run('DELETE FROM users WHERE username = $1', [name]);
     return (
@@ -112,6 +114,13 @@ test('default currency CHF and the administrator default', { concurrency: 1, tim
     await db.run(`DELETE FROM global_settings WHERE key = 'default_currency'`);
     await db.run(`INSERT INTO global_settings (key, value) VALUES ('currency', 'GBP')`);
     const old = await account(names[3]);
+    await db.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, '10294-1')`, [old]);
+    await db.run(
+      `INSERT INTO set_acquisitions (user_id, set_number, quantity, purchase_price, condition, currency) VALUES ($1,'10294-1',1,10,'N','GBP')`,
+      [old],
+    );
+    // The first administrator of a fresh installation exists before the migrations run; it holds no amount.
+    const fresh = await account(names[4]);
     const sql = fs.readFileSync(
       path.join(__dirname, '..', 'db', 'migrations', '0144-default-currency-chf.sql'),
       'utf8',
@@ -119,6 +128,9 @@ test('default currency CHF and the administrator default', { concurrency: 1, tim
     await db.run(sql);
     const pinned = await db.get(`SELECT value FROM user_settings WHERE user_id = $1 AND key = 'currency'`, [old]);
     assert.equal(pinned?.value, 'GBP', 'existing accounts keep their currency');
+    const unpinned = await db.get(`SELECT value FROM user_settings WHERE user_id = $1 AND key = 'currency'`, [fresh]);
+    assert.equal(unpinned, undefined, 'an account without amounts follows the default');
+    assert.equal(await sqlCurrency(fresh), 'GBP', '… which is now the administrator default');
     assert.equal(
       (await db.get(`SELECT value FROM user_settings WHERE user_id = $1 AND key = 'currency'`, [own])).value,
       'USD',
