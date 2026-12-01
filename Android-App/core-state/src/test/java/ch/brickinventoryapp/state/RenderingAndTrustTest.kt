@@ -41,7 +41,8 @@ import java.util.Base64
  *   widget-not-triggered    `widget.refresh()` removed → red „eine Wahl wird gemerkt …“
  *   trust-without-discard       after trustCertificate() no `drop.discard()` → red „ein bestätigter …“
  *   unknown-ca-without-typing in CertificateQuestion.confirm() the typing-in requirement removed → red „ohne bekannte CA …“
- *   certificate-code-trusts-any    confirmByCode() adopts the pin whatever check() says → red „only a scanned code …“
+ *   (run locally) confirmByCode() adopts the pin whatever check() says → red „only a scanned code …“
+ *   sign-in-leaf-trusts-any        the sign-in code's leaf counts without the comparison → red „… by the server's own key“
  *   certificate-code-without-discard trustByCode() without `drop.discard()` → red „only a scanned code …“
  *   language-not-applied  setLanguage() without `appLanguage.applyLanguage(…)` → red „a language choice is stored …“
  */
@@ -210,6 +211,42 @@ class RenderingAndTrustTest {
         assertEquals(CodeCheck.FITS_NOT, vm.trustByCode("brickinventory-cert:v1:spki-sha256:$hex"))
         assertTrue(store.pins.isEmpty())
         assertEquals(1, drops)
+    }
+
+    @Test
+    fun `only a scanned code of the whole fingerprint trusts, the sign-in code by the server's own key`() {
+        val question = CertificateQuestion()
+        val store = StorageTrust()
+        var drops = 0
+        val vm = TrustViewModel(store, { drops++ }, question)
+        val root = Base64.getEncoder().encodeToString(ByteArray(32) { (it * 3 + 2).toByte() })
+        val leafBytes = ByteArray(32) { (it * 5 + 1).toByte() }
+        val leaf = Base64.getEncoder().encodeToString(leafBytes)
+        fun code(leafField: String?) = """{"url":"https://brick.example","token":"bim:abc"""" +
+            (leafField?.let { ""","leaf":"$it"""" } ?: "") + "}"
+        question.report(CertificateUnresolved("brick.example:443", root, CertificateUnresolved.Kind.FIRST_CONTACT, sheet = leaf))
+
+        val otherLeaf = Base64.getEncoder().encodeToString(leafBytes.copyOf().also { it[0] = (it[0] + 1).toByte() })
+        assertEquals("one byte off", CodeCheck.FITS_NOT, vm.trustByCode(code(otherLeaf)))
+        assertEquals("the root is not the server's key", CodeCheck.FITS_NOT, vm.trustByCode(code(root)))
+        assertEquals("a shortened key", CodeCheck.FITS_NOT, vm.trustByCode(code(leaf.take(20))))
+        assertEquals(CodeCheck.WITHOUT_LEAF, vm.trustByCode(code(null)))
+        assertEquals("without a sign-in token it is no code of the web app", CodeCheck.NOT_A_CODE,
+            vm.trustByCode("""{"leaf":"$leaf"}"""))
+        assertTrue("no wrong code remembers anything", store.pins.isEmpty())
+        assertEquals(0, drops)
+
+        assertEquals(CodeCheck.MATCHES, vm.trustByCode(code(leaf)))
+        assertEquals("like a typed root: the root as the pin", root, store.pins["brick.example:443"])
+        assertEquals("and the server's key as the second pin", leaf, store.pins["brick.example:443#blatt"])
+        assertEquals(1, drops)
+        assertNull(vm.certificate.value)
+
+        // A new key under the same root: the question's fingerprint is the new server key itself.
+        store.pins.clear()
+        question.report(CertificateUnresolved("brick.example:443", leaf, CertificateUnresolved.Kind.KEY_NEW, expected = otherLeaf))
+        assertEquals(CodeCheck.MATCHES, vm.trustByCode(code(leaf)))
+        assertEquals(leaf, store.pins["brick.example:443#blatt"])
     }
 
     @Test

@@ -129,6 +129,12 @@ class CertificateUnresolved(
     /** The leaf's key; with a yes to the root pin it becomes the second pin. */
     val sheet: String? = null,
 ) : CertificateException("Zertifikat von $key nicht bestätigt ($kind)") {
+    /**
+     * The server certificate's own key in this question: a sign-in code's `leaf` must name it.
+     * For [Kind.KEY_NEW] that is the asked [fingerprint] itself, otherwise the [sheet] beside the root.
+     */
+    val shownLeaf: String? get() = if (kind == Kind.KEY_NEW) fingerprint else sheet
+
     /** Where a yes stores the [fingerprint]. */
     val storeKey: String get() = if (kind == Kind.KEY_NEW) sheetPinKey(key) else key
 
@@ -179,10 +185,17 @@ interface CertificateQuestion {
     fun confirm(pins: PinStore, input: String? = null): Boolean
 
     /**
-     * Yes by the certificate code from the web app ([CertificateCode]): the whole fingerprint from a
-     * second source, so it counts wherever a transcript would — never for [CertificateUnresolved.Kind.CODE_MISMATCH].
+     * Yes by a code from the web app ([CertificateCode]): the certificate code or the sign-in code
+     * with the server's key. The whole fingerprint from a second source, so it counts wherever a
+     * transcript would — never for [CertificateUnresolved.Kind.CODE_MISMATCH].
      */
     fun confirmByCode(pins: PinStore, payload: String?): CodeCheck
+
+    /**
+     * Yes by the server key of a sign-in code scanned before the connection (QR field `leaf`): the
+     * same comparison as a scan in the dialog, so the user is not asked to scan the same code twice.
+     */
+    fun confirmByLeaf(pins: PinStore, leaf: String): CodeCheck
     fun discard()
 
     /** What a scanned certificate code says about the certificate in question. */
@@ -196,8 +209,11 @@ interface CertificateQuestion {
         /** Our prefix, but a version or hash this app does not know (newer web app). */
         UNKNOWN_VERSION,
 
-        /** Not a certificate code at all (sign-in code, set barcode, foreign QR). */
+        /** Not a code of the web app at all (set barcode, foreign QR). */
         NOT_A_CODE,
+
+        /** A sign-in code without the server's key: an http address or an older server. */
+        WITHOUT_LEAF,
     }
 
     /** The one way to build it, for Hilt and tests alike; the implementation stays internal. */
@@ -229,10 +245,17 @@ internal class CertificatePrompt : CertificateQuestion {
         return true
     }
 
-    override fun confirmByCode(pins: PinStore, payload: String?): CodeCheck {
+    override fun confirmByCode(pins: PinStore, payload: String?): CodeCheck =
+        decide(pins) { CertificateCode.check(payload, it) }
+
+    override fun confirmByLeaf(pins: PinStore, leaf: String): CodeCheck =
+        decide(pins) { CertificateCode.checkLeaf(leaf, it) }
+
+    /** The one place where a code's verdict becomes a pin; a deviation from a code never does. */
+    private fun decide(pins: PinStore, check: (CertificateUnresolved) -> CodeCheck): CodeCheck {
         val f = _open.value ?: return CodeCheck.FITS_NOT
         if (f.kind == CertificateUnresolved.Kind.CODE_MISMATCH) return CodeCheck.FITS_NOT
-        return CertificateCode.check(payload, f.fingerprint).also { if (it == CodeCheck.MATCHES) adopt(pins, f) }
+        return check(f).also { if (it == CodeCheck.MATCHES) adopt(pins, f) }
     }
 
     private fun adopt(pins: PinStore, f: CertificateUnresolved) {

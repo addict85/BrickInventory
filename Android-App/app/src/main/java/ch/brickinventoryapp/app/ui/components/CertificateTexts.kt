@@ -14,6 +14,7 @@ internal fun scanError(finding: CodeCheck?): Int? = when (finding) {
     CodeCheck.FITS_NOT -> R.string.cert_scan_mismatch
     CodeCheck.UNKNOWN_VERSION -> R.string.cert_scan_unknown_version
     CodeCheck.NOT_A_CODE -> R.string.cert_scan_not_code
+    CodeCheck.WITHOUT_LEAF -> R.string.cert_scan_without_leaf
 }
 
 /** If the app rejects although the transcript matches, “does not match” is still shown — otherwise the dialog would stay mute. */

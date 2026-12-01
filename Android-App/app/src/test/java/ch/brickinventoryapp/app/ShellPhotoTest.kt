@@ -222,14 +222,15 @@ class ShellPhotoTest {
     @Test fun csvImportRunningPhone() = csvRunningPhoto(false, "phone")
     @Test fun csvImportRunningTabletDark() = csvRunningPhoto(true, "tablet")
 
-    /** The question about a new server certificate with a fingerprint to compare. */
+    /** First contact: the QR code from the web app as the main path, typing folded behind „Ohne QR-Code“. */
     private fun certificatePhoto(dark: Boolean, font: Float) {
         val name = level("dialog-certificate", font)
         val question = CertificateUnresolved("brick.example.org:443",
             "3F:A1:09:7C:22:5D:E8:41:9B:0C:66:D2:7A:13:F4:88:51:2E:C9:07:B6:4D:30:9A:E1:75:2C:68:0F:D3:4B:91",
             CertificateUnresolved.Kind.FIRST_CONTACT)
         studio.showDialog(name, dark = dark, font = font) {
-            CertificateDialog(question, userCaEnabled = false, trustOn = { true }, onUserCa = {}, onCancel = {})
+            CertificateDialog(question, userCaEnabled = false, trustOn = { true }, onUserCa = {}, onCancel = {},
+                codeScan = CodeScan(trust = { CodeCheck.FITS_NOT }) { _, _ -> })
         }
         studio.dialogPhoto(name, "classic", dark, "phone", font)
     }
@@ -237,6 +238,17 @@ class ShellPhotoTest {
     @Test fun dialogCertificateLight() = certificatePhoto(false, 1f)
     @Test fun dialogCertificateDark() = certificatePhoto(true, 1f)
     @Test fun dialogCertificateFont200() = certificatePhoto(false, 2f)
+
+    /** The way without a QR code, as it opens behind „Ohne QR-Code“: the field and its instructions. */
+    @Test fun dialogCertificateManualLight() {
+        val name = "dialog-certificate-manual"
+        val question = CertificateUnresolved("brick.example.org:443",
+            "P6EJfCJd6EGbDGbSehP0iFEuyQe2TTCa4XUsaA/TS5E=", CertificateUnresolved.Kind.FIRST_CONTACT)
+        studio.showDialog(name, dark = false, font = 1f) {
+            CertificateDialog(question, userCaEnabled = false, trustOn = { true }, onUserCa = {}, onCancel = {})
+        }
+        studio.dialogPhoto(name, "classic", false, "phone", 1f)
+    }
 
     /** Without a known CA: scanning the web app's code first, the manual comparison below it. */
     @Test fun dialogCertificateScanLight() {

@@ -119,6 +119,9 @@ import java.util.concurrent.ConcurrentHashMap
  *      checkbox survive a process death”; patch login-form-not-saved
  *   AG the line with holdLeafBefore() removed in loginWithQrToken() → red “a QR code
  *      with a server key holds it …” (the comparison in PinTrust itself: CertificatePinTest AI)
+ *   AH afterCertificateQuestion() without `confirmByLeaf` → red “the server key from the QR code
+ *      answers the first contact …”; confirmByLeaf adopting without the comparison → red “a QR
+ *      code naming a different server key …” (run locally, seen red)
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   qr-first-contact-without-retry  after the yes to the first contact the QR sign-in is not repeated
@@ -285,14 +288,14 @@ class LoginViewModelTest {
     }
 
     /** The first qr-login's handshake asks for the certificate and aborts (503 instead of TLS). */
-    private fun firstContactOnFirstQrLogin() {
+    private fun firstContactOnFirstQrLogin(sheet: String? = null) {
         paths.responses["/api/v2/auth/qr-login"] = """{"success":true,"waiting":true,"pickup":"h","code":"123456","expires_in":300}"""
         paths.responses["/api/v2/auth/qr-login/collect"] = """{"success":true,"waiting":false,"token":"abc","user":{"id":1,"username":"brickfan"}}"""
         var first = true
         paths.priority = { _, path ->
             if (first && path == "/api/v2/auth/qr-login") {
                 first = false
-                question.report(CertificateUnresolved("brick.example.org:443", fp, CertificateUnresolved.Kind.FIRST_CONTACT))
+                question.report(CertificateUnresolved("brick.example.org:443", fp, CertificateUnresolved.Kind.FIRST_CONTACT, sheet = sheet))
                 503 to """{"success":false}"""
             } else null
         }
@@ -316,6 +319,31 @@ class LoginViewModelTest {
         vm.qr.decideQrAccount(true)
         assertTrue("signed in: ${store.log}", t.session.state.value.isLoggedIn)
         assertNull(vm.loginState.value.login.errorMessage)
+    }
+
+    @Test
+    fun `the server key from the QR code answers the first contact, no second scan and no typing`() {
+        firstContactOnFirstQrLogin(sheet = fpOld)
+        val vm = vm()
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fpOld)
+        assertNull("the question is answered by the code", question.open.value)
+        assertEquals("Second attempt", 2, paths.requests.count { it == "POST /api/v2/auth/qr-login" })
+        assertEquals("the root as the pin", fp, store.pins["brick.example.org:443"])
+        assertEquals("the server key as the second pin", fpOld, store.pins["brick.example.org:443#blatt"])
+        vm.qr.decideQrAccount(true)
+        assertTrue("signed in: ${store.log}", t.session.state.value.isLoggedIn)
+    }
+
+    @Test
+    fun `a QR code naming a different server key leaves the first contact to the user`() {
+        firstContactOnFirstQrLogin(sheet = fpOld)
+        val vm = vm()
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fp)
+        assertNotNull("the question stays open", question.open.value)
+        assertTrue(vm.loginState.value.login.running)
+        assertTrue("no pin: ${store.log}", store.pins.isEmpty())
+        question.discard()
+        assertEquals(1, paths.requests.count { it == "POST /api/v2/auth/qr-login" })
     }
 
     @Test

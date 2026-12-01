@@ -56,7 +56,7 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
             pairingWithSwitch = switch
             try {
                 if (switch) store.pairingTarget(newValue) else store.saveServerUrl(newValue)
-                when (val r = pins.afterCertificateQuestion(newValue) { account.qrLogin(token, device) }) {
+                when (val r = pins.afterCertificateQuestion(newValue, leaf) { account.qrLogin(token, device) }) {
                     is Outcome.Success -> pairQr(r.data, QrTarget(newValue, key, fingerprint, switch))
                     // A rejection without a sentence means here: the code is not valid.
                     is Outcome.Failure -> qrFailed(

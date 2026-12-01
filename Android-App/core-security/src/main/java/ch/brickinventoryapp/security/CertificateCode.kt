@@ -1,6 +1,9 @@
 package ch.brickinventoryapp.security
 
 import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.security.MessageDigest
 import java.util.Base64
 
@@ -30,6 +33,40 @@ internal object CertificateCode {
             ?: return CodeCheck.FITS_NOT
         return if (MessageDigest.isEqual(scanned, presented)) CodeCheck.MATCHES else CodeCheck.FITS_NOT
     }
+
+    /**
+     * What a scanned code says about [question]: the certificate code is compared with the
+     * question's fingerprint, the sign-in code from the web app's "Android-App" page with the
+     * server's own key (its `leaf`). Both are the whole SHA-256, so either counts like a transcript.
+     */
+    fun check(payload: String?, question: CertificateUnresolved): CodeCheck {
+        val signIn = signInFields(payload) ?: return check(payload, question.fingerprint)
+        val leaf = (signIn["leaf"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            ?: return CodeCheck.WITHOUT_LEAF
+        return checkLeaf(leaf, question)
+    }
+
+    /** A server key from a sign-in code against the key the server presented in [question]. */
+    fun checkLeaf(leaf: String, question: CertificateUnresolved): CodeCheck = sameKey(leaf, question.shownLeaf)
+
+    /** The fields of a sign-in code (`{"url": …, "token": "bim:…", …}`), or null for anything else. */
+    private fun signInFields(payload: String?): JsonObject? {
+        val text = payload?.trim().orEmpty()
+        if (!text.startsWith("{")) return null
+        val fields = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull() ?: return null
+        val token = (fields["token"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        return fields.takeIf { token?.startsWith("bim:") == true }
+    }
+
+    /** Two Base64 keys of 32 bytes, compared in constant time; anything unreadable never fits. */
+    private fun sameKey(scanned: String, shown: String?): CodeCheck {
+        val a = decoded(scanned) ?: return CodeCheck.FITS_NOT
+        val b = shown?.let(::decoded) ?: return CodeCheck.FITS_NOT
+        return if (MessageDigest.isEqual(a, b)) CodeCheck.MATCHES else CodeCheck.FITS_NOT
+    }
+
+    private fun decoded(fp: String): ByteArray? =
+        runCatching { Base64.getDecoder().decode(fp.trim()) }.getOrNull()?.takeIf { it.size == HASH_BYTES }
 
     /**
      * The hex part of a v1 code, lower case and without separators. Case and pair separators

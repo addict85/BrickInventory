@@ -60,8 +60,8 @@ import java.util.Base64
  *       (patch key-new-dialog-without-field)
  *   (k) the trust button active without input on first contact → red “on first contact it is typed …”
  *       (counter-checks/first-contact-dialog-one-tap.patch)
- *   (l) the scan offered under a public CA too (`codeScan.takeIf { true }`) → red “under a public
- *       CA there is nothing to scan” (patch certificate-scan-public)
+ *   (l) the scan again only off a public CA (`codeScan.takeIf { !public }`) → red “on first contact
+ *       the QR code comes first …” (run locally, seen red)
  *   (m) scanError() silent for FITS_NOT → red “a scanned code that does not fit …”
  *       (patch certificate-scan-mismatch-silent)
  *   (n) the manual comparison open from the start despite a QR route → red “with a QR route the
@@ -263,12 +263,20 @@ class CertificateDialogTest {
         }
     }
 
+    /** The sign-in code names the server's key under a public CA too: scanning it is the main path. */
     @Test
-    fun `under a public CA there is nothing to scan`() {
+    fun `on first contact the QR code comes first, typing waits folded below it`() {
         val seen = mutableListOf<String>()
-        show(CertificateUnresolved.Kind.FIRST_CONTACT,
-            codeScan = fakeScan("brickinventory-cert:v1:spki-sha256:00", CodeCheck.MATCHES, seen))
-        assertEquals(0, shown(ctx.getString(R.string.cert_scan_qr)))
+        val code = """{"url":"https://nas:8443","token":"bim:x","leaf":"$fp"}"""
+        show(CertificateUnresolved.Kind.FIRST_CONTACT, codeScan = fakeScan(code, CodeCheck.MATCHES, seen))
+        val scan = compose.onNodeWithText(ctx.getString(R.string.cert_scan_qr)).fetchSemanticsNode().boundsInRoot
+        val manual = compose.onNodeWithText(ctx.getString(R.string.cert_manual_compare)).fetchSemanticsNode().boundsInRoot
+        assertTrue("the scan stands above the way without a code", scan.bottom <= manual.top)
+        assertEquals("no field before choosing to type", 0, compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
+        compose.onNodeWithText(ctx.getString(R.string.cert_scan_qr)).performClick()
+        compose.onNodeWithText("fake scan").performClick()
+        compose.waitForIdle()
+        assertEquals("the scanned code goes to the comparison", listOf(code), seen)
     }
 
     /** On every API level: a misissued public chain would otherwise get through with a tap. */
