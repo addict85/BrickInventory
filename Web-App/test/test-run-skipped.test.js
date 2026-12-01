@@ -34,7 +34,7 @@ function finish(t, /** @type {Record<string, string>} */ extra, { browserBody = 
   const env = { ...process.env, TEST_RUN_BUILT: '1', PATH: path.dirname(process.execPath), ...extra };
   for (const k of [
     'TEST_DATABASE_URL',
-    'TEST_DB_VORLAGE',
+    'TEST_DB_TEMPLATE',
     'TEST_DB_BASIS',
     'TEST_DB_OWN',
     'NODE_TEST_CONTEXT',

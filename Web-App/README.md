@@ -507,9 +507,16 @@ Die betroffenen Dateien überspringen sich dann selbst.
 
 **Abdeckung:** `npm run coverage` (= `npm test -- --coverage`) misst Server
 (`dist/`) und Oberfläche (über ein Mess-Bündel mit Sourcemap bis `public/js/`)
-und schreibt `coverage/lcov.info`, `coverage-summary.json` und
-`coverage/bereiche.json`. `node scripts/coverage.js check` vergleicht die
-Bereiche mit `scripts/coverage-limits.json`; die CI macht beides.
+und schreibt `coverage/lcov.info`, `coverage-final.json`, `coverage-summary.json` und
+`coverage/areas.json`. `node scripts/coverage.js check` vergleicht die
+Bereiche mit `scripts/coverage-limits.json`.
+
+**In der CI** läuft die Suite in vier Teilen (`npm test -- --shard i/4 --summary
+<datei>`; die Dateien werden nach dem Hash ihres Pfads verteilt, Browser-,
+`@serial`- und übrige Dateien je für sich). Der Pflicht-Job `test` wartet auf alle
+Teile und die Prüfungen, gibt mit `node scripts/test-run.js --aggregate <ordner>`
+die gemeinsame Abschlusszeile samt Übersprungenen aus und prüft die mit
+`node scripts/coverage.js merge <ordner>` zusammengeführte Abdeckung.
 
 Die API gibt es nur unter `/api/v2/`. Ihr Vertrag (zod-Schemata in
 `src/contract/`) wird im Testlauf an jeder Antwort geprüft; der Abgleich

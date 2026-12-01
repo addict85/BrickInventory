@@ -55,8 +55,6 @@ async function report(v8 = path.join(TARGET, 'v8'), target = TARGET) {
   const { mergeProcessCovs } = nm('@bcoe/v8-coverage');
   const v2i = nm('v8-to-istanbul');
   const libCoverage = nm('istanbul-lib-coverage');
-  const libReport = nm('istanbul-lib-report');
-  const reports = nm('istanbul-reports');
   const measured = [];
   for (const f of fs.readdirSync(v8).filter(n => n.endsWith('.json'))) {
     const { result } = JSON.parse(fs.readFileSync(path.join(v8, f), 'utf8'));
@@ -78,11 +76,39 @@ async function report(v8 = path.join(TARGET, 'v8'), target = TARGET) {
     map.merge(umw.toIstanbul());
     umw.destroy();
   }
+  return write(map, target);
+}
+
+/** Reports and areas.json of a coverage map; coverage-final.json lets shards be merged (merge()). */
+function write(/** @type {any} */ map, target = TARGET) {
+  const libReport = nm('istanbul-lib-report');
+  const reports = nm('istanbul-reports');
+  fs.mkdirSync(target, { recursive: true });
   const context = libReport.createContext({ dir: target, coverageMap: map, sourceFinder: () => '' });
-  for (const kind of ['lcovonly', 'json-summary', 'text-summary']) reports.create(kind).execute(context);
+  for (const kind of ['json', 'lcovonly', 'json-summary', 'text-summary']) reports.create(kind).execute(context);
   const areas = summarize(map);
   fs.writeFileSync(path.join(target, 'areas.json'), `${JSON.stringify(areas, null, 2)}\n`);
   return areas;
+}
+
+/**
+ * The coverage of a sharded run: every shard measured part of the files, a line counts as covered
+ * when one shard covered it. Paths are the same on every runner (same checkout location).
+ * @param {string[]} dirs searched for coverage-final.json
+ */
+function merge(dirs, target = TARGET) {
+  const libCoverage = nm('istanbul-lib-coverage');
+  const map = libCoverage.createCoverageMap({});
+  const found = dirs.flatMap(d =>
+    fs
+      .readdirSync(d, { recursive: true })
+      .map(String)
+      .filter(f => path.basename(f) === 'coverage-final.json')
+      .map(f => path.join(d, f)),
+  );
+  if (!found.length) throw new Error(`no coverage-final.json under ${dirs.join(', ')}`);
+  for (const f of found) map.merge(JSON.parse(fs.readFileSync(f, 'utf8')));
+  return { areas: write(map, target), parts: found.length };
 }
 
 /** Line coverage per area in percent, one decimal place. */
@@ -119,7 +145,7 @@ function check(
   return toLittle.map(([k, s]) => `${k}: ${actual[k]} % < ${s} %`);
 }
 
-module.exports = { report, check, compact, summarize, AREAS };
+module.exports = { report, check, compact, summarize, merge, AREAS };
 
 if (require.main === module) {
   const kind = process.argv[2];
@@ -128,7 +154,12 @@ if (require.main === module) {
       console.log(JSON.stringify(await report()));
       return;
     }
-    if (kind === 'check' || kind === 'pruefen') {
+    if (kind === 'merge') {
+      const { areas, parts } = merge(process.argv.slice(3));
+      console.log(`[coverage] ${parts} parts merged: ${JSON.stringify(areas)}`);
+      return;
+    }
+    if (kind === 'check') {
       const file = path.join(TARGET, 'areas.json');
       if (!fs.existsSync(file)) {
         console.error('[coverage] coverage/areas.json is missing; run npm test -- --coverage first');
@@ -141,7 +172,7 @@ if (require.main === module) {
       }
       return;
     }
-    console.error('Aufruf: node scripts/coverage.js report|check');
+    console.error('usage: node scripts/coverage.js report|merge <dir>…|check');
     process.exit(2);
   })().catch(e => {
     console.error(e);

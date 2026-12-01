@@ -16,7 +16,7 @@ const { missingPrecondition } = require('./helpers/db');
 const { cleanUp } = require(path.join(ROOT, 'scripts', 'test-run.js'));
 
 test('cleanup drops a role that holds a grant in another database', async t => {
-  const basis = process.env.TEST_DB_BASIS || process.env.TEST_DATABASE_URL;
+  const basis = process.env.TEST_DB_BASIS || process.env.TEST_DATABASE_URL || '';
   if (!basis) return missingPrecondition(t, 'no test DB (TEST_DATABASE_URL)');
   const { Client } = require(path.join(ROOT, 'node_modules', 'pg'));
   const admin = new Client({ connectionString: basis });
