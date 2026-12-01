@@ -36,7 +36,7 @@ private val JakartaFamily = FontFamily(
 /**
  * The Material scale with a different family. Only the family is
  * swapped, no size and no weight — otherwise a theme change would shift the
- * whole UI, and SpacingScaleTest would be right to report it.
+ * whole UI.
  */
 private fun withFamily(f: FontFamily): Typography = Typography().let { t ->
     Typography(

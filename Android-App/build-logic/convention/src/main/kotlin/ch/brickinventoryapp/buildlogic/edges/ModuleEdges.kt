@@ -9,7 +9,7 @@ data class ModuleEdge(val of: String, val configuration: String, val after: Stri
 /**
  * Which module may depend on what: app → feature-* → core-*, no area knows another,
  * the core modules in fixed layering. Without Gradle types, so that the convention (ModuleEdgesCheck)
- * and ModuleBoundariesTest execute the same rule instead of maintaining two copies.
+ * and moduleEdgesCheck execute the same rule instead of maintaining two copies.
  */
 object ModuleEdges {
     val cores: Map<String, Set<String>> = mapOf(

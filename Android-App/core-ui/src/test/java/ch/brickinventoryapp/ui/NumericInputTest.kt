@@ -18,9 +18,7 @@ import org.junit.Test
  *
  * Since Sep 28, this is where the FILTERING lives — what NumericInput does with an
  * input — and the special rule for the set-number fields, which recognizes its
- * fields by their label. The collective rule "every filtered field
- * also shows the number pad" lives in NumberPadTest; see the
- * note below, where it used to be.
+ * fields by their label.
  *
  * Since Nov 8 the set number also lets letters through (llca30, comcon001), like
  * the web app's normalizeSetNumber; its fields show the text keyboard for that.
@@ -150,21 +148,4 @@ class NumericInputTest {
         // Over Int: this used to silently become 1.
         assertEquals(true, NumericInput.quantityInvalid("99999999999"))
     }
-
-    // ── Die Tastatur ─────────────────────────────────────────────────────────
-
-    // ── Here stood „kein Zahlenfeld steht ohne Tastaturwahl da“ ──────────────
-    //
-    // The rule hasn't gone away, it has moved: to
-    // NumberPadTest, „wer Zahlen filtert, zeigt auch die Zahlentastatur“
-    // . Both said the same thing — a field with a NumericInput
-    // filter needs the matching keyboard —, and the counter-check on Sep 28.
-    //
-    // What remained is the sharper of the two:
-    //   · It also sees `TextField(`, not only `OutlinedTextField(`.
-    //
-    // Two versions of the same rule aren't doubly safe but
-    // dangerous: whoever defuses one doesn't see the other, and whoever
-    // sees both ends up maintaining only the one that turns red first.
-
 }

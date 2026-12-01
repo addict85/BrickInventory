@@ -13,7 +13,7 @@ import java.text.DecimalFormatSymbols
  * Keyboard choice and character filter belong together: the keyboard is only a request, text
  * still comes in via clipboard or hardware keyboard regardless.
  */
-@Suppress("TooManyFunctions") // Every filter next to its keyboard: NumberPadTest checks that fields use them as a pair.
+@Suppress("TooManyFunctions") // Every filter next to its keyboard, so fields use them as a pair.
 object NumericInput {
 
     /**

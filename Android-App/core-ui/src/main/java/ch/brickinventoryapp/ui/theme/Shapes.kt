@@ -37,8 +37,7 @@ object Shapes {
     val chip = RoundedCornerShape(20.dp)
     /**
      * Input fields. Buttons have no shape of their own: they all carry the pill of the
-     * Material default, so setup, sign-in and dialogs look alike
-     * (DesignTokensTest forbids `shape =` on buttons).
+     * Material default, so setup, sign-in and dialogs look alike.
      */
     val field = RoundedCornerShape(12.dp)
     /** Tile images and smaller surfaces. */

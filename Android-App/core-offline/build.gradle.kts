@@ -1,7 +1,7 @@
 // The local truth of the UI: lists and outbox per account in Room
 // (SQLCipher), offline store and the local application of edits. Knows
 // neither network nor repositories: sending (sync, OutboxWorker) lives in
-// core-data, which builds on this (ModuleBoundariesTest).
+// core-data, which builds on this (moduleEdgesCheck).
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)

@@ -266,17 +266,12 @@ npm run typecheck       # Server; :frontend Oberfläche, :tests Tests
 npm run lint            # Biome mit den Regeln in biome.json und biome/*.grit
 npm run format:check    # Biome: nicht formatierte Dateien
 npm run deps            # dependency-cruiser: Schichten und Importe (.dependency-cruiser.cjs)
-npm run baselines       # Zahlen, die nur sinken dürfen (test/baselines.json)
 npm test                # siehe „Tests“
 npm run check-contract  # Vertrag gegen einen laufenden Server (BASE_URL), nur von Hand
 ```
 
-Grenzen, die nur sinken dürfen, stehen in einer Datei: `test/baselines.json`
-(Lint- und Formatfunde, Testtypen, stumme Fänge der Oberfläche, `rawHtml()` …).
-`npm run baselines:update` senkt jede auf den gemessenen Wert und hebt keine an;
-`test/ratchets.test.js` ist rot, sobald ein Wert darüber liegt. Bekannte
-Import-Kanten zwischen Ansichten stehen in
-`.dependency-cruiser-known-violations.json`; das Update streicht verschwundene.
+Lint, Format und Typprüfungen sind ohne Befund grün, jeder Befund ist rot. Bekannte
+Import-Kanten zwischen Ansichten stehen in `.dependency-cruiser-known-violations.json`.
 
 **Fassungen.** Massgeblich ist, was ausgeliefert und in der CI geprüft wird:
 
@@ -468,7 +463,7 @@ set_number,quantity
 ```bash
 export TEST_DATABASE_URL=postgres://tester:tester@127.0.0.1:5432/cattest
 REQUIRE_DB=1 npm test                         # ganze Suite, parallel
-REQUIRE_DB=1 npm test -- test/layers.test.js     # einzelne Dateien, gleicher Aufbau
+REQUIRE_DB=1 npm test -- test/qr-address.test.js  # einzelne Dateien, gleicher Aufbau
 npm run test:serial                          # alles nacheinander auf der Basis-DB
 ```
 
@@ -503,7 +498,6 @@ Die betroffenen Dateien überspringen sich dann selbst.
 | mit Datenbank | Name endet auf `-db.test.js` |
 | im echten Chrome (Layout, Tastatur, CSP) | Name endet auf `-browser.test.js`, `helpers/app-browser` |
 | Oberfläche in jsdom | `helpers/oberflaeche` (Antworten gegen den API-Vertrag geprüft) |
-| liest nur Quelltext (Struktur) | aufgeführt in `test/helpers/structure-checks.js`; ihre Zahl steht in `test/baselines.json` |
 
 **Abdeckung:** `npm run coverage` (= `npm test -- --coverage`) misst Server
 (`dist/`) und Oberfläche (über ein Mess-Bündel mit Sourcemap bis `public/js/`)

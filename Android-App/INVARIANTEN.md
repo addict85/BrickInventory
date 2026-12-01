@@ -2,7 +2,7 @@
 
 Regeln, die in diesem Projekt schon gebrochen wurden: je eine Regel, die Dateien, an denen
 sie hängt, und der Test, der sie hält. Die Geschichte einer Regel steht in den Commits
-(`git log -S '<Stichwort>' -- Android-App/INVARIANTEN.md`; die lange Fassung zuletzt in 94184d8). `InvariantsReferencesTest` prüft, dass jede genannte Datei und Testklasse existiert;
+(`git log -S '<Stichwort>' -- Android-App/INVARIANTEN.md`; die lange Fassung zuletzt in 94184d8).
 ob der Test die Regel noch ganz trägt, prüft er nicht. Schlägt ein Test fehl, ist die Regel
 verletzt — den Code korrigieren, nicht den Test.
 
@@ -14,14 +14,14 @@ Gerät). Kein getaktetes `startFocusAndMetering`; Tap-to-Focus nur im Touch-List
 Genau **ein** Touch-Listener (`setOnTouchListener` ersetzt), in der `factory`, mit
 `disableAutoCancel()`. Änderungen daran nur mit Gerätetest.
 Dateien: `collection/ui/screens/BarcodeScannerScreen.kt`, `BarcodeAnalyzer.kt`,
-`login/ui/screens/SetupQr.kt` · Test: `CameraFocusConfigTest`
+`login/ui/screens/SetupQr.kt` · Prüfung: Review
 
 **CameraX 1.6.** `future.get()` und das ganze Binden stehen im `try` des Listeners (ab 1.4
 wirft CameraX bei belegter Kamera). Die Analyse bleibt `OUTPUT_IMAGE_FORMAT_YUV_420_888`; RGBA lädt eine
-unausgerichtete native Bibliothek nach. Test: `CameraXUpgradeTest`
+unausgerichtete native Bibliothek nach. Prüfung: Review
 
 **Aufräumen.** Was in `remember { }` entsteht und freigegeben werden muss (Executor,
-ML-Kit-Client), braucht `DisposableEffect { onDispose { … } }`. Test: `ResourceAndCacheTest`
+ML-Kit-Client), braucht `DisposableEffect { onDispose { … } }`. Prüfung: Review
 
 ## Barcode und Erfassung
 
@@ -77,14 +77,14 @@ Dateien: `finances/ui/pdf/InstructionLoader.kt`, `data/di/ServerClient.kt` · Te
 
 **Outcome hat zwei Varianten.** Kein `else` in einem `when` über `Outcome`: Eine neue
 Variante soll den Bau dort brechen, wo sie behandelt werden muss.
-Datei: `model/outcome/Outcome.kt` · Test: `MediaAuthTest`
+Datei: `model/outcome/Outcome.kt` · Prüfung: Review
 
 **Fehlermeldungen an einer Stelle.** Die Datenschicht meldet die Art des Fehlers, keinen
 Satz; den Satz bildet `AppTexts.message()`, die Meldung des Servers hat Vorrang.
 `technical` gehört ins Log, nie in die Anzeige. Ein Bildschirmzustand trägt `Load<T>` für Abrufe,
 `Operation` für Handlungen (läuft, fertig, gescheitert mit `Message`), keinen fertigen Satz und
-kein `running: Boolean`; alte Formen zählt `SourceRatchetTest`.
-Tests: `ErrorMessageLayerTest`, `AppTextsTest`, `LoadTest`, `OperationTest`, `SourceRatchetTest`
+kein `running: Boolean`; alte Formen sind Review-Sache.
+Tests: `AppTextsTest`, `LoadTest`, `OperationTest`
 
 **Eine Json-Konfiguration.** Server, Ablage und Cache lesen und schreiben mit `BrickJson`
 (per DI als `Json`); keine zweite `Json { }`.
@@ -132,14 +132,14 @@ Pflichtfelder einer Antwort ohne Vorgabe, Testbauer `test…()` in den testFixtu
 Fachtypen in `Web-App/scripts/contract-kotlin-mapping.js`). Nur core-data bindet
 es ein (`implementation`, `ModuleEdges.wireMarker`), die Ablage hält Fachtypen; jedes Repository gibt Fachtypen (`model.domain`)
 zurück, ein `success: false` ist eine `Outcome.Failure.Refusal`.
-Datei: `navigation/AreaEnvironment.kt` · Tests: `ModuleBoundariesTest`, `LayerRulesTest`
+Datei: `navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`
 
 **Bildschirme sind zustandslos.** Nur ein Composable `…Route` nimmt ein ViewModel und reicht
 Zustand und eine `…Aktionen`-Schnittstelle weiter; so lässt sich jeder Bildschirm ohne Hilt
 zeigen und prüfen. Geladen wird im ViewModel, sobald jemand den Zustand beobachtet: die Eingaben
 (SavedStateHandle, Filter) sind StateFlows, der Zustand entsteht mit `combine`/`flatMapLatest` und
 `stateIn(viewModelScope, WHILE_SHOWN, …)`, aufgefrischt wird mit `revalidated()`/`refreshingOn()`
-(`state/ui/viewmodel/WhileShown.kt`, `RevalidatedTest`); nie per `LaunchedEffect` (`SourceRatchetTest`). Dialoge stehen in `ui/dialogs/`, ihr Aufruf samt Bedingung im
+(`state/ui/viewmodel/WhileShown.kt`, `RevalidatedTest`); nie per `LaunchedEffect`. Dialoge stehen in `ui/dialogs/`, ihr Aufruf samt Bedingung im
 Navigationsaufbau; grosse Bildschirme teilen sich in `*Sections.kt` (detekt `LongMethod`).
 
 **Delegierte Zustands-Properties** (`val state by …collectAsStateWithLifecycle()`) erlauben
@@ -163,7 +163,7 @@ Ausgang gelöst; beim Anhängen werden bekannte Schlüssel ausgesiebt.
 Datei: `collection/ui/Gallery.kt` · Test: `GalleryTest`
 
 **Schlüssel.** Stehen `items(…, key = …)` und ein `item { }` in derselben Liste, trägt auch
-dieser einen Schlüssel. Test: `LazyGridItemKeyTest`
+dieser einen Schlüssel. Prüfung: Review
 
 **Ein Abschluss ist ein Übergang.** Nachgeladen wird nur, wenn vorher ein Import lief, nicht
 solange „läuft nicht“ gilt. Datei: `app/csv/CsvImportViewModel.kt` · Test: `CsvStatusReloadTest`
@@ -173,7 +173,7 @@ solange „läuft nicht“ gilt. Datei: `app/csv/CsvImportViewModel.kt` · Test:
 **Meldungen lokalisiert.** Texte aus den Ressourcen über
 `AppLanguage.localizedContext(…)` (injiziert); `setSmallIcon()` nur mit monochromem Drawable.
 Dateien: `services/service/CsvImportNotifier.kt`, `services/service/PdfExportNotifier.kt`,
-`services/service/PdfExportManager.kt`, `data/util/AppCompatLanguage.kt` · Test: `ServicePolishTest`
+`services/service/PdfExportManager.kt`, `data/util/AppCompatLanguage.kt` · Prüfung: Review
 
 **Keine Vordergrunddienste.** CSV-Import und PDF-Export laufen nach dem Verlassen der App als
 gewöhnliche Worker ohne `setForeground()` weiter und melden ihr Ende; `FOREGROUND_SERVICE`
@@ -185,7 +185,7 @@ nimmt das Manifest auch WorkManager weg. Dateien: `services/service/CsvImportWor
 nicht exportiert, Leserecht nur über die Auswahl des Systems, Klartext nur im Speicher
 (Proxy-Deskriptor). Auf der Platte liegt sie mit AES-GCM verschlüsselt.
 Dateien: `data/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
-Tests: `ServicePolishTest`, `PartListsStoreTest`, `InvariantsReferencesTest`
+Test: `PartListsStoreTest`
 
 **Kein Selbst-Update.** Die App kommt über Google Play und installiert nichts selbst:
 keine Berechtigung `REQUEST_INSTALL_PACKAGES`, kein Installer-Empfänger.
@@ -197,10 +197,10 @@ Tests: `LibraryComponentsTest`, `ManifestCheckTest`
 
 **PDF-Cache mit Budget.** `prunePdfCache()` hält `PDF_CACHE_BUDGET_BYTES`, älteste zuerst,
 ohne die gerade angeforderte Datei. Datei: `finances/ui/pdf/InstructionLoader.kt` · Tests:
-`ResourceAndCacheTest`, `InstructionStoreTest`
+`InstructionStoreTest`
 
 **Abmelden leert alle Caches**, den Bild-Speicher vor dem Bild-Plattencache.
-Datei: `data/session/SessionCleanup.kt` · Test: `ResourceAndCacheTest`
+Datei: `data/session/SessionCleanup.kt` · Prüfung: Review
 
 **Ein ImageLoader**, im DI-Modul, nie in `onCreate()`. Dateien: `app/di/AppModule.kt`,
 `MainActivity.kt` · Test: `SessionAndLifecycleTest`
@@ -214,7 +214,7 @@ Datei: `management/ui/screens/MonitoringScreen.kt` · Test: `SessionAndLifecycle
 
 **Abbrechen links, Hauptknopf rechts.** AlertDialog ordnet selbst; jede andere Reihe mit
 Abbrechen und Hauptknopf ist eine `ButtonRow`. Jeder AlertDialog liegt auf
-`windowSurface()`. Datei: `ui/components/Dialogs.kt` · Test: `SourceRatchetTest`
+`windowSurface()`. Datei: `ui/components/Dialogs.kt` · Prüfung: Review
 
 **Absenden ist nie gesperrt, weil etwas fehlt.** Der Hauptknopf bleibt antippbar, markiert
 die falschen Felder und setzt den Cursor ins erste; gesperrt nur während des Sendens, dann
@@ -241,20 +241,20 @@ rechnet, die App rechnet nicht nach. Dateien: `finances/ui/screens/FinanceScreen
 **Beträge sind Geld, Zeitpunkte Instant.** Fachtypen tragen Beträge als `Money`
 (Zehntausendstel wie der Server), gerundet auf Rappen erst in der Anzeige; Zeitpunkte als
 `Instant`, der Kalendertag ist der in UTC. Double und Text gibt es nur auf der Leitung.
-Dateien: `model/domain/Money.kt`, `model/util/DateFormat.kt` · Tests: `MoneyTest`, `SourceRatchetTest`
+Dateien: `model/domain/Money.kt`, `model/util/DateFormat.kt` · Test: `MoneyTest`
 
 ## Bau und Plattform
 
 **SDK.** `compileSdk` = `targetSdk` (build-logic, `Sdk`), `minSdk` 30. Kein eigener
 `BackHandler` ohne Gerätetest der Wischgeste; kein `screenOrientation` oder
-`resizeableActivity`. Test: `TargetSdkConfigTest`
+`resizeableActivity`. Prüfung: Review
 
 **16-KB-Speicherseiten.** ML Kit bleibt unbundled, DataStore per `force` auf der
 ausgerichteten Fassung, `useLegacyPackaging = false`, `graphics-path` direkt deklariert.
-Belegt wird es nur am fertigen APK (CI). Test: `SixteenKbAlignmentTest`
+Belegt wird es nur am fertigen APK (CI). Prüfung: Review
 
 **Debug-Fassung fest**, gesetzt über `androidComponents { onVariants … }`.
-Test: `ResourceAndCacheTest`
+Prüfung: Review
 
 ## Daten auf dem Gerät
 

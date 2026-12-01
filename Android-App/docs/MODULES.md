@@ -9,7 +9,7 @@ kennt einen anderen, ohne Ausnahme; was mehrere Bereiche zeigen, liegt im Kernmo
 `core-ui-inventory`. Die Regel steht einmal in
 `build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/edges/ModuleEdges.kt`:
 Die Aufgabe `moduleEdgesCheck` (an `check`, in der CI für alle Module) führt sie
-gegen die aufgelösten Kanten aus, `ModuleBoundariesTest` gegen die Build-Dateien.
+gegen die aufgelösten Kanten aus, `moduleEdgesCheck` gegen die Build-Dateien.
 
 Den gemeinsamen Android-Block setzen Konventions-Plugins aus `build-logic/`
 (ein eigener Gradle-Bau, eingebunden in `settings.gradle.kts`, Plugin-IDs im
@@ -24,7 +24,7 @@ Modulkanten und echte Zusatzabhängigkeiten:
 | `brickinventory.android.compose` | Compose-Übersetzer, `buildFeatures.compose`, BOM und Gruppe `compose` |
 | `brickinventory.android.hilt` | KSP, Hilt, `hilt-android` und `hilt-compiler` |
 | `brickinventory.android.feature` | die vier oben, `core-ktx`, Navigation, Robolectric- und Compose-Testbibliotheken samt Testressourcen — ein Bereich |
-| `brickinventory.detekt` | Aufgabe `detekt` (Regeln in `config/detekt/detekt.yml`, Länge und Verzweigung alter Funktionen in `baseline.xml`, leer gehalten von `SourceRatchetTest`); kommt mit library/application/jvm.library |
+| `brickinventory.detekt` | Aufgabe `detekt` (Regeln in `config/detekt/detekt.yml`, Länge und Verzweigung alter Funktionen in `baseline.xml`, leer gehalten); kommt mit library/application/jvm.library |
 | `brickinventory.jvm.library` | `org.jetbrains.kotlin.jvm`, Java und Kotlin 17, Testprotokoll, detekt — für `core-model` |
 
 Modulkanten (`project(":…")`) trägt keine Konvention ein; sie stehen im Skript
@@ -64,7 +64,7 @@ Unterpfad (`ui.screens` in `feature-collection` heisst
 `ch.brickinventoryapp.collection.ui.screens`); `core-ui` und `core-data` beginnen
 schon mit ihrem Stamm (`ch.brickinventoryapp.ui.*`, `ch.brickinventoryapp.data.*`).
 Die Tests eines Moduls liegen direkt im Stamm. Aus einem Import ist so das Modul
-ablesbar, und kein Paket verteilt sich auf zwei Module; `ModuleBoundariesTest` prüft
+ablesbar, und kein Paket verteilt sich auf zwei Module; `moduleEdgesCheck` prüft
 es an jeder Kotlin-Datei. Die R-Klassen folgen dem `namespace` des Moduls
 (ch.brickinventoryapp.core.ui.R für `core-ui`, `ch.brickinventoryapp.resources.R`), die der
 App bleibt `ch.brickinventoryapp.R`. Was ein Modul dem anderen zeigt, ist
