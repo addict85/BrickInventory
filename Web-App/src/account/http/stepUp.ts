@@ -1,4 +1,5 @@
-/** The step-up of the four account-takeover steps, for session and app token alike (rule: checkStepUp). */
+/** The step-up of the account-takeover steps and of every step that creates lasting access
+ * (token, QR access, passkey, household link), for session and app token alike (rule: checkStepUp). */
 import type { Request, Response } from 'express';
 import { routeFor } from '../../contract';
 import { DomainError } from '../../infra/errorTexts';
@@ -17,16 +18,16 @@ export async function requireStepUp(
   res: Response,
   onboarding?: OnboardingStep,
 ): Promise<void> {
-  const field = stepUpField(res);
+  const field = stepUpFields(res);
   const input = (req as Request & { input?: Record<string, string | number | object | null> }).input ?? {};
-  const noProof = blank(input[field]) && blank(input.code) && blank(input.passkey);
+  const noProof = blank(input[field.password]) && blank(input[field.code ?? 'code']) && blank(input.passkey);
   if (onboarding && noProof && !isAppToken(req) && takeOnboardingProof(req, onboarding)) {
     res.locals.stepUp = 'checked';
     return;
   }
   const r = await account.confirmThrottled(signedInUserId(req), accessOf(req), {
     kind: 'step_up',
-    proof: { password: input[field], code: input.code, passkey: input.passkey },
+    proof: { password: input[field.password], code: input[field.code ?? 'code'], passkey: input.passkey },
   });
   if (!r.ok) {
     const { kind, code, vars, stepUp, passkey } = r.refusal;
@@ -36,13 +37,13 @@ export async function requireStepUp(
 }
 
 export function stepUpNotNeeded(res: Response): void {
-  stepUpField(res);
+  stepUpFields(res);
   res.locals.stepUp = 'not_needed';
 }
 
-function stepUpField(res: Response): string {
+function stepUpFields(res: Response): { password: string; code?: string } {
   const key = String(res.locals.contractKey ?? '');
-  const field = routeFor(key)?.stepUp?.password;
-  if (!field) throw new Error(`${key} checks a step-up without \`stepUp\` in the contract`);
-  return field;
+  const fields = routeFor(key)?.stepUp;
+  if (!fields) throw new Error(`${key} checks a step-up without \`stepUp\` in the contract`);
+  return fields;
 }

@@ -4,7 +4,7 @@ import { api } from './api.js';
 import { G, setHtml } from './dom.js';
 import { toast, showError } from './messages.js';
 import { esc, html, rawHtml, joinHtml } from './escaping.js';
-import { confirmDelete } from './confirm-prompt.js';
+import { confirmDelete, withStepUp } from './confirm-prompt.js';
 import { registerView } from './view-hooks.js';
 import { subscribe } from './events.js';
 // Settings, section household: invite, join, unlink. An account then sees the inventories of the
@@ -129,7 +129,13 @@ export async function redeemHouseholdInvite() {
     { button: 'confirm.btn.invitation_accept', kind: 'bp' },
   );
   if (!yes) return;
-  const d = await api('POST', '/v2/settings/household/redeem', { code });
+  // The invitation code already takes `code`: the factor's code travels as `factor_code`.
+  const d = await withStepUp(
+    proof => api('POST', '/v2/settings/household/redeem', { code, ...proof }),
+    'password',
+    'factor_code',
+  );
+  if (!d) return;
   if (!d.success) {
     showError(d);
     return;

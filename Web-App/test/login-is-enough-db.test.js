@@ -1,7 +1,7 @@
 /**
- * A login is enough: apart from the four takeover steps (test/step-up-db.test.js) no route
- * in the signed-in area asks again for the password or the second factor (owner's decision,
- * docs/SICHERHEIT.md). Every route that used to confirm runs for an administrator WITH an
+ * A login is enough: apart from the takeover steps and the steps that create lasting access
+ * (test/step-up-db.test.js) no route in the signed-in area asks again for the password or the
+ * second factor (owner's decision, docs/SICHERHEIT.md). Every route that used to confirm runs for an administrator WITH an
  * active second factor and a body without password and code; without a session it stays
  * 401. The fields older apps still send are accepted and ignored.
  *
@@ -48,8 +48,6 @@ const CONFIRMATION_CODES = [
 
 /** Every route that used to confirm, with what it needs besides password and code. */
 const ROUTES = {
-  'POST /api/v2/auth/token-create': { label: 'Probe', scope: 'app' },
-  'POST /api/v2/auth/qr-token': {},
   'POST /api/v2/auth/users': { username: `le_neu_${process.pid}`, password: 'Lang-genug-Passwort-1' },
   'PUT /api/v2/auth/users/:id/admin': { is_admin: true },
   'PUT /api/v2/auth/users/:id/active': { is_active: false },
@@ -58,7 +56,6 @@ const ROUTES = {
   'PUT /api/v2/auth/users/:id/password': { password: 'Lang-genug-Passwort-2' },
   'DELETE /api/v2/auth/users/:id/second-factor': {},
   'DELETE /api/v2/auth/users/:id': {},
-  'POST /api/v2/settings/household/redeem': { code: 'EINLADUNG' },
   'POST /api/v2/settings': { smtp_host: 'mail.le.example' },
   'POST /api/v2/settings/smtp-test': { to: 'fremd@le.example' },
   'DELETE /api/v2/settings/tokens/:tokenId': {},
@@ -155,8 +152,6 @@ test('a login is enough', { concurrency: 1 }, async t => {
   }
 
   await t.test('the steps take effect', async () => {
-    assert.ok(answers['POST /api/v2/auth/token-create']?.token, 'token-create minted a token');
-    assert.ok(answers['POST /api/v2/auth/qr-token']?.success, 'qr-token created a code');
     const u = await db.get('SELECT first_name FROM users WHERE id = $1', [chef]);
     assert.equal(u.first_name, 'Erika', 'the profile without a new address saves');
   });

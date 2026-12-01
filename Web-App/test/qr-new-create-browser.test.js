@@ -30,7 +30,8 @@ test('QR code: the second code stays after the first expires', { timeout: 180_00
     const { requestId } = d.params;
     const { body, base64Encoded } = await b.tab('Fetch.getResponseBody', { requestId });
     const response = JSON.parse(base64Encoded ? Buffer.from(body, 'base64').toString('utf8') : body);
-    if (++generated === 1) response.expires_in = 4;
+    // Only created codes count: the step-up refusal before each passes through unchanged.
+    if (d.params.responseStatusCode === 200 && ++generated === 1) response.expires_in = 4;
     await b.tab('Fetch.fulfillRequest', {
       requestId,
       responseCode: d.params.responseStatusCode,
@@ -42,7 +43,13 @@ test('QR code: the second code stays after the first expires', { timeout: 180_00
   await b.evaluate(`document.querySelector('.ntab[data-tab="settings"]').click(); true`);
   await until(`typeof document.getElementById('btn-gen-qr')?.onclick === 'function'`, 'QR-Knopf verdrahtet');
   const image = `document.querySelector('#qr-code img')?.getAttribute('src') || ''`;
-  const create = () => b.evaluate(`document.getElementById('btn-gen-qr').click(); true`);
+  // Every code takes a fresh proof (step-up); without a factor the password of startApp.
+  const create = async () => {
+    await b.evaluate(`document.getElementById('btn-gen-qr').click(); true`);
+    await until(`document.getElementById('stepup-modal').style.display === 'flex'`, 'Step-up');
+    await b.evaluate(`document.getElementById('su-pw').value = 'app-Passwort-1';
+      document.getElementById('su-confirm').click(); true`);
+  };
 
   await create();
   await until(

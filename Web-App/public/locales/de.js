@@ -1392,7 +1392,8 @@ window.I18N_DE = {
   'login.user_empty': 'Bitte Benutzername oder E-Mail eingeben.',
   'login.password_empty': 'Bitte Passwort eingeben.',
   'login.code_empty': 'Bitte Code eingeben.',
-  'login.code_now': 'Passwort stimmt – jetzt den Code eingeben.',
+  'login.code_now':
+    'Jetzt den Code des zweiten Faktors eingeben – ob Name und Passwort stimmen, zeigt sich erst danach. Ohne zweiten Faktor: Benutzernamen prüfen.',
   'login.code': 'Code aus der Authenticator-App',
   'login.code_hint': 'Oder einer deiner Wiederherstellungscodes.',
   'stepup.title': 'Bitte bestätigen',

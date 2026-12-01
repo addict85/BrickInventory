@@ -288,6 +288,13 @@ const LOGIN_REQUIRED = [
   ['lp', 'login.password_empty'],
 ];
 G('btn-login').onclick = doLogin;
+// The server asks unknown names for a code too (no hint which names exist): a corrected name starts over.
+G('lu').addEventListener('input', () => {
+  if (G('lc-row').style.display === 'none') return;
+  G('lc-row').style.display = 'none';
+  G('lc').value = '';
+  G('lc-status').textContent = '';
+});
 for (const id of ['lu', 'lp', 'lc'])
   G(id).addEventListener('keydown', e => {
     if (e.key === 'Enter') {
@@ -308,16 +315,16 @@ function loginFieldsFilled() {
   return !empty.length;
 }
 
-/** Second factor required: show the code field and continue there. The focus jumps into the new field;
- * without the sentence one would not know whether the password was right. If the account has passkeys, one
- * works instead of the code (js/passkeys.js). @param {import('../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
+/** Second factor required: show the code field and continue there. The server says this whatever the
+ * password (no oracle), so a refusal after the code may mean either one. A passkey works instead of
+ * the code (js/passkeys.js). @param {import('../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
 function askSecondFactor(d, code) {
   G('lc-row').style.display = '';
   G('lc').value = '';
   G('lc-status').textContent = code ? '' : tRaw('login.code_now');
   G('lc').focus();
   G('lc-passkey').hidden = !d.passkey;
-  formError(G('lerr'), code ? d.error || '' : '', code ? ['lc'] : []);
+  formError(G('lerr'), code ? d.error || '' : '', code ? ['lp', 'lc'] : []);
 }
 
 /** Every login starts with "all accounts" — BEFORE showApp(), so that the select fields are created right

@@ -2,6 +2,7 @@ package ch.brickinventoryapp.data.account
 
 import ch.brickinventoryapp.contract.AcquisitionsResponse
 import ch.brickinventoryapp.contract.GenericResponse
+import ch.brickinventoryapp.contract.HouseholdRedeemRequest
 import ch.brickinventoryapp.contract.changeForPiece
 import ch.brickinventoryapp.contract.changeForSet
 import ch.brickinventoryapp.contract.mapping.asView
@@ -22,6 +23,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PurchaseChange
 import ch.brickinventoryapp.model.domain.PurchaseCorrection
 import ch.brickinventoryapp.model.domain.PurchasesView
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.OfflineStore
@@ -55,9 +57,12 @@ internal class HouseholdRepositoryImpl @Inject constructor(
     override suspend fun createHouseholdInvite(): Outcome<InvitationView> =
         safeCall { api.createHouseholdInvite() }.promised({ it.success }) { InvitationView(it.code.orEmpty(), it.expiresIn) }
 
-    /** Only the invitation code: the signed-in token is enough, the server asks for no password. */
-    override suspend fun redeemHouseholdInvite(code: String): Outcome<Unit> =
-        safeCall { api.redeemHouseholdInvite(mapOf("code" to code)) }.done()
+    /** The factor's code travels as `factor_code`: `code` is the invitation. */
+    override suspend fun redeemHouseholdInvite(code: String, proof: StepUpProof): Outcome<Unit> =
+        safeCall {
+            api.redeemHouseholdInvite(HouseholdRedeemRequest(code = code, password = proof.password,
+                factorCode = proof.code, passkey = passkeyJson(proof.passkey)))
+        }.done()
 
     /**
      * [subUserId]: unlink a sub-account. [mainUserId]: unlink oneself from this one

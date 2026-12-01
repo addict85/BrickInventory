@@ -282,5 +282,5 @@ private data class SecondFactorRefusal(
 private fun StepUpProof.asRequest() = SecondFactorRequest(password = password, code = code, passkey = passkeyJson(passkey))
 
 /** The assertion as a JSON object; something unreadable goes as no passkey, and the server asks again. */
-private fun passkeyJson(json: String?): JsonObject? =
+internal fun passkeyJson(json: String?): JsonObject? =
     json?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }

@@ -2,8 +2,8 @@
  * The selectable lifetime of a QR access — and who may select it.
  *
  * Counter-check (26.11.2026): the session check removed in /qr-token → red in step
- * “0. A code only from the session” (a token alone got 200); the password is no
- * longer asked (docs/SICHERHEIT.md)
+ * “0. A code only from the session” (a token alone got 200); the step-up proof itself is
+ * checked in test/step-up-db.test.js
  * Counter-check (measured on 03.11.): in /qr-token `?? APP_MAX_DURATION_DAYS`
  * removed → red „Ohne Wahl gilt die Höchstdauer von 180 Tagen"
  * Counter-check (22.11.2026): tokenDays() without Math.min (a choice above TOKEN_MAX_DAYS
@@ -109,7 +109,7 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
     const sechs = await callFn('/qr-token', {
       method: 'POST',
       headers: { cookie: keks },
-      body: { validity: '6m' },
+      body: { validity: '6m', password: PASS },
     });
     assert.equal(sechs.status, 200, JSON.stringify(sechs.body));
     assert.equal(sechs.body.token_days, 180, 'Six months are 180 days');
@@ -134,7 +134,7 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
     // The same request as above, only without a choice when creating and with a
     // wish in the body of the REDEMPTION. If this assertion falls, the
     // whole innovation is a vulnerability instead of a hardening.
-    const without = await callFn('/qr-token', { method: 'POST', headers: { cookie: keks }, body: {} });
+    const without = await callFn('/qr-token', { method: 'POST', headers: { cookie: keks }, body: { password: PASS } });
     assert.equal(without.body.token_days, 180, 'Without a choice the maximum duration of 180 days applies');
     const attempt = await callFn('/qr-login', {
       method: 'POST',
@@ -159,7 +159,7 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
       const r = await callFn('/qr-token', {
         method: 'POST',
         headers: { cookie: keks },
-        body: { validity: choice },
+        body: { validity: choice, password: PASS },
       });
       assert.equal(r.body.token_days, days, `„${choice}" yields the maximum duration from TOKEN_MAX_DAYS`);
       const ze = await row((await link(r.body, keks)).body.token);
@@ -190,7 +190,7 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
       const r = await callFn('/qr-token', {
         method: 'POST',
         headers: { cookie: keks },
-        body: { validity: nonsense },
+        body: { validity: nonsense, password: PASS },
       });
       assert.equal(r.status, 200, `„${nonsense}" should not fail but choose nothing`);
       assert.equal(r.body.token_days, 180, `„${nonsense}" may only yield the default of 180 days`);
@@ -203,7 +203,7 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
     const expired = await callFn('/qr-token', {
       method: 'POST',
       headers: { cookie: keks },
-      body: { validity: '1m' },
+      body: { validity: '1m', password: PASS },
     });
     const access = await link(expired.body, keks);
     const raw = access.body.token;

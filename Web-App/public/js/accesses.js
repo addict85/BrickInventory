@@ -5,7 +5,7 @@ import { errorMessage, api } from './api.js';
 import { ico, G, buttonBusy, setHtml } from './dom.js';
 import { toast, showError } from './messages.js';
 import { html, safeUrl } from './escaping.js';
-import { confirmDelete } from './confirm-prompt.js';
+import { confirmDelete, withStepUp } from './confirm-prompt.js';
 import { registerView } from './view-hooks.js';
 
 // Account access: app tokens, QR sign-in and the TLS certificate for the app.
@@ -144,7 +144,12 @@ async function generateQrCode() {
     endPairing();
     clearInterval(_expiry);
     if (G('qr-pairing')) G('qr-pairing').hidden = true;
-    const d = await api('POST', '/v2/auth/qr-token', { validity });
+    // A new device access outlives the session: the server asks for a fresh proof first.
+    const d = await withStepUp(proof => api('POST', '/v2/auth/qr-token', { validity, ...proof }));
+    if (!d) {
+      release();
+      return;
+    }
     if (!d.success) {
       hint.textContent = tRaw('toast.error') + ': ' + (d.error || t('common.unknown'));
       // A code next to an error message would look as if it still worked.

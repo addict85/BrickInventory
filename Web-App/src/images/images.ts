@@ -84,9 +84,10 @@ export function proxyAddress(url: string): string | null {
   return u.href;
 }
 
+// SHA-256 like every other hash here: the key is no secret, but one algorithm keeps scanners and reviewers quiet.
 export function proxyCacheKey(url: string): string {
   return crypto
-    .createHash('sha1')
+    .createHash('sha256')
     .update(proxyAddress(url) ?? url)
     .digest('hex');
 }

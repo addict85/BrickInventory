@@ -226,11 +226,12 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
     },
   );
 
-  /** Only from a session: a token minting tokens would outlive its own scope.
-   * No password: the owner decided that a login is enough; the mail reports it. */
-  router.endpoint('POST /api/v2/auth/token-create', requireLogin, async req => {
+  /** Only from a session: a token minting tokens would outlive its own scope. A permanent token
+   * also outlives a stolen session, so it needs a fresh proof of the owner (step-up). */
+  router.endpoint('POST /api/v2/auth/token-create', requireLogin, async (req, res) => {
     if (!req.session?.userId) failDomain('forbidden', 'session_only');
     if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
+    await requireStepUp(d.account, req, res);
     const userId = signedInUserId(req);
     const t = await d.account.devicesTokenIssue(userId, req.input.label, req.input.scope, req.ip);
     return { token: t.token, label: t.label, never_expires: false, token_info: t.token_info };

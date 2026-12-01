@@ -61,7 +61,11 @@ internal fun LoginFields(
             actions.login(input.username, input.password, input.code.takeIf { codeNeeded })
     }
 
-    CredentialFields(input, onInput, codeNeeded, tried, focusMgr, logIn)
+    val typed = { next: LoginInput ->
+        if (codeNeeded && next.username != input.username) actions.forgetCode()
+        onInput(next)
+    }
+    CredentialFields(input, typed, codeNeeded, tried, focusMgr, logIn)
 
     state.login.errorMessage?.let { FormMessage(it.sentence(), error = true) }
 
