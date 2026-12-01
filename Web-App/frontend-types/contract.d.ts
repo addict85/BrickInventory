@@ -359,18 +359,6 @@ export type CatalogYearDistributionResponse = {
   years: YearCount[];
   [feld: string]: unknown;
 };
-export type ChartPoint = {
-  x_label: string;
-  value: number;
-  y_frac: number;
-  [feld: string]: unknown;
-};
-export type ChartYAxis = {
-  label: string;
-  value: number;
-  frac: number;
-  [feld: string]: unknown;
-};
 export type ConditionValuation = {
   market_price: number | null;
   purchase_price: number | null;
@@ -1690,18 +1678,6 @@ export type PnlTotals = {
   market_value_without_purchase_price?: string;
   [feld: string]: unknown;
 };
-export type PortfolioHistoryResponse = {
-  chart?: PriceChartData;
-  data_points: number;
-  success: boolean;
-  currency: string;
-  period: string;
-  points: ChartPoint[];
-  y_axis: ChartYAxis[];
-  period_change_pct: number | null;
-  purchase_total: string;
-  [feld: string]: unknown;
-};
 export type POST_api_v2_auth_confirm_email_preview = {
   success: true;
   username: string;
@@ -2676,7 +2652,6 @@ export type Route =
   | { m: 'GET'; p: '/v2/finance/overview'; a: FinanceOverviewResponse }
   | { m: 'GET'; p: '/v2/finance/parts-valuation'; a: PartsValuationResponse }
   | { m: 'GET'; p: '/v2/finance/pnl'; a: PnlResponse }
-  | { m: 'GET'; p: '/v2/finance/portfolio-history'; a: PortfolioHistoryResponse }
   | { m: 'GET'; p: '/v2/finance/valuation'; a: ValuationResponse }
   | { m: 'GET'; p: '/v2/health'; a: Health }
   | { m: 'GET'; p: '/v2/health/live'; a: Heartbeat }
@@ -2730,12 +2705,12 @@ export type Route =
   | { m: 'DELETE'; p: `/v2/sets/${string}/instructions/${string}`; a: GenericResponse }
   | { m: 'POST'; p: `/v2/sets/${string}/instructions/upload`; a: InstructionUploaded }
   | { m: 'GET'; p: `/v2/sets/${string}/minifigs-list`; a: SetMinifigsResponse }
+  | { m: 'POST'; p: `/v2/sets/${string}/move`; a: MoveSetResponse }
   | { m: 'POST'; p: `/v2/sets/${string}/parts`; a: PartsLoaded }
   | { m: 'GET'; p: `/v2/sets/${string}/parts-list`; a: SetPartsResponse }
   | { m: 'GET'; p: `/v2/sets/${string}/price`; a: SetPriceResponse }
   | { m: 'GET'; p: `/v2/sets/${string}/price-history`; a: PriceHistoryResponse }
   | { m: 'PUT'; p: `/v2/sets/${string}/storage`; a: StorageResponse }
-  | { m: 'POST'; p: `/v2/sets/${string}/move`; a: MoveSetResponse }
   | { m: 'GET'; p: `/v2/sets/barcode/${string}`; a: BarcodeResponse }
   | { m: 'GET'; p: `/v2/sets/exists/${string}`; a: SetExistsResponse }
   | { m: 'GET'; p: '/v2/sets/household-members'; a: HouseholdMembersResponse }

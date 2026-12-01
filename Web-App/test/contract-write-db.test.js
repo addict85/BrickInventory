@@ -379,7 +379,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       p: '/api/v2/sets/{setNumber}',
       body: { quantity: 2, purchase_price: 40, condition: 'N' },
       afterwards: async () => {
-        w.acqId = String(
+        w.id = String(
           (
             await erst(`SELECT id FROM set_acquisitions WHERE user_id = $1 AND set_number = $2 ORDER BY id LIMIT 1`, [
               uid,
@@ -389,8 +389,8 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
         );
       },
     },
-    { m: 'PUT', p: '/api/v2/sets/{setNumber}/acquisitions/{acqId}', body: { purchase_price: 45 } },
-    { m: 'DELETE', p: '/api/v2/sets/{setNumber}/acquisitions/{acqId}' },
+    { m: 'PUT', p: '/api/v2/sets/{setNumber}/acquisitions/{id}', body: { purchase_price: 45 } },
+    { m: 'DELETE', p: '/api/v2/sets/{setNumber}/acquisitions/{id}' },
     // The only entry is gone and with it the set — create it anew.
     { m: 'POST', p: '/api/v2/sets', body: { set_number: SET, quantity: 1, condition: 'N' } },
     { m: 'PUT', p: '/api/v2/sets/{setNumber}/alert', body: { direction: 'below', threshold: 30, condition: 'N' } },
@@ -402,7 +402,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       form: async () =>
         formular(await pdfWith(['Bauanleitung']), 'application/pdf', 'anleitung.pdf', { description: 'Probe' }),
       afterwards: async () => {
-        w.instrId = String(
+        w.id = String(
           (
             await erst(`SELECT id FROM instructions WHERE set_number = $1 AND user_id = $2 ORDER BY id DESC LIMIT 1`, [
               SET,
@@ -412,7 +412,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
         );
       },
     },
-    { m: 'DELETE', p: '/api/v2/sets/{setNumber}/instructions/{instrId}' },
+    { m: 'DELETE', p: '/api/v2/sets/{setNumber}/instructions/{id}' },
     { m: 'DELETE', p: '/api/v2/sets/{setNumber}' },
     {
       m: 'POST',
@@ -456,7 +456,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
             [uid, PART],
           )
         ).p;
-        w.acqId = String(
+        w.id = String(
           (
             await erst(`SELECT id FROM part_acquisitions WHERE user_id = $1 AND part_number = $2 ORDER BY id LIMIT 1`, [
               uid,
@@ -466,8 +466,8 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
         );
       },
     },
-    { m: 'PUT', p: '/api/v2/parts/{partNumber}/{colorId}/acquisitions/{acqId}', body: { unit_price: 0.3 } },
-    { m: 'DELETE', p: '/api/v2/parts/{partNumber}/{colorId}/acquisitions/{acqId}' },
+    { m: 'PUT', p: '/api/v2/parts/{partNumber}/{colorId}/acquisitions/{id}', body: { unit_price: 0.3 } },
+    { m: 'DELETE', p: '/api/v2/parts/{partNumber}/{colorId}/acquisitions/{id}' },
     {
       m: 'POST',
       p: '/api/v2/parts',
@@ -492,7 +492,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       p: '/api/v2/minifigs/{figNumber}',
       body: { quantity: 2, unit_price: 4.5, condition: 'N' },
       afterwards: async () => {
-        w.acqId = String(
+        w.id = String(
           (
             await erst(
               `SELECT id FROM minifig_acquisitions WHERE user_id = $1 AND fig_number = $2 ORDER BY id LIMIT 1`,
@@ -502,8 +502,8 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
         );
       },
     },
-    { m: 'PUT', p: '/api/v2/minifigs/{figNumber}/acquisitions/{acqId}', body: { unit_price: 5 } },
-    { m: 'DELETE', p: '/api/v2/minifigs/{figNumber}/acquisitions/{acqId}' },
+    { m: 'PUT', p: '/api/v2/minifigs/{figNumber}/acquisitions/{id}', body: { unit_price: 5 } },
+    { m: 'DELETE', p: '/api/v2/minifigs/{figNumber}/acquisitions/{id}' },
     { m: 'POST', p: '/api/v2/minifigs', body: { fig_number: FIGURE, quantity: 1, condition: 'N' } },
     { m: 'PUT', p: '/api/v2/minifigs/{figNumber}/storage', body: { storage: 'Kiste' } },
     { m: 'DELETE', p: '/api/v2/minifigs/{figNumber}' },
@@ -522,7 +522,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       m: 'POST',
       p: '/api/v2/wanted/{setNumber}/{condition}/take-over',
       before: async () => {
-        w.setNumber = w.sn = SET2;
+        w.setNumber = SET2;
         w.condition = 'N';
       },
       body: { quantity: 1, purchase_price: 30 },
@@ -530,7 +530,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     // The takeover entered SET2 — the purchase price moves into the sub-account.
     {
       m: 'POST',
-      p: '/api/v2/sets/{sn}/move',
+      p: '/api/v2/sets/{setNumber}/move',
       body: async () => ({
         to_user_id: sub,
         acquisition_ids: (

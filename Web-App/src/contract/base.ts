@@ -53,13 +53,10 @@ const numberInPath = inPath(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/);
 /** Every path parameter, by name: checkInput checks it, the route reads `req.pathArgs`. */
 export const PATH = {
   setNumber: numberInPath,
-  sn: numberInPath,
   partNumber: numberInPath,
   figNumber: numberInPath,
   colorId: inPath(/^\d{1,6}$/).transform(Number),
   id: idInPath,
-  acqId: idInPath,
-  instrId: idInPath,
   jobId: inPath(/^\d{10,16}-[a-z0-9]{4,12}$/),
   condition: inPath(/^[NUnu]$/).transform(v => v.toUpperCase() as 'N' | 'U'),
   kind: inPath(/^[a-z_]{1,40}$/),

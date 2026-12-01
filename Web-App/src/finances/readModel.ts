@@ -149,4 +149,3 @@ export interface WantedReadModel {
 }
 
 export type FinancesReadModel = HoldingsReadModel & WantedReadModel;
-

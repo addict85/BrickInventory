@@ -2,18 +2,6 @@ import { z } from 'zod';
 import { type Route, AccountName, time, whole, query, Q, outdated, PERCENT_TEXT, PAGE, PAGES_DETAIL } from './base';
 import { FigValuationItem, PartValuationItem, TILE_VALUES, ValuationAcquisition } from './shared';
 
-export const ChartPoint = z.looseObject({
-  x_label: z.string(),
-  value: z.number(),
-  y_frac: z.number(),
-});
-
-export const ChartYAxis = z.looseObject({
-  label: z.string(),
-  value: z.number(),
-  frac: z.number(),
-});
-
 export const ConditionValuation = z.looseObject({
   market_price: z.number().nullable(),
   purchase_price: z.number().nullable(),
@@ -131,18 +119,6 @@ export const PriceChartSeries = z.looseObject({
 export const PriceChartData = z.looseObject({
   values: z.array(PriceChartSeries),
   x: z.array(z.string()),
-});
-
-export const PortfolioHistoryResponse = z.looseObject({
-  chart: PriceChartData.optional(),
-  data_points: z.number().int(),
-  success: z.boolean(),
-  currency: z.string(),
-  period: z.string(),
-  points: z.array(ChartPoint),
-  y_axis: z.array(ChartYAxis),
-  period_change_pct: z.number().nullable(),
-  purchase_total: z.string(),
 });
 
 const MONEY = z.number();
@@ -383,11 +359,6 @@ export const routes = {
   },
   'GET /api/v2/finance/pnl': { response: PnlResponse, query: query({ accounts: Q.accounts, ...PAGE }) },
   'GET /api/v2/finance/valuation': { response: ValuationResponse, query: query({ accounts: Q.accounts, ...PAGE }) },
-  'GET /api/v2/finance/portfolio-history': {
-    small: true,
-    response: PortfolioHistoryResponse,
-    query: query({ accounts: Q.accounts, period: Q.text(20) }),
-  },
   'GET /api/v2/finance/overview': {
     small: true,
     response: FinanceOverviewResponse,

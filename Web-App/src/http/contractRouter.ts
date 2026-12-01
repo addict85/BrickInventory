@@ -29,7 +29,7 @@ const QUERY_AT_MOST = 4000;
 
 /** Immediately before the route: it gets query and body as the schema converts them
  * (req.queryArgs, req.input), never raw. */
-const IDS = new Set(['id', 'acqId', 'instrId']);
+const IDS = new Set(['id']);
 type Checked = { input: unknown; queryArgs: unknown; pathArgs: Record<string, unknown> };
 
 /** Each step sends its own error and then answers false. */
@@ -250,7 +250,7 @@ export function contractRouter<P extends string>(prefix: P, o: { largeIds?: bool
   if (check) router.use(check);
   // A path ID that is too large would otherwise come out of PostgreSQL as a 500; jobs count in bigint (largeIds).
   const atMost = o.largeIds ? Number.MAX_SAFE_INTEGER : LARGEST_ID;
-  for (const name of ['id', 'acqId', 'instrId']) {
+  for (const name of IDS) {
     router.param(name, (req, res, next, value) =>
       idValue(value, atMost) === null ? sendError(req, res, 'invalid', 'id_invalid') : next(),
     );

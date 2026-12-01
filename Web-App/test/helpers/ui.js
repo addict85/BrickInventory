@@ -114,16 +114,6 @@ const SIGNED_IN = {
     page_size: 0,
   },
   '/v2/finance/overview': emptyOverview(),
-  '/v2/finance/portfolio-history': {
-    success: true,
-    currency: 'EUR',
-    period: '1y',
-    points: [],
-    y_axis: [],
-    data_points: 0,
-    period_change_pct: null,
-    purchase_total: '0.00',
-  },
   '/v2/settings/raw': { success: true, settings: { currency: 'EUR', language: 'de', rebrickable_api_key: 'probe' } },
   '/v2/auth/users': {
     success: true,

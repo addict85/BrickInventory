@@ -168,18 +168,18 @@ export const routes = {
     input: z.strictObject({ storage: TEXT().nullable().optional() }),
     response: StorageResponse,
   },
-  'PUT /api/v2/sets/:setNumber/acquisitions/:acqId': { response: AcquisitionReply, input: AcquisitionChange },
-  'DELETE /api/v2/sets/:setNumber/acquisitions/:acqId': { input: WITHOUT_BODY, response: AcquisitionReply },
-  'PUT /api/v2/parts/:partNumber/:colorId/acquisitions/:acqId': {
+  'PUT /api/v2/sets/:setNumber/acquisitions/:id': { response: AcquisitionReply, input: AcquisitionChange },
+  'DELETE /api/v2/sets/:setNumber/acquisitions/:id': { input: WITHOUT_BODY, response: AcquisitionReply },
+  'PUT /api/v2/parts/:partNumber/:colorId/acquisitions/:id': {
     response: AcquisitionReply,
     input: AcquisitionChange,
   },
-  'DELETE /api/v2/parts/:partNumber/:colorId/acquisitions/:acqId': {
+  'DELETE /api/v2/parts/:partNumber/:colorId/acquisitions/:id': {
     input: WITHOUT_BODY,
     response: DeleteWithQuantityResponse,
   },
-  'PUT /api/v2/minifigs/:figNumber/acquisitions/:acqId': { response: AcquisitionReply, input: AcquisitionChange },
-  'DELETE /api/v2/minifigs/:figNumber/acquisitions/:acqId': {
+  'PUT /api/v2/minifigs/:figNumber/acquisitions/:id': { response: AcquisitionReply, input: AcquisitionChange },
+  'DELETE /api/v2/minifigs/:figNumber/acquisitions/:id': {
     input: WITHOUT_BODY,
     response: DeleteWithQuantityResponse,
   },

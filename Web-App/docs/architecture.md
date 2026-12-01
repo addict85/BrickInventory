@@ -408,12 +408,14 @@ früheren, teils deutschen Namen ist entfernt (UPGRADE.md): Server und App werde
 immer zusammen aktualisiert.
 Neue Routen und Felder folgen der Mehrheit: Pfade englisch im Plural mit
 Bindestrich, Pfadparameter `:setNumber`, `:partNumber`, `:figNumber`, `:id`;
-Felder `snake_case`. Verbliebene Abweichungen unter v2 (Stand 22.11.2026):
+Felder `snake_case`. Verbliebene Abweichungen unter v2 (Stand 01.12.2026); sie bleiben, weil die
+veröffentlichte App (android-v2026.11.30) diese Felder als Pflichtfelder liest und diese Pfade ruft —
+umbenannt würde sie die ganze Antwort nicht mehr lesen:
 
 | Art | Beispiele |
 |---|---|
 | gleiche Sache, zwei Namen | `currency`/`currency_code`; „Job“ für die Hintergrundarbeit (`/admin/jobs`, `/admin/job-status` neben `/admin/job-queue`) |
-| Parameter | `:sn` (`/sets/:sn/move`) statt `:setNumber`; Abkürzungen `:acqId`, `:instrId`, `:tokenId`, `:jobId` |
+| Parameter | `:tokenId` und `:jobId` statt `:id`: Sie haben ein eigenes Format (Hex-Kennung, Auftragsnummer), das der Pfad prüft |
 | Schreibweise | `camelCase` in einigen Antworten (`isAdmin`, `mustChangePassword`, `jobId`, `etaSeconds`) |
 | Form | `/sets/:setNumber/alert` neben `/alerts`; `parts-list`, `minifigs-list`, aber `partslist-pdf`; `/wanted-list/import/xml` neben `/wanted/import/csv`; `/finance/pnl` |
 

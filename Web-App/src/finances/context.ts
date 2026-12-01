@@ -120,5 +120,8 @@ const priceAccess = (db: Db) => ({
   },
 });
 
-export const access = (db: Db, readModel: FinancesReadModelFor) => ({ ...holdingAccess(db, readModel), ...priceAccess(db) });
+export const access = (db: Db, readModel: FinancesReadModelFor) => ({
+  ...holdingAccess(db, readModel),
+  ...priceAccess(db),
+});
 export type FinancesContext = Context<FinancesDependencies, ReturnType<typeof access>>;

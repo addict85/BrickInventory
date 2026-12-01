@@ -220,15 +220,11 @@ export async function priceHistoryPart(
   const blNumber = await resolveBlPartNumber(k, partNumber, Array.isArray(uid) ? (uid[0] ?? null) : uid);
   const blColor = await resolveBlColorId(k, colorId);
   const numbers = [...new Set([blNumber, partNumber])];
-  return manualPriceHistory(
-    k,
-    uid,
-    currency,
-    'part',
-    'part_number = ANY($1) AND color_id = $2',
-    [numbers, blColor],
-    { kind: 'part', number: partNumber, color: colorId },
-  );
+  return manualPriceHistory(k, uid, currency, 'part', 'part_number = ANY($1) AND color_id = $2', [numbers, blColor], {
+    kind: 'part',
+    number: partNumber,
+    color: colorId,
+  });
 }
 
 // Prices are under the BrickLink number, acquisitions under the own one; both keys count.

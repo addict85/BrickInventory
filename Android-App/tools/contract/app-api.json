@@ -1,0 +1,2830 @@
+{
+  "_note": "Which routes the app calls, under which name and with which Kotlin parameters. Address, placeholders, response and body types come from the contract: Web-App/scripts/contract-kotlin-api.js generates core-data/.../data/api/*Api.kt (npm run contract).",
+  "interfaces": [
+    {
+      "name": "AccountApi",
+      "extends": [],
+      "doc": [
+        "/**",
+        " * Sign-in and the own account: profile, password, second factor, signed-in",
+        " * devices, own design, own settings (AccountRepository). Some addresses",
+        " * apply without a token because they are needed before the sign-in.",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "login",
+          "route": "POST /api/v2/auth/login",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "withoutToken": true
+        },
+        {
+          "name": "qrLogin",
+          "route": "POST /api/v2/auth/qr-login",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "withoutToken": true
+        },
+        {
+          "name": "pickUpQr",
+          "route": "POST /api/v2/auth/qr-login/collect",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "withoutToken": true
+        },
+        {
+          "name": "discardQr",
+          "route": "POST /api/v2/auth/qr-login/discard",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "withoutToken": true
+        },
+        {
+          "name": "loginWithPasskey",
+          "route": "POST /api/v2/auth/login",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "withoutToken": true
+        },
+        {
+          "name": "passkeyOptions",
+          "route": "POST /api/v2/auth/passkey/login/options",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "withoutToken": true
+        },
+        {
+          "name": "loginPasskey",
+          "route": "POST /api/v2/auth/passkey/login",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "withoutToken": true
+        },
+        {
+          "name": "logout",
+          "route": "POST /api/v2/auth/logout",
+          "params": []
+        },
+        {
+          "name": "getRegistrationStatus",
+          "route": "GET /api/v2/auth/registration-status",
+          "params": [],
+          "doc": [
+            "// ── Create account and forgot password ──",
+            "//",
+            "// Without sign-in, because they are needed before there is a token; the server",
+            "// keeps them before requireLogin (`routes/auth.ts`)."
+          ],
+          "withoutToken": true
+        },
+        {
+          "name": "register",
+          "route": "POST /api/v2/auth/register",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "withoutToken": true
+        },
+        {
+          "name": "forgotPassword",
+          "route": "POST /api/v2/auth/forgot-password",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "withoutToken": true
+        },
+        {
+          "name": "getProfile",
+          "route": "GET /api/v2/auth/profile",
+          "params": [],
+          "doc": [
+            "// ── The own account ────────────────────────────────────────────────────"
+          ]
+        },
+        {
+          "name": "updateProfile",
+          "route": "PUT /api/v2/auth/profile",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "changePassword",
+          "route": "POST /api/v2/auth/change-password",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "secondFactorStatus",
+          "route": "GET /api/v2/auth/second-factor",
+          "params": [],
+          "doc": [
+            "// Second factor. The reset by an admin is deliberately missing",
+            "// here — user management stands only in the web app."
+          ]
+        },
+        {
+          "name": "setUpSecondFactor",
+          "route": "POST /api/v2/auth/second-factor/setup",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "secondFactorConfirm",
+          "route": "POST /api/v2/auth/second-factor/confirm",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "disableSecondFactor",
+          "route": "POST /api/v2/auth/second-factor/disable",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "secondFactorNewCodes",
+          "route": "POST /api/v2/auth/second-factor/codes",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "getMe",
+          "route": "GET /api/v2/auth/me",
+          "params": []
+        },
+        {
+          "name": "getTokens",
+          "route": "GET /api/v2/settings/tokens",
+          "params": [],
+          "doc": [
+            "// ── Signed-in devices ────────────────────────────────────────────────────",
+            "// Both addresses existed already; they were only session-bound and thus",
+            "// not reachable for the app. Since the token management they take",
+            "// session OR bearer token (requireLoginOrToken), like the rest of /api/v2."
+          ]
+        },
+        {
+          "name": "deleteAccount",
+          "route": "DELETE /api/v2/auth/account",
+          "hasBody": true,
+          "params": [
+            {
+              "in": "body",
+              "name": "proof"
+            }
+          ],
+          "doc": [
+            "/** The own account, for good; the body carries the step-up proof (routes/auth.ts). */"
+          ]
+        },
+        {
+          "name": "revokeToken",
+          "route": "DELETE /api/v2/settings/tokens/{tokenId}",
+          "hasBody": true,
+          "params": [
+            {
+              "in": "path",
+              "name": "tokenId",
+              "type": "String"
+            },
+            {
+              "in": "body",
+              "name": "confirmation"
+            }
+          ],
+          "doc": [
+            "// @HTTP instead of @DELETE: Retrofit allows no body for @DELETE, and the server still",
+            "// reads a JSON body there (password and code stay empty since the login suffices)."
+          ]
+        },
+        {
+          "name": "endOther",
+          "route": "POST /api/v2/settings/sessions/end-others",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "doc": [
+            "/** All other sign-ins and app accesses in one request: a code applies only once. */"
+          ]
+        },
+        {
+          "name": "rotateToken",
+          "route": "POST /api/v2/auth/rotate-token",
+          "suspend": false,
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "bearer",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * Swap the token (rotation). The old one explicitly goes along because the",
+            " * swap must also run when it has only just been replaced (data/TokenSwap).",
+            " * A `Call` for direct execution, not `suspend`: the rejected requests",
+            " * wait in the interceptor and occupy the dispatcher; via it the swap would never get its turn.",
+            " */"
+          ]
+        },
+        {
+          "name": "getAppTheme",
+          "route": "GET /api/v2/settings/theme",
+          "params": [],
+          "doc": [
+            "/**",
+            " * The design — without sign-in the admin's default (sign-in screen),",
+            " * with a token the account's. The ServerGuard attaches the token.",
+            " */"
+          ]
+        },
+        {
+          "name": "setOwnDesign",
+          "route": "POST /api/v2/settings/user/theme",
+          "params": [
+            {
+              "in": "body",
+              "name": "body",
+              "type": "Map<String, String>"
+            }
+          ],
+          "doc": [
+            "/** Own design of the account; \"\" means „the admin's default“. */"
+          ]
+        },
+        {
+          "name": "getSettings",
+          "route": "GET /api/v2/settings",
+          "params": []
+        },
+        {
+          "name": "updateSettings",
+          "route": "PUT /api/v2/settings",
+          "params": [
+            {
+              "in": "body",
+              "name": "body",
+              "type": "Map<String, String>"
+            }
+          ]
+        },
+        {
+          "name": "getDefaultCondition",
+          "route": "GET /api/v2/settings/default-condition",
+          "params": []
+        },
+        {
+          "name": "setUserDefaultCondition",
+          "route": "POST /api/v2/settings/user/default-condition",
+          "params": [
+            {
+              "in": "body",
+              "name": "body",
+              "type": "Map<String, String>"
+            }
+          ],
+          "doc": [
+            "// User-level default condition (each user can override).",
+            "// Via /api/v2/ (bearer token): /api/settings/... accepts only a browser session",
+            "// and fails silently with a token."
+          ]
+        }
+      ],
+      "file": "AccountApi.kt"
+    },
+    {
+      "name": "CatalogApi",
+      "extends": [],
+      "doc": [
+        "/**",
+        " * The server's set catalog: themes, list, detail, year distribution (CatalogRepository).",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "getCatalogMeta",
+          "route": "GET /api/v2/catalog/meta",
+          "params": [],
+          "doc": [
+            "// ── Katalog ──────────────────────────────────────────────────────────────"
+          ]
+        },
+        {
+          "name": "getCatalogSets",
+          "route": "GET /api/v2/catalog/sets",
+          "params": [
+            {
+              "in": "query",
+              "wire": "q",
+              "name": "q",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "theme_id",
+              "name": "themeId",
+              "type": "Int?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "year_from",
+              "name": "yearFrom",
+              "type": "Int?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "year_to",
+              "name": "yearTo",
+              "type": "Int?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "sort",
+              "name": "sort",
+              "type": "String",
+              "default": "\"year_desc\""
+            },
+            {
+              "in": "query",
+              "wire": "page",
+              "name": "page",
+              "type": "Int",
+              "default": "1"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "limit",
+              "type": "Int",
+              "default": "60"
+            }
+          ]
+        },
+        {
+          "name": "getCatalogSetDetail",
+          "route": "GET /api/v2/catalog/sets/{setNumber}",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "getCatalogYearDistribution",
+          "route": "GET /api/v2/catalog/year-distribution",
+          "params": [
+            {
+              "in": "query",
+              "wire": "q",
+              "name": "q",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "theme_id",
+              "name": "themeId",
+              "type": "Int?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "sort",
+              "name": "sort",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        }
+      ],
+      "file": "CatalogApi.kt"
+    },
+    {
+      "visibility": "internal",
+      "name": "DeviceApi",
+      "extends": [],
+      "doc": [
+        "/** Device key and release of sensitive steps; only StepBindingImpl needs it, hence not in BrickApiService. */"
+      ],
+      "functions": [
+        {
+          "name": "depositChain",
+          "route": "POST /api/v2/device/key",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "keyNonce",
+          "route": "POST /api/v2/device/key/nonce",
+          "params": []
+        },
+        {
+          "name": "stepChallenge",
+          "route": "POST /api/v2/device/step/challenge",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "stepRelease",
+          "route": "POST /api/v2/device/step/approval",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        }
+      ],
+      "file": "DeviceApi.kt"
+    },
+    {
+      "name": "FinancesApi",
+      "extends": [],
+      "doc": [
+        "/**",
+        " * Prices, valuations, profit and loss, history, key figures (FinancesRepository).",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "getSetPrice",
+          "route": "GET /api/v2/sets/{setNumber}/price",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "// No currency parameter: the server determines the currency from the",
+            "// user setting. An own default did not hit the cache of the set",
+            "// currency, and the detail view showed no market price where finances and",
+            "// tile had one."
+          ]
+        },
+        {
+          "name": "getSetPriceHistory",
+          "route": "GET /api/v2/sets/{setNumber}/price-history",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "// Without a currency parameter: the server ignores it on this route and answers",
+            "// in the account's currency."
+          ]
+        },
+        {
+          "name": "getPartPriceHistory",
+          "route": "GET /api/v2/parts/{partNumber}/{colorId}/price-history",
+          "params": [
+            {
+              "in": "path",
+              "name": "partNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "colorId",
+              "type": "Int"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * Price history of a manually added part, per condition. The same response form as",
+            " * for the set, hence the same model; the set fields stay at their defaults.",
+            " */"
+          ]
+        },
+        {
+          "name": "getFigPriceHistory",
+          "route": "GET /api/v2/minifigs/{figNumber}/price-history",
+          "params": [
+            {
+              "in": "path",
+              "name": "figNumber",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "getPartsValuation",
+          "route": "GET /api/v2/finance/parts-valuation",
+          "params": [
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "getMinifigsValuation",
+          "route": "GET /api/v2/finance/minifigs-valuation",
+          "params": [
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "getPnl",
+          "route": "GET /api/v2/finance/pnl",
+          "params": [
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "getValuation",
+          "route": "GET /api/v2/finance/valuation",
+          "params": [
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "getFinanceOverview",
+          "route": "GET /api/v2/finance/overview",
+          "params": [
+            {
+              "in": "query",
+              "wire": "period",
+              "name": "period",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/** Cards, price range and chart of the finance page from one snapshot of the server. */"
+          ]
+        },
+        {
+          "name": "getStats",
+          "route": "GET /api/v2/stats",
+          "params": [
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        }
+      ],
+      "file": "FinancesApi.kt"
+    },
+    {
+      "name": "HouseholdApi",
+      "extends": [],
+      "doc": [
+        "/**",
+        " * Purchases per set, part and figure as well as the household (HouseholdRepository).",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "getAcquisitions",
+          "route": "GET /api/v2/sets/{setNumber}/acquisitions",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "// Kaufpreis-Historie"
+          ]
+        },
+        {
+          "name": "updateAcquisition",
+          "route": "PUT /api/v2/sets/{setNumber}/acquisitions/{id}",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "acqId",
+              "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "body"
+            }
+          ]
+        },
+        {
+          "name": "deleteAcquisition",
+          "route": "DELETE /api/v2/sets/{setNumber}/acquisitions/{id}",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "acqId",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "getPartAcquisitions",
+          "route": "GET /api/v2/parts/{partNumber}/{colorId}/acquisitions",
+          "params": [
+            {
+              "in": "path",
+              "name": "partNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "colorId",
+              "type": "Int"
+            }
+          ],
+          "doc": [
+            "// Parts acquisitions"
+          ]
+        },
+        {
+          "name": "updatePartAcquisition",
+          "route": "PUT /api/v2/parts/{partNumber}/{colorId}/acquisitions/{id}",
+          "params": [
+            {
+              "in": "path",
+              "name": "partNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "colorId",
+              "type": "Int"
+            },
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "body"
+            }
+          ]
+        },
+        {
+          "name": "deletePartAcquisition",
+          "route": "DELETE /api/v2/parts/{partNumber}/{colorId}/acquisitions/{id}",
+          "params": [
+            {
+              "in": "path",
+              "name": "partNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "colorId",
+              "type": "Int"
+            },
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "getFigAcquisitions",
+          "route": "GET /api/v2/minifigs/{figNumber}/acquisitions",
+          "params": [
+            {
+              "in": "path",
+              "name": "figNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "// Minifig acquisitions"
+          ]
+        },
+        {
+          "name": "updateFigAcquisition",
+          "route": "PUT /api/v2/minifigs/{figNumber}/acquisitions/{id}",
+          "params": [
+            {
+              "in": "path",
+              "name": "figNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "body"
+            }
+          ]
+        },
+        {
+          "name": "deleteFigAcquisition",
+          "route": "DELETE /api/v2/minifigs/{figNumber}/acquisitions/{id}",
+          "params": [
+            {
+              "in": "path",
+              "name": "figNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "getHousehold",
+          "route": "GET /api/v2/settings/household",
+          "params": [],
+          "doc": [
+            "// ── Household: link accounts ──────────────────────────────────────────────",
+            "//",
+            "// BOTH sides must agree: the main account creates an",
+            "// invitation code, the other account redeems it in ITS settings."
+          ]
+        },
+        {
+          "name": "createHouseholdInvite",
+          "route": "POST /api/v2/settings/household/invite",
+          "params": []
+        },
+        {
+          "name": "redeemHouseholdInvite",
+          "route": "POST /api/v2/settings/household/redeem",
+          "params": [
+            {
+              "in": "body",
+              "name": "body"
+            }
+          ]
+        },
+        {
+          "name": "unlinkHousehold",
+          "route": "POST /api/v2/settings/household/unlink",
+          "params": [
+            {
+              "in": "body",
+              "name": "body",
+              "type": "Map<String, Int>"
+            }
+          ]
+        },
+        {
+          "name": "discardSeparateAccount",
+          "route": "POST /api/v2/settings/household/former/dismiss",
+          "params": [
+            {
+              "in": "body",
+              "name": "body",
+              "type": "Map<String, Int>"
+            }
+          ]
+        },
+        {
+          "name": "getHouseholdMembers",
+          "route": "GET /api/v2/sets/household-members",
+          "params": [],
+          "doc": [
+            "/** Accounts of the household — for account filter, account selection and moving. */"
+          ]
+        }
+      ],
+      "file": "HouseholdApi.kt"
+    },
+    {
+      "name": "ManagementApi",
+      "extends": [],
+      "doc": [
+        "/**",
+        " * Operation of the server and data maintenance: CSV import, log, startup state,",
+        " * background work, caches, quotas, global defaults (ManagementRepository).",
+        " * Much of it only for admins; the server checks that, not the app.",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "importSetsCsv",
+          "route": "POST /api/v2/sets/import/csv",
+          "multipart": true,
+          "params": [
+            {
+              "in": "part",
+              "name": "file",
+              "type": "okhttp3.MultipartBody.Part"
+            }
+          ],
+          "doc": [
+            "// ── CSV import: the same addresses as in the web app ──",
+            "//",
+            "// `Part` is the annotation here, hence the type stands as `okhttp3.MultipartBody.Part`.",
+            "// Three calls instead of one with a path parameter, because they are three routers."
+          ]
+        },
+        {
+          "name": "importPartsCsv",
+          "route": "POST /api/v2/parts/import/csv",
+          "multipart": true,
+          "params": [
+            {
+              "in": "part",
+              "name": "file",
+              "type": "okhttp3.MultipartBody.Part"
+            }
+          ]
+        },
+        {
+          "name": "importMinifigsCsv",
+          "route": "POST /api/v2/minifigs/import/csv",
+          "multipart": true,
+          "params": [
+            {
+              "in": "part",
+              "name": "file",
+              "type": "okhttp3.MultipartBody.Part"
+            }
+          ]
+        },
+        {
+          "name": "importWantedCsv",
+          "route": "POST /api/v2/wanted/import/csv",
+          "multipart": true,
+          "params": [
+            {
+              "in": "part",
+              "name": "file",
+              "type": "okhttp3.MultipartBody.Part"
+            }
+          ],
+          "doc": [
+            "// The wishlist does NOT lie under an own old router like sets,",
+            "// parts and minifigures, but completely in `routes/api/wanted.ts` —",
+            "// hence its import stands there and not under the wishlist routes."
+          ]
+        },
+        {
+          "name": "importAlertsCsv",
+          "route": "POST /api/v2/alerts/import/csv",
+          "multipart": true,
+          "params": [
+            {
+              "in": "part",
+              "name": "file",
+              "type": "okhttp3.MultipartBody.Part"
+            }
+          ],
+          "doc": [
+            "// Price alerts. The address lies under /alerts and not under",
+            "// /sets/<nr>/alert because the file carries MANY sets — the single route",
+            "// next to it sets exactly one alert."
+          ]
+        },
+        {
+          "name": "getLog",
+          "route": "GET /api/v2/admin/logs",
+          "params": [
+            {
+              "in": "query",
+              "wire": "minutes",
+              "name": "minutes",
+              "type": "Int"
+            }
+          ],
+          "doc": [
+            "// ── Server log (admins only) ──",
+            "//",
+            "// User management (/auth/users) is deliberately missing here: it belongs at the",
+            "// computer, not on the phone."
+          ]
+        },
+        {
+          "name": "getStartupStatus",
+          "route": "GET /api/v2/startup-status",
+          "params": [],
+          "doc": [
+            "/**",
+            " * Startup state of the server — without sign-in because it is needed before",
+            " * anyone can sign in.",
+            " */"
+          ]
+        },
+        {
+          "name": "getJobs",
+          "route": "GET /api/v2/admin/jobs",
+          "params": [],
+          "doc": [
+            "// ── Admin / Monitoring ────────────────────────────────────────────────────"
+          ]
+        },
+        {
+          "name": "setJobSchedule",
+          "route": "POST /api/v2/admin/job-schedule",
+          "params": [
+            {
+              "in": "body",
+              "name": "body",
+              "type": "kotlinx.serialization.json.JsonObject"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * Schedule of a job: `{ name, time: \"HH:MM\" }` for daily jobs, `{ name:",
+            " * \"priceJob\", minutes }` for the price job. A JsonObject because the server",
+            " * distinguishes by the present field; the converter cannot write Map<String, Any>.",
+            " */"
+          ]
+        },
+        {
+          "name": "queueCatalogImages",
+          "route": "POST /api/v2/admin/catalog-images",
+          "params": [],
+          "doc": [
+            "/**",
+            " * Queue missing catalog images. Not redownloadMissingImages: that fetches the",
+            " * images of the stock.",
+            " */"
+          ]
+        },
+        {
+          "name": "setAppTheme",
+          "route": "POST /api/v2/settings/admin/theme",
+          "params": [
+            {
+              "in": "body",
+              "name": "body",
+              "type": "Map<String, String>"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * Switch the global design — admins only, so that it does not only work at the",
+            " * computer.",
+            " */"
+          ]
+        },
+        {
+          "name": "getBricksetQueue",
+          "route": "GET /api/v2/admin/brickset-queue",
+          "params": []
+        },
+        {
+          "name": "retryBricksetEntry",
+          "route": "POST /api/v2/admin/brickset-queue/{setNumber}/retry",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "deleteBricksetEntry",
+          "route": "DELETE /api/v2/admin/brickset-queue/{setNumber}",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "getCacheStats",
+          "route": "GET /api/v2/admin/cache-stats",
+          "params": []
+        },
+        {
+          "name": "getCacheTtl",
+          "route": "GET /api/v2/admin/cache-ttl",
+          "params": []
+        },
+        {
+          "name": "setCacheTtl",
+          "route": "POST /api/v2/admin/cache-ttl",
+          "params": [
+            {
+              "in": "body",
+              "name": "body",
+              "type": "Map<String, String>"
+            }
+          ]
+        },
+        {
+          "name": "clearCache",
+          "route": "POST /api/v2/admin/cache-clear",
+          "params": [
+            {
+              "in": "body",
+              "name": "body",
+              "type": "Map<String, Boolean>",
+              "default": "emptyMap()"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * Clear the price cache; with `all=true` also subsets and catalog. Global and",
+            " * admins only: `price_cache` belongs to nobody, and every rebuild costs",
+            " * requests from the shared daily quota.",
+            " */"
+          ]
+        },
+        {
+          "name": "getApiLimits",
+          "route": "GET /api/v2/admin/api-limits",
+          "params": [],
+          "doc": [
+            "// The global default condition stands under getGlobalDefaultCondition()",
+            "// (api/v2/settings/default-condition)."
+          ]
+        },
+        {
+          "name": "setApiLimits",
+          "route": "PUT /api/v2/admin/api-limits",
+          "params": [
+            {
+              "in": "body",
+              "name": "body",
+              "type": "Map<String, Int>"
+            }
+          ]
+        },
+        {
+          "name": "redownloadMissingImages",
+          "route": "POST /api/v2/admin/redownload-missing-images",
+          "params": []
+        },
+        {
+          "name": "getBackgroundJobs",
+          "route": "GET /api/v2/admin/job-queue",
+          "params": [
+            {
+              "in": "query",
+              "wire": "status",
+              "name": "status",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "kind",
+              "name": "kind",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * Background work from the job table; without [status] only „open“",
+            " * and „running“. Only with full scope, otherwise 403.",
+            " */"
+          ]
+        },
+        {
+          "name": "requestJobCancel",
+          "route": "POST /api/v2/admin/job-queue/{id}/cancel",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** Only for „open“ and „running“, otherwise 409. */"
+          ]
+        },
+        {
+          "name": "repeatJob",
+          "route": "POST /api/v2/admin/job-queue/{id}/retry",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** Only for „error“ and „cancelled“, otherwise 409. */"
+          ]
+        },
+        {
+          "name": "startJobKind",
+          "route": "POST /api/v2/admin/job-queue/kind/{kind}/now",
+          "params": [
+            {
+              "in": "path",
+              "name": "kind",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "emptyJobKind",
+          "route": "DELETE /api/v2/admin/job-queue/kind/{kind}",
+          "params": [
+            {
+              "in": "path",
+              "name": "kind",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "triggerCsvSync",
+          "route": "POST /api/v2/admin/trigger-csv-sync",
+          "params": []
+        },
+        {
+          "name": "reimportInstructions",
+          "route": "POST /api/v2/admin/reimport-instructions",
+          "params": []
+        },
+        {
+          "name": "triggerPriceJob",
+          "route": "POST /api/v2/admin/trigger-price-job",
+          "params": []
+        },
+        {
+          "name": "setDefaultCondition",
+          "route": "POST /api/v2/admin/default-condition",
+          "params": [
+            {
+              "in": "body",
+              "name": "body",
+              "type": "Map<String, String>"
+            }
+          ],
+          "doc": [
+            "// Admin-level global default"
+          ]
+        }
+      ],
+      "file": "ManagementApi.kt"
+    },
+    {
+      "name": "MinifigsQueryApi",
+      "extends": [],
+      "doc": [
+        "/**",
+        " * Query the figure list — for the figures tab and the content of a set.",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "getMinifigs",
+          "route": "GET /api/v2/minifigs",
+          "params": [
+            {
+              "in": "query",
+              "wire": "source",
+              "name": "source",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "set_number",
+              "name": "setNumber",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        }
+      ],
+      "file": "MinifigsApi.kt"
+    },
+    {
+      "name": "MinifigsApi",
+      "extends": [
+        "MinifigsQueryApi"
+      ],
+      "doc": [
+        "/**",
+        " * Minifigures: manually entered figures, key figures, storage location (MinifigsRepository).",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "getSetsWithMinifig",
+          "route": "GET /api/v2/minifigs/{figNumber}/sets",
+          "params": [
+            {
+              "in": "path",
+              "name": "figNumber",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "setFigStorage",
+          "route": "PUT /api/v2/minifigs/{figNumber}/storage",
+          "params": [
+            {
+              "in": "path",
+              "name": "figNumber",
+              "type": "String"
+            },
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "doc": [
+            "// Since migration 0024 a minifigure carries a storage location too. Own",
+            "// address because it has no color — otherwise the route would have to drag along a 0",
+            "// that means nothing."
+          ]
+        },
+        {
+          "name": "addMinifig",
+          "route": "POST /api/v2/minifigs",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            },
+            {
+              "in": "header",
+              "wire": "Idempotency-Key",
+              "name": "key",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "updateMinifig",
+          "route": "PUT /api/v2/minifigs/{figNumber}",
+          "params": [
+            {
+              "in": "path",
+              "name": "figNumber",
+              "type": "String"
+            },
+            {
+              "in": "body",
+              "name": "request"
+            },
+            {
+              "in": "query",
+              "wire": "owner",
+              "name": "owner",
+              "type": "Int?",
+              "default": "null",
+              "doc": [
+                "// Whose card was meant — see deletePart."
+              ]
+            },
+            {
+              "in": "header",
+              "wire": "Idempotency-Key",
+              "name": "key",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "deleteMinifig",
+          "route": "DELETE /api/v2/minifigs/{figNumber}",
+          "params": [
+            {
+              "in": "path",
+              "name": "figNumber",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "owner",
+              "name": "owner",
+              "type": "Int?",
+              "default": "null",
+              "doc": [
+                "// As with deletePart: null = own account."
+              ]
+            },
+            {
+              "in": "header",
+              "wire": "Idempotency-Key",
+              "name": "key",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "getManualMinifigs",
+          "route": "GET /api/v2/minifigs/manual",
+          "params": [
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * The manually added figures, with search text. Without storage location because the filter",
+            " * does not exist for minifigures in any UI.",
+            " */"
+          ]
+        },
+        {
+          "name": "getMinifigStats",
+          "route": "GET /api/v2/minifigs/stats",
+          "params": [
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        }
+      ],
+      "file": "MinifigsApi.kt"
+    },
+    {
+      "name": "PartsQueryApi",
+      "extends": [],
+      "doc": [
+        "/**",
+        " * Query the parts list — for the parts tab and the content of a set;",
+        " * hence the parts and sets areas both inherit it.",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "getParts",
+          "route": "GET /api/v2/parts",
+          "params": [
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "color",
+              "name": "color",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "category",
+              "name": "category",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "page",
+              "name": "page",
+              "type": "Int",
+              "default": "1"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "pageSize",
+              "type": "Int",
+              "default": "500"
+            },
+            {
+              "in": "query",
+              "wire": "set_number",
+              "name": "setNumber",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "exclude_manual",
+              "name": "excludeManual",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "spare",
+              "name": "spare",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "// \"0\" = without spare parts, \"1\" = only spare parts, null = all.",
+                "// The same three values as the web app's select field (parts-spare);",
+                "// the server reads them in `utils/handlers/parts.ts`."
+              ]
+            },
+            {
+              "in": "query",
+              "wire": "with_sets",
+              "name": "withSets",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "// \"1\" additionally fetches in which sets the part is. Costs the",
+                "// server its own query — hence only in the table view,",
+                "// just like in the web app (parts-view === 'table')."
+              ]
+            },
+            {
+              "in": "query",
+              "wire": "storage",
+              "name": "storage",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "/** Storage location — its own parameter, not part of the search (see server). */"
+              ]
+            }
+          ]
+        }
+      ],
+      "file": "PartsApi.kt"
+    },
+    {
+      "name": "PartsApi",
+      "extends": [
+        "PartsQueryApi"
+      ],
+      "doc": [
+        "/**",
+        " * Single parts, colors and storage locations (PartsRepository). Storage locations stand here",
+        " * because their management lies in the parts tab; sets and figures only read them.",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "getSetsWithPart",
+          "route": "GET /api/v2/parts/{partNumber}/{colorId}/sets",
+          "params": [
+            {
+              "in": "path",
+              "name": "partNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "colorId",
+              "type": "Int"
+            },
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "// ── In which sets is this part / this figure? ──",
+            "//",
+            "// The same function (verwendendeSets) answers both addresses, hence one",
+            "// model. `accounts` is the view as usual, so that the dialog says the same",
+            "// as the list one comes from."
+          ]
+        },
+        {
+          "name": "getPartsStats",
+          "route": "GET /api/v2/parts/stats",
+          "params": [
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "getBrickColors",
+          "route": "GET /api/v2/parts/brick-colors",
+          "params": []
+        },
+        {
+          "name": "getPartsFilterColors",
+          "route": "GET /api/v2/parts/colors",
+          "params": [
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * The color filter list — which colors occur in the stock, with count. Not",
+            " * `brick-colors`: that is the whole color catalog for the selection when adding.",
+            " */"
+          ]
+        },
+        {
+          "name": "getPartsCategories",
+          "route": "GET /api/v2/parts/categories",
+          "params": [
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/** The category filter list — the same source as in the web app. */"
+          ]
+        },
+        {
+          "name": "setPartColor",
+          "route": "PUT /api/v2/parts/{partNumber}/{colorId}/color",
+          "params": [
+            {
+              "in": "path",
+              "name": "partNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "colorId",
+              "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "request"
+            },
+            {
+              "in": "query",
+              "wire": "owner",
+              "name": "owner",
+              "type": "Int?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * Change the color of a manually added part: old color in the path (it is part",
+            " * of the row's identifier), new one in the body. `owner` is the owner of the card, not",
+            " * the viewer — without it the server would write into the caller's row.",
+            " */"
+          ]
+        },
+        {
+          "name": "setPartStorage",
+          "route": "PUT /api/v2/parts/{partNumber}/{colorId}/storage",
+          "params": [
+            {
+              "in": "path",
+              "name": "partNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "colorId",
+              "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "doc": [
+            "// ── Storage location ────────────────────────────────────────────────────",
+            "//",
+            "// Setting hits ALL rows of the part-color pair or of the set in the",
+            "// write scope: the same part is in several sets, and whoever enters „Kiste 3\"",
+            "// means the part, not one of its rows."
+          ]
+        },
+        {
+          "name": "getLocationStock",
+          "route": "GET /api/v2/storage/locations",
+          "params": [
+            {
+              "in": "query",
+              "wire": "owner",
+              "name": "owner",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "// ── The supply of storage locations ──",
+            "//",
+            "// Separate from getLocations(): there stands what is occupied (filter), here what is",
+            "// available for choice — a new location is selectable and empty. `owner`: whose list, for the set",
+            "// of the grandchild theirs."
+          ]
+        },
+        {
+          "name": "createLocation",
+          "route": "POST /api/v2/storage/locations",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "renameLocation",
+          "route": "PUT /api/v2/storage/locations/{id}",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "deleteLocation",
+          "route": "DELETE /api/v2/storage/locations/{id}",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "setLocationDefault",
+          "route": "PUT /api/v2/storage/default",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "doc": [
+            "// The star: the storage location that is already preselected when adding.",
+            "// ONE endpoint for setting and switching off (id = null), because it is a",
+            "// setting with exactly one value. It is not read here,",
+            "// but as the field `default` of the supply response above."
+          ]
+        },
+        {
+          "name": "getLocations",
+          "route": "GET /api/v2/storage",
+          "params": [
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/** Which storage locations exist and what lies in them — sets AND parts. */"
+          ]
+        },
+        {
+          "name": "getOwnedParts",
+          "route": "POST /api/v2/parts/owned",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            },
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "addPart",
+          "route": "POST /api/v2/parts",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            },
+            {
+              "in": "header",
+              "wire": "Idempotency-Key",
+              "name": "key",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "updatePart",
+          "route": "PUT /api/v2/parts/{partNumber}/{colorId}",
+          "params": [
+            {
+              "in": "path",
+              "name": "partNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "colorId",
+              "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "request"
+            },
+            {
+              "in": "query",
+              "wire": "owner",
+              "name": "owner",
+              "type": "Int?",
+              "default": "null",
+              "doc": [
+                "// Whose card was meant — see deletePart."
+              ]
+            },
+            {
+              "in": "header",
+              "wire": "Idempotency-Key",
+              "name": "key",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "deletePart",
+          "route": "DELETE /api/v2/parts/{partNumber}/{colorId}",
+          "params": [
+            {
+              "in": "path",
+              "name": "partNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "colorId",
+              "type": "Int"
+            },
+            {
+              "in": "query",
+              "wire": "owner",
+              "name": "owner",
+              "type": "Int?",
+              "default": "null",
+              "doc": [
+                "// Whose card was meant. null = own account (behavior as",
+                "// before); whether a foreign one is allowed is decided by the server."
+              ]
+            },
+            {
+              "in": "header",
+              "wire": "Idempotency-Key",
+              "name": "key",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "getManualParts",
+          "route": "GET /api/v2/parts/manual",
+          "params": [
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "storage",
+              "name": "storage",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * The manually added parts, with search text and storage location: the screen has a",
+            " * search field over manual and set parts, and both should follow it. Filtering",
+            " * happens on the server (`utils/handlers/parts.ts`); without parameters everything comes.",
+            " */"
+          ]
+        }
+      ],
+      "file": "PartsApi.kt"
+    },
+    {
+      "name": "SetsApi",
+      "extends": [
+        "PartsQueryApi",
+        "MinifigsQueryApi"
+      ],
+      "doc": [
+        "/**",
+        " * Sets, instructions, price alerts, storage location per set, wishlist, PDF export and",
+        " * parts lists (SetsRepository). Inherits the queries of parts and figures because",
+        " * the content of a set comes via the same addresses.",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "getCsvImportStatus",
+          "route": "GET /api/v2/sets/import/csv/status",
+          "params": [],
+          "doc": [
+            "// Under /api/v2 like every route the app calls: the server has one address space",
+            "// for bearer tokens (see `server.ts`)."
+          ]
+        },
+        {
+          "name": "cancelCsvImport",
+          "route": "POST /api/v2/sets/import/csv/cancel",
+          "params": [],
+          "doc": [
+            "/**",
+            " * Cancel a running CSV import. The server only records `cancelled`; already",
+            " * created sets stay — cancelled means „no further from here“, not",
+            " * „undo“, as in the web app.",
+            " */"
+          ]
+        },
+        {
+          "name": "uploadInstruction",
+          "route": "POST /api/v2/sets/{setNumber}/instructions/upload",
+          "multipart": true,
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "part",
+              "name": "file",
+              "type": "okhttp3.MultipartBody.Part"
+            },
+            {
+              "in": "part",
+              "wire": "description",
+              "name": "description",
+              "type": "okhttp3.RequestBody"
+            }
+          ],
+          "doc": [
+            "// ── Instructions: add and remove ──",
+            "//",
+            "// The server accepts only PDF, JPG and PNG and derives the file extension from the",
+            "// reported type — hence the type comes from the file picker and is not",
+            "// guessed."
+          ]
+        },
+        {
+          "name": "deleteInstructionNow",
+          "route": "DELETE /api/v2/sets/{setNumber}/instructions/{id}",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "instrId",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "getSetInfo",
+          "route": "GET /api/v2/sets/info/{setNumber}",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * Only the name, from the common catalog. Separate from getSetDetail: „What is",
+            " * this set called?“ exists for foreign sets too, „what do I have of it?“ does not.",
+            " */"
+          ]
+        },
+        {
+          "name": "getSetDetail",
+          "route": "GET /api/v2/sets/{setNumber}",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "getSets",
+          "route": "GET /api/v2/sets",
+          "params": [
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "theme",
+              "name": "theme",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "sort",
+              "name": "sort",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "page",
+              "name": "page",
+              "type": "Int?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "pageSize",
+              "type": "Int?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "storage",
+              "name": "storage",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "/** Storage location — its own parameter, not part of the search (see server). */"
+              ]
+            }
+          ],
+          "doc": [
+            "// ── Account filter (household) ──",
+            "//",
+            "// `accounts`: \"all\" (default), \"own\", \"subs\" or the ID of an account. The server",
+            "// translates it into account IDs so that list, total, key figures and sums arise from",
+            "// the same set — filtered on the device the numbers did not match. null =",
+            "// omit.",
+            "/**",
+            " * Gallery — filtered, sorted and paged on the server, with the same",
+            " * rule as the web app (`utils/handlers.ts`, getSets); an own search on the device",
+            " * knew neither year nor sorting.",
+            " */"
+          ]
+        },
+        {
+          "name": "getSet",
+          "route": "GET /api/v2/sets/{setNumber}",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "addSet",
+          "route": "POST /api/v2/sets",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            },
+            {
+              "in": "header",
+              "wire": "Idempotency-Key",
+              "name": "key",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "updateSetQuantity",
+          "route": "PUT /api/v2/sets/{setNumber}",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "body",
+              "name": "request"
+            },
+            {
+              "in": "header",
+              "wire": "Idempotency-Key",
+              "name": "key",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "deleteSet",
+          "route": "DELETE /api/v2/sets/{setNumber}",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "getPendingAlerts",
+          "route": "GET /api/v2/alerts/pending",
+          "params": [
+            {
+              "in": "query",
+              "wire": "since",
+              "name": "since",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * „Can I build this?\" — which parts of a list are already there.",
+            " *",
+            " * POST although nothing is changed: over a thousand part-color pairs would give an address",
+            " * that no proxy lets through.",
+            " */",
+            "// ── Preisalarm ──────────────────────────────────────────────────────────",
+            "//",
+            "// Without `accounts=`: an alert belongs to exactly ONE account (see the price alert).",
+            "/**",
+            " * What has triggered since `since`. Without `since` the server delivers nothing",
+            " * but the point in time — the first call sets the mark.",
+            " */"
+          ]
+        },
+        {
+          "name": "getAllAlerts",
+          "route": "GET /api/v2/alerts",
+          "params": [],
+          "doc": [
+            "/**",
+            " * All alerts of the account for the overview — the same response form as the",
+            " * single route, so that it stays one model.",
+            " */"
+          ]
+        },
+        {
+          "name": "getPriceAlarms",
+          "route": "GET /api/v2/sets/{setNumber}/alert",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "setPriceAlarm",
+          "route": "PUT /api/v2/sets/{setNumber}/alert",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "deletePriceAlert",
+          "route": "DELETE /api/v2/sets/{setNumber}/alert",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "condition",
+              "name": "condition",
+              "type": "String",
+              "default": "\"N\""
+            }
+          ]
+        },
+        {
+          "name": "setSetStorage",
+          "route": "PUT /api/v2/sets/{setNumber}/storage",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "doc": [
+            "// ── Storage location per set (for parts and figures see PartsApi) ──"
+          ]
+        },
+        {
+          "name": "getWantedList",
+          "route": "GET /api/v2/wanted",
+          "params": [
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "condition",
+              "name": "condition",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "sort",
+              "name": "sort",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "// ── Wishlist ──",
+            "//",
+            "// The condition stands in the path because it belongs to the key: the same set new and",
+            "// used are two entries.",
+            "",
+            "/**",
+            " * The wishlist with search, condition, sorting and owner (`accounts`), the same",
+            " * names as for getSets(). All optional, so that a call without filters gives the same",
+            " * address.",
+            " */"
+          ]
+        },
+        {
+          "name": "createWantedItem",
+          "route": "POST /api/v2/wanted",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            },
+            {
+              "in": "header",
+              "wire": "Idempotency-Key",
+              "name": "key",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "moveWantedItem",
+          "route": "PUT /api/v2/wanted/{setNumber}/{condition}/owner",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "condition",
+              "type": "String"
+            },
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * Change the owner of a wishlist item. PUT because nothing new arises; the",
+            " * rule (date added stays, alert moves along) stands in `utils/merkliste.ts`.",
+            " */"
+          ]
+        },
+        {
+          "name": "deleteWantedItem",
+          "route": "DELETE /api/v2/wanted/{setNumber}/{condition}",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "condition",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "owner_user_id",
+              "name": "ownerUserId",
+              "type": "Int?",
+              "default": "null"
+            },
+            {
+              "in": "header",
+              "wire": "Idempotency-Key",
+              "name": "key",
+              "type": "String?",
+              "default": "null"
+            }
+          ]
+        },
+        {
+          "name": "getWantedItemPrices",
+          "route": "GET /api/v2/wanted/{setNumber}/prices",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * Market prices of a wishlist item, freshly fetched. Not /sets/{sn}/price: that",
+            " * answers 404 if the set does not belong to one — for a wishlist item the",
+            " * normal case.",
+            " */"
+          ]
+        },
+        {
+          "name": "adoptWantedItem",
+          "route": "POST /api/v2/wanted/{setNumber}/{condition}/take-over",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "condition",
+              "type": "String"
+            },
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "startPdfJob",
+          "route": "POST /api/v2/sets/partslist-pdf",
+          "params": [
+            {
+              "in": "body",
+              "name": "job"
+            }
+          ]
+        },
+        {
+          "name": "getPdfJobStatus",
+          "route": "GET /api/v2/sets/partslist-pdf/status/{jobId}",
+          "params": [
+            {
+              "in": "path",
+              "name": "jobId",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "downloadPdf",
+          "route": "GET /api/v2/sets/partslist-pdf/download/{jobId}",
+          "returns": "okhttp3.ResponseBody",
+          "params": [
+            {
+              "in": "path",
+              "name": "jobId",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "getSetPartsList",
+          "route": "GET /api/v2/sets/{setNumber}/parts-list",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "getSetMinifigsList",
+          "route": "GET /api/v2/sets/{setNumber}/minifigs-list",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "getSetExists",
+          "route": "GET /api/v2/sets/exists/{setNumber}",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "getBarcodeSet",
+          "route": "GET /api/v2/sets/barcode/{barcode}",
+          "params": [
+            {
+              "in": "path",
+              "name": "barcode",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "moveSet",
+          "route": "POST /api/v2/sets/{setNumber}/move",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "body",
+              "name": "body"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * Move a set or individual purchase prices into another account; `acquisition_ids`",
+            " * empty = the whole set. What moves along is decided by the server (`utils/setMove.ts`).",
+            " */"
+          ]
+        },
+        {
+          "name": "getTrash",
+          "route": "GET /api/v2/trash",
+          "params": [],
+          "doc": [
+            "/** Deleted sets, parts and figures of the last 30 days (src/inventory/trash.ts). */"
+          ]
+        },
+        {
+          "name": "restoreFromTrash",
+          "route": "POST /api/v2/trash/{id}/restore",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "deleteFromTrash",
+          "route": "DELETE /api/v2/trash/{id}",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            }
+          ],
+          "doc": [
+            "/** Without a body: the login is enough, the app asks before deleting for good. */"
+          ]
+        },
+        {
+          "name": "emptyTrash",
+          "route": "DELETE /api/v2/trash",
+          "params": []
+        }
+      ],
+      "file": "SetsApi.kt"
+    },
+    {
+      "name": "VouchersApi",
+      "extends": [],
+      "doc": [
+        "/**",
+        " * Vouchers in the own profile (VouchersRepository).",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "getVouchers",
+          "route": "GET /api/v2/vouchers",
+          "params": [],
+          "doc": [
+            "// ── Vouchers (LEGO gift cards in the own profile) ──",
+            "//",
+            "// The same addresses as the web app; requireToken accepts session and bearer.",
+            "// Vouchers strictly belong to their owner, hence no `accounts` parameter."
+          ]
+        },
+        {
+          "name": "createVoucher",
+          "route": "POST /api/v2/vouchers",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "changeVoucher",
+          "route": "PUT /api/v2/vouchers/{id}",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ]
+        },
+        {
+          "name": "deleteVoucher",
+          "route": "DELETE /api/v2/vouchers/{id}",
+          "hasBody": true,
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "confirmation"
+            }
+          ],
+          "doc": [
+            "// @HTTP instead of @DELETE: Retrofit allows no body for @DELETE, and the server still",
+            "// reads a JSON body there (password and code stay empty since the login suffices)."
+          ]
+        },
+        {
+          "name": "restoreVoucher",
+          "route": "POST /api/v2/vouchers/{id}/restore",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            }
+          ],
+          "doc": [
+            "/** Undo of [deleteVoucher]: the server keeps a deleted card for a few days. */"
+          ]
+        },
+        {
+          "name": "voucherPlaintext",
+          "route": "POST /api/v2/vouchers/{id}/plaintext",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "confirmation"
+            }
+          ],
+          "doc": [
+            "/** Number and PIN in plaintext; the list carries only the mask. */"
+          ]
+        },
+        {
+          "name": "voucherPdfRelease",
+          "route": "POST /api/v2/vouchers/{id}/pdf-grant",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "confirmation"
+            }
+          ],
+          "doc": [
+            "/** A ticket for GET /vouchers/{id}/pdf?ticket=…; see VouchersRepository.pdfRelease(). */"
+          ]
+        },
+        {
+          "name": "voucherExportRelease",
+          "route": "POST /api/v2/vouchers/export/pdf-grant",
+          "params": [
+            {
+              "in": "body",
+              "name": "confirmation"
+            }
+          ],
+          "doc": [
+            "/** The same for the PDF of all vouchers (GET /vouchers/export/pdf?ticket=…). */"
+          ]
+        },
+        {
+          "name": "loadVoucherPdfHigh",
+          "route": "POST /api/v2/vouchers/pdf",
+          "multipart": true,
+          "params": [
+            {
+              "in": "part",
+              "name": "file",
+              "type": "okhttp3.MultipartBody.Part"
+            },
+            {
+              "in": "part",
+              "wire": "number",
+              "name": "number",
+              "type": "okhttp3.RequestBody?",
+              "default": "null"
+            },
+            {
+              "in": "part",
+              "wire": "pin",
+              "name": "pin",
+              "type": "okhttp3.RequestBody?",
+              "default": "null"
+            },
+            {
+              "in": "part",
+              "wire": "amount",
+              "name": "amount",
+              "type": "okhttp3.RequestBody?",
+              "default": "null"
+            },
+            {
+              "in": "part",
+              "wire": "currency",
+              "name": "currency",
+              "type": "okhttp3.RequestBody?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * Create a voucher from its PDF. Values sent along win over what was",
+            " * read; if the PDF is not enough, the server answers with 422 and what it",
+            " * could read. The parts are optional because an empty field would overwrite",
+            " * what was read. If the file contains several vouchers, the same route answers with",
+            " * `several`.",
+            " */"
+          ]
+        },
+        {
+          "name": "queryBalance",
+          "route": "POST /api/v2/vouchers/{id}/balance",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * Query and save the balance of a card at LEGO. No body: number and",
+            " * PIN already lie on the server. No method for all cards — the server",
+            " * allows one query per 30 seconds, the UI paces itself through",
+            " * this route.",
+            " */"
+          ]
+        }
+      ],
+      "file": "VouchersApi.kt"
+    }
+  ]
+}

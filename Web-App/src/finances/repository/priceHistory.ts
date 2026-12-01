@@ -82,4 +82,3 @@ export function cachePricesAfterKey(
     [...keyVals, currency],
   );
 }
-

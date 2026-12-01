@@ -24,10 +24,10 @@ export function buildMiscRouter(d: Pick<Services, 'account' | 'inventory'>) {
       sets: {
         'GET /api/v2/sets': 'all sets',
         'POST /api/v2/sets': 'add set',
-        'PUT /api/v2/sets/:sn': 'update qty/price/condition',
-        'DELETE /api/v2/sets/:sn': 'delete',
-        'GET /api/v2/sets/:sn/acquisitions': 'Kaufpreis-Historie',
-        'PUT /api/v2/sets/:sn/acquisitions/:id': 'Kaufpreis/Zustand einer Erfassung ändern',
+        'PUT /api/v2/sets/:setNumber': 'update qty/price/condition',
+        'DELETE /api/v2/sets/:setNumber': 'delete',
+        'GET /api/v2/sets/:setNumber/acquisitions': 'Kaufpreis-Historie',
+        'PUT /api/v2/sets/:setNumber/acquisitions/:id': 'Kaufpreis/Zustand einer Erfassung ändern',
       },
       parts: {
         'GET /api/v2/parts': 'parts list',
