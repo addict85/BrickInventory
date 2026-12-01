@@ -20,7 +20,6 @@ dependencies {
     implementation(project(":core-ui"))
     implementation(project(":core-resources"))
 
-    testImplementation(project(":core-testing"))
     // The chart test builds its points from server responses; only the test knows the contract.
     testImplementation(project(":core-contract"))
     testImplementation(testFixtures(project(":core-contract")))

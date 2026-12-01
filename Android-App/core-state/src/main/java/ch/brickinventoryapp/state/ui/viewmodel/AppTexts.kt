@@ -3,7 +3,7 @@ package ch.brickinventoryapp.state.ui.viewmodel
 import ch.brickinventoryapp.dataapi.session.LoginState
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.TextSource
-import ch.brickinventoryapp.resources.errorTextToCode
+import ch.brickinventoryapp.resources.errorCodeText
 import ch.brickinventoryapp.state.ui.errorTextArgument
 import ch.brickinventoryapp.state.ui.errorTextId
 import ch.brickinventoryapp.state.ui.withTechnicalCause
@@ -22,7 +22,7 @@ class AppTexts @Inject constructor(
 
     override fun message(error: Outcome.Failure): String {
         if (error.message.isNotBlank()) return error.message
-        errorTextToCode(error.code)?.let { return text(it) }
+        errorCodeText(error.code)?.let { return text(it) }
         val id = errorTextId(error)
         val sentence = errorTextArgument(error)?.let { text(id, it) } ?: text(id)
         return withTechnicalCause(sentence, error)

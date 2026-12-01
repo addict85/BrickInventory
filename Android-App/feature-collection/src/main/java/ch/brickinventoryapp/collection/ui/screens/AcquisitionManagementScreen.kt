@@ -25,7 +25,7 @@ import ch.brickinventoryapp.model.domain.PurchaseView
 import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.OwnerPicker
+import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
 import ch.brickinventoryapp.state.ui.ManualItemDetailUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesActions

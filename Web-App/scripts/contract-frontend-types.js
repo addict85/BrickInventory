@@ -54,8 +54,11 @@ function type(s, indent) {
 function object(s, indent) {
   const inner = indent + '  ';
   const mandatory = new Set(s.required || []);
+  // tsc and the editor then flag every new read of a field API version 3 drops.
   const rows = Object.entries(s.properties || {}).map(
-    ([k, v]) => `${inner}${key(k)}${mandatory.has(k) ? '' : '?'}: ${type(v, inner)};`,
+    ([k, v]) =>
+      (v?.deprecated === true ? `${inner}/** @deprecated ${v.description ?? 'dropped with API version 3'} */\n` : '') +
+      `${inner}${key(k)}${mandatory.has(k) ? '' : '?'}: ${type(v, inner)};`,
   );
   // The server passes further fields through (passthrough); they are only read
   // once the contract names them.

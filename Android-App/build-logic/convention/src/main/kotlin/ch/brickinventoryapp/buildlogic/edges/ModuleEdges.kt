@@ -43,8 +43,6 @@ object ModuleEdges {
         "core-state" to setOf("core-model", "core-ui-state", "core-resources", "core-network", "core-data-api", "core-session"),
         // The environment of the areas (NavController, images, snackbar) above the state.
         "core-navigation" to setOf("core-model", "core-ui-state", "core-session", "core-state"),
-        // Only the source reader: fixtures that need a module live in its testFixtures.
-        "core-testing" to emptySet(),
     )
 
     /**
@@ -128,7 +126,6 @@ object ModuleEdges {
             k.onlyTest -> null
             k.after == "core-contract" && k.of !in wireMarker ->
                 "${k.of} knows the wire format: only ${wireMarker.sorted().joinToString(" and ")} maps it"
-            k.after == "core-testing" -> "${k.of} includes core-testing not only for tests"
             k.of.startsWith("feature-") && !k.after.startsWith("core-") -> "${k.of} depends on ${k.after}"
             k.of.startsWith("feature-") && k.after in depthCores && k.of !in depthCores.getValue(k.after) ->
                 "${k.of} depends on ${k.after}, which lies below the state"
@@ -138,4 +135,16 @@ object ModuleEdges {
             else -> null
         }
     }.distinct()
+
+    /**
+     * The package stem a module's sources live under (`core-ui-inventory` → `uiinventory`): an import
+     * then names its module, and no package spreads over two modules. detekt's
+     * InvalidPackageDeclaration ties each file's package to its folder; this ties the folder to the module.
+     */
+    fun packageStem(module: String): String = module.removePrefix("core-").removePrefix("feature-").replace("-", "")
+
+    /** [roots]: the entries directly under `src/<set>/<java|kotlin>/ch/brickinventoryapp`, as `<set>/<name>`. */
+    fun packageViolations(module: String, roots: Collection<String>): List<String> =
+        roots.filter { it.substringAfterLast('/') != packageStem(module) }
+            .map { "$module: src/$it lies outside the package stem ch.brickinventoryapp.${packageStem(module)}" }
 }

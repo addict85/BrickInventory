@@ -52,7 +52,7 @@ class FinanceRowsTest {
 
     private fun m(v: Long) = Money(v)
     private val purchase = ValuationPurchaseView(id = 4, condition = Condition.USED, quantity = 2, purchasePrice = m(15_000),
-        avgPrice = m(25_000), totalAvg = "5,00", valueTotal = m(50_000), pnlPct = "+3%", pnlPercent = 3.0,
+        avgPrice = m(25_000), totalAvg = "5,00", valueTotal = m(50_000), pnlPercent = 3.0,
         createdAt = Instant.parse("2026-01-01T08:00:00Z"))
 
     private val valuation = ValuationView(currency = CurrencyCode.CHF, condition = Condition.USED, cacheTtlHours = 12,
@@ -63,19 +63,19 @@ class FinanceRowsTest {
             acquisitions = listOf(purchase), mixed = true, error = "kein Preis")))
 
     private val profit = ProfitView(currency = CurrencyCode.EUR,
-        totals = GainSumsView(purchase = "700.00", current = "800.00", pnlPct = "+14%", pnlPercent = 14.3,
+        totals = GainSumsView(purchase = "700.00", current = "800.00", pnlPercent = 14.3,
             purchasePricesForeignCurrency = 1, grandTotal = "900.00", positions = 3, positionsValued = 2,
             positionsWithoutMarketPrice = 1, positionsWithoutPurchasePrice = 4, basisCostBasis = "a", basisMarketValue = "b",
             basisPnlAmount = "c", withoutMarketPriceCostBasis = "d", withoutPurchasePriceMarketValue = "e"),
         sets = listOf(GainRowView(setNumber = "75192-1", quantity = 2, currentPrice = m(8_000_000), baselinePrice = m(7_000_000),
-            pnlPct = "+14%", baselinePnlPct = "+10%", pnlAmount = m(1_000_000), pnlPercent = 14.3, baselinePnlPercent = 10.0,
+            pnlAmount = m(1_000_000), pnlPercent = 14.3, baselinePnlPercent = 10.0,
             tilePrice = m(8_125_000), tilePnlPct = 16.1, tileSource = "bricklink")))
 
-    private val parts = PartsValuationView(currency = CurrencyCode.CHF, totalValue = "1.50", purchasePricesForeignCurrency = 3,
+    private val parts = PartsValuationView(currency = CurrencyCode.CHF, valueTotal = m(15_000), purchasePricesForeignCurrency = 3,
         parts = listOf(ManualPartView(id = 5, partNumber = "3001", colorId = 5, quantity = 3, valueTotal = m(15_000),
             acquisitions = listOf(purchase), storage = "Regal")))
 
-    private val figures = FiguresValuationView(currency = CurrencyCode.EUR, totalValue = "5.00", purchasePricesForeignCurrency = 1,
+    private val figures = FiguresValuationView(currency = CurrencyCode.EUR, valueTotal = m(50_000), purchasePricesForeignCurrency = 1,
         figs = listOf(ManualMinifigView(id = 6, figNumber = "sw0002", figName = "Leia", quantity = 1, avgPrice = m(50_000))))
 
     /** Every field with a value of its own, so a swapped or lost field shows. */
@@ -100,6 +100,20 @@ class FinanceRowsTest {
         assertEquals(parts, round(Slots.PARTS_VALUATION, parts))
         assertEquals(figures, round(Slots.FIGURES_VALUATION, figures))
         assertEquals(overview("week", 2_000_002), round(Slots.OVERVIEW, overview("week", 2_000_002)))
+    }
+
+    /**
+     * Rows stored before the switch to value_total carry the subtotal only as text; the finance tab
+     * shows it until the next refresh instead of a dash.
+     * Counter-check (01.12.2026): the fallback `?: Money.fromText(z.totalValue)` in FinanceRows removed →
+     * red here (null instead of 1.50), seen red.
+     */
+    @Test
+    fun `a subtotal stored as text before value_total still reads`() {
+        val parts = Slots.PARTS_VALUATION.form.decode(BrickJson, """{"currency":"CHF","parts":[],"totalValue":"1.50"}""")
+        assertEquals(m(15_000), parts.valueTotal)
+        val figures = Slots.FIGURES_VALUATION.form.decode(BrickJson, """{"currency":"EUR","figures":[],"totalValue":"5.00"}""")
+        assertEquals(m(50_000), figures.valueTotal)
     }
 
     @Test

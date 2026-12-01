@@ -24,7 +24,7 @@ import ch.brickinventoryapp.model.domain.PurchaseView
 import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.util.calendarDay
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.ConditionToggle
+import ch.brickinventoryapp.uiinventory.ui.ConditionToggle
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing

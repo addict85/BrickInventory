@@ -28,8 +28,8 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.util.resolveThumbUrl
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.ConditionRow
-import ch.brickinventoryapp.shared.ui.FinanceImage
+import ch.brickinventoryapp.uiinventory.ui.ConditionRow
+import ch.brickinventoryapp.uiinventory.ui.FinanceImage
 import ch.brickinventoryapp.ui.components.Announcement
 import ch.brickinventoryapp.ui.components.ExplainText
 import ch.brickinventoryapp.ui.components.LockReason

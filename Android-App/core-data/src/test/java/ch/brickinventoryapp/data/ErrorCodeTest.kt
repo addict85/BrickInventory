@@ -6,7 +6,7 @@ import ch.brickinventoryapp.data.testing.testVouchersRepository
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.data.api.ErrorBody
-import ch.brickinventoryapp.resources.errorTextToCode
+import ch.brickinventoryapp.resources.errorCodeText
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -30,7 +30,7 @@ import java.io.File
  *   C  in balance() the read body not passed anew → red “another
  *      429 …” (code missing)
  * Counter-checks:
- *   error-code-without-connection-text   `zu_viele_verbindungen` deleted from errorTextToCode()
+ *   error-code-without-connection-text   `zu_viele_verbindungen` deleted from errorCodeText()
  *      → red “upload lock, connection limit and page limit …”
  *   pdf-page-limit-as-read      the code missed in fromPdf() → red “a PDF above
  *      the page limit …” (again a „half-read“ PDF instead of an error)
@@ -109,11 +109,11 @@ class ErrorCodeTest {
 
     @Test
     fun `upload lock, connection limit and page limit each have their own sentence`() {
-        val texts = listOf(ErrorCode.UPLOAD_RUNNING, ErrorCode.TOO_MANY_CONNECTIONS, ErrorCode.PDF_TOO_MANY_PAGES).map { errorTextToCode(it) }
+        val texts = listOf(ErrorCode.UPLOAD_RUNNING, ErrorCode.TOO_MANY_CONNECTIONS, ErrorCode.PDF_TOO_MANY_PAGES).map { errorCodeText(it) }
         assertTrue("each of these codes has a sentence of the app: $texts", texts.all { it != null })
         assertEquals("no two share a sentence", 3, texts.toSet().size)
-        assertNull("otherwise the server's sentence applies", errorTextToCode(ErrorCode.TOO_MANY_REQUESTS))
-        assertNull(errorTextToCode(null))
+        assertNull("otherwise the server's sentence applies", errorCodeText(ErrorCode.TOO_MANY_REQUESTS))
+        assertNull(errorCodeText(null))
     }
 
     @Test

@@ -26,9 +26,9 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.util.resolveFullUrl
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.OwnerPicker
-import ch.brickinventoryapp.shared.ui.PriceChart
-import ch.brickinventoryapp.shared.ui.PriceLoadsRow
+import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
+import ch.brickinventoryapp.uiinventory.ui.PriceChart
+import ch.brickinventoryapp.uiinventory.ui.PriceLoadsRow
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.CatalogDetailRow
 import ch.brickinventoryapp.ui.components.DetailTopAppBar

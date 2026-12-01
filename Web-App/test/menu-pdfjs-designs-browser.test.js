@@ -31,7 +31,7 @@ const { AXE } = require('./helpers/layout-measurement');
 const PDF =
   '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
   '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
-const EMPTY = { success: true, currency: 'EUR', total_value: '0', sets: [], parts: [], figs: [], total: 0 };
+const EMPTY = { success: true, currency: 'EUR', value_total: 0, sets: [], parts: [], figs: [], total: 0 };
 const loaded =
   part => `performance.getEntriesByType('resource').map(e => e.name).filter(n => n.includes(${JSON.stringify(part)}))
   .map(n => new URL(n).pathname)`;

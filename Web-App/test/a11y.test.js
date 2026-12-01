@@ -47,7 +47,7 @@ async function ui() {
       success: true,
       currency: 'EUR',
       condition: 'N',
-      total_value: '600',
+      value_total: 600,
       foreign_currency_purchases: 0,
       totals: { min: '0', avg: '600', max: '0', qty_avg: '600' },
       sets: FIN_SETS,

@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import ch.brickinventoryapp.testing.Sources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,8 +33,11 @@ import javax.xml.parsers.DocumentBuilderFactory
  */
 class NetworkSecurityTest {
 
+    /** The app module next to this one: Gradle starts unit tests in the module folder. */
+    private val app = File("../app").absoluteFile.normalize()
+
     private fun read(variant: String): Element {
-        val f = File(Sources.project, "app/src/$variant/res/xml/network_security_config.xml")
+        val f = File(app, "src/$variant/res/xml/network_security_config.xml")
         assertTrue("$f missing", f.isFile)
         return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(f).documentElement
     }
@@ -93,7 +95,7 @@ class NetworkSecurityTest {
     }
 
     private fun rules(name: String): Element {
-        val f = File(Sources.project, "app/src/main/res/xml/$name")
+        val f = File(app, "src/main/res/xml/$name")
         assertTrue("$f missing", f.isFile)
         return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(f).documentElement
     }

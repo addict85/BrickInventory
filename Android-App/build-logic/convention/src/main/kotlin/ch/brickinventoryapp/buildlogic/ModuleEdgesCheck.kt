@@ -12,8 +12,8 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.TaskAction
 
 /**
- * Checks the module edges of a module against [ModuleEdges]. Gradle only aborts on a
- * cycle, not on an edge in the wrong direction; this task hangs on `check`
+ * Checks the module edges and the package stem of a module against [ModuleEdges]. Gradle only aborts
+ * on a cycle, not on an edge in the wrong direction; this task hangs on `check`
  * and runs in CI for all modules. The edges themselves are still added by the module script.
  */
 abstract class ModuleEdgesCheck : DefaultTask() {
@@ -22,10 +22,13 @@ abstract class ModuleEdgesCheck : DefaultTask() {
     /** Per edge „configuration target“, without a leading colon. */
     @get:Input abstract val edges: ListProperty<String>
 
+    /** The package roots of every source set, as `<set>/<name>` (see [ModuleEdges.packageViolations]). */
+    @get:Input abstract val packageRoots: ListProperty<String>
+
     @TaskAction
     fun check() {
         val all = edges.get().map { val (configuration, after) = it.split(" "); ModuleEdge(module.get(), configuration, after) }
-        val violations = ModuleEdges.violations(all)
+        val violations = ModuleEdges.violations(all) + ModuleEdges.packageViolations(module.get(), packageRoots.get())
         if (violations.isNotEmpty()) throw GradleException("module edges violated:\n  " + violations.joinToString("\n  "))
     }
 }
@@ -34,7 +37,7 @@ abstract class ModuleEdgesCheck : DefaultTask() {
 internal fun Project.moduleEdgesCheck() {
     val task = tasks.register("moduleEdgesCheck", ModuleEdgesCheck::class.java) { t ->
         t.group = "verification"
-        t.description = "Checks that the module only depends on allowed modules (buildlogic/edges/ModuleEdges.kt)."
+        t.description = "Checks that the module only depends on allowed modules and keeps its package stem (buildlogic/edges/ModuleEdges.kt)."
         t.module.set(name)
         t.edges.set(provider {
             // Kover adds each module to its own kover configuration to merge the report; a
@@ -43,6 +46,13 @@ internal fun Project.moduleEdgesCheck() {
                 c.dependencies.withType(ProjectDependency::class.java).filter { it.path != path }
                     .map { "${c.name} ${it.path.removePrefix(":")}" }
             }.distinct()
+        })
+        t.packageRoots.set(provider {
+            file("src").listFiles().orEmpty().flatMap { set ->
+                listOf("java", "kotlin").flatMap { language ->
+                    set.resolve("$language/ch/brickinventoryapp").listFiles().orEmpty().map { "${set.name}/$language/ch/brickinventoryapp/${it.name}" }
+                }
+            }.sorted()
         })
     }
     tasks.matching { it.name == "check" }.configureEach { it.dependsOn(task) }

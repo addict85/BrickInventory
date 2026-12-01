@@ -19,7 +19,6 @@ dependencies {
     implementation(project(":core-session"))
     implementation(project(":core-resources"))
 
-    testImplementation(project(":core-testing"))
     // The tests build the repositories themselves (core-data testFixtures).
     testImplementation(project(":core-data"))
     testImplementation(testFixtures(project(":core-state")))

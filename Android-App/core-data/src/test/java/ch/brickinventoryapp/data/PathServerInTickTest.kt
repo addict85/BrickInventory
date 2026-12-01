@@ -36,8 +36,8 @@ import org.junit.Test
 class PathServerInTickTest {
 
     private val paths = PathServer(
-        "/api/v2/finance/parts-valuation" to """{"success":true,"total_value":{"x":1},"parts":[]}""",
-        "/api/v2/finance/minifigs-valuation" to """{"success":true,"total_value":"0.00","figs":[]}""",
+        "/api/v2/finance/parts-valuation" to """{"success":true,"value_total":{"x":1},"parts":[]}""",
+        "/api/v2/finance/minifigs-valuation" to """{"success":true,"value_total":0,"figs":[]}""",
     )
     private val api = paths.onTick()
 
@@ -49,10 +49,10 @@ class PathServerInTickTest {
         val thread = Thread.currentThread()
         try {
             runBlocking { api.getPartsValuation() }
-            fail("The answer with an object as total_value was read")
+            fail("The answer with an object as value_total was read")
         } catch (e: AssertionError) {
             assertSame(thread, Thread.currentThread())
-            assertTrue(e.message, "parts-valuation" in e.message.orEmpty() && "total_value" in e.message.orEmpty())
+            assertTrue(e.message, "parts-valuation" in e.message.orEmpty() && "value_total" in e.message.orEmpty())
         }
         assertEquals(1, paths.readError.size)
     }
@@ -60,7 +60,7 @@ class PathServerInTickTest {
     @Test
     fun `a complete response arrives, and the cleanup stays silent`() {
         val response = runBlocking { api.getMinifigsValuation() }
-        assertEquals("0.00", response.body()?.totalValue)
+        assertEquals(0.0, response.body()?.valueTotal)
         paths.checkReadIn()
     }
 
@@ -104,10 +104,10 @@ class PathServerInTickTest {
     fun `the RowsServer responds in order and records the requests`() {
         val series = RowsServer()
         try {
-            series.enqueue(TestApi.response("""{"success":true,"total_value":"1.00","figs":[]}"""))
-            series.enqueue(TestApi.response("""{"success":true,"total_value":"2.00","figs":[]}"""))
-            val values = runBlocking { List(2) { series.api.getMinifigsValuation().body()?.totalValue } }
-            assertEquals(listOf("1.00", "2.00"), values)
+            series.enqueue(TestApi.response("""{"success":true,"value_total":1.0,"figs":[]}"""))
+            series.enqueue(TestApi.response("""{"success":true,"value_total":2.0,"figs":[]}"""))
+            val values = runBlocking { List(2) { series.api.getMinifigsValuation().body()?.valueTotal } }
+            assertEquals(listOf(1.0, 2.0), values)
             assertEquals(2, series.requestCount)
             assertEquals("/api/v2/finance/minifigs-valuation", series.takeRequest().path)
             series.checkReadIn()

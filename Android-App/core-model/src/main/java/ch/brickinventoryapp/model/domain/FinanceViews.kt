@@ -17,14 +17,14 @@ data class MetricsView(
 data class PartsValuationView(
     val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val parts: List<ManualPartView> = emptyList(),
-    val totalValue: String,
+    val valueTotal: Money?,
     val purchasePricesForeignCurrency: Int = 0,
 )
 
 data class FiguresValuationView(
     val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val figs: List<ManualMinifigView> = emptyList(),
-    val totalValue: String,
+    val valueTotal: Money?,
     val purchasePricesForeignCurrency: Int = 0,
 )
 
@@ -39,8 +39,6 @@ data class GainRowView(
     val quantity: Int = 1,
     val currentPrice: Money? = null,
     val baselinePrice: Money? = null,
-    val pnlPct: String? = null,
-    val baselinePnlPct: String? = null,
     val pnlAmount: Money? = null,
     val pnlPercent: Double? = null,
     val baselinePnlPercent: Double? = null,
@@ -52,7 +50,6 @@ data class GainRowView(
 data class GainSumsView(
     val purchase: String,
     val current: String,
-    val pnlPct: String? = null,
     val pnlPercent: Double? = null,
     val purchasePricesForeignCurrency: Int = 0,
     val grandTotal: String? = null,

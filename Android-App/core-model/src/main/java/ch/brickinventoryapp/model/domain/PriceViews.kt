@@ -41,7 +41,6 @@ data class PriceHistoryView(
     val historyUsed: List<PriceHistoryPointView> = emptyList(),
     val byCondition: PricePerStateView = PricePerStateView(),
     val chart: PriceChartView = PriceChartView(),
-    val pnlPct: String? = null,
     val pnlPercent: Double? = null,
     val purchasePrice: Money? = null,
 )

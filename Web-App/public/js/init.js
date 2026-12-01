@@ -417,13 +417,7 @@ registerActions({
   plReset,
 });
 
-/**
- * Reset the parts list state (on logout).
- *
- * Imported bindings are read-only in ES modules. The function keeps the knowledge of what "empty" means for
- * this state where the state is defined.
- */
-/** The build list of one account must not survive into the next login. */
+/** An expired session shows the login above the page: the build list is hidden from whoever sits there. */
 subscribe('loggedOut', () => {
   resetPartsList();
   const plResult = G('pl-result');

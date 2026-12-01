@@ -109,7 +109,7 @@ const SETS = {
   },
   '/v2/sets/10300-1/price-history': {
     success: true,
-    by_condition: { N: { market_price: 163.8, purchase_price: 0, pnl_pct: null } },
+    by_condition: { N: { market_price: 163.8, purchase_price: 0, pnl_percent: null } },
   },
 };
 

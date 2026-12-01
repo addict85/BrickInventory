@@ -347,7 +347,7 @@ export async function loadManualParts() {
   if (v.success) {
     if (G('mp-count')) G('mp-count').textContent = String(d.parts.length);
     if (G('mp-qty')) G('mp-qty').textContent = String(d.parts.reduce((s, p) => s + (p.quantity || 0), 0));
-    if (G('mp-val')) G('mp-val').textContent = fmtN(v.total_value, v.currency || accountCurrency);
+    if (G('mp-val')) G('mp-val').textContent = fmtN(v.value_total, v.currency || accountCurrency);
   }
 }
 

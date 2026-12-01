@@ -17,7 +17,7 @@ import ch.brickinventoryapp.model.domain.FigureView
 import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.parts.ui.screens.MinifigCard
 import ch.brickinventoryapp.parts.ui.screens.PartCard
-import ch.brickinventoryapp.shared.ui.TableRow
+import ch.brickinventoryapp.uiinventory.ui.TableRow
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtInt

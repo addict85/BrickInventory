@@ -34,8 +34,8 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.ConditionBadges
-import ch.brickinventoryapp.shared.ui.OwnerBadges
+import ch.brickinventoryapp.uiinventory.ui.ConditionBadges
+import ch.brickinventoryapp.uiinventory.ui.OwnerBadges
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.SharedImage
 import ch.brickinventoryapp.ui.components.TileBalance

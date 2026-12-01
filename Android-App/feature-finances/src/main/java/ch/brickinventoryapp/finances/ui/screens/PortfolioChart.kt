@@ -18,7 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import ch.brickinventoryapp.model.domain.OverviewChartView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.PnlBadge
+import ch.brickinventoryapp.uiinventory.ui.PnlBadge
 import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.theme.LocalChartColors
 import ch.brickinventoryapp.ui.theme.Spacing

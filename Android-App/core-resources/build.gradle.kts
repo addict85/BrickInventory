@@ -10,6 +10,6 @@ android {
 }
 
 dependencies {
-    // errorTextToCode: which text resource names a server error code.
+    // errorCodeText: which text resource names a server error code.
     api(project(":core-model"))
 }

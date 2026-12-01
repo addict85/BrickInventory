@@ -28,7 +28,7 @@ fun fmtInput(v: Double): String {
     return nf.format(v)
 }
 
-fun fmtInput(amount: Money): String = fmtInput(amount.onRappen().toDouble())
+fun fmtInput(amount: Money): String = fmtInput(amount.toCents().toDouble())
 
 /** Whole number with thousands grouping (piece counts, part counts). */
 fun fmtInt(v: Int): String {

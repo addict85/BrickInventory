@@ -35,7 +35,6 @@ fun PriceHistoryResponse.asView() = PriceHistoryView(
     historyUsed = historyUsed.map { it.asView() },
     byCondition = byCondition.asView(),
     chart = chart.asView(),
-    pnlPct = pnlPct,
     pnlPercent = pnlPercent,
     purchasePrice = purchasePrice.asMoney(),
 )
