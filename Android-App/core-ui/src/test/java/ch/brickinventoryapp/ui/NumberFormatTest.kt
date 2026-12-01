@@ -25,10 +25,6 @@ import java.util.Locale
  */
 class NumberFormatTest {
 
-    /** Hide comments line by line — otherwise the explanatory text itself keeps the check green. */
-    private fun code(s: String) = s.lines()
-        .joinToString("\n") { if (it.trim().startsWith("//") || it.trim().startsWith("*")) "" else it }
-
     // ── Part 1: the rule ────────────────────────────────────────────────────
 
     /**

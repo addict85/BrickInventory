@@ -27,5 +27,4 @@ class ColorGermanTest {
         assertEquals("Vintage Blau", ColorGerman.translate("Vintage Blue"))
         assertEquals("", ColorGerman.translate(""))
     }
-
 }

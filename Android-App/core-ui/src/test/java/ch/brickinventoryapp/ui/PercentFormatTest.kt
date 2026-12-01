@@ -63,5 +63,4 @@ class PercentFormatTest {
         val en = fmtPercent(1234.5)
         assertTrue("de-CH and en-GB separate thousands differently: $de / $en", de != en)
     }
-
 }

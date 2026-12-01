@@ -83,5 +83,4 @@ class ListFilterInStateTest {
             paths.server.shutdown()
         }
     }
-
 }

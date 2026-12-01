@@ -98,5 +98,4 @@ class LogTest {
         assertTrue("The headers are there, only redacted: $rows", rows.any { it.startsWith("Authorization:") })
         assertTrue(rows.toString(), rows.none { "geheim" in it })
     }
-
 }

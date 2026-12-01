@@ -7,10 +7,9 @@
     <issue id="Typos">
         <ignore regexp="mean.*ß" />
     </issue>
-    <!-- emoji2, concurrent-futures and protobuf-javalite are only floors in the catalog
-         (…AtLeast) that keep an older release out; the library that pulls them in decides the
-         version. A newer release would also need new checksums. -->
-    <issue id="GradleDependency">
-        <ignore regexp="androidx\.emoji2|androidx\.concurrent:concurrent-futures|com\.google\.protobuf:protobuf-javalite" />
-    </issue>
+    <!-- Version lag is reported by tools/versions-check.py in CI: with warnings as errors, a
+         release elsewhere would turn an unchanged commit red. -->
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
 </lint>

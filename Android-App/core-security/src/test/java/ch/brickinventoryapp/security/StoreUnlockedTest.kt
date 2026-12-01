@@ -20,7 +20,7 @@ import java.util.Base64
  *
  * Counter-checks (kotlinc and JUnit locally):
  *   A  in hole() `if (vault.stale(wrapped)) wrapNew(…)` removed → red „ein Altbestand … kommt beim ersten Lesen unter den entsperrten …“
- * 
+ *
  *   C  in StoreCipher.open() the key wrapped in runCatching again → red „gesperrt entsteht kein neuer Schluessel …“ (null instead of IOException)
  *   D  UnlockVault.encrypt() falls back to the legacy key again → red
  *      „locked the unlock vault stores nothing under the weaker key“;

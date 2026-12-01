@@ -13,13 +13,13 @@ import org.junit.Test
  *
  * Counter-checks (measured locally with kotlinc on Nov 9, 2026):
  *   A  in inForeground() every return locked (`now - since >= 0`) → red „vor Ablauf der Frist fragt die App nicht“
- * 
+ *
  *   B  state only in memory (`MutableStateFlow(false)`) → red „eine neue Activity entsperrt nicht“
- * 
+ *
  *   C  in inForeground() the device-boot comparison removed (`restarted = false`)
  *      → red „locked after a reboot, even if the clock is already further“;
  *   D  (kotlinc) hiddenWidget() only `store.locked()` → red „das Widget verdeckt seine Betraege, sobald die Sperre greifen kann“
- * 
+ *
  *   E  (kotlinc) default() always 0 → red „neu installiert mit Displaysperre …“;
  */
 class AppLockTest {

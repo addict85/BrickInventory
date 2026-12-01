@@ -22,9 +22,9 @@ import java.util.Base64
  *
  * Counter-checks (Nov 11, 2026; locally with kotlinc against stubs, Robolectric decides CI):
  *   A  the nonce not decoded but inserted as UTF-8 bytes → red „die Nonce des Servers wird zur Challenge …“
- * 
+ *
  *   B  a chain of only the self-signed certificate sent anyway → red „ein Geraet ohne Attestation …“
- * 
+ *
  */
 class KeyBindingTest {
 

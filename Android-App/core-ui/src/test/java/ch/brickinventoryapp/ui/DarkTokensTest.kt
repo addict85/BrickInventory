@@ -8,12 +8,10 @@ import ch.brickinventoryapp.ui.theme.argb
 import ch.brickinventoryapp.ui.theme.darkBrickDecor
 import ch.brickinventoryapp.ui.theme.darkRoles
 import ch.brickinventoryapp.ui.theme.darkToken
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.awt.Color
-import java.io.File
 
 /**
  * The dark version for each design comes from the same tokens as the web
@@ -31,8 +29,6 @@ import java.io.File
  *   G  the text on the slate tile left white → red there too
  */
 class DarkTokensTest {
-
-    private val source = JSONObject(File("../../shared/design-tokens.json").readText()).getJSONObject("dunkel")
 
     @Test
     fun `hochglanz inherits the colors of noppe`() {

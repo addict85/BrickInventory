@@ -95,5 +95,4 @@ class EffectiveDesignTest {
         assertEquals(false, darkAfterSystemApplies(false))
         assertEquals(true, darkAfterSystemApplies(true))
     }
-
 }

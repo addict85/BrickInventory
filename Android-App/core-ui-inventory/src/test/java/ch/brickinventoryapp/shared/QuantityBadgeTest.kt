@@ -32,5 +32,4 @@ class QuantityBadgeTest {
         assertEquals("×3", quantityManual(3))
         assertEquals("×3", quantityFromSet(3))
     }
-
 }

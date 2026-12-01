@@ -144,5 +144,4 @@ class RejectedTest {
     }
 
     // ── And nobody reads the token again on a lagging basis ──────────────────
-
 }

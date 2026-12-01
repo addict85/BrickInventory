@@ -40,5 +40,4 @@ class SessionAndLifecycleTest {
     }
 
     // ── ImageLoader-Lebensdauer ──────────────────────────────────────────────
-
 }

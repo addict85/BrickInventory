@@ -28,9 +28,9 @@ import javax.crypto.BadPaddingException
  *      „ein länger gesperrter Keystore meldet das Token nach“
  * Counter-checks for the key that only works on an unlocked device (measured locally):
  *   E  readToken() counts every attempt (`attempt++` unconditionally) → red „bei gesperrtem Geraet wartet das Lesen …“
- * 
+ *
  *   G  UnlockVault.open() always via `onlyUnlocked` → red „ein Geheimtext ohne Praefix …“
- * 
+ *
  * That UnlockVault never falls back to the key without a condition is checked by StoreUnlockedTest.
  */
 class VaultLockTest {
