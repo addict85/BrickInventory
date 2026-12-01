@@ -174,7 +174,7 @@ fun AddSetDialog(
             shape = Shapes.field,
             keyboardOptions = NumericInput.setNumberKeyboard()
         )
-        QuantityStepper(quantity, onFewer = { if (quantity > 1) quantity-- }, onMore = { quantity++ })
+        QuantityStepper(quantity, onFewer = { quantity = (quantity - 1).coerceAtLeast(1) }, onMore = { quantity++ })
         PurchasePriceField(purchasePrice, { purchasePrice = it }, stringResource(R.string.gallery_purchase_price),
             CurrencyCode(paidIn)) {
             keyboard?.hide(); submit()
