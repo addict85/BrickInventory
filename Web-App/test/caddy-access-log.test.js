@@ -21,6 +21,7 @@ const net = require('node:net');
 const https = require('node:https');
 const { spawn, spawnSync } = require('node:child_process');
 const { portOf } = require('./helpers/server');
+const { until } = require('./helpers/time');
 
 const ROOT = path.join(__dirname, '..');
 const CADDY = process.env.CADDY_BIN || (spawnSync('caddy', ['version']).status === 0 ? 'caddy' : null);
@@ -104,11 +105,11 @@ test('Caddy logs requests without query string and credentials', {
     caddy.stderr.on('data', d => {
       stderr = (stderr + d).slice(-4000);
     });
-    const until = Date.now() + 30_000;
-    while (ready !== 200 && caddy.exitCode === null && Date.now() < until) {
+    // Under load Caddy with its own CA starts slowly; if it ends before, its stderr is in the message.
+    await until(async () => {
       ready = await request('/api/v2/health');
-      if (ready !== 200) await new Promise(r => setTimeout(r, 200));
-    }
+      return ready === 200 || caddy.exitCode !== null;
+    }, 30_000);
     if (ready === 200 || attempt >= 3 || !stderr.includes('address already in use')) break;
     caddy.kill('SIGKILL');
   }
@@ -122,16 +123,9 @@ test('Caddy logs requests without query string and credentials', {
     }),
     200,
   );
-  const entry = async () => {
-    const end = Date.now() + 10_000;
-    while (Date.now() < end) {
-      const line = stdout.split('\n').find(l => l.includes('/api/v2/sets'));
-      if (line) return line;
-      await new Promise(r => setTimeout(r, 50));
-    }
-    return null;
-  };
-  const line = await entry();
+  const entry = () => stdout.split('\n').find(l => l.includes('/api/v2/sets')) ?? null;
+  await until(entry, 10_000);
+  const line = entry();
 
   await t.test('a request lands in the access log', () => {
     assert.ok(line, `no access log line on stdout:\n${stdout.slice(-1000)}`);
