@@ -73,6 +73,21 @@ https://{$BRICK_HOST} {
 			{$BRICK_TLS_OPTIONEN}
 		}
 	}
+	# Access log as JSON on stdout, so Docker rotates it (compose.yaml). Without the query string and
+	# without credentials: every operator reads this log, and a token or code there would be an access.
+	# The query becomes a bare "?" so that a request with parameters stays recognisable.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			request>uri regexp [?].* ?
+			request>headers>Authorization delete
+			request>headers>Proxy-Authorization delete
+			request>headers>Cookie delete
+			request>headers>Referer delete
+			resp_headers>Set-Cookie delete
+		}
+	}
 	import anmeldung
 	# Metrics are for a scraper inside the Docker network (METRICS_TOKEN), never from outside.
 	@metrics path /metrics /metrics/*

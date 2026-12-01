@@ -241,6 +241,16 @@ function searchValueWith(key: Buffer, purpose: string, value: string): string {
   return crypto.createHmac('sha256', k).update(value, 'utf8').digest('hex');
 }
 
+/** Only hex reaches timingSafeEqual: a non-ASCII signature of the same string length has
+ * more bytes and would throw (a 500 instead of "link invalid"). */
+export function sameSignature(expected: string, given: string): boolean {
+  return (
+    /^[0-9a-f]{64}$/.test(given) &&
+    expected.length === given.length &&
+    crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(given))
+  );
+}
+
 /** A PDF never starts like this. */
 const HEADER1 = Buffer.from('BIENC1\n', 'ascii');
 const HEADER2 = Buffer.from('BIENC2\n', 'ascii');

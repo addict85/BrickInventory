@@ -1,6 +1,6 @@
 # Security checks: CodeQL (web and app), Trivy (dependencies, own images, the images from
-# compose.yaml, the app's dependencies), a ZAP baseline run against a server started here and
-# zizmor on the workflows. Each its own job: a finding in one should not hide the others.
+# compose.yaml, the app's dependencies), a ZAP baseline and a signed-in ZAP API run against a
+# server started here and zizmor on the workflows. Each its own job: a finding in one should not hide the others.
 # Threat model: docs/SICHERHEIT.md. `npm audit --omit=dev` runs in web-ci.yml.
 name: Sicherheit
 
@@ -154,7 +154,7 @@ jobs:
   zap:
     name: ZAP-Baseline
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: Web-App
@@ -197,6 +197,22 @@ jobs:
           fail_action: true
           allow_issue_writing: false
           artifact_name: zap-bericht
+      # Signed in: a throwaway account's app token as Bearer header on every request, active rules
+      # along docs/openapi-v2.json. .github/zap-api-rules.tsv names what is red and, with a reason,
+      # what is known to be harmless here.
+      - name: ZAP-API mit Anmeldung
+        env:
+          DATABASE_URL: postgres://zap:zap-run-only@localhost:5432/zap
+          DB_SUPERUSER_ALLOWED: '1'
+          ZAP_IMAGE: zaproxy/zap-stable:2.17.0@sha256:030d3df57735dacbb83464854758e674dd9ad01d79d12a129a8e58b1fd384238
+        run: bash ../.github/scripts/zap-api-scan.sh
+      - name: ZAP-API-Bericht
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: zap-api-bericht
+          path: ${{ runner.temp }}/zap-api
+          if-no-files-found: ignore
       - name: Serverprotokoll bei Fehlschlag
         if: failure()
         run: tail -c 3000 "$RUNNER_TEMP/server.log" || true
