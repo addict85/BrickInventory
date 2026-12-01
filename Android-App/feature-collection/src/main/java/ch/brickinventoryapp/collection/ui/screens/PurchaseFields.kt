@@ -24,7 +24,9 @@ internal fun purchaseCurrency(withPrice: Boolean, paidIn: String, account: Curre
 
 internal fun dayOrNull(day: String?): LocalDate? = day?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
-internal fun purchaseChanged(paidIn: String, account: CurrencyCode, day: String?) = paidIn != account.code || day != null
+/** Whether anything about the purchase was entered: then cancelling asks first. */
+internal fun purchaseChanged(price: String, paidIn: String, account: CurrencyCode, day: String?) =
+    price.isNotEmpty() || paidIn != account.code || day != null
 
 private fun dayStart(day: String): Instant? = dayOrNull(day)?.atStartOfDay(ZoneOffset.UTC)?.toInstant()
 

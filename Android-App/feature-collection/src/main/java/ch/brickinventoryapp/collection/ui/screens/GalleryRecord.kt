@@ -151,9 +151,9 @@ fun AddSetDialog(
         confirm = stringResource(R.string.gallery_add),
         onConfirm = { submit() },
         onCancel = onDismiss,
-        changed = setNumber.isNotBlank() || quantity != 1 || purchasePrice.isNotEmpty() ||
+        changed = setNumber.isNotBlank() || quantity != 1 ||
             condition != defaultCondition || storageLocation != default ||
-            purchaseChanged(paidIn, accountCurrency, purchaseDay),
+            purchaseChanged(purchasePrice, paidIn, accountCurrency, purchaseDay),
         // Without its own "please enter set number" line: the same hint three times
         // at 200% pushed the buttons out of frame; what's missing is said by the field once typing starts.
     ) {
