@@ -12,6 +12,7 @@
  *   D  certificateCode() without the `/^[0-9a-f]{64}$/` check → red: “a broken fingerprint
  *      line …” (a shortened code is drawn)
  *   E  (30.11.2026) checkCode() with `hex.slice(0, 24)` (the start) → red: “the check code for the app …”
+ *   F  checkCode() back to the last 24 instead of 32 hex characters → red: “the check code for the app …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -82,8 +83,8 @@ test('a broken fingerprint line draws no half code', async () => {
 
 test('the check code for the app is the end of the same fingerprint, in blocks of four', async () => {
   const { surface } = await qrTexts();
-  // What the app accepts (Transcript.of): the last 24 hex characters; spaces do not count.
-  const code = (expectedHex().slice(-24).toUpperCase().match(/.{4}/g) ?? []).join(' ');
-  assert.equal(code.length, 29);
+  // What the app accepts (Transcript.of): the last 32 hex characters; spaces do not count.
+  const code = (expectedHex().slice(-32).toUpperCase().match(/.{4}/g) ?? []).join(' ');
+  assert.equal(code.length, 39);
   assert.ok(surface.includes(code), `the page does not show ${code}`);
 });

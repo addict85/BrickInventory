@@ -50,8 +50,8 @@ import java.util.Base64
  *       server deviates from the code …” (patch code-mismatch-in-dialog)
  *   (d) the field again with the whole sentence as label, without explanation below →
  *       red “the field carries a short label …” (patch certificate-sentence-as-label)
- *   (e) fingerprint field without pairTranscriptIn() (no colons) → red “the transcript
- *       gets colons …” (patch transcript-without-pairs)
+ *   (e) fingerprint field without groupTranscriptIn() (no blocks) → red “the transcript
+ *       is grouped in blocks of four …”
  *   (f) in transcriptError() TO_SHORT like FITS_NOT → red “too short and wrongly …”
  *       (patch transcript-too-short-as-wrong)
  *   (g) schliessbar() with `dismissOnClickOutside = true` → red “tapping outside never closes
@@ -103,19 +103,19 @@ class CertificateDialogTest {
         field().fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
 
     /**
-     * The web app shows `AB:CD:…`. Whoever copied „24 Zeichen“ including colons had only 16
-     * hex. The field sets the colons itself and counts only what counts.
+     * The web app shows the check code in blocks of four; the field groups the same way and
+     * counts only hex characters, so copied colons or spaces do not count as typed.
      */
     @Test
-    fun `the transcript gets colons and a character counter while typing`() {
+    fun `the transcript is grouped in blocks of four with a character counter while typing`() {
         show(CertificateUnresolved.Kind.UNKNOWN_CA)
-        assertEquals("the counter is shown before typing", 1, shown("0/24"))
+        assertEquals("the counter is shown before typing", 1, shown("0/32"))
         field().performTextInput("3fa2b")
-        assertEquals("3F:A2:B", typed())
-        assertEquals(1, shown("5/24"))
+        assertEquals("3FA2 B", typed())
+        assertEquals(1, shown("5/32"))
         field().performTextInput("c")
-        assertEquals("typing continues at the end, not before the last character", "3F:A2:BC", typed())
-        assertEquals(1, shown("6/24"))
+        assertEquals("typing continues at the end, not before the last character", "3FA2 BC", typed())
+        assertEquals(1, shown("6/32"))
     }
 
     @Test
@@ -126,19 +126,19 @@ class CertificateDialogTest {
         field().performTextInput(withoutPoints.takeLast(16))
         button.performClick()
         assertEquals("16 characters are too short, not wrong", 1,
-            shown(ctx.getString(R.string.cert_input_too_short, 16, 24)))
+            shown(ctx.getString(R.string.cert_input_too_short, 16, 32)))
         assertEquals(0, shown(ctx.getString(R.string.cert_input_wrong)))
 
         field().performTextClearance()
-        field().performTextInput("0".repeat(24))
+        field().performTextInput("0".repeat(32))
         button.performClick()
         assertEquals(1, shown(ctx.getString(R.string.cert_input_wrong)))
 
         field().performTextClearance()
-        field().performTextInput(withoutPoints.takeLast(24))
+        field().performTextInput(withoutPoints.takeLast(32))
         button.performClick()
         assertEquals("accepted: no error any more", 0, shown(ctx.getString(R.string.cert_input_wrong)))
-        assertEquals(0, shown(ctx.getString(R.string.cert_input_too_short, 24, 24)))
+        assertEquals(0, shown(ctx.getString(R.string.cert_input_too_short, 32, 32)))
     }
 
     /** A tap outside discarded the half-typed input; Back applies only as long as nothing is typed. */
@@ -155,14 +155,14 @@ class CertificateDialogTest {
     @Test
     fun `whoever types it sees no part that is to be typed`() {
         show(CertificateUnresolved.Kind.CHANGED, expected = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
-        assertEquals("the last 24 characters are shown", 0, shown(hex.takeLast(35)))
+        assertEquals("the last 32 characters are shown", 0, shown(hex.takeLast(47)))
         assertEquals("the beginning is missing", 1, shown(hex.take(11)))
     }
 
     @Test
     fun `without a known CA only the beginning is shown`() {
         show(CertificateUnresolved.Kind.UNKNOWN_CA)
-        assertEquals(0, shown(hex.takeLast(35)))
+        assertEquals(0, shown(hex.takeLast(47)))
         assertEquals(1, shown(hex.take(11)))
     }
 
@@ -190,9 +190,9 @@ class CertificateDialogTest {
     @Test
     fun `via a user CA a tap is not enough, the input is blind`() {
         show(CertificateUnresolved.Kind.USER_CA)
-        assertEquals(0, shown(hex.takeLast(35)))
+        assertEquals(0, shown(hex.takeLast(47)))
         compose.onNodeWithText(ctx.getString(R.string.cert_trust)).assertIsNotEnabled()
-        compose.onNode(hasSetTextAction()).performTextInput(hex.takeLast(35))
+        compose.onNode(hasSetTextAction()).performTextInput(hex.takeLast(47))
         compose.onNodeWithText(ctx.getString(R.string.cert_trust)).assertIsEnabled()
     }
 
@@ -200,12 +200,12 @@ class CertificateDialogTest {
     fun `a new server key is typed, only the beginning is shown`() {
         var accepted: String? = null
         show(CertificateUnresolved.Kind.KEY_NEW, expected = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=") { accepted = it; true }
-        assertEquals("what is to be typed in is not shown", 0, shown(hex.takeLast(35)))
+        assertEquals("what is to be typed in is not shown", 0, shown(hex.takeLast(47)))
         compose.onNodeWithText(ctx.getString(R.string.cert_key_new_input)).assertExists()
         compose.onNodeWithText(ctx.getString(R.string.cert_trust_new)).assertIsNotEnabled()
-        field().performTextInput(hex.replace(":", "").takeLast(24))
+        field().performTextInput(hex.replace(":", "").takeLast(32))
         compose.onNodeWithText(ctx.getString(R.string.cert_trust_new)).assertIsEnabled().performClick()
-        assertEquals(hex.replace(":", "").takeLast(24), accepted?.replace(":", ""))
+        assertEquals(hex.replace(":", "").takeLast(32), accepted?.replace(":", ""))
     }
 
     /** Instead of the camera a button that delivers [payload]; [answer] stands for the comparison. */
@@ -243,7 +243,7 @@ class CertificateDialogTest {
         compose.waitForIdle()
         assertEquals(1, compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
         compose.onNodeWithText(ctx.getString(R.string.cert_trust)).assertIsNotEnabled()
-        assertEquals("the beginning only", 0, shown(hex.takeLast(35)))
+        assertEquals("the beginning only", 0, shown(hex.takeLast(47)))
     }
 
     /** Where to find the fingerprint is said once, below the field; the explanation stays short. */
@@ -285,11 +285,11 @@ class CertificateDialogTest {
         var accepted: String? = null
         show(CertificateUnresolved.Kind.FIRST_CONTACT) { accepted = it; true }
         compose.onNodeWithText(ctx.getString(R.string.cert_text_first_contact_type, "nas")).assertExists()
-        assertEquals("what is to be typed in is not shown", 0, shown(hex.takeLast(35)))
+        assertEquals("what is to be typed in is not shown", 0, shown(hex.takeLast(47)))
         compose.onNodeWithText(ctx.getString(R.string.cert_first_contact_input)).assertExists()
         compose.onNodeWithText(ctx.getString(R.string.cert_trust)).assertIsNotEnabled()
-        field().performTextInput(hex.replace(":", "").takeLast(24))
+        field().performTextInput(hex.replace(":", "").takeLast(32))
         compose.onNodeWithText(ctx.getString(R.string.cert_trust)).assertIsEnabled().performClick()
-        assertEquals(hex.replace(":", "").takeLast(24), accepted?.replace(":", ""))
+        assertEquals(hex.replace(":", "").takeLast(32), accepted?.replace(":", ""))
     }
 }

@@ -64,7 +64,7 @@ fun isFingerprint(text: String?): Boolean =
 
 /**
  * What the dialog shows before typing it in: only the first 8 hex characters, for
- * orientation on which row in the web app is meant. The last 24 are typed in
+ * orientation on which row in the web app is meant. The last 32 are typed in
  * ([Transcript.confirmed]); if they stood here too, one would copy them from the
  * attacker's screen instead of from the second source.
  */
@@ -270,14 +270,15 @@ internal class CertificatePrompt : CertificateQuestion {
 }
 
 /**
- * Has someone copied the fingerprint from a second source (web app,
- * the browser's certificate display)?
+ * Hex characters from the end of the fingerprint that must be typed in from a second source
+ * (web app, browser). 32 = 128 bits: grinding own keys until the end matches stays out of
+ * reach, which 24 hex would not be (see [CertificateCode]).
  */
-internal const val FINGERPRINT_TYPE_IN = 24
+internal const val FINGERPRINT_TYPE_IN = 32
 
 /**
- * What a transcript is good for. The dialog says „too short“ differently from „doesn't match“: the
- * web app shows `AB:CD:…`, and whoever copied 24 visible characters including colons only had 16 hex digits.
+ * What a transcript is good for. „Too short“ is a different answer from „doesn't match“:
+ * whoever copied `AB:CD:…` with its colons has typed fewer hex digits than it looks.
  */
 enum class Transcript {
     EMPTY, TO_SHORT, FITS_NOT, MATCHES;

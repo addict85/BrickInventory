@@ -269,13 +269,13 @@ export async function loadTls() {
 }
 
 /**
- * The end of the key fingerprint the app asks to be typed (24 hex characters), in blocks of four:
- * "3FA2 81C0 …" is read and typed without losing one's place, unlike twelve colon pairs.
+ * The end of the key fingerprint the app asks to be typed (32 hex characters), in blocks of four:
+ * "3FA2 81C0 …" is read and typed without losing one's place, unlike sixteen colon pairs.
  * @param {string | undefined} fpHex
  */
 function checkCode(fpHex) {
   const hex = (fpHex || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
-  return hex.length >= 24 ? (hex.slice(-24).match(/.{4}/g) ?? []).join(' ') : '';
+  return hex.length >= 32 ? (hex.slice(-32).match(/.{4}/g) ?? []).join(' ') : '';
 }
 
 /**

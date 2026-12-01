@@ -74,7 +74,7 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      red “a changed key only counts once typed off …”
  *   K  bestaetigtFingerabdruck() with `>= 4` instead of `>= 16` → red “a
  *      changed key …” (four typed characters were enough); likewise
- *      FINGERPRINT_TYPE_IN = 16 instead of 24 → red there (“16 characters (64 bits) …”)
+ *      FINGERPRINT_TYPE_IN = 16 instead of 32 → red there (“16 characters (64 bits) …”)
  *   L  in confirm() back to checking only CHANGED (`f.kind == CHANGED &&`)
  *      → red “without a known CA, a tap is not enough …”
  *   M  the line `if (pin != null && public && pin in
@@ -210,8 +210,8 @@ class CertificatePinTest {
         assertTrue("After the confirmation the pin applies", fetch(system(ROOT)))
     }
 
-    /** The last 24 hex characters, the way someone types them off from the web app. */
-    private fun copied() = fingerprintReadable(question.open.value!!.fingerprint).takeLast(35)
+    /** The last 32 hex characters, the way someone types them off from the web app. */
+    private fun copied() = fingerprintReadable(question.open.value!!.fingerprint).takeLast(47)
 
     @Test
     fun `after confirmation the pin applies even without a known CA`() {
@@ -320,12 +320,13 @@ class CertificatePinTest {
         assertFalse("A tap is not enough", question.confirm(pins))
         assertFalse("Four characters are not enough", question.confirm(pins, hex.takeLast(5)))
         assertFalse("16 characters (64 bits) are not enough", question.confirm(pins, hex.takeLast(23)))
-        assertFalse("23 characters are not enough", question.confirm(pins, hex.replace(":", "").takeLast(23)))
+        assertFalse("24 characters (96 bits) are not enough", question.confirm(pins, hex.replace(":", "").takeLast(24)))
+        assertFalse("31 characters are not enough", question.confirm(pins, hex.replace(":", "").takeLast(31)))
         assertFalse("Wrong characters", question.confirm(pins, "00:11:22:33:44:55:66:77"))
         assertEquals("The old pin stays", spkiFingerprint(cert(FOREIGN)), pins.pin(own()))
         assertEquals("The question stays open", f, question.open.value)
 
-        assertTrue(question.confirm(pins, hex.takeLast(35).lowercase()))
+        assertTrue(question.confirm(pins, hex.takeLast(47).lowercase()))
         assertNull(question.open.value)
         assertTrue(fetch(system(ROOT)))
     }
@@ -635,24 +636,24 @@ class CertificatePinTest {
         assertTrue(begin, begin.startsWith("8E:04:B3:9F"))
         val shown = begin.uppercase().filter { it in "0123456789ABCDEF" }
         assertEquals(8, shown.length)
-        assertFalse(RENEWED_ROOT_HEX.replace(":", "").takeLast(24).contains(shown))
+        assertFalse(RENEWED_ROOT_HEX.replace(":", "").takeLast(32).contains(shown))
         assertFalse("The start alone confirms nothing", Transcript.confirmed(begin, fp))
     }
 
     /**
-     * The web app shows `AB:CD:…`; whoever typed off 24 visible characters including colons
-     * only had 16 hex and got "does not fit". Now that is called "too short".
+     * Whoever typed off 32 visible characters of `AB:CD:…` including colons has only 22 hex:
+     * that is "too short", not "does not fit".
      */
     @Test
     fun `a transcript with colons is too short, not wrong`() {
         val fp = spkiFingerprint(cert(RENEWED_ROOT))
-        val visible24 = RENEWED_ROOT_HEX.takeLast(24)
-        assertEquals(Transcript.TO_SHORT, Transcript.of(visible24, fp))
-        assertEquals(Transcript.MATCHES, Transcript.of(RENEWED_ROOT_HEX.takeLast(35), fp))
-        assertEquals(Transcript.MATCHES, Transcript.of(RENEWED_ROOT_HEX.replace(":", "").takeLast(24).lowercase(), fp))
+        val visible32 = RENEWED_ROOT_HEX.takeLast(32)
+        assertEquals(Transcript.TO_SHORT, Transcript.of(visible32, fp))
+        assertEquals(Transcript.MATCHES, Transcript.of(RENEWED_ROOT_HEX.takeLast(47), fp))
+        assertEquals(Transcript.MATCHES, Transcript.of(RENEWED_ROOT_HEX.replace(":", "").takeLast(32).lowercase(), fp))
         assertEquals(Transcript.MATCHES, Transcript.of(fp, fp))
-        assertEquals(Transcript.FITS_NOT, Transcript.of("0".repeat(24), fp))
-        assertEquals(Transcript.FITS_NOT, Transcript.of("XY".repeat(12), fp))
+        assertEquals(Transcript.FITS_NOT, Transcript.of("0".repeat(32), fp))
+        assertEquals(Transcript.FITS_NOT, Transcript.of("XY".repeat(16), fp))
         assertEquals(Transcript.EMPTY, Transcript.of(" : ", fp))
     }
 

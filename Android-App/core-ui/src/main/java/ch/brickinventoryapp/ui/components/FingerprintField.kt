@@ -24,7 +24,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
 
 /**
  * The field for typing in a fingerprint, the same for the certificate question and the QR code. It
- * inserts the colons itself and only counts hex characters ([pairTranscriptIn]); [error]
+ * groups the input in blocks of four itself and only counts hex characters ([groupTranscriptIn]); [error]
  * gets the counted characters, so it can say how many are missing for „too short“.
  */
 @Composable
@@ -43,7 +43,7 @@ fun FingerprintField(
         shape = Shapes.field,
         value = TextFieldValue(input, TextRange(cursor)),
         onValueChange = { newValue ->
-            val (text, place) = pairTranscriptIn(newValue.text, newValue.selection.end)
+            val (text, place) = groupTranscriptIn(newValue.text, newValue.selection.end)
             cursor = place
             onInput(text)
         },

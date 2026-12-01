@@ -1807,7 +1807,7 @@ window.I18N_EN = {
   'startup.error_code': '(error code {code})',
   'csv.failed_rows': 'Errors as CSV',
   'catalog.owned_badge_n': '{n} in collection',
-  'tls.check_code': 'Check code for the app – if it asks, type these 24 characters',
+  'tls.check_code': 'Check code for the app – if it asks, type these 32 characters',
   'data.import_wanted': 'Import wishlist',
   'vouchers.empty_hint':
     'Store LEGO gift cards with number and PIN. The app asks LEGO for the balance, and the total then appears here.',

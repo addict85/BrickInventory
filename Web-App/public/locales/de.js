@@ -1831,7 +1831,7 @@ window.I18N_DE = {
   'startup.error_code': '(Fehlercode {code})',
   'csv.failed_rows': 'Fehler als CSV',
   'catalog.owned_badge_n': '{n} in Sammlung',
-  'tls.check_code': 'Prüfcode für die App – fragt sie danach, diese 24 Zeichen abtippen',
+  'tls.check_code': 'Prüfcode für die App – fragt sie danach, diese 32 Zeichen abtippen',
   'data.import_wanted': 'Merkliste importieren',
   'vouchers.empty_hint':
     'Lege LEGO-Geschenkkarten mit Nummer und PIN ab. Das Guthaben fragt die App bei LEGO ab, das Total steht dann hier.',
