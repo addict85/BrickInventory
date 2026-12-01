@@ -12,7 +12,10 @@
  *      “server: a gift counts …”
  *   C  in baseTheMetrics() withoutPurchase not counted → red: “server: gift
  *      counts along …” (counter [11, 5, 6, 0])
- *   D  chart header back to cards.total_market_value → red: “chart header = market value card”
+ *   D  chart header back to cards.total_market_value → red: “chart header = comparable market value”
+ *   G  totalsTable() always with the grand total row → red: “grand total with a single section”
+ *   F  showValueCard() back to cards.market_value → red: “headline = everything with a market
+ *      price” (1863.90 instead of 1910.40)
  *   E  renderFinanceTables() gives totalsTable() the sum of the set rows' value_total → red: the
  *      totals row shows 1.908,90 instead of 1.910,40
  */
@@ -111,11 +114,11 @@ test("UI: the page shows the server's numbers unchanged", async () => {
     await waitFor(() => d.querySelector('#fin-tbl tfoot') && d.getElementById('fin-sum').dataset.loaded);
     const shown = id => amount(text(d.getElementById(id)));
     assert.equal(shown('fin-cost-basis'), 1529.98);
-    assert.equal(shown('fin-value'), 1863.9);
+    assert.equal(shown('fin-value'), 1910.4, 'headline = everything with a market price');
     assert.equal(shown('fin-pnl-sub'), 333.92);
     assert.equal(shown('fin-total-pnl'), 21.8);
     assert.equal(shown('fin-paid'), 1968.94);
-    assert.match(plain(text(d.getElementById('fin-value-sub'))), /1910,40/, 'total market value under the card');
+    assert.match(text(d.getElementById('fin-value-sub')), /6 Positionen ohne Marktpreis nicht enthalten/);
     assert.equal(text(d.getElementById('fin-cost-basis-title')), 'Bezahlt für bewertete Teile');
     const basis = text(d.getElementById('fin-basis'));
     assert.ok(!d.getElementById('fin-basis').hidden, 'Base row is missing');
@@ -125,11 +128,14 @@ test("UI: the page shows the server's numbers unchanged", async () => {
     assert.match(basis, /2 geschätzte Kaufpreise/);
     const range = [...d.querySelectorAll('#fin-range .fin-range-val')].map(e => amount(text(e)));
     assert.deepEqual(range, [1611.25, 1863.9, 2240.4], 'price range of the snapshot');
-    // The section sums and the grand total under the tables, also from the snapshot.
+    // The section sum and the comparable pair under the tables, also from the snapshot.
     assert.match(plain(text(d.querySelector('[data-fin-kind="sets"] tfoot'))), /1929,94.*1910,40/);
-    assert.match(plain(text(d.querySelector('.dt-sum tfoot'))), /1968,94.*1910,40/);
+    // One section only: no grand total repeating its sum, but the comparable pair.
+    const sum = plain(text(d.querySelector('.dt-sum tbody')));
+    assert.match(sum, /Vergleichbar: 4 von 11 Positionen.*1529,98.*1863,90/);
+    assert.equal(d.querySelector('.dt-sum tfoot'), null, 'grand total with a single section');
     await waitFor(() => text(d.getElementById('portfolio-current')) !== '—');
-    assert.equal(amount(text(d.getElementById('portfolio-current'))), 1863.9, 'chart header = market value card');
+    assert.equal(amount(text(d.getElementById('portfolio-current'))), 1863.9, 'chart header = comparable market value');
   } finally {
     w.close();
   }

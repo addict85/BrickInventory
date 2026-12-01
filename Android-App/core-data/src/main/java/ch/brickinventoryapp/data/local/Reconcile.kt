@@ -159,7 +159,7 @@ class Reconcile @Inject constructor(
     }
 
     companion object {
-        /** With WorkManager's backoff about two days — then it is no longer a dead spot. */
+        /** With WorkManager's backoff about 58 h; the server keeps keys longer (OutboxRetryWindowTest). */
         const val MAX_ATTEMPTS = 20
     }
 }

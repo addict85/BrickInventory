@@ -57,12 +57,12 @@ async function setup(t) {
   ]) {
     await db.run(
       `INSERT INTO part_price_cache (part_number,color_id,condition,currency_code,avg_price,qty_avg_price,fetched_at)
-      VALUES ($1,$2,$3,'EUR',$4,$4,NOW())`,
+      VALUES ($1,$2,$3,'CHF',$4,$4,NOW())`,
       [PART, COLOR, condition, price],
     );
     await db.run(
       `INSERT INTO minifig_price_cache (fig_number,condition,currency_code,avg_price,qty_avg_price,fetched_at)
-      VALUES ($1,$2,'EUR',$3,$3,NOW())`,
+      VALUES ($1,$2,'CHF',$3,$3,NOW())`,
       [FIG, condition, price * 10],
     );
   }

@@ -196,7 +196,7 @@ const config = {
     },
     {
       name: 'ui-view-to-view',
-      comment: 'Views notify each other via events.js; what several share is a building block. Known edges: baseline.',
+      comment: 'Views notify each other via events.js or view-hooks.js; what several share is a building block.',
       severity: 'error',
       from: { path: views() },
       to: { path: views() },

@@ -24,7 +24,6 @@ const { DEPS_SCOPE } = require('../scripts/baselines');
 
 const ROOT = path.join(__dirname, '..');
 const CONFIG = path.join(ROOT, '.dependency-cruiser.cjs');
-const KNOWN = path.join(ROOT, '.dependency-cruiser-known-violations.json');
 const CRUISER = path.join(ROOT, 'node_modules', 'dependency-cruiser', 'bin', 'dependency-cruiser.mjs');
 
 const tsBelow = (/** @type {string[]} */ ...dirs) =>
@@ -46,7 +45,7 @@ function cruise(cwd, args) {
 }
 
 test('the cruiser accepts the tree and rejects a broken layer', () => {
-  const r = cruise(ROOT, ['--ignore-known', KNOWN, ...DEPS_SCOPE]);
+  const r = cruise(ROOT, DEPS_SCOPE);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /no dependency violations found \((\d{3,}) modules/);
 

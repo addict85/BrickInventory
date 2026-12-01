@@ -10999,6 +10999,14 @@
                       "null"
                     ]
                   },
+                  "default_currency": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ]
+                  },
                   "voucher_country": {
                     "type": [
                       "string",

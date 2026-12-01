@@ -13,8 +13,8 @@ import { setNumbersCurrency } from '../i18n.js';
 
 /** The logged-in account; null without a login. @type {Account & Record<string, unknown> | null} */
 export let loggedInAccount = null;
-/** Currency from the settings; 'EUR' as long as they are not loaded. */
-export let accountCurrency = 'EUR';
+/** Currency from the settings; the default (CHF, as currencies.js) as long as they are not loaded. */
+export let accountCurrency = 'CHF';
 /** The settings from /v2/settings/raw (settings). @type {Record<string, string> | null} */
 export let settingsSnapshot = null;
 /**

@@ -16,6 +16,7 @@ import { MAX_PAGES, readInBackground } from './pdfReader';
 import type { VoucherContext } from './context';
 import { PIN_MASK, voucherNumber, voucherPin, voucherCurrency, numberMask } from '../infra/voucherValues';
 import { fillTemplate } from './templatePdf';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 export type { VoucherRow } from './repository/vouchers';
 
@@ -309,7 +310,7 @@ export async function checkBalance(k: VoucherContext, uid: number, id: number): 
   if (!old.pin) failDomain('invalid', 'balance_pin_missing');
   const country = String(
     (await k.settings.globalValue('voucher_country', '')) ||
-      countryForCurrency(await k.settings.userValue(uid, 'currency', 'EUR')),
+      countryForCurrency(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY)),
   );
   if (!countryAllowed(country)) failDomain('invalid', 'balance_country_invalid');
   const result = await checkBalanceThrottled(k, uid, old.number, old.pin, { locale: country });

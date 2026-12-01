@@ -101,7 +101,7 @@ test('compose.yaml no longer mounts anything into public/', () => {
 test("the data directory is the app's only data volume, the key lies next to it", () => {
   const compose = read('compose.yaml');
   // app and jobs mount the same ./data; besides that only the data key,
-  // which precisely should not live in data/ (UPGRADE.md, section 21).
+  // which precisely should not live in data/ (UPGRADE.md#datenschluessel-ort).
   const appMounts = [...new Set([...compose.matchAll(/^\s*-\s*\.\/[^\s:#]+:(\/app[^\s:#]*)/gm)].map(m => m[1]))].sort();
   assert.deepEqual(
     appMounts,
@@ -258,7 +258,7 @@ test('the pg client in CI follows the version of the service', () => {
   const yml = fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'web-ci.yml'), 'utf8');
   const script = fs.readFileSync(path.join(SCRIPTS, 'pg-client.sh'), 'utf8');
   assert.ok(/image:\s*postgres:(\d+)/.test(yml), 'No Postgres service definition found in the workflow');
-  const setup = W.job('web-ci.yml', 'test').steps.flatMap(x => W.scriptsOf(x));
+  const setup = ['checks', 'test-shard'].flatMap(id => W.job('web-ci.yml', id).steps.flatMap(x => W.scriptsOf(x)));
   assert.ok(setup.includes('pg-client.sh'), 'the workflow does not call pg-client.sh');
   assert.deepEqual(
     [...`${yml}\n${script}`.matchAll(/postgresql-client-(\d+)/g)].map(m => m[1]),
@@ -274,7 +274,7 @@ test('the pg client in CI follows the version of the service', () => {
 // android-red-tests.sh → red.
 // The Android log comes from gradle-retry.sh, which pipes Gradle through tee with pipefail.
 test('both workflows report what was red', t => {
-  const web = W.job('web-ci.yml', 'test');
+  const web = W.job('web-ci.yml', 'test-shard');
   assert.match(
     W.step(web, 'Tests').run,
     /set -o pipefail[\s\S]*tee "\$RUNNER_TEMP\/test\.log"/,
@@ -604,3 +604,31 @@ function countJs(root) {
   }
   return n;
 }
+
+// Counter-checks (01.12.2026): matrix with three shards → red “one job per shard”; `checks` removed from
+// the needs of `test` → red “test waits for checks and shards”; the merge before `check` removed → red.
+test('the web suite runs in shards, and the required check “test” aggregates them', () => {
+  const shards = W.job('web-ci.yml', 'test-shard');
+  const count = shards.strategy.matrix.shard.length;
+  assert.ok(count >= 2, 'not sharded');
+  assert.deepEqual(
+    shards.strategy.matrix.shard,
+    Array.from({ length: count }, (_, i) => i + 1),
+    'one job per shard',
+  );
+  assert.equal(shards.strategy['fail-fast'], false, 'a red shard must not cancel the others: the log names all reds');
+  const run = W.step(shards, 'Tests').run;
+  assert.ok(run.includes(`--shard "$SHARD/${count}"`), 'one job per shard: --shard names the same count');
+  assert.match(run, /--coverage[\s\S]*--summary shard-result\/summary\.json/);
+  const upload = W.step(shards, 'Ergebnis hochladen');
+  assert.equal(upload.if, 'always()', 'a red shard still delivers its summary');
+
+  const all = W.job('web-ci.yml', 'test');
+  assert.deepEqual([...all.needs].sort(), ['changes', 'checks', 'test-shard'], 'test waits for checks and shards');
+  assert.match(all.if, /^always\(\) && needs\.changes\.outputs\.web == 'true'$/, 'test runs even when a shard is red');
+  const gate = W.step(all, 'Prüfungen und alle Teile grün?');
+  assert.match(gate.run, /"\$CHECKS" = success/);
+  assert.match(gate.run, /"\$SHARDS" = success/);
+  assert.equal(W.step(all, 'Abschlusszeile aller Teile').run, 'node scripts/test-run.js --aggregate shards');
+  assert.match(W.step(all, 'Abdeckung').run, /coverage\.js merge shards && node scripts\/coverage\.js check/);
+});

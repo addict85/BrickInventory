@@ -147,6 +147,7 @@ export const WRITING_ACTIONS = new Set([
   'saveCacheTtl',
   'saveSetLocation',
   'saveStandardState',
+  'saveDefaultCurrency',
   'savePartColor',
   'savePartLocation',
   'saveCurrency',

@@ -612,7 +612,12 @@ testUi('vouchers in the web app: the touch-ups of 06.10.', async t => {
   // view of whether a test reads a file that does not exist at all — and
   // exactly this guard promptly turned red here. …
   const { withoutComments } = require('./helpers/sources');
-  const js = withoutComments(fsO.readFileSync(path.join(ROOT, 'public', 'js', 'vouchers.js'), 'utf8'));
+  // The voucher view is three modules: the page, the list rows and the files (PDF, image).
+  const js = withoutComments(
+    fsO.readFileSync(path.join(ROOT, 'public', 'js', 'vouchers.js'), 'utf8') +
+      fsO.readFileSync(path.join(ROOT, 'public', 'js', 'voucher-list.js'), 'utf8') +
+      fsO.readFileSync(path.join(ROOT, 'public', 'js', 'voucher-files.js'), 'utf8'),
+  );
   const html = fsO.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
   const css = fsO.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
 

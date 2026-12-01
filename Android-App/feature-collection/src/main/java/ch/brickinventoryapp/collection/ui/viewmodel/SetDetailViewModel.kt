@@ -9,6 +9,7 @@ import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
@@ -147,7 +148,7 @@ class SetDetailViewModel @Inject constructor(
      * Change the quantity. The new number appears in the view right away; the other
      * stock views follow the store, into which the repository writes it.
      */
-    fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Double? = null, condition: Condition? = null) =
+    fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Money? = null, condition: Condition? = null) =
         changeQuantity(setNumber) { sets.setQuantity(setNumber, quantity, purchasePrice, condition) }
 
     /** The slider: one step, so that simultaneous clicks on two devices add up. */

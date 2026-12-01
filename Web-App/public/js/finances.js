@@ -1,260 +1,49 @@
 // Finances: valuation, profit & loss, and the value development of the collection.
 import { subscribe } from './events.js';
-import {
-  loadDisplay,
-  listLoadError,
-  condBadges,
-  ownerBadges,
-  accountDisplay,
-  pnlBadge,
-  estimatedPurchase,
-  rowsButton,
-} from './components.js';
+import { loadDisplay, listLoadError } from './components.js';
 import { registerActions } from './registry.js';
 import { colorName, t, tRaw } from '../i18n.js';
-import { escJs, esc, html, rawHtml } from './escaping.js';
+import { html, joinHtml } from './escaping.js';
 import { api } from './api.js';
-import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { emptyState, reportHits, ico, G, queryAll, setHtml } from './dom.js';
-import { fmtDate, fmtMoney, fmtN, fmtPct } from './format.js';
 import { scopeQuery } from './account-filter.js';
-import { pnlBySet } from './state.js';
 import { hasCurve, onSnapshot, overviewQuery, showChart, showChartFailure } from './value-curve.js';
 import { showMetrics } from './finance-metrics.js';
+import { legend, pmRows, setRow, totalCells, totalsTable } from './finance-rows.js';
+/** @typedef {import('./finance-rows.js').RowContext} RowContext */
+/** @typedef {import('./finance-rows.js').ValuedSet} ValuedSet */
 
 onSnapshot(showMetrics);
 
-/**
- * "Market price present or not" badge with only two states: whether the price came from the
- * cache or fresh changes nothing about the number. title AND aria-label, otherwise it is an
- * unexplained symbol for screen readers too.
- */
-/** @param {{ error?: string | null, no_price?: boolean | null, bl_unknown?: boolean | null }} s */
-function priceStatusBadge(s, neutral = false) {
-  // If the price is missing almost everywhere (no credentials, service hasn't run yet), it is not
-  // this row's error: grey instead of red, with the reason in the tooltip.
-  if (s.error) {
-    const title = `${t('finance.price_failed')}: ${s.error}`;
-    return html`<span class="pst ${neutral ? 'pst-empty' : 'pst-err'}" title="${title}" role="img" aria-label="${title}">${neutral ? '–' : ico('warning')}</span>`;
-  }
-  // No checkmark without a market price: it said "present" over an empty column.
-  if (s.no_price) {
-    const title = t(s.bl_unknown ? 'finance.price_unknown_bl' : 'finance.price_none');
-    return html`<span class="pst pst-empty" title="${title}" role="img" aria-label="${title}">–</span>`;
-  }
-  const title = t('finance.price_loaded');
-  return html`<span class="pst pst-ok" title="${title}" role="img" aria-label="${title}">${ico('ok')}</span>`;
-}
-
 /** Placeholder for a metric while it loads — "—" would mean "no value". */
-const VALUE_SKELETON = '<span class="skeleton-row skeleton-value" aria-hidden="true"></span>';
+const VALUE_SKELETON = html`<span class="skeleton-row skeleton-value" aria-hidden="true"></span>`;
 /** All metrics load the same way: skeleton instead of "—", including profit/loss. */
 const METRICS = ['fin-cost-basis', 'fin-value', 'fin-total-pnl', 'fin-paid', 'portfolio-current'];
 
-/** What a table row needs besides its own data.
- * @typedef {{ cur: string, severalAccounts: boolean, errorNeutral: boolean }} RowContext */
-/** @typedef {import('../../frontend-types/contract').ValuationSet & { error?: string | null, owners?: { id: number, username: string }[] }} ValuedSet */
-/** @typedef {ValuedSet['acquisitions'][number]} SetAcquisition */
-/** @typedef {import('../../frontend-types/contract').PartsValuationResponse['parts'][number] | import('../../frontend-types/contract').FigsValuationResponse['figs'][number]} ManualItem */
-/** @typedef {ManualItem['acquisitions'][number]} ManualAcquisition */
-
-/** When rows from several accounts show, each names its account — even the viewer's own; otherwise
- * the same set twice looks like a bug. @param {{ owners?: { id: number, username: string }[] }} it @param {boolean} multiAccount */
-function owners(it, multiAccount) {
-  return multiAccount && it.owners?.length
-    ? it.owners.map(
-        o =>
-          html`<span class="cond-badge owner-badge"><span class="vh">${tRaw('finance.account')}: </span>${accountDisplay(o)}</span>`,
-      )
-    : ownerBadges(it);
-}
-
-const condBadge = (/** @type {string} */ c) => condBadges({ conditions: [c] });
-/** Row's market value, with the unit price underneath when there's more than one, as with the purchase
- * price: a dedicated column for it was almost always empty for sets. @param {number} total @param {number} unit @param {unknown} qty @param {string} cur */
-const valueWithUnit = (total, unit, qty, cur) =>
-  (parseInt(String(qty), 10) || 1) > 1 && unit > 0
-    ? html`${fmtN(total, cur)}<span class="fin-per">${tRaw('finance.per', { price: fmtN(unit, cur) })}</span>`
-    : fmtN(total, cur);
-/** A missing market value looks the same in row, sum and card: a dash, "price missing" for screen readers. */
-const noValue = () =>
-  html`<span class="text-mut" title="${tRaw('finance.price_missing_short')}"><span aria-hidden="true">—</span><span class="vh">${tRaw('finance.price_missing_short')}</span></span>`;
 // Fixed column widths (colgroup, table-layout:fixed): the parts and minifigs tables' price columns then
 // line up exactly under the sets table's, and the numbers can be compared top to bottom.
 const PM_COLGROUP = html`<colgroup>
     <col class="sp-60"><col class="sp-325 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55">
   </colgroup>`;
-/**
- * Parts and minifigs rows open their detail like the card in the gallery tab: a table where only the
- * set rows react to a click would look broken.
- * @param {{ fig_number?: string, part_number?: string, color_id?: number }} it */
-const manTarget = (/** @type {{ fig_number?: string, part_number?: string, color_id?: number }} */ it) =>
-  it.fig_number
-    ? { click: 'openManDetail', arg: 'fig', arg2: it.fig_number, arg3: 0 }
-    : { click: 'openManDetail', arg: 'part', arg2: it.part_number ?? '', arg3: it.color_id || 0 };
-/** @param {{ fig_number?: string, part_number?: string, color_id?: number }} it */
-const manArgs = it =>
-  it.fig_number
-    ? `data-click="openManDetail" data-arg="fig" data-arg2="${escJs(it.fig_number)}" data-arg3="0"`
-    : `data-click="openManDetail" data-arg="part" data-arg2="${escJs(it.part_number)}" data-arg3="${it.color_id || 0}"`;
-/** A minifig price estimated from part prices gets "≈" and the coverage.
- * @param {{ estimated_from_parts?: boolean | null, abdeckung?: number | null }} it @param {string} markup */
-function estimatedMark(it, markup) {
-  if (!it.estimated_from_parts) return markup;
-  // Like every other percentage: the UI language's format ("80%" in de-CH), not a hand-made "80 %".
-  const p = it.abdeckung != null ? fmtPct(it.abdeckung * 100, { places: 0, sign: false }) : '?';
-  const hint = esc(tRaw('finance.off_parts_estimated', { p }));
-  return html`<span title="${hint}"><span role="img" aria-label="${hint}">≈</span> ${rawHtml(markup)}</span>`;
-}
-
-/** On a phone the purchase price column is missing; the row underneath then says the purchase price is
- * estimated. @param {{ price_estimated?: boolean } | null | undefined} acq */
-function belowEstimated(acq) {
-  return acq?.price_estimated ? html` · ${estimatedPurchase(tRaw('finance.purchase_estimated'))}` : '';
-}
-
-/** On a phone the purchase price column is missing; the row's purchase price then goes under the name.
- * @param {unknown} unit @param {unknown} qty @param {string} cur */
-function belowPurchase(unit, qty, cur) {
-  const p = unit == null || String(unit).trim() === '' ? NaN : Number(unit);
-  if (!Number.isFinite(p)) return '';
-  const amount = fmtMoney(p * (parseInt(String(qty), 10) || 1), cur);
-  return html`<span class="fin-sub-purchase"> · ${tRaw('finance.col.purchase')} ${amount}</span>`;
-}
-
-/** Without a market price: a dash under the column header on desktop, worded out on a phone and without an
- * empty P&L cell. */
-const noMarket = () =>
-  html`<span class="fin-strich">${noValue()}</span><span class="fin-no-market">${tRaw('finance.no_market_price')}</span>`;
-const noPnl = () => html`<span class="text-mut fin-guv-empty">—</span>`;
-
-/** The numbers of a row: of the acquisition if there is one, else of the item. avg_price first — as
- * everywhere since the price-model switch. @param {ManualItem} it @param {ManualAcquisition | null} acq */
-function pmValues(it, acq) {
-  const src = acq ?? it;
-  const purchase = src.purchase_price != null ? Number(src.purchase_price) : null;
-  return {
-    qty: acq ? acq.quantity : it.quantity || 1,
-    current: acq ? Number(acq.avg_price ?? 0) : Number(it.avg_price ?? it.qty_avg_price ?? 0),
-    purchase,
-    total: src.value_total ?? 0,
-    pnl: src.pnl_percent,
-  };
-}
-
-/** @param {ManualItem} it */
-function pmImage(it) {
-  const kind = it.fig_number ? 'figur' : 'teil';
-  const source = it.image_local || it.image_url;
-  if (!source) return html`<span class="image-ph" aria-hidden="true">${placeholderContent(kind)}</span>`;
-  return imageTag({
-    src: imgUrl(thumbUrl(source) || source, true),
-    orig: imgUrl(it.image_url || ''),
-    alt: '',
-    ph: kind,
-  });
-}
-
-/** @param {ManualItem} it @param {string} label @param {ManualAcquisition | null} acq @param {RowContext} ctx @param {string} text visible name without markup */
-function pmRow(it, label, acq, ctx, text) {
-  const cur = ctx.cur;
-  const { qty, current, purchase, total, pnl } = pmValues(it, acq);
-  const img = pmImage(it);
-  // The former third parameter onclickAttr was never set by any caller — that branch was dead and would
-  // have been blocked by the CSP as an inline handler.
-  return html`<tr class="cursor-pointer" ${rawHtml(manArgs(it))}>
-    <td class="fin-image">${img}</td>
-      <td class="fin-name"><span class="fin-name-text">${rowsButton(manTarget(it), rawHtml(label), tRaw('row.open', { name: text, nr: it.fig_number || it.part_number || '' }))}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(it, ctx.severalAccounts)}</span><span class="fin-sub">×${qty}${belowPurchase(purchase, qty, cur)}${belowEstimated(acq)}</span></td>
-    <td class="fin-detail number"><span class="qbadge">×${qty}</span></td>
-    <td class="fin-detail fin-date">${acq?.created_at ? fmtDate(acq.created_at) : ''}</td>
-    <td class="fin-detail price-cell number">${rawHtml(purchaseCell(purchase, qty, cur, acq))}</td>
-    <td class="fin-value price-total number">${total > 0 ? rawHtml(estimatedMark(/** @type {{ estimated_from_parts?: boolean | null, abdeckung?: number | null }} */ (it), String(valueWithUnit(total, current, qty, cur)))) : noMarket()}</td>
-    <td class="fin-guv number">${pnlBadge(pnl, purchase) || noPnl()}</td>
-    <td class="fin-status">${priceStatusBadge({ no_price: !(current > 0) })}</td>
-  </tr>`;
-}
-
-/** One row per purchase-price entry (at least one), each with the market price for its condition.
- * @param {ManualItem} it @param {string} label @param {RowContext} ctx */
-function pmRows(it, label, ctx) {
-  // The row button's name holds what's visibly shown (WCAG 2.5.3), without the label's markup.
-  const colorSuffix = 'color_name' in it && it.color_name ? ` (${colorName(String(it.color_name))})` : '';
-  const text =
-    'fig_number' in it && it.fig_number
-      ? String(it.fig_name || it.fig_number)
-      : `${'part_name' in it ? it.part_name || it.part_number : ''}${colorSuffix}`;
-  const acqs = it.acquisitions || [];
-  if (!acqs.length) return pmRow(it, label, null, ctx, text);
-  return acqs.map(a => pmRow(it, label, a, ctx, text)).join('');
-}
-
 function pmTableHead() {
   return html`<thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.name')}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads()}<th title="${t('finance.price_status')}"><span aria-hidden="true">${tRaw('finance.price_status_short')}</span><span class="vh">${t('finance.price_status')}</span></th></tr></thead>`;
 }
 
 /** Section of manually recorded parts or minifigs; empty without entries.
- * @param {{ kind: string, title: string, symbol: string, rows: string, count: number, purchase: number, value: number, cur: string }} o */
+ * @param {{ kind: string, title: string, symbol: string, rows: import('./escaping.js').Markup, count: number, purchase: number, value: number, cur: string }} o */
 function manualSection(o) {
   if (!o.count) return '';
   const foot = html`<tfoot><tr><td colspan="4" class="fin-footer-l">${tRaw('finance.sum')}</td>${totalCells(o.purchase, o.value, o.cur)}<td colspan="2"></td></tr></tfoot>`;
   return html`
     <div class="tw space-top-125" data-fin-kind="${o.kind}" tabindex="0" role="region" aria-label="${o.title}">
-      <h2 class="ctitle fin-section">${ico(o.symbol)} ${rawHtml(o.title)}</h2>
-      <table class="dt dt-fin" aria-label="${o.title}">${PM_COLGROUP}${pmTableHead()}<tbody>${rawHtml(o.rows)}</tbody>${foot}</table>
+      <h2 class="ctitle fin-section">${ico(o.symbol)} ${o.title}</h2>
+      <table class="dt dt-fin" aria-label="${o.title}">${PM_COLGROUP}${pmTableHead()}<tbody>${o.rows}</tbody>${foot}</table>
     </div>`;
 }
 
-// One full row per purchase-price entry, each with the market price for its own condition: otherwise a
-// used entry would also value a newly-bought copy as used. No totals row and no indentation — the rows
-// are peer purchases, not a breakdown.
-/** @param {ValuedSet} s @param {SetAcquisition | null} acq @param {RowContext} ctx */
-function setRow(s, acq, ctx) {
-  const { cur, errorNeutral } = ctx;
-  const hasPrice = !s.error;
-  const qty = acq ? acq.quantity : s.quantity;
-  const purchase = acq ? acq.purchase_price : s.purchase_price;
-  const market = acq ? acq.avg_price : s.avg_price;
-  const total = acq ? acq.value_total : s.value_total;
-  // Per-row P&L from the server (against THIS entry's purchase price). Without entries, the existing
-  // value from the P&L response stays.
-  const pnl = acq ? acq.pnl_percent : (s.pnl_percent ?? pnlBySet[s.set_number]?.pnl_pct);
-  const dateSrc = acq ? acq.created_at : s.added_at;
-  // The error message lives in the status symbol (tooltip), not in the total: there it broke the
-  // column into five lines.
-  return html`<tr class="cursor-pointer" data-click="openModal" data-arg="${s.set_number}">
-  <td class="fin-image">${s.image_local || s.image_url ? imageTag({ src: imgUrl(thumbUrl(s.image_local || s.image_url) || s.image_local || s.image_url, true), alt: '', ph: 'set' }) : html`<span class="image-ph" aria-hidden="true">${placeholderContent('set')}</span>`}</td>
-  <td class="fin-detail"><span class="number-small">${s.set_number}</span></td>
-    <td class="fin-name">${rowsButton({ click: 'openModal', arg: s.set_number }, s.name || '—', tRaw('row.open', { name: s.name || s.set_number, nr: s.set_number }))}${s.year ? html` <span class="fin-year">${s.year}</span>` : ''}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(s, ctx.severalAccounts)}<span class="fin-sub">${s.set_number}${s.year ? html` · ${s.year}` : ''} · ×${qty}${belowPurchase(purchase, qty, cur)}${belowEstimated(acq)}</span></td>
-  <td class="fin-detail number"><span class="qbadge">×${qty}</span></td>
-  <td class="fin-detail fin-date">${dateSrc ? fmtDate(dateSrc) : '—'}</td>
-  <td class="fin-detail price-cell number">${rawHtml(purchaseCell(purchase, qty, cur, acq))}</td>
-  <td class="fin-value number price-total">${hasPrice && Number(total) > 0 ? valueWithUnit(Number(total), Number(market), qty, cur) : noMarket()}</td>
-  <td class="fin-guv number">${pnlBadge(pnl, purchase) || noPnl()}</td>
-    <td class="fin-status">${priceStatusBadge(s, errorNeutral)}</td>
-</tr>`;
-}
-
-/** @param {string} rows @param {{ sets: number }} purchase @param {{ sets: number }} value @param {string} cur */
+/** @param {import('./escaping.js').Markup} rows @param {{ sets: number }} purchase @param {{ sets: number }} value @param {string} cur */
 function setsTable(rows, purchase, value, cur) {
-  return html`<div class="tw" data-fin-kind="sets" tabindex="0" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tRaw('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tRaw('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tRaw('col.name'))}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads(true)}<th title="${t('finance.price_status')}"><span aria-hidden="true">${tRaw('finance.price_status_short')}</span><span class="vh">${t('finance.price_status')}</span></th></tr></thead><tbody>${rawHtml(rows)}</tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${tRaw('finance.sum')}</td>${totalCells(purchase.sets, value.sets, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
-}
-
-/** Grand total under all sections. Each section's sum already sits under its own table; repeating it
- * per section would have stretched the page on a phone by three boxes showing the same numbers.
- * @param {{ sets: number, parts: number, figs: number, all: number }} purchase
- * @param {{ sets: number, parts: number, figs: number, all: number }} value @param {string} cur
- * @param {{ withoutMarket: number }} basis */
-function totalsTable(purchase, value, cur, basis) {
-  const row = (/** @type {string} */ name, /** @type {number} */ buy, /** @type {number} */ w, note = '') =>
-    html`<tr><td class="fin-footer-name">${rawHtml(name)}</td>${totalCells(buy, w, cur, note)}</tr>`;
-  return html`
-    <div class="tw space-top-125">
-      <table class="dt dt-sum" aria-label="${tRaw('finance.sum')}">
-        <thead><tr><th><span class="vh">${tRaw('finance.area')}</span></th><th>${tRaw('finance.col.purchase')}</th><th>${tRaw('finance.grand.value')}</th></tr></thead>
-        <tfoot>${row(tRaw('finance.grand.total'), purchase.all, value.all, basis.withoutMarket > 0 ? tRaw('finance.without_n', { n: basis.withoutMarket }) : '')}</tfoot>
-      </table>
-      ${basis.withoutMarket > 0 ? html`<p class="fin-footnote">${tRaw('finance.sum_without_market', { n: basis.withoutMarket })}</p>` : ''}
-    </div>`;
+  return html`<div class="tw" data-fin-kind="sets" tabindex="0" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tRaw('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tRaw('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tRaw('col.name'))}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads(true)}<th title="${t('finance.price_status')}"><span aria-hidden="true">${tRaw('finance.price_status_short')}</span><span class="vh">${t('finance.price_status')}</span></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${tRaw('finance.sum')}</td>${totalCells(purchase.sets, value.sets, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
 }
 
 /** Placeholder while loading; an existing table stays put. @returns {boolean} whether a table was already there */
@@ -264,7 +53,7 @@ function financeLoading() {
   G('fin-sum').hidden = false;
   if (!G('fin-sum').dataset.loaded) {
     G('fin-sum').setAttribute('aria-busy', 'true');
-    for (const id of METRICS) setHtml(G(id), rawHtml(VALUE_SKELETON));
+    for (const id of METRICS) setHtml(G(id), VALUE_SKELETON);
   }
   // A previous error does not linger while reloading.
   const chart = G('portfolio-chart');
@@ -304,6 +93,8 @@ function filterEnabled(enabled) {
   G('tab-finance')?.classList.toggle('finances-error', !enabled);
 }
 
+/** @typedef {{ withoutMarket: number, partial: boolean, valued: number, total: number, costBasis: number | null, marketValue: number }} FinBasis */
+
 /** The sections' sums and the grand total, as the overview sends them; the rows come from the valuations.
  * @param {import('./finance-metrics.js').Overview} o */
 function sumsFrom(o) {
@@ -311,7 +102,14 @@ function sumsFrom(o) {
   return {
     purchase: { sets: s.sets.purchase, parts: s.parts.purchase, figs: s.figs.purchase, all: o.cards.total_paid },
     value: { sets: s.sets.value, parts: s.parts.value, figs: s.figs.value, all: o.cards.total_market_value },
-    basis: { withoutMarket: o.positions.without_market_price },
+    basis: {
+      withoutMarket: o.positions.without_market_price,
+      partial: o.cards.value_partial || o.cards.cost_partial,
+      valued: o.positions.valued,
+      total: o.positions.total,
+      costBasis: o.cards.cost_basis,
+      marketValue: o.cards.market_value,
+    },
   };
 }
 
@@ -363,41 +161,12 @@ export async function loadFinance() {
 }
 
 /**
- * The purchase price column shows the row's purchase total (quantity × unit price), so the sum below it
- * can be checked against the column; the unit price shows as "each …" underneath when quantity > 1.
- * @param {unknown} unit
- * @param {unknown} qty
- * @param {string} cur
- * @param {{ original_purchase_price?: number, purchase_currency?: string, price_estimated?: boolean } | null} [acq]
- */
-function purchaseCell(unit, qty, cur, acq) {
-  const amount = purchaseAmount(unit, qty, cur, acq);
-  return acq?.price_estimated ? estimatedPurchase(amount) : amount;
-}
-
-/**
- * @param {unknown} unit @param {unknown} qty @param {string} cur
- * @param {{ original_purchase_price?: number, purchase_currency?: string } | null} [acq]
- */
-function purchaseAmount(unit, qty, cur, acq) {
-  const p = unit == null || String(unit).trim() === '' ? NaN : Number(unit);
-  // In a foreign currency with no rate the price doesn't count towards the total, but is still shown: a
-  // dash would mean "unknown".
-  if (!Number.isFinite(p) && acq?.original_purchase_price != null)
-    return html`${fmtMoney(acq.original_purchase_price * (parseInt(String(qty), 10) || 1), acq.purchase_currency)}<span class="fin-per">${tRaw('finance.not_converted')}</span>`;
-  if (!Number.isFinite(p)) return '<span class="text-mut">—</span>';
-  const n = parseInt(String(qty), 10) || 1;
-  if (n <= 1) return fmtMoney(p, cur);
-  return html`${fmtMoney(p * n, cur)}<span class="fin-per">${tRaw('finance.per', { price: fmtMoney(p, cur) })}</span>`;
-}
-
-/**
  * The price columns' headers. They do not wrap: "Profit/Loss" shows abbreviated, with the full name in
  * the title and for screen readers.
  */
 function priceHeads(sortable = false) {
   const short = (/** @type {string} */ long, /** @type {string} */ shortTxt) =>
-    html`<th class="number" title="${tRaw(long)}"${sortState('guv', sortable)}>${sortButton('guv', sortable, html`<span aria-hidden="true">${rawHtml(shortTxt)}</span><span class="vh">${tRaw(long)}</span>`)}</th>`;
+    html`<th class="number" title="${tRaw(long)}"${sortState('guv', sortable)}>${sortButton('guv', sortable, html`<span aria-hidden="true">${shortTxt}</span><span class="vh">${tRaw(long)}</span>`)}</th>`;
   return html`${html`<th class="number"${sortState('purchase', sortable)}>${sortButton('purchase', sortable, tRaw('finance.col.purchase'))}</th>`}${html`<th class="number"${sortState('value', sortable)}>${sortButton('value', sortable, tRaw('finance.grand.value'))}</th>`}${short('finance.total_pnl', tRaw('finance.pnl_short'))}`;
 }
 
@@ -409,7 +178,7 @@ let _finSearch = '',
   _finLimit = FIN_BLOCK;
 /** @type {{ field: string, ab: boolean }} */
 let _finSort = { field: '', ab: false };
-/** @type {null | { sets: ValuedSet[], parts: import('../../frontend-types/contract').PartsValuationResponse['parts'], figs: import('../../frontend-types/contract').FigsValuationResponse['figs'], purchase: { sets: number, parts: number, figs: number, all: number }, value: { sets: number, parts: number, figs: number, all: number }, cur: string, basis: { withoutMarket: number }, ctx: RowContext }} */
+/** @type {null | { sets: ValuedSet[], parts: import('../../frontend-types/contract').PartsValuationResponse['parts'], figs: import('../../frontend-types/contract').FigsValuationResponse['figs'], purchase: { sets: number, parts: number, figs: number, all: number }, value: { sets: number, parts: number, figs: number, all: number }, cur: string, basis: FinBasis, ctx: RowContext }} */
 let _finState = null;
 
 /** @param {string} field @param {boolean} on */
@@ -465,15 +234,11 @@ function renderFinanceTables() {
     .map(p =>
       pmRows(
         p,
-        `${esc(p.part_name || p.part_number)}${p.color_name ? html` <span class="text-mut text-1">(${colorName(p.color_name)})</span>` : ''}`,
+        html`${p.part_name || p.part_number}${p.color_name ? html` <span class="text-mut text-1">(${colorName(p.color_name)})</span>` : ''}`,
         st.ctx,
       ),
-    )
-    .join('');
-  const figsRows = figs
-    .slice(0, manLimit)
-    .map(f => pmRows(f, esc(f.fig_name || f.fig_number), st.ctx))
-    .join('');
+    );
+  const figsRows = figs.slice(0, manLimit).map(f => pmRows(f, html`${f.fig_name || f.fig_number}`, st.ctx));
   const rest =
     Math.max(0, setRows.length - _finLimit) +
     Math.max(0, parts.length - manLimit) +
@@ -485,11 +250,11 @@ function renderFinanceTables() {
       : '';
   setHtml(
     G('fin-tbl'),
-    html`${noHits}${setsTable(setRows.slice(0, _finLimit).join(''), st.purchase, st.value, st.cur)}${manualSection({
+    html`${noHits}${setsTable(joinHtml(setRows.slice(0, _finLimit)), st.purchase, st.value, st.cur)}${manualSection({
       kind: 'parts',
       title: tRaw('parts.manual_section'),
       symbol: 'part',
-      rows: partsRows,
+      rows: joinHtml(partsRows),
       count: parts.length,
       purchase: st.purchase.parts,
       value: st.value.parts,
@@ -498,12 +263,12 @@ function renderFinanceTables() {
       kind: 'figs',
       title: tRaw('finance.figs_section'),
       symbol: 'minifig',
-      rows: figsRows,
+      rows: joinHtml(figsRows),
       count: figs.length,
       purchase: st.purchase.figs,
       value: st.value.figs,
       cur: st.cur,
-    })}${more}${parts.length || figs.length || st.basis.withoutMarket > 0 ? totalsTable(st.purchase, st.value, st.cur, st.basis) : ''}`,
+    })}${more}${totalsTable(st.purchase, st.value, st.cur, st.basis, [sets.length, parts.length, figs.length].filter(n => n > 0).length > 1)}`,
   );
   if (q) reportHits(tRaw('match.entries', { n: sets.length + parts.length + figs.length }));
   // The filter survives the redraw; otherwise the chips would show a selection the table no longer has.
@@ -558,30 +323,6 @@ function finSort(field) {
 function finMore() {
   _finLimit += FIN_BLOCK;
   renderFinanceTables();
-}
-/** What the "status" column's symbols mean; one entry per line without a break, otherwise "⚠" stood alone
- * at the end of the line. */
-function legend() {
-  const entry = (
-    /** @type {string} */ cls,
-    /** @type {import('./escaping.js').Markup | string} */ symbol,
-    /** @type {string} */ text,
-  ) =>
-    html`<span class="legend-entry"><span class="legend-char pst ${cls}" aria-hidden="true">${symbol}</span> ${text}</span>`;
-  return html`<p class="fin-legend"><span>${tRaw('finance.legend.title')}</span>${entry('pst-ok', ico('ok'), tRaw('finance.legend.ok'))}<span aria-hidden="true">·</span>${entry('pst-empty', '–', tRaw('finance.legend.missing'))}<span aria-hidden="true">·</span>${entry('pst-err', ico('warning'), tRaw('finance.legend.error'))}<span>${tRaw('finance.legend.text')}</span></p>`;
-}
-
-/**
- * A totals row's cells: purchase total and market value, under the like-named columns. On a phone both
- * carry their own label (data-short).
- * @param {number} buy
- * @param {number} value
- * @param {string} cur
- */
-function totalCells(buy, value, cur, note = '') {
-  const k = html`<td class="price-total fin-footer-value" data-short="${t('finance.col.purchase')}">${fmtMoney(buy, cur)}</td>`;
-  const w = html`<td class="price-total fin-footer-value" data-short="${t('finance.grand.value')}">${value > 0 ? html`${fmtN(value, cur)}${note ? html`<span class="fin-per">${note}</span>` : ''}` : noValue()}</td>`;
-  return html`${k}${w}`;
 }
 // Category filter like in the Android app; empty selection means all. Filtering hides rather than
 // re-renders: the totals describe the inventory, not the selection, and should stay put.

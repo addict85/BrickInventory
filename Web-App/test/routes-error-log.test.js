@@ -19,8 +19,8 @@ const { handleRouteError } = _req('src/http/httpResponse.js');
 function logWithLevel(error, req) {
   const lines = [];
   const original = { error: console.error, warn: console.warn };
-  console.error = (...parts) => lines.push({ stufe: 'error', row: require('node:util').format(...parts) });
-  console.warn = (...parts) => lines.push({ stufe: 'warn', row: require('node:util').format(...parts) });
+  console.error = (...parts) => lines.push({ level: 'error', row: require('node:util').format(...parts) });
+  console.warn = (...parts) => lines.push({ level: 'warn', row: require('node:util').format(...parts) });
   // A response that can do only as much as handleRouteError needs.
   const res = {
     headersSent: false,
@@ -81,11 +81,11 @@ test('a 4xx is a warning without a stack, a 5xx an error with a stack', () => {
     method: 'GET',
     originalUrl: '/api/v2/sets/1-1',
   });
-  assert.equal(notFound.stufe, 'warn');
+  assert.equal(notFound.level, 'warn');
   assert.match(notFound.row, /Nicht gefunden/);
   assert.ok(!/\n\s+at /.test(notFound.row), `stack in a 4xx line: ${notFound.row}`);
 
   const broken = logWithLevel(new Error('Verbindung weg'), { method: 'GET', originalUrl: '/api/v2/sets' });
-  assert.equal(broken.stufe, 'error');
+  assert.equal(broken.level, 'error');
   assert.match(broken.row, /\n\s+at /, 'a 5xx carries its stack');
 });

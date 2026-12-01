@@ -4,7 +4,8 @@ import { api } from './api.js';
 import { G } from './dom.js';
 import { fmtN } from './format.js';
 import { toast, showError } from './messages.js';
-import { vouchers, loadVouchers } from './vouchers.js';
+import { vouchers } from './voucher-list.js';
+import { emit } from './events.js';
 
 // Query the LEGO balance on demand. The limit (one request per 30s across all users) is set by the
 // server; the UI obeys it: on 429 it waits waitSek and asks the same card again. A batch route would
@@ -79,7 +80,7 @@ function reportRemoved(ids) {
       let ok = true;
       for (const id of ids) ok = !!(await api('POST', `/v2/vouchers/${id}/restore`))?.success && ok;
       toast(tRaw(ok ? 'trash.restored' : 'vouchers.save_error'), ok ? 'success' : 'error');
-      await loadVouchers();
+      emit('vouchersChanged');
     },
   });
 }
@@ -96,7 +97,7 @@ export async function queryBalance(id) {
       if (status) status.textContent = '';
       reportSuccess(r.response);
       if (r.response.removed) reportRemoved([id]);
-      await loadVouchers();
+      emit('vouchersChanged');
       return;
     }
     if (r.kind === 'space' && attempt < RETRY_LIMIT) {
@@ -162,14 +163,14 @@ export async function queryAllBalances() {
     if (r === 'stop') {
       if (status) status.textContent = '';
       reportRemoved(removed);
-      await loadVouchers();
+      emit('vouchersChanged');
       return;
     }
   }
   if (status) status.textContent = '';
   toast(tRaw('vouchers.balance_all_done', { done: done, error: failed }), failed ? 'info' : 'success');
   reportRemoved(removed);
-  await loadVouchers();
+  emit('vouchersChanged');
 }
 
 // ── Register handlers with the dispatcher (see js/registry.js) ──────────────

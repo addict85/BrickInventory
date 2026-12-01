@@ -200,7 +200,12 @@ test('N7 finances: sum per area below the area, at the bottom only the grand tot
   try {
     await switchTab(w, 'finance');
     await waitFor(() => d.querySelector('#fin-tbl .dt-sum tfoot'));
-    assert.equal(d.querySelectorAll('#fin-tbl .dt-sum tbody tr').length, 0, 'section totals twice');
+    // Below everything only the grand total and the comparable pair, no section sum again.
+    const bottom = [...d.querySelectorAll('#fin-tbl .dt-sum tbody tr')].map(text);
+    assert.ok(
+      bottom.every(r => /^Vergleichbar/.test(r)),
+      `section totals twice: ${bottom}`,
+    );
     assert.match(text(d.querySelector('#fin-tbl .dt-sum tfoot')), /^Total/);
     assert.ok(d.querySelector('[data-fin-kind="sets"] tfoot'), 'total below the sets is missing');
     assert.ok(d.querySelector('[data-fin-kind="parts"] tfoot'), 'total below the parts is missing');

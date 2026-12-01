@@ -109,7 +109,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
   const signIn = (username, password, code) =>
     callFn('/login', { username, password, without_token: true, ...(code ? { code } : {}) });
   /** The warning lines of an event as parsed JSON. */
-  const eventList = kind => lines.map(z => JSON.parse(z)).filter(z => z.kontext?.ereignis === kind);
+  const eventList = kind => lines.map(z => JSON.parse(z)).filter(z => z.context?.ereignis === kind);
   const waitOnMails = async n => {
     for (let i = 0; i < 60 && mails.length < n; i++) await new Promise(r => setTimeout(r, 25));
   };
@@ -117,10 +117,10 @@ test('login events in the log', { concurrency: 1 }, async t => {
   await t.test('an unknown name: line without name and password', async () => {
     assert.equal(await signIn(`niemand_${P}`, WRONG), 401);
     const [z] = eventList('anmeldung_fehlgeschlagen');
-    assert.equal(z?.stufe, 'warn', 'no warning line');
+    assert.equal(z?.level, 'warn', 'no warning line');
     // Depending on the machine, localhost is 127.0.0.1 or ::1 (shortened to the /64).
-    assert.match(z.kontext.address, /^(127\.0\.0\.1|0:0:0:0::\/64)$/);
-    assert.equal(z.kontext.konto, 'unbekannt');
+    assert.match(z.context.address, /^(127\.0\.0\.1|0:0:0:0::\/64)$/);
+    assert.equal(z.context.konto, 'unbekannt');
     assert.ok(
       !lines.join('\n').includes(`niemand_${P}`) && !lines.join('\n').includes(WRONG),
       'Name or password in the log',
@@ -147,9 +147,9 @@ test('login events in the log', { concurrency: 1 }, async t => {
     assert.equal(await signIn(NAME, PASS), 200);
     const success = infos.map(z => JSON.parse(z)).filter(z => /^\[anmeldung\] anmeldung_erfolgreich/.test(z.message));
     assert.equal(success.length, 1, infos.join('\n'));
-    assert.equal(success[0].kontext.konto, uid);
-    assert.match(success[0].kontext.address, /^(127\.0\.0\.1|0:0:0:0::\/64)$/);
-    assert.equal(success[0].kontext.zugang, 'passwort');
+    assert.equal(success[0].context.konto, uid);
+    assert.match(success[0].context.address, /^(127\.0\.0\.1|0:0:0:0::\/64)$/);
+    assert.equal(success[0].context.zugang, 'passwort');
     assert.ok(
       ![...infos, ...lines].join('\n').includes(NAME) && !infos.join('\n').includes(PASS),
       'Name or password in the log',
@@ -161,7 +161,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
     lines.length = 0;
     for (let i = 0; i < 5; i++) assert.equal(await signIn(NAME, WRONG), 401);
     assert.deepEqual(
-      eventList('anmeldung_fehlgeschlagen').map(z => z.kontext.konto),
+      eventList('anmeldung_fehlgeschlagen').map(z => z.context.konto),
       [uid, uid, uid, uid, uid],
     );
     await waitOnMails(1);
@@ -172,7 +172,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
     lines.length = 0;
     assert.equal(await signIn(NAME, PASS), 429);
     assert.deepEqual(
-      eventList('anmeldung_gesperrt').map(z => z.kontext.konto),
+      eventList('anmeldung_gesperrt').map(z => z.context.konto),
       [uid],
     );
   });
@@ -190,7 +190,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
     const right = zf.hotp(zf.fromBase32(g), zf.timeStep());
     assert.equal(await signIn(FACTOR, PASS, right === '000000' ? '000001' : '000000'), 401);
     assert.deepEqual(
-      eventList('second_factor_wrong').map(z => z.kontext.konto),
+      eventList('second_factor_wrong').map(z => z.context.konto),
       [zfId],
     );
   });
@@ -202,7 +202,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
     lines.length = 0;
     assert.equal(await callFn('/second-factor/confirm', { code: wrong }), 400);
     const [z] = eventList('bestaetigung_fehlgeschlagen');
-    assert.deepEqual([z?.kontext.konto, z?.kontext.kind], [uid, 'faktor']);
+    assert.deepEqual([z?.context.konto, z?.context.kind], [uid, 'faktor']);
     assert.ok(!lines.join('\n').includes(`"${wrong}"`), 'the code is in the log');
   });
 

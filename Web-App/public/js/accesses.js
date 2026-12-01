@@ -6,6 +6,7 @@ import { ico, G, buttonBusy, setHtml } from './dom.js';
 import { toast, showError } from './messages.js';
 import { html, safeUrl } from './escaping.js';
 import { confirmDelete, withStepUp } from './confirm-prompt.js';
+import { registerView } from './view-hooks.js';
 
 // Account access: app tokens, QR sign-in and the TLS certificate for the app.
 // After scanning, the app announces itself with a device name and shows a code; only once it is typed in
@@ -341,4 +342,11 @@ registerActions({
   confirmQrPairing,
   revokeOtherTokens,
   revokeToken,
+});
+
+registerView('app', {
+  open: () => {
+    loadTokens();
+    loadTls();
+  },
 });

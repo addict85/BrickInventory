@@ -9,10 +9,9 @@
 
 /** @param {string} template */
 function roles(template) {
-  // The kind is part of the role name in existing test databases ('eigen'), so it stays.
   /** @param {string} kind */
-  const r = kind => ({ name: `${template}_rolle_${kind}`, password: `test-${template}-${kind}` });
-  return { own: r('eigen'), app: r('app'), system: r('system'), systemweb: r('systemweb'), read: r('read') };
+  const r = kind => ({ name: `${template}_role_${kind}`, password: `test-${template}-${kind}` });
+  return { own: r('own'), app: r('app'), system: r('system'), systemweb: r('systemweb'), read: r('read') };
 }
 
 /** The same address with another role. @param {string} url @param {{ name: string, password: string }} role */

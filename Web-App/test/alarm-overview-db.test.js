@@ -150,10 +150,10 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
     const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
     assert.match(html, /id="alerts-list"/, 'The section is missing in the markup.');
     assert.match(html, /data-i18n="alerts\.group"/, 'The section has no heading.');
-    const gallery = withoutComments(fs.readFileSync(path.join(ROOT, 'public/js/navigation.js'), 'utf8'));
+    const gallery = withoutComments(fs.readFileSync(path.join(ROOT, 'public/js/alerts.js'), 'utf8'));
     assert.match(
       gallery,
-      /loadAlertOverview\(\)/,
+      /registerView\('alerts', \{ open: loadAlertOverview \}\)/,
       'Opening the settings does not load the overview — the section would stay empty.',
     );
     const js = withoutComments(require('./helpers/sources').viewSource('settings'));

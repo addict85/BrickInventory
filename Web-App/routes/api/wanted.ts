@@ -16,6 +16,7 @@ import { jsonOrNull } from '../../src/infra/validate';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
+import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 type WantedXmlReport = Pick<
   z.infer<typeof WantedXmlResult>,
   'preview' | 'parsed' | 'created' | 'topped_up' | 'failed' | 'items' | 'open'
@@ -70,7 +71,7 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
     const ids = viewOf(req);
     // The READER's currency; price_cache is keyed per currency, so it
     // belongs in the query.
-    const currency = await d.settings.userValue(req.apiUser.user_id, 'currency', 'EUR');
+    const currency = await d.settings.userValue(req.apiUser.user_id, 'currency', DEFAULT_CURRENCY);
     const item = await d.wanted.wantedItemsOf(ids, undefined, currency, {
       search: req.queryArgs.search,
       condition: req.queryArgs.condition,

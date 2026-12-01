@@ -17,7 +17,15 @@ const { roles, asRole } = require(path.join(ROOT, 'test', 'helpers', 'roles.js')
 const args = process.argv.slice(2);
 const serial = args.includes('--serial');
 const coverage = args.includes('--coverage');
-const selection = args.filter(a => a !== '--serial' && a !== '--coverage');
+/** `--shard i/n`, `--summary <file>`, `--aggregate <dir>` take a value; everything else is a test file. */
+const option = (/** @type {string} */ name) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const shard = parseShard(option('--shard'));
+const summaryFile = option('--summary');
+const valued = new Set(['--shard', '--summary', '--aggregate']);
+const selection = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1] ?? ''));
 const COVERAGE = path.join(ROOT, 'coverage');
 
 /** @param {string} url @param {string} name */
@@ -53,7 +61,7 @@ function run(files, n, env, deadline = 60_000) {
     path.join(ROOT, 'test', 'helpers', 'expiry.js'),
     ...(env.TEST_DB_TEMPLATE ? ['--require', path.join(ROOT, 'test', 'helpers', 'own-db.js')] : []),
   ];
-  const report = path.join(os.tmpdir(), `test-lauf-${process.pid}-${Date.now()}.tap`);
+  const report = path.join(os.tmpdir(), `test-run-${process.pid}-${Date.now()}.tap`);
   const reporter = process.stdout.isTTY ? 'spec' : 'tap';
   return new Promise(finished => {
     const p = spawn(
@@ -133,7 +141,7 @@ function reportFollowUp() {
   if (!trailing.length) return;
   const text = `${trailing.length} file(s) green only in the rerun, too slow under load: ${trailing.join(', ')}`;
   console.log(`[test-run] WARNING: ${text}`);
-  console.log(`::warning title=Nachlauf::${text}`);
+  console.log(`::warning title=Rerun::${text}`);
   if (process.env.GITHUB_STEP_SUMMARY) {
     try {
       fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Rerun\n\n${text}\n`);
@@ -143,10 +151,67 @@ function reportFollowUp() {
   }
 }
 
+/** @param {string | undefined} text `i/n`, 1-based @returns {{ index: number, count: number } | null} */
+function parseShard(text) {
+  if (text === undefined) return null;
+  const m = /^(\d+)\/(\d+)$/.exec(text);
+  const index = Number(m?.[1]);
+  const count = Number(m?.[2]);
+  if (!m || count < 1 || index < 1 || index > count) throw new Error(`--shard expects i/n with 1 ≤ i ≤ n, not ${text}`);
+  return { index, count };
+}
+
+/**
+ * The files of shard `index` of `count`: ordered by the hash of their path, then dealt out in turn,
+ * so every shard gets its share of slow browser files and the split does not follow the alphabet.
+ * @param {string[]} list @param {{ index: number, count: number }} s
+ */
+function shardFiles(list, s) {
+  const crypto = require('node:crypto');
+  const hash = (/** @type {string} */ f) =>
+    crypto
+      .createHash('sha256')
+      .update(path.relative(ROOT, path.resolve(ROOT, f)).split(path.sep).join('/'))
+      .digest('hex');
+  return [...list].sort((a, b) => hash(a).localeCompare(hash(b))).filter((_, i) => i % s.count === s.index - 1);
+}
+
+/**
+ * The closing line of several shards, from the summaries each one wrote (--summary): the same
+ * counts as one run, red if a shard is red or missing.
+ * @param {string} dir
+ */
+function aggregate(dir) {
+  /** @type {any[]} */
+  const parts = fs
+    .readdirSync(dir, { recursive: true })
+    .map(String)
+    .filter(f => f.endsWith('.json'))
+    .map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))
+    // Each shard's artifact also carries coverage-final.json; only summaries name their shard.
+    .filter(p => typeof p?.shard?.index === 'number');
+  const count = parts[0]?.shard?.count ?? 0;
+  const seen = new Set(parts.map(p => p.shard?.index));
+  const missing = Array.from({ length: count }, (_, i) => i + 1).filter(i => !seen.has(i));
+  const sum = (/** @type {string} */ k) => parts.reduce((n, p) => n + (p[k] ?? 0), 0);
+  const red = parts.filter(p => p.code !== 0).map(p => p.shard.index);
+  const line =
+    `[test-run] ${parts.length} shards: ${sum('files')} files, ${sum('serial')} @serial, ${sum('browser')} browser, ` +
+    `longest shard ${Math.max(0, ...parts.map(p => p.seconds))} s; skipped: ${sum('skippedBrowser')} browser files ` +
+    `without Chrome (CHROME_BIN, SKIP_BROWSER=1), ${sum('skippedCaddy')} Caddy files without Caddy (CADDY_BIN, REQUIRE_CADDY=1)`;
+  console.log(line);
+  const trailing = parts.flatMap(p => p.trailing ?? []);
+  if (trailing.length) console.log(`[test-run] WARNING: green only in the rerun: ${trailing.join(', ')}`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n${line}\n`);
+  if (!count || missing.length) console.log(`[test-run] shards without a summary: ${missing.join(', ') || 'all'}`);
+  if (red.length) console.log(`[test-run] red shards: ${red.join(', ')}`);
+  return !count || missing.length || red.length ? 1 : 0;
+}
+
 /** Report from the V8 files (scripts/coverage.js); the raw data is superfluous afterwards. */
 async function reportsCoverage() {
   const areas = await require('./coverage').report(path.join(COVERAGE, 'v8'));
-  console.log(`[test-lauf] Abdeckung (Zeilen %): ${JSON.stringify(areas)}`);
+  console.log(`[test-run] coverage (lines %): ${JSON.stringify(areas)}`);
   fs.rmSync(path.join(COVERAGE, 'v8'), { recursive: true, force: true });
 }
 
@@ -157,6 +222,15 @@ async function reportsCoverage() {
  * @param {string[]} browser @param {string[]} all @param {(f: string) => string} source
  */
 function withoutTool(browser, all, source) {
+  const { skippedBrowser, skippedCaddy } = skipped(browser, all, source);
+  return (
+    `skipped: ${skippedBrowser} browser files without Chrome (CHROME_BIN, SKIP_BROWSER=1), ` +
+    `${skippedCaddy} Caddy files without Caddy (CADDY_BIN, REQUIRE_CADDY=1)`
+  );
+}
+
+/** @param {string[]} browser @param {string[]} all @param {(f: string) => string} source */
+function skipped(browser, all, source) {
   let chromeFound = true;
   // The same search as the browser tests; the path as an expression, so that tsc does not check the test helper too.
   try {
@@ -169,10 +243,34 @@ function withoutTool(browser, all, source) {
     !!process.env.CADDY_BIN ||
     spawnSync('caddy', ['version'], { stdio: 'ignore' }).status === 0;
   const caddy = all.filter(f => /CADDY_BIN/.test(source(f))).length;
-  return (
-    `skipped: ${chromeFound ? 0 : browser.length} browser files without Chrome (CHROME_BIN, SKIP_BROWSER=1), ` +
-    `${caddyFound ? 0 : caddy} Caddy files without Caddy (CADDY_BIN, REQUIRE_CADDY=1)`
-  );
+  return { skippedBrowser: chromeFound ? 0 : browser.length, skippedCaddy: caddyFound ? 0 : caddy };
+}
+
+/**
+ * The files of this run (selection or all of test/, cut to the shard) and their kinds.
+ * @param {(f: string) => string} source
+ */
+function chooseFiles(source) {
+  const all = selection.length
+    ? selection
+    : fs
+        .readdirSync(path.join(ROOT, 'test'))
+        .filter(f => f.endsWith('.test.js'))
+        .sort()
+        .map(f => path.join('test', f));
+  // Browser files each have their own database, port and Chrome profile; they run
+  // separately, because several Chrome per core miss the deadlines (TEST_PARALLEL_BROWSER).
+  // Files with `@serial` share something outside their database (data/) and run alone.
+  const isBrowser = (/** @type {string} */ f) =>
+    /-browser\.test\.js$/.test(f) || /CHROME_BIN|helpers\/app-browser|helpers\/oberflaeche-pruefung/.test(source(f));
+  const isSerial = (/** @type {string} */ f) => !isBrowser(f) && /@serial\b/.test(source(f));
+  // Each kind is dealt out on its own: browser and @serial files run one after another in a shard.
+  const files = shard
+    ? [isBrowser, isSerial, (/** @type {string} */ f) => !isBrowser(f) && !isSerial(f)].flatMap(kind =>
+        shardFiles(all.filter(kind), shard),
+      )
+    : all;
+  return { files, isBrowser, isSerial };
 }
 
 async function main() {
@@ -201,29 +299,18 @@ async function main() {
     setInterval(() => require('./coverage').compact(path.join(COVERAGE, 'v8'), done), 5000).unref();
   }
 
-  const files = selection.length
-    ? selection
-    : fs
-        .readdirSync(path.join(ROOT, 'test'))
-        .filter(f => f.endsWith('.test.js'))
-        .sort()
-        .map(f => path.join('test', f));
-  // Browser files each have their own database, port and Chrome profile; they run
-  // separately, because several Chrome per core miss the deadlines (TEST_PARALLEL_BROWSER).
-  // Files with `@einzeln` share something outside their database (data/) and run alone.
   const source = (/** @type {string} */ f) => fs.readFileSync(path.resolve(ROOT, f), 'utf8');
-  const isBrowser = (/** @type {string} */ f) =>
-    /-browser\.test\.js$/.test(f) || /CHROME_BIN|helpers\/app-browser|helpers\/oberflaeche-pruefung/.test(source(f));
+  const { files, isBrowser, isSerial } = chooseFiles(source);
   const browser = files.filter(isBrowser);
   if (serial) {
     const { code } = await run(files, 1, measurement, deadlineAtLast(60_000));
     if (coverage) await reportsCoverage();
     console.log(
-      `[test-lauf] seriell, ${Math.round((Date.now() - start) / 1000)} s; ${withoutTool(browser, files, source)}`,
+      `[test-run] serial, ${Math.round((Date.now() - start) / 1000)} s; ${withoutTool(browser, files, source)}`,
     );
     process.exit(code);
   }
-  const single = files.filter(f => !isBrowser(f) && /@einzeln\b/.test(source(f)));
+  const single = files.filter(isSerial);
   const remaining = files.filter(f => !browser.includes(f) && !single.includes(f));
   // Twice as many as cores: many files wait for the database or timers.
   const n = Math.max(1, Number(process.env.TEST_PARALLEL) || Math.min(2 * os.availableParallelism(), 8));
@@ -237,11 +324,11 @@ async function main() {
   let template = '';
   if (basis) {
     const { Client } = require(path.join(ROOT, 'node_modules', 'pg'));
-    template = `${decodeURIComponent(new URL(basis).pathname.slice(1))}_vorlage`;
+    template = `${decodeURIComponent(new URL(basis).pathname.slice(1))}_template`;
     const a = new Client({ connectionString: basis });
     admin = a;
     await a.connect();
-    await cleanUp(a, template, true);
+    await cleanUp(a, basis, template, true);
     await a.query(`CREATE DATABASE ${id(template)}`);
     // As in production: first the roles (db-rolle), then the schema as owner (migration).
     const r = roles(template);
@@ -263,7 +350,10 @@ async function main() {
     // As after the first start of the jobs service: a web process would otherwise wait for the re-encryption.
     const v = new Client({ connectionString: withDb(basis, template) });
     await v.connect();
-    await v.query(`INSERT INTO run_state (key, value) VALUES ('altbestand_v2', 'Testvorlage') ON CONFLICT DO NOTHING`);
+    const { LEGACY_STOCK_BRAND } = require(path.join(ROOT, 'dist', 'startup', 'database.js'));
+    await v.query(`INSERT INTO run_state (key, value) VALUES ($1, 'test template') ON CONFLICT DO NOTHING`, [
+      LEGACY_STOCK_BRAND,
+    ]);
     await v.end();
     env = { ...env, TEST_DB_TEMPLATE: template, TEST_DB_BASIS: basis };
   }
@@ -279,15 +369,26 @@ async function main() {
     code = (await withFollowUp(await run(browser, nb, env, 300_000), env, 300_000)) || code;
   } finally {
     if (admin) {
-      await cleanUp(admin, template, true).catch(() => {});
+      await cleanUp(admin, basis ?? '', template, true).catch(() => {});
       await admin.end();
     }
   }
   reportFollowUp();
   if (coverage) await reportsCoverage();
+  if (summaryFile)
+    writeSummary(summaryFile, {
+      shard,
+      files: files.length,
+      serial: single.length,
+      browser: browser.length,
+      seconds: Math.round((Date.now() - start) / 1000),
+      ...skipped(browser, files, source),
+      code,
+      trailing,
+    });
   console.log(
-    `[test-run] ${remaining.length} files ${n} in parallel, ${single.length} @einzeln, ` +
-      `${browser.length} browser ${nb} at a time, ` +
+    `[test-run] ${remaining.length} files ${n} in parallel, ${single.length} @serial, ` +
+      `${browser.length} browser ${nb} at a time${shard ? `, shard ${shard.index}/${shard.count}` : ''}, ` +
       `${Math.round((Date.now() - start) / 1000)} s; ${withoutTool(browser, files, source)}`,
   );
   process.exit(code);
@@ -326,7 +427,12 @@ function createRoles(basis, template, r) {
  * plus databases and roles that tests created under the same stem
  * (test/helpers/test-names.js). Roles afterwards: they can own databases.
  */
-async function cleanUp(/** @type {import('pg').Client} */ admin, /** @type {string} */ template, alsoTemplate = false) {
+async function cleanUp(
+  /** @type {import('pg').Client} */ admin,
+  /** @type {string} */ basis,
+  /** @type {string} */ template,
+  alsoTemplate = false,
+) {
   const { rows } = await admin.query(
     `SELECT datname FROM pg_database WHERE datname LIKE $1 || '\\_%' OR ($2 AND datname = $1)`,
     [template, alsoTemplate],
@@ -334,13 +440,50 @@ async function cleanUp(/** @type {import('pg').Client} */ admin, /** @type {stri
   for (const r of rows) await admin.query(`DROP DATABASE IF EXISTS ${id(r.datname)} WITH (FORCE)`);
   const roles = await admin.query(`SELECT rolname FROM pg_roles WHERE rolname LIKE $1 || '\\_%'`, [template]);
   for (const r of roles.rows) {
+    await dropOwned(admin, basis, r.rolname).catch((/** @type {Error} */ e) =>
+      console.warn(`[test-run] privileges of ${r.rolname} stay: ${e.message}`),
+    );
     await admin
       .query(`DROP ROLE IF EXISTS ${id(r.rolname)}`)
       .catch((/** @type {Error} */ e) => console.warn(`[test-run] role ${r.rolname} stays: ${e.message}`));
   }
 }
 
-main().catch(e => {
-  console.error(`[test-lauf] ${e instanceof Error ? e.message : String(e)}`);
-  process.exit(1);
-});
+/**
+ * DROP ROLE fails while the role still holds grants: migrations grant catalog tables to every
+ * web system role on the server, so on a shared server other databases name ours too.
+ * DROP OWNED only acts in the connected database, hence once per database with a dependency.
+ * @param {import('pg').Client} admin @param {string} basis @param {string} role
+ */
+async function dropOwned(admin, basis, role) {
+  const { rows } = await admin.query(
+    `SELECT DISTINCT d.datname FROM pg_shdepend s JOIN pg_database d ON d.oid = s.dbid
+      WHERE s.refobjid = (SELECT oid FROM pg_roles WHERE rolname = $1) AND d.datallowconn`,
+    [role],
+  );
+  const { Client } = require(path.join(ROOT, 'node_modules', 'pg'));
+  for (const { datname } of rows) {
+    const c = new Client({ connectionString: withDb(basis, datname) });
+    await c.connect();
+    try {
+      await c.query(`DROP OWNED BY ${id(role)}`);
+    } finally {
+      await c.end();
+    }
+  }
+}
+
+/** What a shard reports to the job that aggregates (--aggregate). @param {string} file @param {object} summary */
+function writeSummary(file, summary) {
+  fs.writeFileSync(file, `${JSON.stringify(summary)}\n`);
+}
+
+const together = option('--aggregate');
+if (require.main === module && together) process.exit(aggregate(together));
+else if (require.main === module)
+  main().catch(e => {
+    console.error(`[test-run] ${e instanceof Error ? e.message : String(e)}`);
+    process.exit(1);
+  });
+
+module.exports = { cleanUp, shardFiles, parseShard, aggregate };

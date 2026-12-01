@@ -1,19 +1,15 @@
 // The catalog: search sets, show details and add them to the collection.
-import { emit } from './events.js';
-import { detailRow, tileName, loadDisplay, listLoadError } from './components.js';
+import { subscribe } from './events.js';
+import { loadDisplay, listLoadError } from './components.js';
 import { registerActions } from './registry.js';
 import { loadGuard } from './load-guard.js';
 import { locale, tRaw } from '../i18n.js';
-import { errorMessage, api } from './api.js';
-import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl, setDialogImage, PLACEHOLDER_SET } from './images.js';
-import { emptyState, reportHits, ico, G, resetButton, queryAll, queryOne, setHtml, insertHtml } from './dom.js';
-import { amountFromField, quantityFromField } from './form.js';
-import { toast, showError } from './messages.js';
+import { api } from './api.js';
+import { reportHits, G, queryAll, queryOne, setHtml, insertHtml } from './dom.js';
 import { setScrollLabel } from './scrollbar.js';
-import { setLastImportAt, loggedInAccount, settingsSnapshot } from './state.js';
-import { esc, html, joinHtml } from './escaping.js';
-import { handleSseEvent, hideProgress, showProgress, streamDone, streamRequest } from './progress.js';
-import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
+import { html, joinHtml } from './escaping.js';
+import { registerView } from './view-hooks.js';
+import { catCard, catalogEmptyState } from './catalog-card.js';
 
 // The data source is /api/v2/catalog/* (local rb_* tables from the daily CSV sync) — paginated
 // on the server side, since the catalog comprises ~25k sets.
@@ -37,21 +33,17 @@ let _catYearMin = null;
 /** @type {number | null} */
 let _catYearMax = null;
 let _catMetaLoaded = false;
-/** The set in the detail dialog. @type {import('../../frontend-types/contract').CatalogSetDetail | null} */
-let _catCurSet = null;
 /** Year → number of sets (label on the year slider). @type {Record<number, number>} */
 let _catYearCounts = {};
 
+/** Opened again, the current page reloads too: owned badges are then right after gallery changes. */
 export function initCatalog() {
   if (!_catMetaLoaded) {
     _catMetaLoaded = true;
     _bindCatalogControls();
     loadCatalogMeta();
-    loadCatalogSets();
-  } else {
-    // Tab opened again: reload the current page, so that owned badges are correct after gallery changes.
-    loadCatalogSets();
   }
+  loadCatalogSets();
 }
 
 function _bindCatalogControls() {
@@ -64,16 +56,15 @@ function _bindCatalogControls() {
       loadCatalogSets();
     }, 350);
   });
-  G('cat-theme').addEventListener('change', () => {
-    _catState.theme = G('cat-theme').value;
-    _catState.page = 1;
-    loadCatalogSets();
-  });
-  G('cat-sort').addEventListener('change', () => {
-    _catState.sort = G('cat-sort').value;
-    _catState.page = 1;
-    loadCatalogSets();
-  });
+  for (const [id, key] of /** @type {const} */ ([
+    ['cat-theme', 'theme'],
+    ['cat-sort', 'sort'],
+  ]))
+    G(id).addEventListener('change', () => {
+      _catState[key] = G(id).value;
+      _catState.page = 1;
+      loadCatalogSets();
+    });
   // Year dropdowns (precise choice) -> go through the central setter. The changed field wins: the
   // other bound is pulled along if needed (same behavior as clamping the slider handles).
   G('cat-year-from').addEventListener('change', () => {
@@ -91,10 +82,6 @@ function _bindCatalogControls() {
   // The from-to slider is gone — filtering happens via the two select fields at the top, jumping via
   // the bar on the right edge. The infinite scroll's sentinel is gone too: the page that just comes into view
   // is loaded (see _observePages).
-  G('cat-modal').addEventListener('click', e => {
-    if (e.target === e.currentTarget) closeCatModal();
-  });
-  G('cat-m-add').onclick = addCatalogSetToGallery;
 }
 
 async function loadCatalogMeta() {
@@ -185,41 +172,6 @@ function _catQuery(page) {
   return p.toString();
 }
 
-/**
- * Rebuild the list: load the first page, the rest as placeholder blocks.
- *
- * One block per page over the WHOLE result — only that way can the year bar jump somewhere instead of
- * filtering.
- */
-/** Without a filter "empty" means: the catalog has not been reconciled yet. What to do then depends on
- * the role and on whether the Rebrickable key is set. */
-function catalogEmptyState() {
-  const filtered = !!(_catState.q || _catState.theme || _catState.yearFrom || _catState.yearTo);
-  if (filtered)
-    return emptyState({
-      ico: 'search',
-      title: tRaw('catalog.no_results'),
-      text: tRaw('catalog.no_results_hint'),
-      button: resetButton('catalog'),
-    });
-  const title = tRaw('catalog.empty_title');
-  if (!loggedInAccount?.isAdmin)
-    return emptyState({ ico: 'catalog', title, text: tRaw('catalog.empty_hint_account'), button: undefined });
-  if (!String(settingsSnapshot?.rebrickable_api_key || '').trim())
-    return emptyState({
-      ico: 'catalog',
-      title,
-      text: tRaw('catalog.empty_without_key'),
-      button: { text: tRaw('rb_key.banner_link'), click: 'openRbHint', ico: 'key' },
-    });
-  return emptyState({
-    ico: 'catalog',
-    title,
-    text: tRaw('catalog.empty_hint'),
-    button: { text: tRaw('catalog.to_sync'), click: 'openTab', arg: 'monitor', ico: 'refresh' },
-  });
-}
-
 /** One block per page. The first one is filled, the others only hold space: ONE empty block instead of 60
  * placeholder tiles, with 25,000 sets that would be 25,000 elements. The height comes from the measured
  * first page, because the number of columns depends on the window. */
@@ -258,7 +210,7 @@ async function loadCatalogSets() {
   );
 
   if (!_catItems.length) {
-    setHtml(grid, catalogEmptyState());
+    setHtml(grid, catalogEmptyState(!!(_catState.q || _catState.theme || _catState.yearFrom || _catState.yearTo)));
     setScrollLabel(null);
     return;
   }
@@ -401,179 +353,6 @@ export async function loadPage(page) {
   }
 }
 
-/** @param {import('../../frontend-types/contract').CatalogSetItem} s */
-function catCard(s) {
-  // Preview via the server as for sets, parts and figures: smaller than the full CDN resolution, and already
-  // downloaded images (image_local) save the way to the CDN entirely.
-  const src = s.image_local || s.image_url;
-  const img = src
-    ? imageTag({ src: imgUrl(thumbUrl(src), 'only'), alt: '', fade: true, ph: 'set' })
-    : html`<span class="image-ph" aria-hidden="true">${placeholderContent('set')}</span>`;
-  const themeShort = s.theme_name ? s.theme_name.split(' › ').pop() : '';
-  const ownedBadge = s.owned
-    ? html`<span class="ibadge owned-badge">${ico('ok')}${s.owned_quantity > 1 ? tRaw('catalog.owned_badge_n', { n: s.owned_quantity }) : tRaw('catalog.owned_badge')}</span>`
-    : '';
-  // The theme tone for the design "farbfaecher" (themes/farbfaecher.css reads it as --fan-hue). Always
-  // set, not only with the design active: the variable costs nothing, and a query of the active design
-  // here would be a second place that has to know it. Without a theme number it stays away — then the
-  // stripe shows nothing instead of something wrong.
-  const thema = s.theme_id;
-  const hue = thema != null && Number.isInteger(thema) ? html` data-fan="${((thema % 12) + 12) % 12}"` : '';
-  const k = tileName();
-  // The plus in the corner is a mouse shortcut like the tiles' delete cross (no button inside the card);
-  // the key „+“ is its keyboard path.
-  return html`<div class="sc"${hue} tabindex="0" role="button"${k.attr} aria-keyshortcuts="+" data-sn="${s.set_number}" data-year="${s.year || ''}" data-click="openCatModal" data-arg="${s.set_number}">
-    <div class="ca"><span class="delbtn addbtn" data-click="quickAddCatalogSet" aria-hidden="true" data-arg="${s.set_number}"
-         data-key-hint="${tRaw('catalog.add_key')}" title="${tRaw('catalog.add_to_gallery')}">${ico('plus')}</span></div>
-    <div class="sci">${img}</div>
-    <div class="scb">
-      <div class="snum">${s.set_number}</div>
-      <div class="sname">${s.name || '—'}</div>
-      <div class="smeta"${k.teil(0)}>
-        <span class="smeta-text"${themeShort ? html` title="${themeShort}"` : ''}>${s.year || '—'}${themeShort ? html`${' · '}${themeShort}` : ''}</span>
-        <div class="sbadges">
-          ${s.num_parts ? html`<span class="parts-number">${tRaw('catalog.pieces_n', { n: s.num_parts.toLocaleString(locale()) })}</span>` : ''}
-          ${ownedBadge}
-        </div>
-      </div>
-    </div>
-  </div>`;
-}
-
-// ── Detail-Modal ──────────────────────────────────────────────────────────────
-/** @param {string} setNumber */
-async function openCatModal(setNumber) {
-  const d = await api('GET', `/v2/catalog/sets/${encodeURIComponent(setNumber)}`);
-  if (!d.success) {
-    showError(d);
-    return;
-  }
-  const s = d.set;
-  if (!s) return;
-  _catCurSet = s;
-  G('cat-m-tit').textContent = s.name || s.set_number;
-  G('cat-m-sub').textContent = s.set_number;
-  emptyLocationField('cat-m-storage');
-  // The full resolution in the detail directly from the CDN, not via the proxy: for a one-off large image
-  // that is faster and relieves the server; the proxy only pays off for the many small previews.
-  const detailSrc = s.image_local || s.image_url;
-  setDialogImage(G('cat-m-img'), detailSrc ? fullUrl(detailSrc) : PLACEHOLDER_SET, PLACEHOLDER_SET);
-  /** @type {[string, string | number][]} */
-  const rows = [
-    [tRaw('detail.year'), s.year || '—'],
-    [tRaw('detail.theme'), s.theme_name || '—'],
-    [tRaw('detail.pieces'), s.num_parts ? s.num_parts.toLocaleString(locale()) : '—'],
-    [tRaw('detail.minifigs'), s.minifigs || '—'],
-  ];
-  if (s.owned) rows.push([tRaw('catalog.owned'), '×' + s.owned_quantity]);
-  setHtml(
-    G('cat-m-det'),
-    rows.map(([k, v]) => detailRow(k, esc(String(v)))),
-  );
-  // The purchase link comes ready-made from the server (bricklinkLink.ts): built from the Rebrickable number, it was
-  // wrong for gear, books and collectible figures. If the item is not unambiguous, it points to the search — never
-  // hide it.
-  const bl = s.bricklink;
-  const blBtn = G('cat-m-bricklink');
-  blBtn.style.display = '';
-  blBtn.href = bl?.url || `https://www.bricklink.com/v2/search.page?q=${encodeURIComponent(s.set_number)}`;
-  blBtn.textContent = bl && bl.exact === false ? tRaw('catalog.search_bricklink') : tRaw('catalog.buy_bricklink');
-  blBtn.title =
-    bl && bl.exact === false
-      ? tRaw('catalog.search_bricklink_hint')
-      : bl && bl.type !== 'SET'
-        ? `BrickLink: ${bl.type} ${bl.number}`
-        : '';
-  // Button state: already owned → label "add again"
-  G('cat-m-add').textContent = s.owned ? tRaw('catalog.add_again') : tRaw('catalog.add_to_gallery');
-  G('cat-m-qty').value = '1';
-  G('cat-m-price').value = '';
-  // The set number is attached to the modal: the wishlist button lives in another module, and the modal knows
-  // what it shows anyway. An export of _catCurSet would be a second path to the same state.
-  G('cat-modal').dataset.setNumber = s.set_number;
-  G('cat-modal').classList.add('open');
-}
-
-/**
- * The plus on a card: the same detail with its add form, the cursor already in the quantity. After the
- * dialog took the focus, so closing it still returns to the card.
- * @param {string} setNumber
- * @param {Event | undefined} ev
- */
-async function quickAddCatalogSet(setNumber, ev) {
-  ev?.stopPropagation();
-  await openCatModal(setNumber);
-  if (!G('cat-modal').classList.contains('open')) return;
-  requestAnimationFrame(() => {
-    const qty = /** @type {HTMLInputElement} */ (G('cat-m-qty'));
-    qty.focus();
-    qty.select();
-  });
-}
-
-function closeCatModal() {
-  G('cat-modal').classList.remove('open');
-  _catCurSet = null;
-}
-
-// ── Add to gallery — uses the existing add-stream SSE flow ───────────────────
-async function addCatalogSetToGallery() {
-  if (!_catCurSet) return;
-  const num = _catCurSet.set_number;
-  const price = amountFromField('cat-m-price');
-  const quantity = quantityFromField('cat-m-qty');
-  if (!price.ok || !quantity.ok) return;
-  const qty = quantity.value;
-  const purchase_price = price.value;
-  const condition = G('cat-m-cond').value || 'N';
-  // Send the account along (the owner's find): the catalog dialog was the FOURTH capture path — gallery form,
-  // manual part and manual minifigure have long asked for the account, here it was missing. Consequence: a set
-  // added from the catalog always ended up in the own account without anyone noticing. Exactly the pattern
-  // that runs through this project.
-  const owner_user_id = selectedOwner('cat-m-owner');
-  // Read BEFORE closing: closeCatModal() clears the dialog, afterwards the field is empty. The owner's
-  // finding from 24.09. ("from the catalog into the gallery — storage location cannot be set") would otherwise only be half
-  // fixed.
-  const storage = selectedStorage('cat-m-storage');
-  closeCatModal();
-  showProgress(tRaw('gallery.adding_set', { num }), false);
-  try {
-    await streamRequest(
-      '/v2/sets/add-stream',
-      { set_number: num, quantity: qty, purchase_price, condition, owner_user_id, storage },
-      ev => {
-        handleSseEvent(ev, num);
-        if (ev.step === 'done') {
-          streamDone();
-          setTimeout(() => {
-            hideProgress();
-            toast(
-              tRaw(ev.action === 'added' ? 'gallery.set_added' : 'gallery.set_updated', {
-                num: ev.set_number,
-              }),
-              'success',
-            );
-            setLastImportAt(Date.now());
-            _patchCatalogOwned(num, qty); // owned badge in place (no reload: the scroll position stays)
-            emit('collectionLoad');
-          }, 800);
-        } else if (ev.step === 'error') {
-          streamDone();
-          setTimeout(() => {
-            hideProgress();
-            toast(ev.error, 'error');
-          }, 1500);
-        }
-      },
-    );
-  } catch (e) {
-    if (/** @type {Error} */ (e).name !== 'AbortError') {
-      hideProgress();
-      toast(errorMessage(e), 'error');
-    }
-  }
-}
-
 /**
  * Update a set's owned badge in the loaded list without reloading the list (infinite scroll:
  * the scroll position is kept).
@@ -595,12 +374,9 @@ function _patchCatalogOwned(setNumber, qty) {
 }
 
 // ── Register handlers with the dispatcher (see js/registry.js) ─────────────
-registerActions({
-  loadCatalogSets,
-  closeCatModal,
-  openCatModal,
-  quickAddCatalogSet,
-});
+registerActions({ loadCatalogSets });
+// Added from the detail dialog: the owned badge changes in place (no reload: the scroll position stays).
+subscribe('catalogSetOwned', ({ setNumber, qty }) => _patchCatalogOwned(setNumber, qty));
 
 // The application draws the bar (#app-scrollbar); the catalog only supplies the year next to it. Read from
 // the topmost visible tile — estimated only where nothing is loaded yet.
@@ -670,3 +446,5 @@ function _initYearRail() {
       : null,
   );
 }
+
+registerView('catalog', { open: initCatalog, reset: resetCatalog });

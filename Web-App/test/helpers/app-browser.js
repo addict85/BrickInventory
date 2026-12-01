@@ -121,6 +121,7 @@ async function cdp(wsUrl) {
  * @param [opt.phone] true: 390 × 844, mobile
  * @param [opt.movement] true: prefers-reduced-motion no-preference (otherwise reduce)
  * @param [opt.language] language of the account (default de)
+ * @param [opt.currency] account currency; default 'EUR' (the scenes carry EUR prices), null for the installation default
  * @param [opt.locale] locale of the browser (default de-DE)
  * @param [opt.allDesigns] true: load all design stylesheets. The page only loads the active one; whoever sets data-theme
  *        themselves would otherwise see the others without styling.
@@ -162,6 +163,10 @@ async function startApp(t, opt = {}) {
     uid,
     opt.language || 'de',
   ]);
+  // The scenes of these tests carry EUR prices; `currency: null` leaves the installation default (CHF).
+  const currency = opt.currency === undefined ? 'EUR' : opt.currency;
+  if (currency)
+    await db.run(`INSERT INTO user_settings (user_id, key, value) VALUES ($1, 'currency', $2)`, [uid, currency]);
   // Without this value the setup wizard would open above an empty collection and
   // every test would have to wait for it first; whoever checks it deletes the value in `bestand`.
   await db.run(`INSERT INTO global_settings (key, value) VALUES ('einrichtung_erledigt', '1')

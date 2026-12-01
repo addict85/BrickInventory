@@ -9,6 +9,8 @@ import { html } from './escaping.js';
 import { deleteFinal } from './deletion.js';
 import { loadLocationDefault } from './account-locations.js';
 import { loadLocations } from './detail-fields.js';
+import { registerView } from './view-hooks.js';
+import { background } from './error-capture.js';
 // Settings, storage locations section: the pool of locations the detail fields pick from; create, rename,
 // set as default, delete.
 
@@ -43,7 +45,7 @@ export async function loadLocationManagement() {
   const [v, b] = await Promise.all([api('GET', '/v2/storage/locations'), api('GET', '/v2/storage?accounts=own')]);
   if (!v?.success) return;
   // A new or renamed location shows up right away in the collection form's selects.
-  loadLocations().catch(() => {});
+  background(loadLocations(), 'storage-locations:loadLocations');
   const occupancy = new Map((b?.locations || []).map(o => [o.location, o]));
   const locations = v.locations || [];
   if (!locations.length) {
@@ -69,7 +71,7 @@ export async function loadLocationManagement() {
               data-arg2="${o.id === defaultId ? 1 : 0}"
               title="${tRaw(o.id === defaultId ? 'storage.default_is' : 'storage.default_set')}"
               aria-label="${tRaw(o.id === defaultId ? 'storage.default_is' : 'storage.default_set')}"
-              aria-pressed="${o.id === defaultId ? 'true' : 'false'}">${ico(o.id === defaultId ? 'star-full' : 'wanted')}</button></span>
+              aria-pressed="${o.id === defaultId ? 'true' : 'false'}">${ico(o.id === defaultId ? 'star-full' : 'star')}</button></span>
       <span data-style="padding:6px 0 6px 8px;border-bottom:1px solid var(--bdr);display:flex;align-items:center"><button class="btn bs location-icon" data-click="deleteLocation"${genuine()} data-arg="${o.id}"
               aria-label="${tRaw('common.delete')}: ${o.name}${occupied ? ` (${tRaw('storage.first_move_items', { like: how })})` : ''}" title="${occupied ? tRaw('storage.first_move_items', { like: how }) : tRaw('common.delete')}"
               data-arg2="${o.name}"${occupied ? ' disabled' : ''}>${ico('delete')}</button></span>
@@ -176,3 +178,5 @@ registerActions({
   deleteLocation,
   toggleLocationDefault,
 });
+
+registerView('locations', { open: loadLocationManagement });

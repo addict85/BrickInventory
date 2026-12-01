@@ -8,6 +8,8 @@
  *      Verweis auf UPGRADE.md trifft einen Anker“ (datenbank.ts, compose.yaml)
  *   B  in startup/database.ts again „UPGRADE.md, Abschnitt 29“ → red: „keine
  *      Abschnittsnummern mehr“
+ *   C  (01.12.2026) warnAtSuperuser() exits itself again (process.exit(1)) → red: „the function
+ *      throws, only server.ts ends the process“
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -66,10 +68,15 @@ test('every reference hits an anchor, no more section numbers; the startup messa
   sources.buildDist();
   const run = spawnSync(
     process.execPath,
-    ['-e', "require('./dist/startup/database.js').warnAtSuperuser({ asSuperuserConnected: async () => true })"],
+    [
+      '-e',
+      "const s = require('./dist/startup/database.js'); s.warnAtSuperuser({ asSuperuserConnected: async () => true })" +
+        ".then(() => console.log('started'), e => { console.error(e.message); console.log('refused=' + (e instanceof s.StartRefused)); })",
+    ],
     { cwd: WEB, encoding: 'utf8', env: { ...process.env, NODE_ENV: 'production', DB_SUPERUSER_ALLOWED: '' } },
   );
-  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.equal(run.status, 0, `the function throws, only server.ts ends the process: ${run.stderr}`);
+  assert.match(run.stdout, /refused=true/, 'refused with StartRefused');
   const inMessage = references(run.stderr);
   assert.deepEqual(inMessage, ['eigene-datenbankrolle', 'superuser-ausnahme'], run.stderr);
   for (const a of inMessage) assert.ok(ANCHOR.has(a), `the start message as superuser points to an anchor: #${a}`);

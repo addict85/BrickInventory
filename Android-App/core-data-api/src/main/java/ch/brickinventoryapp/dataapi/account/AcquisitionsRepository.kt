@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.dataapi.account
 
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PurchaseChange
 import ch.brickinventoryapp.model.domain.PurchaseCorrection
 import ch.brickinventoryapp.model.domain.PurchasesView
@@ -13,7 +14,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 interface AcquisitionsRepository {
     suspend fun getAcquisitions(setNumber: String): Outcome<PurchasesView>
 
-    suspend fun updateAcquisition(setNumber: String, acqId: Int, purchasePrice: Double? = null,
+    suspend fun updateAcquisition(setNumber: String, acqId: Int, purchasePrice: Money? = null,
                                   condition: Condition? = null, quantity: Int? = null, date: String? = null,
                                   ownerUserId: Int? = null): Outcome<PurchaseChange>
 

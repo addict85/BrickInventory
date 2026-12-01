@@ -160,8 +160,8 @@ handelte der Prozess für jede gerade aktive Sitzung.
   - Für Sitzung **und** App-Token gleich.
   - Beweis: Mit aktivem zweitem Faktor nur dieser — TOTP-Code, Wiederherstellungscode
     oder Passkey mit Nutzerprüfung (UV); das Passwort allein genügt dann nicht. Ohne
-    zweiten Faktor das aktuelle Passwort. Jeder Schritt braucht seinen eigenen Beweis;
-    es gibt kein Zeitfenster: Ein TOTP-Schritt, ein Wiederherstellungscode und eine
+    zweiten Faktor das aktuelle Passwort. Jeder Schritt braucht seinen eigenen Beweis (eine
+    Ausnahme unten); es gibt kein Zeitfenster: Ein TOTP-Schritt, ein Wiederherstellungscode und eine
     Passkey-Challenge gelten je einmal.
   - Ein Mechanismus: Die Route trägt im Vertrag `stepUp` (`stepUpProof()` in
     `src/contract/base.ts`, OpenAPI `x-step-up`), prüft mit `requireStepUp()`
@@ -181,6 +181,15 @@ handelte der Prozess für jede gerade aktive Sitzung.
     (`DELETE /auth/users/:id/second-factor`, nach 24 Stunden mit Mail und Abbruchlink,
     Eintrag `second_factor_removed` im Verwaltungsprotokoll); danach gilt wieder das
     Passwort als Beweis — `step-up-db`, `admin-takeover-db`.
+  - Einzige Ausnahme, die erzwungene Ersteinrichtung (Entscheid des Inhabers, 01.12.2026):
+    Die Anmeldung mit dem Startpasswort gilt als Beweis für den erzwungenen
+    Passwortwechsel, dieser Wechsel als Beweis für die erzwungene Einrichtung des zweiten
+    Faktors (Verwalter ohne Faktor); ebenso eine frische Anmeldung eines Verwalters ohne
+    Faktor für dessen Einrichtung. Nur in der Browser-Sitzung (kein App-Token), nur für
+    genau diesen einen Schritt, einmal und höchstens fünf Minuten
+    (`src/account/http/onboardingProof.ts`, `requireStepUp(…, schritt)`). Ein mitgesandter
+    Beweis wird wie immer geprüft; eine gewöhnliche Sitzung braucht ihn weiter —
+    `onboarding-step-up-db`.
   - Tests: `step-up-db` (jede markierte Route ohne Beweis abgelehnt, mit falschem
     abgelehnt, mit Beweis angenommen, Sitzung und Token), `household-join-db`,
     `passkeys-db`, `step-up-ui`, `step-up-lasting-access-browser` (Haushalt und QR im
@@ -271,7 +280,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   ein Mindest-Patchstand (`ATTESTATION_PATCH_MINIMUM`). Die Liste lädt der
   Job-Prozess alle sechs Stunden (Auftrag `widerrufsliste`); fehlt sie oder ist
   sie älter als `ATTESTATION_REVOCATION_DAYS` (7), nimmt der Server keinen neuen
-  Schlüssel an, statt ungeprüft anzunehmen (UPGRADE.md §60) —
+  Schlüssel an, statt ungeprüft anzunehmen (UPGRADE.md bis 83d65e5d, §60) —
   `devices-attestation`, `step-protection-db`, `attestation-revocation-list-db`.
 - Passwörter vergleicht nur `passwortPasst` (`src/account/passwordHash.ts`):
   `bcrypt.compare` steht nur im Pool, `@node-rs/argon2` nur dort —
@@ -608,11 +617,11 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - `migration` hängt ebenfalls nur an `db-net`, `schluessel`, `daten-rechte`
   und `caddy-rechte` laufen ohne Netz. `app`, `jobs` und `caddy` brauchen das
   Internet; den Weg ins Heimnetz sperrt optional eine `DOCKER-USER`-Regel auf
-  ihr festes Subnetz (UPGRADE.md, Abschnitt 52) — `compose-hardening`.
+  ihr festes Subnetz (UPGRADE.md#caddy-image) — `compose-hardening`.
 - Mehrere Web-Prozesse je Datenbank: Budget je Konto und PDF-Tickets zählen in
   PostgreSQL (`api_budget`, `pdf_tickets`, Migration 0135), Anmelde- und
   Gutscheinbremsen schon vorher; die Kontoschranke schützt bewusst den Speicher
-  des einzelnen Prozesses (UPGRADE.md §71) — `web-two-instances-db`.
+  des einzelnen Prozesses (UPGRADE.md#mehrere-web-prozesse) — `web-two-instances-db`.
 - Ohne `NODE_ENV` gelten alle Regeln des Betriebs (Startverbote, Superuser-
   Verbot, verborgene 5xx-Texte, sicheres Cookie); nur `development` und
   `test` lockern sie — `operation-without-node-env-db`.
@@ -700,7 +709,7 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   476e4a4, M1; Tiefprüfung A-S-5): Auf Android 11–15 nur mit abgetipptem
   Fingerabdruck aus dem Browser am Rechner, ab Android 16 (CT im System) mit
   einem bewussten Tipp. Caddy behält seinen
-  Schlüssel beim Erneuern (`reuse_private_keys`, UPGRADE.md Abschnitt 62), damit
+  Schlüssel beim Erneuern (`reuse_private_keys`, UPGRADE.md#schluessel-behalten), damit
   die Frage selten und auffällig bleibt.
 - **Daten auf dem Gerät** (N1, N3): Adresse, Benutzername, Herkunft des Tokens,
   Widget-Zahlen und Abmeldeaufträge liegen unter einem Keystore-Schlüssel, der
@@ -786,7 +795,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Erste Kopplung des Wurzelzertifikats**: Wer `/ca.crt` bei der ersten
   Installation auf einem Gerät abfängt, kann eine eigene Wurzel unterschieben.
   Abhilfe ist der Abgleich des Fingerabdrucks mit dem auf dem Server
-  (UPGRADE.md §14). Die App ist davon nicht betroffen: Sie bekommt den
+  (UPGRADE.md#wurzelzertifikat). Die App ist davon nicht betroffen: Sie bekommt den
   Fingerabdruck über den QR-Code vom angemeldeten Bildschirm.
 - **Reichweite der internen CA**: Ein Gerät, das die Wurzel installiert,
   vertraut ihr für jede Adresse. Wer `caddy/data/` (Schlüssel) erbeutet, kann

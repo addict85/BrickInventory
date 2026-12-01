@@ -264,7 +264,9 @@ test('the finances view shows avg_price as market price', async () => {
 });
 
 test('finances: purchase price instead of a second market price column', () => {
-  const fin = fs.readFileSync(path.join(ROOT, 'public', 'js', 'finances.js'), 'utf8');
+  const fin = ['finances.js', 'finance-rows.js']
+    .map(f => fs.readFileSync(path.join(ROOT, 'public', 'js', f), 'utf8'))
+    .join('\n');
   // The sets table had two price columns for the same concept.
   assert.doesNotMatch(fin, /t\('finance\.qty_avg'\)/, 'The quantity-weighted column has been dropped');
   // Cost (quantity × purchase price) before market price, the same for all three tables.

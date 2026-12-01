@@ -40,12 +40,13 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: bash .github/scripts/web-changes.sh
 
-  test:
+  # Everything but the suite: types, lint, contract, build, backup. Runs beside the shards.
+  checks:
+    name: pruefungen
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
-    # Green in 23–30 minutes; test/helpers/expiry.js ends a hanging file, this catches the rest.
-    timeout-minutes: 45
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: Web-App
@@ -60,23 +61,15 @@ jobs:
           --health-cmd "pg_isready -U tester -d cattest"
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      # The superuser only creates databases and roles; the tests connect with the operation roles.
       TEST_DATABASE_URL: postgres://tester:tester@localhost:5432/cattest
       REQUIRE_DB: '1'
-      REQUIRE_BROWSER: '1'
-      REQUIRE_CADDY: '1'
-      SESSION_SECRET: ci-secret-only-for-the-test-run-long-enough
-      # Four files at once fit the runner's cores and the service's max_connections.
-      TEST_PARALLEL: '4'
-      TEST_PARALLEL_BROWSER: '2'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - name: PostgreSQL-Klient, Caddy und age bereitstellen
+      - name: PostgreSQL-Klient und age bereitstellen
         working-directory: ${{ github.workspace }}
         run: |
           bash .github/scripts/pg-client.sh
-          bash .github/scripts/caddy-bin.sh
           command -v age || { sudo apt-get update -qq && sudo apt-get install -y -qq age; }
       - uses: ./.github/actions/web-setup
       # A tarball the registry did not sign is red.
@@ -108,13 +101,105 @@ jobs:
       # backup.sh against the real schema, restored, every table with the same row count.
       - name: Sicherung und Wiederherstellung
         run: node scripts/test-run.js test/backup-restore-db.test.js
+      - name: Sicherheitsprüfung der Abhängigkeiten
+        run: bash ../.github/scripts/npm-audit.sh
+
+  # The suite in four shards (scripts/test-run.js --shard, files dealt out by hash): one runner
+  # took 23–30 minutes. Each shard has its own database service and template.
+  test-shard:
+    name: tests ${{ matrix.shard }}/4
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    # test/helpers/expiry.js ends a hanging file, this catches the rest.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: Web-App
+    services:
+      postgres:
+        image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+        env: { POSTGRES_USER: tester, POSTGRES_PASSWORD: tester, POSTGRES_DB: cattest }
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tester -d cattest"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # The superuser only creates databases and roles; the tests connect with the operation roles.
+      TEST_DATABASE_URL: postgres://tester:tester@localhost:5432/cattest
+      REQUIRE_DB: '1'
+      REQUIRE_BROWSER: '1'
+      REQUIRE_CADDY: '1'
+      SESSION_SECRET: ci-secret-only-for-the-test-run-long-enough
+      # Four files at once fit the runner's cores and the service's max_connections.
+      TEST_PARALLEL: '4'
+      TEST_PARALLEL_BROWSER: '2'
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - name: PostgreSQL-Klient, Caddy und age bereitstellen
+        working-directory: ${{ github.workspace }}
+        run: |
+          bash .github/scripts/pg-client.sh
+          bash .github/scripts/caddy-bin.sh
+          command -v age || { sudo apt-get update -qq && sudo apt-get install -y -qq age; }
+      - uses: ./.github/actions/web-setup
       # pipefail, otherwise tee decides the exit code.
       - name: Tests
         run: |
           set -o pipefail
-          npm test -- --coverage 2>&1 | tee "$RUNNER_TEMP/test.log"
+          mkdir -p shard-result
+          npm test -- --coverage --shard "$SHARD/4" --summary shard-result/summary.json 2>&1 | tee "$RUNNER_TEMP/test.log"
+      - name: Ergebnis des Teils ablegen
+        if: always()
+        run: cp coverage/coverage-final.json shard-result/ || true
+      - name: Ergebnis hochladen
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: web-shard-${{ matrix.shard }}
+          path: Web-App/shard-result/
+          if-no-files-found: ignore
+      - name: Rote Tests auflisten
+        if: failure()
+        run: bash ../.github/scripts/web-red-tests.sh "$RUNNER_TEMP/test.log"
+
+  # “test” is the required check on main: green only if the checks and every shard are green.
+  # It adds up the shards' closing lines and merges their coverage before checking the limits.
+  test:
+    needs: [changes, checks, test-shard]
+    if: always() && needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Web-App
+    steps:
+      - name: Prüfungen und alle Teile grün?
+        working-directory: ${{ github.workspace }}
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          SHARDS: ${{ needs.test-shard.result }}
+        run: |
+          [ "$CHECKS" = success ] || { echo "::error::checks: $CHECKS"; exit 1; }
+          [ "$SHARDS" = success ] || { echo "::error::test shards: $SHARDS"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/web-setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: web-shard-*
+          path: Web-App/shards
+      - name: Abschlusszeile aller Teile
+        run: node scripts/test-run.js --aggregate shards
       - name: Abdeckung
-        run: node scripts/coverage.js check
+        run: node scripts/coverage.js merge shards && node scripts/coverage.js check
       - name: Abdeckungsbericht
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -125,8 +210,3 @@ jobs:
             Web-App/coverage/coverage-summary.json
             Web-App/coverage/areas.json
           if-no-files-found: ignore
-      - name: Rote Tests auflisten
-        if: failure()
-        run: bash ../.github/scripts/web-red-tests.sh "$RUNNER_TEMP/test.log"
-      - name: Sicherheitsprüfung der Abhängigkeiten
-        run: bash ../.github/scripts/npm-audit.sh

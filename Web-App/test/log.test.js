@@ -42,22 +42,22 @@ test('a line is JSON with time, level, message, request and context', t => {
   assert.deepEqual(
     { ...warn, pid: 0 },
     {
-      zeit: '2026-10-30T12:00:00.000Z',
-      stufe: 'warn',
+      time: '2026-10-30T12:00:00.000Z',
+      level: 'warn',
       message: 'Preis fehlt für 10294-1',
       pid: 0,
       rid: 'ab12',
-      kontext: { condition: 'N' },
+      context: { condition: 'N' },
     },
   );
   assert.equal(warn.pid, process.pid);
   const info = JSON.parse(m.out[0]);
-  assert.equal(info.stufe, 'info');
+  assert.equal(info.level, 'info');
   assert.equal(info.rid, undefined);
   const error = JSON.parse(m.err[1]);
   assert.equal(error.message, 'kaputt Verbindung weg');
-  assert.equal(error.kontext.error.message, 'Verbindung weg');
-  assert.match(error.kontext.error.stack, /log\.test\.js/);
+  assert.equal(error.context.error.message, 'Verbindung weg');
+  assert.match(error.context.error.stack, /log\.test\.js/);
 });
 
 test('a line break stays in one entry; placeholders take the values', async t => {
@@ -75,7 +75,7 @@ test('a line break stays in one entry; placeholders take the values', async t =>
   await P.emptyLog();
   const json = JSON.parse(m.err[0]);
   assert.equal(json.message, '[route] GET /x ⏎ [route] gefälscht ⏎  404:');
-  assert.deepEqual(json.kontext, { ok: 1 });
+  assert.deepEqual(json.context, { ok: 1 });
   assert.equal(JSON.parse(m.out[0]).message, 'ohne Platzhalter ab');
   for (const [, text] of written) assert.doesNotMatch(text, /[\r\n]/, text);
 });
@@ -116,7 +116,7 @@ test('write errors: immediately, then collected per minute', async t => {
   const messages = () => m.err.map(z => JSON.parse(z)).filter(z => z.message.startsWith('app_logs:'));
   assert.equal(messages().length, 1, 'within the minute only the first message');
   assert.equal(messages()[0].message, 'app_logs: 3 row(s) not written');
-  assert.equal(messages()[0].kontext.last_error, 'Datenbank weg');
+  assert.equal(messages()[0].context.last_error, 'Datenbank weg');
   m.clock += 60_000;
   P.reportWriteError();
   assert.equal(messages().length, 2);

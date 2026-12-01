@@ -28,6 +28,7 @@ import {
   loadManualAcquisitions,
   rememberPricesForAccountBefore,
 } from './valuation';
+import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
 function conditionsOf(acqs: { condition?: string | null }[]): ConditionState[] {
   if (!acqs?.length) return ['N'];
@@ -153,7 +154,10 @@ export async function valueMinifigs(k: FinancesContext, viewerId: number, idsCho
 
 export async function traceMinifigs(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope) {
   const uids = asIds(await k.household.scopeFrom(idsChoice));
-  const [currency, ttl] = await Promise.all([k.settings.userValue(viewerId, 'currency', 'EUR'), priceTtlHours(k)]);
+  const [currency, ttl] = await Promise.all([
+    k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY),
+    priceTtlHours(k),
+  ]);
   const manualFigs = await k.valuation.manualMinifigsToValuation(uids);
   if (!manualFigs.length)
     return {
@@ -231,7 +235,10 @@ export async function valueParts(k: FinancesContext, viewerId: number, idsChoice
 
 export async function traceParts(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope) {
   const uids = asIds(await k.household.scopeFrom(idsChoice));
-  const [currency, ttl] = await Promise.all([k.settings.userValue(viewerId, 'currency', 'EUR'), priceTtlHours(k)]);
+  const [currency, ttl] = await Promise.all([
+    k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY),
+    priceTtlHours(k),
+  ]);
   const manualParts = await k.valuation.manualPartsToValuation(uids);
   if (!manualParts.length)
     return {

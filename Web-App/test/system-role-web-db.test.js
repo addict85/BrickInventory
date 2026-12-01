@@ -129,7 +129,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       await db.run('DELETE FROM users WHERE id = ANY($1)', [[a, b]]);
     });
     await db.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, '10001-1'), ($2, '10002-1')`, [a, b]);
-    // A new view over an account table, afterwards 0119 again (UPGRADE.md, section 65) and 0120.
+    // A new view over an account table, afterwards 0119 again (UPGRADE.md#systemrolle-web) and 0120.
     await db.run(`CREATE VIEW ${name} AS SELECT user_id, set_number FROM sets`);
     // 0119 is history and still names table and column by their old
     // names (auftrags_arten.art); 0124 (applied long ago) would otherwise have renamed them

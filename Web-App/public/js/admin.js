@@ -6,6 +6,7 @@ import { ico, G, setHtml, ifVisible } from './dom.js';
 import { fmtDate } from './format.js';
 import { toast, showError } from './messages.js';
 import { html } from './escaping.js';
+import { registerView } from './view-hooks.js';
 
 // ── JOB STATUS ───────────────────────────────────────────
 /** @type {ReturnType<typeof setInterval> | null} */
@@ -320,3 +321,12 @@ export function stopJobPolling() {
   if (jobPollTimer) clearTimeout(jobPollTimer);
   jobPollTimer = null;
 }
+
+// The job status polls only while the monitor tab is open.
+registerView('monitor', {
+  open: () => {
+    stopJobPolling();
+    pollJobStatus();
+  },
+  leave: stopJobPolling,
+});

@@ -20,7 +20,7 @@ interface SetsRepository {
                        condition: Condition? = null, ownerUserId: Int? = null,
                        storage: String? = null): Outcome<SetRecorded>
 
-    suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Double? = null, condition: Condition? = null): Outcome<Int?>
+    suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Money? = null, condition: Condition? = null): Outcome<Int?>
 
     suspend fun changeQuantityBy(setNumber: String, step: Int): Outcome<Int?>
 

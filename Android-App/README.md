@@ -99,7 +99,7 @@ Token-Verwaltung erfolgt über das Web-Interface unter Einstellungen → Mobile 
 
 ## Weiter
 
-- [docs/RELEASE.md](docs/RELEASE.md) — Release signieren, Zertifikat, Etikett, Beschreibungsschlüssel
+- [../docs/ANDROID-RELEASE.md](../docs/ANDROID-RELEASE.md) — Release signieren, Zertifikat, Etikett, Beschreibungsschlüssel, Einstellungen in GitHub
 - [docs/CI.md](docs/CI.md) — Continuous Integration, Testarten, Abhängigkeiten und Lieferkette
 - [docs/SECURITY.md](docs/SECURITY.md) — Datenschutz, Netz, Daten auf dem Gerät, Manipulationsschutz
 - [docs/MODULES.md](docs/MODULES.md) — Module und ihre Grenzen

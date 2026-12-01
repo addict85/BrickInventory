@@ -23,6 +23,8 @@
  *   O  focusIfDa() without el.focus() → red: “focus after undo” (stays on the heading)
  *   P  #tab-monitor .mon-buttons .btn without hyphens:manual → red: “cancel in one line” (42 > 33 px)
  *   Q  phone text back to “neben dem Titel” → red: “empty collection on the phone”
+ *   R  (01.12.) `.empty .hint-wide { display: none; }` out of mobile.css → red: “empty collection
+ *      on the phone” (the „Importieren“ text shows next to the ••• text)
  *
  * N16 (date field 11/14/2026): the native field formats by the browser's language, not by `lang`;
  * what is checked is only that the page sets its language correctly.
@@ -444,10 +446,11 @@ async function emptyCollection(_t, a, kid) {
     const m =
       await b.evaluate(`(() => { const s = document.querySelector('#tab-gallery .import-menu > summary').getBoundingClientRect();
       const w = document.querySelector('#tab-gallery .collection-choice').getBoundingClientRect();
-      return { text: ${text('#gallery .empty p')}, right: innerWidth - s.right, upper: s.top - w.top,
+      return { text: ${text('#gallery .empty p .hint-phone')}, wide: getComputedStyle(document.querySelector('#gallery .empty .hint-wide')).display, right: innerWidth - s.right, upper: s.top - w.top,
         title: getComputedStyle(document.querySelector('#tab-gallery .ph h1')).opacity }; })()`);
     assert.equal(m.title, '0', 'Test data: title invisible on the phone');
-    assert.match(m.text, /Mehr → Import und Export/);
+    assert.match(m.text, /Knopf ••• oben rechts/);
+    assert.equal(m.wide, 'none', 'the wide-screen text („Importieren“) shows on the phone');
     assert.ok(m.right < 40 && Math.abs(m.upper) < 20, `••• not at the top right: ${JSON.stringify(m)}`);
   } finally {
     await size(b, 1280, false);

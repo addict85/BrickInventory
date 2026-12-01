@@ -207,6 +207,10 @@ function returnTarget(el) {
   return summary && visible(summary) ? summary : null;
 }
 
+/** An open combobox list (set-suggest.js) closes first, per APG; its own handler does that.
+ * @param {HTMLElement | null} el */
+const comboboxOpen = el => el?.getAttribute('role') === 'combobox' && el.getAttribute('aria-expanded') === 'true';
+
 /** @param {KeyboardEvent} ev */
 function keyPressed(ev) {
   const dialog = topDialog();
@@ -229,6 +233,7 @@ function keyPressed(ev) {
       focusPanel(dialog);
       return;
     }
+    if (comboboxOpen(active)) return;
     // An open disclosure menu inside the dialog ("More actions") closes first, like any menu per APG;
     // only the next Escape closes the dialog.
     const menu = /** @type {HTMLDetailsElement | null | undefined} */ (active?.closest('details[open]'));

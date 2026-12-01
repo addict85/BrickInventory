@@ -1,5 +1,5 @@
 /**
- * UX review, findings 36–42, in real Chrome on the real server (@einzeln: Chrome):
+ * UX review, findings 36–42, in real Chrome on the real server (@serial: Chrome):
  *   36 instructions in the set detail: tap targets, contrast, kinds as text, new-tab hint
  *   37 the themes noppe, hochglanz, werkbank style the dialogs (.modal)
  *   38 finance placeholder without the non-existent button, translated

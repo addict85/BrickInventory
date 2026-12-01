@@ -18,7 +18,7 @@ const ROOT = path.join(__dirname, '..');
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const withoutComments = (/** @type {string} */ s) => require('./helpers/sources').withoutComments(s);
 
-const PROGRESS = 'public/js/progress.js';
+const PROGRESS = 'public/js/progress-steps.js';
 
 test('only ONE version builds the line for the import log', () => {
   const sources = fs

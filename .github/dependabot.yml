@@ -1,7 +1,7 @@
 # Hält gepinnte Fassungen aktuell: Actions (Commit-SHA), Images in Dockerfile und
 # compose.yaml (Digest), npm der Web-App und Gradle der Android-App. Dependabot statt
 # Renovate, weil es ohne eine zusätzlich installierte App läuft; die renovate.json lag
-# seit dem 2. November ohne einen einzigen PR da (UPGRADE.md, Abschnitt 63).
+# seit dem 2. November ohne einen einzigen PR da (UPGRADE.md bis 83d65e5d, Abschnitt 63).
 # Neue Fassungen erst nach drei Tagen (cooldown): Ein gekapertes Paket fällt meist in
 # dieser Zeit auf. Kleine Sprünge gesammelt, grosse einzeln; montags früh.
 version: 2

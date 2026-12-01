@@ -50,9 +50,9 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
   Servers, HTTP-Code), dann der Posten entfernt: Stirbt der Prozess dazwischen,
   bleibt der Hinweis.
 - Ein Posten, der 20-mal „später“ bekam (`MAX_ATTEMPTS`, mit dem Backoff von
-  WorkManager etwa zwei Tage), wird ebenfalls verworfen.
+  WorkManager höchstens etwa 58 Stunden), wird ebenfalls verworfen.
 - Ein unlesbarer Posten (altes oder kaputtes Format) wird beim nächsten Lauf als
-  verworfen gemeldet (`unlesbar`), nie still gelöscht und nie zum Blocker.
+  verworfen gemeldet (`DiscardedItem.unreadable`), nie still gelöscht und nie zum Blocker.
 - Die App zeigt jeden verworfenen Posten einmal an (`OutboxNotifier`); nach dem
   Quittieren (`acknowledgeDiscarded`) ist er weg.
 
@@ -66,9 +66,15 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
   gespeicherte Antwort (`Idempotent-Replay: true`) ohne zweite Wirkung; derselbe
   Schlüssel mit anderem Inhalt ist ein 422. Geprüft end-to-end in
   `Web-App/test/idempotency-replay-db.test.js`.
-- Lebensdauer: Der Server hält Schlüssel **24 Stunden** (`EXPIRY_HOURS`), die App
-  versucht bis zu etwa zwei Tage. Kam die erste Antwort nicht an und gelingt die
-  Wiederholung erst nach 24 Stunden, wirkt sie ein zweites Mal. Bewusst
-  hingenommen: Ein Posten, der einen Tag lang nicht durchkommt, ist selten, und
-  Mengen sind sichtbar korrigierbar. Wer das schliessen will, hebt
-  `EXPIRY_HOURS` über die Versuchsdauer der App.
+- Lebensdauer: Der Server hält Schlüssel **72 Stunden** (`EXPIRY_HOURS`), die App
+  versucht höchstens etwa 58 Stunden (`MAX_ATTEMPTS` Läufe, Backoff ab
+  `OutboxWorker.BACKOFF_SECONDS`, verdoppelt bis zur Obergrenze von WorkManager).
+  Jede Wiederholung trifft also noch auf den gespeicherten Schlüssel. Beide Werte
+  hängen an `shared/idempotency.json`: `Web-App/test/idempotency-db.test.js` hält
+  `EXPIRY_HOURS` daran, `OutboxRetryWindowTest` rechnet die Versuchsdauer der App
+  nach und verlangt, dass sie kürzer ist. Wer `MAX_ATTEMPTS` oder den Backoff
+  erhöht, sieht dort rot und hebt zuerst den Wert in `shared/`.
+- Nicht mitgezählt ist Zeit, in der WorkManager gar nicht läuft (kein Netz,
+  Standby-Bucket des Geräts): Sie verlängert die Spanne, ohne dass ein Versuch
+  zählt. Ein Gerät, das nach einer verlorenen Antwort drei Tage ohne Netz bleibt,
+  kann eine Änderung darum noch zweimal wirken lassen.
