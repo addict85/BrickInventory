@@ -232,9 +232,9 @@ const LAYOUT = phone => `(() => {
   }
   // 9. Verdeckt: Ein darübergelegter Knopf (position: absolute) liegt auf
   //    einer Textzeile im Fluss der Seite — dort ist der Text nicht lesbar.
-  //    Aufgeklappte Menüs liegen mit Absicht über der Seite.
+  //    Aufgeklappte Menüs und Meldungen (#toasts) liegen mit Absicht über der Seite.
   const absolut = (e) => { for (let x = e; x; x = x.parentElement) { const p = getComputedStyle(x).position; if (p === 'absolute') return true; if (p === 'fixed' || p === 'sticky') return false; } return false; };
-  const darueber = eindeutig.filter(z => absolut(z.flaeche) && !z.flaeche.closest('.import-toggle, #umenu-pop, [role=menu], [role=listbox]'));
+  const darueber = eindeutig.filter(z => absolut(z.flaeche) && !z.flaeche.closest('.import-toggle, #umenu-pop, [role=menu], [role=listbox], #toasts'));
   for (const { n, e } of zeilenText) {
     if (absolut(e) || fest(e) || !visible(e)) continue;
     const b = document.createRange(); b.selectNodeContents(n);

@@ -152,8 +152,8 @@ test('metrics, charts, messages', { timeout: 280_000 }, async t => {
     assert.equal(z.owned, 0, 'no actions against the own account');
     assert.deepEqual(
       [z.otherDirect, z.otherMore],
-      [1, 2],
-      'password directly, deactivate and delete behind „Weitere“; the role is on the chip',
+      [1, 3],
+      'password directly; deactivate, „Zum Administrator machen“ and delete behind „Weitere“',
     );
   });
 

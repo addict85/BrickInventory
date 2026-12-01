@@ -236,7 +236,7 @@ async function minusAtOne(_t, a) {
   const prior = writing();
   const m = await state();
   assert.equal(m.locked, 'true', `„−“ not disabled with one copy: ${JSON.stringify(m)}`);
-  assert.equal(m.title, 'Zum Entfernen: „Set löschen“ unter „Weitere Aktionen“');
+  assert.equal(m.title, 'Zum Entfernen: Knopf „Löschen“ unten');
   assert.equal(m.description, m.title, 'screen readers do not hear the hint');
   await b.evaluate(`document.getElementById('m-qty-dec').click(); true`);
   await a.sleep(700);

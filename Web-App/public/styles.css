@@ -232,6 +232,7 @@
     .ctitle{font-size:var(--fs-3);font-weight:700;color:var(--txt);margin-bottom:1rem}
     .frow{display:flex;gap:var(--sp-3);align-items:flex-end;flex-wrap:wrap}
     .fg{display:flex;flex-direction:column;gap:var(--sp-1);flex:1;min-width:145px}
+    .fg[hidden]{display:none}
     .fg input,.fg select,.fg textarea{box-sizing:border-box;height:max(38px,2.6em);padding:.5rem .75rem;border:1px solid var(--field-border);border-radius:var(--rad);background:var(--sur);color:var(--txt);font-size:var(--fs-3);font-family:inherit;width:100%}
     .fg input[type=email]{height:max(38px,2.6em)}
     label{font-size:var(--fs-1);font-weight:600;color:var(--s600)}
@@ -269,6 +270,8 @@
     .btn-sm{padding:5px 11px;font-size:var(--fs-1)}
     /* Target size on desktop at least 24 × 24 px (WCAG 2.5.8); on the phone the 44 px rule from mobile.css applies. */
     .btn{min-height:24px;min-width:24px;justify-content:center}
+    /* display:inline-flex above beats the browser's [hidden]: a hidden passkey button stood visible. */
+    .btn[hidden]{display:none}
     label:has(> input[type="checkbox"]),label:has(> input[type="radio"]),summary{min-height:24px}
     .ibox a[href]{display:inline-flex;align-items:center;min-height:24px}
     :where(.job-sched-input){min-height:24px}
@@ -461,6 +464,8 @@
     /* Actions of the user table: icon and word. */
     .user-actions{display:flex;gap:5px;flex-wrap:wrap}
     .fsub{font-size:var(--fs-1);color:var(--mut);margin-top:4px}
+    /* As tall as the other controls of the finances on a desktop. */
+    .fsub .access-enter{min-height:32px}
     .fsub:empty{display:none}
     /* Basis of the four cards: what is computed and what is not. */
     .fin-basis{display:flex;gap:8px;align-items:flex-start;margin:-0.5rem 0 1.5rem;font-size:var(--fs-2);color:var(--mut);line-height:1.45}
@@ -666,8 +671,9 @@
 
     /* TOAST */
     #toasts{position:fixed;bottom:1.25rem;right:1.25rem;display:flex;flex-direction:column;gap:7px;z-index:9999}
-    /* Wide screens: under the tab bar, beside the page title, instead of over the last row of cards. */
-    @media (min-width:641px){#toasts{top:calc(var(--header-h) + 3.75rem);bottom:auto}}
+    /* Wide screens: bottom centre. At the top right they covered the banner's and the set dialog's
+       buttons; a dialog's footer keeps its buttons at the sides, so the middle is free. */
+    @media (min-width:641px){#toasts{left:50%;right:auto;transform:translateX(-50%);align-items:center}}
     .toast{background:var(--sur);border:1px solid var(--bdr);border-radius:10px;padding:11px 15px;font-size:var(--fs-3);min-width:240px;max-width:360px;display:flex;align-items:center;gap:9px;box-shadow:var(--sh2);animation:tIn .25s ease}
     /* Closing stays at the top right, however the rest wraps. */
     .toast{cursor:default;flex-wrap:wrap;position:relative}
@@ -1321,6 +1327,7 @@ p.mon-quiet{margin:0 0 .35rem}
 .v-more > .more-list .btn{justify-content:flex-start;text-align:left}
 .v-more:not([open]) > .more-list{display:none}
 .v-more.nach-top > .more-list{top:auto;bottom:calc(100% + 4px);left:0;right:auto}
+.user-actions .v-more.nach-top > .more-list{left:auto;right:0}
 
 /* Views from the account menu: on a wide screen two columns of cards instead of one narrow column next to empty space. */
 .fg[hidden]{display:none}

@@ -13,10 +13,13 @@ import { fmtDate, fmtMoney, fmtN, fmtPct } from './format.js';
  * cache or fresh changes nothing about the number. title AND aria-label, otherwise it is an
  * unexplained symbol for screen readers too.
  */
-/** @param {{ error?: string | null, no_price?: boolean | null, bl_unknown?: boolean | null }} s */
+/** @param {{ error?: string | null, error_code?: string | null, no_price?: boolean | null, bl_unknown?: boolean | null }} s */
 function priceStatusBadge(s, neutral = false) {
-  // If the price is missing almost everywhere (no credentials, service hasn't run yet), it is not
-  // this row's error: grey instead of red, with the reason in the tooltip.
+  // Without BrickLink access nothing was fetched, so nothing failed: the reason alone, grey.
+  if (s.error && s.error_code === 'no_bricklink_access')
+    return html`<span class="pst pst-empty" title="${s.error}" role="img" aria-label="${s.error}">–</span>`;
+  // If the price is missing almost everywhere (service hasn't run yet), it is not this row's
+  // error: grey instead of red, with the reason in the tooltip.
   if (s.error) {
     const title = `${t('finance.price_failed')}: ${s.error}`;
     return html`<span class="pst ${neutral ? 'pst-empty' : 'pst-err'}" title="${title}" role="img" aria-label="${title}">${neutral ? '–' : ico('warning')}</span>`;
@@ -99,6 +102,10 @@ function belowPurchase(total, cur) {
  * and "fetch failed" are different things to fix. */
 const noMarket = (failed = false) =>
   html`<span class="fin-strich">${noValue()}</span><span class="fin-no-market">${tRaw(failed ? 'finance.legend.error' : 'finance.no_market_price')}</span>`;
+/** The phone words the same state as the status symbol: only a real fetch error reads "failed",
+ * not missing BrickLink access nor an outage across most rows.
+ * @param {{ error?: string | null, error_code?: string | null }} s @param {boolean} neutral */
+const fetchFailed = (s, neutral) => !!s.error && !neutral && s.error_code !== 'no_bricklink_access';
 const noPnl = () => html`<span class="text-mut fin-guv-empty">—</span>`;
 
 /** The numbers of a row: of the acquisition if there is one, else of the item. avg_price first — as
@@ -186,7 +193,7 @@ export function setRow(s, acq, ctx) {
   <td class="fin-detail number"><span class="qbadge">×${qty}</span></td>
   <td class="fin-detail fin-date">${dateSrc ? fmtDate(dateSrc) : '—'}</td>
   <td class="fin-detail price-cell number">${purchaseCell(purchase, purchaseTotal, qty, cur, acq)}</td>
-  <td class="fin-value number price-total">${hasPrice && Number(total) > 0 ? valueWithUnit(Number(total), Number(market), qty, cur) : noMarket(!hasPrice)}</td>
+  <td class="fin-value number price-total">${hasPrice && Number(total) > 0 ? valueWithUnit(Number(total), Number(market), qty, cur) : noMarket(fetchFailed(s, errorNeutral))}</td>
   <td class="fin-guv number">${pnlBadge(pnl, purchase) || noPnl()}</td>
     <td class="fin-status">${priceStatusBadge(s, errorNeutral)}</td>
 </tr>`;

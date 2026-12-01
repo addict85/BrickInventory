@@ -78,15 +78,15 @@ function setDetailHtml(sn, acqs) {
     G('m-sparkline-content'),
     html`<span data-style="color:var(--mut);font-size:var(--fs-1)">${tRaw('common.loading')}</span>`,
   );
-  // The minifig count comes from the catalog, same as in the table: the own minifig list only counts
-  // what a parts import has taken over, and showed a different number for the same set.
+  // Both counts are the catalog's (the set as sold), not what this account owns: the label says so,
+  // because the metric tiles above the collection count owned pieces.
   const right = html`<dl>
     ${acqRows}
     ${detailRow(t('detail.year'), orStroke(set.year), PAIR)}
     ${detailRow(t('detail.theme'), esc(orStroke(set.theme)), PAIR)}
     ${qtyRow}
-    ${detailRow(t('detail.pieces'), set.pieces ? set.pieces.toLocaleString(locale()) : '—', PAIR)}
-    ${detailRow(t('detail.minifigs'), orStroke(set.minifigs), { valueId: 'm-minifigs-val', pair: true })}
+    ${detailRow(t('detail.pieces_catalog'), set.pieces ? set.pieces.toLocaleString(locale()) : '—', PAIR)}
+    ${detailRow(t('detail.minifigs_catalog'), orStroke(set.minifigs), { valueId: 'm-minifigs-val', pair: true })}
     ${detailRow(
       t('detail.alert'),
       alertBlock(sn, 'm', (openSet?.conditions || []).includes('N') || !(openSet?.conditions || []).length ? 'N' : 'U'),

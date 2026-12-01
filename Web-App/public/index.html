@@ -206,7 +206,7 @@
         <div class="fg"><label for="lu" data-i18n="login.email_or_user">Benutzername oder E-Mail</label><input type="text" id="lu" autocomplete="username" /></div>
         <div class="fg"><label for="lp" data-i18n="login.password">Passwort</label><div class="secret-field"><input type="password" id="lp" autocomplete="current-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="lp" aria-pressed="false" aria-controls="lp" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <!-- Only visible once the server asks for a second factor. -->
-        <div class="fg" id="lc-row" data-style="display:none"><p class="lc-status" id="lc-status" role="status"></p><label for="lc" data-i18n="login.code">Code aus der Authenticator-App</label><input type="text" id="lc" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="lc-status lc-hint" /><div class="text-small space-top-3" id="lc-hint" data-i18n="login.code_hint">Oder einer deiner Wiederherstellungscodes.</div>
+        <div class="fg" id="lc-row" data-style="display:none"><p class="lc-status" id="lc-status" role="status"></p><label for="lc" data-i18n="login.code">Code (falls eingerichtet)</label><input type="text" id="lc" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="lc-status lc-hint" /><div class="text-small space-top-3" id="lc-hint" data-i18n="login.code_hint">Oder einer deiner Wiederherstellungscodes.</div>
           <button type="button" class="btn bs btn-sm space-top-075" id="lc-passkey" data-click="passkeySecondFactor" data-i18n="pk.instead_of_code" hidden>Passkey statt Code verwenden</button></div>
         <button type="button" class="btn bp button-wide" id="btn-login" data-i18n="login.submit">Anmelden</button>
         <button type="button" class="btn bs button-wide space-top-075" id="btn-passkey" data-click="passkeyLogin" data-i18n="pk.login" hidden>Mit Passkey anmelden</button>
@@ -304,7 +304,7 @@
     <!-- ── REPLACE THE START PASSWORD (server: 403 password_change_required) ─ -->
     <div id="panel-required-change" data-style="display:none">
       <h1 class="login-subline" data-i18n="required.title">Vorläufiges Passwort ersetzen</h1>
-      <div class="text-small space-bottom-075" data-i18n="required.hint">Dieses Passwort ist vorläufig: das Startpasswort aus data/admin-startpasswort.txt oder eines, das ein Administrator vergeben hat. Bitte zuerst ein eigenes setzen.</div>
+      <div class="text-small space-bottom-075" id="required-hint" data-i18n="required.hint">Dieses Passwort hat ein Administrator für dich gesetzt. Bitte wähle jetzt ein eigenes.</div>
       <div class="lerr" id="required-err" role="alert"></div>
       <form class="sform" data-submit="btn-required">
         <div class="fg"><label for="required-new" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="required-new" autocomplete="new-password" aria-describedby="required-rule" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="required-new" aria-pressed="false" aria-controls="required-new" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
@@ -312,6 +312,7 @@
         <div class="fg"><label for="required-repeat" data-i18n="settings.password.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="required-repeat" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="required-repeat" aria-pressed="false" aria-controls="required-repeat" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <button type="button" class="btn bp button-wide" id="btn-required" data-i18n="reset.button">Passwort ändern</button>
       </form>
+      <button type="button" class="btn bs button-wide space-top-075" data-click="requiredLogout" data-i18n="sf_required.logout">Abmelden</button>
     </div>
     <div id="panel-second-factor-required" data-style="display:none">
       <h1 class="login-subline" data-i18n="sf_required.title">Zweiten Faktor einrichten</h1>
@@ -642,7 +643,7 @@
           <select class="w-auto" id="parts-order" aria-label="Reihenfolge" data-i18n="parts.order_label" data-i18n-attr="aria-label">
             <option value="color" data-i18n="parts.order.color">Nach Farbe gruppiert</option>
             <option value="name" data-i18n="parts.order.name">Nach Name</option>
-            <option value="quantity" data-i18n="parts.order.qty">Nach Menge</option>
+            <option value="quantity" data-i18n="parts.order.qty">Nach Anzahl</option>
           </select>
           <select id="scope-parts" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="parts" data-style="display:none"></select>
           <!-- Location: the same shape as the account filter next to it. Stays … -->
@@ -745,14 +746,14 @@
       </div>
       <!-- One leading figure: market value and profit; the purchase sums stand folded below. -->
       <div class="fgrid fin-hero" id="fin-sum">
-        <div class="fstat hi"><div class="flbl" id="fin-value-title" data-i18n="finance.stat.value">Marktwert</div><div class="fval" id="fin-value">—</div><div class="fsub" id="fin-value-sub"></div></div>
+        <div class="fstat hi"><div class="flbl" id="fin-value-title" data-i18n="finance.stat.value">Marktwert</div><div class="fval" id="fin-value">—</div><div class="fsub" id="fin-value-sub"></div><div class="fsub" id="fin-access-hint" hidden></div></div>
         <div class="fstat" id="fin-stat-pnl"><div class="flbl" data-i18n="finance.stat.pnl">Gewinn / Verlust</div><div class="fval" id="fin-total-pnl">—</div><div class="fsub" id="fin-pnl-sub"></div></div>
       </div>
       <details class="fin-more" id="fin-more">
         <summary data-i18n="finance.more">Kaufpreise und Preisspanne</summary>
         <p class="hint-paragraph" data-i18n="finance.more_hint">„Bezahlt für bewertete Teile“ zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. „Insgesamt bezahlt“ sind alle Kaufpreise.</p>
         <div class="fgrid">
-          <div class="fstat"><div class="flbl" id="fin-cost-basis-title" data-i18n="finance.stat.purchase">Kaufsumme</div><div class="fval" id="fin-cost-basis">—</div><div class="fsub" id="fin-cost-basis-sub"></div></div>
+          <div class="fstat"><div class="flbl" id="fin-cost-basis-title" data-i18n="finance.stat.purchase">Kaufpreis</div><div class="fval" id="fin-cost-basis">—</div><div class="fsub" id="fin-cost-basis-sub"></div></div>
           <div class="fstat"><div class="flbl" data-i18n="finance.stat.paid">Insgesamt bezahlt</div><div class="fval" id="fin-paid">—</div><div class="fsub" id="fin-paid-sub"></div></div>
         </div>
         <p id="fin-basis" class="fin-basis" role="note" hidden></p>
@@ -894,7 +895,7 @@
     <!-- ══ SETTINGS — ONLY WHAT AN ADMIN SETS ══ -->
     <div class="tab" id="tab-settings">
       <div class="ph"><div><h1 class="ptitle" data-tab-title="settings"><span class="ptitle-icon"></span><span data-i18n="more.settings">Server-Verwaltung</span></h1>
-        <p class="ptitle-sub" data-i18n="settings.storage_rule">Einzelne Werte gelten sofort, Abschnitte mit mehreren Feldern mit „Speichern“ – bestätigt wird jeweils an der Stelle: „Gespeichert ✓“.</p></div></div>
+        <p class="ptitle-sub" data-i18n="page.sub.settings">Einstellungen für alle Konten dieses Servers.</p></div></div>
       <div id="settings-no-access" hidden></div>
 
 
@@ -1158,7 +1159,7 @@
               <div class="text-small" id="pw-n-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
             <div class="fg"><label for="pw-r" data-i18n="settings.password.repeat">Passwort wiederholen</label><input type="password" id="pw-r" autocomplete="new-password" /></div>
           </div>
-          <div class="fg"><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="pw-pk" checked aria-describedby="pw-pk-hint" /> <span data-i18n="settings.password.revoke_passkeys">Auch alle Passkeys entfernen</span></label>
+          <div class="fg" id="pw-pk-row" hidden><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="pw-pk" checked aria-describedby="pw-pk-hint" /> <span data-i18n="settings.password.revoke_passkeys">Auch alle Passkeys entfernen</span></label>
             <div class="text-small" id="pw-pk-hint" data-i18n="settings.password.revoke_passkeys_hint">Empfohlen: Ein Passkey, den jemand Fremdes angelegt hat, bliebe sonst gültig. Abwählen, wenn du nur dein Passwort erneuerst.</div></div>
           <div class="account-footer"><button type="button" class="btn bp" id="btn-sav-pw" data-writing data-i18n="settings.password.change" data-ico="lock">Passwort ändern</button></div>
         </form>
@@ -1299,15 +1300,13 @@
     <!-- ══ PRICE ALERTS (menu) ══ -->
     <div class="tab" id="tab-alerts">
       <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span><span data-i18n="alerts.group">Preisalarme</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.alerts">Du wirst benachrichtigt, sobald ein Preis die Schwelle kreuzt.</p></div></div>
+        <p class="ptitle-sub" data-i18n="page.sub.alerts">Du wirst benachrichtigt, sobald ein Preis den Grenzpreis über- oder unterschreitet.</p></div></div>
 
       <!-- All price alerts in one place; the set detail only shows the one of its set. -->
       <div class="ssec space-bottom-125" id="alerts-card">
         <div class="sform">
           <h2 class="stit" data-ico="alert" data-i18n="alerts.list_title">Deine Preisalarme</h2>
-          <div class="text-medium" data-i18n="alerts.intro">
-            Alle Schwellen, die du gesetzt hast. Der Wert lässt sich hier ändern, der Alarm entfernen. Gemeldet wird einmal je Übergang — erst wenn der Preis wieder auf die andere Seite wechselt, kann derselbe Alarm erneut auslösen.
-          </div>
+          <div class="text-medium" data-i18n="alerts.intro">Alle Grenzpreise, die du gesetzt hast. Der Wert lässt sich hier ändern, der Alarm entfernen. Gemeldet wird einmal je Übergang — erst wenn der Preis wieder auf die andere Seite wechselt, kann derselbe Alarm erneut auslösen.</div>
 
           <!-- Filled by loadAlertOverview() -->
           <div class="text-3" id="alerts-list"></div>
@@ -1422,7 +1421,7 @@
             </div>
             <div class="account-footer">
               <button class="btn bp" data-click="redeemHouseholdInvite">
-                <svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg> <span data-i18n="household.redeem_submit">Verknüpfen</span>
+                <svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg> <span data-i18n="household.redeem_submit">Einladung annehmen</span>
               </button>
             </div>
           </div>
@@ -1750,9 +1749,10 @@
       <!-- Camera preview for the barcode; only shown while a scan runs (barcode-scan.js). -->
       <div class="add-scan-box" id="add-scan-box" hidden><video id="add-scan-video" muted playsinline aria-label="Kamerabild für den Barcode" data-i18n="gallery.add.scan_video" data-i18n-attr="aria-label"></video><button type="button" class="btn bs btn-sm" id="btn-add-scan-stop" data-i18n="gallery.add.scan_stop">Scannen beenden</button></div>
       <div class="fg"><label for="add-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="add-qty" value="1" min="1" /></div>
-      <div class="fg"><label for="add-price"><span data-i18n="gallery.add.price">Kaufpreis (optional)</span> <span class="text-small" data-i18n="gallery.add.price_hint">(leer = heutiger Marktpreis, falls bekannt – sonst „unbekannt“, später nachtragbar)</span></label>
-        <span class="price-with-currency"><input inputmode="decimal" type="text" autocomplete="off" id="add-price" placeholder="z. B. 79,99" data-i18n="gallery.add.price_ph" data-i18n-attr="placeholder" data-i18n-amount="79.99" />
-        <select id="add-currency" class="selection-compact" aria-label="Währung des Kaufpreises" data-i18n="capture.currency" data-i18n-attr="aria-label" data-currencies></select></span></div>
+      <div class="fg"><label for="add-price" data-i18n="gallery.add.price">Kaufpreis (optional)</label>
+        <span class="price-with-currency"><input inputmode="decimal" type="text" autocomplete="off" id="add-price" aria-describedby="add-price-hint" placeholder="z. B. 79,99" data-i18n="gallery.add.price_ph" data-i18n-attr="placeholder" data-i18n-amount="79.99" />
+        <select id="add-currency" class="selection-compact" aria-label="Währung des Kaufpreises" data-i18n="capture.currency" data-i18n-attr="aria-label" data-currencies></select></span>
+        <div class="text-small space-top-3" id="add-price-hint" data-i18n="gallery.add.price_hint">Leer lassen: Es gilt der heutige Marktpreis, falls bekannt.</div></div>
       <div class="fg"><label for="add-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="add-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
       <div class="fg"><label for="add-date" data-i18n="capture.bought_am">Gekauft am</label><input class="height-38" type="date" id="add-date" data-today /></div>
       <!-- Account choice: only visible in a household (see loadHouseholdMembers) -->
@@ -1873,7 +1873,7 @@
       <!-- Price alert when adding to the wanted list, including condition … -->
       <div class="row gap-8 items-end flex-wrap">
         <div class="fg max-120"><label for="cat-m-alert-dir" data-i18n="detail.alert">Preisalarm</label><select class="selection-compact" id="cat-m-alert-dir"><option value="below" data-i18n="detail.alert_below">fällt unter</option><option value="above" data-i18n="detail.alert_above">steigt über</option></select></div>
-        <div class="fg max-110"><label for="cat-m-alert-val" data-i18n="wanted.threshold">Schwelle (optional)</label><input inputmode="decimal" type="text" autocomplete="off" id="cat-m-alert-val" placeholder="—" /></div>
+        <div class="fg max-110"><label for="cat-m-alert-val" data-i18n="wanted.threshold">Grenzpreis (optional)</label><input inputmode="decimal" type="text" autocomplete="off" id="cat-m-alert-val" placeholder="—" /></div>
       </div>
       <!-- BrickLink one row higher, the two … -->
       <div class="catalog-detail-buttons">

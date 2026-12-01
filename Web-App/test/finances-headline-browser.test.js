@@ -2,14 +2,17 @@
  * Finances show one market value: the headline card carries everything with a market price
  * ("zum mittleren BrickLink-Preis"), the P&L card and the chart header say which part is
  * comparable, and below the tables a single table compares only that part — no second "Total"
- * repeating the sets table's sum. On a phone a missing price reads like the desktop legend.
+ * repeating the sets table's sum; its label counts the purchases without a price. On a phone a
+ * price missing for lack of BrickLink access reads "kein Marktpreis", like the status symbol: nothing
+ * was fetched, so nothing failed.
  *
  * Counter-checks (measured 01.12.2026, each alone, bundle rebuilt):
  *   A  showValueCard() shows cards.market_value again → red: “one headline market value”
  *   B  showPnlCard() without the comparable count → red: “the P&L names the comparable part”
  *   C  totalsTable() for a single section with the grand total again → red: “no second total”
- *   D  noMarket() always 'finance.no_market_price' → red: “the phone words a failed fetch
- *      like the legend”
+ *   D  (01.12.2026) setRow() back to noMarket(!hasPrice) → red: “the phone words missing access
+ *      like the status symbol” (Abruf fehlgeschlagen)
+ *   E  (01.12.2026) setsTable() with the bare finance.sum label → red: “no second total” (Summe)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -36,7 +39,7 @@ test('finances: one headline value, like-for-like totals', { timeout: 240_000 },
            VALUES ($1, 'N', 'CHF', $2, $2, $2, $2, 10, NOW()) ON CONFLICT DO NOTHING`,
           [nr, p],
         );
-      // 42115-1 has no price and no BrickLink access here: its fetch fails.
+      // 42115-1 has no price, and there is no BrickLink access here.
     },
   });
   if (app.reason) {
@@ -68,16 +71,16 @@ test('finances: one headline value, like-for-like totals', { timeout: 240_000 },
       const rows = [...document.querySelectorAll('#fin-tbl .dt-sum tbody tr')].map(r => r.textContent.replace(/\\s+/g, ' ').trim());
       return { rows, foot: document.querySelector('[data-fin-kind="sets"] tfoot td').textContent.trim() };
     })()`);
-    assert.equal(t2.foot, 'Summe');
+    assert.equal(t2.foot, 'Summe (1 ohne Kaufpreis)');
     assert.equal(t2.rows.length, 1, `no second total: ${JSON.stringify(t2.rows)}`);
     assert.match(t2.rows[0], /Vergleichbar: 1 von 3 Positionen.*100\.00.*120\.00/);
   });
 
-  await t.test('the phone words a failed fetch like the legend', async () => {
+  await t.test('the phone words missing access like the status symbol', async () => {
     await b.tab('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await settle(2000);
     const words = await b.evaluate(`[...document.querySelectorAll('[data-fin-kind="sets"] tbody tr .fin-no-market')]
       .filter(e => e.getClientRects().length).map(e => e.textContent.trim())`);
-    assert.deepEqual(words.sort(), ['Abruf fehlgeschlagen'], 'the phone words a failed fetch like the legend');
+    assert.deepEqual(words.sort(), ['kein Marktpreis'], 'missing access is no failed fetch');
   });
 });

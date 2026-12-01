@@ -177,9 +177,11 @@ async function checkPassword(
   const passwordMatches = await hashCompared(k, ip, name, user, password);
   if (typeof passwordMatches !== 'boolean') return passwordMatches;
   // Locked or unconfirmed like a wrong password: a rejection of its own would reveal that it was right.
+  // Without a code the answer is askForCode()'s: an answer of its own would tell that a name
+  // belongs to an account without a second factor.
   if (!user || !passwordMatches || assertLoginAllowed(user)) {
     await failedAttempt(k, 'anmeldung_fehlgeschlagen', ip, name, user?.id);
-    return withFactor ? codeRefusal('credentials_or_code_invalid') : refusal('not_signed_in', 'credentials_invalid');
+    return codeRefusal(withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
   }
   return null;
 }

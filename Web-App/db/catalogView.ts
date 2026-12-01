@@ -44,4 +44,7 @@ export const SET = {
   year: 'NULLIF(rs.year, 0)',
   theme: 'rt.name',
   parts: 'NULLIF(rs.num_parts, 0)',
+  // Brickset's count, else the set's figure list (filled by a parts or figure import): without
+  // Brickset the detail said "—" next to the figures the Minifiguren tab lists for the same set.
+  minifigs: '(COALESCE(c.minifigs, (SELECT SUM(f.quantity)::int FROM set_minifigs f WHERE f.set_number = rs.set_num)))',
 } as const;

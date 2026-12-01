@@ -101,9 +101,11 @@ export function setPasskeyFetch(fn) {
  * @param {(proof: Record<string, unknown>) => Promise<T>} call
  * @param {string} [passwordField] the route's name for the password
  * @param {string} [codeField] the route's name for the factor's code
+ * @param {{ title: string, text: string }} [about] what is being confirmed: the proof's dialog then is
+ *   the only question, instead of a yes/no dialog followed by a second one for the proof
  * @returns {Promise<T | null>} the response, or null when cancelled
  */
-export async function withStepUp(call, passwordField = 'password', codeField = 'code') {
+export async function withStepUp(call, passwordField = 'password', codeField = 'code', about) {
   let d = await call({});
   for (let attempt = 0; attempt < 5; attempt++) {
     const a = /** @type {{ step_up?: string, passkey?: boolean, code?: string, error?: string } | null} */ (d);
@@ -112,6 +114,7 @@ export async function withStepUp(call, passwordField = 'password', codeField = '
       a.step_up === 'password',
       !!a.passkey && !!confirmPromptState.fetchPasskey,
       attempt ? a.error : '',
+      about,
     );
     if (!proof) return null;
     d = await call(
@@ -123,9 +126,10 @@ export async function withStepUp(call, passwordField = 'password', codeField = '
 
 /**
  * @param {boolean} password @param {boolean} passkey @param {string | undefined} error
+ * @param {{ title: string, text: string }} [about]
  * @returns {Promise<{ password: string } | { code: string } | { passkey: object } | null>}
  */
-function askProof(password, passkey, error) {
+function askProof(password, passkey, error, about) {
   return new Promise(resolve => {
     const modal = G('stepup-modal');
     const pw = /** @type {HTMLInputElement} */ (G('su-pw')),
@@ -135,7 +139,8 @@ function askProof(password, passkey, error) {
     G('su-passkey').hidden = !passkey;
     pw.value = code.value = '';
     const text = password ? 'stepup.password_text' : passkey ? 'stepup.code_or_passkey' : 'stepup.code_text';
-    G('su-msg').textContent = error || tRaw(text);
+    G('su-title').textContent = about?.title ?? tRaw('stepup.title');
+    G('su-msg').textContent = error || (about ? `${about.text} ${tRaw(text)}` : tRaw(text));
     G('su-msg').classList.toggle('text-danger', !!error);
     modal.style.display = 'flex';
     setTimeout(() => (password ? pw : code).focus(), 0);

@@ -10,6 +10,11 @@
  *   B  withStepUp() sending the code as `code` regardless of codeField → red: the same test (the
  *      invitation code is replaced by the factor's code), and the QR test after it
  *   C  accesses.js back to a bare api() call → red: “a QR code only after the proof”
+ *   D  (01.12.2026) household.js asking with confirmDelete() before withStepUp() again → red:
+ *      “joining a household asks for the factor's code” (a yes/no dialog before the proof)
+ *   E  (01.12.2026) a passkey button without passkeys back visible (.btn[hidden] rule removed)
+ *      → red: the same test („Stattdessen Passkey verwenden“ shown although the account has none),
+ *      and the QR test after it
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -54,11 +59,20 @@ test('step-up before lasting access in the browser', { timeout: 180_000 }, async
     await until(`document.getElementById('household-redeem-box')?.checkVisibility()`, 'Household');
     await b.evaluate(`document.getElementById('household-redeem-code').value = ${JSON.stringify(code)};
       document.querySelector('[data-click="redeemHouseholdInvite"]').click(); true`);
-    await until(confirmOpen, 'Confirmation');
-    await b.evaluate(klick('#cd-confirm'));
+    // One dialog: the question naming the main account and the proof together.
     await until(stepUpOpen, 'Step-up dialog');
+    assert.equal(await b.evaluate(confirmOpen), false, 'a yes/no dialog before the proof');
+    assert.equal(
+      await b.evaluate(`document.getElementById('su-title').textContent`),
+      `Einladung von „${MAIN}“ annehmen?`,
+    );
     assert.equal(await b.evaluate(`document.getElementById('su-code-wrap').hidden`), false, 'the code field');
     assert.equal(await b.evaluate(`document.getElementById('su-pw-wrap').hidden`), true, 'no password field');
+    assert.equal(
+      await b.evaluate(`document.getElementById('su-passkey').checkVisibility()`),
+      false,
+      'a passkey offered to an account without one',
+    );
     assert.equal(await linked(), false, 'linked before the proof');
     await b.evaluate(`document.getElementById('su-code').value = ${JSON.stringify(furtherCodes[0])};
       document.getElementById('su-confirm').click(); true`);

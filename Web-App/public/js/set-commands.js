@@ -69,10 +69,12 @@ export async function delSet(sn) {
 }
 /** @param {string} sn */
 export async function reimportParts(sn) {
-  toast(tRaw('detail.importing_parts', { sn }), 'info');
+  // The result replaces the progress message instead of standing next to it.
+  const progress = toast(tRaw('detail.importing_parts', { sn }), 'info');
   const d = await api('POST', `/v2/sets/${sn}/parts`);
+  progress?.remove();
   if (d.success) {
-    toast(tRaw('detail.parts_imported', { count: d.count }), 'success');
+    toast(tRaw('detail.parts_imported', { count: d.count, pieces: d.pieces }), 'success');
     emit('loadParts');
   } else toast(d.error, 'error');
 }

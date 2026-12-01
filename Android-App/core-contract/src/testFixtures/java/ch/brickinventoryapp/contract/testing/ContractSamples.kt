@@ -2158,9 +2158,11 @@ fun testPartsFilterColorsResponse(
 fun testPartsLoaded(
     success: Boolean = false,
     count: Int = 0,
+    pieces: Int = 0,
 ): PartsLoaded = PartsLoaded(
     success = success,
     count = count,
+    pieces = pieces,
 )
 
 fun testPartsResponse(
