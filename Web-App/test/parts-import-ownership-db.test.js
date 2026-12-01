@@ -46,7 +46,7 @@ replace('src/sets/setContentImport.js', {
   importParts: async (_k, sn, uid) => {
     if (sn.startsWith('TIK')) throw new Error('Rebrickable antwortet nicht');
     importList.push([sn, uid]);
-    return 3;
+    return { count: 3, pieces: 12 };
   },
 });
 
@@ -106,7 +106,7 @@ test('parts import only in scope', { concurrency: 1 }, async t => {
   await t.test("the main account imports the sub-account's set for its owner", async () => {
     const r = await importIt(H, SUB);
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.deepEqual(r.body, { success: true, count: 3 });
+    assert.deepEqual(r.body, { success: true, count: 3, pieces: 12 });
     assert.deepEqual(importList, [[SUB, U]]);
   });
 

@@ -1,8 +1,8 @@
 /**
  * Account management: the role stands as a chip. On the administrator chip an
- * X revokes the rights after a confirmation, the default chip has no X, „+ Administrator“
- * appoints; against the own account (and thus the last administrator) there is
- * no button. On the real bundle in jsdom.
+ * X revokes the rights after a confirmation, the default chip has no X, „Zum Administrator
+ * machen“ under „Weitere“ appoints after a confirmation; against the own account (and thus the
+ * last administrator) there is no button. On the real bundle in jsdom.
  *
  * Counter-checks (measured 16.11.2026, each on its own, bundle rebuilt):
  *   A  in rolle() the X also for the own account (`self` ignored) → red:
@@ -17,6 +17,8 @@
  *      administrator chip …” (Angekündigt missing after the response)
  *   F  (26.11.2026) toggleAdmin sends `admin_password` again → red: “X on the
  *      administrator chip …” (the body; a login is enough, docs/SICHERHEIT.md)
+ *   G  (01.12.2026) the appoint button back next to the chip → red: “default chip without X,
+ *      „Zum Administrator machen“ …” (not in the menu)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -81,7 +83,7 @@ test('X on the administrator chip revokes after confirmation', async () => {
   }
 });
 
-test('default chip without X, + administrator appoints', async () => {
+test('default chip without X, „Zum Administrator machen“ in the menu appoints', async () => {
   const { w, d, calls } = await openUi({
     '/v2/auth/users': { success: true, users: [ANNA, BEN, CARLA] },
     '/v2/auth/users/2/admin': { success: true },
@@ -92,11 +94,12 @@ test('default chip without X, + administrator appoints', async () => {
     const z = row(d, 'ben');
     assert.equal(z.querySelector('.rb.ru')?.textContent.trim(), 'Standard');
     assert.equal(z.querySelector('.chip-remove'), null, 'standard chip without X');
-    const k = z.querySelector('button[data-click="toggleAdmin"][data-arg2="0"]');
-    assert.ok(k, 'button for promoting');
-    assert.equal(k.textContent.trim(), 'Administrator');
+    assert.equal(z.querySelector('.roles-cell button'), null, 'a button next to the role chip');
+    const k = z.querySelector('.more-list button[data-click="toggleAdmin"][data-arg2="0"]');
+    assert.ok(k, 'promoting in the menu');
+    assert.equal(k.textContent.trim(), 'Zum Administrator machen');
     assert.equal(k.querySelector('use')?.getAttribute('href'), '#i-plus');
-    assert.equal(k.getAttribute('aria-label'), 'ben zum Administrator ernennen');
+    assert.equal(k.getAttribute('aria-label'), 'Zum Administrator machen: ben');
 
     k.click();
     assert.equal(await confirm(d), '„ben“ zum Administrator machen?');

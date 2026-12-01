@@ -198,7 +198,11 @@ async function storeSetMinifigs(
 }
 
 /** Only for sets in scope and throttled: every import can cost Rebrickable quota. */
-export async function importPartsOfSets(sk: SetsContext, uid: number, sn: string): Promise<number> {
+export async function importPartsOfSets(
+  sk: SetsContext,
+  uid: number,
+  sn: string,
+): Promise<{ count: number; pieces: number }> {
   const set = await findSetInScope(sk, uid, sn);
   if (!set) failDomain('not_found', 'set_not_found');
   const tick = await sk.account.countRequest('teile-import', `konto:${uid}`, 60 * 60 * 1000);

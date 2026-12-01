@@ -1447,6 +1447,7 @@ export type PartsFilterColorsResponse = {
 export type PartsLoaded = {
   success: true;
   count: number;
+  pieces: number;
   [feld: string]: unknown;
 };
 export type PartsStats = {

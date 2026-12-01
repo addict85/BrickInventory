@@ -98,6 +98,11 @@ test('operation: focus, target sizes, hover, login mask', { timeout: 240_000 }, 
   await printEscape();
 
   await t.test('passkeys check box 24 px', async () => {
+    // The check box only shows with a passkey to remove.
+    await app.db.run(
+      `INSERT INTO passkeys (user_id, credential_id, public_key, name) VALUES ($1, $2, '\\x00', 'Laptop')`,
+      [app.uid, `pk-controls-${process.pid}`],
+    );
     await b.evaluate(`document.querySelector('.umenu-item[data-arg="profile"]').click(); true`);
     await until(`!!document.getElementById('pw-pk')?.checkVisibility()`, 'Account');
     const r = await b.evaluate(

@@ -2,7 +2,8 @@
  * No password oracle at a login with a second factor: without a code, an account with a factor
  * answers the same whether the password was right or wrong, and an unknown name answers like such
  * an account; with a code, a wrong password and a wrong code read alike. The attempt counts either
- * way, so the lock tells nothing either. Accounts without a factor are unchanged.
+ * way, so the lock tells nothing either. An account without a factor and a wrong password answers
+ * like an unknown name, so the answer does not tell which names lack a factor.
  *
  * Counter-checks (measured 01.12.2026, each alone):
  *   A  askForCode() skipped (password first, as before) → red: “without a code, right and wrong
@@ -15,6 +16,8 @@
  *      does not tell a right password from a wrong one”
  *   E  the code checked (and consumed) before the password → red: “a wrong password does not use up
  *      the code” and “the owner still gets in …”
+ *   F  checkPassword() answering credentials_invalid again without a code → red: “without a factor,
+ *      a wrong password answers like an unknown name”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -127,15 +130,12 @@ test('no password oracle at a login with a second factor', { concurrency: 1 }, a
     assert.equal((await login(names[2], PASS, await totp(ids[2], 1))).status, 200);
   });
 
-  await t.test('without a factor nothing changes', async () => {
+  await t.test('without a factor, a wrong password answers like an unknown name', async () => {
     await counters();
-    assert.deepEqual(await login(names[1], 'falsch-falsch-1'), {
-      status: 401,
-      code: 'credentials_invalid',
-      second_factor: undefined,
-      passkey: undefined,
-    });
-    assert.equal((await login(names[1], PASS)).status, 200);
+    const wrong = await login(names[1], 'falsch-falsch-1');
+    assert.deepEqual(wrong, await login(UNKNOWN, 'falsch-falsch-1'));
+    assert.equal(wrong.code, 'second_factor_required');
+    assert.equal((await login(names[1], PASS)).status, 200, 'the right password without a code still signs in');
   });
 });
 

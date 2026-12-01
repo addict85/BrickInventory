@@ -5,6 +5,7 @@ import { tRaw } from '../i18n.js';
 import { html } from './escaping.js';
 import { ico, G, setHtml } from './dom.js';
 import { fmtDate, fmtMoney, fmtN } from './format.js';
+import { loggedInAccount } from './state.js';
 
 /** @typedef {import('../../frontend-types/api').ApiSuccess<'GET', '/v2/finance/overview'>} Overview */
 
@@ -77,6 +78,21 @@ function showPaidCard(o) {
   const foreign = o.positions.foreign_currency_purchases;
   G('fin-paid-sub').textContent =
     foreign > 0 ? tRaw('finance.foreign_currency_n', { n: foreign }) : tRaw('finance.stat.paid_hint');
+}
+
+/** Without BrickLink access no market price ever comes: say so under the value card, and how to change
+ * it — admins enter the access, everyone else asks one. @param {boolean} withoutAccess */
+export function showAccessHint(withoutAccess) {
+  const el = G('fin-access-hint');
+  if (!el) return;
+  el.hidden = !withoutAccess;
+  if (!withoutAccess) return;
+  setHtml(
+    el,
+    loggedInAccount?.isAdmin
+      ? html`${tRaw('finance.no_access')}<br><button type="button" class="btn bs btn-sm space-top-05 access-enter" data-click="openBricklinkSettings">${tRaw('finance.no_access_enter')}</button>`
+      : html`${tRaw('finance.no_access')} ${tRaw('finance.no_access_ask')}`,
+  );
 }
 
 /** The cards, the note and the price range, from one snapshot. @param {Overview} o */

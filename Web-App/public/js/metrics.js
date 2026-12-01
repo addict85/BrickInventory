@@ -27,14 +27,22 @@ export async function loadStats() {
   // showing under "mine only".
   const d = await api('GET', `/v2/stats${scopeQuery('gallery')}`);
   if (d.success && d.stats) {
-    // The metrics show as tiles above the collection in every theme. Pieces, like parts and minifigs,
-    // sit beside them; the number of distinct sets sits below.
+    // "x Sets · y Exemplare", as in the app: Sets are distinct numbers, the copies sit below
+    // (only when they differ).
     const qty = d.stats.total_quantity || d.stats.total_sets;
-    metric('bstat-sets', 'gallery.stat.sets', qty);
-    const distinct = G('bstat-sets').parentElement?.querySelector('.bstat-s');
-    if (distinct)
-      distinct.textContent =
-        qty !== d.stats.total_sets ? tRaw('gallery.stat.distinct', { n: fmtBig(d.stats.total_sets) }) : '';
+    metric('bstat-sets', 'gallery.stat.sets', d.stats.total_sets);
+    const copies = G('bstat-sets-sub');
+    if (copies) {
+      const differs = qty !== d.stats.total_sets;
+      if (differs) {
+        copies.dataset.i18n = 'gallery.stat.copies';
+        copies.dataset.i18nVars = JSON.stringify({ n: qty });
+      } else {
+        delete copies.dataset.i18n;
+        delete copies.dataset.i18nVars;
+      }
+      copies.textContent = differs ? tRaw('gallery.stat.copies', { n: qty }) : '';
+    }
     metric('bstat-parts', 'gallery.stat.parts', d.stats.total_parts || 0);
     // 0 parts despite having sets means: the part lists are still missing. Without this sentence it
     // would look like a bug. On a phone it sits in #bstat-hint below the whole row, not inside it.

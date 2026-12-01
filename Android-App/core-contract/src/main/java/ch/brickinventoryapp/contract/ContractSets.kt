@@ -108,6 +108,7 @@ data class MoveSetResponse(
 data class PartsLoaded(
     @SerialName("success") val success: Boolean,
     @SerialName("count") val count: Int,
+    @SerialName("pieces") val pieces: Int,
 )
 
 @Serializable

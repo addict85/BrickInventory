@@ -208,7 +208,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
       'an unconfirmed registration counts as owner',
     );
     const login = await signIn('mallory2');
-    assert.deepEqual([login.status, login.body.code], [401, 'credentials_invalid'], 'an open registration signs in');
+    assert.deepEqual([login.status, login.body.code], [401, 'second_factor_required'], 'an open registration signs in');
     assert.equal(
       (await callFn('POST', '/confirm-email', { token: linkTo(addr('ziel'), 'registrierung') })).status,
       200,

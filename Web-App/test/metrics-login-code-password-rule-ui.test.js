@@ -1,13 +1,16 @@
 /**
- * UX check 28 on the real bundle in jsdom: singular and plural of the metrics and their explanation (M1), the empty
- * code in the second login step (M2), all field errors of the password rule at once (N6), no duplicate
+ * UX check 28 on the real bundle in jsdom: singular and plural of the metrics and their explanation (M1), the
+ * optional code in the second login step (M2), all field errors of the password rule at once (N6), no duplicate
  * sums in the finances (N7) and the hint without HTTPS in user language (N10).
  *
  * Counter-checks (measured 15.11.2026, each on its own, bundle rebuilt):
  *   A  kennzahl() writes only the number (label stays „Sets“) → red: “M1 a set …” („Set“ ≠ „Sets“)
  *   B  #bstat-hinweis not filled → red: “M1 a set …” (explanation missing below the bar)
- *   C  lc not in the required check of doLogin → red: “M2 …” (second request sent, no field error)
- *   D  lc-status not set → red: “M2 …” (sentence „Jetzt den Code …“ missing)
+ *   C  (01.12.2026) lc back in the required check of loginFieldsFilled → red: “M2 …” (no second
+ *      request: the code is optional since the server asks every account without one for it)
+ *   D  lc-status not set → red: “M2 …” (sentence „Passwort falsch oder Code nötig …“ missing)
+ *   H  (01.12.2026) the sets metric back to the number of copies → red: “M1 several sets …”
+ *      (4 instead of 3, no „4 Exemplare“ below)
  *   E  btn-sav-pw again with return after the error at the first field → red: “N6 …” (repetition without message)
  *   F  summenTabelle again with area rows in the tbody → red: “N7 …” („Bereichssummen doppelt“)
  *   G  auth.without_https again with COOKIE_SECURE=0 → red: “N10 …” (operator hint up front)
@@ -49,15 +52,16 @@ test('M1 several sets with parts: plural, no explanation', async () => {
     stats({ total_sets: 3, total_quantity: 4, total_parts: 120, set_parts: 120, total_minifigs: 2 }),
   );
   try {
-    await waitFor(() => text(d.getElementById('bstat-sets')) === '4');
+    assert.ok(await waitFor(() => text(d.getElementById('bstat-sets')) === '3'), 'Sets count distinct numbers');
     assert.deepEqual(labels(d), ['Sets', 'Teile', 'Minifiguren', 'Anleitungen']);
+    assert.equal(text(d.getElementById('bstat-sets-sub')), '4 Exemplare');
     assert.equal(text(d.getElementById('bstat-hint')), '');
   } finally {
     w.close();
   }
 });
 
-test('M2 empty code in the second step: message at the field, no second request', async () => {
+test('M2 empty code in the second step: optional, the request goes without it', async () => {
   const { w, d, calls } = await openUi(
     {
       '/v2/auth/login': {
@@ -72,33 +76,29 @@ test('M2 empty code in the second step: message at the field, no second request'
   );
   try {
     await waitFor(() => typeof d.getElementById('btn-login')?.onclick === 'function');
-    const logins = () => calls.filter(a => a.url.includes('/v2/auth/login')).length;
+    const logins = () => calls.filter(a => a.url.includes('/v2/auth/login'));
     d.getElementById('lu').value = 'anna';
     d.getElementById('lp').value = 'richtig-Passwort-1';
     d.getElementById('btn-login').click();
     await waitFor(() => d.getElementById('lc-row').style.display === '');
-    assert.equal(logins(), 1);
+    assert.equal(logins().length, 1);
     const status = d.getElementById('lc-status');
     assert.equal(status.getAttribute('role'), 'status');
-    assert.match(text(status), /^Jetzt den Code des zweiten Faktors eingeben/);
+    assert.match(text(status), /^Passwort falsch oder Code nötig/);
     assert.match(d.getElementById('lc').getAttribute('aria-describedby') || '', /\blc-status\b/);
     assert.equal(text(d.getElementById('lerr')), '', 'without a code, no combined message yet');
 
     d.getElementById('btn-login').click();
-    await tick(50);
-    assert.equal(logins(), 1, 'an empty code went to the server');
-    assert.equal(text(d.getElementById('lc-error')), 'Bitte Code eingeben.');
-    assert.equal(d.getElementById('lc').getAttribute('aria-invalid'), 'true');
-    assert.equal(d.activeElement?.id, 'lc');
-
-    // With a code the request goes, and the field message disappears when typing.
-    const lc = d.getElementById('lc');
-    lc.value = '123456';
-    lc.dispatchEvent(new w.Event('input', { bubbles: true }));
+    await waitFor(() => logins().length === 2);
+    assert.equal(JSON.parse(logins()[1].body).code, undefined, 'an empty code field sends no code');
     assert.equal(text(d.getElementById('lc-error')), '');
+
+    // The answer to the second request empties the field again; only then type the code.
+    await tick(50);
+    d.getElementById('lc').value = '123456';
     d.getElementById('btn-login').click();
-    await waitFor(() => logins() === 2);
-    assert.equal(JSON.parse(calls.filter(a => a.url.includes('/v2/auth/login'))[1].body).code, '123456');
+    await waitFor(() => logins().length === 3);
+    assert.equal(JSON.parse(logins()[2].body).code, '123456');
   } finally {
     w.close();
   }

@@ -121,19 +121,18 @@ export async function redeemHouseholdInvite() {
     return;
   }
   const name = p.inviter.username;
-  // The main account then sees and changes the own collection — hence the question naming it.
-  const yes = await confirmDelete(
-    tRaw('household.redeem_question', { name }),
-    tRaw('household.redeem_confirm_text', { name }),
-    'link',
-    { button: 'confirm.btn.invitation_accept', kind: 'bp' },
-  );
-  if (!yes) return;
+  // The main account then sees and changes the own collection — hence the question naming it. It
+  // stands in the proof's dialog: a yes/no first and the password right after asked twice. The
+  // route always demands the proof, so the first call without one links nothing.
   // The invitation code already takes `code`: the factor's code travels as `factor_code`.
   const d = await withStepUp(
     proof => api('POST', '/v2/settings/household/redeem', { code, ...proof }),
     'password',
     'factor_code',
+    {
+      title: tRaw('household.redeem_question', { name }),
+      text: tRaw('household.redeem_confirm_text', { name }),
+    },
   );
   if (!d) return;
   if (!d.success) {

@@ -127,7 +127,7 @@ test('deactivate and reactivate an account', { concurrency: 1 }, async t => {
     const a = await signIn(USER);
     const wrong = await callIt('POST', '/login', { body: { username: USER, password: 'Falsches-Passwort-1' } });
     assert.deepEqual([a.status, a.body], [wrong.status, wrong.body], 'locked answers like a wrong password');
-    assert.equal(a.body.code, 'credentials_invalid');
+    assert.equal(a.body.code, 'second_factor_required');
     const list = (await callIt('GET', '/users', { cookie: chefKeks })).body.users;
     assert.equal(list.find(u => u.id === user).is_active, false);
     assert.equal(list.find(u => u.id === chef).is_active, true);

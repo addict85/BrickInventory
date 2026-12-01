@@ -172,7 +172,7 @@ function setsSource(uids: number[]): string {
   return uids.length > 1
     ? `(SELECT s.set_number,
                MIN(${SET.name}) AS name, MIN(${SET.year}) AS year, MIN(${SET.theme}) AS theme,
-               MIN(${SET.parts}) AS pieces, MIN(c.minifigs) AS minifigs,
+               MIN(${SET.parts}) AS pieces, MIN(${SET.minifigs}) AS minifigs,
                -- Die Menge kommt aus den ERFASSUNGEN (Migration 0036 hat
                -- sets.quantity geloescht). Die gruppierte Quelle haengt
                -- db/stockQuantity.ts an — hier stand SUM(s.quantity).
@@ -215,7 +215,7 @@ function setsSource(uids: number[]): string {
                s.added_at, s.updated_at, s.storage_id,
                lo.name AS storage,
                ${SET.name} AS name, ${SET.year} AS year, ${SET.theme} AS theme, ${SET.parts} AS pieces,
-               c.minifigs, c.image_url, c.image_local
+               ${SET.minifigs} AS minifigs, c.image_url, c.image_local
           FROM sets s
           LEFT JOIN set_catalog c ON c.set_number = s.set_number
           ${setMasterJoin('s.set_number')}
@@ -373,7 +373,7 @@ export function setDetailRow(db: DbInterface, uids: number[], setNumber: string,
               -- der Zugriff darauf waere zweideutig (siehe die Begruendung
               -- bei setsFrom weiter oben).
               ${SET.name} AS name, ${SET.year} AS year, ${SET.theme} AS theme, ${SET.parts} AS pieces,
-              c.minifigs, c.image_url, c.image_local,
+              ${SET.minifigs} AS minifigs, c.image_url, c.image_local,
               -- Die Gesamtmenge im Blickfeld, aus den ERFASSUNGEN. Hier
               -- stand eine Summe ueber sets.quantity; die Spalte ist mit
               -- Migration 0036 weg. Der JOIN auf sets haelt die

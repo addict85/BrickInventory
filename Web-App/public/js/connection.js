@@ -258,6 +258,7 @@ export const READING_ACTIONS = new Set([
   'plReset',
   'printPdfViewer',
   'openRbHint',
+  'openBricklinkSettings',
   'dismissRbHint',
   'renderFigsAll',
   'renderGallery',

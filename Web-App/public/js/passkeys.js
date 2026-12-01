@@ -165,8 +165,11 @@ export async function loadPasskeys() {
     setHtml(f, html`<div class="voucher-empty">${tRaw('settings.error')}</div>`);
     return;
   }
+  // "Also remove all passkeys" on the password change only means something when there are some.
+  const revokeRow = G('pw-pk-row');
+  if (revokeRow) revokeRow.hidden = !d.passkeys.length;
   const list = d.passkeys.length
-    ? html`<div class="tw"><table class="dt" aria-label="${tRaw('pk.title')}"><thead><tr><th>${tRaw('pk.col.name')}</th><th>${tRaw('tokens.col.created')}</th>
+    ? html`<div class="tw"><table class="dt" aria-label="${tRaw('pk.title')}"><thead><tr><th>${tRaw('pk.col.name')}</th><th>${tRaw('pk.col.created')}</th>
         <th>${tRaw('tokens.col.last_used')}</th><th>${tRaw('users.col.actions')}</th></tr></thead><tbody>${d.passkeys.map(
           p => html`<tr><td><strong>${p.name || '—'}</strong></td>
           <td>${fmtDate(p.created_at, 'datetime')}</td>

@@ -16,9 +16,14 @@ export async function importMinifigs(k: SetsContext, setNumber: string, userId: 
 }
 
 /** In one transaction, so that an error never leaves a set without parts. */
-export async function importParts(k: SetsContext, setNumber: string, userId: number): Promise<number> {
+/** `count` is part kinds (rows), `pieces` their quantities: "4 parts imported" for 36 pieces read wrong. */
+export async function importParts(
+  k: SetsContext,
+  setNumber: string,
+  userId: number,
+): Promise<{ count: number; pieces: number }> {
   const loaded = await k.catalog.loadSetParts(setNumber);
-  if (!loaded) return 0;
+  if (!loaded) return { count: 0, pieces: 0 };
   const { n, rows } = loaded;
   const parts = rows.map(z => z.partNumber),
     colors = rows.map(z => z.colorId);
@@ -38,5 +43,6 @@ export async function importParts(k: SetsContext, setNumber: string, userId: num
   }
   await k.catalog.enqueueSetPartImages(n, rows);
   log.info(`[parts] ${n}: ${rows.length} imported`);
-  return rows.length;
+  // Spare parts are not part of the set's piece count, as in the catalog.
+  return { count: rows.length, pieces: rows.reduce((sum, z) => sum + (z.isSpare ? 0 : z.quantity), 0) };
 }

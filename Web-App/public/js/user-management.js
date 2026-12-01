@@ -33,22 +33,16 @@ export async function loadUsers() {
   loadLog();
 }
 /**
- * The role as a chip: revoked via the X, granted with the button next to it. No button against
- * your own account, which also covers the last administrator: only administrators see this
- * list, so the last one is always the viewer. The server checks both.
+ * The role as a chip, revoked via the X; granting sits under "More" ("+ Administrator" next to the
+ * "Standard" chip read like a second label). No button against your own account, which also covers
+ * the last administrator: only administrators see this list, so the last one is always the viewer.
+ * The server checks both.
  * @param {Account} u
  */
 function role(u) {
   const self = !!loggedInAccount && u.id === loggedInAccount.id;
   const target = html`data-click="toggleAdmin"${genuine()} data-arg="${u.id}" data-arg2="${u.is_admin ? '1' : '0'}" data-arg3="${u.username}"`;
-  if (!u.is_admin) {
-    const name = tRaw('users.role.appoint', { name: u.username });
-    return html`<span class="rb ru">${tRaw('users.role.user')}</span>${
-      self
-        ? ''
-        : html`<button type="button" class="btn bs btn-sm" ${target} title="${name}" aria-label="${name}">${ico('plus')}<span>${tRaw('users.role.admin')}</span></button>`
-    }`;
-  }
+  if (!u.is_admin) return html`<span class="rb ru">${tRaw('users.role.user')}</span>`;
   const name = tRaw('users.role.revoke', { name: u.username });
   return html`<span class="rb rv role-chip"><span class="role-word">${tRaw('users.role.admin')}</span>${
     self
@@ -140,6 +134,18 @@ function userActions(u) {
     u.second_factor
       ? userButton(u, 'bs', 'resetSecondFactor', 'lock', 'users.action.2fa', 'sf.reset_title', u.username)
       : '',
+    u.is_admin
+      ? ''
+      : userButton(
+          u,
+          'bs',
+          'toggleAdmin',
+          'plus',
+          'users.action.make_admin',
+          'users.action.make_admin_title',
+          0,
+          u.username,
+        ),
     userButton(u, 'bd', 'delUser', 'delete', 'common.delete', 'users.action.delete_title', u.username),
   ].join('');
   return html`<div class="user-actions">
@@ -149,6 +155,21 @@ function userActions(u) {
       <div class="more-list">${rawHtml(rare)}</div></details>
   </div>`;
 }
+
+// The table's scroll box cuts off a menu that opens below the last rows: it opens upwards there.
+G('users-tbl')?.addEventListener(
+  'toggle',
+  e => {
+    const menu = e.target;
+    if (!(menu instanceof HTMLDetailsElement) || !menu.open || !menu.classList.contains('v-more')) return;
+    menu.classList.remove('nach-top');
+    const list = menu.querySelector('.more-list');
+    const box = menu.closest('.tw');
+    if (list && box && list.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom)
+      menu.classList.add('nach-top');
+  },
+  true,
+);
 
 /**
  * A button of the user table: icon and word visible, the longer description as a tooltip,

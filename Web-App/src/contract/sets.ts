@@ -228,7 +228,8 @@ export const SetCsvImportStarted = z.looseObject({
   skipped_hint: z.string().optional(),
 });
 
-export const PartsLoaded = z.looseObject({ success: z.literal(true), count: whole });
+/** `count` part kinds, `pieces` their total quantity. */
+export const PartsLoaded = z.looseObject({ success: z.literal(true), count: whole, pieces: whole });
 
 export const InstructionUploaded = GenericResponse.extend({
   instruction: z.looseObject({ url: z.string(), description: z.string().nullable(), local_path: z.string() }),
