@@ -1,0 +1,15 @@
+{
+  "sourceReadingFunctions": 127,
+  "onlySourceTextFiles": 28,
+  "testLongParagraphs": 38,
+  "threadSleepInTests": 2,
+  "pollUntilInTests": 13,
+  "publicDataModules": 179,
+  "publicAreas": 129,
+  "fixedPadding": 42,
+  "fixedSpacing": 37,
+  "activityViewModels": 5,
+  "qualifiedForeignNamesMain": 149,
+  "compileWarnings": 1,
+  "lintWarnings": 0
+}

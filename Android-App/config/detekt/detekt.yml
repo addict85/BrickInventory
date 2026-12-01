@@ -1,7 +1,7 @@
 # Rules for detekt (convention brickinventory.detekt in build-logic, Detekt.kt).
 #
 # Based on detekt's defaults (buildUponDefaultConfig); only what deviates stands here,
-# each with its reason. The baseline (baseline.xml) is empty: tools/detekt-limit.txt
+# each with its reason. The baseline (baseline.xml) is empty: SourceRatchetTest
 # holds it at 0, so a finding is fixed, not recorded.
 
 config:

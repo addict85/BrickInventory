@@ -343,4 +343,20 @@ dependencies {
 // test UP-TO-DATE and a stale name passed locally.
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("INVARIANTEN.md")).withPropertyName("invariants").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootProject.file("tools/baselines.json")).withPropertyName("baselines").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+// Lowers tools/baselines.json to the measured values (never raises one): SourceRatchetTest in a
+// mode that writes instead of failing, so nobody sets a limit by hand.
+tasks.register<Test>("lowerBaselines") {
+    group = "verification"
+    description = "Writes lower measured values into tools/baselines.json; never raises one."
+    // The unit test task's inputs, not the task: lowering must not wait for the whole suite.
+    val unit = tasks.getByName<Test>("testDebugUnitTest")
+    testClassesDirs = unit.testClassesDirs
+    classpath = unit.classpath
+    workingDir = projectDir
+    filter.includeTestsMatching("ch.brickinventoryapp.app.SourceRatchetTest")
+    systemProperty("baselines.lower", "true")
+    outputs.upToDateWhen { false }
 }

@@ -11,9 +11,10 @@ Reads app/build/reports/lint-results-release.xml, the report AGP writes anyway.
 Entries with severity="Warning" count against the upper limit; Error and Fatal are
 reported separately, because for them the right number is zero.
 
-Call:    python3 tools/lint-count.py <limit.txt> <lint-results.xml>
+Call:    python3 tools/lint-count.py <baselines.json> <lint-results.xml>
 Returns: 0 if the warnings stay within the limit and there is no Error/Fatal, else 1.
 """
+import json
 import os
 import sys
 import xml.etree.ElementTree as ET
@@ -41,13 +42,12 @@ VERSION_HINTS = ("AndroidGradlePluginVersion", "NewerVersionAvailable")
 
 
 def upper_limit(path):
+    """The key lintWarnings of tools/baselines.json: the one file of numbers that may only fall."""
     if not os.path.exists(path):
         return None
-    for z in open(path, encoding="utf-8"):
-        z = z.split("#", 1)[0].strip()
-        if z.isdigit():
-            return int(z)
-    return None
+    with open(path, encoding="utf-8") as f:
+        value = json.load(f).get("lintWarnings")
+    return value if isinstance(value, int) else None
 
 
 def read(path):
@@ -67,7 +67,7 @@ def read(path):
 
 def main(argv):
     if len(argv) != 3:
-        print("Usage: lint-count.py <limit.txt> <lint-results.xml>",
+        print("Usage: lint-count.py <baselines.json> <lint-results.xml>",
               file=sys.stderr)
         return 2
     limit_path, report = argv[1], argv[2]
@@ -171,7 +171,7 @@ def main(argv):
         return 1
     if len(warnings) < limit:
         line.insert(1, "Upper limit is %d. Fewer than allowed — lower %s to %d "
-                       "so that the ratchet keeps holding."
+                       "(only the CI log measures it)."
                        % (limit, limit_path, len(warnings)))
         emit("warning")
         return 0

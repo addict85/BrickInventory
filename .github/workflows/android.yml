@@ -137,8 +137,8 @@ jobs:
       - name: Warnungen und Lint-Befunde zählen, detekt
         if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
         run: |
-          python3 tools/warnings-count.py tools/warnings-limit.txt "$RUNNER_TEMP/test.log" "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/lint.log"
-          python3 tools/lint-count.py tools/lint-limit.txt app/build/reports/lint-results-release.xml
+          python3 tools/warnings-count.py tools/baselines.json "$RUNNER_TEMP/test.log" "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/lint.log"
+          python3 tools/lint-count.py tools/baselines.json app/build/reports/lint-results-release.xml
           ./gradlew --no-daemon --continue detekt
       # Only this runner reaches Google Maven; a lag is reported, red only if nothing was measured.
       - name: Sind die Abhängigkeiten auf der neuesten Fassung?

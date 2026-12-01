@@ -19,7 +19,7 @@ import java.io.File
 /**
  * Task `detekt`: checks src/main, src/test and src/testFixtures of the module against config/detekt/detekt.yml
  * and fails on every finding that is not in config/detekt/baseline.xml (empty, held at 0 by
- * tools/detekt-limit.txt). The command line instead of the Gradle plugin: the plugin would have to
+ * a ban in SourceRatchetTest). The command line instead of the Gradle plugin: the plugin would have to
  * hook into the source sets of AGP 9 with built-in Kotlin. `ktlintCheck`/`ktlintFormat` run only
  * the ktlint rules (detekt-formatting) with the same settings, so the formatter has one configuration.
  */

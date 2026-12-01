@@ -13,8 +13,8 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
 3. Testabdeckung über alle Module (Kover: `koverXmlReportApp koverVerifyApp`, Untergrenze
    `COVERAGE_MIN` in `build.gradle.kts`; sie darf steigen, nie sinken), dann Room-Schema eingecheckt?
 4. `assembleRelease bundleRelease`, danach `:app:lintRelease`
-5. Warnungen der Test- und Release-Übersetzung zählen (`tools/warnings-limit.txt`)
-   und Lint-Befunde zählen (`tools/lint-limit.txt`)
+5. Warnungen der Test- und Release-Übersetzung zählen und Lint-Befunde zählen
+   (Obergrenzen `compileWarnings`, `lintWarnings` in `tools/baselines.json`)
 6. `detekt` gegen `config/detekt/baseline.xml`
 7. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
 8. Mutationstests der Sicherheitsmodule: `:core-security:pitest :core-network:pitest`
@@ -122,9 +122,12 @@ Beispielsammlung an – Name und Passwort zufällig, nur in diesem Lauf –, nim
 legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf dem Zweig
 `baseline-profile/<basis>` vor. Geheimnisse oder Variablen im Repository braucht er nicht.
 
-- `SourceRatchetTest` hält fest, wie viele Testfunktionen Quelltext lesen,
-  wie oft Tests in Echtzeit warten und wie viele Namen voll qualifiziert stehen;
-  jede Zahl steht genau auf dem gemessenen Wert und darf nur sinken.
+- Zahlen, die nur sinken dürfen (Testfunktionen, die Quelltext lesen,
+  Echtzeit-Warten, voll qualifizierte Namen, öffentliche Deklarationen,
+  Warnungen, Lint), stehen in **einer** Datei: `tools/baselines.json`.
+  `SourceRatchetTest` ist erst rot, wenn eine Zahl darüber steigt;
+  `./gradlew :app:lowerBaselines` misst und schreibt niedrigere Werte zurück,
+  nie höhere. Eine Grenze von null ist ein Verbot und steht im Test.
 - `counter-checks/` enthält Patches, die etwas kaputt machen; der CI-Job
   `counter-checks` misst, dass der im Kopf genannte Test dann rot wird
   (`tools/counter-checks.py`). Patches gibt es nur für den Sicherheitskern

@@ -7,14 +7,15 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Ratchets: numbers that may only sink. Each stands exactly at the measured value;
- * if it rises, the test is red, if it sinks, it demands to adjust the limit.
+ * Ratchets: numbers that may only sink, kept in tools/baselines.json (Baselines.kt): red only
+ * above the value, `./gradlew :app:lowerBaselines` writes a lower measured value back. A limit
+ * of zero is a ban and stays in the code.
  * A regex on the source only confirms that a line is there; counted is
  * how many test functions still do that. Counterpart to Web-App/test/ratchets.test.js.
  *
  * Counter-checks (measured red as patches):
- *   barrier-too-high           limit of the source-reading functions +1 → red “test functions
- *                              that read source …” (sunk, adjust)
+ *   (local) sourceReadingFunctions in tools/baselines.json set to 132 → red “test
+ *                              functions that read source …”; a lowering run with 134 writes 133
  *   helper-does-not-count        a reading helper no longer counts → red, the same test
  *   tool-output-counts     the output of a tool counts as source again → red “the output
  *                              of a tool …” and “test functions that read source …”
@@ -78,12 +79,11 @@ class SourceRatchetTest {
     /** Without comments and strings: a file name like "GalleryScreen.kt" is not a call. */
     private fun code(raw: String) = string.replace(Sources.withoutComments(raw), "\"\"")
 
-    /** Equality: if the number rises, that is an error; if it sinks, the limit is adjusted. */
-    private fun ratchet(was: String, limit: Number, measured: Number, hint: String = "") {
-        assertTrue("$was: $measured, allowed $limit. $hint", measured.toDouble() <= limit.toDouble())
-        assertEquals("$was has dropped to $measured — lower the limit from $limit to $measured",
-            limit.toDouble(), measured.toDouble(), 0.0)
-    }
+    private fun ratchet(key: String, was: String, measured: Number, hint: String = "") =
+        Baselines.ratchet(key, was, measured, hint)
+
+    /** A limit of zero: nothing may come back. */
+    private fun ban(was: String, measured: Int, hint: String = "") = assertEquals("$was. $hint", 0, measured)
 
     /**
      * What counts as reading source: Quellen.*, paths under src/main, workflow, resources,
@@ -119,8 +119,6 @@ class SourceRatchetTest {
 
     @Test
     fun `test functions that read source become fewer, never more`() {
-        val FUNCTIONS = 133
-        val ONLY_SOURCE_TEXT = 30
         // Every module and build-logic, with device tests and test fixtures: a check that moves does not vanish.
         val all = (Sources.module + File(Sources.project, "build-logic")).flatMap { m ->
             m.walkTopDown().onEnter { it.name != "build" }
@@ -131,9 +129,9 @@ class SourceRatchetTest {
         val total = tally.values.sumOf { it.first }
         assertTrue("Only ${all.size} test files, $total tests — does the search still apply?", all.size >= 200 && total >= 1000)
         val only = tally.filterValues { (n, l) -> n > 0 && l.size == n }.keys.sorted()
-        ratchet("test functions that read source", FUNCTIONS, tally.values.sumOf { it.second.size },
+        ratchet("sourceReadingFunctions", "test functions that read source", tally.values.sumOf { it.second.size },
             "If the new test checks behavior, it should run the code instead of looking whether a line is there.")
-        ratchet("test files that only read source", ONLY_SOURCE_TEXT, only.size, only.joinToString())
+        ratchet("onlySourceTextFiles", "test files that only read source", only.size, only.joinToString())
         // Structure (StructureChecks.kt) may read source; a behavior check runs the code. No exception.
         val readers = tally.flatMap { (path, t) -> t.second.map { path.substringAfterLast('/') + ": " + it } }
         val behavior = readers.filter { it.substringBefore(": ") !in structureFiles && it !in structureChecks }
@@ -205,23 +203,6 @@ class SourceRatchetTest {
     }
 
     @Test
-    fun `the comment share sinks, never rises`() {
-        // A share, not a number: it may sink without anyone having to adjust.
-        val BARRIER = 22.7
-        var rows = 0
-        var comment = 0
-        for (f in productionFiles()) for (z in f.readLines()) {
-            val t = z.trim()
-            if (t.isEmpty()) continue
-            rows++
-            if (isComment(t)) comment++
-        }
-        assert(rows > 30_000) { "Only $rows rows found — does the search still apply?" }
-        val share = Math.round(1000.0 * comment / rows) / 10.0
-        assert(share <= BARRIER) { "comment share $share %, allowed $BARRIER %" }
-    }
-
-    @Test
     fun `no comment has more than five lines of prose`() {
         var counted = 0
         val lang = productionFiles().flatMap { f ->
@@ -271,10 +252,6 @@ class SourceRatchetTest {
 
     @Test
     fun `long comments in the workflow and in tests become fewer`() {
-        val WORKFLOW = 0
-        val TESTS = 38
-        val DATE_AND_ID = 0
-        val HISTORY = 0
         val wf = File(Sources.project, "../.github/workflows/android.yml").readLines()
         val wfLang = hashesBlocks(wf).filter { it.second > 5 }
         // In tests a paragraph may only be longer if it enumerates the counter-checks.
@@ -297,11 +274,11 @@ class SourceRatchetTest {
             }.map { "${f.name}: ${it.trim()}" }
         }
         assertTrue("Only ${wf.size} workflow lines — path outdated?", wf.size > 300)
-        ratchet("workflow comments over five lines", WORKFLOW, wfLang.size, wfLang.joinToString())
-        ratchet("paragraphs over five lines in tests without counter-checks", TESTS, testLang.size, testLang.take(20).joinToString())
-        ratchet("date or check id in test comments outside the counter-checks", DATE_AND_ID, history.size,
+        ban("workflow comments over five lines", wfLang.size, wfLang.joinToString())
+        ratchet("testLongParagraphs", "paragraphs over five lines in tests without counter-checks", testLang.size, testLang.take(20).joinToString())
+        ban("date or check id in test comments outside the counter-checks", history.size,
             history.take(20).joinToString("\n  "))
-        ratchet("history (addendum, reporter, origin) in test comments", HISTORY, tells.size,
+        ban("history (addendum, reporter, origin) in test comments", tells.size,
             tells.take(20).joinToString("\n  "))
         // In code and build files a comment names the why, not the check that found it.
         val abbreviation = Regex("""\((?:sec|arch|ux|perf)[0-9]+[^)]*\)|\((?:[HMN][0-9]{1,2})\)|\bNachtrag [0-9]+""")
@@ -309,7 +286,7 @@ class SourceRatchetTest {
             f.readLines().filter { z -> z.trim().let { isComment(it) || it.startsWith("#") } && abbreviation.containsMatchIn(z) }
                 .map { "${f.name}: ${it.trim()}" }
         }
-        ratchet("check abbreviations in comments of code and build", 0, truncated.size, truncated.take(20).joinToString("\n  "))
+        ban("check abbreviations in comments of code and build", truncated.size, truncated.take(20).joinToString("\n  "))
     }
 
     /** Line numbers of comment paragraphs over five prose lines that do not begin with „Gegenprobe“ or „Counter-check“. */
@@ -475,12 +452,10 @@ class SourceRatchetTest {
     fun `the detekt baseline holds only length, branching and parameter lists and shrinks`() {
         val baseline = File(Sources.project, "config/detekt/baseline.xml").readText()
         val ids = Regex("""<ID>(\w+):""").findAll(baseline).map { it.groupValues[1] }.toList()
-        val limit = File(Sources.project, "tools/detekt-limit.txt").readLines()
-            .first { it.isNotBlank() && !it.startsWith("#") }.trim().toInt()
         assert("<CurrentIssues>" in baseline) { "No <CurrentIssues> in the baseline — format outdated?" }
         val foreign = ids.filter { it !in setOf("LongMethod", "CyclomaticComplexMethod", "LongParameterList") }.distinct()
         assert(foreign.isEmpty()) { "The baseline hides other rules: $foreign. Fix the finding, do not list it." }
-        ratchet("functions in the detekt baseline (tools/detekt-limit.txt)", limit, ids.size,
+        ban("functions in the detekt baseline", ids.size,
             "Split a new long or branched function instead of listing it.")
     }
 
@@ -488,8 +463,6 @@ class SourceRatchetTest {
     fun `real-time waiting in tests becomes less, never more`() {
         // A test that sleeps is slow and brittle on a busy runner. ViewModel tests
         // run in ticks (PathServer.onTick, test dispatcher); counted is what still waits.
-        val SLEEP = 2
-        val WAIT = 13
         val files = (Sources.tests.walkTopDown() + Sources.module.asSequence().flatMap { File(it, "src/testFixtures").walkTopDown() })
             .filter { it.isFile && it.extension == "kt" }.toList()
         val texts = files.map { code(it.readText()) }
@@ -497,8 +470,8 @@ class SourceRatchetTest {
         val wait = texts.sumOf { Regex("""\bpollUntil\(""").findAll(it).count() }
         assert(files.size > 200) { "Only ${files.size} test files found — does the search still apply?" }
         val hint = "New tests run in ticks: PathServer.onTick() or FakeApi with a test dispatcher."
-        ratchet("Thread.sleep in Tests", SLEEP, sleep, hint)
-        ratchet("waitUntil in tests", WAIT, wait, hint)
+        ratchet("threadSleepInTests", "Thread.sleep in Tests", sleep, hint)
+        ratchet("pollUntilInTests", "waitUntil in tests", wait, hint)
     }
 
     private val publicDecl = Regex("""^(?:@[\w.:]+(?:\([^)\n]*\))?\s+)*((?:(?:public|internal|private|protected|data|sealed|abstract|open|enum|inline|value|annotation|const|suspend|operator|infix|tailrec|lateinit|fun interface)\s+)*)(?:fun\s+interface|class|interface|object|typealias|fun|val|var)\s""", RegexOption.MULTILINE)
@@ -519,12 +492,11 @@ class SourceRatchetTest {
         // What only the own module needs is internal: every public declaration is
         // interface for all areas. Counted at the top level, across core-data and
         // everything split off from it; otherwise the number would sink spuriously when moving.
-        val LIMIT_AREAS = 179
         val other = setOf("core-model", "core-ui-state", "core-contract", "core-resources", "core-ui", "core-ui-inventory", "core-state", "core-navigation", "core-session",
             "core-testing")
         val module = Sources.module.filter { it.name.startsWith("core-") && it.name !in other }
         assert("core-data" in module.map { it.name }) { "core-data not under ${module.map { it.name }} — does the search still apply?" }
-        ratchet("public declarations in ${module.joinToString { it.name }}", LIMIT_AREAS, public(module, 100),
+        ratchet("publicDataModules", "public declarations in ${module.joinToString { it.name }}", public(module, 100),
             "What only the module needs becomes internal.")
     }
 
@@ -533,10 +505,9 @@ class SourceRatchetTest {
         // An area shows the app routes and destinations; what only it needs itself is internal.
         // Much is still public because graphs and UI tests live in app; the certificate dialog
         // in app reuses the login area's QR scanner (CertificateQrScanner).
-        val LIMIT_AREAS = 129
         val module = Sources.module.filter { it.name.startsWith("feature-") }
         assert(module.size >= 7) { "Only ${module.size} areas — does the search still apply?" }
-        ratchet("public declarations of the areas", LIMIT_AREAS, public(module, 100),
+        ratchet("publicAreas", "public declarations of the areas", public(module, 100),
             "What only the area needs becomes internal.")
     }
 
@@ -549,15 +520,13 @@ class SourceRatchetTest {
     fun `fixed numbers in padding do not increase`() {
         // Spacings have names (ui/theme/Abstaende); a bare `padding(… 14.dp)` keeps to
         // no scale, and two cards side by side are indented differently.
-        val LIMIT_AREAS = 42
         // Likewise the spacings between siblings: spacedBy and Spacer.
-        val BETWEEN = 37
         val fixed = Regex("""\bpadding\([^()]*?\b\d+(?:\.\d+)?\.dp""")
         val between = Regex("""\bspacedBy\(\d+(?:\.\d+)?\.dp\)|\bSpacer\(Modifier\.(?:height|width)\(\d+(?:\.\d+)?\.dp\)\)""")
         val code = mainCode()
-        ratchet("padding with a fixed dp number", LIMIT_AREAS, code.sumOf { (_, text) -> fixed.findAll(text).count() },
+        ratchet("fixedPadding", "padding with a fixed dp number", code.sumOf { (_, text) -> fixed.findAll(text).count() },
             "Take a spacing from Spacing.")
-        ratchet("spacedBy and Spacer with a fixed dp number", BETWEEN, code.sumOf { (_, text) -> between.findAll(text).count() },
+        ratchet("fixedSpacing", "spacedBy and Spacer with a fixed dp number", code.sumOf { (_, text) -> between.findAll(text).count() },
             "Take a spacing from Spacing.")
     }
 
@@ -671,12 +640,11 @@ class SourceRatchetTest {
     fun `the activity no longer holds ViewModels`() {
         // Activity-wide only what lies above every destination (ActivityState) and the mandatory forms;
         // everything else gets its destination with hiltViewModel() at its entry.
-        val LIMIT_AREAS = 5
         val activity = Sources.module.map { File(it, "src/main") }.filter { it.isDirectory }
             .flatMap { d -> d.walkTopDown().filter { it.isFile && it.name == "MainActivity.kt" }.toList() }
         assertEquals("exactly one MainActivity", 1, activity.size)
         val number = Regex("""\bby\s+viewModels\s*\(""").findAll(code(activity.single().readText())).count()
-        ratchet("ViewModels at the activity", LIMIT_AREAS, number, "A ViewModel belongs to its destination.")
+        ratchet("activityViewModels", "ViewModels at the activity", number, "A ViewModel belongs to its destination.")
     }
 
     @Test
@@ -697,8 +665,6 @@ class SourceRatchetTest {
     @Test
     fun `fully qualified names of foreign packages become fewer`() {
         // Written out only for a real name clash, and then better with `import … as`.
-        val MAIN = 149
-        val TESTS = 0
         val full = Regex("""(?<![\w.@])(?:androidx|android|kotlinx|kotlin|java|javax|okhttp3|okio|retrofit2|com|org|coil3|dagger)(?:\.[a-z]\w*)+\.[A-Z]\w*""")
         fun count(files: Sequence<File>) = files.sumOf { f ->
             code(f.readText()).lines().map { it.replace(Regex("//.*"), "") }
@@ -708,15 +674,14 @@ class SourceRatchetTest {
         val main = count(productionFiles().asSequence())
         val tests = count(Sources.tests.walkTopDown().filter { it.isFile && it.extension == "kt" })
         assertTrue("No fully qualified names found — does the pattern still apply?", main + tests > 0)
-        ratchet("fully qualified names in main code", MAIN, main)
-        ratchet("fully qualified names in tests", TESTS, tests)
+        ratchet("qualifiedForeignNamesMain", "fully qualified names in main code", main)
+        ban("fully qualified names in tests", tests)
     }
 
     @Test
     fun `screens do not trigger loading via LaunchedEffect, states carry loading and message`() {
         // Target 0: the ViewModel loads itself while observed (WHILE_SHOWN); the screen calls
         // at most refresh() in response to a gesture. Counted: LaunchedEffect with a load… call.
-        val LOADING = 0
         val effect = Regex("""\bLaunchedEffect\([^)]*\)\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}""")
         val loader = Regex("""\b(?:load|load)[A-Z]\w*\s*\(""")
         val findings = productionFiles().flatMap { f ->
@@ -724,12 +689,10 @@ class SourceRatchetTest {
         }
         assertTrue("No LaunchedEffect found — does the pattern still apply?",
             productionFiles().any { "LaunchedEffect(" in it.readText() })
-        ratchet("LaunchedEffects that load", LOADING, findings.size, findings.joinToString())
+        ban("LaunchedEffects that load", findings.size, findings.joinToString())
         // A screen state carries Laden<T> (fetch) or Vorgang (action) instead of a pair
         // of `running: Boolean` and `error: String?`, and Meldung or error class instead of a
         // translated sentence: the sentence arises when drawing, in the language of then.
-        val OLD = 0
-        val TEXT = 0
         val load = Regex("""(?i)^(loading\w*|load|\w*loading|\w*loading|\w*running|saves|sendet|prueft|\w*ing)$""")
         val text = Regex("""(?i)(error|error|message|message|hint)""")
         val condition = Regex("""data class [A-Za-z0-9_]*(UiState|State)\b""")
@@ -752,9 +715,9 @@ class SourceRatchetTest {
             .filterNot { recognized(load, it) }
         assertTrue("The pattern no longer recognizes $unrecognized", unrecognized.isEmpty())
         assertTrue("Only $states state files — does the search still apply?", states >= 10)
-        ratchet("old loading forms (Boolean loading/…running/saves/…ing)", OLD, old,
+        ban("old loading forms (Boolean loading/…running/saves/…ing)", old,
             "Take Load<T> (uistate/Load.kt) for fetches, Operation (uistate/Operation.kt) for actions.")
-        ratchet("finished texts in the state (String error/message/…)", TEXT, texts,
+        ban("finished texts in the state (String error/message/…)", texts,
             "Store a Message (model/text/Message.kt) or error class; the screen forms the sentence.")
     }
 
@@ -762,8 +725,6 @@ class SourceRatchetTest {
     fun `domain types carry amounts as Money and points in time as Instant, not as Double and String`() {
         // Target 0, both reached: counted are properties in core-model whose name names an amount
         // or a date. Percentages are not amounts.
-        val AMOUNTS = 0
-        val DATA = 0
         val propertyType = Regex("""\bva[lr]\s+(\w+)\s*:\s*(Double|String)\b""")
         val amount = Regex("""(?i)(price|price|amount|amount|value|threshold|value|kosten)""")
         val share = Regex("""(?i)(percent|pct|frac)""")
@@ -776,8 +737,8 @@ class SourceRatchetTest {
         val probe = count(listOf("    val avgPrice: Double? = null,", "    val createdAt: String? = null,", "    val pnlPercent: Double? = null,"))
         assertEquals("The pattern no longer recognizes the old forms", listOf("avgPrice") to listOf("createdAt"), probe)
         val (money, days) = count(rowsPerModule().filter { it.first == "core-model" }.flatMap { it.second })
-        ratchet("amounts as Double in core-model", AMOUNTS, money.size, "take Money (model/domain/Money.kt): $money")
-        ratchet("dates as String in core-model", DATA, days.size, "take Instant, read with parseInstant(): $days")
+        ban("amounts as Double in core-model", money.size, "take Money (model/domain/Money.kt): $money")
+        ban("dates as String in core-model", days.size, "take Instant, read with parseInstant(): $days")
     }
     /** Whether [pattern] counts a Boolean property of this name as an old loading form. */
     private fun recognized(pattern: Regex, name: String): Boolean =

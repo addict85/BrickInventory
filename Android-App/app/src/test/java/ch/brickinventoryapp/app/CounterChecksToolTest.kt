@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit
  *   G  in check() `git apply --check` skipped → red “the check mode …” (exit 0 for the
  *      outdated patch); the test-class lookup dropped → red, the same test (exit 0 for
  *      `Test: …MissingTest`)
- *   H  (01.12.2026) in check() the test-name lookup of `Red` dropped → red “the check mode …”
+ *   H  in check() the test-name lookup of `Red` dropped → red “the check mode …”
  *      (exit 0 for `Red: not a name`); MAX_PATCHES = 21 → red “the check mode …” (exit 0 for 21)
  *
  * Counter-checks, measured red as patches (patch since removed):
@@ -192,12 +192,12 @@ class CounterChecksToolTest {
         assertEquals(text2, 1, message)
         assertTrue(text2, text2.contains("is not part of a test name"))
         File(folder, "message-not-name.patch").delete()
-        // At most 20 patches: the security core only, pitest covers the rest.
-        repeat(21) { probe("copy-$it", "broken", red = "is intact") }
+        // At most 20 patches (with makes-broken 21 here): the security core only, pitest covers the rest.
+        repeat(20) { probe("copy-$it", "broken", red = "is intact") }
         val (many, text3) = jobRun(mode = "--check")
         assertEquals(text3, 1, many)
         assertTrue(text3, text3.contains("21 patches, at most 20"))
-        (0 until 21).forEach { File(folder, "copy-$it.patch").delete() }
+        (0 until 20).forEach { File(folder, "copy-$it.patch").delete() }
         file.writeText("changed\n")
         val (stale, reason) = jobRun(mode = "--check")
         assertEquals(reason, 1, stale)

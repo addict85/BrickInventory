@@ -12,9 +12,10 @@ What counts:
   Gradle   single deprecations, or the summary line if warning.mode is not `all`
   Lint     from app/build/reports/lint-results-release.xml if present (not in the total)
 
-Call:    python3 tools/warnings-count.py <limit.txt> <log> [<log> …]
+Call:    python3 tools/warnings-count.py <baselines.json> <log> [<log> …]
 Returns: 0 if the total stays within the limit, else 1.
 """
+import json
 import os
 import re
 import sys
@@ -117,18 +118,17 @@ def lint_warnings():
 
 
 def upper_limit(path):
+    """The key compileWarnings of tools/baselines.json: the one file of numbers that may only fall."""
     if not os.path.exists(path):
         return None
-    for z in open(path, encoding="utf-8"):
-        z = z.split("#", 1)[0].strip()
-        if z.isdigit():
-            return int(z)
-    return None
+    with open(path, encoding="utf-8") as f:
+        value = json.load(f).get("compileWarnings")
+    return value if isinstance(value, int) else None
 
 
 def main(argv):
     if len(argv) < 3:
-        print("Usage: warnings-count.py <limit.txt> <log> [<log> …]",
+        print("Usage: warnings-count.py <baselines.json> <log> [<log> …]",
               file=sys.stderr)
         return 2
     limit_path, logs = argv[1], argv[2:]
@@ -219,7 +219,7 @@ def main(argv):
         return 1
     if total < limit:
         line.insert(1, "Upper limit is %d. Fewer than allowed — lower %s to %d "
-                       "so that the ratchet keeps holding."
+                       "(only the CI log measures it)."
                        % (limit, limit_path, total))
         print("::warning title=Warnungen::" + "%0A".join(line))
         return 0
