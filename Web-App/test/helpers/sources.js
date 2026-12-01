@@ -25,25 +25,6 @@ const imgProxy = () =>
  *  take serverOnly() or imgProxy(). */
 const serverAll = () => serverOnly() + '\n' + imgProxy() + '\n' + proxyThumbSource() + '\n' + startSource();
 
-/** The whole finance layer concatenated: the rules (“only ONE
- *  condition resolution") apply to the layer, not to the facade financeCalc.ts. */
-const financeSource = () => {
-  const folder = path.join(ROOT, 'src/finances/calculation');
-  const parts = [serviceSource('src/finances/financeCalc.ts')];
-  for (const n of fs
-    .readdirSync(folder)
-    .filter(x => x.endsWith('.ts'))
-    .sort()) {
-    parts.push(serviceSource('src/finances/calculation/' + n));
-  }
-  // Self-proof: if the helper did not find the modules, the rules would only check the
-  // facade and be silently green.
-  if (parts.length < 4) {
-    throw new Error(`finanzQuelle(): only ${parts.length} files found — is src/finances/calculation/ still there?`);
-  }
-  return parts.join('\n');
-};
-
 /**
  * Builds the .ts sources to dist/ (never next to the sources) and returns a
  * require helper for it: `buildAndRequire()('src/sets/index.js')`.
@@ -494,28 +475,6 @@ function adminSource() {
     .join('\n');
 }
 
-/** The path on which a set is created or changes, including catalog work. */
-function setCoreSource() {
-  return [
-    ['routes/api/sets.ts'],
-    ['routes/api/setsImport.ts'],
-    ['routes/api/setsInstructions.ts'],
-    ['routes/api/setsStorage.ts'],
-    ['src/sets/service.ts'],
-    ['src/sets/content.ts'],
-    ['src/sets/barcode.ts'],
-    ['src/sets/csvImport.ts'],
-    ['src/sets/instructions.ts'],
-    ['src/sets/prices.ts'],
-    ['src/sets/addSet.ts'],
-    ['src/catalog/partsImport.ts'],
-    ['src/catalog/minifigsImport.ts'],
-    ['src/sets/setContentImport.ts'],
-  ]
-    .map(p => serviceSource(p[0]))
-    .join('\n');
-}
-
 /** The read queries per domain area as ONE source text. */
 const HANDLER_MODULE = [
   'src/inventory/shared',
@@ -526,9 +485,6 @@ const HANDLER_MODULE = [
   'src/minifigs/queries',
   'src/inventory/metrics',
 ];
-function handlerSource() {
-  return HANDLER_MODULE.map(m => serviceSource(m + '.ts')).join('\n');
-}
 
 /** The built module for a name from the read queries. */
 function handlerModule(_req) {
@@ -585,44 +541,6 @@ function coreSource() {
   ]
     .map(f => fs.readFileSync(path.join(dir, f), 'utf8'))
     .join('\n');
-}
-
-/**
- * The head of a function up to the closing parenthesis of the parameter list.
- * That way a check names the parameter, not order and spelling
- * of all the others — those would break with every type tightening.
- * @returns {string} e.g. "function f(a, b: string | null = null)"
- */
-function functionHeader(src, name) {
-  // Also with type parameters (`function f<T>(`).
-  const i = Math.max(src.indexOf(`function ${name}(`), src.indexOf(`function ${name}<`));
-  if (i < 0) throw new Error(`function ${name} does not exist (any more)`);
-  let depth = 0;
-  for (let j = src.indexOf('(', i); j < src.length; j++) {
-    if (src[j] === '(') depth++;
-    else if (src[j] === ')' && --depth === 0) return src.slice(i, j + 1);
-  }
-  throw new Error(`parameter list of ${name} is not closed`);
-}
-
-/**
- * Exactly these parameters, in order, regardless of type annotations,
- * default values or line breaks: `checkParameter(src, 'attachOwners',
- * ['uids', 'rows'])`. A pattern over the whole head would break as soon as someone
- * tightens a type.
- * @param {string} [hint] addition for the error message
- */
-function checkParameter(src, name, params, hint = '') {
-  const assert = require('node:assert/strict');
-  const head = functionHeader(src, name);
-  const innerPart = head.slice(head.indexOf('(') + 1, head.length - 1);
-
-  let lastly = -1;
-  for (const p of params) {
-    const hits = new RegExp(`\\b${p}\\b`).exec(innerPart.slice(lastly + 1));
-    assert.ok(hits, `${name} no longer accepts '${p}'${hint ? ' — ' + hint : ''}: ${head}`);
-    lastly = lastly + 1 + hits.index;
-  }
 }
 
 /**
@@ -699,26 +617,6 @@ function section(source, ab, until, purpose = '') {
   return String(source).slice(i, j);
 }
 
-/** The file list stands here so that test/api-inbox-db.test.js reads no
- *  variable path (test/eigenbruecken.test.js counts those). */
-function v1Routes() {
-  const found = [];
-  const read = (filePath, front) => {
-    const s = fs.readFileSync(path.join(ROOT, filePath), 'utf8');
-    for (const m of s.matchAll(/(?:router|app)\.(get|post|put|patch|delete)\(\s*['"`]([^'"`]+)['"`]/g))
-      found.push([m[1].toUpperCase(), front + m[2]]);
-    // Contract routers: the key names method and full path.
-    for (const m of s.matchAll(/\.endpoint\(\s*['"`](GET|POST|PUT|PATCH|DELETE) ([^'"`]+)['"`]/g))
-      found.push([m[1], m[2]]);
-  };
-  for (const f of fs.readdirSync(path.join(ROOT, 'routes/api')).filter(f => f.endsWith('.ts')))
-    read(`routes/api/${f}`, '/api/v2');
-  // The routers mounted in server.ts (auth including parts, gesundheit).
-  for (const r of routerMounts().filter(r => r.mount.startsWith('/api/v2'))) read(path.relative(ROOT, r.file), r.mount);
-  read('server.ts', '');
-  return found.filter(([, p]) => p.startsWith('/api/v2'));
-}
-
 /** Checks on a service's SQL mean its path to the database,
  *  not the file.
  * @param {string} rel path relative to ROOT, e.g. 'src/sets/setMove.ts' */
@@ -772,7 +670,6 @@ module.exports = {
   ROOT,
   imgProxy,
   serverAll,
-  financeSource,
   environment,
   buildAndRequire,
   testAccess,
@@ -794,17 +691,12 @@ module.exports = {
   withoutHtmlComments,
   proxyThumbSource,
   adminSource,
-  setCoreSource,
-  handlerSource,
   handlerModule,
   startSource,
   coreSource,
-  checkParameter,
   routerMounts,
   mounting,
   section,
-  v1Routes,
   viewSource,
-  testClock,
   DIST: path.join(ROOT, 'dist'),
 };

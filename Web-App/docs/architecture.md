@@ -331,14 +331,8 @@ Bereich, der ihn einbindet. Die Stufen gelten deshalb auch für Daten:
 - Die Kontobedingung eines Bausteins ist nur ein Platzhalter (`db/accounts.ts`:
   `= $n` oder `= ANY($n)`).
 
-`test/shared-tables-db.test.js` teilt die Lesestellen ein: Aufwärts gibt es keine,
-weder direkt noch über `db/` (was ein Baustein liest, zeigt sein Ergebnis); Lesen
-des Katalogs und direkt abwärts zählen je eine Ratsche, die nur sinken darf. Ein
-Trigger schreibt nur in Tabellen seines Besitzers; die Ausnahmen (Teilezähler,
-Vormerkung für die Teile-Zusammenfassung) stehen begründet in
-`TRIGGER_FOREIGN_TARGETS` desselben Tests. Einzige schreibende Ausnahme: Der
-Schemastart (`db/schemaStart.ts`) setzt die Zeitzone in `global_settings`, bevor
-es Dienste gibt. Die Tabelle hier ist die Quelle für den Test.
+Wer welche Tabelle besitzt, ist eine Review-Regel; SQL steht nur in Repositories und `db/`
+(`biome/sql-in-repositories.grit`).
 
 Die Bestandszeilen eines Kontos (Sets, Teile, Figuren, ihre Käufe, Orte,
 Papierkorb) gehören `src/inventory`: Papierkorb, Lagerorte und Tageserfassung

@@ -20,7 +20,6 @@
     "diagnose-image": "node scripts/diagnose-image.js",
     "test": "node scripts/test-run.js",
     "test:serial": "node scripts/test-run.js --serial",
-    "test:api": "node --test --test-concurrency=1 test/catalog-api.test.js test/api-parity.test.js",
     "build:frontend": "node scripts/build-frontend.js",
     "design:tokens": "node scripts/generate-design-tokens.js",
     "schema:snapshot": "node scripts/schema-snapshot.js",
