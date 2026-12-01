@@ -375,6 +375,9 @@
        Red is kept for the confirmation; on hovering the button it shows what it does. */
     @media (hover:hover){.delbtn:hover{background:var(--s500);color:var(--sur);border-color:var(--s500)}}
     .delbtn:focus-visible{outline:2px solid var(--s500);outline-offset:1px}
+    /* The catalog's plus adds instead of deleting: the accent colour, not the subdued grey. */
+    .addbtn{color:var(--p600)}
+    @media (hover:hover){.addbtn:hover{background:var(--p600);color:var(--sur);border-color:var(--p600)}}
     /* Trash icon instead of ✕: it inherits the colour via currentColor and follows the button's font size. */
     .delbtn svg{width:16px;height:16px}
     /* Purchase price tables: widths in em so the fields grow with the font. */

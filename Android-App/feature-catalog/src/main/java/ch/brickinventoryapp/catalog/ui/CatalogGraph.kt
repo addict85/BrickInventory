@@ -53,6 +53,7 @@ fun NavGraphBuilder.catalogGraph(navigation: CatalogNavigation) {
                     imageLoader = navigation.images,
                     scrollMemory = navigation.scrollMemory,
                     onSetClick = { navController.navigate(CatalogTarget.CatalogDetail(it)) },
+                    onAddClick = { navController.navigate(CatalogTarget.CatalogDetail(it, add = true)) },
                 )
             }
         }
@@ -67,7 +68,8 @@ private fun CatalogDetailTarget(navigation: CatalogNavigation, backStack: NavBac
     val catalog = catalogViewModel(navController, backStack)
     val state by navigation.session.collectAsStateWithLifecycle()
     val glance by navigation.viewport.collectAsStateWithLifecycle()
-    val catSetNumber = backStack.toRoute<CatalogTarget.CatalogDetail>().setNumber
+    val route = backStack.toRoute<CatalogTarget.CatalogDetail>()
+    val catSetNumber = route.setNumber
     val catalogState by catalog.state.collectAsStateWithLifecycle()
     val storageUiState by navigation.storage.collectAsStateWithLifecycle()
     // Is the set already on the watchlist? Then the detail shows the item instead of "Add to watchlist".
@@ -88,6 +90,7 @@ private fun CatalogDetailTarget(navigation: CatalogNavigation, backStack: NavBac
         storageLocations = storageUiState.own.map { it.name },
         locationDefault = storageUiState.default?.name ?: "",
         wanted = wanted,
+        startAdding = route.add,
         actions = object : CatalogDetailActions {
             override fun load(setNumber: String) = catalog.loadCatalogDetail(setNumber)
             override fun addToGallery(request: EntryRequest) {

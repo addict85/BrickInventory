@@ -1911,6 +1911,7 @@
     "acquisitions",
     "action",
     "active",
+    "add",
     "added",
     "added_at",
     "address",
@@ -2971,7 +2972,8 @@
     },
     "CatalogDetail": {
       "fields": [
-        "setNumber"
+        "setNumber",
+        "add"
       ],
       "required": [
         "setNumber"
