@@ -49,9 +49,12 @@ function findings(/** @type {string} */ root, /** @type {string[]} */ paths) {
   });
   /** @type {{ diagnostics: { category: string, location: { path: string, start?: { line: number } } }[] }} */
   const report = JSON.parse(r.stdout);
-  return report.diagnostics
-    .filter(d => d.category === 'plugin')
-    .map(d => ({ file: d.location.path, row: d.location.start?.line ?? 0 }));
+  return (
+    report.diagnostics
+      // Only this rule: the other plugins (one transaction form, silent catches) report on the sample too.
+      .filter(d => d.category === 'plugin' && /Äusserer Zugang/.test(JSON.stringify(d)))
+      .map(d => ({ file: d.location.path, row: d.location.start?.line ?? 0 }))
+  );
 }
 
 function probeTree() {

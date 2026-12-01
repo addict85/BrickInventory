@@ -40,7 +40,7 @@ const STANDALONE = new Set([
 
 /**
  * Layers of the UI. The file name says what a module does, not where it
- * lives; the layer is therefore listed here, and test/frontend-architecture.test.js
+ * lives; the layer is therefore listed here, and .dependency-cruiser.cjs
  * checks that core and building blocks import no view. Everything else is a view.
  */
 const CORE = [
