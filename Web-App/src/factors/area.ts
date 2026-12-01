@@ -28,7 +28,6 @@ export function createFactors(a: FactorsDependencies, inspect?: Inspect<FactorsC
       verifyAuthentication: bound(k)(passkeys.verifyAuthentication),
       accountPasskeys: bound(k)(passkeys.accountPasskeys),
       hasPasskeys: bound(k)(passkeys.hasPasskeys),
-      passkeysOffered: () => passkeys.relyingParty() !== null,
       deletePasskey: bound(k)(passkeys.deletePasskey),
       revokePasskeys: bound(k)(passkeys.revokePasskeys),
       encryptLegacySecrets: bound(k)(legacySecrets.encryptLegacySecrets),

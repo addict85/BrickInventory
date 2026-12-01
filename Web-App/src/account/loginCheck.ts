@@ -27,6 +27,7 @@ import { accessTransaction } from './accessEnd';
 import { loginNameValid } from './nameRules';
 import type { AccountContext } from './context';
 import { inSystemContext } from '../infra/accountContext';
+import { relyingParty } from '../factors';
 
 const TAG_MS = 86_400_000;
 
@@ -178,7 +179,7 @@ async function checkPassword(
   // Locked or unconfirmed like a wrong password: a rejection of its own would reveal that it was right.
   if (!user || !passwordMatches || assertLoginAllowed(user)) {
     await failedAttempt(k, 'anmeldung_fehlgeschlagen', ip, name, user?.id);
-    return withFactor ? codeRefusal(k, 'credentials_or_code_invalid') : refusal('not_signed_in', 'credentials_invalid');
+    return withFactor ? codeRefusal('credentials_or_code_invalid') : refusal('not_signed_in', 'credentials_invalid');
   }
   return null;
 }
@@ -214,13 +215,13 @@ async function askForCode(
   if (typeof passwordMatches !== 'boolean') return passwordMatches;
   const fits = !!user && passwordMatches && !assertLoginAllowed(user);
   await failedAttempt(k, fits ? null : 'anmeldung_fehlgeschlagen', ip, name, user?.id);
-  return codeRefusal(k, 'second_factor_required');
+  return codeRefusal('second_factor_required');
 }
 
 /** Keeps the code field on screen; the passkey offer depends on the server, not on the account. */
-function codeRefusal(k: AccountContext, code: ErrorCode): LoginResult {
+function codeRefusal(code: ErrorCode): LoginResult {
   const r = refusal('not_signed_in', code, undefined, false, true);
-  if (!r.ok && k.factors.passkeysOffered()) r.refusal.passkey = true;
+  if (!r.ok && relyingParty() !== null) r.refusal.passkey = true;
   return r;
 }
 
@@ -245,7 +246,7 @@ async function checkSecondFactor(
     // Immediately, not only with the account lock: whoever guesses here knows the password.
     const reached = !withPasskey && (await factorCodeWrong(k, uid));
     if (reached) hintInBackground(k, uid, 'second_factor_locked');
-    return { refused: codeRefusal(k, 'credentials_or_code_invalid') };
+    return { refused: codeRefusal('credentials_or_code_invalid') };
   }
   if (valid === 'wiederherstellung_alt') await oldCodesReport(k, uid);
   return { method: withPasskey ? 'passwort+passkey' : 'passwort+code' };

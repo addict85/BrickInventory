@@ -229,7 +229,7 @@ test('QR access: the UI chooses when CREATING, not when redeeming', () => {
   const settings = withoutComments(require('./helpers/sources').viewSource('settings'));
 
   assert.ok(
-    /api\('POST', '\/v2\/auth\/qr-token', \{ validity \}/.test(settings),
+    /api\('POST', '\/v2\/auth\/qr-token', \{ validity(?:, \.\.\.proof)? \}/.test(settings),
     'The web app should send the chosen lifetime along when creating the code',
   );
   assert.ok(
