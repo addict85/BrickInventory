@@ -83,7 +83,7 @@ const constant = w => {
  * @typedef {{ form: 'primitive', name: string } | { form: 'list', element: Typ } | { form: 'map', value: Typ }
  *   | { form: 'class', name: string }} TypeKind
  * @typedef {TypeKind & { nullable: boolean }} Typ
- * @typedef {{ json: string, ktType: Typ, required: boolean, deprecated?: string }} Feld
+ * @typedef {{ json: string, ktType: Typ, required: boolean, deprecated?: string | undefined }} Feld
  * @typedef {{ name: string, fields: Feld[], enumValues?: string[], isRequest: boolean, sources: string[], tags: Set<string> }} Form
  */
 

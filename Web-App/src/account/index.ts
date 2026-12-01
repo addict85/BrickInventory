@@ -16,7 +16,7 @@ export {
   sessionMaxDuration,
 } from './sessionDeadline';
 export type { AdminAction } from './adminLog';
-export { emailWillChange as emailBecomesChanged } from './changeProfile';
+export { checkProfileChange } from './changeProfile';
 export type { ProfileInput } from './changeProfile';
 export { createAccount } from './area';
 export type { AccountServices, AccountContext } from './area';

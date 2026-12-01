@@ -2,7 +2,7 @@
  * other /api/v2 routes; asked already during startup. */
 import express from 'express';
 import { attempts, valueOr } from '../src/infra/result';
-import { errorText, responseLanguage } from '../src/infra/errorTexts';
+import { DomainError } from '../src/infra/errorTexts';
 import { userIdTheRequest, isAdmin } from '../src/account/http/login';
 import { publicStartState } from '../src/jobQueue';
 import type { Services } from '../src/services';
@@ -23,14 +23,9 @@ export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'ma
   router.get('/health/live', (_req, res) => {
     res.json({ status: 'ok' });
   });
-  router.get('/health/ready', async (req, res) => {
+  router.get('/health/ready', async (_req, res) => {
     if (await d.management.databaseReady()) return void res.json({ status: 'ok' });
-    res.status(503).json({
-      success: false,
-      code: 'database_unreachable',
-      status: 'unavailable',
-      error: errorText('database_unreachable', responseLanguage(req)),
-    });
+    throw new DomainError('unavailable', 'database_unreachable', undefined, { status: 'unavailable' });
   });
   // If the database is stuck, the report stays reachable — only without details.
   // Deliberately without step guard: the details carry nothing secret, and a
