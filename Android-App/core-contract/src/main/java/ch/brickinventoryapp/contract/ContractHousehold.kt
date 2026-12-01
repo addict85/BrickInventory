@@ -1,12 +1,16 @@
 // Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
 // Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
+@file:OptIn(ExperimentalSerializationApi::class)
 
 package ch.brickinventoryapp.contract
 
 import ch.brickinventoryapp.model.domain.CurrencyCode
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 data class HouseholdInviteCheckResponse(
@@ -39,6 +43,14 @@ data class HouseholdMember(
 data class HouseholdMembersResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("members") val members: List<HouseholdMember>,
+)
+
+@Serializable
+data class HouseholdRedeemRequest(
+    @SerialName("code") @EncodeDefault(EncodeDefault.Mode.NEVER) val code: String? = null,
+    @SerialName("password") val password: String? = null,
+    @SerialName("factor_code") val factorCode: String? = null,
+    @SerialName("passkey") @EncodeDefault(EncodeDefault.Mode.NEVER) val passkey: JsonObject? = null,
 )
 
 @Serializable

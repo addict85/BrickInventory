@@ -1,11 +1,11 @@
 /**
  * Individual usability findings in Chrome, on the real app:
- *   - Confirmation dialog: Escape returns focus to the trigger; if
- *     “more actions” is collapsed (it collapses on choosing), to its <summary>;
+ *   - Confirmation dialog: Escape returns focus to the trigger (Delete, visible in the footer); if
+ *     the trigger sits in a collapsed “more actions”, to its <summary>;
  *   - Set view: “reimport parts” (under “more actions”) is a …
  *
  * Counter-checks (measured 02.11.2026, each alone):
- *   A  rueckziel() in dialoge.js only returns `el` → red:
+ *   A  returnTarget() in dialogs.js only returns `el` → red:
  *      “Escape with collapsed menu: focus on more actions”
  *   B  button again with data-style="padding:1px 6px;…" and without text → red:
  *      “reimport parts: labeled, 24 px, without inline style”
@@ -15,9 +15,8 @@
  *      “hover only on pointer devices”
  *   E  .bs again with border var(--bdr) → red: “login mask” classic, brick,
  *      werkbank, farbfaecher (button border “Mit Passkey anmelden”)
- *   F  (04.11.) the class v-more removed in the set dialog (menu stays open
- *      on choosing) → red: “Escape in the confirmation dialog: focus back
- *      on more actions” (“menu collapses on choosing”)
+ *   F  (01.12.) focus return in stateChanged() (dialogs.js) removed → red: “Escape in the
+ *      confirmation dialog: focus back on the delete button”
  *   G  (07.11.) `checked` removed from the checkbox #pw-pk in index.html → red:
  *      “password change: passkeys checkbox is preselected”
  *   (First run: red at “Passwort vergessen?” 131×20, “Build …” 2.97:1 and
@@ -69,36 +68,32 @@ test('operation: focus, target sizes, hover, login mask', { timeout: 240_000 }, 
     assert.equal(k.style, null);
   });
 
-  await t.test('Escape in the confirmation dialog: focus back on "more actions"', async () => {
-    // The menu collapses on choosing; the visible trigger is then its button.
-    await b.evaluate(
-      `document.querySelector('#set-modal details.more-menu').open = true; document.getElementById('btn-md').focus(); document.getElementById('btn-md').click(); true`,
-    );
+  await t.test('Escape in the confirmation dialog: focus back on the delete button', async () => {
+    // Delete stands openly in the dialog's footer, outside "more actions": the focus returns to it.
+    await b.evaluate(`document.getElementById('btn-md').focus(); document.getElementById('btn-md').click(); true`);
     await until(`document.getElementById('confirm-modal').style.display !== 'none'`, 'Confirmation');
-    assert.equal(
-      await b.evaluate(`document.querySelector('#set-modal details.more-menu').open`),
-      false,
-      'Menu closes on selection',
-    );
     await printEscape();
     assert.equal(await b.evaluate(`document.getElementById('confirm-modal').style.display`), 'none');
     assert.equal(
-      await b.evaluate(`document.activeElement === document.querySelector('#set-modal details.more-menu > summary')`),
+      await b.evaluate(`document.activeElement === document.getElementById('btn-md')`),
       true,
       `Focus on ${await focused()}`,
     );
   });
-
   await t.test('Escape with a collapsed menu: focus on more actions', async () => {
-    await b.evaluate(`document.getElementById('btn-md').click(); true`);
+    // A trigger inside "more actions" (as Remove in the wanted detail): the menu collapses on
+    // choosing, so the focus goes to its summary. Here the delete button is moved into the menu.
+    await b.evaluate(`(() => { const m = document.querySelector('#set-modal details.more-menu');
+      m.querySelector('.more-list').append(document.getElementById('btn-md')); m.open = true;
+      document.getElementById('btn-md').focus(); document.getElementById('btn-md').click(); return true; })()`);
     await until(`document.getElementById('confirm-modal').style.display !== 'none'`, 'Confirmation');
     await b.evaluate(`document.querySelector('#set-modal details.more-menu').open = false; true`);
     await printEscape();
-    assert.equal(
-      await b.evaluate(`document.activeElement === document.querySelector('#set-modal details.more-menu > summary')`),
-      true,
-      `Focus on ${await focused()}`,
+    const onSummary = await b.evaluate(
+      `document.activeElement === document.querySelector('#set-modal details.more-menu > summary')`,
     );
+    await b.evaluate(`document.querySelector('#set-modal .mfooter').append(document.getElementById('btn-md')); true`);
+    assert.equal(onSummary, true, `Focus on ${await focused()}`);
   });
   await printEscape();
 

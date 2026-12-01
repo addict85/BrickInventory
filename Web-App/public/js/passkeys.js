@@ -7,6 +7,7 @@ import { toast, showError } from './messages.js';
 import { loggedInAccount } from './state.js';
 import { html } from './escaping.js';
 import { confirmDelete, withStepUp, setPasskeyFetch } from './confirm-prompt.js';
+import { registerView } from './view-hooks.js';
 
 // ═══ Passkeys (server: src/factors/repository/passkeys.ts, routes/auth.ts) ═══════════════
 // No third-party script: the server sends the options as JSON (Base64URL), the browser needs an
@@ -235,3 +236,5 @@ export async function deletePasskey(id, name) {
 
 // Names below are registry-exposed (index.html/connection.js) — kept unchanged.
 registerActions({ passkeyLogin, passkeySecondFactor, loadPasskeys, addPasskey, deletePasskey });
+
+registerView('profile', { open: loadPasskeys });

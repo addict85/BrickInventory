@@ -33,7 +33,7 @@ test('a fresh cache entry replaces the recomputation', async t => {
   await db.run('DELETE FROM minifig_price_history WHERE fig_number = $1', [fig]);
   await db.run(
     `INSERT INTO minifig_price_cache (fig_number, condition, currency_code, avg_price, qty_avg_price, estimated)
-     VALUES ($1,'N','EUR',3.50,3.50,TRUE)`,
+     VALUES ($1,'N','CHF',3.50,3.50,TRUE)`,
     [fig],
   );
 
@@ -74,7 +74,7 @@ test('an outdated entry is skipped', async t => {
   await db.run('DELETE FROM minifig_price_cache WHERE fig_number = $1', [fig]);
   await db.run(
     `INSERT INTO minifig_price_cache (fig_number, condition, currency_code, avg_price, qty_avg_price, estimated, fetched_at)
-     VALUES ($1,'N','EUR',3.50,3.50,TRUE, NOW() - INTERVAL '48 hours')`,
+     VALUES ($1,'N','CHF',3.50,3.50,TRUE, NOW() - INTERVAL '48 hours')`,
     [fig],
   );
 

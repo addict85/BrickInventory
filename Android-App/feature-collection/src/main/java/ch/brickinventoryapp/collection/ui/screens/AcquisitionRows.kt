@@ -19,7 +19,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PurchaseView
+import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.util.calendarDay
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.shared.ui.ConditionToggle
@@ -38,7 +40,7 @@ import java.time.ZoneOffset
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun AcquisitionManagementRow(
     acquisition: PurchaseView,
-    onSave: (price: Double?, cond: Condition?, qty: Int?, date: String?) -> Unit,
+    onSave: (price: Money?, cond: Condition?, qty: Int?, date: String?) -> Unit,
     onDelete: () -> Unit
 ) {
     var qtyText   by remember(acquisition.id) { mutableStateOf(acquisition.quantity.toString()) }
@@ -66,7 +68,7 @@ internal fun AcquisitionManagementRow(
         val (curPrice, curQty) = pending.value
         if (curPrice != lastSavedPrice) {
             lastSavedPrice = curPrice
-            onSave(NumericInput.readAmount(curPrice), null, null, null)
+            onSave(NumericInput.readAmount(curPrice).asMoney(), null, null, null)
         }
         if (curQty != lastSavedQty) {
             lastSavedQty = curQty
@@ -170,7 +172,7 @@ private fun QuantityPriceRow(
 @Composable
 private fun PurchaseDateEdit(
     acquisition: PurchaseView,
-    onSave: (price: Double?, cond: Condition?, qty: Int?, date: String?) -> Unit,
+    onSave: (price: Money?, cond: Condition?, qty: Int?, date: String?) -> Unit,
 ) {
     var showDatePicker by remember(acquisition.id) { mutableStateOf(false) }
     PurchaseDate(acquisition.createdAt) { showDatePicker = true }

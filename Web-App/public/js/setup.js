@@ -8,6 +8,8 @@ import { hideRbHint, showRbHint } from './account.js';
 import { toast, discardToasts, showError } from './messages.js';
 import { openCapture, clearerReason } from './components.js';
 import { html } from './escaping.js';
+import { accountCurrency, loggedInAccount, setAccountCurrency } from './state.js';
+import { subscribe } from './events.js';
 
 // ═══ First-run setup wizard (server: routes/api/settings.ts /settings/einrichtung) ═
 // Admins only, and only while something is still missing. "Later" just closes it — the wizard comes back
@@ -20,6 +22,7 @@ let _now = 0;
 /** Which sources already have a saved credential; then an empty field re-checks that one. */
 /** @type {Record<string, boolean>} */
 let _saved = {};
+let _currencySaved = false;
 
 /** @type {Record<string, Record<string, string>>} */
 const SOURCE_FIELDS = {
@@ -87,7 +90,15 @@ export async function checkSetup() {
     const total = s ? (s.total_sets || 0) + (s.total_parts || 0) + (s.total_minifigs || 0) : 0;
     if (total > 0) return;
   }
-  _steps = [...(d.change_password ? ['password'] : []), 'rebrickable', 'bricklink', 'brickset', 'first-set'];
+  _steps = [
+    ...(d.change_password ? ['password'] : []),
+    'currency',
+    'rebrickable',
+    'bricklink',
+    'brickset',
+    'first-set',
+  ];
+  G('wiz-currency').value = accountCurrency;
   _now = 0;
   _saved = Object.fromEntries(Object.entries(d.sources || {}).map(([q, ok]) => [q, !!ok]));
   for (const [q, ok] of Object.entries(_saved)) setStatus(q, ok ? true : null);
@@ -120,6 +131,7 @@ export function setupBack() {
 }
 
 export async function setupNext() {
+  if (_steps[_now] === 'currency' && !(await saveCurrencyStep())) return;
   if (_now < _steps.length - 1) {
     _now++;
     render();
@@ -156,6 +168,21 @@ export async function setupPassword() {
   });
   toast(tRaw('setup.pw_done'), 'success');
   await setupNext();
+}
+
+/** The admin's own currency and the default for accounts created later, in one write: a
+ * fresh installation holds no prices yet, so the switch needs no confirmation. */
+async function saveCurrencyStep() {
+  const value = G('wiz-currency').value;
+  if (value === accountCurrency && _currencySaved) return true;
+  const d = await api('POST', '/v2/settings', { currency: value, default_currency: value });
+  if (!d?.success) {
+    formError(G('wiz-currency-error'), d?.error || tRaw('settings.error'), ['wiz-currency']);
+    return false;
+  }
+  _currencySaved = true;
+  setAccountCurrency(value);
+  return true;
 }
 
 /**
@@ -243,4 +270,9 @@ registerActions({
   setupPassword,
   setupSource,
   setupTarget,
+});
+
+subscribe('appShown', () => {
+  // The wizard is for a fresh installation and only for administrators.
+  if (loggedInAccount?.isAdmin) checkSetup();
 });

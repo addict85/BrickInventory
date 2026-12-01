@@ -21,7 +21,9 @@ export const DE = {
   too_many_failed_attempts: 'Zu viele Fehlversuche — bitte in {minutes} Min. erneut versuchen',
   account_daily_limit:
     'Zu viele Fehlversuche für dieses Konto in 24 Stunden. Anmelden geht jetzt nur mit Passwort und Code des zweiten Faktors, mit Passkey, nach „Passwort vergessen“ oder über den Link „Anmeldung freigeben“, den das Konto per Mail bekommt.',
-  credentials_invalid: 'Ungültige Anmeldedaten',
+  credentials_invalid: 'Benutzername oder Passwort falsch',
+  credentials_or_code_invalid:
+    'Benutzername, Passwort oder Code stimmt nicht. Nach mehreren falschen Codes geht es nur noch mit einem Wiederherstellungscode oder Passkey.',
   enter_name_or_email: 'Bitte Benutzername oder E-Mail-Adresse eingeben.',
   registration_disabled: 'Registrierung ist deaktiviert.',
   registration_needs_mail:

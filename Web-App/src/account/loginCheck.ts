@@ -27,6 +27,7 @@ import { accessTransaction } from './accessEnd';
 import { loginNameValid } from './nameRules';
 import type { AccountContext } from './context';
 import { inSystemContext } from '../infra/accountContext';
+import { relyingParty } from '../factors';
 
 const TAG_MS = 86_400_000;
 
@@ -82,7 +83,7 @@ export interface LoginRejection {
   vars?: Record<string, string | number>;
   /** The client then shows "Resend email". */
   unverified?: boolean;
-  /** The password is right; the code of the second factor is missing (or failed). */
+  /** The code field belongs on screen: a code is missing, or one was sent and the login failed. */
   secondFactor?: boolean;
   /** Instead of the code a passkey response works too. */
   passkey?: boolean;
@@ -144,7 +145,10 @@ export async function checkCredentials(
   const withFactor = (passkeyResponse !== undefined && passkeyResponse !== null) || !!String(code ?? '').trim();
   if (await onlyStillWithFactor(k, ip, name, user?.id, withFactor))
     return refusal('too_many', 'account_daily_limit', undefined, false, true);
-  const passwordRefusal = await checkPassword(k, ip, name, user, password);
+  // The factor lookup runs for unknown names too (id 0 has none): the same queries, the same time.
+  const factorOn = await k.factors.isActive(user?.id ?? 0);
+  if (!withFactor && (!user || factorOn)) return askForCode(k, ip, name, user, password);
+  const passwordRefusal = await checkPassword(k, ip, name, user, password, withFactor);
   if (passwordRefusal || !user) return passwordRefusal ?? refusal('not_signed_in', 'credentials_invalid');
   const factor = await checkSecondFactor(k, { ip, name, uid: user.id }, { code, passkeyResponse });
   if ('refused' in factor) return factor.refused;
@@ -168,26 +172,62 @@ async function checkPassword(
   name: string,
   user: LoginUser,
   password: string,
+  withFactor: boolean,
 ): Promise<LoginResult | null> {
+  const passwordMatches = await hashCompared(k, ip, name, user, password);
+  if (typeof passwordMatches !== 'boolean') return passwordMatches;
+  // Locked or unconfirmed like a wrong password: a rejection of its own would reveal that it was right.
+  if (!user || !passwordMatches || assertLoginAllowed(user)) {
+    await failedAttempt(k, 'anmeldung_fehlgeschlagen', ip, name, user?.id);
+    return withFactor ? codeRefusal('credentials_or_code_invalid') : refusal('not_signed_in', 'credentials_invalid');
+  }
+  return null;
+}
+
+async function hashCompared(
+  k: AccountContext,
+  ip: string,
+  name: string,
+  user: LoginUser,
+  password: string,
+): Promise<boolean | LoginResult> {
   const priority = await knownLogin(k, ip, name);
-  let passwordMatches: boolean;
   try {
-    passwordMatches = await passwordFits(password, user?.password_hash || DUMMY_HASH, priority);
+    return await passwordFits(password, user?.password_hash || DUMMY_HASH, priority);
   } catch (e) {
     if (!(e instanceof BcryptOverload)) throw e;
     await giveLoginSpaceFree(k, ip, name);
     return refusal('unavailable', 'server_busy');
   }
-  // Locked or unconfirmed like a wrong password: a rejection of its own would reveal that it was right.
-  if (!user || !passwordMatches || assertLoginAllowed(user)) {
-    await failedAttempt(k, 'anmeldung_fehlgeschlagen', ip, name, user?.id);
-    return refusal('not_signed_in', 'credentials_invalid');
-  }
-  return null;
 }
 
-/** The second factor, once the password was right. A passkey replaces the code — bound to THIS
- * account, whose password was right. */
+/** No code yet, and a second factor (or no account): the same answer whether the password was right,
+ * so it confirms no password that still lacks its factor, and unknown names look like such accounts.
+ * The hash runs and the attempt counts either way: neither the time nor the lock may tell them apart. */
+async function askForCode(
+  k: AccountContext,
+  ip: string,
+  name: string,
+  user: LoginUser,
+  password: string,
+): Promise<LoginResult> {
+  const passwordMatches = await hashCompared(k, ip, name, user, password);
+  if (typeof passwordMatches !== 'boolean') return passwordMatches;
+  const fits = !!user && passwordMatches && !assertLoginAllowed(user);
+  await failedAttempt(k, fits ? null : 'anmeldung_fehlgeschlagen', ip, name, user?.id);
+  return codeRefusal('second_factor_required');
+}
+
+/** Keeps the code field on screen; the passkey offer depends on the server, not on the account. */
+function codeRefusal(code: ErrorCode): LoginResult {
+  const r = refusal('not_signed_in', code, undefined, false, true);
+  if (!r.ok && relyingParty() !== null) r.refusal.passkey = true;
+  return r;
+}
+
+/** The second factor, once the password was right and a code or passkey came along. A passkey
+ * replaces the code — bound to THIS account. Every failure reads like a wrong password: a reply of
+ * its own would confirm the password (the owner learns of a guessed code by mail). */
 async function checkSecondFactor(
   k: AccountContext,
   who: { ip: string; name: string; uid: number },
@@ -197,16 +237,6 @@ async function checkSecondFactor(
   const { code, passkeyResponse } = factor;
   if (!(await k.factors.isActive(uid))) return { method: 'passwort' };
   const withPasskey = passkeyResponse !== undefined && passkeyResponse !== null;
-  const hasPasskey = await k.factors.hasPasskeys(uid);
-  const refused = (e: LoginResult) => {
-    if (!e.ok && hasPasskey) e.refusal.passkey = true;
-    return { refused: e };
-  };
-  if (!withPasskey && !String(code ?? '').trim()) {
-    // The password was right; only the code is still missing — not a failed attempt.
-    await giveLoginSpaceFree(k, ip, name);
-    return refused(refusal('not_signed_in', 'second_factor_required', undefined, false, true));
-  }
   const onlyFallbackPath = !withPasskey && (await factorCodeLocked(k, uid));
   const valid = withPasskey
     ? (await k.factors.verifyAuthentication(passkeyResponse, 'second_factor', uid)) === uid
@@ -216,8 +246,7 @@ async function checkSecondFactor(
     // Immediately, not only with the account lock: whoever guesses here knows the password.
     const reached = !withPasskey && (await factorCodeWrong(k, uid));
     if (reached) hintInBackground(k, uid, 'second_factor_locked');
-    const reason = onlyFallbackPath || reached ? 'second_factor_locked' : 'second_factor_wrong';
-    return refused(refusal('not_signed_in', reason, undefined, false, true));
+    return { refused: codeRefusal('credentials_or_code_invalid') };
   }
   if (valid === 'wiederherstellung_alt') await oldCodesReport(k, uid);
   return { method: withPasskey ? 'passwort+passkey' : 'passwort+code' };
@@ -260,12 +289,12 @@ async function offerRelease(k: AccountContext, ip: string, account: number): Pro
  * only they know whether they mistyped. */
 async function failedAttempt(
   k: AccountContext,
-  event: LoginEvent,
+  event: LoginEvent | null,
   ip: string,
   name: string,
   account?: number,
 ): Promise<void> {
-  reportLoginEvent(event, { ip, account: account ?? null });
+  if (event) reportLoginEvent(event, { ip, account: account ?? null });
   const { n, dailyLimit } = await loginFailed(k, ip, name);
   if (account === undefined) return;
   if (dailyLimit) hintInBackground(k, account, 'login_daily_limit');

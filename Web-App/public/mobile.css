@@ -585,6 +585,8 @@
   .capture-bar .import-menu .import-more { display: inline-block; width: 22px; height: 22px; }
   .capture-bar .import-text, .filter-bar .filter-text { display: none; }
   :is(.capture-bar, .filter-bar) .only-phone { display: inline; }
+  .empty .hint-phone { display: inline; }
+  .empty .hint-wide { display: none; }
   .capture-bar .import-toggle { left: auto; right: 0; width: min(18rem, calc(100vw - 32px)); }
   :root { --floating-bottom: calc(4.75rem + env(safe-area-inset-bottom)); --floating-height: 52px; }
   .button-floating {
@@ -724,7 +726,7 @@
   .voucher-row :is(.v-btn, .btn) { font-size: var(--fs-2); }
   .voucher-row .v-btn { width: 44px; padding: 0; }
   .voucher-row .v-btn .v-btn-text { display: none; }
-  .voucher-row .voucher-actions { flex: 1 1 100%; margin-left: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .voucher-row .voucher-actions { flex: 1 1 100%; margin-left: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .voucher-actions > .more-menu { display: block; }
   .voucher-actions > .btn, .voucher-actions > .more-menu > summary { width: 100%; justify-content: center; }
   :is([data-click="queryAllBalances"], [data-click="exportVouchers"]) { flex: 1 1 100%; }

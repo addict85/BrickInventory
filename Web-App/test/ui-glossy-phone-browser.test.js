@@ -1,5 +1,5 @@
 /**
- * Theme glossy, phone: axe-core and layout of every view, light and dark (@einzeln: Chrome).
+ * Theme glossy, phone: axe-core and layout of every view, light and dark (@serial: Chrome).
  * Counter-checks (30.10.2026, described in helpers/ui-check.js): A, D, E red.
  */
 require('./helpers/ui-check').checkUi('hochglanz', 'phone');

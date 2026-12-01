@@ -91,7 +91,7 @@ test('braucht erst 8 s, dann 3 s', async () => {
 
   await t.test('a real error is not rerun', () => {
     const r = runner([broken]);
-    assert.doesNotMatch(r.out, /Nachlauf/);
+    assert.doesNotMatch(r.out, /rerun one by one/);
     assert.notEqual(r.code, 0);
   });
 });

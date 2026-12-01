@@ -385,10 +385,10 @@ export const routes = {
   'DELETE /api/v2/auth/users/:id': { response: AdminRoute, ...adminLegacyConfirmation() },
   'DELETE /api/v2/auth/account': { response: Success, ...stepUpProof() },
   'DELETE /api/v2/auth/users/:id/second-factor': { response: AdminRoute, ...adminLegacyConfirmation() },
-  'POST /api/v2/auth/token-create': { response: TokenCreated, ...legacyConfirmation(tokenRequest), secret: true },
+  'POST /api/v2/auth/token-create': { response: TokenCreated, ...stepUpProof(tokenRequest), secret: true },
   'POST /api/v2/auth/qr-token': {
     response: QrToken,
-    ...legacyConfirmation({
+    ...stepUpProof({
       validity: z
         .union([TEXT(20), whole])
         .nullable()

@@ -1,6 +1,6 @@
 /**
  * Before open migrations: back up user data, migrate without a time limit.
- * @einzeln: puts a sample migration into dist/db/migrations, which every file starting
+ * @serial: puts a sample migration into dist/db/migrations, which every file starting
  * in parallel would see when migrating.
  *
  * A sample migration in dist/db/migrations aborts if

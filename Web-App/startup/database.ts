@@ -4,37 +4,36 @@ import { config } from '../src/infra/config';
 import type { Services } from './wiring';
 import { log } from '../src/infra/log';
 
+/** A start the operator must fix first; only server.ts ends the process, so callers and tests can catch it. */
+export class StartRefused extends Error {
+  override name = 'StartRefused';
+}
+
 /** A superuser reaches COPY … PROGRAM and every database of the server: in
  * production (even without NODE_ENV) a startup prohibition, unless DB_SUPERUSER_ALLOWED=1 (UPGRADE.md). */
 export async function warnAtSuperuser(db: Db): Promise<boolean> {
   if (!config().operation || !(await db.asSuperuserConnected())) return false;
-  if (!config().dbSuperuserAllowed) {
-    log.error(
+  if (!config().dbSuperuserAllowed)
+    throw new StartRefused(
       '❌ [database] The app connects as superuser — start refused. Own role: UPGRADE.md#eigene-datenbankrolle; ' +
         'whoever runs it like this on purpose sets DB_SUPERUSER_ALLOWED=1 (UPGRADE.md#superuser-ausnahme).',
     );
-    process.exit(1);
-  }
   log.warn(
     '⚠️  [database] The app connects as superuser (DB_SUPERUSER_ALLOWED=1). Own role: UPGRADE.md#eigene-datenbankrolle.',
   );
   return true;
 }
 
-/** Die Eigentümerin der Tabellen (so wie jede Rolle mit BYPASSRLS) hebt den Zeilenschutz
- * auf, ganz ohne app.konto — das war bisher die stillschweigende Folge der Kurzform
- * "eine Rolle, der die Tabellen gehören: nichts zu tun" (UPGRADE.md). Dieselbe
- * Ausnahme wie beim Superuser: wer es bewusst so betreibt, setzt DB_SUPERUSER_ALLOWED=1. */
+/** The tables' owner, like any role with BYPASSRLS, sees every account's rows without app.konto:
+ * row security would protect nothing. Same escape hatch as for the superuser. */
 export async function warnAtRowSecurityBypass(db: Db): Promise<boolean> {
   if (!config().operation || (await db.asSuperuserConnected()) || !(await db.escapesRowSecurity())) return false;
-  if (!config().dbSuperuserAllowed) {
-    log.error(
+  if (!config().dbSuperuserAllowed)
+    throw new StartRefused(
       '❌ [database] The runtime role owns the tables or has BYPASSRLS and so escapes row security — ' +
         'start refused. Own role: UPGRADE.md#eigene-datenbankrolle; whoever runs it like this on purpose ' +
         'sets DB_SUPERUSER_ALLOWED=1 (UPGRADE.md#superuser-ausnahme).',
     );
-    process.exit(1);
-  }
   log.warn(
     '⚠️  [database] The runtime role escapes row security (DB_SUPERUSER_ALLOWED=1). Own role: UPGRADE.md#eigene-datenbankrolle.',
   );
@@ -67,7 +66,7 @@ export async function legacyStockUpgrade(d: Services): Promise<{ rekeyed: number
 export async function keySwitch(d: Services): Promise<number | null> {
   if (!oldKey()) return null;
   const n = (await d.factors.encryptLegacySecrets({ all: true })) + (await d.vouchers.reencrypt({ all: true }));
-  // Responses and fingerprints apply for 24 hours and depend on the key; recomputing is not worth it.
+  // Responses and fingerprints expire anyway and depend on the key; recomputing is not worth it.
   await d.idempotency.forgetAll();
   log.info(
     `[secret] key rotation: ${n} values written with the new key. The previous one ` +

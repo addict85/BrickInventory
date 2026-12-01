@@ -38,6 +38,9 @@ internal class PasswordSignIn(private val page: LoginPage) {
         scope.launch { withPassword(username, password, code) }
     }
 
+    /** The code field belonged to the previous name; whether the new one needs it, the server says. */
+    fun forgetCode() = state.update { it.copy(codeNeeded = false, passkeyInsteadOfCode = false) }
+
     /** The passkey replaces the second-factor code; name and password go along. */
     fun passkeyInsteadOfCode(username: String, password: String, query: PasskeyQuery) {
         scope.launch {

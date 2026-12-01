@@ -38,7 +38,7 @@ https-Adresse eintragen).
 | Neuer Serverschlüssel unter öffentlicher CA | Ist eine System-Wurzel gepinnt, merkt sich die App zusätzlich den Schlüssel des Blatts (zweiter Pin, `host:port#blatt`). Zeigt der Server später einen anderen, geht nichts hinaus; der Dialog „Der Server hat einen neuen Schlüssel“ nennt beide, übernommen wird erst mit abgeschriebenem neuem Fingerabdruck oder still über einen Code mit `fp` vom angemeldeten Bildschirm. Ältere Fassungen ohne zweiten Pin merken ihn beim nächsten Verbindungsaufbau. |
 
 Die Dialoge zum Fingerabdruck erklären in einfachen Worten, was er ist und in
-drei Schritten, wo er in der Webapp steht (Texte `zert_text_*`, `setup_qr_pin_abtippen`).
+drei Schritten, wo er in der Webapp steht (Texte `cert_text_*`, `setup_qr_pin_type`).
 
 Unter einer gepinnten eigenen CA gilt nur ein Blatt, das einen Server
 ausweisen darf (EKU `serverAuth` oder gar keine EKU-Angabe).
@@ -64,7 +64,7 @@ zusätzlich alle `android.util.Log`-Aufrufe (`proguard-rules.pro`).
 Was zum Konto gehört, liegt verschlüsselt mit einem Schlüssel aus dem Keystore
 (`security/StoreKey.kt`, AES-GCM, je Zweck abgeleitet und an Dateiname und
 Zweck gebunden). Der Ablageschlüssel ist wie das Token unter einem Keystore-Schlüssel
-mit `setUnlockedDeviceRequired` umhüllt (`EntsperrVault`, Alias
+mit `setUnlockedDeviceRequired` umhüllt (`UnlockVault`, Alias
 `brickinventory_ablage_entsperrt`): Ein Prozess, der bei gesperrtem Gerät neu startet,
 liest weder Bestand noch Kaufpreise. Ein Schlüssel älterer Fassungen (Alias
 `brickinventory_ablage`, ohne Bedingung) wird beim ersten Zugriff mit entsperrtem Gerät
@@ -85,7 +85,7 @@ Der Ausgang liegt in derselben Datenbank: Senden braucht ohnehin das Token, und 
 | Bild-Zwischenspeicher `cache/image_http_cache` | OkHttp-Cache auf `EncryptedFileSystem`; Coil hat keinen eigenen Plattencache mehr, ein Klartext-Rest älterer Fassungen fällt beim Start weg |
 | Gutschein-PDF (Nummer, PIN) | nie auf der Platte: in den Speicher geladen, gerendert aus einem memfd, der mit dem Betrachter oder dem Prozess vergeht |
 | Bauanleitungen `cache/anleitung_*.bin` (höchstens 500 MB) | `EncryptedFileSystem` (Zweck `anleitungen`, an den Dateinamen gebunden, Endmarker); angezeigt aus einem Bereich ohne Namen (siehe unten); beim Abmelden gelöscht, Klartext älterer Fassungen (`pdfview_*`) beim Start |
-| Teileliste-PDF `files/pdf/teileliste.bin` | AES-GCM (Ablageschlüssel, Zweck „teileliste“); die Ziel-App liest über den nicht exportierten `TeilelistenProvider` aus dem Speicher (Proxy-Deskriptor), nie Klartext auf der Platte; nach 30 Minuten gelöscht (WorkManager, dazu beim Start und beim Abmelden) |
+| Teileliste-PDF `files/pdf/teileliste.bin` | AES-GCM (Ablageschlüssel, Zweck „teileliste“); die Ziel-App liest über den nicht exportierten `PartListsProvider` aus dem Speicher (Proxy-Deskriptor), nie Klartext auf der Platte; nach 30 Minuten gelöscht (WorkManager, dazu beim Start und beim Abmelden) |
 
 **Anleitungen anzeigen:** `PdfRenderer` braucht einen Deskriptor, in dem er
 springt. Bis 64 MB entschlüsselt der Betrachter in einen memfd; darüber
@@ -100,19 +100,19 @@ Druckdialog kann „Als PDF speichern“).
 
 **Abmelden:** Token, Bestand samt Kennzahlen und Ausgang, Vorschauen, beide
 Bildcaches, PDFs, Widget-Zahlen und alle Meldungen der App sind danach
-weg, die Marke des Preisalarms ebenfalls. Zuletzt erneuert `Ablageschluessel` den
+weg, die Marke des Preisalarms ebenfalls. Zuletzt erneuert `StoreKey` den
 Schlüssel (Datei und Keystore-Alias neu): Was mit dem alten verschlüsselt war, auch
-gelöschte Reste auf dem Flash, ist nicht mehr lesbar. `SignOutCleansEverythingTest`
+gelöschte Reste auf dem Flash, ist nicht mehr lesbar. `LogoutCleansEverythingTest`
 prüft das ausgeführt.
 
-**Token und Ablagen unter `setUnlockedDeviceRequired`** (`EntsperrVault`): Preisalarm,
+**Token und Ablagen unter `setUnlockedDeviceRequired`** (`UnlockVault`): Preisalarm,
 Widget und Ausgang arbeiten im Hintergrund nur in einem Prozess, der seit dem letzten
 Entsperren läuft; ein bei gesperrtem Gerät neu gestarteter wartet bis zum Entsperren
 (`readToken`, Rückzug von WorkManager). Abgefedert ist der Rest durch die Rotation mit
 Wiederverwendungserkennung am Server und die harte Höchstdauer von 180 Tagen.
 
 **Pins und Nutzer-CA-Schalter verschlüsselt:** Sie liegen in `design_spiegel.xml`
-als `Vertrauenschiffre` (AES-GCM, an den Namen des Eintrags gebunden) unter einem
+als `TrustCipher` (AES-GCM, an den Namen des Eintrags gebunden) unter einem
 eigenen Ablageschlüssel (`vertrauen.schluessel`), den das Abmelden nicht erneuert:
 Ein Pin gehört zum Server, nicht zum Konto. Was sich nicht entschlüsseln lässt,
 gilt als „kein Pin“ bzw. „Schalter aus“; der Nutzer bestätigt dann neu. Klartext
@@ -159,15 +159,15 @@ Netz und werden nachgeholt, statt ohne Token zu gehen.
 **Anmeldung:** Kein Token gilt ohne Ende. `never_expires` heisst nur noch „dauerhaft bis zur
 Höchstdauer“ (Server: `TOKEN_MAX_DAYS`, Standard 90 Tage; der Tausch verlängert nicht), und die
 App meldet sich nach 90 Tagen auch selbst ab. Eine Woche vor dem Ende (das kürzere aus den 90 Tagen
-und `token_info.hard_expires_at` aus `/auth/me`) bittet sie um eine neue Anmeldung; ein 401 danach
+und `hard_expires_at` in `token_info` aus `/auth/me`) bittet sie um eine neue Anmeldung; ein 401 danach
 meldet „Sitzung abgelaufen — bitte erneut anmelden“. Das Anmeldedatum liegt verschlüsselt und an das Token gebunden
-(`TokenAblage.SIGNED_IN_SECRET`): Ein gelöschtes oder verändertes Datum gilt als abgelaufen.
+(`TokenStore.SIGNED_IN_SECRET`): Ein gelöschtes oder verändertes Datum gilt als abgelaufen.
 
 R8 verkleinert und benennt um. Die eigenen Keep-Regeln (`app/proguard-rules.pro`)
 halten nur, was über Reflexion oder das Framework erreicht wird: bei Workern
 Konstruktor und `doWork()` und Rooms Datenbank-Konstruktoren. Die API-Modelle
 werden umbenannt; ihre Serializer hält die Regel von kotlinx.serialization, und
-`tools/apk-check.py` prüft am fertigen APK, dass `vertrag.SetItem` nicht
+`tools/apk-check.py` prüft am fertigen APK, dass `contract.SetItem` nicht
 mehr unter seinem Namen steht.
 
 **PDFs im isolierten Prozess:** `PdfRenderer` (pdfium) läuft nur in

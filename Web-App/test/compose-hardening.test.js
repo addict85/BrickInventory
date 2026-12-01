@@ -150,7 +150,7 @@ test('the data key lies outside of ./data for app and jobs', t => {
 // subnet”;
 // `sign_with_root` removed from the Caddyfile → red “Caddy: …”; port 3000 of the
 // app published again → red “the app is only reachable via Caddy”.
-// (11.11.2026) in UPGRADE.md section 53 `N=172.28.0.0/16` → red “the LAN block
+// (11.11.2026) in UPGRADE.md#heimnetz-sperre `N=172.28.0.0/16` → red “the LAN block
 // in UPGRADE.md names another network”.
 test('TRUST_PROXY trusts exactly Caddy, the network has a fixed subnet', t => {
   const config = composeConfig(t);
@@ -166,9 +166,9 @@ test('TRUST_PROXY trusts exactly Caddy, the network has a fixed subnet', t => {
     [{ subnet: '172.28.73.0/24' }],
     'brickinventory-net has no fixed subnet',
   );
-  // The DOCKER-USER rule in UPGRADE.md (section 53) names exactly this network.
+  // The DOCKER-USER rule in UPGRADE.md (#heimnetz-sperre) names exactly this network.
   const upgrade = fs.readFileSync(path.join(ROOT, 'docs', 'ops', 'UPGRADE.md'), 'utf8');
-  const rule = upgrade.slice(upgrade.indexOf('## 53.'));
+  const rule = upgrade.slice(upgrade.indexOf('<a id="heimnetz-sperre">'));
   assert.match(rule, /^N=172\.28\.73\.0\/24 /m, 'the LAN block in UPGRADE.md names a different network');
   assert.match(rule, /iptables -I DOCKER-USER -s "\$N" -j BRICK-LAN/);
 });

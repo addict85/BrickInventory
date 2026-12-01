@@ -7,7 +7,7 @@
  *   A  kennzahl() writes only the number (label stays „Sets“) → red: “M1 a set …” („Set“ ≠ „Sets“)
  *   B  #bstat-hinweis not filled → red: “M1 a set …” (explanation missing below the bar)
  *   C  lc not in the required check of doLogin → red: “M2 …” (second request sent, no field error)
- *   D  lc-status not set → red: “M2 …” (sentence „Passwort stimmt …“ missing)
+ *   D  lc-status not set → red: “M2 …” (sentence „Jetzt den Code …“ missing)
  *   E  btn-sav-pw again with return after the error at the first field → red: “N6 …” (repetition without message)
  *   F  summenTabelle again with area rows in the tbody → red: “N7 …” („Bereichssummen doppelt“)
  *   G  auth.without_https again with COOKIE_SECURE=0 → red: “N10 …” (operator hint up front)
@@ -80,7 +80,7 @@ test('M2 empty code in the second step: message at the field, no second request'
     assert.equal(logins(), 1);
     const status = d.getElementById('lc-status');
     assert.equal(status.getAttribute('role'), 'status');
-    assert.equal(text(status), 'Passwort stimmt – jetzt den Code eingeben.');
+    assert.match(text(status), /^Jetzt den Code des zweiten Faktors eingeben/);
     assert.match(d.getElementById('lc').getAttribute('aria-describedby') || '', /\blc-status\b/);
     assert.equal(text(d.getElementById('lerr')), '', 'without a code, no combined message yet');
 
@@ -200,7 +200,12 @@ test('N7 finances: sum per area below the area, at the bottom only the grand tot
   try {
     await switchTab(w, 'finance');
     await waitFor(() => d.querySelector('#fin-tbl .dt-sum tfoot'));
-    assert.equal(d.querySelectorAll('#fin-tbl .dt-sum tbody tr').length, 0, 'section totals twice');
+    // Below everything only the grand total and the comparable pair, no section sum again.
+    const bottom = [...d.querySelectorAll('#fin-tbl .dt-sum tbody tr')].map(text);
+    assert.ok(
+      bottom.every(r => /^Vergleichbar/.test(r)),
+      `section totals twice: ${bottom}`,
+    );
     assert.match(text(d.querySelector('#fin-tbl .dt-sum tfoot')), /^Total/);
     assert.ok(d.querySelector('[data-fin-kind="sets"] tfoot'), 'total below the sets is missing');
     assert.ok(d.querySelector('[data-fin-kind="parts"] tfoot'), 'total below the parts is missing');

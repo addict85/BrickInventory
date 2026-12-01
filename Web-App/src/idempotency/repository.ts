@@ -74,7 +74,7 @@ export async function deleteOtherPrints(db: DbInterface, prefix: string): Promis
   return (await db.run("DELETE FROM idempotency WHERE request NOT LIKE $1 || '%'", [prefix])).changes || 0;
 }
 
-export async function deleteOlderAs(db: DbInterface, hours: number): Promise<number> {
+export async function deleteOlderThan(db: DbInterface, hours: number): Promise<number> {
   return (
     (await db.run('DELETE FROM idempotency WHERE created_at < NOW() - make_interval(hours => $1)', [hours])).changes ||
     0

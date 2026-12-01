@@ -72,3 +72,8 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
 }
+
+// OutboxRetryWindowTest reads the server's key lifetime; a change there must rerun the tests.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("../shared/idempotency.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+}

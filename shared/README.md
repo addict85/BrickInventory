@@ -105,3 +105,12 @@ Die Erzeugnisse liegen im Baum, weil der Android-Build kein Node kennt. **Nicht
 von Hand ändern**: Die Web-CI ruft `npm run contract` und ist rot, sobald danach
 `git diff` etwas zeigt; der Android-Lauf vergleicht `app-interface.json` mit
 `node Android-App/tools/contract/app-interface.js --check`.
+
+## `idempotency.json` — wie lange der Server einen Schlüssel hält
+
+Die App wiederholt eine Änderung aus dem Offline-Ausgang mit demselben
+`Idempotency-Key`; der Server liefert dafür die gespeicherte Antwort, solange er
+den Schlüssel noch kennt. `keyExpiryHours` ist diese Frist. Die Web-Suite hält
+`EXPIRY_HOURS` daran (`Web-App/test/idempotency-db.test.js`), die App rechnet ihre
+längste Versuchsdauer aus `MAX_ATTEMPTS` und Backoff nach und verlangt, dass sie
+kürzer ist (`OutboxRetryWindowTest`). Mehr: `Android-App/docs/outbox.md`.

@@ -1,7 +1,7 @@
 /** The own second factor (src/factors/secondFactor.ts). Setting up, turning off and new recovery
  * codes are takeover steps: each needs a fresh step-up proof (src/account/http/stepUp.ts). */
 import { guardFor } from '../api/middleware';
-import { signedInUserId, accessOf } from '../../src/account/http/login';
+import { signedInUserId, accessOf, secondFactorRequired } from '../../src/account/http/login';
 import { requireStepUp } from '../../src/account/http/stepUp';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
@@ -19,7 +19,8 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>
   router.endpoint('POST /api/v2/auth/second-factor/setup', requireLogin, async (req, res) => {
     const uid = signedInUserId(req);
     if (await d.factors.isActive(uid)) failDomain('conflict', 'second_factor_already_active');
-    await requireStepUp(d.account, req, res);
+    const forced = await secondFactorRequired(d.account, req);
+    await requireStepUp(d.account, req, res, forced ? 'second_factor_setup' : undefined);
     const secret = await d.factors.beginSetup(uid);
     if (!secret) failDomain('conflict', 'second_factor_already_active');
     const u = await d.account.accountShortOf(uid);

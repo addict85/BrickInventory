@@ -39,7 +39,7 @@ test('quantity: display = household, change = own account', { concurrency: 1 }, 
     subId,
   ]);
   await cleanUp();
-  await db.run(`INSERT INTO global_settings (key,value) VALUES ('currency','EUR')
+  await db.run(`INSERT INTO global_settings (key,value) VALUES ('default_currency','EUR')
                 ON CONFLICT (key) DO UPDATE SET value='EUR'`);
   await db.run(
     `INSERT INTO price_cache (set_number,condition,currency_code,avg_price,qty_avg_price,total_quantity)

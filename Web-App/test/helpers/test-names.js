@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Names for databases and roles a test creates itself. All begin
- * with `<base DB>_vorlage_`: so on a shared server they are recognizable as leftovers
+ * with `<base DB>_template_`: so on a shared server they are recognizable as leftovers
  * of this suite, and scripts/test-run.js clears them on the next
  * run, even if a test aborted before its t.after.
  * Counter-check (04.11.2026): leftover DB …_schema_basis_999999 created, in
@@ -14,9 +14,9 @@ function baseUrl() {
   return new URL(process.env.TEST_DB_BASIS || process.env.TEST_DATABASE_URL || STANDARD);
 }
 
-/** `<basis>_vorlage` — the same stem as the template in scripts/test-run.js. */
+/** `<basis>_template` — the same stem as the template in scripts/test-run.js. */
 function stem() {
-  return `${decodeURIComponent(baseUrl().pathname.slice(1))}_vorlage`.toLowerCase();
+  return `${decodeURIComponent(baseUrl().pathname.slice(1))}_template`.toLowerCase();
 }
 
 /** Name for a database or role of this process: `<stamm>_<art>_<pid>`. */

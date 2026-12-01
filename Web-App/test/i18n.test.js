@@ -110,7 +110,6 @@ test('no text stands untranslated in both languages', () => {
     // “Server” is called that in both languages, as in the Android app's More page.
     // “Total” is the one word for a sum in Swiss German and in English (owner decision, stage 4c).
     'finance.grand.total',
-    'finance.sum',
     'parts.stat.total',
     'vouchers.total',
   ]);
@@ -163,7 +162,8 @@ test('the roles are called Standard and Administrator, also in server error text
   const serverEn = Object.fromEntries(Object.entries(EN).map(([k, v]) => [`fehler.${k}`, v]));
   const previous = [
     ...Object.entries({ ...de, ...serverDe }).filter(([, v]) => /Verwalter|\bAdmins?\b|Admin-/.test(v)),
-    ...Object.entries({ ...en, ...serverEn }).filter(([, v]) => /\b[Aa]dmins?\b/.test(v)),
+    // data/admin-startpasswort.txt is a file name, not a role.
+    ...Object.entries({ ...en, ...serverEn }).filter(([, v]) => /\b[Aa]dmins?\b(?!-startpasswort)/.test(v)),
   ].map(([k, v]) => `${k} = ${v}`);
   assert.deepEqual(previous, [], 'Alter Rollenname „Verwalter“ bzw. „Admin“');
 });

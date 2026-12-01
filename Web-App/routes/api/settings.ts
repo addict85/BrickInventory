@@ -3,11 +3,13 @@
 import { bearerToken, guardFor } from './middleware';
 import { buildSettingsGlobalRouter } from './settingsGlobal';
 import { userIdTheRequest, perSession } from '../../src/account/http/login';
+import { requireStepUp } from '../../src/account/http/stepUp';
 import { tlsInfo } from '../../src/infra/tlsRoot';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
 import { ownAccess } from '../../src/account';
+import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 
 export function buildSettingsRouter(
   d: Pick<Services, 'settings' | 'mail' | 'household' | 'account' | 'profile' | 'management'>,
@@ -82,7 +84,7 @@ export function buildSettingsRouter(
   ] as const;
 
   const APP_DEFAULTS: Record<string, string> = {
-    currency: 'EUR',
+    currency: DEFAULT_CURRENCY,
     price_condition: 'N',
     price_cache_ttl: '24',
     default_price_condition: 'N',
@@ -156,10 +158,11 @@ export function buildSettingsRouter(
     return { ...(await d.household.checkInvitation(req.apiUser.user_id, req.input.code)) };
   });
 
-  // The main account then writes this account's inventory; the invitation code is the
-  // consent of the other side, the login that of this one.
-  router.endpoint('POST /api/v2/settings/household/redeem', requireToken, async req => {
+  // The main account then writes this account's inventory for good: the invitation code is the
+  // consent of the other side, a fresh proof (not only the session or token) that of this one.
+  router.endpoint('POST /api/v2/settings/household/redeem', requireToken, async (req, res) => {
     const uid = req.apiUser.user_id;
+    await requireStepUp(d.account, req, res);
     return { ...(await d.account.joinHousehold(uid, req.input.code)) };
   });
 

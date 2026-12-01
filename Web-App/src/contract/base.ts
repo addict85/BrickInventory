@@ -23,8 +23,9 @@ export interface Route {
   /** An app token first needs the device key's approval for this step
    * (src/account/http/stepGuard.ts); on the contract so that it is attached to the route and not to a path pattern. */
   step?: 'voucher' | 'second_factor';
-  /** A takeover step needing a fresh proof (src/account/http/stepUp.ts); `password` names its field. */
-  stepUp?: { password: string };
+  /** A step needing a fresh proof (src/account/http/stepUp.ts); `password` and `code` name its
+   * fields, `code` only where the body already uses `code` for something else. */
+  stepUp?: { password: string; code?: string };
   /** The list is short by nature (one set, one time span); otherwise PAGE. */
   small?: true;
 }
@@ -129,11 +130,15 @@ export function legacyConfirmation<
 }
 
 /** Marker and input from one hand: the guard reads exactly these fields. */
-export function stepUpProof<F extends z.ZodRawShape = Record<never, z.ZodType>, const P extends string = 'password'>(
-  fields: F = {} as F,
-  password: P = 'password' as P,
-) {
-  return { stepUp: { password: password as string }, ...legacyConfirmation(fields, password) };
+export function stepUpProof<
+  F extends z.ZodRawShape = Record<never, z.ZodType>,
+  const P extends string = 'password',
+  const C extends string = 'code',
+>(fields: F = {} as F, password: P = 'password' as P, code: C = 'code' as C) {
+  // Typed wide on purpose: `satisfies Route` would otherwise infer C from `code?: string` as string.
+  const names: { password: string; code?: string } =
+    code === 'code' ? { password } : { password, code: code as string };
+  return { stepUp: names, ...legacyConfirmation(fields, password, code) };
 }
 
 export const SIMPLE = z.union([z.string(), z.number(), z.boolean(), z.null()]);

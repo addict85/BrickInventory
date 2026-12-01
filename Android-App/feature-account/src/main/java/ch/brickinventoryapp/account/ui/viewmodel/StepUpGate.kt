@@ -17,8 +17,9 @@ import kotlinx.coroutines.launch
 internal typealias ProvenStep = suspend (StepUpProof) -> Outcome.Failure?
 
 /**
- * The four takeover steps need a fresh proof each time (server: requireStepUp). The gate
- * holds the waiting step and the dialog; the proof itself never leaves this call.
+ * The takeover steps and every new lasting access need a fresh proof each time (server:
+ * requireStepUp). The gate holds the waiting step and the dialog; the proof itself never
+ * leaves this call.
  */
 internal class StepUpGate(private val scope: CoroutineScope, private val proofKind: suspend () -> StepUpKind) {
     private val _prompt = MutableStateFlow<StepUpPrompt?>(null)

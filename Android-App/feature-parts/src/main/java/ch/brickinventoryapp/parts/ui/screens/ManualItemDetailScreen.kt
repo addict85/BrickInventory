@@ -112,8 +112,8 @@ private class ManualEntry(val item: PartsTarget.ManualItemDetail, val fig: Manua
      * accounts; without this value the server writes into the caller's row.
      */
     fun setQuantity(actions: ManualItemActions, qty: Int) {
-        if (isFig) actions.figures.updateMinifig(item.id, qty, fig?.unitPrice?.asDouble(), fig?.blFigNumber, owner = fig?.userId)
-        else actions.parts.updatePart(item.id, item.colorId, qty, part?.unitPrice?.asDouble(), part?.condition, owner = part?.userId)
+        if (isFig) actions.figures.updateMinifig(item.id, qty, fig?.unitPrice, fig?.blFigNumber, owner = fig?.userId)
+        else actions.parts.updatePart(item.id, item.colorId, qty, part?.unitPrice, part?.condition, owner = part?.userId)
     }
 
     /** Here too the card's owner — otherwise the server deletes the caller's row instead of the shown one. */

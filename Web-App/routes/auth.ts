@@ -35,6 +35,7 @@ import {
   type TokenWish,
 } from '../src/account';
 import type { Services } from '../src/services';
+import { grantOnboardingProof } from '../src/account/http/onboardingProof';
 type Refusal = Extract<Awaited<ReturnType<typeof login>>, { ok: false }>['refusal'];
 /** The same path after password and passkey. Token OR session: the session would carry the rights past the
  * token's scope. keks_fehlt always, also as false: then the UI does not guess "without HTTPS" on a 401. */
@@ -47,13 +48,17 @@ async function signedInResponses(
   withToken: boolean,
 ) {
   await d.account.admin.cancelTakeovers(Number(user.id));
-  if (!withToken)
+  if (!withToken) {
     await establishSession(d.account, req, {
       userId: Number(user.id),
       username: user.username,
       isAdmin: user.is_admin,
       mustChangePassword: user.must_change_password === true,
     });
+    if (user.must_change_password === true) grantOnboardingProof(req, 'password_change');
+    else if (await d.account.openFactorRequired(Number(user.id), user.is_admin === true))
+      grantOnboardingProof(req, 'second_factor_setup');
+  }
   res.json({
     success: true,
     ...(await d.account.loginResponse(user, wish, withToken, req.ip)),
@@ -221,11 +226,12 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
     },
   );
 
-  /** Only from a session: a token minting tokens would outlive its own scope.
-   * No password: the owner decided that a login is enough; the mail reports it. */
-  router.endpoint('POST /api/v2/auth/token-create', requireLogin, async req => {
+  /** Only from a session: a token minting tokens would outlive its own scope. A permanent token
+   * also outlives a stolen session, so it needs a fresh proof of the owner (step-up). */
+  router.endpoint('POST /api/v2/auth/token-create', requireLogin, async (req, res) => {
     if (!req.session?.userId) failDomain('forbidden', 'session_only');
     if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
+    await requireStepUp(d.account, req, res);
     const userId = signedInUserId(req);
     const t = await d.account.devicesTokenIssue(userId, req.input.label, req.input.scope, req.ip);
     return { token: t.token, label: t.label, never_expires: false, token_info: t.token_info };
@@ -269,7 +275,7 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
     if (!newPassword) failDomain('invalid', 'all_fields_required');
     const uid = userId(req);
     if (uid == null) failDomain('not_signed_in', 'not_signed_in');
-    await requireStepUp(d.account, req, res);
+    await requireStepUp(d.account, req, res, req.session?.mustChangePassword === true ? 'password_change' : undefined);
     // Ends all accesses, including the own; the session is rebuilt afterwards.
     const account = await d.account.changeOwnPassword(uid, newPassword, req.input.passkeys_revoked === true);
     if (req.session?.userId && account) {
@@ -279,6 +285,8 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
         isAdmin: req.session.isAdmin === true,
         mustChangePassword: false,
       });
+      if (await d.account.openFactorRequired(uid, req.session.isAdmin === true))
+        grantOnboardingProof(req, 'second_factor_setup');
     }
     return {};
   });

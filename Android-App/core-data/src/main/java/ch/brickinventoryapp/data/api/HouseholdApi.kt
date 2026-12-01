@@ -5,6 +5,7 @@ import ch.brickinventoryapp.contract.DeleteWithQuantityResponse
 import ch.brickinventoryapp.contract.GenericResponse
 import ch.brickinventoryapp.contract.HouseholdInviteResponse
 import ch.brickinventoryapp.contract.HouseholdMembersResponse
+import ch.brickinventoryapp.contract.HouseholdRedeemRequest
 import ch.brickinventoryapp.contract.HouseholdStatusResponse
 import ch.brickinventoryapp.contract.UpdateAcquisitionRequest
 import retrofit2.Response
@@ -92,7 +93,7 @@ interface HouseholdApi {
 
     @POST("api/v2/settings/household/redeem")
     suspend fun redeemHouseholdInvite(
-        @Body body: Map<String, String>
+        @Body body: HouseholdRedeemRequest
     ): Response<GenericResponse>
 
     @POST("api/v2/settings/household/unlink")

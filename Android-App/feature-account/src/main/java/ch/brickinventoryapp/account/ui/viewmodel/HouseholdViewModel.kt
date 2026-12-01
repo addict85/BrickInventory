@@ -3,9 +3,12 @@ package ch.brickinventoryapp.account.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.account.ui.HouseholdUiState
+import ch.brickinventoryapp.account.ui.StepUpKind
+import ch.brickinventoryapp.account.ui.StepUpPrompt
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.domain.ErrorCode
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
@@ -89,19 +92,30 @@ class HouseholdViewModel @Inject constructor(
         }
     }
 
+    /** The step-up dialog; the server names the proof it wants (password or code) on the first try. */
+    internal val gate = StepUpGate(viewModelScope) { StepUpKind.PASSWORD }
+
+    /** The open step-up dialog; null = none. */
+    internal val stepUp: StateFlow<StepUpPrompt?> = gate.prompt
+
     /**
-     * Only the invitation code: the login is enough (owner's decision), no password and no
-     * second factor. On success, the status reloads.
+     * The invitation code and a fresh step-up proof: the main account keeps access to this
+     * collection for good, so a stolen token alone must not link it. On success, the status reloads.
      */
-    fun redeemHouseholdInvite(code: String) {
-        viewModelScope.launch {
-            _householdState.update { it.copy(fetch = Load.Loads) }
-            when (val r = household.redeemHouseholdInvite(code.trim())) {
-                is Outcome.Success -> {
-                    _householdState.update { it.copy(fetch = Load.Data(Unit), redeemed = it.redeemed + 1) }
-                    accountsChanged(inventoryChanged = false)
-                }
-                is Outcome.Failure -> _householdState.update { it.copy(fetch = redeemError(r)) }
+    fun redeemHouseholdInvite(code: String) = gate.run(asked = false) { proof -> redeemWith(code.trim(), proof) }
+
+    private suspend fun redeemWith(code: String, proof: StepUpProof): Outcome.Failure? {
+        _householdState.update { it.copy(fetch = Load.Loads) }
+        return when (val r = household.redeemHouseholdInvite(code, proof)) {
+            is Outcome.Success -> {
+                _householdState.update { it.copy(fetch = Load.Data(Unit), redeemed = it.redeemed + 1) }
+                accountsChanged(inventoryChanged = false)
+                null
+            }
+            is Outcome.Failure -> {
+                // A missing or wrong proof stays in the dialog, not on the card.
+                _householdState.update { it.copy(fetch = if (stepUpRefusal(r)) Load.Data(Unit) else redeemError(r)) }
+                r
             }
         }
     }

@@ -19,6 +19,7 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.MemberView
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PurchaseSumsView
 import ch.brickinventoryapp.model.domain.PurchaseView
 import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
@@ -151,7 +152,7 @@ private class PurchaseItem(val type: ItemKind, val id: String, val colorId: Int)
         else actions.loadManualAcquisitions(type, id, colorId)
     }
 
-    fun save(actions: PurchasesActions, acqId: Int, price: Double?, cond: Condition?, qty: Int?, date: String?) {
+    fun save(actions: PurchasesActions, acqId: Int, price: Money?, cond: Condition?, qty: Int?, date: String?) {
         when (type) {
             ItemKind.SET  -> actions.updateAcquisition(id, acqId, price, cond, qty, date)
             else   -> actions.updateManualAcquisition(type, id, colorId, acqId, price, cond, qty, date)

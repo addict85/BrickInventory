@@ -69,6 +69,8 @@ interface LoginActions {
     val offersPasskey: Boolean get() = false
     fun loginPasskey() = Unit
     fun passkeyInsteadOfCode(username: String, password: String) = Unit
+    /** Another name typed while the code field stands: the server asks unknown names for a code too. */
+    fun forgetCode() = Unit
 }
 
 /**

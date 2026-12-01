@@ -66,12 +66,12 @@ test('manual lists carry the market price from the cache', async t => {
     // ── 1. WITH a cache entry ───────────────────────────────────────────────
     await db.run(
       `INSERT INTO minifig_price_cache (fig_number,condition,currency_code,avg_price,qty_avg_price,fetched_at)
-                  VALUES ($1,'N','EUR',12.5,12,NOW())`,
+                  VALUES ($1,'N','CHF',12.5,12,NOW())`,
       [FIG],
     );
     await db.run(
       `INSERT INTO part_price_cache (part_number,color_id,condition,currency_code,avg_price,qty_avg_price,fetched_at)
-                  VALUES ($1,$2,'N','EUR',0.75,0.7,NOW())`,
+                  VALUES ($1,$2,'N','CHF',0.75,0.7,NOW())`,
       [PART, COLOR],
     );
 

@@ -6,6 +6,7 @@
  * @typedef {object} Targets
  * @property {(setNumber: string) => unknown} setDetail     Set's detail dialog
  * @property {(name: string) => unknown} view                Tab or view from the user menu
+ * @property {(type: string, id: string, colorId: number | string) => unknown} manualDetail  Detail of a captured part or figure
  * @property {(id: string) => unknown} settingsSection       Section of the settings (registry-exposed name, kept)
  */
 

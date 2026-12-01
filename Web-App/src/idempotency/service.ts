@@ -6,8 +6,8 @@ import { encrypt, decrypt, isEncrypted, context, rekey, searchValue } from '../i
 import { withEffectNote as markEffect } from './repository';
 import type { IdempotencyContext } from './context';
 
-/** The app retries within hours, not days. */
-export const EXPIRY_HOURS = 24;
+/** Longer than the app's outbox keeps retrying (about 58 h): shared/idempotency.json ties both sides. */
+export const EXPIRY_HOURS = 72;
 /** After this, the first request counts as abandoned (crash, restart): longer than the longest allowed request. */
 export const ORPHANED_AFTER_S = HTTP_DEADLINES.requestTimeout / 1000 + 60;
 
@@ -16,7 +16,7 @@ export const responseContext = (uid: number, key: string) => context('idempotenc
 
 export const KEY_PATTERN = /^[A-Za-z0-9._:-]{1,100}$/;
 
-/** Kept 24 h in the table, without passwords/codes; `h1:` marks it apart from the old SHA-256. */
+/** Kept EXPIRY_HOURS in the table, without passwords/codes; `h1:` marks it apart from the old SHA-256. */
 const SECRET_FIELD = /pass|secret|geheim|token|_key$|^key$|^current$|code$|^pin$|_pin$/i;
 const FINGERPRINT_PREFIX = 'h1:';
 function withoutSecrets(value: unknown): unknown {
@@ -94,9 +94,9 @@ export async function reencryptResponses(k: IdempotencyContext): Promise<number>
 
 /** After a key change: fingerprints and responses belong to the previous key. */
 export function forgetAll(k: IdempotencyContext): Promise<number> {
-  return k.repository.deleteOlderAs(0);
+  return k.repository.deleteOlderThan(0);
 }
 
 export function cleanupIdempotency(k: IdempotencyContext): Promise<number> {
-  return k.repository.deleteOlderAs(EXPIRY_HOURS);
+  return k.repository.deleteOlderThan(EXPIRY_HOURS);
 }

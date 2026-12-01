@@ -1,8 +1,9 @@
 /**
- * Step-up for the four account-takeover steps (change e-mail, change password, change or
- * disable the second factor, delete the account): every route marked `stepUp` in the contract
- * rejects a call without proof and accepts one with it — for a browser session and an app
- * token alike. With an active factor only the factor counts (code, recovery code, passkey),
+ * Step-up for the account-takeover steps (change e-mail, change password, change or disable
+ * the second factor, delete the account) and for every step that creates lasting access
+ * (permanent token, QR access, passkey, joining a household): every route marked `stepUp` in
+ * the contract rejects a call without proof and accepts one with it — for a browser session and
+ * an app token alike. With an active factor only the factor counts (code, recovery code, passkey),
  * without one the password; each proof applies once. Everything else needs no proof.
  *
  * Counter-checks (measured 30.11.2026, each alone):
@@ -13,11 +14,20 @@
  *   C  in checkStepUp() the password accepted while a factor is active → red:
  *      “with a factor the password alone is not enough”
  *   D  checkCode() no longer consumes the TOTP step → red: “a code applies once”
- *   E  asSecondFactor() in routes/auth/passkey.ts always stepUpNotNeeded → red:
- *      “passkeys are the factor: register/options and delete need the proof”
  *   F  PUT /auth/profile always stepUpNotNeeded → red: “PUT /api/v2/auth/profile: without
  *      proof, wrong and right password”
  *   G  runDueTakeoversFrom() without factors.disable → red: “after the admin's recovery …”
+ * Counter-checks (measured 01.12.2026, each alone):
+ *   H  requireStepUp() removed from POST /auth/token-create → red: “lasting access: without
+ *      proof, wrong and right password” and “lasting access with a factor …” (500 undecided)
+ *   I  the same in POST /auth/qr-token → red: the same two tests
+ *   J  passkey register/options back to “proof only with TOTP” → red: “lasting access: without
+ *      proof, wrong and right password”; the same for DELETE /passkeys/:id → red: “without a
+ *      factor a passkey deletes only with the password”
+ *   K  requireStepUp() reading `code` instead of the route's `factor_code` → red: “an app token
+ *      joins a household only with the factor's code”
+ *   L  requireStepUp() removed from household/redeem → red: “joining a household: without proof …”
+ *      and “an app token joins …”
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 require('./helpers/system-frame');
@@ -53,7 +63,16 @@ const ROUTES = [
   'DELETE /api/v2/auth/passkeys/:id',
   'POST /api/v2/auth/passkey/register/options',
   'DELETE /api/v2/auth/account',
+  'POST /api/v2/auth/token-create',
+  'POST /api/v2/auth/qr-token',
+  'POST /api/v2/settings/household/redeem',
 ];
+/** The steps that create lasting access, with a body that succeeds once proven. */
+const LASTING = {
+  'POST /api/v2/auth/token-create': { label: 'Probe', scope: 'app' },
+  'POST /api/v2/auth/qr-token': {},
+  'POST /api/v2/auth/passkey/register/options': {},
+};
 
 async function account(name, admin = false) {
   await db.run('DELETE FROM users WHERE username = $1', [name]);
@@ -80,8 +99,12 @@ function totp(uid, offset) {
 
 test('step-up for the takeover steps', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
-  const names = ['plain', 'factor', 'token', 'admin', 'lost'].map(n => `su_${n}_${P}`);
-  const [plain, factor, tokenAccount, admin, lost] = await Promise.all(names.map((n, i) => account(n, i === 3)));
+  const names = ['plain', 'factor', 'token', 'admin', 'lost', 'grant', 'grantf', 'host', 'apptok'].map(
+    n => `su_${n}_${P}`,
+  );
+  const [plain, factor, tokenAccount, admin, lost, grant, grantF, host, appTok] = await Promise.all(
+    names.map((n, i) => account(n, i === 3)),
+  );
   t.after(async () => {
     await db.run('DELETE FROM users WHERE username = ANY($1)', [names]).catch(() => {});
     await db.pool.end().catch(() => {});
@@ -147,7 +170,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
   const key = authenticator('lego.test', 'https://lego.test');
   const f = server(factor, 1);
   await t.test('Precondition: a passkey, then TOTP', async () => {
-    const o = await call(f, 'POST /api/v2/auth/passkey/register/options');
+    const o = await call(f, 'POST /api/v2/auth/passkey/register/options', { password: PASS });
     ok(o);
     ok(await call(f, 'POST /api/v2/auth/passkey/register', { response: key.register(o.body.options.challenge) }));
   });
@@ -202,15 +225,66 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
     ok(await call(f, 'POST /api/v2/auth/second-factor/disable', { code: codes[2] }));
     assert.equal(await zf.isActive(factor), false);
   });
-  await t.test('without a factor a passkey deletes without proof', async () => {
-    const o = await call(f, 'POST /api/v2/auth/passkey/register/options');
+  await t.test('without a factor a passkey deletes only with the password', async () => {
+    const o = await call(f, 'POST /api/v2/auth/passkey/register/options', { password: 'Schritt-Passwort-3' });
     ok(o);
     const fresh = authenticator('lego.test', 'https://lego.test');
     const r = await call(f, 'POST /api/v2/auth/passkey/register', {
       response: fresh.register(o.body.options.challenge),
     });
     ok(r);
-    ok(await call(f, `DELETE /api/v2/auth/passkeys/${r.body.passkey.id}`));
+    const del = `DELETE /api/v2/auth/passkeys/${r.body.passkey.id}`;
+    refused(await call(f, del), 'current_password_required', 'password');
+    ok(await call(f, del, { password: 'Schritt-Passwort-3' }));
+  });
+
+  // ── Steps that create lasting access ──
+  const g = server(grant, 5);
+  await t.test('lasting access: without proof, wrong and right password', async () => {
+    for (const [key, body] of Object.entries(LASTING)) {
+      refused(await call(g, key, body), 'current_password_required', 'password');
+      refused(await call(g, key, { ...body, password: 'falsch-falsch' }), 'current_password_wrong', 'password');
+      ok(await call(g, key, { ...body, password: PASS }));
+    }
+    const tokens = await db.get('SELECT COUNT(*)::int AS n FROM api_tokens WHERE user_id = $1', [grant]);
+    assert.equal(tokens.n, 1, 'exactly the proven token-create minted one');
+  });
+  const gf = server(grantF, 6);
+  const grantCodes = await withFactor(grantF);
+  await t.test('lasting access with a factor: its code, not the password', async () => {
+    let i = 0;
+    for (const [key, body] of Object.entries(LASTING)) {
+      refused(await call(gf, key, { ...body, password: PASS }), 'second_factor_required', 'second_factor');
+      ok(await call(gf, key, { ...body, code: grantCodes[i++] }));
+    }
+  });
+
+  const hostSession = server(host, 7);
+  const invite = async () => (await call(hostSession, 'POST /api/v2/settings/household/invite')).body.code;
+  const linked = async sub =>
+    !!(await db.get('SELECT 1 FROM account_links WHERE main_user_id = $1 AND sub_user_id = $2', [host, sub]));
+  await t.test('joining a household: without proof, wrong and right password', async () => {
+    const code = await invite();
+    assert.ok(code, 'Precondition: an invitation');
+    const key = 'POST /api/v2/settings/household/redeem';
+    refused(await call(g, key, { code }), 'current_password_required', 'password');
+    refused(await call(g, key, { code, password: 'falsch-falsch' }), 'current_password_wrong', 'password');
+    assert.equal(await linked(grant), false);
+    ok(await call(g, key, { code, password: PASS }));
+    assert.equal(await linked(grant), true);
+  });
+  await t.test("an app token joins a household only with the factor's code", async () => {
+    const login = await call(anonymous, 'POST /api/v2/auth/login', { username: names[8], password: PASS, label: 'P' });
+    ok(login);
+    const token = login.body.token;
+    const key = 'POST /api/v2/settings/household/redeem';
+    refused(await call(anonymous, key, { code: await invite() }, token), 'current_password_required', 'password');
+    await withFactor(appTok);
+    const code = await invite();
+    refused(await call(anonymous, key, { code, password: PASS }, token), 'second_factor_required', 'second_factor');
+    assert.equal(await linked(appTok), false);
+    ok(await call(anonymous, key, { code, factor_code: await totp(appTok, 1) }, token));
+    assert.equal(await linked(appTok), true);
   });
 
   // ── An app token: the same rule ──

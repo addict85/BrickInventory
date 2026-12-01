@@ -7,6 +7,7 @@ import { loadLocations, locationBlock } from './detail-fields.js';
 import { tRaw } from '../i18n.js';
 import { html, rawHtml } from './escaping.js';
 import { subscribe } from './events.js';
+import { background } from './error-capture.js';
 /** @typedef {import('../../frontend-types/contract').HouseholdMember} HouseholdMember */
 
 /**
@@ -100,10 +101,10 @@ export async function loadHouseholdMembers() {
   initScopeSelects(members);
   // The storage locations in ONE go: they fill the select fields of the filters AND the shared <datalist> of the
   // input fields. Two calls would be two states of the same list.
-  const locations = loadLocations(members.map(m => m.id)).catch(() => {});
+  const locations = background(loadLocations(members.map(m => m.id)), 'account-locations:loadLocations');
   // The default for the capture fields (the owner's star) — a fetch of its own, reasoning at
   // loadLocationDefault().
-  loadLocationDefault().catch(() => {});
+  background(loadLocationDefault(), 'account-locations:loadLocationDefault');
   drawAccountSelection(members);
   drawLocationFields();
   // Only with the places is the filter row settled (storage location selection); startup waits for it.
@@ -143,7 +144,7 @@ subscribe('languageChanged', () => {
   if (!_household.length) return;
   initScopeSelects(_household);
   drawAccountSelection(_household);
-  loadLocations().catch(() => {});
+  background(loadLocations(), 'account-locations:loadLocations');
 });
 
 /**

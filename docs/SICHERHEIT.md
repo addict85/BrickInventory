@@ -144,17 +144,24 @@ handelte der Prozess für jede gerade aktive Sitzung.
 ### Anmeldung und Sitzung (2, 3)
 - „Passwort ≠ Benutzername“ gilt auch beim Ändern mit App-Token und beim
   Setzen durch den Verwalter (Name aus der Tabelle) — `password-rule-db`.
-- **Schrittweise Bestätigung (Step-up) nur für vier Kontoschritte** (Entscheid des
-  Inhabers, 30.11.2026; ersetzt für diese vier den Entscheid vom 26.11.2026):
-  E-Mail ändern (`PUT /auth/profile` mit neuer Adresse), Passwort ändern
-  (`POST /auth/change-password`), zweiten Faktor einrichten, abschalten oder neue
-  Wiederherstellungscodes (`/auth/second-factor/setup|disable|codes`), bei aktivem
-  TOTP auch Passkey anlegen oder löschen (dann ist er Teil des zweiten Faktors), und
-  Konto löschen (`DELETE /auth/account`). Für Sitzung **und** App-Token gleich.
+- **Schrittweise Bestätigung (Step-up) für die Kontoschritte und für jeden dauerhaften
+  Zugang** (Entscheide des Inhabers vom 30.11.2026 und 01.12.2026; ersetzen für diese
+  Schritte den Entscheid vom 26.11.2026):
+  - Kontoschritte: E-Mail ändern (`PUT /auth/profile` mit neuer Adresse), Passwort ändern
+    (`POST /auth/change-password`), zweiten Faktor einrichten, abschalten oder neue
+    Wiederherstellungscodes (`/auth/second-factor/setup|disable|codes`) und Konto löschen
+    (`DELETE /auth/account`).
+  - Dauerhafte Zugänge, die eine erbeutete Sitzung überleben würden: dauerhaften App-Token
+    anlegen (`POST /auth/token-create`), QR-Zugang anlegen (`POST /auth/qr-token`), Passkey
+    anlegen und löschen (`POST /auth/passkey/register/options`, `DELETE /auth/passkeys/:id`,
+    immer, nicht mehr nur mit TOTP) und einem Haushalt beitreten
+    (`POST /settings/household/redeem`; dort heisst das Codefeld `factor_code`, weil `code`
+    der Einladungscode ist).
+  - Für Sitzung **und** App-Token gleich.
   - Beweis: Mit aktivem zweitem Faktor nur dieser — TOTP-Code, Wiederherstellungscode
     oder Passkey mit Nutzerprüfung (UV); das Passwort allein genügt dann nicht. Ohne
-    zweiten Faktor das aktuelle Passwort. Jeder Schritt braucht seinen eigenen Beweis;
-    es gibt kein Zeitfenster: Ein TOTP-Schritt, ein Wiederherstellungscode und eine
+    zweiten Faktor das aktuelle Passwort. Jeder Schritt braucht seinen eigenen Beweis (eine
+    Ausnahme unten); es gibt kein Zeitfenster: Ein TOTP-Schritt, ein Wiederherstellungscode und eine
     Passkey-Challenge gelten je einmal.
   - Ein Mechanismus: Die Route trägt im Vertrag `stepUp` (`stepUpProof()` in
     `src/contract/base.ts`, OpenAPI `x-step-up`), prüft mit `requireStepUp()`
@@ -167,15 +174,28 @@ handelte der Prozess für jede gerade aktive Sitzung.
     Bestätigungsbremse je Zugang und Konto (`passwort`/`faktor`), der Inhaber erfährt es
     per Mail. Die Web-Oberfläche fragt im Dialog `stepup-modal`
     (`withStepUp()` in `js/confirm-prompt.js`), die App vor dem Aufruf.
-  - Alle übrigen Schritte (Gutscheine, Einstellungen, Tokens, QR, „andere beenden“,
+  - Alle übrigen Schritte (Gutscheine, Einstellungen, Token widerrufen, „andere beenden“,
     Papierkorb, Verwalterrouten) fragen weiter nichts nach; ältere Apps dürfen die Felder
     dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
   - Wer den zweiten Faktor verloren hat: Der Verwalter entfernt ihn
     (`DELETE /auth/users/:id/second-factor`, nach 24 Stunden mit Mail und Abbruchlink,
     Eintrag `second_factor_removed` im Verwaltungsprotokoll); danach gilt wieder das
     Passwort als Beweis — `step-up-db`, `admin-takeover-db`.
-  - Tests: `step-up-db` (jede markierte Route ohne Beweis abgelehnt, mit Beweis
-    angenommen, Sitzung und Token), `step-up-ui`, `second-factor-sensitive-db`.
+  - Einzige Ausnahme, die erzwungene Ersteinrichtung (Entscheid des Inhabers, 01.12.2026):
+    Die Anmeldung mit dem Startpasswort gilt als Beweis für den erzwungenen
+    Passwortwechsel, dieser Wechsel als Beweis für die erzwungene Einrichtung des zweiten
+    Faktors (Verwalter ohne Faktor); ebenso eine frische Anmeldung eines Verwalters ohne
+    Faktor für dessen Einrichtung. Nur in der Browser-Sitzung (kein App-Token), nur für
+    genau diesen einen Schritt, einmal und höchstens fünf Minuten
+    (`src/account/http/onboardingProof.ts`, `requireStepUp(…, schritt)`). Ein mitgesandter
+    Beweis wird wie immer geprüft; eine gewöhnliche Sitzung braucht ihn weiter —
+    `onboarding-step-up-db`.
+  - Tests: `step-up-db` (jede markierte Route ohne Beweis abgelehnt, mit falschem
+    abgelehnt, mit Beweis angenommen, Sitzung und Token), `household-join-db`,
+    `passkeys-db`, `step-up-ui`, `step-up-lasting-access-browser` (Haushalt und QR im
+    echten Browser), `second-factor-sensitive-db`; in der App `SettingsViewModelTest`
+    (Haushaltsbeitritt über `StepUpGate`). Die App legt selbst weder App-Token noch
+    QR-Zugang noch Passkey an; diese Schritte gibt es nur in der Web-Oberfläche.
   Die Mail an die alte Adresse trägt „Das war ich nicht“: ein Einmal-Link,
   der die Adressänderung zurücknimmt und alle Zugänge beendet — `email-not-me-db`.
   Die Hinweis-Mails nach Passwortwechsel, abgeschaltetem zweitem Faktor, neuem App-Zugang,
@@ -193,16 +213,26 @@ handelte der Prozess für jede gerade aktive Sitzung.
   der Tausch erbt): `src/account/passwordConfirmation.ts`,
   `src/account/loginLimiter.ts` — `second-factor-db`.
 - Kein Passwort-Orakel für gesperrte und unbestätigte Konten: Sie bekommen bei
-  richtigem Passwort dieselbe 401 `anmeldedaten_ungueltig` wie bei falschem
+  richtigem Passwort dieselbe 401 `credentials_invalid` wie bei falschem
   (gezählt als Fehlversuch). Einen neuen Bestätigungslink gibt
   `POST /auth/bestaetigung-erneut` mit gleicher Antwort und Dauer für jede
-  Adresse — `account-deactivate-db`. **Ausnahme, bewusst:** Bei aktivem zweitem
-  Faktor antwortet ein richtiges Passwort ohne Code mit 401
-  `zweiter_faktor_noetig` (ohne Fehlversuch), ein falsches mit
-  `anmeldedaten_ungueltig` — die Absage verrät also, dass das Passwort stimmte.
-  Weiter kommt man damit nicht: Nach 20 falschen Codes in 24 Stunden gelten nur
-  noch Wiederherstellungscode und Passkey, und der Inhaber erfährt es per Mail (`src/account/loginCheck.ts`) —
-  `second-factor-db`.
+  Adresse — `account-deactivate-db`.
+- Kein Passwort-Orakel bei zweitem Faktor (Entscheid des Inhabers, 01.12.2026; ersetzt
+  die frühere bewusste Ausnahme): Ohne Code antwortet ein Konto mit aktivem zweitem
+  Faktor immer 401 `second_factor_required`, ob das Passwort stimmt oder nicht; ein
+  unbekannter Name antwortet genauso. Der Hash läuft in jedem Fall (gleiche Dauer), und
+  der Versuch zählt in jedem Fall als Fehlversuch (gleiche Sperre). Erst mit Code prüft
+  der Server beides: Ist Passwort **oder** Code falsch, heisst es
+  `credentials_or_code_invalid`; ein falsches Passwort verbraucht den Code nicht. Auch
+  die Sperre nach 20 falschen Codes in 24 Stunden (danach nur noch Wiederherstellungscode
+  oder Passkey) zeigt sich nicht als eigene Antwort, nur per Mail an den Inhaber. Das
+  Passkey-Angebot (`passkey`) richtet sich nach dem Server, nicht nach dem Konto
+  (`src/account/loginCheck.ts`) — `login-password-oracle-db`, `second-factor-db`,
+  `second-factor-daily-limit-db`. Restrisiko: Ein falsches Passwort auf einem Konto
+  **ohne** zweiten Faktor bleibt `credentials_invalid`; diese Antwort unterscheidet ein
+  solches Konto von einem unbekannten Namen. Web-Oberfläche und App zeigen nach
+  `second_factor_required` das Codefeld (im Web mit dem Hinweis, dass sich Name und
+  Passwort erst danach zeigen); ein geänderter Name blendet es wieder aus.
 - Sperre je Adresse und je Konto mit wachsender Wartezeit:
   `src/account/loginLimiter.ts` — `login-lock-db`, `ip-throttle-parallel-db`.
 - Tagesgrenze: Nach 50 Fehlversuchen in 24 Stunden gilt das Passwort nur noch
@@ -250,7 +280,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   ein Mindest-Patchstand (`ATTESTATION_PATCH_MINIMUM`). Die Liste lädt der
   Job-Prozess alle sechs Stunden (Auftrag `widerrufsliste`); fehlt sie oder ist
   sie älter als `ATTESTATION_REVOCATION_DAYS` (7), nimmt der Server keinen neuen
-  Schlüssel an, statt ungeprüft anzunehmen (UPGRADE.md §60) —
+  Schlüssel an, statt ungeprüft anzunehmen (UPGRADE.md bis 83d65e5d, §60) —
   `devices-attestation`, `step-protection-db`, `attestation-revocation-list-db`.
 - Passwörter vergleicht nur `passwortPasst` (`src/account/passwordHash.ts`):
   `bcrypt.compare` steht nur im Pool, `@node-rs/argon2` nur dort —
@@ -587,11 +617,11 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - `migration` hängt ebenfalls nur an `db-net`, `schluessel`, `daten-rechte`
   und `caddy-rechte` laufen ohne Netz. `app`, `jobs` und `caddy` brauchen das
   Internet; den Weg ins Heimnetz sperrt optional eine `DOCKER-USER`-Regel auf
-  ihr festes Subnetz (UPGRADE.md, Abschnitt 52) — `compose-hardening`.
+  ihr festes Subnetz (UPGRADE.md#caddy-image) — `compose-hardening`.
 - Mehrere Web-Prozesse je Datenbank: Budget je Konto und PDF-Tickets zählen in
   PostgreSQL (`api_budget`, `pdf_tickets`, Migration 0135), Anmelde- und
   Gutscheinbremsen schon vorher; die Kontoschranke schützt bewusst den Speicher
-  des einzelnen Prozesses (UPGRADE.md §71) — `web-two-instances-db`.
+  des einzelnen Prozesses (UPGRADE.md#mehrere-web-prozesse) — `web-two-instances-db`.
 - Ohne `NODE_ENV` gelten alle Regeln des Betriebs (Startverbote, Superuser-
   Verbot, verborgene 5xx-Texte, sicheres Cookie); nur `development` und
   `test` lockern sie — `operation-without-node-env-db`.
@@ -679,7 +709,7 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   476e4a4, M1; Tiefprüfung A-S-5): Auf Android 11–15 nur mit abgetipptem
   Fingerabdruck aus dem Browser am Rechner, ab Android 16 (CT im System) mit
   einem bewussten Tipp. Caddy behält seinen
-  Schlüssel beim Erneuern (`reuse_private_keys`, UPGRADE.md Abschnitt 62), damit
+  Schlüssel beim Erneuern (`reuse_private_keys`, UPGRADE.md#schluessel-behalten), damit
   die Frage selten und auffällig bleibt.
 - **Daten auf dem Gerät** (N1, N3): Adresse, Benutzername, Herkunft des Tokens,
   Widget-Zahlen und Abmeldeaufträge liegen unter einem Keystore-Schlüssel, der
@@ -765,7 +795,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Erste Kopplung des Wurzelzertifikats**: Wer `/ca.crt` bei der ersten
   Installation auf einem Gerät abfängt, kann eine eigene Wurzel unterschieben.
   Abhilfe ist der Abgleich des Fingerabdrucks mit dem auf dem Server
-  (UPGRADE.md §14). Die App ist davon nicht betroffen: Sie bekommt den
+  (UPGRADE.md#wurzelzertifikat). Die App ist davon nicht betroffen: Sie bekommt den
   Fingerabdruck über den QR-Code vom angemeldeten Bildschirm.
 - **Reichweite der internen CA**: Ein Gerät, das die Wurzel installiert,
   vertraut ihr für jede Adresse. Wer `caddy/data/` (Schlüssel) erbeutet, kann
@@ -802,17 +832,17 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   (`compose.data-key-secret.yaml`, `DATA_KEY_FILE=/run/secrets/data_key`); fehlt es,
   startet der Server nicht, statt einen neuen anzulegen (UPGRADE.md#datenschluessel-secret) —
   `data-key-location`, `compose-secrets`.
-- **Eine erbeutete Sitzung ist fast das ganze Konto**: Wer eine offene Sitzung oder
-  einen App-Token hat, liest und ändert die Sammlung, legt Tokens und QR-Zugänge an,
-  beendet andere Zugänge und nutzt Verwalterrouten (Token nur mit Scope `voll` und
-  Schrittfreigabe des Geräts). Übernehmen kann er das Konto nicht mehr: E-Mail, Passwort,
-  zweiter Faktor und Löschen verlangen den Step-up. Ohne zweiten Faktor ist der Beweis
-  das Passwort — wer es mit der Sitzung zusammen abgreift (Phishing), kommt weiter;
-  deshalb empfiehlt die Oberfläche den zweiten Faktor. Ohne TOTP darf ein Eindringling
-  einen Passkey anlegen; er meldet sich damit an, ersetzt aber keinen Step-up-Beweis.
-  Ausgleich: Hinweis-Mails (neuer Zugang, Passkey, Passwortwechsel, 2FA, neue Adresse an
-  die alte mit „Das war ich nicht“), Leerlauf- und Höchstdauer der Sitzung, das
-  Verwaltungsprotokoll und „Passwort vergessen“.
+- **Eine erbeutete Sitzung reicht für die Sammlung, nicht für Dauer**: Wer eine offene
+  Sitzung oder einen App-Token hat, liest und ändert die Sammlung, beendet andere Zugänge
+  und nutzt Verwalterrouten (Token nur mit Scope `voll` und Schrittfreigabe des Geräts) —
+  solange die Sitzung lebt. Übernehmen oder sich festsetzen kann er nicht mehr: E-Mail,
+  Passwort, zweiter Faktor und Löschen verlangen den Step-up, ebenso jeder neue dauerhafte
+  Zugang (App-Token, QR-Zugang, Passkey, Haushaltsbeitritt). Ohne zweiten Faktor ist der
+  Beweis das Passwort — wer es mit der Sitzung zusammen abgreift (Phishing), kommt
+  weiter; deshalb empfiehlt die Oberfläche den zweiten Faktor. Ausgleich: Hinweis-Mails
+  (neuer Zugang, Passkey, Passwortwechsel, 2FA, Haushalt, neue Adresse an die alte mit
+  „Das war ich nicht“), Leerlauf- und Höchstdauer der Sitzung, das Verwaltungsprotokoll
+  und „Passwort vergessen“.
 - **Geheimnisse auf demselben Rechner**: `./geheimnisse/` ist nur für seinen
   Besitzer offen; wer root auf dem Server ist, liest sie trotzdem.
 - **Anfrage-Raten am Rand**: Caddy begrenzt bei den Anmeldewegen nur Grösse
@@ -859,10 +889,9 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   eingetragene Server-Adresse geprüft: `PasskeyStepUp.kt`, `StepUpGate`, `StepUpDialog`) —
   `AccountViewModelTest`. Ohne zweiten Faktor ist der Step-up das Passwort (siehe oben).
   Konto löschen gibt es auch in der App, mit demselben Step-up (Menü → Konto).
-- **Passkey anlegen ohne TOTP fragt nichts**: Ein Eindringling mit Sitzung kann einen
-  Passkey hinzufügen und sich damit später wieder anmelden; als Step-up-Beweis zählt er
-  ohne aktiven zweiten Faktor nicht. Ausgleich: Hinweis-Mail „neuer Passkey“, Passkey-Liste
-  in Menü → Konto, „Passwort vergessen“ widerruft alle Passkeys.
+- **Passkey als Step-up-Beweis nur mit zweitem Faktor**: Anlegen und Löschen verlangen
+  immer den Step-up (ohne TOTP das Passwort); als Beweis für einen Step-up zählt ein
+  Passkey aber erst mit aktivem zweitem Faktor.
 - **Der Verwalter-Notausgang** (zweiten Faktor eines Kontos entfernen) bleibt eine
   Übernahme durch einen Verwalter: wirksam erst nach 24 Stunden, mit Mail und Abbruchlink an
   das Konto, Mail an alle Verwalter und Eintrag im Verwaltungsprotokoll.
@@ -874,7 +903,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 
 | Restrisiko | Kontrolle, die es begrenzt | Wo geprüft |
 | --- | --- | --- |
-| Erbeutete Sitzung oder App-Token | Step-up für E-Mail, Passwort, 2FA, Konto löschen; Leerlauf- und Höchstdauer; „andere beenden“; Sitzungsversion | `step-up-db`, `session-version-db`, `session-idle-db` |
+| Erbeutete Sitzung oder App-Token | Step-up für E-Mail, Passwort, 2FA, Konto löschen und jeden dauerhaften Zugang (Token, QR, Passkey, Haushalt); Leerlauf- und Höchstdauer; „andere beenden“; Sitzungsversion | `step-up-db`, `session-version-db`, `session-idle-db` |
 | Erbeutetes Passwort | zweiter Faktor (Pflicht für Verwalter), Tages- und Kontobremse, kein `voll`-Token aus dem Passwort allein | `second-factor-db`, `login-daily-limit-db`, `full-scope-token-db` |
 | Unbemerkte Kontoänderung | Hinweis-Mails mit „Das war ich nicht“ (Adresse) und „Konto sperren“ (Passwort, 2FA, neuer Zugang, Haushalt) | `email-not-me-db`, `account-lock-db`, `account-lock-more-notices-db`, `access-hint-db` |
 | Verwalter als Angreifer | 24-Stunden-Ankündigung, Mail an Ziel und alle Verwalter, anfügbares Verwaltungsprotokoll | `admin-takeover-db` |
