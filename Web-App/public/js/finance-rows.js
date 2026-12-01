@@ -2,7 +2,7 @@
 // the market value for its condition, the status of the price. finances.js decides what is shown.
 import { condBadges, ownerBadges, accountDisplay, pnlBadge, estimatedPurchase, rowsButton } from './components.js';
 import { colorName, t, tRaw } from '../i18n.js';
-import { escJs, esc, html, rawHtml } from './escaping.js';
+import { html, joinHtml } from './escaping.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { ico } from './dom.js';
 import { fmtDate, fmtMoney, fmtN, fmtPct } from './format.js';
@@ -70,16 +70,16 @@ const manTarget = (/** @type {{ fig_number?: string, part_number?: string, color
 /** @param {{ fig_number?: string, part_number?: string, color_id?: number }} it */
 const manArgs = it =>
   it.fig_number
-    ? `data-click="openManDetail" data-arg="fig" data-arg2="${escJs(it.fig_number)}" data-arg3="0"`
-    : `data-click="openManDetail" data-arg="part" data-arg2="${escJs(it.part_number)}" data-arg3="${it.color_id || 0}"`;
+    ? html`data-click="openManDetail" data-arg="fig" data-arg2="${it.fig_number}" data-arg3="0"`
+    : html`data-click="openManDetail" data-arg="part" data-arg2="${it.part_number ?? ''}" data-arg3="${it.color_id || 0}"`;
 /** A minifig price estimated from part prices gets "≈" and the coverage.
- * @param {{ estimated_from_parts?: boolean | null, abdeckung?: number | null }} it @param {string} markup */
+ * @param {{ estimated_from_parts?: boolean | null, abdeckung?: number | null }} it @param {import('./escaping.js').Markup | string} markup */
 function estimatedMark(it, markup) {
   if (!it.estimated_from_parts) return markup;
   // Like every other percentage: the UI language's format ("80%" in de-CH), not a hand-made "80 %".
   const p = it.abdeckung != null ? fmtPct(it.abdeckung * 100, { places: 0, sign: false }) : '?';
-  const hint = esc(tRaw('finance.off_parts_estimated', { p }));
-  return html`<span title="${hint}"><span role="img" aria-label="${hint}">≈</span> ${rawHtml(markup)}</span>`;
+  const hint = tRaw('finance.off_parts_estimated', { p });
+  return html`<span title="${hint}"><span role="img" aria-label="${hint}">≈</span> ${markup}</span>`;
 }
 
 /** On a phone the purchase price column is missing; the row underneath then says the purchase price is
@@ -131,27 +131,27 @@ function pmImage(it) {
   });
 }
 
-/** @param {ManualItem} it @param {string} label @param {ManualAcquisition | null} acq @param {RowContext} ctx @param {string} text visible name without markup */
+/** @param {ManualItem} it @param {import('./escaping.js').Markup} label @param {ManualAcquisition | null} acq @param {RowContext} ctx @param {string} text visible name without markup */
 function pmRow(it, label, acq, ctx, text) {
   const cur = ctx.cur;
   const { qty, current, purchase, total, pnl } = pmValues(it, acq);
   const img = pmImage(it);
   // The former third parameter onclickAttr was never set by any caller — that branch was dead and would
   // have been blocked by the CSP as an inline handler.
-  return html`<tr class="cursor-pointer" ${rawHtml(manArgs(it))}>
+  return html`<tr class="cursor-pointer" ${manArgs(it)}>
     <td class="fin-image">${img}</td>
-      <td class="fin-name"><span class="fin-name-text">${rowsButton(manTarget(it), rawHtml(label), tRaw('row.open', { name: text, nr: it.fig_number || it.part_number || '' }))}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(it, ctx.severalAccounts)}</span><span class="fin-sub">×${qty}${belowPurchase(purchase, qty, cur)}${belowEstimated(acq)}</span></td>
+      <td class="fin-name"><span class="fin-name-text">${rowsButton(manTarget(it), label, tRaw('row.open', { name: text, nr: it.fig_number || it.part_number || '' }))}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(it, ctx.severalAccounts)}</span><span class="fin-sub">×${qty}${belowPurchase(purchase, qty, cur)}${belowEstimated(acq)}</span></td>
     <td class="fin-detail number"><span class="qbadge">×${qty}</span></td>
     <td class="fin-detail fin-date">${acq?.created_at ? fmtDate(acq.created_at) : ''}</td>
-    <td class="fin-detail price-cell number">${rawHtml(purchaseCell(purchase, qty, cur, acq))}</td>
-    <td class="fin-value price-total number">${total > 0 ? rawHtml(estimatedMark(/** @type {{ estimated_from_parts?: boolean | null, abdeckung?: number | null }} */ (it), String(valueWithUnit(total, current, qty, cur)))) : noMarket()}</td>
+    <td class="fin-detail price-cell number">${purchaseCell(purchase, qty, cur, acq)}</td>
+    <td class="fin-value price-total number">${total > 0 ? estimatedMark(/** @type {{ estimated_from_parts?: boolean | null, abdeckung?: number | null }} */ (it), valueWithUnit(total, current, qty, cur)) : noMarket()}</td>
     <td class="fin-guv number">${pnlBadge(pnl, purchase) || noPnl()}</td>
     <td class="fin-status">${priceStatusBadge({ no_price: !(current > 0) })}</td>
   </tr>`;
 }
 
 /** One row per purchase-price entry (at least one), each with the market price for its condition.
- * @param {ManualItem} it @param {string} label @param {RowContext} ctx */
+ * @param {ManualItem} it @param {import('./escaping.js').Markup} label @param {RowContext} ctx */
 export function pmRows(it, label, ctx) {
   // The row button's name holds what's visibly shown (WCAG 2.5.3), without the label's markup.
   const colorSuffix = 'color_name' in it && it.color_name ? ` (${colorName(String(it.color_name))})` : '';
@@ -161,7 +161,7 @@ export function pmRows(it, label, ctx) {
       : `${'part_name' in it ? it.part_name || it.part_number : ''}${colorSuffix}`;
   const acqs = it.acquisitions || [];
   if (!acqs.length) return pmRow(it, label, null, ctx, text);
-  return acqs.map(a => pmRow(it, label, a, ctx, text)).join('');
+  return joinHtml(acqs.map(a => pmRow(it, label, a, ctx, text)));
 }
 
 // One full row per purchase-price entry, each with the market price for its own condition: otherwise a
@@ -187,7 +187,7 @@ export function setRow(s, acq, ctx) {
     <td class="fin-name">${rowsButton({ click: 'openModal', arg: s.set_number }, s.name || '—', tRaw('row.open', { name: s.name || s.set_number, nr: s.set_number }))}${s.year ? html` <span class="fin-year">${s.year}</span>` : ''}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(s, ctx.severalAccounts)}<span class="fin-sub">${s.set_number}${s.year ? html` · ${s.year}` : ''} · ×${qty}${belowPurchase(purchase, qty, cur)}${belowEstimated(acq)}</span></td>
   <td class="fin-detail number"><span class="qbadge">×${qty}</span></td>
   <td class="fin-detail fin-date">${dateSrc ? fmtDate(dateSrc) : '—'}</td>
-  <td class="fin-detail price-cell number">${rawHtml(purchaseCell(purchase, qty, cur, acq))}</td>
+  <td class="fin-detail price-cell number">${purchaseCell(purchase, qty, cur, acq)}</td>
   <td class="fin-value number price-total">${hasPrice && Number(total) > 0 ? valueWithUnit(Number(total), Number(market), qty, cur) : noMarket(!hasPrice)}</td>
   <td class="fin-guv number">${pnlBadge(pnl, purchase) || noPnl()}</td>
     <td class="fin-status">${priceStatusBadge(s, errorNeutral)}</td>
@@ -238,7 +238,7 @@ function purchaseAmount(unit, qty, cur, acq) {
   // dash would mean "unknown".
   if (!Number.isFinite(p) && acq?.original_purchase_price != null)
     return html`${fmtMoney(acq.original_purchase_price * (parseInt(String(qty), 10) || 1), acq.purchase_currency)}<span class="fin-per">${tRaw('finance.not_converted')}</span>`;
-  if (!Number.isFinite(p)) return '<span class="text-mut">—</span>';
+  if (!Number.isFinite(p)) return html`<span class="text-mut">—</span>`;
   const n = parseInt(String(qty), 10) || 1;
   if (n <= 1) return fmtMoney(p, cur);
   return html`${fmtMoney(p * n, cur)}<span class="fin-per">${tRaw('finance.per', { price: fmtMoney(p, cur) })}</span>`;
