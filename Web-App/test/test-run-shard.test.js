@@ -8,6 +8,7 @@
  *   B  chooseFiles() deals all files out together instead of per kind → red: “browser files spread evenly”
  *   C  aggregate() ignores `code` → red: “a red shard makes the aggregate red”
  *   D  merge() keeps only the last part → red: “a line one shard covered counts”
+ *   E  aggregate() without the filter on `shard` → red: TypeError on the coverage JSON beside the summaries
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -92,6 +93,8 @@ test('a red or missing shard makes the aggregate red', t => {
     assert.equal(aggregate(dir), 1, 'a red shard makes the aggregate red');
     write(3, 0);
     assert.equal(aggregate(dir), 0, 'three green shards are green');
+    fs.writeFileSync(path.join(dir, 'coverage-final.json'), JSON.stringify({ '/x.js': { s: {} } }));
+    assert.equal(aggregate(dir), 0, 'coverage files in the shard artifacts are not summaries');
   } finally {
     console.log = log;
   }
