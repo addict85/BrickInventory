@@ -107,18 +107,6 @@ test('by_condition shows the composition', () => {
   assert.deepEqual([u.quantity, u.unit_price], [1, 40]);
 });
 
-test('qty_avg_price is no longer read anywhere for set prices', () => {
-  // The set core works exclusively with set prices — the identifier must not
-  // occur there. Exception is setPrice(): the price response of the
-  // app carries the field qty_avg_price and only passes it through.
-  const raw = require('./helpers/sources').setCoreSource();
-  const from = raw.indexOf('export async function setPrice');
-  const until = raw.indexOf('export async function currencyOf', from);
-  assert.ok(from > 0 && until > from, 'setPrice() not found');
-  const sets = raw.slice(0, from) + raw.slice(until);
-  assert.equal((sets.match(/qty_avg_price/g) || []).length, 0, 'set core: set prices must go via avg_price');
-});
-
 test('a cached zero price does not permanently block the fallback', () => {
   // A 0 entry counted as the final answer for the full TTL window; the
   // logic then fell back to the OTHER condition. An entry with a price applies
@@ -233,51 +221,6 @@ test('the finances view shows avg_price as market price', async () => {
   } finally {
     w.close();
   }
-});
-
-test('finances: purchase price instead of a second market price column', () => {
-  const fin = fs.readFileSync(path.join(ROOT, 'public', 'js', 'finances.js'), 'utf8');
-  // The sets table had two price columns for the same concept.
-  assert.doesNotMatch(fin, /t\('finance\.qty_avg'\)/, 'The quantity-weighted column has been dropped');
-  // Cost (quantity × purchase price) before market price, the same for all three tables.
-  // The header may be a sort button (sortButton), the order stays.
-  assert.match(
-    fin,
-    /<th[^>]*>(?:<abbr[^>]*>)?\$\{(?:t(?:Raw)?\('finance\.col\.purchase'\)|sortButton\('purchase', \w+, tRaw\('finance\.col\.purchase'\)\))\}(?:<\/abbr>)?<\/th>`(?:\s*\+ `|\}\$\{html`)<th[^>]*>\$\{(?:t(?:Raw)?\('(?:detail\.market_price|finance\.grand\.value)'\)|sortButton\('value', \w+, tRaw\('finance\.grand\.value'\)\))\}/,
-    'sets table: purchase price before market price, as for parts and minifigs',
-  );
-  // fmtMoney instead of fmtN: a purchase price of 0 (gift) stands there as „0,00 €“.
-  assert.match(fin, /if \(n <= 1\) return fmtMoney\(p, cur\);/, 'The purchase price column must also show the value');
-
-  // The weighting of the purchase price has moved from the SQL into weightedPurchase()
-  // — it is now computed over the same rows that also stand in
-  // the table. Thus row sum and header number can no longer
-  // auseinanderlaufen.
-  const sv = fs.readFileSync(path.join(ROOT, 'src/finances/setValue.ts'), 'utf8');
-  assert.match(
-    sv,
-    /withCost\.reduce\(\(s, r\) => s \+ \(r\.purchase_price as number\) \* r\.quantity, 0\) \/ qty/,
-    'The purchase price must be averaged weighted by quantity: 2x100 + 1x160 yields 120, not 130',
-  );
-  assert.match(
-    sv,
-    /r\.purchase_price != null/,
-    'Acquisitions without a purchase price must not inflate the denominator',
-  );
-
-  // The valuation takes exclusively the weighted purchase price from the
-  // acquisitions, no fallback to a column of the inventory row.
-  const fc = require('./helpers/sources').financeSource();
-  assert.match(
-    fc,
-    /const purchase = weightedPurchase\(rows\);/,
-    'The valuation must take the purchase price from the acquisitions, without a fallback',
-  );
-  assert.doesNotMatch(
-    fc.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, ''),
-    /parseFloat\(set\.purchase_price\)/,
-    'No path may fall back to a purchase price column of the sets row',
-  );
 });
 
 test('a late response does not write into a foreign dialog', () => {

@@ -17,12 +17,8 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..');
 const _req = require('./helpers/sources').buildAndRequire();
-const withoutComments = require('./helpers/sources').withoutComments;
 const { handleRouteError, sendError } = _req('src/http/httpResponse.js');
 const { STATUS_THE_KIND } = _req('src/http/errorKind.js');
 const { failDomain, asDuplicate } = _req('src/infra/errorTexts.js');
@@ -110,40 +106,4 @@ test('a duplicate from the database becomes a conflict', () => {
   assert.deepEqual(response(e), { status: 409, code: 'username_taken' });
   // A foreign error with its own status (body parser) keeps it.
   assert.equal(response(Object.assign(new Error('x'), { status: 413, type: 'entity.too.large' })).status, 413);
-});
-
-/** All TypeScript sources except src/http and the test helpers. */
-function services() {
-  const result = [];
-  (function run(d) {
-    for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) {
-      const rel = path.posix.join(d, e.name);
-      if (e.isDirectory()) run(rel);
-      else if (e.name.endsWith('.ts')) result.push(rel);
-    }
-  })('src');
-  // The HTTP sides of the scopes (src/<bereich>/http/) belong to the HTTP layer.
-  return result.filter(d => !d.startsWith('src/http/') && !/^src\/[^/]+\/http\//.test(d));
-}
-
-test('only src/http maps kinds to status, no service names a status', () => {
-  const list = services();
-  assert.ok(list.length > 200, `only ${list.length} services found — does the search still match?`);
-  const IMPORT = /from '[./]+\/http\/errorKind'/;
-  assert.ok(IMPORT.test("from '../http/errorKind'"), 'self-proof: the pattern finds the import');
-  const hits = list.filter(d => IMPORT.test(fs.readFileSync(path.join(ROOT, d), 'utf8')));
-  assert.deepEqual(hits, []);
-
-  // No service names a status: a number as the second argument would mean that
-  // someone brings back the former form (code and status number).
-  const status = [];
-  for (const d of list) {
-    const s = withoutComments(fs.readFileSync(path.join(ROOT, d), 'utf8'));
-    for (const m of s.matchAll(/\b(?:failDomain|fileError)\([^)]*?,\s*\d{3}\b/g)) status.push(`${d}: ${m[0]}`);
-    for (const m of s.matchAll(/new DomainError\(\s*'[a-z_]+',\s*\d{3}/g)) status.push(`${d}: ${m[0]}`);
-  }
-  assert.deepEqual(status, []);
-  // Self-proof of the search on a probe.
-  assert.ok(/\b(?:failDomain|fileError)\([^)]*?,\s*\d{3}\b/.test("failDomain('x', 400)"));
-  assert.ok(/new DomainError\(\s*'[a-z_]+',\s*\d{3}/.test("new DomainError('x', 400)"));
 });

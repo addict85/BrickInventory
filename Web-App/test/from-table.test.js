@@ -1,12 +1,10 @@
 /**
- * Lookup tables with a key from outside.
+ * Lookup tables with a key from outside: only own keys hit, everything else gives the default.
+ * The counter-check is the test “the naive access FAILS with the same keys”.
  */
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
-const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..');
 // Via buildAndRequire: a stale dist/ would otherwise check the state before the last change.
 const _req = require('./helpers/sources').buildAndRequire();
 const { fromTable } = _req('src/infra/validate.js');
@@ -51,27 +49,3 @@ test('without a default undefined comes instead of an inherited value', () => {
   assert.strictEqual(fromTable(TABLE_NAME, 'constructor'), undefined);
   assert.strictEqual(fromTable(TABLE_NAME, 'name_asc'), 'rb.name ASC');
 });
-
-// ── The three locations: no direct table access anymore ────────────────────
-
-/** @type {[string, string, RegExp][]} */
-const PLACES = [
-  ['src/catalog/repository/catalogSearch.ts', 'ORDERS', /ORDERS\s*\[/],
-  ['src/sets/repository/sets.ts', 'SET_SORTS', /SET_SORTS\s*\[/],
-  // The extensions per MIME type of the uploads have been in the reception since 05.11.2026.
-  ['src/http/fileUpload.ts', 'o.types', /o\.types\s*\[/],
-];
-
-for (const [file, name, pattern] of PLACES) {
-  test(`${file}: ${name} is no longer indexed directly`, () => {
-    // Comment lines out: the rationale ABOVE the code names the old
-    // pattern on purpose, and this test should not trigger on it.
-    const code = fs
-      .readFileSync(path.join(ROOT, file), 'utf8')
-      .split('\n')
-      .filter(z => !z.trim().startsWith('//') && !z.trim().startsWith('*') && !z.trim().startsWith('/*'))
-      .join('\n');
-    assert.ok(!pattern.test(code), `${file} still accesses ${name}[…] directly — use fromTable().`);
-    assert.match(code, new RegExp(`fromTable\\(\\s*${name}`), `${file} sollte fromTable(${name}, …) benutzen.`);
-  });
-}

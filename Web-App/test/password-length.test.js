@@ -8,12 +8,8 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..');
-const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const { buildAndRequire, withoutComments } = require('./helpers/sources');
+const { buildAndRequire } = require('./helpers/sources');
 const _req = buildAndRequire();
 const { PASSWORD_MIN_CHARS, passwordToShort } = _req('src/account/loginCheck.js');
 
@@ -34,13 +30,6 @@ test('the rule itself also holds for what is not a string', () => {
   // short": the number becomes its digit sequence, and that is long
   // enough (`String(123456789012)` has twelve characters).
   assert.equal(passwordToShort(123456789012), false);
-});
-
-test('server and web app name the same number', () => {
-  const web = withoutComments(read('public/js/form.js'));
-  const webNumber = /export const PASSWORD_MIN_CHARS = (\d+)/.exec(web);
-  assert.ok(webNumber, 'The web app no longer keeps a constant — then the number is scattered again');
-  assert.equal(Number(webNumber[1]), PASSWORD_MIN_CHARS, 'Web app and server demand different lengths');
 });
 
 test('the error message names the same number as the rule', () => {

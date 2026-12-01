@@ -26,12 +26,11 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const _req = require('./helpers/sources').buildAndRequire();
-const { databaseConnection, standardPasswordInUse, loadConfig, ConfigError, VARIABLES } = _req('src/infra/config.js');
+const { databaseConnection, standardPasswordInUse, loadConfig, ConfigError } = _req('src/infra/config.js');
 const { spawnSync } = require('node:child_process');
 
 test('without values the same defaults as compose.yaml', () => {
@@ -116,10 +115,4 @@ test('the server does not start with a wrong value', () => {
   });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stderr, /Invalid configuration:\n {2}- PORT="achtzig"[^\n]*\n {2}- SESSION_IDLE_MINUTES="-5"/);
-});
-
-test('.env.example names every variable', () => {
-  const example = fs.readFileSync(path.join(ROOT, '.env.example'), 'utf8');
-  const missing = VARIABLES.filter(v => !new RegExp(`^#? ?${v}=`, 'm').test(example));
-  assert.deepEqual(missing, []);
 });

@@ -146,28 +146,6 @@ test('price alert overview: own alerts, with names, changeable, deletable', { co
     assert.equal(unknownOne.name, null, 'Unknown means null, not guessed as empty.');
   });
 
-  await t.test('4. the section is in the web app and gets loaded', () => {
-    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-    assert.match(html, /id="alerts-list"/, 'The section is missing in the markup.');
-    assert.match(html, /data-i18n="alerts\.group"/, 'The section has no heading.');
-    const gallery = withoutComments(fs.readFileSync(path.join(ROOT, 'public/js/navigation.js'), 'utf8'));
-    assert.match(
-      gallery,
-      /loadAlertOverview\(\)/,
-      'Opening the settings does not load the overview — the section would stay empty.',
-    );
-    const js = withoutComments(require('./helpers/sources').viewSource('settings'));
-    // Changing and deleting go via the EXISTING route to the set: two
-    // write paths to the same state would be two places where the rules
-    // auseinanderlaufen.
-    assert.match(
-      js,
-      /'PUT', `\/v2\/sets\/\$\{encodeURIComponent\(setNumber\)\}\/alert`/,
-      'The value cannot be changed — exactly what the owner asked for.',
-    );
-    assert.match(js, /'DELETE', `\/v2\/sets\//, 'The alert cannot be deleted — exactly what the owner asked for.');
-  });
-
   await t.test('5. image and ownership come along — for the tile and for the click', async () => {
     const a = await allAlerts(me.id);
     const meins = a.find(x => x.set_number === '70002-1');

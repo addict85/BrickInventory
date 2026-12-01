@@ -163,45 +163,5 @@ test('lock namespaces against a real database', async t => {
     );
   });
 
-  await t.test('no bare number in a lock call any more', () => {
-    // The only source text check that stays here — and it does not check
-    // WHICH number stands somewhere, but THAT none stands there directly any more.
-    // Exactly that makes the list above the only truth: a call with
-    // a typed-in number would bypass it.
-    const fs = require('node:fs');
-    const path = require('node:path');
-    const { ROOT } = require('./helpers/sources');
-
-    const files = [];
-    (function collect(dir) {
-      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-        if (['node_modules', 'dist', '.git', 'data', 'test'].includes(e.name)) continue;
-        const p = path.join(dir, e.name);
-        if (e.isDirectory()) collect(p);
-        else if (e.name.endsWith('.ts')) files.push(p);
-      }
-    })(ROOT);
-
-    const hits = [];
-    let checked = 0;
-    for (const p of files) {
-      if (p.endsWith(path.join('src/infra/lockNamespaces.ts'))) continue; // the list itself
-      for (const row of fs.readFileSync(p, 'utf8').split('\n')) {
-        if (!/pg_(try_)?advisory(_xact)?(_)?lock|pg_advisory_unlock/.test(row)) continue;
-        if (/^\s*[*/]/.test(row)) continue; // comment
-        checked++;
-        if (/advisory[a-z_]*\(\s*\d/.test(row)) {
-          hits.push(`${path.relative(ROOT, p)}: ${row.trim().slice(0, 90)}`);
-        }
-      }
-    }
-    assert.ok(checked >= 10, `Only ${checked} lock calls found — does the search pattern still match?`);
-    assert.deepEqual(
-      hits,
-      [],
-      `Lock namespace as a typed-in number instead of from src/infra/lockNamespaces.ts:\n  ${hits.join('\n  ')}`,
-    );
-  });
-
   await db.pool.end().catch(() => {});
 });

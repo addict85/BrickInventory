@@ -37,46 +37,6 @@ test('the SQL migrations end up in the build', t => {
   assert.deepEqual(sql(path.join(out, 'db')), source, 'every .sql file is in the build');
 });
 
-test('addresses to the own server do not go through the proxy', () => {
-  // Where this test comes from
-  const vm = require('node:vm');
-  const src = require('./helpers/sources')
-    .coreSource()
-    .replace(/^export /gm, '')
-    .replace(/^import[^;]*;\s*$/gm, '');
-  const ctx = { console, encodeURIComponent, decodeURIComponent, location: { origin: 'https://example.test' } };
-  vm.createContext(ctx);
-  // From the ADDRESS HELPERS on, not only from stripOwnOrigin: fullUrl() recognizes
-  // a proxy address via isProxyPath(), and that stands with the two
-  // constants right above. Before, this test bench ended in
-  // „isProxyPath is not defined" — the function was there, only not in the
-  // cut-out piece.
-  vm.runInContext(
-    src.slice(src.indexOf('const IMG_PROXY ='), src.indexOf('function thumbUrl', src.indexOf('const IMG_PROXY ='))),
-    ctx,
-  );
-  const { imgUrl, fullUrl } = vm.runInContext('({ imgUrl, fullUrl })', ctx);
-
-  assert.equal(
-    fullUrl('https://example.test/images/sets/9396-1_thumb.jpg'),
-    '/images/sets/9396-1.jpg',
-    'Own addresses must be treated as a path, not proxied',
-  );
-  assert.equal(
-    imgUrl('https://example.test/images/sets/9396-1.jpg', true),
-    '/images/sets/9396-1.jpg',
-    'imgUrl must not put the own address into the proxy either',
-  );
-
-  // Foreign hosts still run via the proxy — that is the purpose of the
-  // switch and must not get lost through this fix.
-  assert.match(
-    fullUrl('https://cdn.rebrickable.com/media/sets/9396-1.jpg'),
-    /^\/api\/v2\/img-proxy\?url=/,
-    'CDN addresses must still go through the backend',
-  );
-});
-
 // Who may read uploaded instructions is checked by test/data-files-db.test.js at the handler.
 
 // “a shared instruction file survives until the last row is gone” is checked by

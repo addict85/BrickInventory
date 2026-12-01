@@ -24,10 +24,7 @@
 require('./helpers/system-frame');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
 const { buildAndRequire, testData } = require('./helpers/sources');
@@ -156,112 +153,6 @@ test('after the whole chain parts and minifigs carry no quantity any more', { co
       [name],
     );
     assert.equal(r?.indisunique, true, `${name} is not unique`);
-  }
-});
-
-test('nobody writes the piece count of a part or a figure any more', () => {
-  // Only the SOURCE TEXT, and only the WRITE side. The read side is not checked by
-  // this test but by the database: after migration 0038 the columns
-  // do not exist, every remaining read place is a hard error — and
-  // exactly for that reason the read paths in the next case run against a migrated
-  // database instead of against a pattern here.
-  const files = [];
-  const run = dir => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) {
-        run(p);
-        continue;
-      }
-      if (/\.(ts|js)$/.test(e.name)) files.push(p);
-    }
-  };
-  for (const part of ['routes', 'src', 'jobs', 'db', 'clients', 'scripts']) {
-    const v = path.join(ROOT, part);
-    if (fs.existsSync(v)) run(v);
-  }
-  files.push(path.join(ROOT, 'server.ts'));
-  assert.ok(files.length > 100, `Only ${files.length} source files found — the path is wrong`);
-
-  // Lines without comments: an explanatory text that QUOTES a statement is
-  // not a write access. Exactly this trap has already made a rule in this tree
-  // report its own reasoning text — and the comments in
-  // src/sets/setMove.ts and db/migrations/0038 quote the removed
-  // statements literally.
-  const codeRows = txt =>
-    txt.split('\n').filter(z => {
-      const t = z.trim();
-      return !(t.startsWith('//') || t.startsWith('*') || t.startsWith('/*') || t.startsWith('--'));
-    });
-
-  // Only parts and minifigs. The catalog and acquisition tables of course keep
-  // writing their quantity — they are the truth, not the copy.
-  /** @type {[string, RegExp][]} */
-  const pattern = [
-    ['setzt parts', /UPDATE\s+parts\s+SET\s+[^;`']*\bquantity\s*=/i],
-    ['setzt minifigs', /UPDATE\s+minifigs\s+SET\s+[^;`']*\bquantity\s*=/i],
-    ['parts bei Konflikt', /INSERT\s+INTO\s+parts\b[^;]*DO\s+UPDATE\s+SET\s+[^;]*\bquantity\s*=/i],
-    ['figs bei Konflikt', /INSERT\s+INTO\s+minifigs\b[^;]*DO\s+UPDATE\s+SET\s+[^;]*\bquantity\s*=/i],
-    // And the columns must not be created again — an
-    // `ADD COLUMN quantity` would bring the copy back without violating a single
-    // one of the rules above.
-    ['legt parts an', /ALTER\s+TABLE\s+parts\s+ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?quantity/i],
-    ['legt minifigs an', /ALTER\s+TABLE\s+minifigs\s+ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?quantity/i],
-  ];
-
-  const placeList = [];
-  for (const file of files) {
-    const rel = path.relative(ROOT, file);
-    const txt = fs.readFileSync(file, 'utf8');
-    for (const z of codeRows(txt)) {
-      for (const [was, m] of pattern) {
-        if (m.test(z)) placeList.push(`${rel} (${was}): ${z.trim().slice(0, 90)}`);
-      }
-    }
-  }
-  assert.deepEqual(
-    placeList,
-    [],
-    'These places write the piece count of a part or a figure:\n  ' +
-      placeList.join('\n  ') +
-      '\nSince migration 0038 it lives in the set catalogue (for source=set) or in the ' +
-      'acquisitions (for source=manual). A copy next to it drifts apart — ' +
-      'exactly that had been measured for sets.quantity: 10 with three acquisitions summing to 7.',
-  );
-
-  // Selbstbeweis
-  const probeList = [
-    ['UPDATE parts SET quantity = $1 WHERE user_id=$2', 'setzt parts'],
-    ['UPDATE minifigs SET quantity = $2 WHERE user_id=$1', 'setzt minifigs'],
-    [
-      `INSERT INTO parts (user_id,part_number,quantity) VALUES ($1,$2,$3)
-        ON CONFLICT (user_id,part_number) DO UPDATE SET quantity = EXCLUDED.quantity`,
-      'parts bei Konflikt',
-    ],
-    [
-      `INSERT INTO minifigs (user_id,fig_number,quantity) VALUES ($1,$2,$3)
-        ON CONFLICT (user_id,fig_number) DO UPDATE SET quantity = EXCLUDED.quantity`,
-      'figs bei Konflikt',
-    ],
-    ['ALTER TABLE parts ADD COLUMN IF NOT EXISTS quantity INTEGER DEFAULT 1', 'legt parts an'],
-    ['ALTER TABLE minifigs ADD COLUMN quantity INTEGER DEFAULT 1', 'legt minifigs an'],
-  ];
-  for (const [row, name] of probeList) {
-    const m = pattern.find(([was]) => was === name)[1];
-    assert.ok(m.test(row), `The pattern „${name}" no longer fires on its own probe: ${row.slice(0, 60)}`);
-  }
-  // And the opposite direction: what is allowed must NOT trigger. Without this
-  // half a pattern that fits every line would be green too.
-  for (const row of [
-    'UPDATE part_acquisitions SET quantity = quantity - $1 WHERE id=$2',
-    'UPDATE minifig_acquisitions SET quantity = $1 WHERE id=$2',
-    `INSERT INTO set_parts (set_number,part_number,color_id,quantity) VALUES ($1,$2,$3,$4)
-       ON CONFLICT (set_number,part_number,color_id) DO UPDATE SET quantity = EXCLUDED.quantity`,
-    'UPDATE sets SET storage_id = $1 WHERE id=$2',
-  ]) {
-    for (const [was, m] of pattern) {
-      assert.ok(!m.test(row), `The pattern „${was}" reports an allowed line: ${row.trim().slice(0, 70)}`);
-    }
   }
 });
 

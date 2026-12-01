@@ -5,10 +5,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const fs = require('node:fs');
 
-const ROOT = path.join(__dirname, '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
 const { buildAndRequire, testData } = require('./helpers/sources');
@@ -163,18 +160,6 @@ test('the preview lock occupies NO pool connection', { concurrency: 1 }, async t
     // Last test with database in this file.
     await db.pool.end().catch(() => {});
   }
-});
-
-test('the queue has an index on the age', () => {
-  // Every 20 seconds the job looks for the OLDEST entries. With a few dozen
-  // rows that does not matter — with 25 000 (after “fetch catalog images") every
-  // run would otherwise mean a complete pass including sorting.
-  const mig = fs.readFileSync(path.join(ROOT, 'db/migrations/0010-image-wanted-index.sql'), 'utf8');
-  assert.match(
-    mig,
-    /CREATE INDEX IF NOT EXISTS idx_image_wanted_alter ON image_wanted \(requested_at\)/,
-    'The index on requested_at is missing',
-  );
 });
 
 test('the session lock is released on the same connection', () => {

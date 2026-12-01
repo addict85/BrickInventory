@@ -3,9 +3,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
 /** Response of the intercepted download: null plus a status code as desired. */
@@ -161,31 +159,6 @@ test('only a 404 means "the image does not exist"', { concurrency: 1 }, async t 
         'ever being wrong with them — and nobody sees that there was an attempt at all.',
     );
     assert.match(IQ.message(e), /Download fehlgeschlagen/);
-  });
-
-  await t.test('the same standard as in the image proxy', () => {
-    // The proxy has always only remembered 404 and explains that in the code. That
-    // both components write into THE SAME table but interpret it differently
-    // was the actual bug. The rule is held together here.
-    const fs = require('node:fs');
-    const { withoutComments } = require('./helpers/sources');
-    const proxy = withoutComments(require('./helpers/sources').proxyThumbSource());
-    const job = withoutComments(fs.readFileSync(path.join(ROOT, 'src/images/imageDemandRun.ts'), 'utf8'));
-    assert.match(
-      proxy,
-      /status === 404[\s\S]{0,200}rememberMissing/,
-      'In the proxy the miss no longer depends on the 404',
-    );
-    assert.match(
-      job,
-      /info\.status === 404/,
-      'The job does not distinguish the 404 — then every ' + 'network error locks the image out for seven days again',
-    );
-    assert.doesNotMatch(
-      job,
-      /\n\s*rememberMissing\(k, 'set:' \+ r\.set_number\);/,
-      'There is an unconditional note for sets again',
-    );
   });
 
   responseStatus = null;

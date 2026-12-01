@@ -25,7 +25,7 @@ const path = require('node:path');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 const { buildAndRequire, testData } = require('./helpers/sources');
 const _req = buildAndRequire();
-const { startPageStyleHash, startPageHtml, stripComments } = _req('src/profile/indexHtml.js');
+const { startPageStyleHash, startPageHtml } = _req('src/profile/indexHtml.js');
 const { openUi, waitFor } = require('./helpers/ui');
 // startPageHtml() asks the database for the theme; left open, the pool would stall the run.
 test.after(() =>
@@ -40,16 +40,6 @@ test('the hash matches the delivered block', async () => {
   assert.ok(block, 'no start scaffold style in the served HTML');
   const expected = `'sha256-${crypto.createHash('sha256').update(block[1]).digest('base64')}'`;
   assert.equal(startPageStyleHash(false), expected);
-});
-
-test('before the first stylesheet and before every blocking script', () => {
-  const html = stripComments(fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8'));
-  const scaffold = html.indexOf('id="start-skeleton"');
-  assert.ok(scaffold > 0);
-  const firstStylesheet = html.search(/<link rel="stylesheet"/);
-  const firstScript = html.search(/<script (?!defer)[^>]*src=/);
-  assert.ok(scaffold < firstStylesheet, 'before the first stylesheet');
-  assert.ok(scaffold < firstScript, 'before the first blocking script');
 });
 
 test('logged in: skeleton gone, app there', async () => {

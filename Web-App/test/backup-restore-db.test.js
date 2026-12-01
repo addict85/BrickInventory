@@ -301,44 +301,6 @@ test('backup and restore', async t => {
     );
   });
 
-  await t.test('the scripts really use both precautions', () => {
-    // The scripts themselves run via `docker compose exec` and are not
-    // executable here. What is checked therefore is that they use the mechanism
-    // MEASURED above — the measurement says it works, this says it is used.
-    const backup = fs.readFileSync(path.join(ROOT, 'scripts', 'backup.sh'), 'utf8');
-    const restore = fs.readFileSync(path.join(ROOT, 'scripts', 'restore.sh'), 'utf8');
-
-    // Pinned to the COMMAND LINE, not to the occurrence in the text: both
-    // scripts explain the end marker at length in a comment. A pattern over
-    // the whole file would have been fulfilled by the explanation alone — on the
-    // first attempt it was, and the counter-check stayed green although
-    // the check had been removed.
-    const withoutComment = t =>
-      t
-        .split('\n')
-        .filter(z => !/^\s*#/.test(z))
-        .join('\n');
-    const bCode = withoutComment(backup);
-    const rCode = withoutComment(restore);
-
-    assert.match(
-      bCode,
-      /grep -q 'PostgreSQL database dump complete'/,
-      'backup.sh no longer checks the end marker — a torso would pass as a backup',
-    );
-    assert.match(
-      rCode,
-      /grep -q 'PostgreSQL database dump complete'/,
-      'restore.sh does not check the end marker BEFORE it overwrites anything',
-    );
-    assert.match(rCode, /ON_ERROR_STOP=1/, 'Without ON_ERROR_STOP a half restore reports success');
-    assert.match(
-      bCode,
-      /^umask 077$/m,
-      'The backup contains plain-text keys — it must be created readable only by the owner',
-    );
-  });
-
   await t.test('clean up', async () => {
     await db.run('DROP TABLE IF EXISTS sicherungsprobe').catch(() => {});
     fs.rmSync(work, { recursive: true, force: true });

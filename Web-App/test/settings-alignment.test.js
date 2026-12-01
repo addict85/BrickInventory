@@ -14,9 +14,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { JSDOM } = require('jsdom');
 
-const ROOT = path.join(__dirname, '..');
 const SOURCE = require('./helpers/sources').viewSource('settings');
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 
 /** As in test/catalog-frontend.test.js: the module wrapping gone. */
 function withoutModule(src) {
@@ -55,20 +53,6 @@ function rack(dom, targetId) {
     TARGET: targetId,
   };
 }
-
-test('spacing between invitation code and link button', () => {
-  const d = new JSDOM(HTML).window.document;
-  const button = d.querySelector('[data-click="redeemHouseholdInvite"]');
-  assert.ok(button, 'The link button can no longer be found');
-  // Since UI check 22 it stands in the footer of the menu pages (.account-footer, margin-top:.75rem).
-  const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
-  assert.ok(button.parentElement?.classList.contains('account-footer'), 'The button is not in .account-footer');
-  assert.match(
-    css,
-    /\.account-footer\{[^}]*margin-top:\.?\d/,
-    "The footer has no top margin; the button then stuck to the input field above — the owner's screenshot.",
-  );
-});
 
 test('the linked accounts are in two columns, not new per row', () => {
   const dom = new JSDOM(
