@@ -52,7 +52,7 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
 - Ein Posten, der 20-mal „später“ bekam (`MAX_ATTEMPTS`, mit dem Backoff von
   WorkManager höchstens etwa 58 Stunden), wird ebenfalls verworfen.
 - Ein unlesbarer Posten (altes oder kaputtes Format) wird beim nächsten Lauf als
-  verworfen gemeldet (`unlesbar`), nie still gelöscht und nie zum Blocker.
+  verworfen gemeldet (`DiscardedItem.unreadable`), nie still gelöscht und nie zum Blocker.
 - Die App zeigt jeden verworfenen Posten einmal an (`OutboxNotifier`); nach dem
   Quittieren (`acknowledgeDiscarded`) ist er weg.
 

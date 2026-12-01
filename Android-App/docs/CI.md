@@ -136,9 +136,9 @@ legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf 
   Jede andere Gegenprobe steht im Kopf ihres
   Tests: was kaputt gemacht wurde und welcher Test rot war. Ob alle Patches noch auf den Stand passen, prüft
   `python3 tools/counter-checks.py --check counter-checks` ohne Gradle in Sekunden
-  (in der CI im Job `vertrag` bei jedem Push); einzelne Patches misst
+  (in der CI im Job `contract` bei jedem Push); einzelne Patches misst
   `python3 tools/counter-checks.py counter-checks <name>.patch …`.
-- ViewModel- und Oberflächentests laufen im Takt: `PfadServer.imTakt()` antwortet
+- ViewModel- und Oberflächentests laufen im Takt: `PathServer.onTick()` antwortet
   ohne Netz im aufrufenden Faden und liest jede Antwort gegen das DTO der Methode.
 
 ## Zwei Arten von Tests
@@ -159,12 +159,12 @@ der Compose-Testregel auf der JVM und bekommen Verhaltenstests.
 Faustregel: Was sich aufrufen lässt, bekommt einen Verhaltenstest. Die Frage lohnt
 sich auch, wo es schwer scheint: Was schwer prüfbar ist, ist
 meistens nicht zu kompliziert, sondern nur mit etwas verwoben, das es nicht
-braucht. `fehlerTextId()` und die Bereichsquelle der `Offlineablage` sind
+braucht. `errorTextId()` und die Bereichsquelle des `OfflineStore` sind
 beides Beispiele dafür.
 
 Gemeinsame Helfer für die zweite Art stehen in `core-testing/…/Sources.kt` —
-insbesondere `fenster()` (misst ZEILEN, nicht Zeichen) und `withoutComments()`.
-`Quellen.wurzel` legt die Quellen aller Module zu einem Baum zusammen.
+insbesondere `window()` (misst ZEILEN, nicht Zeichen) und `withoutComments()`.
+`Sources.root` legt die Quellen aller Module zu einem Baum zusammen.
 
 ## Abhängigkeiten und Lieferkette
 
