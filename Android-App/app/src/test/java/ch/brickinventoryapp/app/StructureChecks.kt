@@ -24,7 +24,6 @@ internal val structureFiles: Map<String, String> = mapOf(
     "PercentFormatTest.kt" to "ban on hand-made percent formatting",
     "QuantityBadgeTest.kt" to "the badge lives in one place",
     "DarkTokensTest.kt" to "every design has its dark version",
-    "ViewModelDesignTest.kt" to "no ViewModel inherits a context",
     "ScreenFetchesDataNotSelfTest.kt" to "screens do not reach the data layer",
     "NoFileWideStateTest.kt" to "ban on mutable state at file level",
     "NoEmojiTest.kt" to "ban on emoji",

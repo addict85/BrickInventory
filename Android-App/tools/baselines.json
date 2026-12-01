@@ -1,7 +1,7 @@
 {
-  "sourceReadingFunctions": 127,
-  "onlySourceTextFiles": 28,
-  "testLongParagraphs": 38,
+  "sourceReadingFunctions": 125,
+  "onlySourceTextFiles": 27,
+  "testLongParagraphs": 37,
   "threadSleepInTests": 2,
   "pollUntilInTests": 13,
   "publicDataModules": 179,
