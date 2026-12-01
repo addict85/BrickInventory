@@ -98,6 +98,7 @@ jobs:
           restore-keys: robolectric-
       # With checked-in reference images the run compares, otherwise it only records them.
       - name: Unit-Tests
+        id: unit-tests
         run: >-
           bash ../.github/scripts/android/gradle-retry.sh "$RUNNER_TEMP/test.log"
           testDebugUnitTest :core-model:test :core-contract:test
@@ -239,6 +240,7 @@ jobs:
       - name: KVM freigeben
         run: bash ../.github/scripts/android/kvm.sh
       - name: Gerätetests
+        id: device-tests
         run: >-
           bash ../.github/scripts/android/gradle-retry.sh "$RUNNER_TEMP/device.log" pixel6Api34DebugAndroidTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect

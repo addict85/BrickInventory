@@ -38,6 +38,21 @@ function composeConfig(t) {
   return cached.config;
 }
 
+/**
+ * `docker compose config` with one variable of the minimal .env left out: whether Compose refuses to
+ * start without it. @returns {{ status: number | null, stderr: string } | null} null without Docker
+ */
+function composeWithout(/** @type {string} */ name) {
+  const env = { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...ENV };
+  delete env[/** @type {keyof typeof env} */ (name)];
+  const r = spawnSync('docker', ['compose', '-f', path.join(ROOT, 'compose.yaml'), 'config', '--quiet'], {
+    encoding: 'utf8',
+    env,
+  });
+  if (r.error && (process.env.CI || process.env.REQUIRE_DOCKER === '1')) throw r.error;
+  return r.error ? null : { status: r.status, stderr: r.stderr };
+}
+
 /** Bind mounts of a service as "relative/source:target" (named volumes keep their name). */
 const mounts = service =>
   (service.volumes ?? []).map(v => `${v.type === 'bind' ? path.relative(ROOT, v.source) : v.source}:${v.target}`);
@@ -45,4 +60,19 @@ const mounts = service =>
 /** The secret names a service receives, sorted. */
 const secretNames = service => (service.secrets ?? []).map(s => s.source).sort();
 
-module.exports = { ROOT, composeConfig, mounts, secretNames };
+/**
+ * The script behind Caddy's `command: [sh, -c, |]` as Compose passes it to the shell ($$ → $), from the
+ * parsed compose.yaml: a test runs it without Docker.
+ */
+function caddyStartScript() {
+  const YAML = require('yaml');
+  const compose = YAML.parse(require('node:fs').readFileSync(path.join(ROOT, 'compose.yaml'), 'utf8'), {
+    merge: true,
+  });
+  const command = compose.services.caddy.command;
+  if (!Array.isArray(command) || command[0] !== 'sh' || command[1] !== '-c')
+    throw new Error(`caddy command is not [sh, -c, script]: ${JSON.stringify(command)}`);
+  return String(command[2]).replace(/\$\$/g, '$');
+}
+
+module.exports = { ROOT, composeConfig, composeWithout, mounts, secretNames, caddyStartScript };

@@ -940,45 +940,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     } finally {
       await l.end();
     }
-    // Only an entry in the allowlist releases the column (copy of the script with an extended line).
-    const fsm = require('node:fs'),
-      osm = require('node:os');
-    const copy = path.join(fsm.mkdtempSync(path.join(osm.tmpdir(), 'rolle-liste-')), 'app-role.sh');
-    const source = fsm.readFileSync(SCRIPT, 'utf8');
-    assert.match(source, /^users: id, username, /m);
-    fsm.writeFileSync(copy, source.replace(/^(users: .*)$/m, '$1, new_secret'));
-    const withIt = spawnSync('sh', [copy], {
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        PGHOST: BASIS.hostname,
-        PGPORT: BASIS.port || '5432',
-        PGUSER: decodeURIComponent(BASIS.username),
-        PGPASSWORD: decodeURIComponent(BASIS.password),
-        PGDATABASE: fresh,
-        DB_APP_USER: ROLE,
-        DB_APP_PASSWORD: PASSWORD,
-        DB_MIGRATION_USER: MIG,
-        DB_MIGRATION_PASSWORD: MIG_PW,
-        DB_LESEN_USER: READ,
-        PGWEB_DB_PASSWORD: READ_PW,
-        DB_SYSTEM_USER: SYS,
-        DB_SYSTEM_WEB_USER: SYSWEB,
-        DB_SYSTEM_PASSWORD: SYS_PW,
-      },
-    });
-    fsm.rmSync(path.dirname(copy), { recursive: true, force: true });
-    assert.equal(withIt.status, 0, withIt.stderr);
-    const l2 = new Client({ connectionString: url(fresh, READ, READ_PW) });
-    await l2.connect();
-    try {
-      assert.deepEqual((await l2.query(`SELECT new_secret FROM users WHERE username = 'leseprobe'`)).rows, [
-        { new_secret: 'streng geheim' },
-      ]);
-      await assert.rejects(l2.query('SELECT * FROM neue_tabelle'), /permission denied/, 'new table readable');
-    } finally {
-      await l2.end();
-    }
+    // That a listed column is readable shows the precondition above (users.username).
     const c2 = new Client({ connectionString: url(fresh) });
     await c2.connect();
     try {

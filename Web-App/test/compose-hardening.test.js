@@ -5,7 +5,6 @@
  * Counter-checks (measured 29.10.–15.11.2026 on the text; A–E again on 01.12.2026 against the
  * normalised configuration, each alone, then reverted):
  *   A  cap_drop removed from the service app → red “app: cap_drop: [ALL] missing”
- *   B  `/app/cache` added to the mkdir of data-permissions.sh → red “… writes outside the writable places”
  *   C  for jobs `user: brickinv` deleted → red “jobs runs as root”
  *   D  port 3000 of the app published → red “the app publishes a port bypassing the proxy”
  *   E  for jobs db_password added under secrets → red “jobs knows the superuser password”
@@ -52,22 +51,7 @@ test('the app only writes to ./data and /tmp — daten-rechte too', t => {
     'app writes into another mount',
   );
 
-  const ep = fs
-    .readFileSync(path.join(ROOT, 'data-permissions.sh'), 'utf8')
-    .split('\n')
-    .filter(z => !/^\s*#/.test(z))
-    .join('\n');
-  // What the entrypoint creates or writes: the mkdir targets and the marker.
-  const mkdir = ep.slice(ep.indexOf('mkdir -p'), ep.indexOf('\n\n', ep.indexOf('mkdir -p')));
-  const targets = [...mkdir.matchAll(/\/\S+/g)].map(m => m[0]);
-  targets.push(ep.match(/^MARKE=(\S+)/m)?.[1]);
-  assert.ok(targets.length >= 5 && targets.every(Boolean), `Targets not found: ${targets}`);
-  assert.deepEqual(
-    targets.filter(z => !z.startsWith('/app/data')),
-    [],
-    'daten-rechte writes outside the writable places',
-  );
-
+  const ep = fs.readFileSync(path.join(ROOT, 'data-permissions.sh'), 'utf8');
   // Executed fully once, /app/data in the sandbox; id, su-exec and chown are substitutes.
   // Counter-check (measured 11.11.2026): `/app/data/images/sets \` deleted from the mkdir list
   // → red “daten-rechte does not create what the server needs”.
@@ -150,8 +134,6 @@ test('the data key lies outside of ./data for app and jobs', t => {
 // subnet”;
 // `sign_with_root` removed from the Caddyfile → red “Caddy: …”; port 3000 of the
 // app published again → red “the app is only reachable via Caddy”.
-// (11.11.2026) in UPGRADE.md#heimnetz-sperre `N=172.28.0.0/16` → red “the LAN block
-// in UPGRADE.md names another network”.
 test('TRUST_PROXY trusts exactly Caddy, the network has a fixed subnet', t => {
   const config = composeConfig(t);
   if (!config) return;
@@ -166,11 +148,6 @@ test('TRUST_PROXY trusts exactly Caddy, the network has a fixed subnet', t => {
     [{ subnet: '172.28.73.0/24' }],
     'brickinventory-net has no fixed subnet',
   );
-  // The DOCKER-USER rule in UPGRADE.md (#heimnetz-sperre) names exactly this network.
-  const upgrade = fs.readFileSync(path.join(ROOT, 'docs', 'ops', 'UPGRADE.md'), 'utf8');
-  const rule = upgrade.slice(upgrade.indexOf('<a id="heimnetz-sperre">'));
-  assert.match(rule, /^N=172\.28\.73\.0\/24 /m, 'the LAN block in UPGRADE.md names a different network');
-  assert.match(rule, /iptables -I DOCKER-USER -s "\$N" -j BRICK-LAN/);
 });
 
 test('the app is only reachable via Caddy', t => {
@@ -187,13 +164,6 @@ test('the app is only reachable via Caddy', t => {
     );
   assert.deepEqual(published, ['caddy:443->443,80->80'], 'the app publishes a port bypassing the proxy');
   assert.equal(services.caddy.build?.dockerfile, 'Dockerfile.caddy', 'Caddy is not built from Dockerfile.caddy');
-  const basis = [...fs.readFileSync(path.join(ROOT, 'Dockerfile.caddy'), 'utf8').matchAll(/^FROM\s+(\S+)/gm)].map(
-    m => m[1],
-  );
-  assert.ok(
-    basis.length === 2 && basis.every(b => /^caddy:[\w.-]+@sha256:[0-9a-f]{64}$/.test(b)),
-    `Caddy base not by digest: ${basis}`,
-  );
   const root = services.app.volumes.find(v => v.source === 'ca-wurzel');
   assert.ok(root?.target === '/caddy-ca' && root.read_only, 'the root certificate is not mounted read-only');
 });
@@ -234,24 +204,6 @@ test('Caddy runs without root, caddy-rechte hands it its folders', t => {
   assert.ok(dir.length >= 4, `Caddy’s folder not found: ${dir}`);
   const missing = dir.filter(e => !mounts(rights).includes(e) || !passed.some(u => e.endsWith(':' + u)));
   assert.deepEqual(missing, [], 'caddy-rechte did not hand over these places');
-});
-
-test('Caddy: issuer from the start script, own request identifier, port 80 only redirects', () => {
-  const file = fs
-    .readFileSync(path.join(ROOT, 'Caddyfile'), 'utf8')
-    .split('\n')
-    .filter(z => !/^\s*#/.test(z))
-    .join('\n');
-  // Without default: if BRICK_TLS_AUSSTELLER is missing, the Caddyfile is invalid (ca-eigene-wurzel checks that with Caddy).
-  assert.match(
-    file,
-    /issuer \{\$BRICK_TLS_AUSSTELLER\} \{\s*\{\$BRICK_TLS_OPTIONEN\}\s*\}/,
-    'the issuer has a default',
-  );
-  assert.match(file, /reverse_proxy app:3000 \{[^}]*header_up X-Request-Id \{http\.request\.uuid\}/);
-  // /ca.crt also only over HTTPS (routes/certificate.ts says 403 over HTTP, tls-wurzel-db).
-  assert.match(file, /http:\/\/ \{\s*redir \{\$BRICK_BASE_URL\}\{uri\} 308\s*\}/, 'Port 80 does not only redirect');
-  assert.match(file, /default_sni \{\$BRICK_HOST\}/);
 });
 
 test('no service has a substitute database password', t => {

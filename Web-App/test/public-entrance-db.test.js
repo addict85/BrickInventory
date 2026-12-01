@@ -18,6 +18,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
@@ -79,13 +80,47 @@ test("the app's sign-in screen calls only open routes, and every open route is n
     if (who === 'app') assert.ok(app.has(r), `the app does not call ${r}`);
 });
 
-test('Caddy buffers every open POST as a sign-in path', () => {
-  const caddy = fs.readFileSync(path.join(WEB, 'Caddyfile'), 'utf8');
-  const block = caddy.match(/@anmeldung \{([\s\S]*?)\n\t\}/)?.[1] ?? '';
-  const paths = (block.match(/^\s*path (.+)$/m)?.[1] ?? '').trim().split(/\s+/);
-  assert.ok(/method POST/.test(block) && paths.length > 5, 'Caddy block „@anmeldung“ not found');
+const CADDY = process.env.CADDY_BIN || (spawnSync('caddy', ['version']).status === 0 ? 'caddy' : null);
+if (!CADDY && process.env.REQUIRE_CADDY === '1') throw new Error('REQUIRE_CADDY=1, but no Caddy (CADDY_BIN)');
+
+/** The Caddyfile as Caddy itself reads it (`caddy adapt` to its JSON configuration). */
+function caddyConfig() {
+  const home = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'caddy-adapt-'));
+  try {
+    const r = spawnSync(CADDY, ['adapt', '--config', path.join(WEB, 'Caddyfile'), '--adapter', 'caddyfile'], {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        XDG_DATA_HOME: home,
+        XDG_CONFIG_HOME: home,
+        BRICK_HOST: 'nas.example.lan',
+        BRICK_BASE_URL: 'https://nas.example.lan',
+        BRICK_TLS_AUSSTELLER: 'internal',
+        BRICK_TLS_OPTIONEN: 'sign_with_root',
+      },
+    });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+}
+
+test('Caddy buffers every open POST as a sign-in path', { skip: !CADDY && 'no Caddy (CADDY_BIN)' }, () => {
+  /** Every route whose matcher takes POST with a path list, and the size limit of its handler. */
+  const found = [];
+  const walk = o => {
+    if (Array.isArray(o)) return o.forEach(walk);
+    if (!o || typeof o !== 'object') return;
+    for (const m of Array.isArray(o.match) ? o.match : [])
+      if (m.method?.includes('POST') && m.path) found.push({ paths: m.path, limit: JSON.stringify(o.handle) });
+    Object.values(o).forEach(walk);
+  };
+  walk(caddyConfig());
+  assert.equal(found.length, 1, `sign-in matchers: ${found.length}`);
+  assert.match(found[0].limit, /"handler":"request_body","max_size":16000/, 'the sign-in paths are not limited');
   const open = PUBLIC_ROUTES.filter(r => r.startsWith('POST ')).map(r => `/api/v2${r.slice(5)}`);
-  assert.deepEqual([...paths].sort(), [...open].sort());
+  assert.deepEqual([...found[0].paths].sort(), [...open].sort());
 });
 
 test("the app's No without session is stored", { concurrency: 1, timeout: 60_000 }, async t => {

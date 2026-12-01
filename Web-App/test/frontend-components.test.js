@@ -1,8 +1,8 @@
 /**
  * Recurring view parts stand in ONE place.
  *
- * Counter-checks (measured 08.11.2026): in detailRow `class="dv"` →
- * `class="value"` or the skeleton rows deleted in loadDisplay → red:
+ * Counter-checks (each alone, seen red): in detailRow `class="dv"` → `class="value"`, the skeleton rows
+ * deleted in loadDisplay, or `display:flex` removed from `.dr` in styles.css → red:
  * “the building block creates the markup the stylesheets expect”.
  */
 const test = require('node:test');
@@ -12,7 +12,7 @@ const path = require('node:path');
 
 const { buildTestBundle } = require('./helpers/bundle');
 process.env.TEST_BUNDLE = buildTestBundle(
-  'bausteine',
+  'building-blocks',
   "import { detailRow, loadDisplay } from './components.js';\nwindow.__build = { detailRow, loadDisplay };\n",
 );
 const { openUi } = require('./helpers/ui');
@@ -26,10 +26,14 @@ test('the building block creates the markup the stylesheets expect', async () =>
     assert.equal(host.querySelector('.dr > .dl')?.textContent.trim(), 'Jahr');
     assert.equal(host.querySelector('.dr > .dv')?.textContent.trim(), '2021');
     assert.ok(host.querySelector('.load-skeleton[role="status"] .skeleton-row'), host.innerHTML);
-    // And the stylesheets know every class that comes out.
-    const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
-    for (const rule of ['.dr', '.dl', '.dv', '.load-skeleton', '.skeleton-row'])
-      assert.ok(new RegExp('\\' + rule + '[\\s,{:]').test(css), `styles.css does not know ${rule}`);
+    // And the stylesheet styles every class that comes out.
+    const style = d.createElement('style');
+    style.textContent = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
+    d.head.append(style);
+    d.body.append(host);
+    const display = sel => w.getComputedStyle(host.querySelector(sel)).display;
+    assert.equal(display('.dr'), 'flex', 'styles.css does not lay out the detail row');
+    assert.equal(w.getComputedStyle(host.querySelector('.skeleton-row')).height, '12px', 'no skeleton row style');
   } finally {
     w.close();
   }

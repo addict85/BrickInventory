@@ -1,7 +1,7 @@
 /**
- * The GitHub workflows as parsed YAML and their step scripts as files: tests assert the structure
- * (jobs, permissions, steps, inputs) instead of matching text, and run the scripts in
- * .github/scripts with stand-ins instead of cutting run blocks out of the YAML.
+ * Runs the scripts in .github/scripts with stand-ins (fake `gh`, scratch output files), and reads a
+ * workflow as parsed YAML to find which script a step calls. Declared workflow properties belong in
+ * .github/scripts/release-guard.js, not in tests.
  */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -42,9 +42,6 @@ function step(j, nameOrId) {
 function scriptsOf(s) {
   return [...String(s.run ?? '').matchAll(/\.github\/scripts\/([\w/.-]+\.sh)/g)].map(m => m[1]);
 }
-
-/** The text of a script in .github/scripts. @param {string} rel */
-const scriptText = rel => fs.readFileSync(path.join(SCRIPTS, rel), 'utf8');
 
 /** A scratch folder removed after the test. */
 function scratch(t, prefix = 'ci-') {
@@ -119,8 +116,6 @@ function ghAnswering(t, answers) {
 module.exports = {
   ROOT,
   SCRIPTS,
-  WORKFLOWS,
-  scriptText,
   workflow,
   triggers,
   job,
