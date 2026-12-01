@@ -14,6 +14,7 @@ import {
   factorCodeWrong,
   dailyLimitReached,
   brakedAttempt,
+  giveBrakedSpaceFree,
   releaseToken,
   countRequest,
   MAX_ATTEMPTS,
@@ -135,14 +136,7 @@ export async function checkCredentials(
   const name = String(username);
   const withFactor = (passkeyResponse !== undefined && passkeyResponse !== null) || !!String(code ?? '').trim();
   const locked = await loginAllowed(k, ip, name);
-  if (locked) {
-    reportLoginEvent('login_locked', {
-      ip,
-      account: (await k.accesses.accountToLogin(name))?.id ?? null,
-    });
-    if (locked === 'braked') return underBrake(k, ip, name, password, withFactor);
-    return refusal('too_many', locked.code, locked.vars);
-  }
+  if (locked) return lockedRefusal(k, { ip, name, password, withFactor }, locked);
 
   const user = await k.accesses.accountToLogin(name);
   // The factor lookup runs for unknown names too (id 0 has none): the same queries, the same time.
@@ -294,18 +288,26 @@ async function asWrongCode(
   return codeRefusal('credentials_or_code_invalid');
 }
 
-/** The account's brake holds: a failed login's answer (askForCode's rules), not a 429, which would hold for
- * every name of the account. The hash runs for the time; only the requester's own counters count. */
-async function underBrake(
+/** A lock the requester caused answers 429. The account's own brake answers like a failed login
+ * (askForCode's rules): a 429 would hold for every name of the account and so link them. The hash runs
+ * for the time; only the requester's own counters count. */
+async function lockedRefusal(
   k: AccountContext,
-  ip: string,
-  name: string,
-  password: string,
-  withFactor: boolean,
+  a: { ip: string; name: string; password: string; withFactor: boolean },
+  locked: NonNullable<Awaited<ReturnType<typeof loginAllowed>>>,
 ): Promise<LoginResult> {
-  await passwordFits(password, DUMMY_HASH, false).catch(() => false);
+  const { ip, name } = a;
+  reportLoginEvent('login_locked', { ip, account: (await k.accesses.accountToLogin(name))?.id ?? null });
+  if (locked !== 'braked') return refusal('too_many', locked.code, locked.vars);
+  try {
+    await passwordFits(a.password, DUMMY_HASH, false);
+  } catch (e) {
+    if (!(e instanceof BcryptOverload)) throw e;
+    await giveBrakedSpaceFree(k, ip, name);
+    return refusal('unavailable', 'server_busy');
+  }
   await brakedAttempt(k, ip, name);
-  return codeRefusal(withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
+  return codeRefusal(a.withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
 }
 
 /** Without a second factor the owner would only have "forgot password" at a new place: one link per

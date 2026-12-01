@@ -98,6 +98,12 @@ export async function brakedAttempt(k: AccountContext, ip: string, username: str
   await k.throttle.countAttempt(_addressKey(ip), WINDOW_MIN);
 }
 
+/** Under the account's brake only the requester's two slots are occupied. */
+export async function giveBrakedSpaceFree(k: AccountContext, ip: string, username: string): Promise<void> {
+  await k.throttle.releaseSlot(_key(ip, username));
+  await k.throttle.releaseSlot(_addressKey(ip));
+}
+
 export async function giveLoginSpaceFree(k: AccountContext, ip: string, username: string): Promise<void> {
   const key = await accountKey(k, username);
   await k.throttle.releaseSlot(_key(ip, username));
