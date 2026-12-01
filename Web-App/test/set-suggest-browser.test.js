@@ -12,6 +12,10 @@
  *   D  dialogs.js without the exception for an expanded combobox → red: “Escape closes only
  *      the list”
  *   E  DKK removed from CURRENCIES in currencies.js → red: “one currency list, CHF first”
+ *   F  (01.12.2026) attachSetSuggest() call removed from wanted.js → red: “the wanted list
+ *      finds a set by name …” (no suggestions)
+ *   G  (01.12.2026) the wanted row back to a <div> without data-submit → red: “… and Enter
+ *      adds it” (nothing is sent)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -26,7 +30,7 @@ const DOWN = key('ArrowDown', 'ArrowDown', 40);
 const ENTER = { ...key('Enter', 'Enter', 13), text: '\r' };
 const ESC = key('Escape', 'Escape', 27);
 
-test('add dialog: catalog suggestions and one currency list', { timeout: 180_000 }, async t => {
+test('add dialog and wanted list: catalog suggestions and one currency list', { timeout: 180_000 }, async t => {
   const a = await startApp(t, {
     name: `suggest_${process.pid}`,
     currency: null,
@@ -106,6 +110,24 @@ test('add dialog: catalog suggestions and one currency list', { timeout: 180_000
     const s = await state();
     assert.equal(s.listHidden, true, 'the list closed');
     assert.equal(s.open, true, 'Escape closes only the list');
+  });
+
+  await t.test('the wanted list finds a set by name and Enter adds it', async () => {
+    await b.evaluate(`document.querySelector('#add-set-modal [data-dialog-close]').click(); true`);
+    await b.evaluate(`document.querySelector('.ntab[data-tab="wanted"]').click(); true`);
+    await until(`!!document.getElementById('mk-num')?.offsetParent`, 'wanted list');
+    await b.evaluate(`document.getElementById('mk-num').focus(); true`);
+    await b.tab('Input.insertText', { text: 'Galaxy' });
+    await until(`!document.getElementById('mk-num-list').hidden`, 'the wanted list finds a set by name …', 100);
+    await press(DOWN);
+    await press(ENTER);
+    assert.equal(await b.evaluate(`document.getElementById('mk-num').value`), '10497-1');
+    await press(ENTER);
+    await until(
+      `document.getElementById('mk-list').textContent.includes('Galaxy Explorer') && document.getElementById('mk-num').value === ''`,
+      '… and Enter adds it',
+      100,
+    );
   });
 
   await t.test('one currency list, CHF first', async () => {

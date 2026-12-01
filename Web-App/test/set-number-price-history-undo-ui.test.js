@@ -177,7 +177,7 @@ test('vouchers: currency of the issuing country, deviation named', async () => {
     await view(w, 'vouchers');
     await waitFor(() => d.querySelector('.voucher-row'));
     assert.equal(d.getElementById('v-currency').value, 'CHF');
-    assert.match(text(d.querySelector('.voucher-deviation')), /nicht CHF wie das Ausgabeland/);
+    assert.match(text(d.querySelector('.voucher-deviation')), /Andere Währung als das Ausgabeland \(CHF\)/);
     assert.match(text(d.getElementById('voucher-country-currency')), /CHF/);
   } finally {
     w.close();

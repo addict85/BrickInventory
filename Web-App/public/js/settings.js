@@ -222,6 +222,8 @@ G('btn-sav-pw').onclick = async () => {
       return;
     }
     G('pw-n').value = G('pw-r').value = '';
+    // A revealed field would show the next password typed here in plain text.
+    for (const id of ['pw-n', 'pw-r']) if (G(id).type !== 'password') toggleSecret(id);
     if (G('pw-pk')) G('pw-pk').checked = true;
     toast(tRaw('account.password_changed'), 'success');
   } finally {

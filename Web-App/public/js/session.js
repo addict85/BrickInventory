@@ -327,10 +327,18 @@ function loginFieldsFilled() {
 function askSecondFactor(d, code) {
   G('lc-row').style.display = '';
   G('lc').value = '';
-  G('lc-status').textContent = code ? '' : tRaw('login.code_now');
-  G('lc').focus();
+  G('lc-status').textContent = '';
   G('lc-passkey').hidden = !d.passkey;
   formError(G('lerr'), code ? d.error || '' : '', code ? ['lp', 'lc'] : []);
+  if (code) return;
+  // Most accounts have no second factor, so a mistyped password is the likelier cause: the focus stays
+  // there, selected for retyping; whoever has a code tabs on to the field below.
+  G('lc-status').textContent = tRaw('login.code_now');
+  const password = /** @type {HTMLInputElement} */ (G('lp'));
+  password.setAttribute('aria-invalid', 'true');
+  password.setAttribute('aria-describedby', 'lc-status');
+  password.focus();
+  password.select();
 }
 
 /** Every login starts with "all accounts" — BEFORE showApp(), so that the select fields are created right
