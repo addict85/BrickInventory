@@ -13,6 +13,7 @@ import {
   factorCodeLocked,
   factorCodeWrong,
   dailyLimitReached,
+  brakedAttempt,
   releaseToken,
   countRequest,
   MAX_ATTEMPTS,
@@ -132,22 +133,23 @@ export async function checkCredentials(
 
   const ip = origin.ip || '?';
   const name = String(username);
+  const withFactor = (passkeyResponse !== undefined && passkeyResponse !== null) || !!String(code ?? '').trim();
   const locked = await loginAllowed(k, ip, name);
   if (locked) {
     reportLoginEvent('anmeldung_gesperrt', {
       ip,
       account: (await k.accesses.accountToLogin(name))?.id ?? null,
     });
+    if (locked === 'braked') return underBrake(k, ip, name, password, withFactor);
     return refusal('too_many', locked.code, locked.vars);
   }
 
   const user = await k.accesses.accountToLogin(name);
-  const withFactor = (passkeyResponse !== undefined && passkeyResponse !== null) || !!String(code ?? '').trim();
-  if (await onlyStillWithFactor(k, ip, name, user?.id, withFactor))
-    return refusal('too_many', 'account_daily_limit', undefined, false, true);
   // The factor lookup runs for unknown names too (id 0 has none): the same queries, the same time.
   const factorOn = await k.factors.isActive(user?.id ?? 0);
-  if (!withFactor && (!user || factorOn)) return askForCode(k, ip, name, user, password);
+  const limited = await overDailyLimit(k, ip, name, user?.id, factorOn && withFactor);
+  if (!withFactor && (!user || factorOn || limited)) return askForCode(k, ip, name, user, password);
+  if (limited) return asWrongCode(k, ip, name, user?.id, password);
   const passwordRefusal = await checkPassword(k, ip, name, user, password, withFactor);
   if (passwordRefusal || !user) return passwordRefusal ?? refusal('not_signed_in', 'credentials_invalid');
   const factor = await checkSecondFactor(k, { ip, name, uid: user.id }, { code, passkeyResponse });
@@ -261,21 +263,49 @@ async function oldCodesReport(k: AccountContext, uid: number): Promise<void> {
   if (until) hintInBackground(k, uid, 'old_codes_expiry', undefined, { until });
 }
 
-/** Above the daily limit only with code or passkey and an active factor. Decided before the password check
- * and without its result: a rejection of its own afterwards would reveal the password. */
-async function onlyStillWithFactor(
+/** Above the daily limit only code or passkey with an active factor still open the account. The refusal is
+ * a missing or wrong code's, as for an account with a factor: a refusal of its own would tell accounts from
+ * unknown names, and the counter is per account, so it would also link its username and address.
+ * Decided before the password check and without its result. */
+async function overDailyLimit(
   k: AccountContext,
   ip: string,
   name: string,
   account: number | undefined,
-  withFactor: boolean,
+  factorProof: boolean,
 ): Promise<boolean> {
-  if (!(await dailyLimitReached(k, ip, name))) return false;
-  if (withFactor && account !== undefined && (await k.factors.isActive(account))) return false;
-  await giveLoginSpaceFree(k, ip, name);
+  if (factorProof || !(await dailyLimitReached(k, ip, name))) return false;
   reportLoginEvent('login_daily_limit', { ip, account: account ?? null });
   if (account !== undefined) await offerRelease(k, ip, account);
   return true;
+}
+
+/** A wrong code's answer without the password's result: the hash still runs for the time, the attempt counts. */
+async function asWrongCode(
+  k: AccountContext,
+  ip: string,
+  name: string,
+  account: number | undefined,
+  password: string,
+): Promise<LoginResult> {
+  const r = await hashCompared(k, ip, name, undefined, password);
+  if (typeof r !== 'boolean') return r;
+  await failedAttempt(k, 'anmeldung_fehlgeschlagen', ip, name, account);
+  return codeRefusal('credentials_or_code_invalid');
+}
+
+/** The account's brake holds: a failed login's answer (askForCode's rules), not a 429, which would hold for
+ * every name of the account. The hash runs for the time; only the requester's own counters count. */
+async function underBrake(
+  k: AccountContext,
+  ip: string,
+  name: string,
+  password: string,
+  withFactor: boolean,
+): Promise<LoginResult> {
+  await passwordFits(password, DUMMY_HASH, false).catch(() => false);
+  await brakedAttempt(k, ip, name);
+  return codeRefusal(withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
 }
 
 /** Without a second factor the owner would only have "forgot password" at a new place: one link per
