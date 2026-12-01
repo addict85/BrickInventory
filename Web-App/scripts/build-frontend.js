@@ -47,6 +47,7 @@ const CORE = [
   'styles.js',
   'escaping.js',
   'events.js',
+  'view-hooks.js',
   'targets.js',
   'state.js',
   'load-guard.js',
@@ -58,6 +59,10 @@ const BUILDING_BLOCKS = [
   'format.js',
   'currencies.js',
   'set-suggest.js',
+  'manual-items.js',
+  'brick-colors.js',
+  'set-commands.js',
+  'voucher-list.js',
   'messages.js',
   'connection.js',
   'api.js',
@@ -88,6 +93,18 @@ const BUILDING_BLOCKS = [
   'metrics.js',
   // The panel for links from mails before login; the login mask (session.js) shows it.
   'mail-link.js',
+  // Parts of the login mask and the start: shown by session.js, no screen of their own.
+  'start-box.js',
+  'setup-status.js',
+  'error-capture.js',
+  // Pieces of one view that have no tab of their own (finances, collection, build list).
+  'finance-metrics.js',
+  'value-curve.js',
+  'sets-table.js',
+  'bricklink-xml.js',
+  // Dialogs opened from several views.
+  'pdfviewer.js',
+  'purchase-dialogs.js',
 ];
 
 /** Outside the app modules: entry point, bundle and the standalone scripts without relation to the bundle. */

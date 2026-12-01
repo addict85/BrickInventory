@@ -6,6 +6,7 @@
 import './styles.js';
 import './escaping.js';
 import './events.js';
+import './view-hooks.js';
 import './targets.js';
 import './state.js';
 import './load-guard.js';
@@ -16,6 +17,10 @@ import './dom.js';
 import './format.js';
 import './currencies.js';
 import './set-suggest.js';
+import './manual-items.js';
+import './brick-colors.js';
+import './set-commands.js';
+import './voucher-list.js';
 import './messages.js';
 import './connection.js';
 import './api.js';

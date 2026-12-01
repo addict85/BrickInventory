@@ -1,32 +1,11 @@
-// Tabs, user menu, views and the filters that reload several lists. Stands above all views and
-// may load each; the router reaches the views via targets.js, not via an import.
+// Tabs, user menu, views and the filters that reload several lists. Each view registers what it
+// does on open, reset and reload (view-hooks.js); the router reaches the views via targets.js.
 import { registerTarget } from './targets.js';
 import { registerActions } from './registry.js';
 import { G, emptyState, queryAll, queryOne, setHtml, rollKind } from './dom.js';
 import { loggedInAccount, lastImportAt } from './state.js';
-import { loadSchedules, loadMonitor, stopMonitor } from './monitor.js';
-import { resetMinifigsFilter, loadManualFigsTable, loadMinifigs } from './minifigs.js';
-import { initCatalog, resetCatalog } from './catalog.js';
-import { pollJobStatus, stopJobPolling } from './admin.js';
-import { loadAlertOverview } from './alerts.js';
-import { loadLocationManagement } from './storage-locations.js';
-import {
-  loadApiLimits,
-  loadCacheStats,
-  loadCacheTtl,
-  loadProfile,
-  loadRateLimitStats,
-  loadSettings,
-} from './settings.js';
-import { loadTls, loadTokens } from './accesses.js';
-import { loadHousehold } from './household.js';
-import { loadVouchers } from './vouchers.js';
-import { loadWanted, resetWantedFilter } from './wanted.js';
 import { loadTrash } from './trash.js';
-import { loadPasskeys } from './passkeys.js';
-import { loadSecondFactor } from './second-factor.js';
-import { loadParts, resetPartsFilter, loadManualParts } from './parts.js';
-import { loadBrickColors } from './part-add.js';
+import { registerView, runView } from './view-hooks.js';
 import { reportView, reportFilter } from './router.js';
 import { setLocationMode, setScopeMode } from './account-filter.js';
 import { collectionSubtitle } from './account-locations.js';
@@ -143,46 +122,19 @@ const afterImportAgain = load => {
   if (Date.now() - lastImportAt < 30000) setTimeout(load, 5000);
 };
 
-/** What a tab loads when it is opened. @type {Record<string, () => void>} */
-const TAB_LOADERS = {
+/** What a tab loads when it is opened; a list fed by an import that just ran loads once more.
+ * @param {string} tab */
+function loadTab(tab) {
   // loadGallery() loads the metrics itself; a second call cost double on the budget (apiThrottle.ts).
-  gallery: () => emit('collectionLoad'),
-  catalog: () => initCatalog(),
-  wanted: () => loadWanted(),
-  parts: () => {
-    loadParts();
-    loadManualParts();
-    loadBrickColors();
-    afterImportAgain(() => {
-      loadParts();
-      loadManualParts();
-    });
-  },
-  minifigs: () => {
-    loadMinifigs();
-    afterImportAgain(loadMinifigs);
-  },
+  if (tab === 'gallery') emit('collectionLoad');
   // loadFinance already fetches parts+minifigs valuation in parallel
-  finance: () => emit('financesLoad'),
-  // The tab only carries the admin sections; whatever used to be loaded along here is fetched by the
-  // respective view when opening (see openView below). Whoever looks up the API keys needs no voucher list.
-  settings: () => {
-    showSettingAccess();
-    loadSettings();
-    if (loggedInAccount?.isAdmin) {
-      loadApiLimits();
-      loadCacheTtl();
-      loadSchedules();
-    }
-  },
-  monitor: () => {
-    loadMonitor();
-    loadCacheStats();
-    loadRateLimitStats();
-    stopJobPolling();
-    pollJobStatus();
-  },
-};
+  else if (tab === 'finance') emit('financesLoad');
+  else {
+    if (tab === 'settings') showSettingAccess();
+    runView(tab, 'open');
+  }
+  if (tab === 'parts' || tab === 'minifigs') afterImportAgain(() => runView(tab, 'reload'));
+}
 
 export function bindTabs() {
   queryAll('.ntab').forEach(t => {
@@ -208,8 +160,8 @@ export function bindTabs() {
       // The year label at the scroll bar belongs ONLY in the catalog. Without this unregistering the function registered there
       // kept delivering a year — even in the gallery, where the number means nothing.
       if (tab !== 'catalog') setScrollLabel(null);
-      TAB_LOADERS[tab]?.();
-      if (tab !== 'monitor' && stopMonitor()) stopJobPolling();
+      loadTab(tab);
+      if (tab !== 'monitor') runView('monitor', 'leave');
     });
   });
   // On every bindTabs() call (also after login), so every title has its icon before the first click.
@@ -218,31 +170,23 @@ export function bindTabs() {
   });
 }
 
-// The views behind "More", as in the Android app; each loads only what it shows.
-/** @type {Record<string, () => unknown>} */
-const VIEWS = {
-  profile: () => {
-    loadSettings();
-    loadProfile();
-    loadSecondFactor();
-    loadPasskeys();
-  },
-  vouchers: () => loadVouchers(),
-  alerts: () => loadAlertOverview(),
-  locations: () => loadLocationManagement(),
-  household: () => loadHousehold(),
-  data: () => {},
-  trash: () => loadTrash(),
-  comparison: () => {},
-  app: () => {
-    loadTokens();
-    loadTls();
-  },
-};
+// The views behind "More", as in the Android app; each loads only what it shows (its 'open' hook).
+const VIEWS = new Set([
+  'profile',
+  'vouchers',
+  'alerts',
+  'locations',
+  'household',
+  'data',
+  'trash',
+  'comparison',
+  'app',
+]);
+registerView('trash', { open: loadTrash });
 
 /** Open a view from the menu. @param {string} name */
 export function openView(name) {
-  if (!VIEWS[name]) return;
+  if (!VIEWS.has(name)) return;
   const surface = G('tab-' + name);
   if (!surface) return;
   const fromMenu = fromList();
@@ -261,7 +205,7 @@ export function openView(name) {
   // middle of a foreign page.
   window.scrollTo({ top: 0, behavior: rollKind() });
   if (fromMenu) focusOnTitle(surface);
-  VIEWS[name]();
+  runView(name, 'open');
 }
 
 /**
@@ -464,10 +408,7 @@ function resetFilter(view) {
     setLocationMode('gallery', '');
     if (G('storage-gallery')) G('storage-gallery').value = '';
     emit('collectionLoad');
-  } else if (view === 'wanted') resetWantedFilter();
-  else if (view === 'catalog') resetCatalog();
-  else if (view === 'parts') resetPartsFilter();
-  else if (view === 'minifigs') resetMinifigsFilter();
+  } else runView(view, 'reset');
   reportFilter();
 }
 
@@ -484,10 +425,7 @@ export function onStorageChange(view) {
   if (!el) return;
   setLocationMode(view, el.value);
   if (view === 'gallery') emit('collectionLoad');
-  if (view === 'parts') {
-    loadParts();
-    loadManualParts();
-  }
+  if (view === 'parts') runView('parts', 'reload');
 }
 
 /**
@@ -503,17 +441,9 @@ export function onScopeChange(view) {
   setScopeMode(view, el.value);
   collectionSubtitle(view);
   if (view === 'gallery') emit('collectionLoad');
-  // Parts and minifigures each have TWO lists (from sets, captured by hand) with their own endpoints.
-  if (view === 'parts') {
-    loadParts();
-    loadManualParts();
-  }
-  if (view === 'minifigs') {
-    loadMinifigs();
-    loadManualFigsTable();
-  }
-  if (view === 'finance') emit('financesLoad');
-  if (view === 'wanted') loadWanted();
+  else if (view === 'finance') emit('financesLoad');
+  // Parts and minifigures each reload TWO lists (from sets, captured by hand): their 'reload' hook.
+  else runView(view, 'reload');
 }
 
 // A real language change rebuilds the open tab. The gallery is only redrawn: a reload
@@ -521,21 +451,10 @@ export function onScopeChange(view) {
 subscribe('languageChanged', ({ realSwitch }) => {
   if (!realSwitch) return;
   const active = /** @type {HTMLElement|null} */ (document.querySelector('.ntab.active'))?.dataset?.tab;
-  if (active === 'parts') {
-    loadParts();
-    loadManualParts();
-  }
-  if (active === 'minifigs') loadMinifigs();
   if (active === 'finance') emit('financesLoad');
-  if (active === 'settings') {
-    loadSettings();
-    loadProfile();
-  }
-  if (active === 'monitor') {
-    loadMonitor();
-    loadCacheStats();
-  }
-  if (active === 'gallery') emit('collectionDraw');
+  else if (active === 'gallery') emit('collectionDraw');
+  else if (active === 'parts' || active === 'minifigs' || active === 'settings' || active === 'monitor')
+    runView(active, 'reload');
 });
 
 /** From a dialog to a page; the dialog's own close button runs first, so it cleans up as usual.
@@ -597,3 +516,7 @@ registerActions({
   onScopeChange,
   onStorageChange,
 });
+
+subscribe('appStart', () => bindTabs());
+subscribe('appShown', () => bindTabs());
+subscribe('appRouted', () => refreshPageName());

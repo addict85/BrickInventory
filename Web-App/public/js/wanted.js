@@ -16,6 +16,7 @@ import { alertBlock, loadAlert, setAlertField } from './detail-fields.js';
 import { priceChartSVG, renderMarketRows } from './charts.js';
 import { chartWidth } from './chart-axes.js';
 import { emptyLocationField, selectedOwner, selectedStorage, householdAccounts } from './account-locations.js';
+import { registerView } from './view-hooks.js';
 
 // What you want, kept apart from what you own — hence its own table: in `sets` a wanted item
 // would count in the gallery, parts, portfolio and finances, and every view would need a filter.
@@ -599,3 +600,21 @@ function toDisplayFormat(current) {
   }
   return out;
 }
+
+registerView('wanted', { open: loadWanted, reset: resetWantedFilter });
+
+/**
+ * Delete a wanted item from its row.
+ *
+ * Since 24.09 the row opens the detail view across its WHOLE area — back then because it no longer had a
+ * button. Now it has one again, and that's exactly why it needs the same stop-wrapped form as the tiles
+ * next to it.
+ * @param {string} arg
+ * @param {Event | undefined} ev
+ */
+export function stopDeleteWantedItem(arg, ev) {
+  ev?.stopPropagation();
+  deleteWantedItem(arg);
+}
+
+registerActions({ stopDeleteWantedItem });

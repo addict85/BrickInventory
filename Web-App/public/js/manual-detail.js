@@ -1,4 +1,4 @@
-import { emit } from './events.js';
+import { emit, subscribe } from './events.js';
 import { detailRow } from './components.js';
 import { genuine, registerActions } from './registry.js';
 import { colorName, t, tRaw } from '../i18n.js';
@@ -9,15 +9,21 @@ import { ico, G, activeTab, setHtml, insertHtml } from './dom.js';
 import { amountForField } from './format.js';
 import { amountFromField, quantityFromField, purchaseDateValid } from './form.js';
 import { toast, showError } from './messages.js';
-import { deleteManualFig, loadManualFigsTable, manualMinifigs, updateManualFig } from './minifigs.js';
+import {
+  deleteManualFig,
+  deleteManualPart,
+  manualMinifigs,
+  manualParts,
+  updateManualFig,
+  updateManualPart,
+} from './manual-items.js';
 import { loggedInAccount } from './state.js';
 import { locationBlock, loadLocationSelection } from './detail-fields.js';
 import { deleteFinal } from './deletion.js';
 import { acqSummary, renderManAcqSummary, summaryMan } from './purchase-price-display.js';
 import { priceChartSVG, renderMarketRows } from './charts.js';
 import { chartWidth } from './chart-axes.js';
-import { deleteManualPart, loadManualParts, manualParts, updateManualPart } from './parts.js';
-import { loadBrickColors } from './part-add.js';
+import { loadBrickColors } from './brick-colors.js';
 import { acquisition, saved, setWithFocus, isoTag, dateField, savedBrand, showSaved } from './entry-state.js';
 import { closeAcqModal } from './purchase-dialogs.js';
 /** @typedef {import('../../frontend-types/contract').AcquisitionTotals} AcquisitionTotals */
@@ -29,9 +35,9 @@ import { closeAcqModal } from './purchase-dialogs.js';
 /** @type {{ type: string, id: string, colorId: number, owner?: number } | null} */
 let _manItem = null; // { type:'part'|'fig', id, colorId:int, owner:int|undefined }
 /** Another dialog is taking over: the state of the item dialog no longer applies. */
-export function forgetManualItem() {
+subscribe('itemDialogTakenOver', () => {
   _manItem = null;
-}
+});
 
 /** The rows of the detail dialog for a manually recorded part or minifig.
  * @param {string} type @param {string} id @param {number} colorId @param {{ quantity?: number, user_id?: number | null, bl_fig_number?: string | null, color_hex?: string | null, color_name?: string | null, storage?: string | null }} item @param {Acquisition[]} acqs @param {{ totals?: { priced_rows?: number, quantity?: number } } | null | undefined} ad
@@ -301,7 +307,7 @@ async function savePartColor() {
   // The owner's finding. The message says so instead of leaving him facing an empty spot a second time.
   if (d.image === null) toast(tRaw('parts.color.saved_no_image'), 'info');
   else toast(tRaw('settings.saved'), 'success');
-  await loadManualParts().catch(() => {});
+  emit('manualPartsChanged');
   if (activeTab() === 'finance') emit('financesLoad');
   await openManDetail('part', number, newValue);
 }
@@ -351,8 +357,8 @@ async function manQtySave() {
     .catch(() => {});
 
   // Refresh the tile cache
-  if (type === 'fig') loadManualFigsTable();
-  else loadManualParts();
+  if (type === 'fig') emit('figsChanged');
+  else emit('manualPartsChanged');
 }
 
 // Opens the shared acquisition-editing dialog for manual parts and minifigs
@@ -376,8 +382,8 @@ function openManAcqModal() {
   acquisition.sn = null;
   const mi = _manItem;
   acquisition.back = () => {
-    if (mi.type === 'fig') loadManualFigsTable();
-    else loadManualParts();
+    if (mi.type === 'fig') emit('figsChanged');
+    else emit('manualPartsChanged');
     openManDetail(mi.type, mi.id, mi.colorId);
   };
   loadManAcqModal(type, id, colorId);
@@ -503,7 +509,7 @@ function manAcqBody(acqId, field, value) {
 }
 
 /** @param {string} type */
-const reloadManualTable = type => (type === 'fig' ? loadManualFigsTable() : loadManualParts());
+const reloadManualTable = type => emit(type === 'fig' ? 'figsChanged' : 'manualPartsChanged');
 
 /** Reload market-price rows: when a purchase price is recorded for the first time in a condition, a
  * new row appears for it. */
@@ -608,8 +614,8 @@ async function manAcqDelete(type, id, colorId, acqId) {
     return;
   }
   renderManAcqBody(type, id, colorId, acqs, ad?.totals);
-  if (type === 'fig') loadManualFigsTable();
-  else loadManualParts();
+  if (type === 'fig') emit('figsChanged');
+  else emit('manualPartsChanged');
 }
 
 // ── Register handlers with the dispatcher (see js/registry.js) ──────────────

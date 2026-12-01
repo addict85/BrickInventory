@@ -1,6 +1,6 @@
 // The parts tab: parts from sets (page by page) and the manually captured parts including capture, color choice and
 // CSV import — both lists share filter and empty state.
-import { subscribe, emit } from './events.js';
+import { subscribe } from './events.js';
 import {
   loadDisplay,
   skeletonTiles,
@@ -17,23 +17,12 @@ import { escHex, esc, html, rawHtml } from './escaping.js';
 import { api } from './api.js';
 import { loadGuard } from './load-guard.js';
 import { imageTag, fullUrl, imgUrl, observeLazyImages, placeholderContent, thumbUrl } from './images.js';
-import {
-  G,
-  emptyState,
-  reportHits,
-  resetButton,
-  TRASH_ICON_SVG,
-  activeTab,
-  setHtml,
-  insertHtml,
-  atPhoneSwitch,
-} from './dom.js';
+import { G, emptyState, reportHits, resetButton, TRASH_ICON_SVG, setHtml, insertHtml, atPhoneSwitch } from './dom.js';
 import { fmtBig, fmtN } from './format.js';
-import { toast, showError } from './messages.js';
 import { addScopeParam, addLocationParam, scopeQuery } from './account-filter.js';
 import { gallerySets, accountCurrency } from './state.js';
-import { manualQuery, manualTable, tablesView } from './minifigs.js';
-import { deleteRestorable } from './deletion.js';
+import { manualParts, manualQuery, manualTable, setManualParts, tablesView } from './manual-items.js';
+import { registerView } from './view-hooks.js';
 /** @typedef {import('../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
 
 // ── PARTS ─────────────────────────────────────────────
@@ -110,7 +99,7 @@ export function drawPartsFilter() {
     ]),
   );
   const categories = new Map(partsCats.map(c => [String(c.category_name), katName(c.category_name, c.label)]));
-  for (const p of manualPartsCache) {
+  for (const p of manualParts()) {
     if (p.color_name && !colors.has(p.color_name)) colors.set(p.color_name, colorName(p.color_name));
     if (p.category_name != null && p.category_name !== '' && !categories.has(String(p.category_name)))
       categories.set(String(p.category_name), catLabel(p.category_name));
@@ -586,12 +575,6 @@ atPhoneSwitch(() => {
 });
 
 // ── MANUAL PARTS ─────────────────────────────────────────────────────────────
-/** @type {ManualPart[]} */
-let manualPartsCache = [];
-/** The most recently loaded manually captured parts (read only). */
-export function manualParts() {
-  return manualPartsCache;
-}
 
 export async function loadManualParts() {
   const [d, v] = await Promise.all([
@@ -601,7 +584,7 @@ export async function loadManualParts() {
     api('GET', `/v2/finance/parts-valuation${scopeQuery('parts')}`),
   ]);
   if (!d.success) return;
-  manualPartsCache = d.parts || [];
+  setManualParts(d.parts || []);
   renderManualParts();
   if (v.success) {
     if (G('mp-count')) G('mp-count').textContent = String(d.parts.length);
@@ -613,7 +596,7 @@ export async function loadManualParts() {
 export function renderManualParts() {
   const el = G('manual-parts-list');
   drawPartsFilter();
-  const parts = manualPartsCache.filter(partFitsToFilter);
+  const parts = manualParts().filter(partFitsToFilter);
   reconcilePartsEmpty(!parts.length);
   if (G('manual-parts-n'))
     G('manual-parts-n').textContent = parts.length ? tRaw('parts.group_types', { n: parts.length }) : '';
@@ -662,49 +645,6 @@ export function renderManualParts() {
   );
 }
 
-/**
- * @param {number | string} [owner] owner of the card — see deleteManualPart.
- * @param {string} partNumber
- * @param {number} colorId
- * @param {object} body
- */
-export async function updateManualPart(partNumber, colorId, body, owner) {
-  const d = await api(
-    'PUT',
-    `/v2/parts/${encodeURIComponent(partNumber)}/${colorId}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`,
-    body,
-  );
-  if (d.success) {
-    toast(tRaw('settings.saved'), 'success');
-    loadManualParts();
-    if (activeTab() === 'finance') emit('financesLoad');
-  } else showError(d);
-}
-
-/**
- * @param {string} partNumber
- * @param {number} colorId
- * @param {number|string} [owner]  owner of the CARD. In the household the
- *   manual area shows the entries of all accounts with badge and trash;
- *   without this value the server always deleted the caller's row —
- *   the foreign card was clicked, the own one was gone, and the response said
- *   "success". Reasoning and measurement in src/household/household.ts.
- */
-export async function deleteManualPart(partNumber, colorId, owner) {
-  const d = await deleteRestorable({
-    request: () =>
-      api(
-        'DELETE',
-        `/v2/parts/${encodeURIComponent(partNumber)}/${colorId}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`,
-      ),
-    message: tRaw('parts.deleted'),
-    focus: `.man-tile[data-arg="part"][data-arg2="${CSS.escape(partNumber)}"][data-arg3="${colorId || 0}"]`,
-  });
-  if (!d) return false;
-  loadManualParts();
-  return true;
-}
-
 subscribe('stockChanged', () => {
   loadParts();
   loadManualParts();
@@ -717,3 +657,13 @@ registerActions({
   setCatFilter,
   setColorFilter,
 });
+
+registerView('parts', {
+  open: () => {
+    loadParts();
+    loadManualParts();
+  },
+  reset: resetPartsFilter,
+});
+
+subscribe('manualPartsChanged', () => loadManualParts());

@@ -9,9 +9,7 @@ import { apiRaw } from './api.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl } from './images.js';
 import { ico, G, XML_ICON_SVG, setHtml } from './dom.js';
 import { toast, showError } from './messages.js';
-import { loadManualFigsTable } from './minifigs.js';
-import { loadManualParts } from './parts.js';
-import { loadBrickColors } from './part-add.js';
+import { loadBrickColors } from './brick-colors.js';
 
 /**
  * The server's report (WantedXmlResult). The contract does not yet name the per-item fields the table
@@ -222,8 +220,8 @@ function afterWrite(d) {
     d.failed ? 'info' : 'success',
   );
   const kinds = new Set((d.items || []).map((/** @type {{ kind: string }} */ x) => x.kind));
-  if (kinds.has('part')) loadManualParts().catch(() => {});
-  if (kinds.has('fig')) loadManualFigsTable().catch(() => {});
+  if (kinds.has('part')) emit('manualPartsChanged');
+  if (kinds.has('fig')) emit('figsChanged');
   if (kinds.has('set')) emit('collectionLoad');
   _file = null;
   _corrections = new Map();

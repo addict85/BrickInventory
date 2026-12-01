@@ -22,6 +22,7 @@ const { holdsSet } = require('./helpers/inventory');
 test('finances: one headline value, like-for-like totals', { timeout: 240_000 }, async t => {
   const app = await startApp(t, {
     name: `finhead_${process.pid}`,
+    currency: null,
     holding: async (db, uid) => {
       await holdsSet(db, uid, '10294-1', 1, { price: 100 });
       await holdsSet(db, uid, '42115-1', 1, { price: 50 });

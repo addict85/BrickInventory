@@ -446,15 +446,19 @@ explizit in `public/js/main.js` (Importliste), die Schichten in
 
 | Schicht | Dateien | Regel |
 |---|---|---|
-| Kern | `CORE` (`state.js`, `events.js`, `escaping.js` …), `public/i18n.js` | kennt keine Ansicht |
-| Bausteine | `BUILDING_BLOCKS` (`api.js`, `dom.js`, `format.js` …) | kennt keine Ansicht; `api.js` ist der einzige Weg zum Server |
-| Ansichten | alle übrigen Module unter `public/js/` | dürfen Kern und Bausteine importieren |
+| Kern | `CORE` (`state.js`, `events.js`, `view-hooks.js`, `escaping.js` …), `public/i18n.js` | kennt keine Ansicht |
+| Bausteine | `BUILDING_BLOCKS` (`api.js`, `dom.js`, `format.js`, `manual-items.js` …) | kennt keine Ansicht; `api.js` ist der einzige Weg zum Server |
+| Ansichten | alle übrigen Module unter `public/js/` | dürfen Kern und Bausteine importieren, keine andere Ansicht |
 
 - **Handler:** Markup nennt Aktionen nur als `data-click`, `data-change` …;
   `public/js/registry.js` ordnet sie den registrierten Funktionen zu (die CSP
   verbietet Inline-Handler).
-- **Rückwege ohne Importkreis:** Ansichten melden Ereignisse
-  (`public/js/events.js`, `emit`/`subscribe`) statt einander zu importieren.
+- **Keine Kante zwischen Ansichten** (`ui-view-to-view`, ohne Ausnahmeliste):
+  Ansichten melden Ereignisse (`public/js/events.js`, `emit`/`subscribe`), die
+  Navigation ruft eine Ansicht über ihre Haken (`public/js/view-hooks.js`:
+  `open`, `reset`, `reload`, `leave`), Sprungziele gehen über `targets.js`.
+  Was mehrere Ansichten brauchen (Liste der erfassten Teile und Figuren,
+  Setlöschen, Farbliste, Gutscheinliste), ist ein Baustein.
 - **Geteilter Zustand** steht nur in `public/js/state.js` (mit Settern).
 - **Markup** entsteht mit dem Tag `html` (`public/js/escaping.js`, maskiert jeden
   Wert) und kommt nur über `setHtml()`/`insertHtml()` (`public/js/dom.js`)

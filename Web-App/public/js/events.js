@@ -22,6 +22,16 @@
  * @property {undefined} filterReset
  * @property {undefined} sectionSwitched
  * @property {{ language: string, save: boolean, realSwitch: boolean }} languageChanged
+ * @property {undefined} appStart        The page loaded, before the login check (session.js)
+ * @property {undefined} appShown        Logged in: the app replaces the login mask
+ * @property {undefined} appRouted       Logged in and the address applied: the page has its view
+ * @property {undefined} loggedOut       The login mask is back; views drop what they showed
+ * @property {undefined} figsChanged      Figures (from sets and captured by hand) differ from what is shown
+ * @property {undefined} manualPartsChanged  Parts captured by hand differ from what is shown
+ * @property {undefined} vouchersChanged  Vouchers differ from what is shown
+ * @property {undefined} usersChanged     The account list of the administration differs
+ * @property {undefined} householdChanged The household (members, currency) differs
+ * @property {undefined} itemDialogTakenOver  Another dialog replaced the detail of a captured item
  */
 
 /** @type {Map<string, Set<(data: unknown) => void>>} */

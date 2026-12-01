@@ -11,14 +11,11 @@ import { COUNTRY_TO_CURRENCY } from './currencies.js';
 import { html, joinHtml } from './escaping.js';
 import { confirmDelete } from './confirm-prompt.js';
 import { deleteRestorable } from './deletion.js';
+import { registerView } from './view-hooks.js';
+import { setVouchers, vouchers } from './voucher-list.js';
+import { subscribe } from './events.js';
 
 // Vouchers (LEGO gift cards) sit in the profile instead of a tab of their own, to be quickly reachable.
-
-/** The most recently loaded list — for the buttons that point to a row. */
-/** @type {import('../../frontend-types/contract').Voucher[]} */
-let _vouchers = [];
-/** The most recently loaded vouchers, for reading by the balance lookup. */
-export const vouchers = () => _vouchers;
 
 /** The id of the voucher currently being edited; null = new entry. */
 /** @type {number | string | null} */
@@ -161,7 +158,7 @@ export async function loadVouchers() {
     setHtml(list, html`<div class="voucher-empty">${tRaw('vouchers.load_error')}</div>`);
     return;
   }
-  _vouchers = d.vouchers || [];
+  setVouchers(d.vouchers || []);
   const countryField = G('voucher-country');
   if (countryField)
     countryField.value = settingsSnapshot?.voucher_country || COUNTRY_TO_CURRENCY[accountCurrency] || 'de-CH';
@@ -173,8 +170,8 @@ export async function loadVouchers() {
   checkCurrency();
   setHtml(
     list,
-    _vouchers.length
-      ? joinHtml(_vouchers.map(row))
+    vouchers().length
+      ? joinHtml(vouchers().map(row))
       : emptyState({
           ico: 'voucher',
           title: tRaw('vouchers.empty'),
@@ -184,7 +181,7 @@ export async function loadVouchers() {
   );
   // Sum, "query all" and export have nothing to do without vouchers.
   document.querySelectorAll('[data-only-with-vouchers]').forEach(e => {
-    /** @type {HTMLElement} */ (e).hidden = !_vouchers.length;
+    /** @type {HTMLElement} */ (e).hidden = !vouchers().length;
   });
 
   // The sum per currency: adding up mixed ones would look right and be wrong; with no value at all only
@@ -193,7 +190,7 @@ export async function loadVouchers() {
   if (sumEl) {
     /** @type {Map<string, number>} */
     const per = new Map();
-    for (const g of _vouchers) per.set(g.currency, (per.get(g.currency) || 0) + g.amount);
+    for (const g of vouchers()) per.set(g.currency, (per.get(g.currency) || 0) + g.amount);
     sumEl.textContent = [...per].map(([w, voucherAmount]) => fmtMoney(voucherAmount, w)).join(' · ');
   }
 }
@@ -229,7 +226,7 @@ function setFormTitle(key, icon) {
 
 /** @param {string} id */
 export function editVoucher(id) {
-  const g = _vouchers.find(x => String(x.id) === String(id));
+  const g = vouchers().find(x => String(x.id) === String(id));
   if (!g) return;
   _edited = g.id;
   // Without a fetch the form carries the mask; the server leaves it standing as "unchanged".
@@ -369,7 +366,7 @@ export async function saveVoucher() {
 
 /** @param {string} id */
 export async function deleteVoucher(id) {
-  const g = _vouchers.find(x => String(x.id) === String(id));
+  const g = vouchers().find(x => String(x.id) === String(id));
   if (!g) return;
   // A voucher is cash, hence the question; the server keeps the card for the undo: the toast
   // restores it with PIN and PDF, as with the wanted list (js/deletion.js).
@@ -409,7 +406,7 @@ export async function toggleVoucherPin(id) {
  */
 /** @param {string} id */
 export async function openVoucherPdf(id) {
-  const g = _vouchers.find(x => String(x.id) === String(id));
+  const g = vouchers().find(x => String(x.id) === String(id));
   const f = await pdfRelease(`/v2/vouchers/${id}/pdf-grant`);
   if (!f) return;
   const r = await apiRaw('GET', `/v2/vouchers/${id}/pdf?ticket=${encodeURIComponent(f.ticket)}`, {
@@ -446,7 +443,7 @@ async function pdfRelease(path) {
  */
 /** @param {string} id @param {string} field */
 export async function copyVoucher(id, field) {
-  const g = _vouchers.find(x => String(x.id) === String(id));
+  const g = vouchers().find(x => String(x.id) === String(id));
   if (!g) return;
   const k = await fetchPlaintext(g.id);
   if (!k) return;
@@ -630,3 +627,8 @@ if (typeof document !== 'undefined') {
     }
   });
 }
+
+registerView('vouchers', { open: loadVouchers });
+
+// A balance lookup or a restore elsewhere changed the list.
+subscribe('vouchersChanged', () => loadVouchers());

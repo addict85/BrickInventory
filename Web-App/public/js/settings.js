@@ -1,6 +1,4 @@
 import { emit } from './events.js';
-import { loadHousehold } from './household.js';
-import { loadUsers } from './user-management.js';
 import { registerTarget } from './targets.js';
 import { registerActions } from './registry.js';
 import { I18N, LANG, applyLang, locale, t, tRaw } from '../i18n.js';
@@ -9,8 +7,6 @@ import { ico, G, buttonBusy, setHtml } from './dom.js';
 import { responseError, fieldError, passwordRuleText } from './form.js';
 import { _updateLangSelect, applyTheme, initDefaultCondition, showUsernames } from './account.js';
 import { reportAtField, toast, showError } from './messages.js';
-import { loadParts } from './parts.js';
-import { loadMinifigs } from './minifigs.js';
 import { reportSection } from './router.js';
 import { clearerReason } from './components.js';
 import {
@@ -23,6 +19,8 @@ import {
 import { html } from './escaping.js';
 import { confirmDelete, withStepUp } from './confirm-prompt.js';
 import { COUNTRY_TO_CURRENCY, DEFAULT_CURRENCY } from './currencies.js';
+import { loadMonitor, loadSchedules, stopMonitor } from './monitor.js';
+import { registerView } from './view-hooks.js';
 // Settings: profile, theme, source credentials, mail, cache, QR login and config
 // import/export. Household, user management, alerts and storage locations have their own files.
 
@@ -323,7 +321,7 @@ async function saveCurrency() {
   }
   setAccountCurrency(value);
   if (settingsSnapshot) settingsSnapshot.currency = value;
-  await loadHousehold().catch(() => {});
+  emit('householdChanged');
   emit('metricsLoad');
   if (document.getElementById('tab-gallery')?.classList.contains('active')) emit('collectionLoad');
   reportAtField(G('s-cur'));
@@ -457,7 +455,7 @@ function applySettings(s) {
     api('GET', '/v2/settings/theme').then(d => {
       if (d.success) _set('mon-app-theme', d.preset ?? 'classic');
     });
-    loadUsers();
+    emit('usersChanged');
     loadSmtpSettings(s);
   }
   if (loggedInAccount?.isAdmin) loadRateLimitStats();
@@ -465,7 +463,7 @@ function applySettings(s) {
 export async function loadSettings() {
   // Show cached data right away, so the tab never appears empty
   if (settingsSnapshot) applySettings(settingsSnapshot);
-  loadHousehold();
+  emit('householdChanged');
   const d = await api('GET', '/v2/settings/raw');
   if (!d.success) return;
   setSettingsSnapshot(d.settings);
@@ -566,9 +564,8 @@ G('btn-dall').onclick = async () => {
     return;
   }
   toast(tRaw('settings.delete_all.done', { n: d.sets + d.parts + d.minifigs }), 'success');
-  emit('collectionLoad');
-  loadParts();
-  loadMinifigs();
+  // Sets, parts and figures are all gone: every list reloads.
+  emit('stockChanged');
   emit('metricsLoad');
 };
 G('btn-account-delete').onclick = async () => {
@@ -722,4 +719,37 @@ registerActions({
   toggleSecret,
   saveRegEnabled,
   importConfig,
+});
+
+registerView('settings', {
+  open: () => {
+    loadSettings();
+    if (loggedInAccount?.isAdmin) {
+      loadApiLimits();
+      loadCacheTtl();
+      loadSchedules();
+    }
+  },
+  reload: () => {
+    loadSettings();
+    loadProfile();
+  },
+});
+registerView('monitor', {
+  open: () => {
+    loadMonitor();
+    loadCacheStats();
+    loadRateLimitStats();
+  },
+  reload: () => {
+    loadMonitor();
+    loadCacheStats();
+  },
+  leave: stopMonitor,
+});
+registerView('profile', {
+  open: () => {
+    loadSettings();
+    loadProfile();
+  },
 });

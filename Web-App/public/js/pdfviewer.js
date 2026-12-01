@@ -456,3 +456,15 @@ function printPdfViewer() {
 
 // The buttons in the PDF window register here: the handler belongs to the module that implements it.
 registerActions({ closePdfViewer, printPdfViewer, pdfZoomIn, pdfZoomOut, pdfZoomReset });
+
+/**
+ * @param {string} href
+ * @param {string} desc
+ * @param {Event | undefined} ev
+ */
+export function openPdfViewerLink(href, desc, ev) {
+  ev?.preventDefault();
+  openPdfViewer(href, desc || '');
+}
+
+registerActions({ openPdfViewerLink });

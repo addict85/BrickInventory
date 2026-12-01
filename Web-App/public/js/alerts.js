@@ -10,6 +10,7 @@ import { uploadCsv } from './components.js';
 import { deleteRestorable } from './deletion.js';
 import { gallerySets } from './state.js';
 import { esc, html, rawHtml } from './escaping.js';
+import { registerView } from './view-hooks.js';
 // Settings, price alerts section: overview, change threshold, delete, CSV import.
 
 /** A price alert created directly from the overview, without going via the set. */
@@ -190,3 +191,5 @@ registerActions({
   importAlertsCsv,
   deleteAlert,
 });
+
+registerView('alerts', { open: loadAlertOverview });

@@ -9,6 +9,7 @@ import { html } from './escaping.js';
 import { deleteFinal } from './deletion.js';
 import { loadLocationDefault } from './account-locations.js';
 import { loadLocations } from './detail-fields.js';
+import { registerView } from './view-hooks.js';
 // Settings, storage locations section: the pool of locations the detail fields pick from; create, rename,
 // set as default, delete.
 
@@ -176,3 +177,5 @@ registerActions({
   deleteLocation,
   toggleLocationDefault,
 });
+
+registerView('locations', { open: loadLocationManagement });

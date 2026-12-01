@@ -8,7 +8,8 @@ import { hideRbHint, showRbHint } from './account.js';
 import { toast, discardToasts, showError } from './messages.js';
 import { openCapture, clearerReason } from './components.js';
 import { html } from './escaping.js';
-import { accountCurrency, setAccountCurrency } from './state.js';
+import { accountCurrency, loggedInAccount, setAccountCurrency } from './state.js';
+import { subscribe } from './events.js';
 
 // ═══ First-run setup wizard (server: routes/api/settings.ts /settings/einrichtung) ═
 // Admins only, and only while something is still missing. "Later" just closes it — the wizard comes back
@@ -269,4 +270,9 @@ registerActions({
   setupPassword,
   setupSource,
   setupTarget,
+});
+
+subscribe('appShown', () => {
+  // The wizard is for a fresh installation and only for administrators.
+  if (loggedInAccount?.isAdmin) checkSetup();
 });

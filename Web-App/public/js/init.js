@@ -7,6 +7,7 @@ import { emptyState, ico, G, buttonBusy, queryAll, setHtml } from './dom.js';
 import { fieldError, isSetNumber } from './form.js';
 import { toast, showError } from './messages.js';
 import { buildWantedXmlPieces } from './bricklink-xml.js';
+import { subscribe } from './events.js';
 
 // Safety net for unhandled errors and the temporary parts list. The application is started by
 // session.js (startApp), not when loading this module.
@@ -721,6 +722,23 @@ registerActions({
  * Imported bindings are read-only in ES modules. The function keeps the knowledge of what "empty" means for
  * this state where the state is defined.
  */
+/** The build list of one account must not survive into the next login. */
+subscribe('loggedOut', () => {
+  resetPartsList();
+  const plResult = G('pl-result');
+  if (plResult) plResult.replaceChildren();
+  const plSetsEl = G('pl-sets');
+  if (plSetsEl) plSetsEl.replaceChildren();
+  const plStatus = G('pl-status');
+  if (plStatus) plStatus.textContent = '';
+  ['btn-pl-pdf', 'btn-pl-bl', 'pl-bl-condition', 'pl-stock-row'].forEach(id => {
+    const el = G(id);
+    if (el) el.style.display = 'none';
+  });
+});
+subscribe('appStart', () => plRenderSets());
+subscribe('appShown', () => plInit());
+
 export function resetPartsList() {
   _plParts = null;
   _plSets = [];

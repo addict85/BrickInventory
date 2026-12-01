@@ -15,14 +15,11 @@ import { withStepUp } from './confirm-prompt.js';
 import { acceptMailLink, openMailLink } from './mail-link.js';
 import { setGallerySets, setAccount, setSettingsSnapshot, setAccountCurrency, loggedInAccount } from './state.js';
 import { routeOnStart } from './router.js';
-import { plInit, resetPartsList, plRenderSets } from './init.js';
 import { bindGlobalErrorHandlers } from './error-capture.js';
 import { checkSession, sessionUnresolved, removeStartupScaffold, waitForStartup, showOffline } from './start-box.js';
 import { gibCheckOnLoad, resetGive } from './progress.js';
-import { checkSetup } from './setup.js';
 import { setupCheckButtonRefresh } from './setup-status.js';
 import { initScrollbar } from './scrollbar.js';
-import { bindTabs, refreshPageName } from './navigation.js';
 import { loadHouseholdMembers } from './account-locations.js';
 import { showOpenAlerts } from './detail-fields.js';
 import { DEFAULT_CURRENCY } from './currencies.js';
@@ -30,8 +27,7 @@ import { DEFAULT_CURRENCY } from './currencies.js';
 /** Starts the application. Called exclusively from js/main.js, after all modules have been evaluated. */
 export function startApp() {
   bindGlobalErrorHandlers();
-  bindTabs();
-  plRenderSets();
+  emit('appStart');
   // Own scroll bar; the browser's one is hidden via CSS.
   initScrollbar();
   checkAuth();
@@ -445,18 +441,7 @@ function showLogin(o = {}) {
     if (el) el.replaceChildren();
   });
   setGallerySets([]);
-  resetPartsList();
-  // Clear partslist DOM so it doesn't persist after re-login
-  const plResult = G('pl-result');
-  if (plResult) plResult.replaceChildren();
-  const plSetsEl = G('pl-sets');
-  if (plSetsEl) plSetsEl.replaceChildren();
-  const plStatus = G('pl-status');
-  if (plStatus) plStatus.textContent = '';
-  ['btn-pl-pdf', 'btn-pl-bl', 'pl-bl-condition', 'pl-stock-row'].forEach(id => {
-    const el = G(id);
-    if (el) el.style.display = 'none';
-  });
+  emit('loggedOut');
   G('login-screen').style.display = 'flex';
   removeStartupScaffold();
   G('app').style.display = 'none';
@@ -487,8 +472,7 @@ async function checkRegistrationEnabled() {
 }
 
 function showApp() {
-  bindTabs();
-  plInit();
+  emit('appShown');
   setTimeout(() => {
     gibCheckOnLoad();
   }, 1000);
@@ -500,8 +484,6 @@ function showApp() {
   const household = loadHouseholdMembers();
   // Price alerts fired since the last visit — the counterpart to the Android app's hourly fetch.
   showOpenAlerts();
-  // Setup wizard for a fresh installation (admins only).
-  if (loggedInAccount?.isAdmin) checkSetup();
   // ?set=<number> opens the set directly (button of the price alert mail). Here and not on load, because only
   // here a session exists. Opening happens via the address #/set/…: routeOnStart() below closes every
   // dialog the address does not name. The parameter is dropped, so that F5 does not redeem a link again.
@@ -576,7 +558,7 @@ function showApp() {
     removeStartupScaffold,
   );
   routeOnStart();
-  refreshPageName();
+  emit('appRouted');
 }
 /** @type {[string, string][]} */
 const LOGIN_REQUIRED = [

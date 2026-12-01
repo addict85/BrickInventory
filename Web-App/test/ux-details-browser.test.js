@@ -25,6 +25,7 @@ const { startApp } = require('./helpers/app-browser');
 test('UX details', { timeout: 240_000 }, async t => {
   const a = await startApp(t, {
     name: `uxdet_${process.pid}`,
+    currency: null,
     holding: async db => {
       // The wizard opens over an empty collection while setup is not finished.
       await db.run(`DELETE FROM global_settings WHERE key IN ('einrichtung_erledigt', 'default_currency')`);

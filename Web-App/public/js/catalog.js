@@ -14,6 +14,7 @@ import { setLastImportAt, loggedInAccount, settingsSnapshot } from './state.js';
 import { esc, html, joinHtml } from './escaping.js';
 import { handleSseEvent, hideProgress, showProgress, streamDone, streamRequest } from './progress.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
+import { registerView } from './view-hooks.js';
 
 // The data source is /api/v2/catalog/* (local rb_* tables from the daily CSV sync) — paginated
 // on the server side, since the catalog comprises ~25k sets.
@@ -670,3 +671,5 @@ function _initYearRail() {
       : null,
   );
 }
+
+registerView('catalog', { open: initCatalog, reset: resetCatalog });

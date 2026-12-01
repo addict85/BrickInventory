@@ -29,6 +29,7 @@ const ESC = key('Escape', 'Escape', 27);
 test('add dialog: catalog suggestions and one currency list', { timeout: 180_000 }, async t => {
   const a = await startApp(t, {
     name: `suggest_${process.pid}`,
+    currency: null,
     holding: async db => {
       await db.run(`INSERT INTO rb_themes (id, name) VALUES (158,'Star Wars') ON CONFLICT DO NOTHING`);
       for (const [n, name, year] of [

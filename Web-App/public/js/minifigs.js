@@ -1,7 +1,6 @@
-// The minifigures tab: figures from sets and manually captured figures, plus the shared helpers for
-// manual tables and CSV status.
+// The minifigures tab: figures from sets and manually captured figures (helpers in manual-items.js).
 import { loadGuard } from './load-guard.js';
-import { subscribe, emit } from './events.js';
+import { subscribe } from './events.js';
 import { genuine, registerActions } from './registry.js';
 import {
   listLoadError,
@@ -13,18 +12,29 @@ import {
   skeletonTiles,
   tileName,
 } from './components.js';
-import { colorName, t, tRaw } from '../i18n.js';
-import { escHex, esc, html, rawHtml, joinHtml } from './escaping.js';
+import { t, tRaw } from '../i18n.js';
+import { esc, html, rawHtml } from './escaping.js';
 import { api } from './api.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl } from './images.js';
-import { emptyState, reportHits, G, TRASH_ICON_SVG, resetButton, activeTab, ico, setHtml, phoneWidth } from './dom.js';
-import { fmtDate, fmtMoney, fmtN } from './format.js';
+import { emptyState, reportHits, G, TRASH_ICON_SVG, resetButton, ico, setHtml } from './dom.js';
+import { fmtDate, fmtN } from './format.js';
 import { amountFromField, quantityFromField, purchaseDateValid } from './form.js';
-import { toast, showError } from './messages.js';
-import { addLocationParam, addScopeParam, scopeQuery } from './account-filter.js';
-import { deleteRestorable } from './deletion.js';
+import { toast } from './messages.js';
+import { addScopeParam, scopeQuery } from './account-filter.js';
 import { accountCurrency } from './state.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
+import { registerView } from './view-hooks.js';
+import {
+  csvImportStatus,
+  deleteManualFig,
+  manualMinifigs,
+  manualQuery,
+  manualTable,
+  priceOriginHint,
+  setManualMinifigs,
+  tablesView,
+} from './manual-items.js';
+import { atPhoneSwitch } from './dom.js';
 
 // ── MINIFIGS ──────────────────────────────────────────────────────────────
 /**
@@ -310,33 +320,10 @@ export function renderFigs(list, target) {
   );
 }
 
-/** @param {string} figNumber @param {number|string} [owner] see deleteManualPart */
-export async function deleteManualFig(figNumber, owner) {
-  const d = await deleteRestorable({
-    request: () =>
-      api(
-        'DELETE',
-        `/v2/minifigs/${encodeURIComponent(figNumber)}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`,
-      ),
-    message: tRaw('figs.deleted'),
-    focus: `.man-tile[data-arg="fig"][data-arg2="${CSS.escape(figNumber)}"]`,
-  });
-  if (!d) return false;
-  loadMinifigs();
-  loadManualFigsTable();
-  return true;
-}
-
-/** @type {ManualMinifig[]} */
-let manualFigsCache = [];
-/** The most recently loaded manually captured figures (read only). */
-export function manualMinifigs() {
-  return manualFigsCache;
-}
 export async function loadManualFigsTable() {
   const d = await api('GET', `/v2/minifigs/manual${manualQuery('minifigs', 'fig-search')}`);
   if (!d.success) return;
-  manualFigsCache = d.figs || [];
+  setManualMinifigs(d.figs || []);
   renderManualFigsTable();
 }
 
@@ -353,7 +340,7 @@ function reconcileMinifigsEmpty() {
   const box = G('manual-figs-box');
   G('tab-minifigs')?.classList.remove('collection-empty');
   if (box) box.style.display = _manualMinifigsEmpty === false ? '' : 'none';
-  const n = manualFigsCache.length;
+  const n = manualMinifigs().length;
   if (G('manual-figs-n')) G('manual-figs-n').textContent = n ? tRaw('parts.group_types', { n }) : '';
   if (_setMinifigsEmpty !== true) return;
   const el = G('figs-list');
@@ -391,21 +378,21 @@ export function resetMinifigsFilter() {
 export function renderManualFigsTable() {
   const el = G('manual-figs-list');
   if (!el) return;
-  _manualMinifigsEmpty = !manualFigsCache.length;
+  _manualMinifigsEmpty = !manualMinifigs().length;
   reconcileMinifigsEmpty();
-  if (!manualFigsCache.length) {
+  if (!manualMinifigs().length) {
     el.replaceChildren();
     return;
   }
   if (tablesView('figs-view')) {
-    setHtml(el, manualTable(manualFigsCache, 'fig'));
+    setHtml(el, manualTable(manualMinifigs(), 'fig'));
     if (typeof window.__bimLabelTables === 'function') window.__bimLabelTables(el.querySelector('table'));
     return;
   }
   setHtml(
     el,
     html`<div class="man-grid">
-    ${manualFigsCache.map(f => {
+    ${manualMinifigs().map(f => {
       const imgSrc = imgUrl(thumbUrl(f.image_local || f.image_url) || f.image_local || f.image_url || '', true);
       const img = imgSrc
         ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'figur' })
@@ -432,32 +419,6 @@ export function renderManualFigsTable() {
     })}
   </div>`,
   );
-}
-
-/** @param {string} figNumber @param {object} body @param {number | string} [owner] owner of the card — see deleteManualPart. */
-export async function updateManualFig(figNumber, body, owner) {
-  const d = await api(
-    'PUT',
-    `/v2/minifigs/${encodeURIComponent(figNumber)}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`,
-    body,
-  );
-  if (d.success) {
-    toast(tRaw('settings.saved'), 'success');
-    loadManualFigsTable();
-    loadMinifigs();
-    if (activeTab() === 'finance') emit('financesLoad');
-  } else showError(d);
-}
-
-/**
- * Hint when the purchase price comes from the other condition: BrickLink often lists only one. Adopt and
- * mark it, so that the fallback is neither invisible nor leaves the field empty. One helper for parts and
- * figures.
- * @param {string | null | undefined} state 'N' | 'U' | null — null means "nothing to say".
- */
-export function priceOriginHint(state) {
-  if (state !== 'N' && state !== 'U') return '';
-  return t(state === 'N' ? 'price.from_other_condition_new' : 'price.from_other_condition_used');
 }
 
 G('btn-add-fig')?.addEventListener('click', async () => {
@@ -519,31 +480,6 @@ G('btn-add-fig')?.addEventListener('click', async () => {
   }
 });
 
-// Persistent status/hint line for the CSV import (parts & minifigures)
-/**
- * @param {string} elId
- * @param {string} state
- * @param {string} msg
- */
-export function csvImportStatus(elId, state, msg) {
-  const el = G(elId);
-  if (!el) return;
-  if (state === 'hide') {
-    el.style.display = 'none';
-    el.textContent = '';
-    return;
-  }
-  /** @type {Record<string, string>} */
-  const styles = {
-    running: 'background:var(--b100);color:var(--b700)',
-    success: 'background:var(--g100);color:var(--g700)',
-    warn: 'background:var(--s100);color:var(--s600)',
-    error: 'background:var(--r100);color:var(--r700)',
-  };
-  el.style.cssText = `display:block;font-size:var(--fs-3);margin-bottom:1rem;padding:.55rem .8rem;border-radius:8px;font-weight:600;${styles[state] || styles.running}`;
-  el.textContent = msg;
-}
-
 async function importFigsCsv() {
   const d = await uploadCsv({
     field: 'fig-csv-file',
@@ -563,99 +499,6 @@ G('btn-fig-csv-template').onclick = e => {
   a.click();
 };
 
-/**
- * Query part of the manual lists: account filter AND search text. scopeQuery() alone let the search pass the
- * manual tiles by, although the filter bar stands above both lists. Filtering happens on the server.
- * @param {string} view     name of the scope ('parts' | 'minifigs')
- * @param {string} searchId  ID of the filter bar's search field
- */
-export function manualQuery(view, searchId) {
-  const p = new URLSearchParams();
-  addScopeParam(p, view);
-  // The storage location filter stands in the same bar and thus belongs to the same promise. It only exists
-  // for gallery and parts (LOCATION_VIEWS in account-filter.js); for 'minifigs' addLocationParam appends nothing, and
-  // that is why getManualMinifigs does not know it either.
-  addLocationParam(p, view);
-  const q = G(searchId)?.value?.trim();
-  if (q) p.set('search', q);
-  const s = p.toString();
-  return s ? '?' + s : '';
-}
-
-/** @param {ManualPart | ManualMinifig} p @param {boolean} isPart */
-function manualImageCell(p, isPart) {
-  const imgSrc = imgUrl(thumbUrl(p.image_local || p.image_url) || p.image_local || p.image_url || '', true);
-  const ph = isPart ? 'teil' : 'figur';
-  return imgSrc
-    ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph })
-    : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent(ph)}</span>`;
-}
-
-/** For the part the trash carries (number, color, owner), for the figure (number, owner) — the same
- * order as on the tiles. @param {ManualPart | ManualMinifig} p @param {boolean} isPart @param {unknown} number */
-function manualDeleteButton(p, isPart, number) {
-  const deleteClick = isPart ? 'deleteManualPartStop' : 'deleteManualFigStop';
-  const deleteTitle = tRaw(isPart ? 'parts.delete.title' : 'figs.delete');
-  const deleteArgs = isPart
-    ? `data-arg="${esc(number)}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}"`
-    : `data-arg="${esc(number)}" data-arg2="${p.user_id || ''}"`;
-  return html`<button class="delbtn" data-click="${deleteClick}"${genuine()} ${rawHtml(deleteArgs)} title="${deleteTitle}" aria-label="${deleteTitle}">${TRASH_ICON_SVG}</button>`;
-}
-
-/** @param {ManualPart | ManualMinifig} p @param {boolean} isPart @param {'part'|'fig'} kind */
-function manualRow(p, isPart, kind) {
-  const number = isPart ? p.part_number : p.fig_number;
-  const blNumber = (isPart ? p.bl_part_number : p.bl_fig_number) || number;
-  const name = isPart ? p.part_name : p.fig_name;
-  const price = p.avg_purchase_price ?? p.unit_price ?? p.purchase_price;
-  return html`<tr data-style="cursor:pointer" data-click="openManDetail" data-arg="${kind}" data-arg2="${number}" data-arg3="${isPart ? p.color_id || 0 : 0}">
-    <td>${manualImageCell(p, isPart)}</td>
-    <td>${rowsButton(
-      { click: 'openManDetail', arg: kind, arg2: String(number), arg3: isPart ? Number(p.color_id) || 0 : 0 },
-      html`<span data-style="font-family:var(--mono);font-size:var(--fs-1);color:var(--b600)" title="${number}">${blNumber}</span>`,
-      tRaw('row.open', { name: name || number, nr: blNumber }),
-    )}</td>
-    <td data-style="max-width:200px">${name || '—'}</td>
-    ${isPart ? html`<td><div data-style="display:flex;align-items:center;gap:5px">${p.color_hex ? html`<div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>` : ''}${colorName(/** @type {string | null | undefined} */ (p.color_name))}</div></td>` : ''}
-    <td><span data-style="font-family:var(--mono);font-weight:600;color:var(--b700)">${p.quantity || 0}</span></td>
-    <td>${condBadges(p, true)}</td>
-    <td class="price">${fmtMoney(price, accountCurrency)}</td>
-    <td data-style="font-size:var(--fs-1);color:var(--mut)">${p.storage || ''}</td>
-    <td>${manualDeleteButton(p, isPart, number)}${ownerBadges(p)}</td>
-  </tr>`;
-}
-
-/**
- * The manually captured items as a table: the view switch stands above both lists and must apply to
- * both. One function for parts and figures, so that the two tables do not drift apart.
- * @param {(ManualPart | ManualMinifig)[]} items  the entries from the respective cache.
- * @param {'part'|'fig'} kind
- */
-export function manualTable(items, kind) {
-  const isPart = kind === 'part';
-  const header = [
-    t('col.image_th'),
-    isPart ? t('col.part_nr') : t('col.number'),
-    t('col.name'),
-    ...(isPart ? [t('col.color')] : []),
-    t('detail.qty'),
-    t('common.condition'),
-    t('detail.purchase_price'),
-    t('detail.storage'),
-    '',
-  ];
-  const row = (/** @type {ManualPart | ManualMinifig} */ p) => manualRow(p, isPart, kind);
-  return html`<div class="tw"><table class="dt" aria-label="${tRaw(isPart ? 'parts.manual_section' : 'finance.figs_section')}" data-style="font-size:var(--fs-2)"><thead><tr>${header.map(h => html`<th>${rawHtml(h)}</th>`)}</tr></thead><tbody>${joinHtml(items.map(row))}</tbody></table></div>`;
-}
-
-/**
- * Is the tab's switch set to "table"?
- * @param {string} id
- */
-export function tablesView(id) {
-  return G(id)?.value === 'table' && !phoneWidth();
-}
-
 subscribe('stockChanged', () => {
   loadMinifigs();
   loadManualFigsTable();
@@ -668,3 +511,32 @@ registerActions({
   filterFigs,
   importFigsCsv,
 });
+
+registerView('minifigs', {
+  open: loadMinifigs,
+  reset: resetMinifigsFilter,
+  reload: () => {
+    loadMinifigs();
+    loadManualFigsTable();
+  },
+});
+
+// A capture, a change or a deletion elsewhere (item detail, wanted XML): both lists anew.
+subscribe('figsChanged', () => {
+  loadMinifigs();
+  loadManualFigsTable();
+});
+
+/**
+ * The figures tab's view switch applies to both lists: it sits above both, so it also switches the
+ * manually recorded figures.
+ */
+function renderFigsAll() {
+  renderFigs(allMinifigs());
+  renderManualFigsTable();
+}
+atPhoneSwitch(() => {
+  if (G('figs-view')?.value === 'table') renderFigsAll();
+});
+
+registerActions({ renderFigsAll });

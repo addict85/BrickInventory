@@ -21,7 +21,7 @@ import {
   setQuantitiesField,
 } from './detail-fields.js';
 import { deleteFinal } from './deletion.js';
-import { delSet, reimportParts } from './collection.js';
+import { delSet, reimportParts } from './set-commands.js';
 import { detailRow, accountDisplay, orStroke, skeletonRows, openCapture } from './components.js';
 import { priceChartSVG, renderMarketRows } from './charts.js';
 import { chartWidth } from './chart-axes.js';
@@ -587,3 +587,48 @@ registerActions({
   uploadInstr,
   openModal,
 });
+
+/**
+ * @param {Event} ev
+ * @this {HTMLElement}
+ */
+function lightboxBackdrop(ev) {
+  if (ev && ev.target === this) closeImageLightbox();
+}
+
+/**
+ *
+ * Prefers data-orig over this.src: since the switch to thumbnails the tiles show a shrunk version, which
+ * would look blurry in the zoom. data-orig carries the full resolution.
+ * @this {HTMLElement}
+ */
+function openImageLightboxFromEl() {
+  // Called from the image itself or from the button around a dialog image.
+  const img = this instanceof HTMLImageElement ? this : this.querySelector('img');
+  if (!img) return;
+  const src = img.dataset.orig && img.dataset.orig !== '/assets/set-placeholder.svg' ? img.dataset.orig : img.src;
+  // The dialog's title names what the image shows (set, part, figure), with a subtitle carrying the number.
+  const dialog = this.closest('.ovl');
+  const name = [
+    dialog?.querySelector('.mtit')?.textContent,
+    dialog?.querySelector('.msubtitle, [id$="-sub"]')?.textContent,
+  ]
+    .map(s => (s || '').trim())
+    .filter(Boolean)
+    .join(' – ');
+  openImageLightbox(typeof fullUrl === 'function' ? fullUrl(src) : src, name);
+}
+
+export function mQtyDec() {
+  const n = parseInt(G('m-qty').value || '1', 10);
+  if (n <= 1) return;
+  setQuantitiesField(n - 1);
+  autosaveSet();
+}
+
+export function mQtyInc() {
+  setQuantitiesField(parseInt(G('m-qty').value || '1', 10) + 1);
+  autosaveSet();
+}
+
+registerActions({ lightboxBackdrop, openImageLightboxFromEl, mQtyDec, mQtyInc });
