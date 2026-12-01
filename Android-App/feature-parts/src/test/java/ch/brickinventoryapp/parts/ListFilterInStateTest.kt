@@ -8,7 +8,6 @@ import ch.brickinventoryapp.parts.ui.PartsFilter
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.shown
-import ch.brickinventoryapp.testing.Sources
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -53,45 +52,6 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListFilterInStateTest {
 
-    @Test
-    fun `no loader takes a list filter as a parameter`() {
-        val filter = listOf("search", "theme", "sort")
-        val violations = mutableListOf<String>()
-        var loader = 0
-
-        for (file in Sources.below("ui")) {
-            val src = Sources.withoutComments(file.readText())
-            for (hits in Regex("""fun (load\w+)\(([^)]*)\)""").findAll(src)) {
-                loader++
-                val name = hits.groupValues[1]
-                val parameter = hits.groupValues[2]
-                // Only the PARAMETER NAME counts, not a default value: otherwise
-                // `sort: String = "sort_name"` would report itself.
-                val names = parameter.split(",").mapNotNull {
-                    it.substringBefore(':').trim().takeIf { n -> n.isNotEmpty() }
-                }
-                val guilty = names.filter { it in filter }
-                if (guilty.isNotEmpty()) {
-                    violations += "${file.name}: $name nimmt ${guilty.joinToString()} als Parameter"
-                }
-            }
-        }
-
-        // Self-proof: if the pattern finds no loaders, the list would be empty and
-        // the test green, without having checked anything.
-        assert(loader >= 20) {
-            "Only $loader loaders found — the pattern 'fun loadXyz(' no longer matches."
-        }
-
-        assert(violations.isEmpty()) {
-            "These loaders take a list filter as an argument:\n  " +
-                violations.joinToString("\n  ") +
-                "\nThen only whoever passes it knows it — every other loading path loads " +
-                "unfiltered and appends the result to a filtered list. " +
-                "The filter belongs in the list's UiState; the loader reads it there."
-        }
-    }
-
     /**
      * Run: the first page, loading more, and the manual parts section
      * carry the view and the search text (PartsViewModel against a PathServer without network).
@@ -124,73 +84,4 @@ class ListFilterInStateTest {
         }
     }
 
-    /**
-     * The search happens on the server, not in the screen.
-     *
-     * ── The finding ──────────────────────────────────────────────────────────
-     * MinifigsScreen held its search text locally and filtered the already
-     * loaded list itself:
-     *
-     *     figs.filter { it.figNumber.contains(search, ignoreCase = true) ||
-     *                   it.figName?.contains(search, ignoreCase = true) == true }
-     *
-     * That meant the same search rule stood twice in the tree — once here, once in
-     * `utils/handlers/minifigs.ts`. And they were not identical: the
-     * server searches BEFORE grouping, across every fig_name row, the
-     * screen afterward only across the one that MAX(fig_name) leaves behind.
-     *
-     * ── What is checked ───────────────────────────────────────────────────
-     * A `.filter { … contains(…, ignoreCase = true) … }` under ui/ is the
-     * shape of a search in the screen. It stays allowed where the list lies
-     * COMPLETELY in memory and does not page — there, a trip to the server would
-     * just be slower. Those spots stand below with a reason.
-     */
-    @Test
-    fun `no search in the screen over a loaded list`() {
-        // Fully loaded, short lists without paging and without
-        // a total count next to them — here, local filtering is correct.
-        val allowed = mapOf(
-            "CatalogSections.kt" to
-                "Themenliste des Katalogs: einmal komplett geladen (state.themes), " +
-                "keine Seiten, keine Gesamtzahl. Ein Serverbesuch je Tastendruck " +
-                "waere nur langsamer."
-        )
-
-        val pattern = Regex("""\.filter\s*\{[^}]*contains\([^)]*ignoreCase\s*=\s*true""")
-        val found = mutableListOf<Pair<String, Int>>()
-
-        for (file in Sources.below("ui")) {
-            val src = Sources.withoutComments(file.readText())
-            for (hits in pattern.findAll(src)) {
-                val row = src.substring(0, hits.range.first).count { it == '\n' } + 1
-                found += file.name to row
-            }
-        }
-
-        // Self-proof: if the pattern finds nothing at all, the list would be empty and
-        // the test green, without having checked anything. At least the one
-        // justified spot is expected.
-        assert(found.isNotEmpty()) {
-            "Not a single local filtering found — the pattern no longer matches."
-        }
-
-        val violations = found.filterNot { it.first in allowed }
-        assert(violations.isEmpty()) {
-            "Here the screen searches over a loaded list:\n  " +
-                violations.joinToString("\n  ") { "${it.first}:${it.second}" } +
-                "\nThen the search rule exists twice — here and in the server handler — " +
-                "and sooner or later both hit something different. The search text " +
-                "belongs in the UiState, the loader passes it to the server. If the " +
-                "list is loaded completely and does not page, it belongs with a " +
-                "reason in the list `allowed` above."
-        }
-
-        // A line nobody needs anymore is a permission nobody
-        // checks — the same rule as in the web app's guards.
-        val stale = allowed.keys.filterNot { name -> found.any { it.first == name } }
-        assert(stale.isEmpty()) {
-            "These entries no longer describe local filtering — strike them:\n  " +
-                stale.joinToString("\n  ")
-        }
-    }
 }

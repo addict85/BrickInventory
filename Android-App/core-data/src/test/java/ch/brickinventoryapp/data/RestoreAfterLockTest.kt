@@ -47,9 +47,9 @@ private const val PATIENCE_MS = 120_000L
  *
  * Counter-checks (Robolectric, local, Nov 27, 2026):
  *   restoreAfterLock() back to `val token = authToken.first()` → red „a restore while the keystore
- *     is locked …“ (mirror was ""); counter-checks/restore-after-lock-takes-empty.patch
+ *     is locked …“ (mirror was "")
  *   token mirror reports readToken's "" as is (no LockedState marker) → red „a disk change read
- *     while locked …“ (mirror was ""); counter-checks/token-mirror-takes-locked-empty.patch
+ *     while locked …“ (mirror was "")
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])

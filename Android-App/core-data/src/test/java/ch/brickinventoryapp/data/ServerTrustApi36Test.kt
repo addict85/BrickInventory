@@ -53,7 +53,7 @@ import javax.net.ssl.SSLContext
  * built as NetworkModule builds it; the "system" roots are a trust store with one test root,
  * so the chain is publicly valid for the system check.
  *
- * Counter-check (counter-checks/api36-first-contact-one-tap.patch): transcriptNeeded for
+ * Counter-check: transcriptNeeded for
  * FIRST_CONTACT and KEY_NEW again `SDK_INT < 36` → red “on API 36 first contact and a new server
  * key …” (“a tap is not enough on first contact”).
  *

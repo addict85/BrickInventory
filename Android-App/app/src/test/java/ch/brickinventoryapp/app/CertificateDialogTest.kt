@@ -40,12 +40,12 @@ import java.util.Base64
  * is not on the screen (only the beginning). Every question except a code deviation,
  * first contact and a new key under a public CA included, is typed.
  *
- * Counter-checks (Robolectric, measurable only in CI; job `counter-checks`):
+ * Counter-checks (Robolectric, each measured red once):
  *   (a) in the dialog again `fingerprintReadable(question.fingerprint)` instead of the
  *       beginning → red “whoever types it sees no part that is to be typed”
  *       (patch certificate-shows-everything)
  *   (b) the trust button active without input for USER_CA → red “via a user CA …”
- *       (counter-checks/user-ca-one-tap.patch)
+ *
  *   (c) CertificateDialog without the branch for CODE_MISMATCH → red “if the
  *       server deviates from the code …” (patch code-mismatch-in-dialog)
  *   (d) the field again with the whole sentence as label, without explanation below →
@@ -59,7 +59,7 @@ import java.util.Base64
  *   (j) no field for KEY_NEW → red “a new server key is typed …”
  *       (patch key-new-dialog-without-field)
  *   (k) the trust button active without input on first contact → red “on first contact it is typed …”
- *       (counter-checks/first-contact-dialog-one-tap.patch)
+ *
  *   (l) the scan offered under a public CA too (`codeScan.takeIf { true }`) → red “under a public
  *       CA there is nothing to scan” (patch certificate-scan-public)
  *   (m) scanError() silent for FITS_NOT → red “a scanned code that does not fit …”

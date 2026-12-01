@@ -11,7 +11,7 @@ import java.util.Base64
  * The certificate code from the web app (`brickinventory-cert:v1:spki-sha256:<hex>`): parsed
  * strictly, compared over all 32 bytes.
  *
- * Counter-checks (counter-checks/, job `counter-checks`):
+ * Counter-checks:
  *   (a) check() compares only the last 12 bytes → red “a code that differs only in the front
  *       does not fit” (certificate-code-only-end.patch)
  *   (b) parse() without the version check → red “a different version is refused as unknown”

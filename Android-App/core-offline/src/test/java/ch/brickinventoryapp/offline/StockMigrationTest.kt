@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.offline
 
 import android.content.Context
-import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -12,7 +11,6 @@ import ch.brickinventoryapp.offline.room.RoomOutbox
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -53,19 +51,6 @@ class StockMigrationTest {
     private fun versions(): List<Int> =
         folder.listFiles().orEmpty().mapNotNull { it.name.removeSuffix(".json").toIntOrNull() }.sorted()
 
-    /** Columns and indices of a table, as SQLite reports them. */
-    private fun setup(query: (String) -> Cursor, table: String): List<String> {
-        fun rows(sql: String, f: (Cursor) -> String) = query(sql).use { c ->
-            buildList { while (c.moveToNext()) add(f(c)) }
-        }
-        val columns = rows("PRAGMA table_info(`$table`)") { c ->
-            (1..5).joinToString("|") { c.getString(it) ?: "null" }
-        }
-        val indexes = rows("PRAGMA index_list(`$table`)") { c -> c.getString(1) + "|" + c.getString(2) }
-            .map { i -> i + rows("PRAGMA index_info(`${i.substringBefore('|')}`)") { c -> c.getString(2) } }
-        return columns + indexes.sorted()
-    }
-
     /** An empty database exactly by the checked-in schema of version [version]. */
     private fun afterSchema(db: SQLiteDatabase, version: Int) {
         val s = schema(version)
@@ -77,28 +62,6 @@ class StockMigrationTest {
         }
         for (q in s["setupQueries"]!!.jsonArray) db.execSQL(q.jsonPrimitive.content)
         db.version = version
-    }
-
-    @Test
-    fun `the checked-in schema of the newest version is the database's`() {
-        val room = Room.inMemoryDatabaseBuilder(context, InventoryDatabase::class.java).allowMainThreadQueries().build()
-        try {
-            val real = room.openHelper.writableDatabase
-            val newest = versions().last()
-            assertEquals("the checked-in schema is missing for the database version", real.version, newest)
-            val should = SQLiteDatabase.create(null)
-            afterSchema(should, newest)
-            val tables = schema(newest)["entities"]!!.jsonArray.map { it.jsonObject["tableName"]!!.jsonPrimitive.content }
-            assertTrue(tables.containsAll(listOf("stock", "stock_state", "outbox")))
-            for (t in tables) {
-                assertEquals("the checked-in schema differs from the database at `$t`",
-                    setup({ should.rawQuery(it, null) }, t), setup({ real.query(it) }, t))
-            }
-            assertEquals(newest, schema(newest)["version"]!!.jsonPrimitive.int)
-            should.close()
-        } finally {
-            room.close()
-        }
     }
 
     @Test

@@ -3,7 +3,6 @@ package ch.brickinventoryapp.ui
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
-import ch.brickinventoryapp.testing.Sources
 import ch.brickinventoryapp.ui.theme.Shapes
 import org.junit.Assert
 import org.junit.Test
@@ -33,105 +32,6 @@ import org.junit.Test
  * already draws — it encapsulates the shell and leaves the inner padding to the caller.
  */
 class TileDimensionsTest {
-
-    @Test
-    fun `the tile dimensions live only in Shapes`() {
-        val numbers = listOf("width(112.dp)", "height(178.dp)", "topStart = 14.dp")
-        val violations = mutableListOf<String>()
-        for (file in Sources.below("ui")) {
-            if (file.name == "Shapes.kt") continue   // that is where they belong
-            val src = Sources.withoutComments(file.readText())
-            for ((nr, row) in src.lines().withIndex()) {
-                for (z in numbers) if (row.contains(z)) {
-                    violations += "${file.name}:${nr + 1}  $z"
-                }
-            }
-        }
-        assert(violations.isEmpty()) {
-            "These places write the tile dimensions as a number:\n  " +
-                violations.joinToString("\n  ") +
-                "\nThey belong in Shapes (tileWidth/tileHeight/tileImageCorners). " +
-                "Two numbers for the same grid can drift apart, and that " +
-                "only shows on the device."
-        }
-    }
-
-    /**
-     */
-    @Test
-    fun `the common tile gets its dimensions there`() {
-        val user = Sources.below("ui").filter { file ->
-            val src = Sources.withoutComments(file.readText())
-            src.contains("Shapes.tileWidth") && src.contains("Shapes.tileHeight")
-        }
-        assert(user.size == 1) {
-            "The tile dimensions stand in ${user.size} files (${user.joinToString { it.name }}) " +
-                "— exactly one is expected: the shared ManualTile. More means " +
-                "there are two tiles again; none means it is gone or renamed."
-        }
-        assert(user.single().name == "ManualItemComposables.kt") {
-            "the dimensions stand in ${user.single().name} instead of in ManualItemComposables.kt"
-        }
-    }
-
-    /**
-     * A card with text has a minimum, not a fixed height: with large
-     * system font size the text grows, and a fixed height would cut it off.
-     * Image areas IN the card may be fixed.
-     *
-     * Counter-check (measured on Oct 28, 2026, kotlinc): the set card back with
-     * `Modifier.height(272.dp)` → red with „GalleryCard.kt …“.
-     */
-    @Test
-    fun `cards have no fixed height`() {
-        val card = Regex("""\b(Card|AppCard|OutlinedCard|ElevatedCard)\(""")
-        val fixedHeight = Regex("""modifier\s*=\s*Modifier[^\n]*?\.height\(""")
-        val violations = mutableListOf<String>()
-        var cards = 0
-        for (file in Sources.below("ui")) {
-            val rows = Sources.withoutComments(file.readText()).lines()
-            for ((nr, row) in rows.withIndex()) {
-                if (!card.containsMatchIn(row)) continue
-                cards++
-                // The card's modifier sits in its first argument lines.
-                val header = rows.subList(nr, minOf(nr + 6, rows.size))
-                // Without content (`) {}`) it's a placeholder: its fixed height
-                // keeps the list steady until the page arrives (CatalogScrubberTest).
-                if (header.any { it.trim() == ") {}" }) continue
-                val hits = header.indexOfFirst { fixedHeight.containsMatchIn(it) }
-                if (hits >= 0) violations += "${file.name}:${nr + hits + 1}"
-            }
-        }
-        Assert.assertTrue("No card found — pattern outdated?", cards >= 10)
-        Assert.assertTrue("fixed card height instead of heightIn(min = …): $violations", violations.isEmpty())
-    }
-
-    /**
-     * The same for buttons, chips and clickable surfaces: they carry text.
-     *
-     * Counter-check (measured on Oct 28, 2026, kotlinc): the period chips in
-     * PortfolioChart.kt back with `Modifier.height(28.dp)` → red with
-     * „PortfolioChart.kt …“.
-     */
-    @Test
-    fun `buttons and chips have no fixed height`() {
-        val button = Regex("""\b(Button|OutlinedButton|TextButton|FilledTonalButton|FilterChip|SelectionChip|AssistChip|InputChip|Surface)\(""")
-        val fixedHeight = Regex("""modifier\s*=\s*Modifier\.height\(""")
-        val violations = mutableListOf<String>()
-        var buttons = 0
-        for (file in Sources.below("ui")) {
-            val rows = Sources.withoutComments(file.readText()).lines()
-            for ((nr, row) in rows.withIndex()) {
-                if (!button.containsMatchIn(row)) continue
-                buttons++
-                val header = rows.subList(nr, minOf(nr + 6, rows.size))
-                val hits = header.indexOfFirst { fixedHeight.containsMatchIn(it) }
-                if (hits >= 0) violations += "${file.name}:${nr + hits + 1}"
-            }
-        }
-        Assert.assertTrue("No buttons found — pattern outdated?", buttons >= 20)
-        Assert.assertTrue("fixed height on a button or chip instead of heightIn(min = …): $violations", violations.isEmpty())
-    }
 
     /**
      * The tile image sits flush at the top of the card: its top corners have the

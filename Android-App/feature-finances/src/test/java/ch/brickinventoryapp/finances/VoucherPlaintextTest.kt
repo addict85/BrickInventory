@@ -59,7 +59,7 @@ import java.io.File
  *  H  pdfWithOnceTicket() always false → red “PDF and export …” (the viewer
  *     retried a used-up ticket).
  *  I  The repository sends a password again with the PDF release → red “PDF and export …”
- *     (counter-checks/voucher-pdf-with-password.patch).
+ *.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoucherPlaintextTest {

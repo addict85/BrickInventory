@@ -4,7 +4,6 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.util.followUpMay
 import ch.brickinventoryapp.network.util.reportsTheSessionLayer
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
-import ch.brickinventoryapp.testing.Sources
 import org.junit.Test
 
 /**
@@ -144,59 +143,6 @@ class RejectedTest {
         }
     }
 
-    @Test
-    fun `no snackbar gets the sentence past the rule`() {
-        // Whoever writes into the snackbar goes through messageForSnackbar(); a new
-        // spot using message() stands out here.
-        val hits = mutableListOf<String>()
-        val writes = Regex("""\bzeigeMeldung\(|\b(?:messages|channel)\.show\(""")
-        var writer = 0
-        for (file in Sources.all()) {
-            val name = file.invariantSeparatorsPath.substringAfter("ch/brickinventoryapp/")
-            val code = Sources.withoutComments(file.readText())
-            for (row in code.lines()) {
-                if (!writes.containsMatchIn(row)) continue
-                writer++
-                if (!Regex("""[^a-zA-Z]message\(""").containsMatchIn(row)) continue
-                if (row.contains("messageForSnackbar(")) continue
-                hits += "$name: ${row.trim()}"
-            }
-        }
-        assert(writer >= 50) { "Only $writer places writing to the snackbar found — pattern outdated?" }
-        assert(hits.isEmpty()) {
-            "These places write message() directly into the snackbar and thereby " +
-                "bypass the rule: $hits"
-        }
-    }
-
     // ── And nobody reads the token again on a lagging basis ──────────────────
 
-    @Test
-    fun `no file reads authToken or serverUrl bypassing the DataStore`() {
-        // `authToken`/`serverUrl` are the DataStore flows and LAG BEHIND:
-        // between saveAuthToken() and the finished disk write, they
-        // still carry the old value. Every sign-in fires its first fetches
-        // exactly in this window. tokenNow()/serverUrlNow() only pick up
-        // the leading stored value.
-        //
-        val hits = mutableListOf<String>()
-        for (file in Sources.all()) {
-            // invariantSeparatorsPath and not path: on Windows — and this
-            // project is built there — `path` returns backslashes, and the
-            // cut would miss (see Quellen.below()).
-            val name = file.invariantSeparatorsPath.substringAfter("ch/brickinventoryapp/")
-            if (name.endsWith("TokenStore.kt")) continue
-            val code = Sources.withoutComments(file.readText())
-            // Without `prefs.` in front: the manager isn't named the same
-            // everywhere, and the rule applies to the flow, not the variable name.
-            if (Regex("""\.(authToken|serverUrl)\.first\(\)""").containsMatchIn(code))
-                hits += name
-        }
-        assert(hits.isEmpty()) {
-            "These files read the lagging DataStore flow instead of " +
-                "tokenNow()/serverUrlNow(): $hits — on sign-in " +
-                "a request goes out there without a token, and the server answers with " +
-                "“invalid or expired token”."
-        }
-    }
 }

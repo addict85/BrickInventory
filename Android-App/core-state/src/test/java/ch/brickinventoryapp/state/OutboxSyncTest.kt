@@ -36,8 +36,7 @@ import java.util.Collections
  *   C  in Abgleich the lock removed (`lock.withLock` → `run`) → red
  *      „two runs at once send nothing twice“ (sent [1, 1, 2])
  *   D  in einordnen 401 taken out of the exception list → red „eine abgelaufene Sitzung verwirft nichts“
- *   E  in Abgleich.verwirf the recording left out (counter-checks/verworfen-nicht-
- *      festgehalten.patch) → red „eine Ablehnung verwirft und hält sie fest …“
+ *   E  in Abgleich.verwirf the recording left out → red „eine Ablehnung verwirft und hält sie fest …“
  *   (F and G measured)
  *   F  in Reconcile.send `p.key` → `java.util.UUID.randomUUID().toString()`
  *      → red „Die Wiederholung trägt denselben Schlüssel“

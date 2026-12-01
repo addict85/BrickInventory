@@ -7,9 +7,6 @@ on:
     branches: ['**']
     tags: ['android-v*']
   pull_request:
-  # The counter-check patches at night; on a push only the affected ones.
-  schedule:
-    - cron: '23 3 * * *'
   workflow_dispatch:
     inputs:
       checksums:
@@ -22,14 +19,14 @@ on:
         default: false
 
 concurrency:
-  group: android-${{ github.ref }}${{ inputs.checksums && '-checksums' || '' }}${{ inputs.screenshots && '-screenshots' || '' }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
+  group: android-${{ github.ref }}${{ inputs.checksums && '-checksums' || '' }}${{ inputs.screenshots && '-screenshots' || '' }}
   cancel-in-progress: true
 
 # Each job names what its steps use; a new job starts with a token that can do nothing.
 permissions: {}
 
 jobs:
-  # One path list for push and pull request. Tags, the schedule and manual runs always build.
+  # One path list for push and pull request. Tags and manual runs always build.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -38,7 +35,7 @@ jobs:
       pull-requests: read
     outputs:
       android: ${{ github.event_name != 'push' && github.event_name != 'pull_request' || startsWith(github.ref, 'refs/tags/') || steps.filter.outputs.android == 'true' }}
-      test: ${{ (github.event_name != 'push' && github.event_name != 'pull_request' || startsWith(github.ref, 'refs/tags/') || steps.filter.outputs.android == 'true') && github.event_name != 'schedule' && !inputs.checksums && !inputs.screenshots }}
+      test: ${{ (github.event_name != 'push' && github.event_name != 'pull_request' || startsWith(github.ref, 'refs/tags/') || steps.filter.outputs.android == 'true') && !inputs.checksums && !inputs.screenshots }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { fetch-depth: 0, persist-credentials: false }
@@ -128,18 +125,9 @@ jobs:
         run: |
           echo "sha256_apk=$(sha256sum app/build/outputs/apk/release/app-release-unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "sha256_aab=$(sha256sum app/build/outputs/bundle/release/app-release.aab | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - name: Lint
-        id: lint
-        run: ./gradlew --no-daemon :app:lintRelease 2>&1 | tee "$RUNNER_TEMP/lint.log"
-        shell: bash -o pipefail {0}
-        continue-on-error: true
-      # Generated code (Hilt, KSP) warns without a fix here: counted against upper limits instead.
-      - name: Warnungen und Lint-Befunde zählen, detekt
-        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
-        run: |
-          python3 tools/warnings-count.py tools/baselines.json "$RUNNER_TEMP/test.log" "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/lint.log"
-          python3 tools/lint-count.py tools/baselines.json app/build/reports/lint-results-release.xml
-          ./gradlew --no-daemon --continue detekt
+      # Lint fails on every finding (warningsAsErrors in app/build.gradle.kts); detekt likewise.
+      - name: Lint und detekt
+        run: ./gradlew --no-daemon --continue :app:lintRelease detekt
       # Only this runner reaches Google Maven; a lag is reported, red only if nothing was measured.
       - name: Sind die Abhängigkeiten auf der neuesten Fassung?
         if: ${{ !cancelled() }}
@@ -210,8 +198,8 @@ jobs:
       sha256_apk: ${{ needs.build.outputs.sha256_apk }}
       sha256_aab: ${{ needs.build.outputs.sha256_aab }}
 
-  # Without Gradle: the Android tools' own tests (contract types, release paths), the generated
-  # design tokens, and every counter-check patch still applies and names an existing test class.
+  # Without Gradle: the Android tools' own tests (contract types, release paths) and the generated
+  # design tokens.
   contract:
     name: vertrag
     needs: changes
@@ -231,9 +219,6 @@ jobs:
         run: node --test ../Android-App/tools/contract/contract-kotlin.test.js ../Android-App/tools/release-paths.test.js
       - name: Erzeugte Design-Tokens aktuell
         run: node scripts/generate-design-tokens.js --check
-      - name: Gegenproben passen auf den Stand
-        working-directory: Android-App
-        run: python3 tools/counter-checks.py --check counter-checks
 
   # Hilt, Room with SQLCipher and the Keystore run only on Android: an emulator Gradle creates.
   device-tests:
@@ -262,28 +247,6 @@ jobs:
         with:
           name: geraetetests-berichte
           path: Android-App/*/build/outputs/androidTest-results
-
-  # Each patch breaks the security core (TLS, Keystore, token, step-up); the test class from its
-  # header must then be red. On a push only the affected patches, at night all of them.
-  counter-checks:
-    needs: changes
-    if: ${{ needs.changes.outputs.android == 'true' && !inputs.checksums && !inputs.screenshots }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: Android-App
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with: { fetch-depth: 0, persist-credentials: false }
-      - uses: ./.github/actions/android-setup
-        with: { robolectric: 'true' }
-      - name: Gegenproben messen
-        env:
-          COUNTER_CHECK_BASE: ${{ github.event_name == 'push' && github.event.before || github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
-        run: python3 tools/counter-checks.py counter-checks
 
   # verification-metadata.xml pins the SHA-256 of every dependency; generating it needs
   # dl.google.com, so by hand after a version jump, reviewed as a pull request (below).

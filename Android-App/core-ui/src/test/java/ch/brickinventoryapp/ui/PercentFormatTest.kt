@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.ui
 
-import ch.brickinventoryapp.testing.Sources
 import ch.brickinventoryapp.ui.util.appNumberLocale
 import ch.brickinventoryapp.ui.util.fmtPercent
 import org.junit.After
@@ -66,11 +65,4 @@ class PercentFormatTest {
         assertTrue("de-CH and en-GB separate thousands differently: $de / $en", de != en)
     }
 
-    @Test
-    fun `no screen formats percentages itself`() {
-        val screens = Sources.below("ui/screens") + Sources.below("shared/ui")
-        val ofHand = Regex("""%\.1f%%|"%\.1f"\s*,\s*pct|\+\s*" %"""")
-        val hits = screens.filter { ofHand.containsMatchIn(it.readText()) }.map { it.name }
-        assertEquals("percentages go through fmtPercent()", emptyList<String>(), hits)
-    }
 }

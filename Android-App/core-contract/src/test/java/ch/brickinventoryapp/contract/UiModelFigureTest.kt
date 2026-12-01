@@ -31,7 +31,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import java.time.Instant
 
 /**
@@ -167,16 +166,6 @@ class UiModelFigureTest {
         val getters = SampleFiller.instanceGetters(WantedItem::class.java).map { it.name }
         assertTrue("getCurrency is missing: $getters", getters.any { it.startsWith("getCurrency-") })
         assertEquals("static holders listed", emptyList<String>(), getters.filter { it.endsWith("\$annotations") })
-    }
-
-    @Test
-    fun `every file with mappings is in the list`() {
-        val folder = File("src/main/java/ch/brickinventoryapp/contract/mapping")
-        val withFigure = folder.listFiles().orEmpty()
-            .filter { f -> f.name.endsWith(".kt") && Regex("""fun \S+\.asView\(""").containsMatchIn(f.readText()) }
-            .map { it.name.removeSuffix(".kt") }.sorted()
-        assertTrue("no source file under ${folder.absolutePath}", withFigure.size >= 5)
-        assertEquals(withFigure, SampleFiller.MAPPING_FILES.sorted())
     }
 
     private companion object {

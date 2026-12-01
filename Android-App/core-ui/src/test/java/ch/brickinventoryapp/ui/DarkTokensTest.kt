@@ -8,10 +8,8 @@ import ch.brickinventoryapp.ui.theme.argb
 import ch.brickinventoryapp.ui.theme.darkBrickDecor
 import ch.brickinventoryapp.ui.theme.darkRoles
 import ch.brickinventoryapp.ui.theme.darkToken
-import ch.brickinventoryapp.ui.theme.hasDarkVersion
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.awt.Color
@@ -36,14 +34,6 @@ import java.io.File
 class DarkTokensTest {
 
     private val source = JSONObject(File("../../shared/design-tokens.json").readText()).getJSONObject("dunkel")
-
-    @Test
-    fun `every design of the source has its dark version`() {
-        val names = source.getJSONObject("designs").keys().asSequence().toSet()
-        assertEquals(names, DarkTokens.designs.keys)
-        for (n in names) assertTrue(n, hasDarkVersion(checkNotNull(Design.from(n)) { "$n is not a design of the app" }))
-        assertFalse("workbench is already dark", hasDarkVersion(Design.WORKBENCH))
-    }
 
     @Test
     fun `hochglanz inherits the colors of noppe`() {

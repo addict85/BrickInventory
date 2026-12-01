@@ -14,7 +14,7 @@ import org.junit.Test
  *
  * Counter-checks: „klartext_netze“ taken out of the list → red (the key stayed);
  * „lager_“ taken out of FILTER → red “the filters of earlier versions go …”
- * (kotlinc locally; counter-checks/filters-stay-in-plaintext.patch).
+ * (kotlinc locally).
  */
 class PlaintextRemainderTest {
 

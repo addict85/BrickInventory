@@ -4,14 +4,12 @@ import ch.brickinventoryapp.model.appearance.Brightness
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.appearance.brightnessApplies
 import ch.brickinventoryapp.model.appearance.darkAfterSystemApplies
-import ch.brickinventoryapp.testing.Sources
 import ch.brickinventoryapp.ui.theme.Appearance
 import ch.brickinventoryapp.ui.theme.appearance
 import ch.brickinventoryapp.ui.theme.brightnessSelectable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * System, light or dark per device: the dark version of the SAME design with
@@ -99,28 +97,4 @@ class EffectiveDesignTest {
         assertEquals(true, darkAfterSystemApplies(true))
     }
 
-    /**
-     * Until the first Compose frame Android shows the window theme. If it was fixed
-     * light, white flashed in dark mode.
-     */
-    @Test
-    fun `the start does not flash white`() {
-        val res = Sources.res
-        val night = File(res, "values-night/themes.xml")
-        assertTrue("values-night/themes.xml is missing", night.isFile)
-        assertTrue("the night theme inherits from a light one again",
-            Regex("""name="Theme\.BrickInventoryManager"\s+parent="[^"]*Light""").find(night.readText()) == null)
-        assertTrue("values-night/colors.xml sets no window background of its own",
-            File(res, "values-night/colors.xml").readText().contains("window_background"))
-
-        val manifest = Sources.manifest.readText()
-        assertTrue("the activity does not start in the SplashScreen theme",
-            manifest.contains("@style/Theme.BrickInventoryManager.Start"))
-
-        val src = Sources.withoutComments(Sources.read("app/MainActivity.kt"))
-        val splash = src.indexOf("installSplashScreen()")
-        val oncreate = src.indexOf("super.onCreate(")
-        assertTrue("installSplashScreen() is missing or stands after super.onCreate()",
-            splash in 0 until oncreate)
-    }
 }

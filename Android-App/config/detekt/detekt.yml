@@ -1,8 +1,7 @@
 # Rules for detekt (convention brickinventory.detekt in build-logic, Detekt.kt).
 #
 # Based on detekt's defaults (buildUponDefaultConfig); only what deviates stands here,
-# each with its reason. The baseline (baseline.xml) is empty: SourceRatchetTest
-# holds it at 0, so a finding is fixed, not recorded.
+# each with its reason. The baseline (baseline.xml) stays empty: a finding is fixed, not recorded.
 
 config:
   validation: true
@@ -72,10 +71,21 @@ style:
   ForbiddenImport:
     # AndroidViewModel needs a real Application, so the class cannot be built in a JVM test;
     # the context comes via @ApplicationContext (Hilt binds no unqualified Context).
+    # Only the data layer knows the wire: HTTP clients, Retrofit interfaces and contract DTOs stay
+    # in core-data/core-network/core-contract, so areas and state work on domain types.
     active: true
+    excludes: ['**/core-contract/**', '**/core-data/**', '**/core-network/**', '**/core-security/**', '**/core-testing/**', '**/src/test/**', '**/src/androidTest/**', '**/src/testFixtures/**']
     imports:
       - value: 'androidx.lifecycle.AndroidViewModel'
         reason: 'inject @ApplicationContext instead, so the ViewModel can be built in a JVM test'
+      - value: 'okhttp3.*'
+        reason: 'only the data layer talks HTTP'
+      - value: 'retrofit2.*'
+        reason: 'only the data layer talks HTTP'
+      - value: 'ch.brickinventoryapp.data.api.*'
+        reason: 'areas see repositories, not the Retrofit interfaces'
+      - value: 'ch.brickinventoryapp.contract.*'
+        reason: 'only core-data translates the wire format'
   UnusedPrivateMember:
     # A @Preview is called by the IDE and the screenshot tests, never by code.
     ignoreAnnotated: ['Preview']

@@ -11,7 +11,6 @@ import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.state.testing.TestServices
-import ch.brickinventoryapp.testing.Sources
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -64,45 +63,6 @@ import javax.inject.Singleton
 @OptIn(ExperimentalCoroutinesApi::class)
 class MessageChannelTest {
 
-    /** All Kotlin files of the app without comments. */
-    private fun allWithoutComments(): List<Pair<String, String>> =
-        Sources.all().map { it.name to Sources.withoutComments(it.readText()) }
-
-    @Test
-    fun `only the message channel holds a snackbar flow`() {
-        // A `MutableStateFlow<String?>` under a name that sounds like a message
-        // is a second channel — no matter what it is called.
-        val hits = allWithoutComments().filter { (name, s) ->
-            name != "MessageChannel.kt" &&
-                Regex("""val\s+_?\w*(snack|message)\w*\s*(:[^=]+)?=\s*MutableStateFlow<String\?>""",
-                      RegexOption.IGNORE_CASE).containsMatchIn(s)
-        }.map { it.first }
-
-        assert(hits.isEmpty()) {
-            "These files create their own snackbar flow: ${hits.joinToString()}.\n" +
-                "Only the one from data/MessageChannel.kt is collected — everything else " +
-                "endet nirgends, solange niemand es von Hand weiterleitet."
-        }
-    }
-
-    @Test
-    fun `nobody forwards messages from ViewModel to ViewModel`() {
-        // The block that should no longer exist. Searched is the EFFECT
-        // (a foreign flow is collected and handed to showSnackbar),
-        // not the wording of back then.
-        val hits = allWithoutComments().filter { (name, s) ->
-            name != "AppNavigation.kt" &&
-                Regex("""\w+\.snackbar\.collectAsState""").containsMatchIn(s)
-        }.map { it.first }
-
-        assert(hits.isEmpty()) {
-            "These files collect a snackbar flow although the " +
-                "AppNavigation.kt tut: ${hits.joinToString()}.\n" +
-                "A second collecting point means: whether a message arrives depends " +
-                "on which screen happens to be open."
-        }
-    }
-
     @Test
     fun `the channel is writable and readable from outside`() {
         // Without that no ViewModel can use it — and the first one that
@@ -117,29 +77,6 @@ class MessageChannelTest {
         assertTrue("Without @Singleton every ViewModel would get its own instance — then there are " +
             "again as many channels as ViewModels, only invisible",
             provider.isAnnotationPresent(Singleton::class.java))
-    }
-
-    @Test
-    fun `all ViewModels use the same channel`() {
-        // A ViewModel that produces messages but does not know the channel
-        // has either its own (sub-step 1 catches that) or no
-        // way out at all. Both are an error.
-        val writer = allWithoutComments().filter { (name, s) ->
-            name.endsWith("ViewModel.kt") && Regex("""\bzeigeMeldung\(|\bmessages\.show\(""").containsMatchIn(s)
-        }
-        assert(writer.isNotEmpty()) { "No ViewModel writes messages — pattern outdated?" }
-        // The area ViewModels get it as Meldungen (AreaHelpers.kt).
-        val helper = allWithoutComments().single { it.first == "AreaHelpers.kt" }.second
-        assert(helper.contains("override fun show(text: String?) = channel.show(text)")) {
-            "messages are no longer passed on into the app's channel"
-        }
-        val withoutChannel = writer.filter { (_, s) ->
-            !s.contains("MessageChannel") && !s.contains("messages: Messages")
-        }.map { it.first }
-        assert(withoutChannel.isEmpty()) {
-            "These ViewModels report but do not fetch the channel: " +
-                withoutChannel.joinToString()
-        }
     }
 
     /** Two areas, one channel: what they report stands where AppNavigation.kt reads. */

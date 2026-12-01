@@ -65,9 +65,9 @@ import org.robolectric.annotation.GraphicsMode
  *   (d) voucher PIN always visible → red “a voucher shows the PIN …”
  *   (e) in VouchersCard revealing without step guard (`switchOnPin(g.id)`
  *       directly) → red “without confirming the device lock the PIN stays hidden”
- *       (counter-checks/voucher-pin-without-device-lock.patch)
+ *
  *   (f) the number copied without step guard → red “without device lock the
- *       number is not copied either” (counter-checks/voucher-number-without-device-lock.patch)
+ *       number is not copied either”
  *   (g) the voucher menu's „Löschen“ asks first again → red “deleting a voucher asks no question …”
  *       (patch voucher-asks-before-undo)
  *   (h) in the set detail the trash always with confirmation → red “a set deletes

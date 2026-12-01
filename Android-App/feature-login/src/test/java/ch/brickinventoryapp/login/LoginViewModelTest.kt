@@ -101,7 +101,6 @@ import java.util.concurrent.ConcurrentHashMap
  *   X  mustTypeIn() without a pin back to `false` (the state before: a tap
  *      was enough on first setup) → red “a private key from the
  *      QR code only counts, on first setup, once typed off”;
- *      counter-checks/qr-pin-without-typing.patch
  *   Y  in pairQr() the question about the account skipped (always yes) →
  *      red “a QR sign-in shows the account and server …”; patch qr-without-account-question
  *   Z  on a no, discardQr() not called → red “a no to the shown
