@@ -34,7 +34,7 @@ class OutboxRetryWindowTest {
 
     @Test
     fun `the server keeps a key longer than the outbox retries it`() {
-        val text = File("../../shared/idempotency.json").readText()
+        val text = File("../../shared/idempotency.json").bufferedReader().readText()
         val expiryHours = Json.parseToJsonElement(text).jsonObject.getValue("keyExpiryHours").jsonPrimitive.int
         val span = longestRetrySpanMillis()
         val spanHours = TimeUnit.MILLISECONDS.toHours(span)

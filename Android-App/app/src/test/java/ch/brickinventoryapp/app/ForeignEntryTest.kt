@@ -145,7 +145,7 @@ class ForeignEntryTest {
         val nav = navigation()
         val start = attack(nav).setClass(ctx, ProbeStart::class.java)
         val probe = Robolectric.buildActivity(ProbeStart::class.java, start).create()
-        assertNull("Extras beim Start", probe.get().seen?.extras)
+        assertNull("extras at start", probe.get().seen?.extras)
         assertNull("data at start", probe.get().seen?.data)
 
         probe.start().resume().newIntent(attack(nav).setClass(ctx, ProbeStart::class.java))

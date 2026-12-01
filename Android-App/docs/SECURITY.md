@@ -38,7 +38,7 @@ https-Adresse eintragen).
 | Neuer Serverschlüssel unter öffentlicher CA | Ist eine System-Wurzel gepinnt, merkt sich die App zusätzlich den Schlüssel des Blatts (zweiter Pin, `host:port#blatt`). Zeigt der Server später einen anderen, geht nichts hinaus; der Dialog „Der Server hat einen neuen Schlüssel“ nennt beide, übernommen wird erst mit abgeschriebenem neuem Fingerabdruck oder still über einen Code mit `fp` vom angemeldeten Bildschirm. Ältere Fassungen ohne zweiten Pin merken ihn beim nächsten Verbindungsaufbau. |
 
 Die Dialoge zum Fingerabdruck erklären in einfachen Worten, was er ist und in
-drei Schritten, wo er in der Webapp steht (Texte `zert_text_*`, `setup_qr_pin_abtippen`).
+drei Schritten, wo er in der Webapp steht (Texte `cert_text_*`, `setup_qr_pin_type`).
 
 Unter einer gepinnten eigenen CA gilt nur ein Blatt, das einen Server
 ausweisen darf (EKU `serverAuth` oder gar keine EKU-Angabe).
@@ -159,7 +159,7 @@ Netz und werden nachgeholt, statt ohne Token zu gehen.
 **Anmeldung:** Kein Token gilt ohne Ende. `never_expires` heisst nur noch „dauerhaft bis zur
 Höchstdauer“ (Server: `TOKEN_MAX_DAYS`, Standard 90 Tage; der Tausch verlängert nicht), und die
 App meldet sich nach 90 Tagen auch selbst ab. Eine Woche vor dem Ende (das kürzere aus den 90 Tagen
-und `token_info.hard_expires_at` aus `/auth/me`) bittet sie um eine neue Anmeldung; ein 401 danach
+und `hard_expires_at` in `token_info` aus `/auth/me`) bittet sie um eine neue Anmeldung; ein 401 danach
 meldet „Sitzung abgelaufen — bitte erneut anmelden“. Das Anmeldedatum liegt verschlüsselt und an das Token gebunden
 (`TokenStore.SIGNED_IN_SECRET`): Ein gelöschtes oder verändertes Datum gilt als abgelaufen.
 

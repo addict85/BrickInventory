@@ -99,7 +99,8 @@ test('a red or missing shard makes the aggregate red', t => {
 
 test('the coverage of the shards is merged: a line one shard covered counts', t => {
   const dir = temp(t, 'coverage-merge-');
-  const file = path.join(ROOT, 'dist', 'probe-shard.js');
+  // Any server file: the merge works on the coverage data, the file is not read.
+  const file = path.join(ROOT, 'dist', 'server.js');
   const part = (/** @type {number} */ index, /** @type {Record<string, number>} */ s) => {
     fs.mkdirSync(path.join(dir, `in-${index}`), { recursive: true });
     const line = (/** @type {number} */ l) => ({ start: { line: l, column: 0 }, end: { line: l, column: 9 } });

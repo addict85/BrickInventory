@@ -885,7 +885,7 @@ class SourceRatchetTest {
             messages("assert" + """True("Die Liste fehlt", ok)""").any { germanText(it) })
         assertTrue("An expected value is no message", messages("""assertEquals("Galerie", title)""").none())
         assertTrue("A named message and a message with a value are found",
-            messages("""ok(message = "Die Liste fehlt")""").any { germanText(it) } &&
+            messages("ok(" + "message" + """ = "Die Liste fehlt")""").any { germanText(it) } &&
                 messages("assert" + """True("core-ui kennt Fachmodelle: ${'$'}found", ok)""").any { germanText(it) })
         assertEquals("German assertion messages; tests speak English (CLAUDE.md):\n  " + found.joinToString("\n  "),
             emptyList<String>(), found)

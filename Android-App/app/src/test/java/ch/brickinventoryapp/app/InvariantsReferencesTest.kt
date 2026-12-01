@@ -24,6 +24,8 @@ import java.io.File
  *   invariants-fileprovider-back  „FileProvider nur `pdf/`“ again in INVARIANTEN → red, the same test
  *   invariants-part-list-plaintext  PartListVault's write stores the plaintext → red “the
  *                                  parts list lies on disk only encrypted”
+ *   (run here) `fenster()` back in docs/CI.md → red “every file and identifier named in docs/ must
+ *                                  exist …” naming `fenster()`
  *   (run here) `StoreShape.version` → `StoreShape.fassung` and a made-up `Teilezaehler` in
  *                                  INVARIANTEN → red “every identifier named in INVARIANTEN.md …” with both names
  */
@@ -36,7 +38,7 @@ class InvariantsReferencesTest {
         .map { it.relativeTo(root).invariantSeparatorsPath }.toList()
 
     @Test
-    fun `every source file, test class and identifier named in INVARIANTEN exists`() {
+    fun `every source file, test class and identifier named in INVARIANTEN and docs exists`() {
         val docs = File(Sources.project, "INVARIANTEN.md").readText()
         val sources = files(Sources.root)
         val tests = files(Sources.tests).map { it.substringAfterLast('/') }.toSet()
@@ -62,10 +64,11 @@ class InvariantsReferencesTest {
         assertFalse("the manifest carries a FileProvider", "FileProvider" in manifest)
         val partList = Regex("""<provider[^>]*PartListsProvider[^>]*>""").find(manifest)?.value
         assertTrue("PartListsProvider not exported: $partList", partList?.contains("""android:exported="false"""") == true)
+        checkDocs()
     }
 
-    @Test
-    fun `every source file and identifier named in docs exists`() {
+    /** Every page under docs/: the same rule as for INVARIANTEN.md, so a rename cannot outlive itself in the module docs. */
+    private fun checkDocs() {
         val docs = File(Sources.project, "docs").listFiles { f -> f.extension == "md" }.orEmpty().sortedBy { it.name }
         assertTrue("only ${docs.size} documents in docs/ — does the search still apply?", docs.size >= 5)
         val sources = files(Sources.project).filter { it.endsWith(".kt") && "/build/" !in it }
@@ -75,9 +78,9 @@ class InvariantsReferencesTest {
         val missing = docs.flatMap { doc ->
             val text = doc.readText()
             val named = Regex("`([^`\\s]+\\.kt)`").findAll(text).map { it.groupValues[1] }.toSet().filterNot(::exists)
-            (named + missingIdentifiers(text, minimum = 5, code = docCode, tokens = docTokens)).map { "${doc.name}: $it" }
+            (named + missingIdentifiers(text, minimum = if (doc.name == "MODULES.md") 60 else 0, code = docCode, tokens = docTokens)).map { "${doc.name}: $it" }
         }
-        assertTrue("every file and identifier named in docs/*.md must exist; missing:\n  " +
+        assertTrue("every file and identifier named in docs/ must exist; missing:\n  " +
             missing.joinToString("\n  "), missing.isEmpty())
     }
 

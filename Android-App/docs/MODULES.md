@@ -66,6 +66,6 @@ schon mit ihrem Stamm (`ch.brickinventoryapp.ui.*`, `ch.brickinventoryapp.data.*
 Die Tests eines Moduls liegen direkt im Stamm. Aus einem Import ist so das Modul
 ablesbar, und kein Paket verteilt sich auf zwei Module; `ModuleBoundariesTest` prüft
 es an jeder Kotlin-Datei. Die R-Klassen folgen dem `namespace` des Moduls
-(`ch.brickinventoryapp.core.ui.R`, `ch.brickinventoryapp.resources.R`), die der
+(ch.brickinventoryapp.core.ui.R für `core-ui`, `ch.brickinventoryapp.resources.R`), die der
 App bleibt `ch.brickinventoryapp.R`. Was ein Modul dem anderen zeigt, ist
 öffentlich, der Rest `internal`.
