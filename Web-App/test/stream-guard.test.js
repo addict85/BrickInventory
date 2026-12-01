@@ -39,7 +39,8 @@ test('a vanished file during delivery does not end the process', async () => {
     let out = '';
     try {
       out = execFileSync(process.execPath, [file], { encoding: 'utf8', timeout: 20000 });
-    } catch (e) {
+    } catch (err) {
+      const e = /** @type {{ stdout?: Buffer, status?: number }} */ (err);
       assert.fail(
         `The child process did not exit cleanly (exit code ${e.status}). ` +
           `Output: ${(e.stdout || '').toString().trim() || '(empty)'}`,

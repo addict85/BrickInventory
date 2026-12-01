@@ -83,8 +83,8 @@ test('a wrong fingerprint or package name is a startup error with a name', () =>
       loadConfig(env);
       return [];
     } catch (e) {
-      assert.ok(e instanceof ConfigError);
-      return e.error;
+      if (!(e instanceof ConfigError)) throw e;
+      return /** @type {{ error: string[] }} */ (e).error;
     }
   };
   assert.match(

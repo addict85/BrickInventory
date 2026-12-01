@@ -104,8 +104,8 @@ async function reason(promise) {
   try {
     await promise;
   } catch (e) {
-    assert.ok(e instanceof FetchError, `no AbrufFehler: ${e}`);
-    return e.reason;
+    if (!(e instanceof FetchError)) throw new Error(`no FetchError: ${e}`);
+    return /** @type {{ reason: unknown }} */ (e).reason;
   }
   assert.fail('no error');
 }

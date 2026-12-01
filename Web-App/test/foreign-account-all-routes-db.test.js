@@ -160,7 +160,7 @@ test('a foreign account sees and changes no data of another via any route', {
       const r = await fetch(basis + routePath, init);
       return { status: r.status, text: Buffer.from(await r.arrayBuffer()).toString('latin1') };
     } catch (e) {
-      return { status: 0, text: String(e?.name) };
+      return { status: 0, text: e instanceof Error ? e.name : String(e) };
     }
   };
   const ok = async (method, routePath, body, form) => {

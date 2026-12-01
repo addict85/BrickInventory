@@ -92,7 +92,7 @@ test('lock namespaces against a real database', async t => {
         try {
           release.push(await hold(num));
         } catch (e) {
-          assert.fail(`${name} (${num}) could not be claimed: ${e.message}`);
+          assert.fail(`${name} (${num}) could not be claimed: ${String(e)}`);
         }
       }
       assert.equal(release.length, Object.keys(LOCKS).length);

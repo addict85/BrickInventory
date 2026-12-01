@@ -69,8 +69,9 @@ test('a drop of the LISTEN connection does NOT end the process and reconnects', 
     let out = '';
     try {
       out = execFileSync(process.execPath, [file], { encoding: 'utf8', timeout: 40000 });
-    } catch (e) {
+    } catch (err) {
       // Exit code != 0: evaluate the output anyway, it says what the cause was.
+      const e = /** @type {{ stdout?: Buffer, status?: number }} */ (err);
       const stdout = (e.stdout || '').toString();
       assert.fail(
         `The child process did not exit cleanly (exit code ${e.status}). ` + `Output: ${stdout.trim() || '(empty)'}`,

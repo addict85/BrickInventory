@@ -735,7 +735,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     try {
       response = await fetch(basis + path + (q ? '?' + q : ''), init);
     } catch (e) {
-      status.push(`${keyName}: ${e.name}`);
+      status.push(`${keyName}: ${e instanceof Error ? e.name : String(e)}`);
       as = { id: uid, name: NAME, admin: true };
       continue;
     }
