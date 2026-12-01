@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.dataapi.collection
 
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
 import kotlinx.coroutines.flow.Flow
@@ -15,6 +16,10 @@ interface SetCreator {
         setNumber: String, quantity: Int, purchasePrice: Money?,
         condition: Condition?, ownerUserId: Int?, storage: String? = null,
     ): Flow<SetCreateStep>
+
+    /** With purchase currency and date; a creator that does not know them sends without. */
+    fun create(wish: EntryRequest): Flow<SetCreateStep> =
+        create(wish.setNumber, wish.quantity, wish.purchasePrice, wish.condition, wish.owner, wish.storageLocation)
 }
 
 /** What the server reports during creation; the last step is Done, Failure or NoConnection. */

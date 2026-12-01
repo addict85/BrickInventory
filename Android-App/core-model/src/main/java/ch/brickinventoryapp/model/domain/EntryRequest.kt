@@ -16,6 +16,13 @@ data class EntryRequest(
     val owner: Int? = null,
     /** null or empty: no storage location. */
     val storageLocation: String? = null,
+    /**
+     * The currency [purchasePrice] was paid in; null: the account's. A price paid abroad is
+     * converted by the server, otherwise it would be stored as if paid in the account's currency.
+     */
+    val currency: CurrencyCode? = null,
+    /** Day of purchase as `yyyy-MM-dd`; null: the server takes today. */
+    val purchaseDate: String? = null,
 )
 
 /**

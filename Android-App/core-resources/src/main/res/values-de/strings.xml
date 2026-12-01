@@ -11,7 +11,7 @@
     <string name="settings_default_condition_hint">Dieser Zustand ist vorgewählt, wenn du ein Set hinzufügst. „Allgemein“ übernimmt die Vorgabe für alle Konten.</string>
     <string name="settings_default_condition_global">Allgemein</string>
     <string name="monitoring_default_condition">Zustand beim Hinzufügen für alle Konten</string>
-    <string name="settings_price_basis">Marktwert und Gewinn rechnen mit BrickLink-Preisen für neue oder gebrauchte Sets.</string>
+    <string name="settings_price_basis">Bestimmt, ob neue oder gebrauchte Preise für den Marktwert zählen.</string>
     <string name="settings_group_device">Dieses Gerät</string>
     <string name="settings_group_account">Konto</string>
     <string name="settings_group_account_hint">Gilt für dein Konto, auf allen Geräten.</string>
@@ -153,6 +153,7 @@
     <string name="gallery_set_number">Setnummer</string>
     <string name="gallery_set_number_placeholder" tools:ignore="TypographyDashes">z. B. 75192-1 oder 75192</string>
     <string name="gallery_purchase_price">Kaufpreis (optional)</string>
+    <string name="gallery_purchase_currency">Bezahlt in</string>
     <string name="gallery_add">Hinzufügen</string>
 
     <!-- ══════════════ Minifigs screen ══════════════ -->
@@ -237,7 +238,7 @@
     <string name="detail_alert_hint">Wird nach dem Tippen gespeichert</string>
     <string name="detail_alert_saved">Gespeichert: Preis %1$s %2$s · %3$s</string>
     <string name="detail_price_none_yet">noch kein Preis</string>
-    <string name="detail_purchase_none">nicht erfasst</string>
+    <string name="detail_purchase_none">unbekannt</string>
     <string name="detail_storage_none">Kein Lagerort</string>
     <string name="detail_storage_ph">Wählen oder neu eintippen, z. B. Kiste 3</string>
     <string name="filter_condition_all">Alle</string>
@@ -459,7 +460,7 @@
     <string name="parts_filter_spare">Nur Ersatzteile</string>
     <string name="common_quantity">Anzahl</string>
     <string name="common_unit_price">Kaufpreis je Stück (optional)</string>
-    <string name="common_unit_price_placeholder">Leer lassen: Der heutige Marktpreis gilt als Kaufpreis (Gewinn startet bei 0).</string>
+    <string name="common_unit_price_placeholder">Leer lassen: Der heutige Marktpreis gilt als Kaufpreis, falls einer bekannt ist; sonst bleibt der Kaufpreis unbekannt.</string>
     <string name="common_cancel">Abbrechen</string>
     <string name="common_loading">Lädt…</string>
     <string name="detail_price_loading">Preis wird geladen…</string>
@@ -584,6 +585,7 @@
     <string name="catalog_search_bricklink">Auf BrickLink suchen</string>
     <string name="catalog_name_english">Name auf Englisch, wie bei Rebrickable und BrickLink</string>
     <string name="finance_purchase_short">Kaufpreis: %1$s</string>
+    <string name="finance_price_failed">Abruf fehlgeschlagen</string>
     <string name="finance_purchase_total">Kaufsumme: %1$s</string>
     <string name="household_scope_label">Konten</string>
     <string name="household_scope_all">Alle Konten</string>

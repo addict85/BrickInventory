@@ -16,7 +16,7 @@ data class AppUiState(
     val isAdmin: Boolean = false,
     // No token here: only the interceptor (TokenStore) reads it; in
     // the state it would be exposed to every screen, as a second source of truth.
-    val currency: CurrencyCode = CurrencyCode.EUR,
+    val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val priceCondition: Condition = Condition.NEW,
     /** The server's default for newly captured data. */
     val defaultPriceCondition: Condition = Condition.NEW,

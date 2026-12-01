@@ -128,7 +128,7 @@ fun MarketPriceByCondition(
                             fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1, softWrap = false)
                     } else {
-                        Text(stringResource(R.string.detail_price_none_yet), style = MaterialTheme.typography.bodySmall,
+                        Text(stringResource(R.string.gallery_card_no_market), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     data.pnlPct?.let { PnlBadge(it) }

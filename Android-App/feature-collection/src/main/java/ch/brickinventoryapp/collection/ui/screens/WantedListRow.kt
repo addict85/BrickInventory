@@ -83,7 +83,7 @@ internal fun WantedItemRow(
                             w.year?.toString(),
                             stringResource(if (w.condition == Condition.USED) R.string.condition_used
                                            else R.string.condition_new),
-                            if (price == null) stringResource(R.string.detail_price_none_yet) else null,
+                            if (price == null) stringResource(R.string.gallery_card_no_market) else null,
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -62,7 +62,7 @@ internal class VoucherEditing(
     }
 
     fun clear() {
-        state.update { it.copy(edited = null, number = "", pin = "", amount = "", currency = "CHF", pdfName = null) }
+        state.update { it.copy(edited = null, number = "", pin = "", amount = "", currency = CurrencyCode.DEFAULT.code, pdfName = null) }
         keepForm()
     }
 
@@ -143,7 +143,7 @@ internal class VoucherEditing(
 
 /** The form part of the saved state, for the page's first state after a process death. */
 internal fun SavedStateHandle.restoredForm(s: VoucherUiState) =
-    s.copy(edited = this[EDITED], amount = this[AMOUNT] ?: "", currency = this[CURRENCY] ?: "CHF")
+    s.copy(edited = this[EDITED], amount = this[AMOUNT] ?: "", currency = this[CURRENCY] ?: CurrencyCode.DEFAULT.code)
 
 private const val EDITED = "voucher.edited"
 private const val AMOUNT = "voucher.amount"

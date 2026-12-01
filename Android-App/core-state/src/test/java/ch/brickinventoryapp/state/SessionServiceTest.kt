@@ -266,10 +266,10 @@ class SessionServiceTest {
     @Test
     fun `currency and design come from the store, the session writes nothing back`() = withVm {
         advanceUntilIdle()
-        store.currencyState.value = CurrencyCode.CHF
+        store.currencyState.value = CurrencyCode.EUR
         store.design.value = Design.STUD
         advanceUntilIdle()
-        assertEquals(CurrencyCode.CHF, session.state.value.currency)
+        assertEquals(CurrencyCode.EUR, session.state.value.currency)
         assertEquals(Design.STUD, session.state.value.appTheme)
         assertEquals("no mirror back into the store", 0, currencyWritten)
     }

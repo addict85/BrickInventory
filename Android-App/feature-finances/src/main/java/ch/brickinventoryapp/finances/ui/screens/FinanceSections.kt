@@ -215,11 +215,15 @@ internal fun LazyListScope.financeSetRows(valuation: ValuationView, showSets: Bo
                 // entries nothing stands here: the numbers then stand per purchase price below,
                 // a sum next to it would be a second rendering of the same values.
                 Column(horizontalAlignment = Alignment.End) {
-                    // Without a market price, a word instead of a dash in the price color: the
-                    // blue dash looked like a value.
+                    // Without a market price, a word instead of a dash: the dash looked like a value.
+                    // A failed fetch is not the same as "none known" (the gallery's wording), as in
+                    // the web app.
                     when {
-                        set.noPrice || set.error != null || row.value == null ->
-                            Text(stringResource(R.string.detail_price_none_yet), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        set.error != null ->
+                            Text(stringResource(R.string.finance_price_failed), color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall)
+                        set.noPrice || row.value == null ->
+                            Text(stringResource(R.string.gallery_card_no_market), color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall)
                         else -> Text(priceStr, fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,

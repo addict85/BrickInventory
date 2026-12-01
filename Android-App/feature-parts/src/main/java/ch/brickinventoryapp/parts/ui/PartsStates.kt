@@ -152,7 +152,7 @@ data class PartListUiState(
  */
 internal data class PartsSessionUiState(
     val serverUrl: String = "",
-    val currency: CurrencyCode = CurrencyCode.EUR,
+    val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val userDefaultCondition: Condition? = null,
 )
 

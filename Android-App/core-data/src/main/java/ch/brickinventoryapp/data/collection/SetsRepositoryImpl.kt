@@ -50,9 +50,12 @@ internal class SetsRepositoryImpl @Inject constructor(
 
     override suspend fun addSet(setNumber: String, quantity: Int, purchasePrice: Money?,
                        condition: Condition?, ownerUserId: Int?,
-                       storage: String?): Outcome<SetRecorded> {
-        val wish = EntryRequest(setNumber = setNumber, quantity = quantity, purchasePrice = purchasePrice, condition = condition,
-            owner = ownerUserId, storageLocation = storage)
+                       storage: String?): Outcome<SetRecorded> =
+        addSet(EntryRequest(setNumber = setNumber, quantity = quantity, purchasePrice = purchasePrice, condition = condition,
+            owner = ownerUserId, storageLocation = storage))
+
+    override suspend fun addSet(wish: EntryRequest): Outcome<SetRecorded> {
+        val setNumber = wish.setNumber
         val request = wish.asRequest()
         val before = store.area()
         var row: SetView? = null

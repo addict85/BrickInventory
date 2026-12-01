@@ -237,8 +237,8 @@ class EntryViewModel @Inject constructor(
         }
         _barcodeState.update { withoutResult(it).copy(add = Operation.Running) }
         viewModelScope.launch {
-            when (val r = sets.addSet(setNum, wish.quantity.coerceAtLeast(1), wish.purchasePrice, wish.condition,
-                                      wish.owner, wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() })) {
+            when (val r = sets.addSet(wish.copy(setNumber = setNum, quantity = wish.quantity.coerceAtLeast(1),
+                                      storageLocation = wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() }))) {
                 is Outcome.Success -> {
                     // Saved offline: the outbox reporter gives the notice, with a count.
                     if (!r.buffered) messages.show(messages.text(
@@ -285,13 +285,13 @@ class EntryViewModel @Inject constructor(
     fun addSet(wish: EntryRequest) {
         viewModelScope.launch {
             val input = wish.setNumber.trim()
-            val storageLocation = wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
+            val sent = wish.copy(setNumber = input, storageLocation = wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() })
             // Only for display, reduced to the base variant; it is created with the entered value.
             val sn = if (input.contains("-")) input else "$input-1"
             val streamed = try {
                 entryVm.show(sn, CheckPhase.STOCK)
                 var last: Outcome<SetRecorded> = Outcome.Failure.EmptyResponse()
-                creator.create(input, wish.quantity, wish.purchasePrice, wish.condition, wish.owner, storageLocation)
+                creator.create(sent)
                     .collect { step ->
                         when (step) {
                             is SetCreateStep.MasterData -> entryVm.show(step.name ?: sn, CheckPhase.CREATE_MASTER_DATA)
@@ -311,7 +311,7 @@ class EntryViewModel @Inject constructor(
             // Without a connection there is no event stream: then the ordinary call, which
             // goes into the outbox, instead of letting the add fail.
             val r = if (streamed is Outcome.Failure && streamed.transient)
-                sets.addSet(input, wish.quantity, wish.purchasePrice, wish.condition, wish.owner, storageLocation)
+                sets.addSet(sent)
             else streamed
             when (r) {
                 is Outcome.Success -> when {

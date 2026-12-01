@@ -56,7 +56,7 @@ class StorageSessionStore : SessionStore {
     val server = MutableStateFlow("")
     val token = MutableStateFlow("")
     val design = MutableStateFlow(Design.DEFAULT)
-    val currencyState = MutableStateFlow(CurrencyCode.EUR)
+    val currencyState = MutableStateFlow(CurrencyCode.DEFAULT)
     val languageState = MutableStateFlow("system")
     var expired = false
     var expiresSoon = false

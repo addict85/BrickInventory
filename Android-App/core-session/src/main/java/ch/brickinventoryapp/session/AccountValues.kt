@@ -35,7 +35,7 @@ class StoreAccountValues @Inject constructor(
     appearance: AppearanceStore,
     @param:ApplicationScope private val area: CoroutineScope,
 ) : AccountValues {
-    override val currency: StateFlow<CurrencyCode> = store.currency.stateIn(area, SharingStarted.Eagerly, CurrencyCode.EUR)
+    override val currency: StateFlow<CurrencyCode> = store.currency.stateIn(area, SharingStarted.Eagerly, CurrencyCode.DEFAULT)
     override val design: StateFlow<Design> =
         store.appTheme.stateIn(area, SharingStarted.Eagerly, appearance.rememberedDesign())
 

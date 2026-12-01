@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.offline
 
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.FigureEntry
 import ch.brickinventoryapp.model.domain.PartEntry
@@ -42,7 +43,8 @@ internal object InitialForm {
 private fun asForm(b: Editing): ItemF1 = when (b) {
     is Editing.SetQuantity -> ItemF1.SetQuantity(b.setNumber, b.step)
     is Editing.RecordSet -> with(b.wish) {
-        ItemF1.RecordSet(SetRequestF1(setNumber, quantity, purchasePrice?.asDouble(), condition, owner, storageLocation))
+        ItemF1.RecordSet(SetRequestF1(setNumber, quantity, purchasePrice?.asDouble(), condition, owner, storageLocation,
+            currency?.code, purchaseDate))
     }
     is Editing.CreateWantedItem -> with(b.wish) { ItemF1.CreateWantedItem(RememberRequestF1(setNumber, condition, owner)) }
     is Editing.DeleteWantedItem -> ItemF1.DeleteWantedItem(b.setNumber, b.condition, b.owner)
@@ -62,7 +64,8 @@ private fun asEditing(p: ItemF1): Editing = when (p) {
     is ItemF1.SetQuantity -> Editing.SetQuantity(p.setNumber, p.step)
     is ItemF1.RecordSet -> with(p.request) {
         Editing.RecordSet(EntryRequest(setNumber = setNumber, quantity = quantity, purchasePrice = purchasePrice.asMoney(),
-            condition = condition, owner = ownerUserId, storageLocation = storage))
+            condition = condition, owner = ownerUserId, storageLocation = storage,
+            currency = currency?.let(::CurrencyCode), purchaseDate = date))
     }
     is ItemF1.CreateWantedItem -> with(p.request) { Editing.CreateWantedItem(WantedRequest(setNumber, condition, ownerUserId)) }
     is ItemF1.DeleteWantedItem -> Editing.DeleteWantedItem(p.setNumber, p.condition, p.owner)
@@ -121,6 +124,7 @@ internal sealed class ItemF1 {
     data class DeleteFigure(val figNumber: String, @SerialName("besitzer") val owner: Int? = null) : ItemF1()
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 internal data class SetRequestF1(
     @SerialName("set_number") val setNumber: String,
@@ -129,6 +133,9 @@ internal data class SetRequestF1(
     val condition: Condition? = null,
     @SerialName("owner_user_id") val ownerUserId: Int? = null,
     val storage: String? = null,
+    // Not written when unset: rows of version 1 stay byte for byte as they were, and still read.
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val currency: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val date: String? = null,
 )
 
 @Serializable

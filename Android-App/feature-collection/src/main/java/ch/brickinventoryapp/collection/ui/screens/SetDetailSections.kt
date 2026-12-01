@@ -226,7 +226,7 @@ internal fun LazyListScope.setDetailValueTiles(set: SetView, price: SetPriceView
         val difference = if (marketPrice != null && purchasePrice != null) marketPrice - purchasePrice else null
         ValueTiles(
             // The same words as finances and watchlist instead of a dash that looked like a value.
-            market = marketPrice?.let(fmtPrice) ?: stringResource(R.string.detail_price_none_yet),
+            market = marketPrice?.let(fmtPrice) ?: stringResource(R.string.gallery_card_no_market),
             purchase = purchasePrice?.let(fmtPrice) ?: stringResource(R.string.detail_purchase_none),
             pnl = pnlPct,
             pnlAmount = difference?.let { (if (it.positive) "+" else "") + fmtPrice(it) },

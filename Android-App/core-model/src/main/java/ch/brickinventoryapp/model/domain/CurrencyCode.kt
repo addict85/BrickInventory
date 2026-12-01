@@ -21,7 +21,14 @@ value class CurrencyCode(val code: String) {
         val CHF = CurrencyCode("CHF")
         val NONE = CurrencyCode("")
 
-        /** The choice in the settings; the same as in the web app. */
-        val SELECTABLE = listOf(CHF, EUR, CurrencyCode("USD"), CurrencyCode("GBP"))
+        /** Before the server names the account's currency: the app is made for Swiss collections. */
+        val DEFAULT = CHF
+
+        /**
+         * Every currency the server accepts (Web-App `CURRENCIES`), CHF first. One list for
+         * settings, purchases and vouchers: a code offered in one place but refused in another
+         * only shows up as an error after saving.
+         */
+        val SELECTABLE = listOf("CHF", "EUR", "USD", "GBP", "SEK", "NOK", "AUD", "CAD", "DKK").map(::CurrencyCode)
     }
 }

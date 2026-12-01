@@ -5,8 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.collection.ui.BarcodeUiState
 import ch.brickinventoryapp.collection.ui.dialogs.BarcodeDialogState
@@ -14,6 +17,7 @@ import ch.brickinventoryapp.collection.ui.dialogs.BarcodeResultDialog
 import ch.brickinventoryapp.collection.ui.screens.AddSetDialog
 import ch.brickinventoryapp.collection.ui.screens.AdoptionDialog
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryActions
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.LocationEntryView
 import ch.brickinventoryapp.model.domain.MemberView
@@ -26,6 +30,7 @@ import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -45,6 +50,8 @@ import org.robolectric.RobolectricTestRunner
  * “the barcode dialog starts at the default location and asks for the owner”.
  * Counter-check (run here): `glance.householdMembers.size > 1` → `> 0` in BarcodeResultDialog →
  * red “without a household the barcode dialog sends no owner”.
+ * Counter-check (run here): `purchaseCurrency()` returning null always → red “the add dialog sends
+ * the purchase currency only …”.
  */
 @RunWith(RobolectricTestRunner::class)
 class EntryPathsTest {
@@ -88,6 +95,30 @@ class EntryPathsTest {
         }
         assertShown("Regal A", "location")
         assertShown(ownerRow, "owner")
+    }
+
+    /** As on the web: a price paid in another currency goes along with it, the account's own does not. */
+    @Test
+    fun `the add dialog sends the purchase currency only for a price in another currency`() {
+        var wish: EntryRequest? = null
+        show {
+            AddSetDialog(onDismiss = {}, onAdd = { wish = it }, currency = CurrencyCode.CHF, immediatelyFocus = false)
+        }
+        compose.onNodeWithText(ctx.getString(R.string.gallery_set_number)).performTextInput("75192")
+        compose.onNodeWithText(ctx.getString(R.string.gallery_purchase_price)).performTextInput("650")
+        compose.onNodeWithText(ctx.getString(R.string.gallery_add)).performClick()
+        compose.waitForIdle()
+        assertNull("the account's currency is not sent", wish?.currency)
+        assertEquals("75192", wish?.setNumber)
+
+        compose.onNodeWithText(ctx.getString(R.string.gallery_purchase_currency)).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("EUR").onLast().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(ctx.getString(R.string.gallery_add)).performClick()
+        compose.waitForIdle()
+        assertEquals(CurrencyCode.EUR, wish?.currency)
+        assertNull("no day picked: the server takes today", wish?.purchaseDate)
     }
 
     @Test

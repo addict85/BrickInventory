@@ -23,10 +23,14 @@ import ch.brickinventoryapp.shared.ui.StorageLocationEntry
 import ch.brickinventoryapp.ui.components.AddDialog
 import ch.brickinventoryapp.ui.components.QuantityStepper
 import ch.brickinventoryapp.ui.components.ScanButton
+import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 /**
  * Enter a set. The STOCK of storage locations is on offer, not the occupied ones:
@@ -46,6 +50,16 @@ internal fun GalleryRecord(condition: GalleryState, events: GalleryEvents, onClo
         currency = condition.app.currency,
     )
 }
+
+/**
+ * The currency sent with the purchase price: none without a price, and none when it is the
+ * account's own, so that the request stays the one older servers know.
+ */
+internal fun purchaseCurrency(withPrice: Boolean, paidIn: String, account: CurrencyCode): CurrencyCode? =
+    CurrencyCode(paidIn).takeIf { withPrice && it != account }
+
+private fun dayStart(day: String): Instant? =
+    runCatching { LocalDate.parse(day).atStartOfDay(ZoneOffset.UTC).toInstant() }.getOrNull()
 
 /** Without a household, send nothing at all — the server then stays on one's own account. */
 private fun ownerForEntry(members: List<MemberView>, chosen: Int?): Int? =
@@ -109,6 +123,12 @@ fun AddSetDialog(
     val setFieldFocus = remember { FocusRequester() }
     if (immediatelyFocus) FocusAfterPause(setFieldFocus)
     var purchasePrice by rememberSaveable { mutableStateOf("") }
+    // As in the web app: a price paid in euros abroad goes in as euros and the server converts it.
+    val accountCurrency = currency.takeIf { it.known } ?: CurrencyCode.DEFAULT
+    var paidIn by rememberSaveable(accountCurrency.code) { mutableStateOf(accountCurrency.code) }
+    // null: today, decided by the server; the field shows today's date for it.
+    var purchaseDay by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickingDay by rememberSaveable { mutableStateOf(false) }
     var condition by rememberSaveable { mutableStateOf(defaultCondition) }
     // Pre-filled with one's own account: whoever chooses nothing enters for themself —
     // the same behavior as before the household view.
@@ -126,13 +146,16 @@ fun AddSetDialog(
             if (immediatelyFocus) setFieldFocus.openFocusIf()
         } else if (!NumericInput.priceInvalid(purchasePrice)) {
             // On an unreadable price the dialog stays open; the fields show the error.
+            val price = NumericInput.readMoney(purchasePrice)
             onAdd(EntryRequest(
                 setNumber = setNumber,
                 quantity = quantity,
-                purchasePrice = NumericInput.readMoney(purchasePrice),
+                purchasePrice = price,
                 condition = condition,
                 owner = ownerForEntry(householdMembers, owner),
                 storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
+                currency = purchaseCurrency(price != null, paidIn, accountCurrency),
+                purchaseDate = purchaseDay,
             ))
         }
     }
@@ -144,7 +167,8 @@ fun AddSetDialog(
         onConfirm = { submit() },
         onCancel = onDismiss,
         changed = setNumber.isNotBlank() || quantity != 1 || purchasePrice.isNotEmpty() ||
-            condition != defaultCondition || storageLocation != default,
+            condition != defaultCondition || storageLocation != default ||
+            paidIn != accountCurrency.code || purchaseDay != null,
         // Without its own "please enter set number" line: the same hint three times
         // at 200% pushed the buttons out of frame; what's missing is said by the field once typing starts.
     ) {
@@ -166,9 +190,15 @@ fun AddSetDialog(
             keyboardOptions = NumericInput.setNumberKeyboard()
         )
         QuantityStepper(quantity, onFewer = { if (quantity > 1) quantity-- }, onMore = { quantity++ })
-        PurchasePriceField(purchasePrice, { purchasePrice = it }, stringResource(R.string.gallery_purchase_price), currency) {
+        PurchasePriceField(purchasePrice, { purchasePrice = it }, stringResource(R.string.gallery_purchase_price),
+            CurrencyCode(paidIn)) {
             keyboard?.hide(); submit()
         }
+        SelectionField(stringResource(R.string.gallery_purchase_currency),
+            CurrencyCode.SELECTABLE.map { it.code to it.code }, chosen = paidIn, onChoice = { paidIn = it },
+            modifier = Modifier.fillMaxWidth())
+        PurchaseDate(purchaseDay?.let(::dayStart) ?: Instant.now()) { pickingDay = true }
+        if (pickingDay) PurchaseDatePicker(purchaseDay?.let(::dayStart), onDismiss = { pickingDay = false }) { purchaseDay = it }
         ConditionRow(condition = condition, onUiState = { condition = it })
         StorageLocationEntry(storageLocation, storageLocations, { storageLocation = it })
     }

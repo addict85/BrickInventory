@@ -20,7 +20,8 @@ import ch.brickinventoryapp.model.domain.asMoney
  */
 
 internal fun EntryRequest.asRequest() = AddSetRequest(setNumber = setNumber, quantity = quantity,
-    purchasePrice = purchasePrice?.asDouble(), condition = condition, ownerUserId = owner, storage = storageLocation)
+    purchasePrice = purchasePrice?.asDouble(), condition = condition, ownerUserId = owner, storage = storageLocation,
+    currency = currency?.code, date = purchaseDate)
 
 internal fun WantedRequest.asRequest() = WantedItemRequest(setNumber = setNumber, condition = condition, ownerUserId = owner)
 

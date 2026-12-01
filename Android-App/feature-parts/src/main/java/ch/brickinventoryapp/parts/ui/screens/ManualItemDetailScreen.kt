@@ -233,7 +233,7 @@ private fun ManualValueTiles(entry: ManualEntry, currency: CurrencyCode) {
     val part = entry.part
     ValueTiles(
         market = (fig?.avgPrice ?: part?.avgPrice)?.let { fmtMoney(it, currency) }
-            ?: stringResource(R.string.detail_price_none_yet),
+            ?: stringResource(R.string.gallery_card_no_market),
         purchase = (fig?.purchasePrice ?: part?.purchasePrice)?.let { fmtMoney(it, currency) }
             ?: stringResource(R.string.detail_purchase_none),
         pnl = fig?.pnlPercent ?: part?.pnlPercent,

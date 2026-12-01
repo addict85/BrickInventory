@@ -167,7 +167,6 @@ private fun QuantityPriceRow(
 }
 
 /** The purchase date and its picker; the chosen day goes to the server as YYYY-MM-DD. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PurchaseDateEdit(
     acquisition: PurchaseView,
@@ -176,27 +175,39 @@ private fun PurchaseDateEdit(
     var showDatePicker by remember(acquisition.id) { mutableStateOf(false) }
     PurchaseDate(acquisition.createdAt) { showDatePicker = true }
     if (showDatePicker) {
-        val initialMillis = remember(acquisition.createdAt) {
-            acquisition.createdAt?.calendarDay()?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
+        PurchaseDatePicker(acquisition.createdAt, onDismiss = { showDatePicker = false }) { day ->
+            onSave(null, null, null, day)
         }
-        val dpState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDatePicker = false
-                    dpState.selectedDateMillis?.let { ms ->
-                        val d = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneOffset.UTC).toLocalDate()
-                        onSave(null, null, null, "%04d-%02d-%02d".format(d.year, d.monthValue, d.dayOfMonth))
-                    }
-                }) { Text(stringResource(R.string.common_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.common_cancel)) }
-            }
-        ) {
-            DatePicker(state = dpState)
+    }
+}
+
+/**
+ * The calendar for a purchase day, shared by the purchase list and the add dialog. The picker
+ * counts in UTC midnights; reading the day in another zone would shift it by one.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PurchaseDatePicker(initial: Instant?, onDismiss: () -> Unit, onPick: (day: String) -> Unit) {
+    val initialMillis = remember(initial) {
+        initial?.calendarDay()?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
+    }
+    val dpState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                dpState.selectedDateMillis?.let { ms ->
+                    val d = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
+                    onPick("%04d-%02d-%02d".format(d.year, d.monthValue, d.dayOfMonth))
+                }
+            }) { Text(stringResource(R.string.common_ok)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         }
+    ) {
+        DatePicker(state = dpState)
     }
 }
 

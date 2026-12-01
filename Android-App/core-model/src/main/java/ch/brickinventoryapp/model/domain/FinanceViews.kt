@@ -15,21 +15,21 @@ data class MetricsView(
 )
 
 data class PartsValuationView(
-    val currency: CurrencyCode = CurrencyCode.EUR,
+    val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val parts: List<ManualPartView> = emptyList(),
     val totalValue: String,
     val purchasePricesForeignCurrency: Int = 0,
 )
 
 data class FiguresValuationView(
-    val currency: CurrencyCode = CurrencyCode.EUR,
+    val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val figs: List<ManualMinifigView> = emptyList(),
     val totalValue: String,
     val purchasePricesForeignCurrency: Int = 0,
 )
 
 data class ProfitView(
-    val currency: CurrencyCode = CurrencyCode.EUR,
+    val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val totals: GainSumsView,
     val sets: List<GainRowView> = emptyList(),
 )
@@ -68,7 +68,7 @@ data class GainSumsView(
 )
 
 data class ValuationView(
-    val currency: CurrencyCode = CurrencyCode.EUR,
+    val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val condition: Condition = Condition.NEW,
     val cacheTtlHours: Int? = null,
     val purchasePricesForeignCurrency: Int = 0,

@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.dataapi.collection
 
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
 import ch.brickinventoryapp.model.domain.SetSort
@@ -19,6 +20,10 @@ interface SetsRepository {
     suspend fun addSet(setNumber: String, quantity: Int = 1, purchasePrice: Money? = null,
                        condition: Condition? = null, ownerUserId: Int? = null,
                        storage: String? = null): Outcome<SetRecorded>
+
+    /** Like [addSet], with purchase currency and date ([EntryRequest]). */
+    suspend fun addSet(wish: EntryRequest): Outcome<SetRecorded> =
+        addSet(wish.setNumber, wish.quantity, wish.purchasePrice, wish.condition, wish.owner, wish.storageLocation)
 
     suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Double? = null, condition: Condition? = null): Outcome<Int?>
 

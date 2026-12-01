@@ -105,7 +105,7 @@ class DevicesStore @Inject constructor(
         val ALARM_BRAND = stringPreferencesKey("alarm_marke")
     }
 
-    val currency:  Flow<CurrencyCode> = dataStore.data.map { p -> p[CURRENCY]?.let { CurrencyCode(it) } ?: CurrencyCode.EUR }
+    val currency:  Flow<CurrencyCode> = dataStore.data.map { p -> p[CURRENCY]?.let { CurrencyCode(it) } ?: CurrencyCode.DEFAULT }
     val language:  Flow<String> = dataStore.data.map { it[LANGUAGE]   ?: "system" }
 
     // Default: only Wi-Fi. Reasoning at the keys above. `?: true` or

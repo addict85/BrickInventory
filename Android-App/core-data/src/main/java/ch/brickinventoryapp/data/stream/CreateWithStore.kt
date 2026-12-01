@@ -26,9 +26,13 @@ internal class CreateWithStore @Inject constructor(
     override fun create(
         setNumber: String, quantity: Int, purchasePrice: Money?,
         condition: Condition?, ownerUserId: Int?, storage: String?,
-    ): Flow<SetCreateStep> = flow {
+    ): Flow<SetCreateStep> = create(EntryRequest(setNumber = setNumber, quantity = quantity,
+        purchasePrice = purchasePrice, condition = condition, owner = ownerUserId, storageLocation = storage))
+
+    override fun create(wish: EntryRequest): Flow<SetCreateStep> = flow {
+        val setNumber = wish.setNumber
         val before = store.area()
-        stream.create(setNumber, quantity, purchasePrice, condition, ownerUserId, storage).collect { s ->
+        stream.create(wish).collect { s ->
             val e = (s as? SetCreateStep.Done)?.outcome
             if (e != null && !e.present && before != null && store.area() == before) {
                 val number = e.number ?: setNumber
@@ -36,8 +40,7 @@ internal class CreateWithStore @Inject constructor(
                 // the bare local row only the number until the gallery reload ends.
                 val row = api.galleryRow(number)
                 if (row != null) store.adoptGalleryRow(row, before, replaces = setNumber)
-                else store.applyChange(Editing.RecordSet(EntryRequest(setNumber = number, quantity = quantity,
-                    purchasePrice = purchasePrice, condition = condition, owner = ownerUserId, storageLocation = storage)), before)
+                else store.applyChange(Editing.RecordSet(wish.copy(setNumber = number)), before)
             }
             emit(s)
         }

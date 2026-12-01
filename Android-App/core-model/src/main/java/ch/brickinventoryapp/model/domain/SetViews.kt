@@ -57,7 +57,7 @@ data class WantedItemView(
     val imageUrl: String? = null,
     val imageLocal: String? = null,
     val marketPrice: Money? = null,
-    val currency: CurrencyCode = CurrencyCode.EUR,
+    val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val owned: Boolean = false,
     val alarm: WantedItemAlarmView? = null,
     val priceComparisonUrl: String? = null,

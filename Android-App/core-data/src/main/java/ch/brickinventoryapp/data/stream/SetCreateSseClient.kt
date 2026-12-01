@@ -7,6 +7,7 @@ import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
 import ch.brickinventoryapp.model.json.BrickJson
@@ -47,12 +48,15 @@ internal class SetCreateSseClient @Inject constructor(
     override fun create(
         setNumber: String, quantity: Int, purchasePrice: Money?,
         condition: Condition?, ownerUserId: Int?, storage: String?,
-    ): Flow<SetCreateStep> {
+    ): Flow<SetCreateStep> = create(EntryRequest(setNumber = setNumber, quantity = quantity,
+        purchasePrice = purchasePrice, condition = condition, owner = ownerUserId, storageLocation = storage))
+
+    override fun create(wish: EntryRequest): Flow<SetCreateStep> {
         // Address and token are set by the client's guard, as for every fetch.
         val request = Request.Builder()
             .url("${PLACEHOLDER_BASE}api/v2/sets/add-stream")
             .header("Accept", "text/event-stream")
-            .post(createBody(setNumber, quantity, purchasePrice, condition, ownerUserId, storage))
+            .post(createBody(wish))
             .build()
         return sseStream(client, request) { json.parseToJsonElement(it).jsonObject }.transformWhile { e ->
             val step = when (e) {
@@ -75,20 +79,19 @@ internal class SetCreateSseClient @Inject constructor(
      * in the body — the server distinguishes „no purchase price“ from „purchase price null“. Free
      * text goes through the serializer, otherwise a quotation mark would break the body.
      */
-    private fun createBody(
-        setNumber: String, quantity: Int, purchasePrice: Money?,
-        condition: Condition?, ownerUserId: Int?, storage: String?,
-    ): RequestBody {
+    private fun createBody(wish: EntryRequest): RequestBody = with(wish) {
         val fields = buildList {
             add("\"set_number\":${json.encodeToString(kotlinx.serialization.serializer(), setNumber)}")
             add("\"quantity\":$quantity")
-            if (purchasePrice != null) add("\"purchase_price\":$purchasePrice")
-            if (condition != null) add("\"condition\":\"${condition.identifier}\"")
-            if (ownerUserId != null) add("\"owner_user_id\":$ownerUserId")
-            if (!storage.isNullOrBlank())
-                add("\"storage\":${json.encodeToString(kotlinx.serialization.serializer(), storage)}")
+            purchasePrice?.let { add("\"purchase_price\":$it") }
+            condition?.let { add("\"condition\":\"${it.identifier}\"") }
+            owner?.let { add("\"owner_user_id\":$it") }
+            storageLocation?.takeIf { it.isNotBlank() }
+                ?.let { add("\"storage\":${json.encodeToString(kotlinx.serialization.serializer(), it)}") }
+            currency?.let { add("\"currency\":${json.encodeToString(kotlinx.serialization.serializer(), it.code)}") }
+            purchaseDate?.let { add("\"date\":${json.encodeToString(kotlinx.serialization.serializer(), it)}") }
         }
-        return "{${fields.joinToString(",")}}"
+        "{${fields.joinToString(",")}}"
             .toRequestBody("application/json; charset=utf-8".toMediaType())
     }
 
