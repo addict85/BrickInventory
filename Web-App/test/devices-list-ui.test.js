@@ -70,7 +70,7 @@ test('browsers and apps in one list, another browser is signed out', async () =>
 test('only this browser: the list says so', async () => {
   const { w, d } = await openUi({
     '/v2/settings/tokens': { success: true, tokens: [] },
-    '/v2/settings/sessions': { success: true, sessions: [browser('c', null, true)] },
+    '/v2/settings/sessions': { success: true, sessions: [browser('c', '', true)] },
   });
   try {
     await view(w, 'app');

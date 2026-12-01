@@ -29,8 +29,9 @@ export async function browserSessions(k: AccountContext, uid: number, own: strin
     const hardEnd = signedIn ? signedIn + (r.is_admin ? limits.adminMaxMs : limits.maxMs) : expire;
     return {
       session_id: sessionId(r.sid),
-      device: r.device,
-      signed_in_at: signedIn ? new Date(signedIn).toISOString() : null,
+      device: r.device ?? '',
+      // Every session gets its login time on the first request (sessionDeadline.ts); last use stands in.
+      signed_in_at: new Date(signedIn ?? expire - idle).toISOString(),
       last_used: new Date(expire - idle).toISOString(),
       expires_at: new Date(Math.min(expire, hardEnd)).toISOString(),
       current: r.sid === ownHash,

@@ -20,7 +20,7 @@ import { chartWidth } from './chart-axes.js';
 import { locale, t, tRaw } from '../i18n.js';
 import { openAcqModal, renderAcqModalBody } from './purchase-dialogs.js';
 import { summary, renderAcquisitionSummary } from './purchase-price-display.js';
-import { renderInstructions } from './set-instructions.js';
+import { showInstructions } from './set-instructions.js';
 import { accountName, quantityBlock, subtitle } from './set-quantity.js';
 import { background } from './error-capture.js';
 import { viewState } from './view-state.js';
@@ -203,7 +203,7 @@ export async function openModal(sn) {
 
   setQuantitiesField(set.quantity);
 
-  renderInstructions(set.instructions || [], sn, set.instructions_fetch);
+  showInstructions(set.instructions || [], sn, () => run === setDetailState.detailRun);
   // From here on, the alert handlers mean THIS dialog.
   setAlertField('m');
   G('set-modal').classList.add('open');

@@ -263,8 +263,8 @@ export type BricksetQueueResponse = {
 };
 export type BrowserSession = {
   session_id: string;
-  device: string | null;
-  signed_in_at: string | null;
+  device: string;
+  signed_in_at: string;
   last_used: string;
   expires_at: string;
   current: boolean;
@@ -1025,6 +1025,11 @@ export type Instruction = {
   description: string | null;
   local_path: string | null;
   is_manual: boolean;
+  [feld: string]: unknown;
+};
+export type InstructionFetch = {
+  success: true;
+  state: 'none' | 'pending' | 'unreachable';
   [feld: string]: unknown;
 };
 export type InstructionsEnqueued = {
@@ -2042,7 +2047,6 @@ export type SetItem = {
   purchase_price_estimated?: boolean | null;
   used_count: number;
   instructions: Instruction[];
-  instructions_fetch?: 'pending' | 'unreachable' | null;
   bricklink?: {
     type: string;
     number: string;
@@ -2740,6 +2744,7 @@ export type Route =
   | { m: 'DELETE'; p: `/v2/sets/${string}/alert`; a: PriceAlertResponse }
   | { m: 'POST'; p: `/v2/sets/${string}/instructions`; a: InstructionsLoaded }
   | { m: 'DELETE'; p: `/v2/sets/${string}/instructions/${string}`; a: GenericResponse }
+  | { m: 'GET'; p: `/v2/sets/${string}/instructions/fetch`; a: InstructionFetch }
   | { m: 'POST'; p: `/v2/sets/${string}/instructions/upload`; a: InstructionUploaded }
   | { m: 'GET'; p: `/v2/sets/${string}/minifigs-list`; a: SetMinifigsResponse }
   | { m: 'POST'; p: `/v2/sets/${string}/move`; a: MoveSetResponse }

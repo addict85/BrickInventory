@@ -68,6 +68,12 @@ data class Instruction(
 )
 
 @Serializable
+data class InstructionFetch(
+    @SerialName("success") val success: Boolean,
+    @SerialName("state") val state: String,
+)
+
+@Serializable
 data class InstructionUploadedInstruction(
     @SerialName("url") val url: String,
     @SerialName("description") val description: String?,
@@ -267,7 +273,6 @@ data class SetItem(
     @SerialName("purchase_price_estimated") val purchasePriceEstimated: Boolean? = null,
     @SerialName("used_count") val usedCount: Int,
     @SerialName("instructions") val instructions: List<Instruction>,
-    @SerialName("instructions_fetch") val instructionsFetch: String? = null,
     @SerialName("bricklink") val bricklink: BrickLinkRef? = null,
     @SerialName("price_comparison_url") val priceComparisonUrl: String? = null,
     @SerialName("purchase_total") val purchaseTotal: Double?,

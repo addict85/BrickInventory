@@ -12,7 +12,7 @@ import { t, tRaw } from '../i18n.js';
 import { jumpTo } from './targets.js';
 
 /** Without instructions the server says why: still searching, the source unreachable, or none exist.
- * @param {'pending' | 'unreachable' | null | undefined} fetch */
+ * @param {'none' | 'pending' | 'unreachable' | undefined} fetch */
 const emptyText = fetch =>
   tRaw(
     fetch === 'unreachable'
@@ -23,7 +23,7 @@ const emptyText = fetch =>
   );
 
 /** @param {import('../../frontend-types/contract').Instruction[]} instr @param {string} sn
- * @param {'pending' | 'unreachable' | null} [fetch] */
+ * @param {'none' | 'pending' | 'unreachable'} [fetch] */
 export function renderInstructions(instr, sn, fetch) {
   const items = instr
     .map(i => {
@@ -75,6 +75,20 @@ export function renderInstructions(instr, sn, fetch) {
     ${items ? rawHtml(items) : html`<div data-style="color:var(--mut);font-size:var(--fs-2)" role="status">${emptyText(fetch)}</div>`}
     ${uploadForm}`,
   );
+}
+
+/**
+ * Draws the list; without automatic instructions it then asks why (still searching, source unreachable)
+ * and draws again, as long as the same detail is still open.
+ * @param {import('../../frontend-types/contract').Instruction[]} instr @param {string} sn
+ * @param {() => boolean} stillOpen
+ */
+export function showInstructions(instr, sn, stillOpen) {
+  renderInstructions(instr, sn);
+  if (instr.some(i => !i.is_manual)) return;
+  api('GET', `/v2/sets/${sn}/instructions/fetch`).then(f => {
+    if (f?.success && stillOpen() && G('set-modal')?.classList.contains('open')) renderInstructions(instr, sn, f.state);
+  });
 }
 
 /** @param {string} sn @param {string} instrId */

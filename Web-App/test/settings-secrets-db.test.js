@@ -73,6 +73,10 @@ const EXEMPT = new Map([
       'ohne Login erreichbar, damit der Login-Bildschirm passt.',
   ],
   ['/tokens', 'Listet App-Token, keine Einstellungen. Die Token selbst stehen ' + 'nur als Hash in der Datenbank.'],
+  [
+    '/sessions',
+    'Listet Browser-Sitzungen (Gerät, Zeiten), keine Einstellungen; die Kennung ist ein Digest des Hashes.',
+  ],
   ['/setup', 'Stand des Einrichtungs-Assistenten: je Quelle nur ja/nein, ' + 'keine Werte, und nur für Verwalter.'],
 ]);
 

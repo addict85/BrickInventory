@@ -82,6 +82,7 @@ import ch.brickinventoryapp.contract.ImageDiagnosisMarker
 import ch.brickinventoryapp.contract.ImageDiagnosisProxy
 import ch.brickinventoryapp.contract.ImageMarkerForgotten
 import ch.brickinventoryapp.contract.Instruction
+import ch.brickinventoryapp.contract.InstructionFetch
 import ch.brickinventoryapp.contract.InstructionUploadedInstruction
 import ch.brickinventoryapp.contract.InstructionsLoaded
 import ch.brickinventoryapp.contract.Job
@@ -631,8 +632,8 @@ fun testBricksetQueueResponse(
 
 fun testBrowserSession(
     sessionId: String = "",
-    device: String? = null,
-    signedInAt: String? = null,
+    device: String = "",
+    signedInAt: String = "",
     lastUsed: String = "",
     expiresAt: String = "",
     current: Boolean = false,
@@ -1417,6 +1418,14 @@ fun testInstruction(
     description = description,
     localPath = localPath,
     isManual = isManual,
+)
+
+fun testInstructionFetch(
+    success: Boolean = false,
+    state: String = "",
+): InstructionFetch = InstructionFetch(
+    success = success,
+    state = state,
 )
 
 fun testInstructionUploadedInstruction(
@@ -3004,7 +3013,6 @@ fun testSetItem(
     purchasePriceEstimated: Boolean? = null,
     usedCount: Int = 0,
     instructions: List<Instruction> = emptyList(),
-    instructionsFetch: String? = null,
     bricklink: BrickLinkRef? = null,
     priceComparisonUrl: String? = null,
     purchaseTotal: Double? = null,
@@ -3039,7 +3047,6 @@ fun testSetItem(
     purchasePriceEstimated = purchasePriceEstimated,
     usedCount = usedCount,
     instructions = instructions,
-    instructionsFetch = instructionsFetch,
     bricklink = bricklink,
     priceComparisonUrl = priceComparisonUrl,
     purchaseTotal = purchaseTotal,

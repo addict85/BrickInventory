@@ -1,9 +1,9 @@
 /**
- * The set detail without instructions says why, from the server's `instructions_fetch`: the source
+ * The set detail without instructions says why, from GET …/instructions/fetch: the source
  * was unreachable, the search still runs, or the sources answered with nothing. Real bundle in jsdom.
  *
- * Counter-check (measured 01.12.2026, bundle rebuilt): set-detail.js calls renderInstructions()
- * without `set.instructions_fetch` again → red: “unreachable …” and “still searching …” (both read
+ * Counter-check (measured 01.12.2026, bundle rebuilt): set-detail.js no longer asks
+ * …/instructions/fetch → red: “unreachable …” and “still searching …” (both read
  * „Keine automatischen Anleitungen gefunden.“).
  */
 const test = require('node:test');
@@ -24,13 +24,13 @@ const SET = {
 for (const [fetch, expected, label] of [
   ['unreachable', 'Anleitungen gerade nicht abrufbar (Quelle nicht erreichbar). Später „Neu laden“.', 'unreachable …'],
   ['pending', 'Anleitungen werden gesucht …', 'still searching …'],
-  [null, 'Keine automatischen Anleitungen gefunden.', 'none found'],
+  ['none', 'Keine automatischen Anleitungen gefunden.', 'none found'],
 ])
   test(`instructions in the set detail: ${label}`, async () => {
-    const set = { ...SET, instructions_fetch: fetch };
     const { w, d } = await openUi({
-      '/v2/sets': { success: true, sets: [set], total: 1, themes: [] },
-      '/v2/sets/21318-1': { success: true, set },
+      '/v2/sets': { success: true, sets: [SET], total: 1, themes: [] },
+      '/v2/sets/21318-1': { success: true, set: SET },
+      '/v2/sets/21318-1/instructions/fetch': { success: true, state: fetch },
     });
     try {
       await waitFor(() => d.querySelector('#gallery [data-click="openModal"]'));

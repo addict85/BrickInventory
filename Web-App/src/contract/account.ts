@@ -119,11 +119,11 @@ export const TokenRevocation = z.looseObject({
   deleted: z.number().int(),
 });
 
-/** A browser session in the device list; `device` is "Firefox · Windows" or null when unknown. */
+/** A browser session in the device list; `device` is "Firefox · Windows", empty when unknown. */
 export const BrowserSession = z.looseObject({
   session_id: z.string(),
-  device: z.string().nullable(),
-  signed_in_at: time.nullable(),
+  device: z.string(),
+  signed_in_at: time,
   last_used: time,
   expires_at: time,
   current: z.boolean(),

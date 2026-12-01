@@ -159,16 +159,16 @@ async function instructionSources(k: CatalogContext, n: string) {
 }
 
 /** What the set detail says while no instructions are there: still being looked for, or the last attempt
- * could not reach the source. null: the sources answered and had none (or nobody asked yet). */
+ * could not reach the source. 'none': the sources answered and had none (or nobody asked yet). */
 export async function instructionFetchState(
   k: CatalogContext,
   setNumber: string,
-): Promise<'pending' | 'unreachable' | null> {
+): Promise<'none' | 'pending' | 'unreachable'> {
   const job = await k.jobQueue.sharedJob('instructions', `instructions:${withVersion(setNumber)}`);
-  if (!job) return null;
+  if (!job) return 'none';
   if (job.status === 'error' || ((job.status === 'pending' || job.status === 'running') && job.error_message))
     return 'unreachable';
-  return job.status === 'pending' || job.status === 'running' ? 'pending' : null;
+  return job.status === 'pending' || job.status === 'running' ? 'pending' : 'none';
 }
 
 /** Straight to disk, no buffer for large PDFs; the pause also after a failure. */

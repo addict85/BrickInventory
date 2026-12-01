@@ -9367,6 +9367,47 @@
         }
       }
     },
+    "/api/v2/sets/{setNumber}/instructions/fetch": {
+      "get": {
+        "tags": [
+          "sets"
+        ],
+        "parameters": [
+          {
+            "name": "setNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstructionFetch"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true
+      }
+    },
     "/api/v2/sets/{setNumber}/instructions/upload": {
       "post": {
         "tags": [
@@ -15757,16 +15798,10 @@
             "type": "string"
           },
           "device": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           },
           "signed_in_at": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           },
           "last_used": {
             "type": "string"
@@ -18642,6 +18677,28 @@
           "description",
           "local_path",
           "is_manual"
+        ],
+        "additionalProperties": {}
+      },
+      "InstructionFetch": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "none",
+              "pending",
+              "unreachable"
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "state"
         ],
         "additionalProperties": {}
       },
@@ -23511,20 +23568,6 @@
             "items": {
               "$ref": "#/components/schemas/Instruction"
             }
-          },
-          "instructions_fetch": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "pending",
-                  "unreachable"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "bricklink": {
             "anyOf": [

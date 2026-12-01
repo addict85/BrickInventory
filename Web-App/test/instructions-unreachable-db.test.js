@@ -7,7 +7,7 @@
  *   A  in loadSetInstructions() the InstructionSourcesUnreachable throw removed → red: “an
  *      unreachable source is no ‘none found’”
  *   B  `primaryFailed = true` removed in instructionSources() → red: “an unreachable source …”
- *   C  instructions_fetch no longer filled in readSet() → red: “the set detail names the state …”
+ *   C  GET /sets/:setNumber/instructions/fetch answers 'none' always → red: “the set detail names the state …”
  *   D  in instructionFetchState() the error_message check dropped → red: “… a failed attempt
  *      reads as unreachable” (pending instead)
  *
@@ -78,12 +78,12 @@ test('instructions: unreachable source versus none found', { concurrency: 1 }, a
   await t.test('the set detail names the state of the search', async () => {
     const { base } = testServer(_req, { session: { userId: uid, username: NAME }, t });
     const detail = async () => {
-      const r = await fetch(`${base}/api/v2/sets/${SN}`);
+      const r = await fetch(`${base}/api/v2/sets/${SN}/instructions/fetch`);
       const body = await r.json();
       assert.equal(r.status, 200, JSON.stringify(body));
-      return body.set.instructions_fetch;
+      return body.state;
     };
-    assert.equal(await detail(), null, 'nobody asked yet');
+    assert.equal(await detail(), 'none', 'nobody asked yet');
     await S.testServices().catalog.enqueueInstruction(SN);
     assert.equal(await detail(), 'pending', 'the set detail names the state of the search');
     // What the queue writes after a failed attempt (service.failed): the error and a later due date.

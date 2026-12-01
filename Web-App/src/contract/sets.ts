@@ -127,8 +127,6 @@ export const SetItem = z.looseObject({
   purchase_price_estimated: z.boolean().nullable().optional(),
   used_count: z.number().int(),
   instructions: z.array(Instruction),
-  /** Only in the detail, without shared instructions: still searching, or the source was unreachable. */
-  instructions_fetch: z.enum(['pending', 'unreachable']).nullable().optional(),
   bricklink: BrickLinkRef.nullable().optional(),
   price_comparison_url: z.string().nullable().optional(),
   /** The purchase price of the whole quantity and the tile's numbers, computed by the server. */
@@ -161,6 +159,13 @@ export const SetInfoResponse = z.looseObject({
 export const SetResponse = z.looseObject({
   success: z.boolean(),
   set: SetItem.nullable(),
+});
+
+/** Why a set has no automatic instructions: still searching, source unreachable, or none. A route of its
+ * own, so the set detail stays the same for the app. */
+export const InstructionFetch = z.looseObject({
+  success: z.literal(true),
+  state: z.enum(['none', 'pending', 'unreachable']),
 });
 
 export const SetsResponse = z.looseObject({
@@ -293,6 +298,7 @@ export const routes = {
     }),
   },
   'GET /api/v2/sets/:setNumber': { response: SetResponse, query: query({ accounts: Q.accounts }) },
+  'GET /api/v2/sets/:setNumber/instructions/fetch': { small: true, response: InstructionFetch },
   'GET /api/v2/alerts/pending': {
     small: true,
     response: PendingAlertsResponse,

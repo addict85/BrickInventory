@@ -62,8 +62,8 @@ data class AppToken(
 @Serializable
 data class BrowserSession(
     @SerialName("session_id") val sessionId: String,
-    @SerialName("device") val device: String?,
-    @SerialName("signed_in_at") val signedInAt: String?,
+    @SerialName("device") val device: String,
+    @SerialName("signed_in_at") val signedInAt: String,
     @SerialName("last_used") val lastUsed: String,
     @SerialName("expires_at") val expiresAt: String,
     @SerialName("current") val current: Boolean,
