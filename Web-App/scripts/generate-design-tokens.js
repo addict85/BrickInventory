@@ -162,7 +162,6 @@ function buildKotlin(data) {
         .map((/** @type {string} */ w) => `    Color(0xFF${w.replace('#', '').toUpperCase()}),`)
         .join('\n');
       return `
-
 /**
 ${wrap(list.warum, 68)
   .map((/** @type {string} */ z) => ` * ${z}`)
