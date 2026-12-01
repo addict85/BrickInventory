@@ -177,5 +177,4 @@ data class UpdateAcquisitionRequest(
     @SerialName("condition") val condition: Condition? = null,
     @SerialName("date") val date: String? = null,
     @SerialName("owner_user_id") val ownerUserId: Int? = null,
-    @SerialName("from_user_id") @EncodeDefault(EncodeDefault.Mode.NEVER) val fromUserId: JsonElement? = null,
 )

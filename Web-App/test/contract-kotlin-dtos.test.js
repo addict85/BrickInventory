@@ -25,6 +25,8 @@
  *   J  in fileTag() always the first tag instead of Common → red: “one file per tag …”
  *   K  in sample() the class default `test${t.name}()` replaced by emptyValue(t) → red: “a response
  *      shape with required fields gets a test builder …”
+ *   M  (01.12.2026) in collect() deprecation() ignored (required as in the contract, no filter) → red:
+ *      “a deprecated field is optional and marked …”
  *   L  (01.12.2026) contract.js --check builds into dist/ again → red: “… and leaves dist/ alone”
  *      (the parallel suite loads from dist/ while this runs)
  */
@@ -265,4 +267,30 @@ test('a response shape with required fields gets a test builder with values for 
     /fun testProbe\(\n {4}user: Account = testAccount\(\),\n {4}name: String = "",\n\): Probe = Probe\(/,
   );
   assert.match(kt, /fun testAccount\(\n {4}id: Int = 0,/);
+});
+
+test('a deprecated field is optional and marked in a response, and left out of a body', () => {
+  const old = { type: 'string', deprecated: true, description: 'use value_total' };
+  const kt = out(
+    {
+      Probe: {
+        type: 'object',
+        properties: { total_value: old, value_total: { type: 'number' } },
+        required: ['total_value', 'value_total'],
+      },
+    },
+    { REQUESTS: { 'PUT /r': 'Change' } },
+    {
+      '/r': {
+        put: { requestBody: bodySchema({ from_user_id: { ...old, type: 'integer' }, quantity: { type: 'integer' } }) },
+      },
+    },
+  );
+  assert.match(
+    kt,
+    /@Deprecated\("use value_total", level = DeprecationLevel\.ERROR\) @SerialName\("total_value"\) val totalValue: String\? = null,/,
+  );
+  assert.match(kt, /@SerialName\("value_total"\) val valueTotal: Double,/);
+  assert.doesNotMatch(kt, /from_user_id/);
+  assert.match(kt, /val quantity: Int\? = null/);
 });

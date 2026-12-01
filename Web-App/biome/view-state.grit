@@ -1,5 +1,5 @@
 // A module's own state lives in one viewState() object (js/view-state.js), shared state in state.js:
-// a loose module-level `let` is state nobody can see or reset as a whole.
+// a loose module-level `let` is state nobody can see as a whole.
 language js
 
 or {

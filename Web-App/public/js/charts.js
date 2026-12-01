@@ -43,9 +43,9 @@ export function renderMarketRows(ph, targetId = 'm-market-rows') {
       return d ? [{ c, d }] : [];
     }).map(({ c, d }) => {
       const value = d.market_price != null ? fmtN(d.market_price, accountCurrency) : tRaw('detail.no_market_price');
-      const pnl = pnlBadge(d.pnl_pct, d.purchase_price);
+      const pnl = pnlBadge(d.pnl_percent, d.purchase_price);
       const basis =
-        pnl && d.pnl_pct != null && !/pnl-gift/.test(String(pnl))
+        pnl && d.pnl_percent != null && !/pnl-gift/.test(String(pnl))
           ? html` <span class="wk-basis">${tRaw('detail.to_purchase_price')}</span>`
           : '';
       return html`${html`<div class="wk-row"><span class="wk-label">${t('detail.market_price')} · ${LABEL[c]}</span>`}${html`<span class="wk-value${d.market_price != null ? ' price' : ''}">${value}</span>${pnl ? html`<span class="wk-guv">${pnl}${basis}</span>` : ''}</div>`}`;
@@ -66,7 +66,7 @@ export function renderMarketRows(ph, targetId = 'm-market-rows') {
       d.market_price != null
         ? html`<span class="price price-strong">${fmtN(d.market_price, accountCurrency)}</span>`
         : html`<span data-style="color:var(--mut)">—</span>`;
-    const pnl = pnlBadge(d.pnl_pct, d.purchase_price);
+    const pnl = pnlBadge(d.pnl_percent, d.purchase_price);
     return detailRow(html`${tRaw('detail.market_price')} (${LABEL[c]})`, html`${price}${pnl}`, {
       valueStyle: 'display:flex;align-items:center;gap:8px',
     });

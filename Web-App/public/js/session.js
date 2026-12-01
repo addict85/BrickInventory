@@ -40,8 +40,9 @@ subscribe('passwordChangeRequired', () => showRequiredSwitch());
 subscribe('secondFactorRequired', () => showSecondRequired());
 
 const sessionState = viewState(() => ({
-  /** Account of the expired session: if another one logs in, the page reloads instead of showing its state. */
-  expiredAccount: /** @type {number | null} */ (null),
+  /** The last account this page held (expired or logged out): if another one logs in, the page reloads, so no
+   * module state, cache or list of the previous account reaches it. */
+  previousAccount: /** @type {number | null} */ (null),
   /** Time of the last login via the form (for the case above). */
   signedInUm: 0,
   /** The server has confirmed that it set the cookie (cookie_missing: false); then a 401 is real. */
@@ -65,7 +66,7 @@ const sessionState = viewState(() => ({
 subscribe('sessionEnded', path => {
   if (path.startsWith('/v2/auth/me') || path.startsWith('/v2/auth/login')) return;
   if (!loggedInAccount) return; // was never logged in — nothing to end
-  sessionState.expiredAccount = loggedInAccount.id;
+  sessionState.previousAccount = loggedInAccount.id;
   setAccount(null);
   // Already without a session right after login, on a page without HTTPS: the Secure cookie is missing.
   // "Expired" sent the operator into a loop of repeated logins.
@@ -336,7 +337,7 @@ function askSecondFactor(d, code) {
 /** Every login starts with "all accounts" — BEFORE showApp(), so that the select fields are created right
  * away with the reset value. @param {import('../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d */
 function enterAfterLogin(d) {
-  if (sessionState.expiredAccount !== null && sessionState.expiredAccount !== d.user?.id) {
+  if (sessionState.previousAccount !== null && sessionState.previousAccount !== d.user?.id) {
     location.reload();
     return;
   }
@@ -393,6 +394,8 @@ G('btn-logout').onclick = async () => {
   // A token from an older login is invalidated along with it.
   const _wt = sessionStorage.getItem('webToken');
   // Logged out first: running requests that now end with 401 do not report "session expired".
+  // Offline the reload below waits; a login of another account meanwhile reloads instead.
+  sessionState.previousAccount = loggedInAccount?.id ?? null;
   setAccount(null);
   await background(
     apiRaw('POST', '/v2/auth/logout', {

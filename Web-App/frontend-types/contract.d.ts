@@ -363,6 +363,7 @@ export type CatalogYearDistributionResponse = {
 export type ConditionValuation = {
   market_price: number | null;
   purchase_price: number | null;
+  /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
   pnl_pct?: string | null;
   pnl_percent: number | null;
   [feld: string]: unknown;
@@ -704,10 +705,14 @@ export type FigsValuationResponse = {
     max_price?: number | null;
     min_price?: number | null;
     purchase_total: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use avg_price instead */
     qty_avg_price: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
     pnl_pct?: string | null;
     pnl_percent: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use value_total instead */
     display_value: string | null;
+    /** @deprecated deprecated, dropped with API version 3; use value_total instead */
     total_value: string;
     value_total: number | null;
     acquisitions: Array<{
@@ -719,6 +724,7 @@ export type FigsValuationResponse = {
       avg_price: number | null;
       total_avg: string | null;
       value_total: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
       pnl_pct?: string | null;
       pnl_percent: number | null;
       created_at: string | null;
@@ -730,6 +736,7 @@ export type FigsValuationResponse = {
     }>;
     [feld: string]: unknown;
   }>;
+  /** @deprecated deprecated, dropped with API version 3; use value_total instead */
   total_value: string;
   value_total: number;
   prices_pending: number;
@@ -1496,10 +1503,14 @@ export type PartsValuationResponse = {
     max_price?: number | null;
     min_price?: number | null;
     purchase_total: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use avg_price instead */
     qty_avg_price: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
     pnl_pct?: string | null;
     pnl_percent: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use value_total instead */
     display_value: string | null;
+    /** @deprecated deprecated, dropped with API version 3; use value_total instead */
     total_value: string;
     value_total: number | null;
     acquisitions: Array<{
@@ -1511,6 +1522,7 @@ export type PartsValuationResponse = {
       avg_price: number | null;
       total_avg: string | null;
       value_total: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
       pnl_pct?: string | null;
       pnl_percent: number | null;
       created_at: string | null;
@@ -1522,6 +1534,7 @@ export type PartsValuationResponse = {
     }>;
     [feld: string]: unknown;
   }>;
+  /** @deprecated deprecated, dropped with API version 3; use value_total instead */
   total_value: string;
   value_total: number;
   prices_pending: number;
@@ -1645,7 +1658,9 @@ export type PnlSetRow = {
   quantity: number;
   current_price: number | null;
   baseline_price: number | null;
+  /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
   pnl_pct?: string | null;
+  /** @deprecated deprecated, dropped with API version 3; use baseline_pnl_percent instead */
   baseline_pnl_pct?: string | null;
   pnl_amount: number | null;
   pnl_percent: number | null;
@@ -1662,6 +1677,7 @@ export type PnlTotals = {
   pnl_purchase: string;
   purchase: string;
   current: string;
+  /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
   pnl_pct?: string | null;
   pnl_percent: number | null;
   foreign_currency_purchases: number;
@@ -1768,6 +1784,7 @@ export type PriceHistoryResponse = {
   history_used: PriceHistoryPoint[];
   by_condition: PriceByCondition;
   chart: PriceChartData;
+  /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
   pnl_pct?: string | null;
   pnl_percent?: number | null;
   purchase_price?: number | null;
@@ -2324,6 +2341,7 @@ export type ValuationResponse = {
   total: number;
   page: number;
   page_size: number;
+  /** @deprecated deprecated, dropped with API version 3; use value_total instead */
   total_value: string;
   value_total: number;
   prices_pending: number;
@@ -2340,6 +2358,7 @@ export type ValuationSet = {
   condition: string;
   conditions: string[];
   error_code?: string | null;
+  /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
   pnl_pct?: string | null;
   user_id: number;
   set_number: string;
@@ -2373,6 +2392,7 @@ export type ValuationSet = {
     avg_price: number | null;
     total_avg: string | null;
     value_total: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
     pnl_pct?: string | null;
     pnl_percent: number | null;
     created_at: string | null;
