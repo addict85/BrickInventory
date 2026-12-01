@@ -1,300 +1,121 @@
 /**
- * docker-publish.yml signs exactly the manifest the push created:
- * the digest comes from the output of `imagetools create`, not from a
- * later resolution of the tag. Here the real scripts of the steps
- * `manifest` and `signature` run in bash; `docker` and `cosign` are stand-ins. The …
+ * docker-publish.yml signs exactly the manifest the push created: the digest comes from the
+ * output of `imagetools create`, not from a later resolution of a tag, and tags come last. The
+ * scripts of .github/scripts/docker run in bash; `docker` and `cosign` are stand-ins.
  *
- * Counter-checks (measured 05.11.2026, each individually):
- *   A  in the step `signature` again `DIGEST="$(docker buildx imagetools inspect
- *      "$TAG" --format …)"` → red: “the digest from the push is signed …”
- *   B  in the step `manifest` `--metadata-file …` deleted → red: both
- *      cases (the main case finds no digest)
- * Tags only after check and signature (measured 12.11.2026, each individually):
- *   C  in the step `manifest` the tags from DOCKER_METADATA_OUTPUT_JSON passed
- *      again → red: „vor der Signatur trägt das Image keinen Tag“
- *   D  the comparison `[ "$DIGEST" = "$EXPECTED" ]` deleted → red: „ein anderer
- *      Digest als im Probelauf bricht ab“
- *   E  the step `tags` moved before „Lücken im veröffentlichten Digest“
- *      → red: „Tags kommen nach Trivy, Signatur und Bescheinigung“
- *   F  in the step `tags` the re-check (`[ "$ACTUAL" = … ]`) deleted → red:
- *      „ein umgehängter Tag bricht ab“
+ * Counter-checks (measured 01.12.2026, each alone, then reverted):
+ *   A  sign.sh signs `$IMAGE:latest` instead of `$IMAGE@$DIGEST` → red “the digest from the push is signed”
+ *   B  push-manifest.sh: `--metadata-file …` removed → red “the digest from the push is signed” (no digest)
+ *   C  push-manifest.sh: `-t "$IMAGE:latest"` added to the push → red “before the signature the image
+ *      carries no tag”
+ *   D  push-manifest.sh: the comparison `[ "$DIGEST" = "$EXPECTED" ]` removed → red “a digest other
+ *      than in the dry run aborts”
+ *   E  set-tags.sh: the re-check `[ "$ACTUAL" = "$DIGEST" ]` removed → red “a moved tag aborts”
+ *   F  push-manifest.sh: the platform loop removed → red “a manifest without arm64 aborts”
+ *   G  credentials.sh: the message back to „Secrets and variables -> Actions“ → red “… names the
+ *      environment secrets”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const W = require('./helpers/workflows');
 
-const YML = fs.readFileSync(path.join(__dirname, '..', '..', '.github', 'workflows', 'docker-publish.yml'), 'utf8');
-const IMAGE = 'addict85/brickinventory',
-  CADDY = 'addict85/brickinventory-caddy';
-// The dry run outputs this index; it is pushed under its sha256.
+const IMAGE = 'addict85/brickinventory';
 const INDEX = '{"schemaVersion":2,"manifests":[]}';
 const FROM_PUSH = `sha256:${crypto.createHash('sha256').update(INDEX).digest('hex')}`,
   REASSIGNED = 'sha256:' + 'b'.repeat(64);
 
-/** The run block of the step with `id: <id>`. */
-function script(id) {
-  const lines = YML.split('\n');
-  const ab = lines.indexOf(`        id: ${id}`);
-  assert.ok(ab >= 0, `step ${id} not found`);
-  const start = lines.findIndex((z, i) => i > ab && z === '        run: |');
-  const body = [];
-  for (const z of lines.slice(start + 1)) {
-    if (z.trim() && !z.startsWith('          ')) break;
-    body.push(z.slice(10));
-  }
-  return body.join('\n');
-}
-
-function sandbox(t, metaWithDigest = true, { pushed = FROM_PUSH, inspection = REASSIGNED } = {}) {
-  const location = fs.mkdtempSync(path.join(os.tmpdir(), 'signatur-'));
-  t.after(() => fs.rmSync(location, { recursive: true, force: true }));
-  const bin = path.join(location, 'bin'),
-    digests = path.join(location, 'digests');
-  fs.mkdirSync(bin);
+/** A digest folder and docker/cosign stand-ins that record their calls. */
+function sandbox(
+  t,
+  { metaWithDigest = true, pushed = FROM_PUSH, inspection = REASSIGNED, platforms = ['amd64', 'arm64'] } = {},
+) {
+  const dir = W.scratch(t, 'signature-');
+  const digests = path.join(dir, 'digests');
   fs.mkdirSync(digests);
   fs.writeFileSync(path.join(digests, 'c'.repeat(64)), '');
   const meta = metaWithDigest ? JSON.stringify({ 'containerimage.descriptor': { digest: pushed } }) : '{}';
-  fs.writeFileSync(
-    path.join(bin, 'docker'),
-    `#!/bin/sh
-echo "docker $*" >> "${location}/aufrufe"
+  const raw = JSON.stringify({ manifests: platforms.map(a => ({ platform: { os: 'linux', architecture: a } })) });
+  const bin = W.fakeBin(t, {
+    docker: `echo "docker $*" >> "${dir}/calls"
 if [ "$2" = imagetools ] && [ "$3" = create ]; then
   case " $* " in (*" --dry-run "*) printf '%s' '${INDEX}'; exit 0 ;; esac
   while [ $# -gt 0 ]; do [ "$1" = --metadata-file ] && printf '%s' '${meta}' > "$2"; shift; done
   exit 0
 fi
-if [ "$2" = imagetools ] && [ "$3" = inspect ]; then echo '{"digest":"${inspection}"}'; exit 0; fi
-exit 0
-`,
-    { mode: 0o755 },
-  );
-  fs.writeFileSync(path.join(bin, 'cosign'), `#!/bin/sh\necho "cosign $*" >> "${location}/aufrufe"\n`, { mode: 0o755 });
-  return { location, bin, digests };
-}
-
-function runIt(s, id, spare = {}, moreEnv = {}) {
-  let text = script(id).replaceAll('${{ env.IMAGE }}', IMAGE).replaceAll(`$\{{ env.CADDY_IMAGE }}`, CADDY);
-  for (const [k, v] of Object.entries(spare)) text = text.replaceAll(k, v);
-  const output = path.join(s.location, `ausgabe-${id}`);
-  fs.writeFileSync(output, '');
-  const r = spawnSync('bash', ['-c', text], {
-    cwd: s.digests,
-    encoding: 'utf8',
-    env: {
-      PATH: `${s.bin}:${process.env.PATH}`,
-      RUNNER_TEMP: s.location,
-      GITHUB_OUTPUT: output,
-      GITHUB_STEP_SUMMARY: path.join(s.location, 'summary'),
-      DOCKER_METADATA_OUTPUT_JSON: JSON.stringify({ tags: [`${IMAGE}:latest`, `${IMAGE}:sha-1a2b3c4`] }),
-      ...moreEnv,
-    },
+if [ "$2" = imagetools ] && [ "$3" = inspect ]; then
+  case " $* " in (*" --raw "*) printf '%s' '${raw}' ;; (*) echo '{"digest":"${inspection}"}' ;; esac
+fi
+exit 0`,
+    cosign: `echo "cosign $*" >> "${dir}/calls"`,
   });
-  const out = Object.fromEntries(
-    fs
-      .readFileSync(output, 'utf8')
-      .split('\n')
-      .filter(Boolean)
-      .map(z => z.split('=')),
-  );
-  return { code: r.status, log: r.stdout + r.stderr, out };
+  const calls = () => fs.readFileSync(path.join(dir, 'calls'), 'utf8').split('\n').filter(Boolean);
+  const run = (rel, env = {}) =>
+    W.runScript(t, rel, {
+      cwd: digests,
+      bin,
+      env: { IMAGE, EXPECTED_PLATFORMS: 'linux/amd64 linux/arm64', ...env },
+    });
+  return { run, calls };
 }
 
-test('the digest from the push is signed, not the moved tag', t => {
+/** The `-t` targets of all real (not dry-run) calls of `imagetools create`. */
+const pushedTags = calls =>
+  calls
+    .filter(z => z.startsWith('docker buildx imagetools create') && !z.includes('--dry-run'))
+    .flatMap(z => [...z.matchAll(/-t (\S+)/g)].map(m => m[1]));
+
+test('the digest from the push is signed, and before that the image carries no tag', t => {
   const s = sandbox(t);
-  const m = runIt(s, 'manifest');
-  assert.equal(m.code, 0, m.log);
-  assert.equal(m.out.digest, FROM_PUSH);
-  const sig = runIt(s, 'signature', { '${{ steps.manifest.outputs.digest }}': m.out.digest });
-  assert.equal(sig.code, 0, sig.log);
-  const signed = fs
-    .readFileSync(path.join(s.location, 'aufrufe'), 'utf8')
-    .split('\n')
-    .filter(z => z.startsWith('cosign sign'));
-  assert.deepEqual(signed, [`cosign sign --yes --recursive ${IMAGE}@${FROM_PUSH}`]);
+  const m = s.run('docker/push-manifest.sh');
+  assert.equal(m.status, 0, m.log);
+  assert.equal(m.out.digest, FROM_PUSH, 'the digest from the push is signed');
+  assert.deepEqual(pushedTags(s.calls()), [`${IMAGE}@${FROM_PUSH}`], 'before the signature the image carries no tag');
+  const sig = s.run('docker/sign.sh', { DIGEST: m.out.digest });
+  assert.equal(sig.status, 0, sig.log);
+  assert.deepEqual(
+    s.calls().filter(z => z.startsWith('cosign')),
+    [`cosign sign --yes --recursive ${IMAGE}@${FROM_PUSH}`],
+    'the digest from the push is signed',
+  );
   assert.equal(sig.out.digest, FROM_PUSH, 'the attestations hang on the same digest');
 });
 
-test('without a digest from the push the step aborts', t => {
-  const s = sandbox(t, false);
-  const m = runIt(s, 'manifest');
-  assert.equal(m.code, 1, m.log);
-  assert.match(m.log, /No digest in the output of the push/);
+test('without a digest, with another digest than in the dry run or without a platform the push aborts', t => {
+  const none = sandbox(t, { metaWithDigest: false }).run('docker/push-manifest.sh');
+  assert.equal(none.status, 1, none.log);
+  assert.match(none.log, /No digest in the output of the push/);
+  const other = sandbox(t, { pushed: REASSIGNED }).run('docker/push-manifest.sh');
+  assert.equal(other.status, 1, 'a digest other than in the dry run aborts');
+  assert.equal(other.out.digest, undefined);
+  const amd = sandbox(t, { platforms: ['amd64', 'unknown'] }).run('docker/push-manifest.sh');
+  assert.equal(amd.status, 1, 'a manifest without arm64 aborts');
+  assert.match(amd.log, /Missing in the published manifest: linux\/arm64/);
+  assert.equal(sandbox(t).run('docker/sign.sh', { DIGEST: '' }).status, 1, 'without a digest nothing is signed');
 });
 
-/** The block of a step, looked up by its name, up to the next step. */
-function step(name) {
-  const ab = YML.indexOf(`      - name: ${name}\n`);
-  assert.ok(ab >= 0, `step „${name}“ not found`);
-  const end = YML.indexOf('\n      - ', ab + 1);
-  return YML.slice(ab, end < 0 ? undefined : end);
-}
-
-/** Pattern of the app download and name of the Caddy artifacts (without platform). */
-function artifacts() {
-  return {
-    pattern: YML.match(/path: \/tmp\/digests\n\s+pattern: (\S+)/)?.[1],
-    caddy: YML.match(/name: (\S*)\$\{\{ env\.PAIR \}\}\n\s+path: \/tmp\/digests-caddy/)?.[1],
-  };
-}
-
-const callsIn = s => fs.readFileSync(path.join(s.location, 'aufrufe'), 'utf8').split('\n');
-
-// Counter-checks (measured 11.11.2026, each individually): in the step `signature-caddy`
-// `${{ env.IMAGE }}` instead of `${{ env.CADDY_IMAGE }}` → red „signiert wird das
-// Caddy-Image …“; at „Caddy-Herkunft bescheinigen“ `steps.signature.outputs.digest`
-// → red „… am signierten Caddy-Digest“; given the Caddy artifacts the name
-// `digest-caddy-…` → red „das App-Manifest mischt die Caddy-Digests“.
-test('Caddy is built, signed and attested like the app image, on the digest from its push', t => {
-  const s = sandbox(t);
-  const m = runIt(s, 'manifest-caddy', {}, { META: JSON.stringify({ tags: [`${CADDY}:latest`] }) });
-  assert.equal(m.code, 0, m.log);
-  assert.equal(m.out.digest, FROM_PUSH);
-  const calls = () => callsIn(s);
-  assert.ok(
-    calls().some(
-      z =>
-        z.startsWith(`docker buildx imagetools create --metadata-file`) &&
-        z.includes(`-t ${CADDY}@${FROM_PUSH}`) &&
-        z.includes(`${CADDY}@sha256:${'c'.repeat(64)}`),
-    ),
-    calls().join('\n'),
+test('tags point to the signed digest, and a moved tag aborts', t => {
+  const tags = [`${IMAGE}:latest`, `${IMAGE}:sha-1a2b3c4`];
+  const s = sandbox(t, { inspection: FROM_PUSH });
+  const r = s.run('docker/set-tags.sh', { DIGEST: FROM_PUSH, META: JSON.stringify({ tags }) });
+  assert.equal(r.status, 0, r.log);
+  assert.equal(
+    s.calls().find(z => z.startsWith('docker buildx imagetools create')),
+    `docker buildx imagetools create ${tags.map(x => `-t ${x}`).join(' ')} ${IMAGE}@${FROM_PUSH}`,
   );
-  const sig = runIt(s, 'signature-caddy', { '${{ steps.manifest-caddy.outputs.digest }}': m.out.digest });
-  assert.equal(sig.code, 0, sig.log);
-  assert.deepEqual(
-    calls().filter(z => z.startsWith('cosign sign')),
-    [`cosign sign --yes --recursive ${CADDY}@${FROM_PUSH}`],
-    'the Caddy image is signed at the digest from its push',
-  );
-  for (const name of ['Caddy-Herkunft bescheinigen', 'Caddy-Stückliste bescheinigen']) {
-    const b = step(name);
-    assert.match(b, /subject-name: index\.docker\.io\/\$\{\{ env\.CADDY_IMAGE \}\}/, name);
-    assert.match(
-      b,
-      /subject-digest: \$\{\{ steps\.signature-caddy\.outputs\.digest \}\}/,
-      `${name}: not at the signed Caddy digest`,
-    );
-  }
-  const build = step('Caddy bauen und als Digest hochladen');
-  for (const row of [
-    /file: \$\{\{ env\.CONTEXT \}\}\/Dockerfile\.caddy/,
-    /no-cache: true/,
-    /provenance: mode=max/,
-    /sbom: generator=\S+@sha256:[0-9a-f]{64}/,
-  ])
-    assert.match(build, row);
-  // The app manifest collects its digests via a pattern; the Caddy artifacts must not fall under it.
-  const { pattern, caddy: caddyName } = artifacts();
-  assert.ok(pattern && caddyName, `${pattern} / ${caddyName}`);
-  assert.equal(path.matchesGlob(`${caddyName}linux-amd64`, pattern), false, 'the app manifest mixes the Caddy digests');
-  assert.equal(path.matchesGlob('digest-linux-amd64', pattern), true);
+  const moved = sandbox(t, { inspection: REASSIGNED }).run('docker/set-tags.sh', {
+    DIGEST: FROM_PUSH,
+    META: JSON.stringify({ tags: [`${IMAGE}:latest`] }),
+  });
+  assert.equal(moved.status, 1, 'a moved tag aborts');
+  assert.match(moved.log, /points to sha256:b+ instead of/);
 });
 
-/** The `-t` targets of all real (not dry-run) calls of `imagetools create`. */
-function tagsInPush(s) {
-  return callsIn(s)
-    .filter(z => z.startsWith('docker buildx imagetools create') && !z.includes('--dry-run'))
-    .flatMap(z => [...z.matchAll(/-t (\S+)/g)].map(m => m[1]));
-}
-
-test('before the signature the image carries no tag', t => {
-  for (const [id, img] of [
-    ['manifest', IMAGE],
-    ['manifest-caddy', CADDY],
-  ]) {
-    const s = sandbox(t);
-    const m = runIt(s, id, {}, { META: JSON.stringify({ tags: [`${img}:latest`] }) });
-    assert.equal(m.code, 0, m.log);
-    assert.deepEqual(tagsInPush(s), [`${img}@${FROM_PUSH}`], `${id}: before the signature the image carries no tag`);
-  }
-});
-
-test('a digest other than in the dry run aborts', t => {
-  for (const id of ['manifest', 'manifest-caddy']) {
-    const s = sandbox(t, true, { pushed: REASSIGNED });
-    const m = runIt(s, id);
-    assert.equal(m.code, 1, `${id}: a digest different from the dry run aborts\n${m.log}`);
-    assert.equal(m.out.digest, undefined);
-  }
-});
-
-/** Position of a step in the workflow, looked up via `id:` or `name:`. */
-const place = mark => {
-  const i = YML.indexOf(mark);
-  assert.ok(i >= 0, `${mark} not found`);
-  return i;
-};
-
-test('tags come after Trivy, signature and attestation', t => {
-  for (const [id, sig, img, prior] of [
-    ['tags', 'signature', IMAGE, ['Lücken im veröffentlichten Digest', 'Image signieren', 'Stückliste bescheinigen']],
-    [
-      'tags-caddy',
-      'signature-caddy',
-      CADDY,
-      ['Lücken im veröffentlichten Caddy-Digest', 'Caddy signieren', 'Caddy-Stückliste bescheinigen'],
-    ],
-  ]) {
-    for (const name of prior)
-      assert.ok(
-        place(`        id: ${id}\n`) > place(`      - name: ${name}\n`),
-        `${id}: tags come after Trivy, signature and attestation (${name})`,
-      );
-    const s = sandbox(t, true, { inspection: FROM_PUSH });
-    const tags = [`${img}:latest`, `${img}:sha-1a2b3c4`];
-    const r = runIt(s, id, { [`\${{ steps.${sig}.outputs.digest }}`]: FROM_PUSH }, { META: JSON.stringify({ tags }) });
-    assert.equal(r.code, 0, r.log);
-    const call = callsIn(s).find(z => z.startsWith('docker buildx imagetools create'));
-    assert.equal(call, `docker buildx imagetools create ${tags.map(x => `-t ${x}`).join(' ')} ${img}@${FROM_PUSH}`);
-  }
-});
-
-test('a moved tag aborts', t => {
-  const s = sandbox(t, true, { inspection: REASSIGNED });
-  const r = runIt(
-    s,
-    'tags',
-    { '${{ steps.signature.outputs.digest }}': FROM_PUSH },
-    { META: JSON.stringify({ tags: [`${IMAGE}:latest`] }) },
-  );
-  assert.equal(r.code, 1, `a moved tag aborts\n${r.log}`);
-  assert.match(r.log, /points to sha256:b+ instead of/);
-});
-
-// Every job that reads the Docker Hub credentials runs in the protected environment; the check in the
-// build job refers to its secrets. Counter-checks (measured 13.11.2026, each individually): `environment:
-// docker-hub` deleted in the job build → red „build liest DOCKERHUB_* ohne Umgebung docker-hub“; the
-// message back to „Secrets and variables -> Actions“ → red „… nennt die Environment-Secrets“.
-test('Docker Hub credentials only in jobs with the docker-hub environment', () => {
-  const jobs = YML.slice(YML.indexOf('\njobs:\n'));
-  const blockList = jobs.split(/^ {2}(?=[\w-]+:\s*$)/m).slice(1);
-  const withSecret = blockList.filter(b => /secrets\.DOCKERHUB_/.test(b));
-  assert.ok(withSecret.length >= 2, `too few jobs with DOCKERHUB_* found (${withSecret.length})`);
-  for (const b of withSecret) {
-    const name = b.split(':')[0];
-    assert.match(
-      b,
-      /^ {4}environment: docker-hub\s*$/m,
-      `${name} reads DOCKERHUB_* without the docker-hub environment`,
-    );
-  }
-  const lines = YML.split('\n');
-  const ab = lines.findIndex(z => z.trim() === '- name: Zugangsdaten vorhanden?');
-  const run = lines.findIndex((z, i) => i > ab && z.trim() === 'run: |');
-  const body = [];
-  for (let i = run + 1; i < lines.length && (lines[i].startsWith('          ') || !lines[i].trim()); i++)
-    body.push(lines[i].slice(10));
-  const check = (user, token) =>
-    spawnSync('bash', ['-c', body.join('\n')], {
-      encoding: 'utf8',
-      env: { PATH: process.env.PATH, USER_NAME: user, TOKEN: token },
-    });
-  assert.equal(check('n', 't').status, 0, 'with both secrets it continues');
-  const without = check('', '');
+test('missing Docker Hub credentials stop the build with a hint to the environment secrets', t => {
+  assert.equal(W.runScript(t, 'docker/credentials.sh', { env: { USER_NAME: 'n', TOKEN: 't' } }).status, 0);
+  const without = W.runScript(t, 'docker/credentials.sh', { env: { USER_NAME: '', TOKEN: '' } });
   assert.equal(without.status, 1, 'without secrets the step aborts');
   assert.match(without.stdout, /Environments -> docker-hub/, 'the message names the environment secrets');
 });

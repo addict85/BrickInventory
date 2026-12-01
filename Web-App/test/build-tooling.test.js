@@ -12,6 +12,8 @@ const path = require('node:path');
 const os = require('node:os');
 const { execFileSync, spawnSync } = require('node:child_process');
 
+const W = require('./helpers/workflows');
+
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
@@ -256,7 +258,8 @@ test('the pg client in CI follows the version of the service', () => {
   const yml = fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'web-ci.yml'), 'utf8');
   const script = fs.readFileSync(path.join(SCRIPTS, 'pg-client.sh'), 'utf8');
   assert.ok(/image:\s*postgres:(\d+)/.test(yml), 'No Postgres service definition found in the workflow');
-  assert.match(yml, /run: bash \.github\/scripts\/pg-client\.sh/, 'the workflow does not call pg-client.sh');
+  const setup = W.job('web-ci.yml', 'test').steps.flatMap(x => W.scriptsOf(x));
+  assert.ok(setup.includes('pg-client.sh'), 'the workflow does not call pg-client.sh');
   assert.deepEqual(
     [...`${yml}\n${script}`.matchAll(/postgresql-client-(\d+)/g)].map(m => m[1]),
     [],
@@ -269,19 +272,35 @@ test('the pg client in CI follows the version of the service', () => {
 // Counter-checks (30.11.2026): in web-red-tests.sh RED_PATTERN without `✖` → red (the spec reporter of Node 26
 // reports nothing); the `else` branch without annotation → red “… red without a red test”; the same two in
 // android-red-tests.sh → red.
+// The Android log comes from gradle-retry.sh, which pipes Gradle through tee with pipefail.
 test('both workflows report what was red', t => {
-  for (const [file, script, red] of [
-    ['web-ci.yml', 'web-red-tests.sh', '✖ a test that broke\n'],
-    ['android.yml', 'android-red-tests.sh', 'ch.X > a test FAILED\n'],
+  const web = W.job('web-ci.yml', 'test');
+  assert.match(
+    W.step(web, 'Tests').run,
+    /set -o pipefail[\s\S]*tee "\$RUNNER_TEMP\/test\.log"/,
+    'web-ci.yml: no capture',
+  );
+  const android = W.job('android.yml', 'build');
+  assert.match(
+    W.step(android, 'Unit-Tests').run,
+    /gradle-retry\.sh "\$RUNNER_TEMP\/test\.log"/,
+    'android.yml: no capture',
+  );
+  assert.match(W.scriptText('android/gradle-retry.sh'), /set -o pipefail[\s\S]*\| tee "\$LOG"/);
+  assert.match(W.scriptText('android/after-failure.sh'), /android-red-tests\.sh" "\$1"/);
+  for (const [job, name, called] of [
+    [web, 'Rote Tests auflisten', 'web-red-tests.sh'],
+    [android, 'Fehlschlag beschreiben', 'android/after-failure.sh'],
   ]) {
-    const yml = fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', file), 'utf8');
-    assert.match(yml, /set -o pipefail/, `${file}: without pipefail tee decides the exit code`);
-    assert.match(yml, /tee "\$RUNNER_TEMP\/test\.log"/, `${file}: no capture of the test log`);
-    assert.match(
-      yml,
-      new RegExp(`if: failure\\(\\)\\n\\s+run: bash \\.\\.\\/\\.github\\/scripts\\/${script}`),
-      `${file}: ${script} not on failure`,
-    );
+    const s = W.step(job, name);
+    assert.equal(s.if, 'failure()', `${called} not on failure`);
+    assert.deepEqual(W.scriptsOf(s), [called]);
+    assert.match(s.run, /"\$RUNNER_TEMP\/test\.log"/);
+  }
+  for (const [script, red] of [
+    ['web-red-tests.sh', '✖ a test that broke\n'],
+    ['android-red-tests.sh', 'ch.X > a test FAILED\n'],
+  ]) {
     const report = (/** @type {string} */ log) => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'red-log-'));
       t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -385,32 +404,23 @@ test('the CI workflow checks what it is supposed to check', () => {
   );
 });
 
+// Counter-check (01.12.2026): `set -o pipefail` removed from „Release bauen“ → red, the message names it.
 test('a pipe in the workflow does not lose the failure', () => {
-  // measured, not assumed
   const PASS_THROUGH = /\|\s*(tee|head|tail|cat)\b/;
-  const wf = path.join(ROOT, '..', '.github', 'workflows');
+  const PIPEFAIL = /set -o pipefail|set -[a-z]*o[a-z]* pipefail/;
   let checked = 0;
-  for (const file of fs.readdirSync(wf).filter(f => /\.ya?ml$/.test(f))) {
-    const raw = fs.readFileSync(path.join(wf, file), 'utf8');
-    for (const block of raw.split(/^ {6}- /m).slice(1)) {
-      const body = block
-        .split('\n')
-        .filter(z => !z.trimStart().startsWith('#'))
-        .join('\n');
-      if (!/\brun:/.test(body) || !PASS_THROUGH.test(body)) continue;
-      checked++;
-      assert.match(
-        body,
-        /set -o pipefail|set -[a-z]*o[a-z]* pipefail/,
-        `${file}: A run block pipes into a pass-through (tee/head/tail/cat) ` +
-          'without "set -o pipefail". The exit code is then its own — a ' +
-          `failure before it gets lost. Block:\n${body.slice(0, 300)}`,
-      );
-    }
-  }
-  // Self-proof: if the search finds not a single such block, the
-  // loop checks nothing and would still be green.
-  assert.ok(checked >= 1, 'No run block with a pass-through found — pattern outdated?');
+  for (const file of W.workflowFiles())
+    for (const [id, job] of Object.entries(W.workflow(file).jobs))
+      for (const s of job.steps ?? []) {
+        if (!PASS_THROUGH.test(String(s.run ?? ''))) continue;
+        checked++;
+        // GitHub runs an explicit `shell: bash` as `bash -eo pipefail`.
+        if (s.shell === 'bash' || /-o pipefail/.test(s.shell ?? '')) continue;
+        assert.match(s.run, PIPEFAIL, `${file}:${id}: “${s.name}” pipes into a pass-through without pipefail`);
+      }
+  for (const f of ['android/gradle-retry.sh'])
+    if (PASS_THROUGH.test(W.scriptText(f))) assert.match(W.scriptText(f), PIPEFAIL, f);
+  assert.ok(checked >= 2, 'No run block with a pass-through found');
 });
 
 test('the noImplicitAny exception list is still correct', () => {

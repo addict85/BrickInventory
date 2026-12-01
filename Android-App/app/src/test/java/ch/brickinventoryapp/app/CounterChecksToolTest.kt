@@ -27,6 +27,8 @@ import java.util.concurrent.TimeUnit
  *   G  in check() `git apply --check` skipped → red “the check mode …” (exit 0 for the
  *      outdated patch); the test-class lookup dropped → red, the same test (exit 0 for
  *      `Test: …MissingTest`)
+ *   H  (01.12.2026) in check() the test-name lookup of `Red` dropped → red “the check mode …”
+ *      (exit 0 for `Red: not a name`); MAX_PATCHES = 21 → red “the check mode …” (exit 0 for 21)
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   counter-checks-empty-is-error  no affected counter-check counts as an error again
@@ -45,7 +47,7 @@ class CounterChecksToolTest {
     init {
         file.writeText("intact\n")
         File(project, "core-data/src/test/java/ch/brickinventoryapp").apply { mkdirs() }
-            .resolve("SourceTest.kt").writeText("class SourceTest\n")
+            .resolve("SourceTest.kt").writeText("class SourceTest {\n    fun `the source is intact`() {}\n}\n")
         gradle.writeText("""
             module=${'$'}{1#:}; module=${'$'}{module%%:*}; cls=${'$'}4
             grep -q uncompilable source.txt && { echo "e: compile error"; exit 1; }
@@ -87,6 +89,7 @@ class CounterChecksToolTest {
         if (basis != null) pb.environment()["COUNTER_CHECK_BASE"] = basis else pb.environment().remove("COUNTER_CHECK_BASE")
         pb.environment().remove("GITHUB_STEP_SUMMARY")
         pb.environment().remove("COUNTER_CHECK_RESULTS")
+        pb.environment()["COUNTER_CHECK_CORE"] = "SourceTest"
         if (part != null) pb.environment()["COUNTER_CHECK_PART"] = part else pb.environment().remove("COUNTER_CHECK_PART")
         val p = pb.start()
         val text = p.inputStream.bufferedReader().readText()
@@ -183,6 +186,18 @@ class CounterChecksToolTest {
         assertEquals(why, 1, missing)
         assertTrue(why, why.contains("MissingTest"))
         File(folder, "wrong-class.patch").delete()
+        // `Red` is looked up in the test names: a message text would read as “stayed green”.
+        probe("message-not-name", "broken", red = "not a name")
+        val (message, text2) = jobRun(mode = "--check")
+        assertEquals(text2, 1, message)
+        assertTrue(text2, text2.contains("is not part of a test name"))
+        File(folder, "message-not-name.patch").delete()
+        // At most 20 patches: the security core only, pitest covers the rest.
+        repeat(21) { probe("copy-$it", "broken", red = "is intact") }
+        val (many, text3) = jobRun(mode = "--check")
+        assertEquals(text3, 1, many)
+        assertTrue(text3, text3.contains("21 patches, at most 20"))
+        (0 until 21).forEach { File(folder, "copy-$it.patch").delete() }
         file.writeText("changed\n")
         val (stale, reason) = jobRun(mode = "--check")
         assertEquals(reason, 1, stale)

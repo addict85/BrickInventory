@@ -142,7 +142,6 @@ test('install scripts only run selectively, for exactly the packages that have o
   const sources = {
     Dockerfile: fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8'),
     'web-setup action': fs.readFileSync(path.join(ROOT, '..', '.github', 'actions', 'web-setup', 'action.yml'), 'utf8'),
-    'security.yml': fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'security.yml'), 'utf8'),
   };
   for (const [name, text] of Object.entries(sources)) {
     const code = text

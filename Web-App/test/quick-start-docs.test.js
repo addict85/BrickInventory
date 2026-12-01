@@ -34,9 +34,9 @@ const DOCS = [
   { file: path.join(ROOT, 'README.md'), section: '## Docker (empfohlen)' },
 ];
 const DIGEST = 'sha256:' + '5'.repeat(64);
-const PUBLISHED = fs
-  .readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'docker-publish.yml'), 'utf8')
-  .match(/^\s*IMAGE:\s*(\S+)/m)?.[1];
+const PUBLISHED = require('./helpers/workflows')
+  .job('docker-publish.yml', 'build')
+  .strategy.matrix.image.find(i => i.name === 'app')?.ref;
 
 /** The lines of the first ```bash block in the section, without comments. */
 function quickStart(file, section) {

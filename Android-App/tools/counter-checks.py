@@ -90,10 +90,36 @@ def check(project, root, patch):
     name = os.path.basename(patch)
     if not os.path.isdir(os.path.join(project, k['Module'])):
         return False, f'{name}: module {k["Module"]} does not exist'
-    cls = k['Test'].rsplit('.', 1)[-1]
-    if not glob.glob(os.path.join(project, k['Module'], 'src', 'test*', '**', cls + '.kt'), recursive=True):
+    source = os.path.join(project, k['Module'], 'src', 'test', 'java', *k['Test'].split('.')) + '.kt'
+    if not os.path.isfile(source):
         return False, f'{name}: test class {k["Test"]} does not exist in {k["Module"]}'
+    # measure() looks for `Red` in the names of the failed tests, not in their messages: a
+    # message text would read as “stayed green” although the test was red.
+    if not k.get('Red'):
+        return False, f'{name}: the header lacks Red'
+    names = re.findall(r'fun `([^`]+)`|fun (\w+)\(', open(source, encoding='utf-8').read())
+    if not any(k['Red'] in a or k['Red'] in b for a, b in names):
+        return False, f'{name}: Red “{k["Red"]}” is not part of a test name in {k["Test"]}'
     return True, f'{name}: applies'
+
+
+# Patches only for the security core (TLS, Keystore, token, step-up); pitest covers the rest of
+# the security modules, every other counter-check stands in its test's header (CLAUDE.md).
+MAX_PATCHES = 20
+CORE_CLASSES = ('CertificatePinTest', 'TokenVaultTest', 'StepApprovalTest')
+
+
+def check_set(patches):
+    """The patch set as a whole: at most MAX_PATCHES, and the security core is covered.
+    COUNTER_CHECK_CORE (comma-separated class names) replaces CORE_CLASSES for the tool's own test."""
+    core = os.environ.get('COUNTER_CHECK_CORE')
+    core = tuple(c for c in core.split(',') if c) if core is not None else CORE_CLASSES
+    problems = []
+    if len(patches) > MAX_PATCHES:
+        problems.append(f'{len(patches)} patches, at most {MAX_PATCHES}: security core only')
+    classes = {header(p).get('Test', '').rsplit('.', 1)[-1] for p in patches}
+    problems += [f'{c} needs a counter-check patch' for c in core if c not in classes]
+    return problems
 
 
 def measure(project, root, patch, gradle):
@@ -198,6 +224,8 @@ def main():
         return 1
     if only_check:
         results = [check(project, root, p) for p in patches]
+        if not names:
+            results += [(False, problem) for problem in check_set(patches)]
         report_lines(results, 'Gegenproben passen', 'ok')
         bad = sum(1 for ok, _ in results if not ok)
         print(f'{len(results) - bad} of {len(results)} counter-checks apply.')

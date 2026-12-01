@@ -1,18 +1,19 @@
 /**
- * The nightly Baseline Profile run (android-baseline-profile.yml): its step scripts run in bash
+ * The nightly Baseline Profile run (android-baseline-profile.yml): its step scripts
+ * (.github/scripts/android/profile-*.sh, propose-profile.sh) run in bash
  * with stand-ins for the seed, the server, Caddy, curl, Gradle and gh; the CA comes from the real
  * scripts/setup-ca.sh. The propose step runs against a scratch Git repository with a bare origin.
  *
- * Counter-checks (measured 30.11.2026, each on its own):
- *   A  the `for area in catalog finances` check in „Baseline Profile erzeugen“ removed → red:
+ * Counter-checks (measured 30.11.2026, A, B, D, G again on 01.12.2026 against the scripts):
+ *   A  the `for area in catalog finances` check in profile-generate.sh removed → red:
  *      “a run that writes no profile is red” and “a profile without the main tabs is red”
- *   B  the `grep -Evq` rule check in „Zweig und Pull-Request anlegen“ removed → red: “a line
+ *   B  the `grep -Evq` rule check in propose-profile.sh removed → red: “a line
  *      that is not a rule is refused”
  *   C  the `case … baseline-prof.txt|startup-prof.txt` check removed → red: “a foreign file …”
- *   D  the `gh pr list` check removed → red: “an open proposal is updated, not doubled”
+ *   D  the `gh pr list` check removed from propose.sh → red: “an open proposal is updated, not doubled”
  *   E  the `git diff --cached --quiet` exit removed → red: “an unchanged profile proposes nothing”
  *   F  the fingerprint argument removed from `args` → red: “the run's account reaches the generator”
- *   G  `echo "::add-mask::$password"` removed in „Testserver starten“ → red: “the run makes its
+ *   G  `echo "::add-mask::$password"` removed in profile-server.sh → red: “the run makes its
  *      own account …” (the password is not masked)
  *   H  `password=$(openssl rand -hex 24)` replaced by a fixed value → red: the same test
  *   I  `root.crt` replaced by `zwischen.crt` where the fingerprint is computed → red: “the
@@ -28,30 +29,26 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const WORKFLOW = fs.readFileSync(
-  path.join(__dirname, '..', '..', '.github', 'workflows', 'android-baseline-profile.yml'),
-  'utf8',
-);
+const W = require('./helpers/workflows');
+/** The script each step of android-baseline-profile.yml runs. */
+const SCRIPTS = {
+  'Testserver starten': 'android/profile-server.sh',
+  'Baseline Profile erzeugen': 'android/profile-generate.sh',
+  'Zweig und Pull-Request anlegen': 'android/propose-profile.sh',
+};
 const OLD = 'HSPLch/brickinventoryapp/app/MainActivity;->**(**)**\n';
 /** Where the propose step installs the profile, as the step itself names it. */
-const PROFILES = () => script('Zweig und Pull-Request anlegen').match(/^TARGET=(\S+)$/m)[1];
+const PROFILES = () => fs.readFileSync(script('Zweig und Pull-Request anlegen'), 'utf8').match(/^TARGET=(\S+)$/m)[1];
 const NEW =
   'HSPLch/brickinventoryapp/app/MainActivity;->onCreate(Landroid/os/Bundle;)V\nLch/a/B$C;\n' +
   'HSPLch/brickinventoryapp/catalog/ui/CatalogScreenKt;->**(**)**\n' +
   'HSPLch/brickinventoryapp/finances/ui/FinanceScreenKt;->**(**)**\n';
 
-/** The `run: |` block of a step, unindented. */
+/** The script a step runs, checked against the workflow. */
 function script(name) {
-  const z = WORKFLOW.split('\n');
-  const i = z.findIndex(l => l.trim() === `- name: ${name}`);
-  assert.ok(i >= 0, `step „${name}“ not found`);
-  const r = z.findIndex((l, j) => j > i && /^\s+run: \|\s*$/.test(l));
-  const deep = z[r + 1].match(/^\s*/)[0].length;
-  const end = z.findIndex((l, j) => j > r && l.trim() && l.match(/^\s*/)[0].length < deep);
-  return z
-    .slice(r + 1, end < 0 ? undefined : end)
-    .map(l => l.slice(deep))
-    .join('\n');
+  const job = name.startsWith('Zweig') ? 'propose' : 'generate';
+  assert.deepEqual(W.scriptsOf(W.step(W.job('android-baseline-profile.yml', job), name)), [SCRIPTS[name]]);
+  return path.join(W.SCRIPTS, SCRIPTS[name]);
 }
 
 function scratch(t) {
@@ -116,7 +113,7 @@ esac
 `,
       { mode: 0o755 },
     );
-    const r = spawnSync('bash', ['-e', '-c', script('Testserver starten')], {
+    const r = spawnSync('bash', [script('Testserver starten')], {
       cwd: app,
       encoding: 'utf8',
       env: {
@@ -217,7 +214,7 @@ test.describe('generate step', () => {
       ? `mkdir -p app/src/release/generated/baselineProfiles\nprintf '%s' '${profile}' > app/src/release/generated/baselineProfiles/baseline-prof.txt\n`
       : '';
     fs.writeFileSync(path.join(dir, 'gradlew'), `#!/bin/bash\necho "$*" >> calls\n${write}exit 0\n`, { mode: 0o755 });
-    const r = spawnSync('bash', ['-e', '-c', script('Baseline Profile erzeugen')], {
+    const r = spawnSync('bash', [script('Baseline Profile erzeugen')], {
       cwd: dir,
       encoding: 'utf8',
       env: { ...process.env, RUNNER_TEMP: dir, ...ACCOUNT },
@@ -272,7 +269,7 @@ test.describe('propose step', () => {
       `#!/bin/bash\necho "$*" >> "${dir}/gh-calls"\ncase "$1 $2" in 'pr list') printf '%s' '${openPr}' ;; esac\nexit 0\n`,
       { mode: 0o755 },
     );
-    const r = spawnSync('bash', ['-e', '-c', script('Zweig und Pull-Request anlegen')], {
+    const r = spawnSync('bash', [script('Zweig und Pull-Request anlegen')], {
       cwd: work,
       encoding: 'utf8',
       env: {
@@ -284,6 +281,7 @@ test.describe('propose step', () => {
         GITHUB_STEP_SUMMARY: path.join(dir, 'summary'),
         GITHUB_REF_NAME: 'main',
         GITHUB_RUN_ID: '42',
+        PROFILE_DIR: path.join(dir, 'profile'),
       },
     });
     const branches = git(origin, 'branch', '--format=%(refname:short)').trim().split('\n');

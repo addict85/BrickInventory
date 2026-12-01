@@ -74,7 +74,7 @@ class ResourceAndCacheTest {
         }
         assert(!src.contains("LocalDateTime.now()")) { "the version hangs on the build time again" }
         val build = Sources.workflow().substringAfter("  build:").substringBefore("  release:")
-        assert(Regex("""actions/checkout@\S+.*\n\s+with:\n\s+fetch-depth: 0""").containsMatchIn(build)) {
+        assert(Regex("""actions/checkout@\S+.*\n\s+with:[ {\n]+fetch-depth: 0""").containsMatchIn(build)) {
             "the build job clones shallow: every build would be commit number 1"
         }
     }

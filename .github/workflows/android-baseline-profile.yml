@@ -1,8 +1,7 @@
 name: Android-Baseline-Profil
 
-# Nightly the Baseline Profile is recorded afresh on an emulator Gradle creates (module
-# baselineprofile, README). It decides what the release compiles ahead of time, so a new
-# version is only proposed as a pull request and a human reviews it before it applies.
+# Nightly the Baseline Profile is recorded afresh on an emulator Gradle creates. It decides what the
+# release compiles ahead of time, so a new version only comes as a pull request a human reviews.
 on:
   schedule:
     - cron: '41 1 * * *'
@@ -22,138 +21,35 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
-    defaults:
-      run:
-        working-directory: Android-App
-    # The test server's database, only for this run; it holds nothing but a throwaway account.
     services:
+      # Only for this run; it holds nothing but a throwaway account.
       postgres:
         image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
-        env:
-          POSTGRES_USER: profile
-          POSTGRES_PASSWORD: profile
-          POSTGRES_DB: profile
+        env: { POSTGRES_USER: profile, POSTGRES_PASSWORD: profile, POSTGRES_DB: profile }
         ports:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U profile -d profile"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
+          --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      # Read-only Gradle cache: only the build job of android.yml writes it.
+        with: { persist-credentials: false }
       - uses: ./.github/actions/android-setup
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: '26'
-          cache: npm
-          cache-dependency-path: Web-App/package-lock.json
+      - uses: ./.github/actions/web-setup
       - name: Testserver bauen
         working-directory: Web-App
-        run: npm ci --ignore-scripts && npm rebuild esbuild && npm run build
-      # Caddy from the same build as in operation (Dockerfile.caddy), as in web-ci.yml.
+        run: npm run build
       - name: Caddy bereitstellen
-        working-directory: ${{ github.workspace }}
-        run: |
-          set -euo pipefail
-          docker build -q -f Web-App/Dockerfile.caddy -t brickinventory-caddy:ci Web-App >/dev/null
-          id=$(docker create brickinventory-caddy:ci)
-          docker cp "$id:/usr/bin/caddy" "$RUNNER_TEMP/caddy"
-          docker rm "$id" >/dev/null
-          "$RUNNER_TEMP/caddy" version
-          echo "CADDY_BIN=$RUNNER_TEMP/caddy" >> "$GITHUB_ENV"
-      # The emulator reaches this runner's loopback as 10.0.2.2. The release build speaks only
-      # https, so Caddy serves the server with an own CA for that one address (scripts/setup-ca.sh)
-      # and the generator confirms the root's fingerprint as a user would. Account, password and
-      # keys are new in every run and never leave the runner.
+        run: bash .github/scripts/caddy-bin.sh
       - name: Testserver starten
         working-directory: Web-App
-        env:
-          DATABASE_URL: postgres://profile:profile@localhost:5432/profile
-          PROFILE_HOST: 10.0.2.2
-        run: |
-          set -euo pipefail
-          user="profile-$(openssl rand -hex 6)"
-          password=$(openssl rand -hex 24)
-          echo "::add-mask::$password"
-          server="https://$PROFILE_HOST:8443"
-          DATA_KEY=$(openssl rand -base64 32)
-          export DATA_KEY
-          PROFILE_USER="$user" PROFILE_PASSWORD="$password" node scripts/profile-account.js
-          CA_ORDNER="$RUNNER_TEMP/ca" sh scripts/setup-ca.sh "$PROFILE_HOST"
-          fingerprint=$(openssl x509 -in "$RUNNER_TEMP/ca/root.crt" -pubkey -noout \
-            | openssl pkey -pubin -outform der | openssl dgst -sha256 -r | cut -d' ' -f1)
-          SESSION_SECRET=$(openssl rand -hex 32) PORT=3000 APP_BASE_URL="$server" DB_SUPERUSER_ALLOWED=1 \
-            nohup node dist/server.js > "$RUNNER_TEMP/server.log" 2>&1 &
-          cat > "$RUNNER_TEMP/Caddyfile" <<EOF
-          {
-            admin off
-            auto_https disable_redirects
-            skip_install_trust
-            default_sni $PROFILE_HOST
-            pki {
-              ca local {
-                root {
-                  cert $RUNNER_TEMP/ca/root.crt
-                }
-                intermediate {
-                  cert $RUNNER_TEMP/ca/zwischen-kette.crt
-                  key $RUNNER_TEMP/ca/zwischen.key
-                }
-              }
-            }
-          }
-          $server {
-            tls {
-              issuer internal {
-                ca local
-              }
-            }
-            reverse_proxy 127.0.0.1:3000
-          }
-          EOF
-          XDG_DATA_HOME="$RUNNER_TEMP/caddy-state" XDG_CONFIG_HOME="$RUNNER_TEMP/caddy-state" "$CADDY_BIN" start --config "$RUNNER_TEMP/Caddyfile" --adapter caddyfile
-          # One real sign-in through the CA: a broken seed fails here in seconds, not after the emulator.
-          api() { curl -fsS --connect-to "$PROFILE_HOST:8443:127.0.0.1:8443" --cacert "$RUNNER_TEMP/ca/root.crt" "$@"; }
-          api --retry 30 --retry-all-errors --retry-delay 2 "$server/api/v2/health/live" >/dev/null
-          token=$(api -H 'content-type: application/json' \
-            -d "{\"username\":\"$user\",\"password\":\"$password\"}" "$server/api/v2/auth/login" | jq -er .token)
-          sets=$(api -H "Authorization: Bearer $token" "$server/api/v2/sets" | jq -e '.sets | length')
-          if [ "$sets" -lt 1 ]; then echo "::error::the profile account sees no sets"; exit 1; fi
-          { echo "PROFILE_SERVER=$server"; echo "PROFILE_USER=$user"; echo "PROFILE_PASSWORD=$password"
-            echo "PROFILE_FINGERPRINT=$fingerprint"; } >> "$GITHUB_ENV"
+        env: { DATABASE_URL: 'postgres://profile:profile@localhost:5432/profile', PROFILE_HOST: 10.0.2.2 }
+        run: bash ../.github/scripts/android/profile-server.sh
       - name: KVM freigeben
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      # A profile without the main tabs would drop their rules from the release: the generator
-      # fails a sign-in that does not reach them, and the profile must name their packages.
+        run: bash .github/scripts/android/kvm.sh
       - name: Baseline Profile erzeugen
-        run: |
-          set -o pipefail
-          chmod +x gradlew
-          args=("-Pandroid.testInstrumentationRunnerArguments.server=$PROFILE_SERVER"
-            "-Pandroid.testInstrumentationRunnerArguments.user=$PROFILE_USER"
-            "-Pandroid.testInstrumentationRunnerArguments.password=$PROFILE_PASSWORD"
-            "-Pandroid.testInstrumentationRunnerArguments.fingerprint=$PROFILE_FINGERPRINT")
-          run_profile() { ./gradlew --no-daemon :app:generateBaselineProfile \
-            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect "${args[@]}" "$@" 2>&1 | tee "$RUNNER_TEMP/profile.log"; }
-          if ! run_profile; then
-            if grep -q 'could not resolve plugin artifact' "$RUNNER_TEMP/profile.log"; then
-              echo "::warning title=Gradle-Plugin-Registry::Plugin artifact not loaded, one retry"
-              run_profile --refresh-dependencies
-            else
-              exit 1
-            fi
-          fi
-          profile=app/src/release/generated/baselineProfiles/baseline-prof.txt
-          for area in catalog finances; do
-            grep -q "^[HSP]*Lch/brickinventoryapp/$area/" "$profile" || { echo "::error::no rules for the $area tab"; exit 1; }
-          done
+        working-directory: Android-App
+        run: bash ../.github/scripts/android/profile-generate.sh
       - name: Testserver-Protokoll
         if: failure()
         run: tail -n 200 "$RUNNER_TEMP/server.log" || true
@@ -163,8 +59,7 @@ jobs:
           path: Android-App/app/src/release/generated/baselineProfiles/*.txt
           if-no-files-found: error
 
-  # A pull request, never a push: the profile changes the compiled release. One fixed branch
-  # per base, pushed anew each night, so at most one proposal is open at a time.
+  # One fixed branch per base, pushed anew each night: at most one proposal is open at a time.
   propose:
     name: profil-vorschlagen
     needs: generate
@@ -178,39 +73,7 @@ jobs:
         with:
           persist-credentials: true # zizmor: ignore[artipacked] this job pushes a branch
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: baseline-profile
-          path: ${{ runner.temp }}/profile
+        with: { name: baseline-profile, path: '${{ runner.temp }}/profile' }
       - name: Zweig und Pull-Request anlegen
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          TARGET=Android-App/app/src/release/generated/baselineProfiles
-          # The artifact comes from a job that ran Gradle: only the two profile files, only rule lines.
-          for f in "$RUNNER_TEMP"/profile/*; do
-            case "$(basename "$f")" in baseline-prof.txt|startup-prof.txt) ;; *) echo "::error::unexpected file $f"; exit 1 ;; esac
-            if grep -Evq '^[HSP]*L[A-Za-z0-9_$/*<>-]+;(->[^[:space:]]+)?$' "$f"; then echo "::error::$f holds a line that is not a rule"; exit 1; fi
-            install -m 644 "$f" "$TARGET/$(basename "$f")"
-          done
-          git add "$TARGET"
-          if git diff --cached --quiet; then echo "Baseline Profile unverändert." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
-          { echo "## Baseline Profile"; git diff --cached --stat; } >> "$GITHUB_STEP_SUMMARY"
-          BRANCH="baseline-profile/$GITHUB_REF_NAME"
-          git switch -c "$BRANCH"
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -q -m "Baseline Profile neu aufgenommen (Lauf $GITHUB_RUN_ID)"
-          git push --force origin "HEAD:refs/heads/$BRANCH"
-          if [ -n "$(gh pr list --head "$BRANCH" --base "$GITHUB_REF_NAME" --state open --json number --jq '.[].number')" ]; then
-            echo "Offener Pull-Request für $BRANCH aktualisiert." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          printf '%s\n\n%s\n' "Baseline Profile aus Lauf $GITHUB_RUN_ID (Start, Anmeldung, Hauptreiter)." \
-            "Die CI startet für diesen Zweig nicht von selbst: Pull-Request schliessen und wieder öffnen oder den Workflow auf dem Zweig von Hand anstossen." \
-            > "$RUNNER_TEMP/text.md"
-          if gh pr create --base "$GITHUB_REF_NAME" --head "$BRANCH" \
-              --title "Baseline Profile erneuern (Lauf $GITHUB_RUN_ID)" --body-file "$RUNNER_TEMP/text.md"; then
-            echo "Pull-Request für $BRANCH angelegt." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::warning::Branch $BRANCH is ready, the pull request could not be created (Settings → Actions → General: Allow GitHub Actions to create and approve pull requests). Propose it by hand."
-          fi
+        env: { GH_TOKEN: '${{ github.token }}', PROFILE_DIR: '${{ runner.temp }}/profile' }
+        run: bash .github/scripts/android/propose-profile.sh

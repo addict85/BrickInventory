@@ -11,9 +11,7 @@ runs:
   steps:
     # JDK 21: Robolectric needs it for SDK 36; the Java/Kotlin target stays 17 (build-logic).
     - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-      with:
-        distribution: temurin
-        java-version: '21'
+      with: { distribution: temurin, java-version: '21' }
     - name: Gradle-Prüfsumme gegen die amtliche
       shell: bash
       working-directory: Android-App

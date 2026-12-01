@@ -37,7 +37,7 @@ import java.io.File
  */
 class SetNumberCorpusTest {
 
-    /** Path relative to the module directory `Android-App/app` — as in ApkNameTest. */
+    /** Path relative to the module directory `Android-App/app`. */
     private val corpus by lazy {
         JSONObject(File("../../shared/set-number-corpus.json").readText())
             .getJSONArray("cases")

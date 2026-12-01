@@ -4,6 +4,7 @@
  * allows only the Docker tag form and passes it on as output. Here
  * the real script of the step runs in bash, with different inputs.
  *
+ * The script is .github/scripts/docker/gate.sh.
  * Counter-checks (measured 01.11.2026, each individually):
  *   A  the regex check in the step deleted → red: “rejected: …” (two lines)
  *      (and the other malicious inputs)
@@ -27,21 +28,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const YML = fs.readFileSync(path.join(__dirname, '..', '..', '.github', 'workflows', 'docker-publish.yml'), 'utf8');
-
-/** Cut out the run block of the step `id: p` (indentation ten spaces). */
-function checkScript() {
-  const step = YML.split('\n      - id: p\n')[1]?.split(/\n {6}- /)[0] ?? '';
-  const lines = step.split('\n');
-  const start = lines.indexOf('        run: |');
-  assert.ok(start >= 0, 'run block of the check step not found');
-  const body = [];
-  for (const z of lines.slice(start + 1)) {
-    if (z.trim() && !z.startsWith('          ')) break;
-    body.push(z.slice(10));
-  }
-  return body.join('\n');
-}
+const W = require('./helpers/workflows');
+const GATE = path.join(W.SCRIPTS, 'docker', 'gate.sh');
 
 function run(tag, { ref = 'refs/heads/main', green = '1' } = {}) {
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wf-tag-')), 'ausgabe');
@@ -61,7 +49,7 @@ esac
 `,
     { mode: 0o755 },
   );
-  const r = spawnSync('bash', ['-e', '-c', checkScript()], {
+  const r = spawnSync('bash', [GATE], {
     encoding: 'utf8',
     cwd: __dirname,
     env: {
@@ -126,15 +114,19 @@ test('manual start on a side branch', () => {
 });
 
 test('inputs.tag is only in env', () => {
-  const withoutComments = YML.split('\n')
-    .filter(z => !z.trimStart().startsWith('#'))
-    .join('\n');
-  const placeList = withoutComments.match(/.*inputs\.tag.*/g) || [];
+  /** Every string in the parsed workflow with its path. */
+  const places = (v, at = '') =>
+    typeof v === 'string'
+      ? [[at, v]]
+      : v && typeof v === 'object'
+        ? Object.entries(v).flatMap(([k, x]) => places(x, `${at}/${k}`))
+        : [];
+  const all = places(W.workflow('docker-publish.yml'));
   assert.deepEqual(
-    placeList.map(s => s.trim()),
-    ['TAG_INPUT: ${{ inputs.tag }}'],
+    all.filter(([, v]) => v.includes('inputs.tag')).map(([at, v]) => `${at}=${v}`),
+    ['/jobs/check/steps/1/env/TAG_INPUT=${{ inputs.tag }}'],
     'inputs.tag is only in env',
   );
-  assert.match(withoutComments, /APP_VERSION=\$\{\{ needs\.check\.outputs\.tag/);
-  assert.match(withoutComments, /type=raw,value=\$\{\{ needs\.check\.outputs\.tag \}\}/);
+  assert.ok(all.some(([, v]) => v.includes('APP_VERSION=${{ needs.check.outputs.tag')));
+  assert.ok(all.some(([, v]) => v.includes('type=raw,value=${{ needs.check.outputs.tag }}')));
 });

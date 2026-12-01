@@ -24,7 +24,6 @@ permissions:
   contents: read
 
 jobs:
-  # The same paths as for push above. A skipped required job counts as passed.
   changes:
     name: aenderungen
     runs-on: ubuntu-latest
@@ -33,27 +32,13 @@ jobs:
       web: ${{ steps.paths.outputs.web }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
+        with: { fetch-depth: 0, persist-credentials: false }
       - name: Web-Pfade geändert?
         id: paths
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          if [ -z "${BASE_SHA:-}" ]; then
-            echo "web=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          PATTERN='^(Web-App/|shared/|\.github/|docs/|README\.md$|Android-App/core-contract/src/main/java/)'
-          if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -Eq "$PATTERN"; then
-            echo "web=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "web=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Web-CI::No web files changed, the suite does not run."
-          fi
+        run: bash .github/scripts/web-changes.sh
 
   test:
     needs: changes
@@ -68,17 +53,12 @@ jobs:
       postgres:
         # The major version from compose.yaml: locks and the planner differ between majors.
         image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
-        env:
-          POSTGRES_USER: tester
-          POSTGRES_PASSWORD: tester
-          POSTGRES_DB: cattest
+        env: { POSTGRES_USER: tester, POSTGRES_PASSWORD: tester, POSTGRES_DB: cattest }
         ports:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U tester -d cattest"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
+          --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       # The superuser only creates databases and roles; the tests connect with the operation roles.
       TEST_DATABASE_URL: postgres://tester:tester@localhost:5432/cattest
@@ -91,21 +71,12 @@ jobs:
       TEST_PARALLEL_BROWSER: '2'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - name: PostgreSQL-Klienten in der Version des Dienstes bereitstellen
-        working-directory: ${{ github.workspace }}
-        run: bash .github/scripts/pg-client.sh
-      # Caddy from the same build as in operation (Dockerfile.caddy); the static binary runs here too.
-      - name: Caddy und age bereitstellen
+        with: { persist-credentials: false }
+      - name: PostgreSQL-Klient, Caddy und age bereitstellen
         working-directory: ${{ github.workspace }}
         run: |
-          set -euo pipefail
-          docker build -q -f Web-App/Dockerfile.caddy -t brickinventory-caddy:ci Web-App >/dev/null
-          id=$(docker create brickinventory-caddy:ci)
-          docker cp "$id:/usr/bin/caddy" "$RUNNER_TEMP/caddy"
-          docker rm "$id" >/dev/null
-          echo "CADDY_BIN=$RUNNER_TEMP/caddy" >> "$GITHUB_ENV"
+          bash .github/scripts/pg-client.sh
+          bash .github/scripts/caddy-bin.sh
           command -v age || { sudo apt-get update -qq && sudo apt-get install -y -qq age; }
       - uses: ./.github/actions/web-setup
       # A tarball the registry did not sign is red.
@@ -119,14 +90,10 @@ jobs:
         run: npm run typecheck:frontend
       - name: Typprüfung Tests
         run: npm run typecheck:tests
-      # Biome with the rules in biome.json and biome/*.grit; limits in test/baselines.json.
-      - name: Lint
-        run: npm run lint
-      - name: Formatierung
-        run: npm run format:check
-      # Layers and imports (.dependency-cruiser.cjs) and the counts that may only fall.
-      - name: Schichten und Grenzen
-        run: npm run deps && npm run baselines
+      # Biome with the rules in biome.json and biome/*.grit, formatting, layers and imports
+      # (.dependency-cruiser.cjs), and the counts in test/baselines.json that may only fall.
+      - name: Lint, Formatierung, Schichten und Grenzen
+        run: npm run lint && npm run format:check && npm run deps && npm run baselines
       # One command derives everything from the contract; a diff means a hand edit or a stale file.
       - name: Vertrag erzeugt und eingecheckt
         run: |
@@ -135,15 +102,13 @@ jobs:
           git diff --exit-code -- . ../shared ../Android-App/core-contract
           untracked=$(git ls-files --others --exclude-standard -- . ../shared ../Android-App/core-contract)
           [ -z "$untracked" ] || { echo "::error::generated but not checked in: $untracked"; exit 1; }
-      - name: Bauen
-        run: npm run build
       # The bundle comes from this build and is not checked in.
-      - name: Oberfläche gebaut und nicht eingecheckt
-        run: test -s public/js/app.bundle.js && [ -z "$(git ls-files -- public/js/app.bundle.js)" ]
+      - name: Bauen
+        run: npm run build && test -s public/js/app.bundle.js && [ -z "$(git ls-files -- public/js/app.bundle.js)" ]
       # backup.sh against the real schema, restored, every table with the same row count.
       - name: Sicherung und Wiederherstellung
         run: node scripts/test-run.js test/backup-restore-db.test.js
-      # Captured for the next step; pipefail, otherwise tee decides the exit code.
+      # pipefail, otherwise tee decides the exit code.
       - name: Tests
         run: |
           set -o pipefail

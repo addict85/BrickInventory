@@ -63,11 +63,11 @@ test('1. the button is in the "app" view, before the QR code, without a foreign 
 test('2. the same address as in the workflow', async () => {
   const address = (await button()).href;
   // ── From the workflow: fixed link and the name under which the APK is created ──
-  const yml = fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'android-release.yml'), 'utf8');
+  const yml = fs.readFileSync(path.join(ROOT, '..', '.github', 'scripts', 'release', 'publish.sh'), 'utf8');
   const link = yml.match(/^\s*LINK="https:\/\/github\.com\/\$GITHUB_REPOSITORY\/(\S+)"/m)?.[1];
-  assert.ok(link, 'No LINK found in the workflow anymore — pattern outdated?');
+  assert.ok(link, 'No LINK found in publish.sh anymore — pattern outdated?');
   const apkName = yml.match(/^\s*APK=.*\/([^/\s]+\.apk)/m)?.[1];
-  assert.ok(apkName, 'No APK file name found in the workflow anymore — pattern outdated?');
+  assert.ok(apkName, 'No APK file name found in publish.sh anymore — pattern outdated?');
   assert.match(yml, /gh release create "\$SOURCE" [^\n]*"\$APK"/, 'The release is created without $APK.');
 
   assert.equal(
