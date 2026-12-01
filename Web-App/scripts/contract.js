@@ -41,11 +41,18 @@ function write(/** @type {string} */ file, /** @type {string} */ text) {
 }
 
 function main() {
-  execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-ts.js'), '--outdir', path.join(ROOT, 'dist')], {
-    stdio: 'inherit',
+  // --check runs inside the parallel test suite: rebuilding dist/ there swapped modules under
+  // files that were loading them. The check builds into its own folder; a real run keeps dist/.
+  // Below node_modules so the built modules still resolve their packages.
+  const cache = path.join(ROOT, 'node_modules', '.cache');
+  if (CHECK) fs.mkdirSync(cache, { recursive: true });
+  const out = CHECK ? fs.mkdtempSync(path.join(cache, 'contract-check-')) : path.join(ROOT, 'dist');
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-ts.js'), '--outdir', out], {
+    stdio: CHECK ? 'ignore' : 'inherit',
   });
   const { OUT_FILE_V2, asText } = require('./contract-openapi.js');
-  const { openapi } = require(path.join(ROOT, 'dist', 'src', 'contract', 'openapi.js'));
+  const { openapi } = require(path.join(out, 'src', 'contract', 'openapi.js'));
+  if (CHECK) process.on('exit', () => fs.rmSync(out, { recursive: true, force: true }));
   write(OUT_FILE_V2, asText(openapi()));
   const doc = JSON.parse(fs.readFileSync(OUT_FILE_V2, 'utf8'));
   const types = require('./contract-frontend-types.js');
