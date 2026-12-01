@@ -10,7 +10,7 @@ import type { Db } from './db/database';
 import { errorMessage, logAndContinue } from './src/infra/error';
 import { startBans, startWarnings } from './src/infra/config';
 import { hintWithoutBaseUrl } from './src/infra/baseUrl';
-import { prepareDatabaseBefore } from './startup/database';
+import { prepareDatabaseBefore, StartRefused } from './startup/database';
 import { startJobs, stopJobs, type JobsRun } from './startup/jobsProcess';
 import { wireProcess, type Services } from './startup/wiring';
 import { buildApp } from './startup/app';
@@ -163,6 +163,10 @@ async function start(): Promise<void> {
     // Migrations, first start and re-keying go across all accounts.
     await inSystemContext('start', () => prepareDatabaseBefore(access, services, { jobs }));
   } catch (e) {
+    if (e instanceof StartRefused) {
+      log.error(e.message);
+      process.exit(1);
+    }
     log.error('❌ Database initialisation failed:', errorMessage(e));
     log.error('   Check PostgreSQL connection settings (PGHOST, PGUSER, PGPASSWORD, PGDATABASE)');
     process.exit(1);

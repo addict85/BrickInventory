@@ -94,9 +94,9 @@ export async function reencryptResponses(k: IdempotencyContext): Promise<number>
 
 /** After a key change: fingerprints and responses belong to the previous key. */
 export function forgetAll(k: IdempotencyContext): Promise<number> {
-  return k.repository.deleteOlderAs(0);
+  return k.repository.deleteOlderThan(0);
 }
 
 export function cleanupIdempotency(k: IdempotencyContext): Promise<number> {
-  return k.repository.deleteOlderAs(EXPIRY_HOURS);
+  return k.repository.deleteOlderThan(EXPIRY_HOURS);
 }

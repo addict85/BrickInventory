@@ -53,7 +53,7 @@ function run(files, n, env, deadline = 60_000) {
     path.join(ROOT, 'test', 'helpers', 'expiry.js'),
     ...(env.TEST_DB_TEMPLATE ? ['--require', path.join(ROOT, 'test', 'helpers', 'own-db.js')] : []),
   ];
-  const report = path.join(os.tmpdir(), `test-lauf-${process.pid}-${Date.now()}.tap`);
+  const report = path.join(os.tmpdir(), `test-run-${process.pid}-${Date.now()}.tap`);
   const reporter = process.stdout.isTTY ? 'spec' : 'tap';
   return new Promise(finished => {
     const p = spawn(
@@ -133,7 +133,7 @@ function reportFollowUp() {
   if (!trailing.length) return;
   const text = `${trailing.length} file(s) green only in the rerun, too slow under load: ${trailing.join(', ')}`;
   console.log(`[test-run] WARNING: ${text}`);
-  console.log(`::warning title=Nachlauf::${text}`);
+  console.log(`::warning title=Rerun::${text}`);
   if (process.env.GITHUB_STEP_SUMMARY) {
     try {
       fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Rerun\n\n${text}\n`);
@@ -146,7 +146,7 @@ function reportFollowUp() {
 /** Report from the V8 files (scripts/coverage.js); the raw data is superfluous afterwards. */
 async function reportsCoverage() {
   const areas = await require('./coverage').report(path.join(COVERAGE, 'v8'));
-  console.log(`[test-lauf] Abdeckung (Zeilen %): ${JSON.stringify(areas)}`);
+  console.log(`[test-run] coverage (lines %): ${JSON.stringify(areas)}`);
   fs.rmSync(path.join(COVERAGE, 'v8'), { recursive: true, force: true });
 }
 
@@ -210,7 +210,7 @@ async function main() {
         .map(f => path.join('test', f));
   // Browser files each have their own database, port and Chrome profile; they run
   // separately, because several Chrome per core miss the deadlines (TEST_PARALLEL_BROWSER).
-  // Files with `@einzeln` share something outside their database (data/) and run alone.
+  // Files with `@serial` share something outside their database (data/) and run alone.
   const source = (/** @type {string} */ f) => fs.readFileSync(path.resolve(ROOT, f), 'utf8');
   const isBrowser = (/** @type {string} */ f) =>
     /-browser\.test\.js$/.test(f) || /CHROME_BIN|helpers\/app-browser|helpers\/oberflaeche-pruefung/.test(source(f));
@@ -219,11 +219,11 @@ async function main() {
     const { code } = await run(files, 1, measurement, deadlineAtLast(60_000));
     if (coverage) await reportsCoverage();
     console.log(
-      `[test-lauf] seriell, ${Math.round((Date.now() - start) / 1000)} s; ${withoutTool(browser, files, source)}`,
+      `[test-run] serial, ${Math.round((Date.now() - start) / 1000)} s; ${withoutTool(browser, files, source)}`,
     );
     process.exit(code);
   }
-  const single = files.filter(f => !isBrowser(f) && /@einzeln\b/.test(source(f)));
+  const single = files.filter(f => !isBrowser(f) && /@serial\b/.test(source(f)));
   const remaining = files.filter(f => !browser.includes(f) && !single.includes(f));
   // Twice as many as cores: many files wait for the database or timers.
   const n = Math.max(1, Number(process.env.TEST_PARALLEL) || Math.min(2 * os.availableParallelism(), 8));
@@ -237,11 +237,11 @@ async function main() {
   let template = '';
   if (basis) {
     const { Client } = require(path.join(ROOT, 'node_modules', 'pg'));
-    template = `${decodeURIComponent(new URL(basis).pathname.slice(1))}_vorlage`;
+    template = `${decodeURIComponent(new URL(basis).pathname.slice(1))}_template`;
     const a = new Client({ connectionString: basis });
     admin = a;
     await a.connect();
-    await cleanUp(a, template, true);
+    await cleanUp(a, basis, template, true);
     await a.query(`CREATE DATABASE ${id(template)}`);
     // As in production: first the roles (db-rolle), then the schema as owner (migration).
     const r = roles(template);
@@ -263,7 +263,10 @@ async function main() {
     // As after the first start of the jobs service: a web process would otherwise wait for the re-encryption.
     const v = new Client({ connectionString: withDb(basis, template) });
     await v.connect();
-    await v.query(`INSERT INTO run_state (key, value) VALUES ('altbestand_v2', 'Testvorlage') ON CONFLICT DO NOTHING`);
+    const { LEGACY_STOCK_BRAND } = require(path.join(ROOT, 'dist', 'startup', 'database.js'));
+    await v.query(`INSERT INTO run_state (key, value) VALUES ($1, 'test template') ON CONFLICT DO NOTHING`, [
+      LEGACY_STOCK_BRAND,
+    ]);
     await v.end();
     env = { ...env, TEST_DB_TEMPLATE: template, TEST_DB_BASIS: basis };
   }
@@ -279,14 +282,14 @@ async function main() {
     code = (await withFollowUp(await run(browser, nb, env, 300_000), env, 300_000)) || code;
   } finally {
     if (admin) {
-      await cleanUp(admin, template, true).catch(() => {});
+      await cleanUp(admin, basis ?? '', template, true).catch(() => {});
       await admin.end();
     }
   }
   reportFollowUp();
   if (coverage) await reportsCoverage();
   console.log(
-    `[test-run] ${remaining.length} files ${n} in parallel, ${single.length} @einzeln, ` +
+    `[test-run] ${remaining.length} files ${n} in parallel, ${single.length} @serial, ` +
       `${browser.length} browser ${nb} at a time, ` +
       `${Math.round((Date.now() - start) / 1000)} s; ${withoutTool(browser, files, source)}`,
   );
@@ -326,7 +329,12 @@ function createRoles(basis, template, r) {
  * plus databases and roles that tests created under the same stem
  * (test/helpers/test-names.js). Roles afterwards: they can own databases.
  */
-async function cleanUp(/** @type {import('pg').Client} */ admin, /** @type {string} */ template, alsoTemplate = false) {
+async function cleanUp(
+  /** @type {import('pg').Client} */ admin,
+  /** @type {string} */ basis,
+  /** @type {string} */ template,
+  alsoTemplate = false,
+) {
   const { rows } = await admin.query(
     `SELECT datname FROM pg_database WHERE datname LIKE $1 || '\\_%' OR ($2 AND datname = $1)`,
     [template, alsoTemplate],
@@ -334,13 +342,43 @@ async function cleanUp(/** @type {import('pg').Client} */ admin, /** @type {stri
   for (const r of rows) await admin.query(`DROP DATABASE IF EXISTS ${id(r.datname)} WITH (FORCE)`);
   const roles = await admin.query(`SELECT rolname FROM pg_roles WHERE rolname LIKE $1 || '\\_%'`, [template]);
   for (const r of roles.rows) {
+    await dropOwned(admin, basis, r.rolname).catch((/** @type {Error} */ e) =>
+      console.warn(`[test-run] privileges of ${r.rolname} stay: ${e.message}`),
+    );
     await admin
       .query(`DROP ROLE IF EXISTS ${id(r.rolname)}`)
       .catch((/** @type {Error} */ e) => console.warn(`[test-run] role ${r.rolname} stays: ${e.message}`));
   }
 }
 
-main().catch(e => {
-  console.error(`[test-lauf] ${e instanceof Error ? e.message : String(e)}`);
-  process.exit(1);
-});
+/**
+ * DROP ROLE fails while the role still holds grants: migrations grant catalog tables to every
+ * web system role on the server, so on a shared server other databases name ours too.
+ * DROP OWNED only acts in the connected database, hence once per database with a dependency.
+ * @param {import('pg').Client} admin @param {string} basis @param {string} role
+ */
+async function dropOwned(admin, basis, role) {
+  const { rows } = await admin.query(
+    `SELECT DISTINCT d.datname FROM pg_shdepend s JOIN pg_database d ON d.oid = s.dbid
+      WHERE s.refobjid = (SELECT oid FROM pg_roles WHERE rolname = $1) AND d.datallowconn`,
+    [role],
+  );
+  const { Client } = require(path.join(ROOT, 'node_modules', 'pg'));
+  for (const { datname } of rows) {
+    const c = new Client({ connectionString: withDb(basis, datname) });
+    await c.connect();
+    try {
+      await c.query(`DROP OWNED BY ${id(role)}`);
+    } finally {
+      await c.end();
+    }
+  }
+}
+
+if (require.main === module)
+  main().catch(e => {
+    console.error(`[test-run] ${e instanceof Error ? e.message : String(e)}`);
+    process.exit(1);
+  });
+
+module.exports = { cleanUp };

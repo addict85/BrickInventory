@@ -38,9 +38,9 @@ const NOT_OURS = {
   ],
   /** On the wire: a field the UI reads (contract.d.ts does not list it), a QR validity older pages send. */
   WIRE: ['abdeckung', 'unbegrenzt'],
-  /** Names of others: Node's TLS option, operator environment variables, the keys of the JSON log
-   * line (README) and of the security events in it, which log tools read. */
-  EXTERNAL: ['servername', 'DB_LESEN_USER', 'TEST_NACHLAUF', 'stufe', 'kontext', 'ereignis', 'konto', 'zugang'],
+  /** Names of others: Node's TLS option, operator environment variables, the keys of the security
+   * events in the JSON log line (README), which log tools read. */
+  EXTERNAL: ['servername', 'DB_LESEN_USER', 'TEST_NACHLAUF', 'ereignis', 'konto', 'zugang'],
 };
 
 const NOT_OURS_IN_TESTS = {
@@ -157,4 +157,37 @@ const NOT_OURS_UI = {
   ANDROID_NAMES: ['Alarmeingabe.RUHE_MS'],
 };
 
-module.exports = { NOT_OUR_FILES, NOT_OURS, NOT_OURS_IN_TESTS, NOT_OURS_UI };
+/**
+ * German names outside identifiers that stay on purpose: renaming them would need a migration of
+ * stored data or a step by every operator. The file is where the name lives; ratchets.test.js
+ * checks that it is still there, so a rename removes its entry here.
+ */
+const FROZEN = [
+  {
+    name: 'pruefsumme',
+    file: 'db/migrate.ts',
+    why: 'column of schema_migrations in every database; a rename is a migration the migration runner itself depends on',
+  },
+  {
+    name: 'vor_migration_',
+    file: 'db/migrate.ts',
+    why: 'prefix of the backup schemas earlier migrations left; restore and cleanup scripts look for it',
+  },
+  {
+    name: 'altbestand_v2',
+    file: 'startup/database.ts',
+    why: 'key in run_state of every database; a new name runs the legacy conversion once more on each server',
+  },
+  {
+    name: 'schluessel',
+    file: 'compose.yaml',
+    why: "compose service and host directory ./schluessel of the data key; operators' volumes and backups name it",
+  },
+  {
+    name: 'geheimnisse/',
+    file: 'compose.yaml',
+    why: 'host directory of the compose secrets; existing installations keep their files there',
+  },
+];
+
+module.exports = { NOT_OUR_FILES, NOT_OURS, NOT_OURS_IN_TESTS, NOT_OURS_UI, FROZEN };

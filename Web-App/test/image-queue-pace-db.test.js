@@ -1,5 +1,5 @@
 /**
- * @einzeln: in the parallel run the test runner itself twice broke off while
+ * @serial: in the parallel run the test runner itself twice broke off while
  * reading this file's output (“Unable to deserialize cloned data”);
  * alone never. Cause in Node unclear, hence sequentially.
  *

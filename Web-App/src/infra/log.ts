@@ -102,17 +102,17 @@ interface State {
 const P = processWide('log', () => ({ z: null as State | null }));
 const pidTag = String(process.pid).slice(-4);
 
-/** Fields in a fixed order. The keys are the documented line format (README) that log tools
- * of the operators read; they stay as they are. */
+/** Fields in a fixed order: the documented line format (README, docs/ops/METRICS.md) that the
+ * operators' log tools read. A rename is a breaking step in UPGRADE.md. */
 export function jsonRow(level: Level, args: unknown[], time: number, rid?: string): string {
   const { message, context } = split(args);
   return JSON.stringify({
-    zeit: new Date(time).toISOString(),
-    stufe: level,
+    time: new Date(time).toISOString(),
+    level,
     message,
     pid: process.pid,
     ...(rid ? { rid } : {}),
-    ...(context ? { kontext: context } : {}),
+    ...(context ? { context } : {}),
   });
 }
 

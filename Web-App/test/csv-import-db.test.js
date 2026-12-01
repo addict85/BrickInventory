@@ -1,5 +1,5 @@
 /**
- * @einzeln: writes data/<tabelle>.csv.tmp, which the other CSV import file
+ * @serial: writes data/<tabelle>.csv.tmp, which the other CSV import file
  * also uses; in parallel one cleared the file away from the other.
  *
  * The daily catalog import — checked by what other connections

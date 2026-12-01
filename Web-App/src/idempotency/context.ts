@@ -17,7 +17,7 @@ export const access = (db: Db) => ({
     finish: bound(db)(repository.finish),
     deleteRunning: bound(db)(repository.deleteRunning),
     deleteOtherPrints: bound(db)(repository.deleteOtherPrints),
-    deleteOlderAs: bound(db)(repository.deleteOlderAs),
+    deleteOlderThan: bound(db)(repository.deleteOlderThan),
     oldResponses: bound(db)(repository.oldResponses),
     replaceResponse: bound(db)(repository.replaceResponse),
   },

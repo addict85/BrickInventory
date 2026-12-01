@@ -214,8 +214,8 @@ Auftragsläufe und Warteschlange (`jobs_runs_total`, `job_duration_seconds`,
 - `jobs` hat keinen HTTP-Server; mit `METRICS_PORT` (z. B. 9464) öffnet er nur
   `/metrics` darauf, mit denselben Regeln.
 
-Das Protokoll ist eine JSON-Zeile je Meldung (`zeit`, `stufe`, `message`,
-`pid`, `rid`, `kontext`) auf stdout/stderr, daneben in `app_logs` für
+Das Protokoll ist eine JSON-Zeile je Meldung (`time`, `level`, `message`,
+`pid`, `rid`, `context`) auf stdout/stderr, daneben in `app_logs` für
 „Monitoring → Protokoll“. `rid` ist die Kennung der Anfrage: Caddy setzt
 `X-Request-Id`, die App übernimmt sie (sonst eine eigene), schickt sie in jeder
 Antwort zurück und nennt sie in Fehlerantworten als `request_id`. Ein
@@ -473,11 +473,11 @@ npm run test:serial                          # alles nacheinander auf der Basis-
 ```
 
 `npm test` (`scripts/test-run.js`) baut einmal nach `dist/`, legt aus
-`TEST_DATABASE_URL` eine Vorlage-Datenbank `<name>_vorlage` an (Basis und
+`TEST_DATABASE_URL` eine Vorlage-Datenbank `<name>_template` an (Basis und
 Migrationen) und gibt jeder Testdatei eine eigene Kopie davon. Die Dateien
 laufen parallel (`TEST_PARALLEL`, Vorgabe doppelte Kernzahl, höchstens 8),
-Browser-Tests und Dateien mit der Marke `@einzeln` danach einzeln. Was die
-Suite an Datenbanken und Rollen anlegt, heisst `<name>_vorlage_…`; der nächste
+Browser-Tests und Dateien mit der Marke `@serial` danach einzeln. Was die
+Suite an Datenbanken und Rollen anlegt, heisst `<name>_template_…`; der nächste
 Lauf räumt Reste davon ab. Der Benutzer der Test-DB braucht `CREATEDB`, einige
 Dateien (Datenbankrolle, Sicherung) Superuser-Rechte.
 
