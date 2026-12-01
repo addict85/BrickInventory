@@ -20,7 +20,6 @@ import java.util.Locale
  *   B  the country taken without a language check → red „ohne passende Landesform …“
  *      (de with device en-US gave de-US)
  *   C  isGroupingUsed not turned off in fmtInput() → red „ein Eingabefeld bekommt den Betrag ohne Tausendertrennung zurück“
- *   D  "%.2f".format back in AcquisitionManagementScreen.kt → red „keine Ansicht setzt Betrag und Währung selbst zusammen“
  *   E  amountExamples() with the fixed strings "12,50" and "1.299,00" → red „the input example is
  *      written like every other amount“ (de-CH and en-GB)
  */

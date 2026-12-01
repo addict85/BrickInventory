@@ -10,7 +10,6 @@ import org.junit.Test
  * Counter-checks:
  *   A  in uebersetze() the prefixes not attached → red “compound
  *      colors …” (Dunkel Bläulich Grau)
- *   B  "tan" removed from the vocabulary → red “the same vocabulary …”
  */
 class ColorGermanTest {
 

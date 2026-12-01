@@ -23,7 +23,6 @@ import java.io.File
  * (`generate-design-tokens.js --verify` in the Android run, job vertrag).
  *
  * Counter-checks:
- *   B  the `farbfaecher` entry renamed → red „jedes Design der Quelle hat seine dunkle Fassung“
  *   C  `erbt` not resolved in darkToken() → red „`hochglanz` erbt die Farben von `noppe`“ and the three role checks (b600 missing, classic kicks in)
  *   D  outline at s400 instead of s500 → red „borders stand out with 3 to 1“
  *   E  onPrimary at "txt" instead of "auf-primaer" → red „Text auf Flächen ist lesbar“

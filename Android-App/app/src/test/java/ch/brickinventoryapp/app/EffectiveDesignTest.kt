@@ -22,7 +22,6 @@ import org.junit.Test
  *      only with a dark system, in the same design”
  *   B  `?: true` → `?: false` → red “without a saved choice the app follows the system"
  *   C  MainActivity without `dark = view.dark` → red in MainActivityDesignTest
- *   D  installSplashScreen() after super.onCreate() → red “the start does not flash white"
  *   E  `&& hasDarkVersion(design)` removed → red “Workbench stays as it is“
  *   F  in appearance() the branch `Brightness.DARK -> true` removed →
  *      red “Dark applies also with a light system …”

@@ -19,7 +19,6 @@ import java.util.Locale
  *   B  the plus left out → red „ein Gewinn trägt ein Plus …“
  *   C  getNumberInstance instead of getPercentInstance (number without symbol) → red
  *      „ein Gewinn …“ and „ein Verlust …“
- *   D  "%.1f%%".format back in PortfolioChart.kt → red „kein Bildschirm …“
  */
 class PercentFormatTest {
 
