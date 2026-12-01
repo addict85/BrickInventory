@@ -18,10 +18,20 @@ const CHECK = process.argv.includes('--check');
 /** @type {string[]} */
 const stale = [];
 
+/** The file's text, or null when it does not exist: one read instead of exists-then-read. */
+function current(/** @type {string} */ file) {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    if (/** @type {NodeJS.ErrnoException} */ (e).code === 'ENOENT') return null;
+    throw e;
+  }
+}
+
 /** Writes only a changed file, so that an unchanged run leaves the tree (and mtimes) alone;
  * with --check it only collects the deviation (tests, and a quick look without writing). */
 function write(/** @type {string} */ file, /** @type {string} */ text) {
-  if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text) return;
+  if (current(file) === text) return;
   if (CHECK) {
     stale.push(path.relative(ROOT, file));
     return;
