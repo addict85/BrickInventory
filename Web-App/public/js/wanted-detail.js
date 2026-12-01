@@ -18,8 +18,8 @@ import { conditionText, deleteWantedItem, parseKey, takeOverWantedItem, wantedLi
 import { background } from './error-capture.js';
 import { reportTo } from './error-capture.js';
 import { viewState } from './view-state.js';
+/** @typedef {import('../../frontend-types/contract').WantedItem} WantedRow */
 const wantedDetailState = viewState(() => ({
-  /** @typedef {import('../../frontend-types/contract').WantedItem} WantedRow */
   /**
    * The item whose detail is open.
    * @type {string | null}

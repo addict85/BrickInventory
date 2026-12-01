@@ -9,6 +9,8 @@
  *      removed → red: “headers in one line” (“Preis” two lines)
  *   C  in preisKoepfe() again the full header t('finance.total_pnl') → red:
  *      “headers in one line” (de 1280: Gewinn/Verlust sticks out over the column)
+ *   D  (01.12.2026) the server's purchase_total as the unit price again → red: “cost basis: the column
+ *      yields the sum” (100 instead of 200): the client no longer multiplies
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.

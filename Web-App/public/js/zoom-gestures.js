@@ -3,11 +3,10 @@
 import { G } from './dom.js';
 import { viewState } from './view-state.js';
 
+/** @typedef {{ zoom: () => number, setZoom: (value: number, anchorX: number, anchorY: number) => void, step: number }} Zoom */
 const zoomGesturesState = viewState(() => ({
-  /** @typedef {{ zoom: () => number, setZoom: (value: number, anchorX: number, anchorY: number) => void, step: number }} Zoom */
   /** @type {Zoom} */
   z: { zoom: () => 1, setZoom: () => {}, step: 1.25 },
-  // ── Two-finger gesture ──────────────────────────────────────────────────────
   //
   // The browser can zoom by itself (the page has no user-scalable=no), but it zooms the viewport:
   // header and buttons grow along, and the image becomes soft because the canvas stays the same. Here

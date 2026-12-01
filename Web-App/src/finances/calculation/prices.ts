@@ -30,7 +30,7 @@ export async function conditionOfSet(
   setNumber: string,
 ): Promise<'N' | 'U'> {
   // Scope instead of a bare ID: the set often belongs to a sub-account.
-  const row = await k.priceCache.setStateCounter(asIds(uid), setNumber);
+  const row = await k.holdings.setStateCounter(asIds(uid), setNumber);
   return effectiveCondition(row);
 }
 

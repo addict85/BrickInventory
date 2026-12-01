@@ -9,6 +9,7 @@ import {
   SetMinifigsResponse,
   SetPartsResponse,
   MovedToTrash,
+  TILE_VALUES,
 } from './shared';
 
 export { GenericResponse, SetMinifigsResponse, SetPartsResponse };
@@ -128,6 +129,9 @@ export const SetItem = z.looseObject({
   instructions: z.array(Instruction),
   bricklink: BrickLinkRef.nullable().optional(),
   price_comparison_url: z.string().nullable().optional(),
+  /** Only in the list: the purchase price of the whole quantity and the tile's numbers. */
+  purchase_total: z.number().nullable().optional(),
+  ...TILE_VALUES,
 });
 
 export const SetExistsResponse = z.looseObject({

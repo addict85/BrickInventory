@@ -10,8 +10,8 @@ import { chartWidth } from './chart-axes.js';
 import { portfolioChartSVG, chartEmpty } from './portfolio-chart.js';
 import { viewState } from './view-state.js';
 
+/** @typedef {import('./finance-metrics.js').Overview} Overview */
 const valueCurveState = viewState(() => ({
-  /** @typedef {import('./finance-metrics.js').Overview} Overview */
   // Value trend of the holdings: period, curve and reference line all from /v2/finance/overview. The longest
   // period is preselected, as in the app: a week often has only one data point on a fresh collection.
   chartPeriod: 'max',

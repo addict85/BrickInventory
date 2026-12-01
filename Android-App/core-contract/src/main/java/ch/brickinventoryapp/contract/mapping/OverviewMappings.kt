@@ -5,6 +5,7 @@ import ch.brickinventoryapp.contract.OverviewChart
 import ch.brickinventoryapp.contract.OverviewSection
 import ch.brickinventoryapp.model.domain.ChartChangeView
 import ch.brickinventoryapp.model.domain.ChartPointView
+import ch.brickinventoryapp.model.domain.DayChangeView
 import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.OverviewCardsView
 import ch.brickinventoryapp.model.domain.OverviewChartView
@@ -39,6 +40,7 @@ fun FinanceOverviewResponse.asView() = FinanceOverviewView(
     sections = OverviewSectionsView(sections.sets.asView(), sections.parts.asView(), sections.figs.asView()),
     priceRange = priceRange?.let { PriceRangeView(it.min.asMoneyRequired(), it.avg.asMoneyRequired(), it.max.asMoneyRequired()) },
     chart = chart.asView(),
+    dayChange = dayChange?.let { DayChangeView(it.amount.asMoneyRequired(), it.percent) },
 )
 
 fun OverviewSection.asView() = SectionSumView(purchase.asMoneyRequired(), value.asMoneyRequired())

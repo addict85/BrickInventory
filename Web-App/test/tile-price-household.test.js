@@ -6,12 +6,11 @@
  *      one → red: “… weighted by quantity” (750 instead of 142.9)
  *   B  with one row pnl_pct before baseline_pnl_pct → red: “the server
  *      value stays” (1.1 instead of 77.7)
- *   C  in collection.js again `price: s.current_price` → red: “the web
- *      takes over the server values”
+ *   C  tile_value_total from the rounded tile_price × quantity → red: “the market value of the
+ *      quantity” (66.66 instead of 66.67); without the source check → red there too (0 instead of null)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { moduleWindow } = require('./helpers/bundle');
 
 const _req = require('./helpers/sources').buildAndRequire();
 const { tileValues } = _req('src/finances/setValue.js');
@@ -78,32 +77,14 @@ test('without purchase price and without market price there is no percentage and
     ],
     '10290-1',
   );
-  assert.deepEqual(k, { tile_price: null, tile_pnl_pct: null, tile_source: null });
+  assert.deepEqual(k, { tile_price: null, tile_pnl_pct: null, tile_source: null, tile_value_total: null });
 });
 
-test('the web takes over the server values', async () => {
-  const w = moduleWindow(
-    { collection: 'collection.js', state: 'state.js' },
-    {
-      html: require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8'),
-      fetch: url => {
-        assert.match(url, /^\/v2\/finance\/pnl/);
-        return {
-          success: true,
-          sets: [
-            { set_number: 'A-1', current_price: 99, tile_price: 10.5, tile_pnl_pct: 12.3, tile_source: 'purchase' },
-            { set_number: 'A-1', current_price: 99, tile_price: 10.5, tile_pnl_pct: 12.3, tile_source: 'purchase' },
-          ],
-        };
-      },
-    },
-  );
-  const { collection, state } = w.__modules;
-  state.setGallerySets([{ set_number: 'A-1' }]);
-  await collection.enrichGalleryWithPrices();
-  assert.deepEqual(JSON.parse(JSON.stringify(state.pnlBySet)), {
-    'A-1': { price: 10.5, pnl_pct: 12.3, source: 'purchase' },
-  });
-  assert.equal(state.gallerySets[0]._price, 10.5);
-  w.close();
+test('the market value of the quantity is rounded once, from the unrounded unit price', () => {
+  const k = tile([{ set_number: '6346-1', quantity: 2, baseline_price: 30, current_price: 33.3333 }], '6346-1');
+  assert.equal(k.tile_price, 33.33);
+  assert.equal(k.tile_value_total, 66.67, 'not 33.33 × 2');
+  const bought = tile([{ set_number: '6346-1', quantity: 2, purchase_price: 30, current_price: 0 }], '6346-1');
+  assert.equal(bought.tile_source, 'purchase');
+  assert.equal(bought.tile_value_total, null, 'a purchase price is no market value');
 });

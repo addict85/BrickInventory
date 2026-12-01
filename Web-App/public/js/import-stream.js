@@ -3,8 +3,8 @@
 import { apiRaw } from './api.js';
 import { G } from './dom.js';
 import { viewState } from './view-state.js';
+/** @typedef {import('./progress-steps.js').SseEvent} SseEvent */
 const importStreamState = viewState(() => ({
-  /** @typedef {import('./progress-steps.js').SseEvent} SseEvent */
   /** The running event stream (capture set) — so that "cancel" can end it. */
   /** @type {AbortController | null} */
   activeAbort: null,

@@ -43,7 +43,7 @@ export async function currentMarketPrice(
 /** 'U' as soon as one acquisition is used; without an acquisition the default. */
 export async function partState(k: FinancesContext, userId: number, partNumber: string, colorId: number) {
   try {
-    const row = await k.marketPrices.partEntryState(userId, partNumber, colorId);
+    const row = await k.holdings.partEntryState(userId, partNumber, colorId);
     if (row && parseInt(row.cnt, 10) > 0) return Number(row.any_used) > 0 ? 'U' : 'N';
   } catch (e) {
     reportError('parts:find-condition', e);
@@ -290,7 +290,7 @@ export async function estimateMinifigsPrice(
 /** One "used" acquisition is enough for 'U'; without an acquisition the default. */
 async function minifigCondition(k: FinancesContext, userId: number, figNumber: string): Promise<string> {
   try {
-    const row = await k.marketPrices.minifigEntryState(userId, figNumber);
+    const row = await k.holdings.minifigEntryState(userId, figNumber);
     if (row && parseInt(row.cnt, 10) > 0) return Number(row.any_used) > 0 ? 'U' : 'N';
   } catch (e) {
     reportError('minifigs:find-condition', e);

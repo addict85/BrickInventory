@@ -2,11 +2,11 @@
 import type { AppConfig } from '../infra/config';
 import type { MailServices } from '../mail';
 import type { Db } from '../../db/database';
-import { bound, withContract, type Context } from '../infra/area';
-import type { FinancesReadContract } from './readContract';
+import { bound, type Context } from '../infra/area';
+import type { FinancesReadModel } from './readModel';
+import type { DbInterface } from '../../db/database';
 import type { Compartments } from '../infra/cache';
 import * as valuation from './repository/valuation';
-import * as acquisitions from './repository/acquisitions';
 import * as profitLoss from './repository/profitLoss';
 import * as marketPrices from './repository/marketPrices';
 import * as portfolioCurve from './repository/portfolioCurve';
@@ -23,6 +23,9 @@ import type { JobsServices } from '../jobQueue';
 import type { ForeignSourcesServices } from '../externalSources';
 import type { Clock } from '../infra/clock';
 
+/** Bound per connection, so that a transaction's reads see its own writes. */
+export type FinancesReadModelFor = (db: DbInterface) => FinancesReadModel;
+
 export interface FinancesDependencies {
   clock: Clock;
   config: Readonly<AppConfig>;
@@ -34,30 +37,22 @@ export interface FinancesDependencies {
   externalSources: ForeignSourcesServices;
   compartments: Compartments;
   mail: MailServices;
-  readContract: FinancesReadContract;
+  /** The inventory's and the wanted list's data, implemented by those areas (readModel.ts). */
+  readModel: FinancesReadModelFor;
 }
 
 /** Valuation, acquisitions, profit and market prices. */
-const holdingAccess = (db: Db, l: FinancesReadContract) => ({
+const holdingAccess = (db: Db, readModel: FinancesReadModelFor) => ({
+  holdings: readModel(db),
   valuation: {
-    manualEntries: withContract(db, l)(valuation.manualEntries),
-    setsToValuation: withContract(db, l)(valuation.setsToValuation),
     catalogFeatures: bound(db)(valuation.catalogFeatures),
-    manualMinifigsToValuation: withContract(db, l)(valuation.manualMinifigsToValuation),
-    manualPartsToValuation: withContract(db, l)(valuation.manualPartsToValuation),
-  },
-  acquisitions: {
-    loadSetEntries: withContract(db, l)(acquisitions.loadSetEntries),
   },
   profitLoss: {
-    setsWithEntries: withContract(db, l)(profitLoss.setsWithEntries),
     latestMarketPrices: bound(db)(profitLoss.latestMarketPrices),
     lastMarketPricesFromHistory: bound(db)(profitLoss.lastMarketPricesFromHistory),
   },
   marketPrices: {
     setPriceFromCache: bound(db)(marketPrices.setPriceFromCache),
-    partEntryState: withContract(db, l)(marketPrices.partEntryState),
-    minifigEntryState: withContract(db, l)(marketPrices.minifigEntryState),
     minifigsPricesFromCache: bound(db)(marketPrices.minifigsPricesFromCache),
     partsPricesFromCache: bound(db)(marketPrices.partsPricesFromCache),
     estimatedMinifigsPrices: bound(db)(marketPrices.estimatedMinifigsPrices),
@@ -71,15 +66,15 @@ const holdingAccess = (db: Db, l: FinancesReadContract) => ({
 });
 
 /** Alerts, price cache, price run and exchange rates. */
-const priceAccess = (db: Db, l: FinancesReadContract) => ({
+const priceAccess = (db: Db) => ({
   priceAlerts: {
     transferAlarm: bound(db)(priceAlerts.transferAlarm),
     writeAlarm: bound(db)(priceAlerts.writeAlarm),
     removeAlarm: bound(db)(priceAlerts.removeAlarm),
-    alertsOfSets: withContract(db, l)(priceAlerts.alertsOfSets),
-    alertsInScope: withContract(db, l)(priceAlerts.alertsInScope),
+    alertsOfSets: bound(db)(priceAlerts.alertsOfSets),
+    alertsInScope: bound(db)(priceAlerts.alertsInScope),
     databaseNow: bound(db)(priceAlerts.databaseNow),
-    alertsOfAccount: withContract(db, l)(priceAlerts.alertsOfAccount),
+    alertsOfAccount: bound(db)(priceAlerts.alertsOfAccount),
     allActiveAlerts: bound(db)(priceAlerts.allActiveAlerts),
     cachePriceForAlarm: bound(db)(priceAlerts.cachePriceForAlarm),
     setAlarmBack: bound(db)(priceAlerts.setAlarmBack),
@@ -88,7 +83,6 @@ const priceAccess = (db: Db, l: FinancesReadContract) => ({
     alertsForExport: bound(db)(priceAlerts.alertsForExport),
   },
   priceCache: {
-    setStateCounter: withContract(db, l)(priceCache.setStateCounter),
     deleteAllSetPrices: bound(db)(priceCache.deleteAllSetPrices),
     setPriceFresh: bound(db)(priceCache.setPriceFresh),
     setPricesLatest: bound(db)(priceCache.setPricesLatest),
@@ -107,26 +101,18 @@ const priceAccess = (db: Db, l: FinancesReadContract) => ({
     rememberMinifigHistory: bound(db)(priceCache.rememberMinifigHistory),
   },
   priceRun: {
-    inventoryPlaces: withContract(db, l)(priceRun.inventoryPlaces),
-    wantedListsPlaces: withContract(db, l)(priceRun.wantedListsPlaces),
-    recordedStates: withContract(db, l)(priceRun.recordedStates),
-    desiredStates: withContract(db, l)(priceRun.desiredStates),
     writeDailyStatus: bound(db)(priceRun.writeDailyStatus),
     setsWithAlarm: bound(db)(priceRun.setsWithAlarm),
   },
   priceHistory: {
     dailyPricesOfSets: bound(db)(priceHistory.dailyPricesOfSets),
     cachePricesOfSets: bound(db)(priceHistory.cachePricesOfSets),
-    firstPurchaseOfSets: withContract(db, l)(priceHistory.firstPurchaseOfSets),
-    purchaseAverageOfSets: withContract(db, l)(priceHistory.purchaseAverageOfSets),
     deleteOldHistory: bound(db)(priceHistory.deleteOldHistory),
     manualSeries: bound(db)(priceHistory.manualSeries),
     cachePricesAfterKey: bound(db)(priceHistory.cachePricesAfterKey),
-    purchaseAveragesByKey: withContract(db, l)(priceHistory.purchaseAveragesByKey),
   },
   setValueOf: {
     cachePricesForSets: bound(db)(setValueOf.cachePricesForSets),
-    setEntriesToValue: withContract(db, l)(setValueOf.setEntriesToValue),
   },
   exchangeRates: {
     writeRates: bound(db)(exchangeRates.writeRates),
@@ -134,5 +120,8 @@ const priceAccess = (db: Db, l: FinancesReadContract) => ({
   },
 });
 
-export const access = (db: Db, l: FinancesReadContract) => ({ ...holdingAccess(db, l), ...priceAccess(db, l) });
+export const access = (db: Db, readModel: FinancesReadModelFor) => ({
+  ...holdingAccess(db, readModel),
+  ...priceAccess(db),
+});
 export type FinancesContext = Context<FinancesDependencies, ReturnType<typeof access>>;

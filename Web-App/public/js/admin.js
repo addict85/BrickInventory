@@ -10,7 +10,6 @@ import { registerView } from './view-hooks.js';
 import { viewState } from './view-state.js';
 
 const adminState = viewState(() => ({
-  // ── JOB STATUS ───────────────────────────────────────────
   /** @type {ReturnType<typeof setInterval> | null} */
   jobPollTimer: null,
 }));

@@ -105,8 +105,8 @@ interface RunState {
 
 /** Wishlist items too: /price-history only reads the cache; without this run their history would stay empty. */
 async function pricePlacesPerAccount(k: FinancesContext): Promise<Map<number, string[]>> {
-  const own = await k.priceRun.inventoryPlaces();
-  const wanted = await attempts('price-job:wanted', k.priceRun.wantedListsPlaces());
+  const own = await k.holdings.inventoryPlaces();
+  const wanted = await attempts('price-job:wanted', k.holdings.wantedListsPlaces());
   if (!wanted.ok) report('wanted list not readable — own sets only');
   const perAccount = new Map<number, string[]>();
   for (const r of [...own, ...(wanted.ok ? wanted.value : [])].sort((a, b) => a.user_id - b.user_id)) {
@@ -270,8 +270,8 @@ async function statesPerSet(
     return m;
   };
 
-  const recorded = await collect(k.priceRun.recordedStates(userId, setNumbers));
-  const wanted = await collect(k.priceRun.desiredStates(userId, setNumbers));
+  const recorded = await collect(k.holdings.recordedStates(userId, setNumbers));
+  const wanted = await collect(k.holdings.desiredStates(userId, setNumbers));
 
   for (const sn of setNumbers) {
     // Without an acquisition the hint is the only source: the new set's acquisition is not yet

@@ -108,7 +108,10 @@ Jede Tabelle hat einen Besitzer; nur sein Bereich schreibt hinein, andere rufen
 dessen Dienst. Lesen über Bereiche hinweg geht über Lesebausteine in `db/`
 (`*View.ts`, `stockQuantity.ts`) oder den Dienst des Besitzers. Liegt der Leser
 unter dem Besitzer, nennt er in `src/<bereich>/readContract.ts` die Form, die er
-braucht, und `READ_CONTRACT` in `src/services.ts` füllt sie.
+braucht, und `READ_CONTRACT` in `src/services.ts` füllt sie. Die Finanzen lesen
+Bestand und Wunschliste über ein Lesemodell (`src/finances/readModel.ts`), das die
+Besitzer in ihrem Repository umsetzen (`financeReadModel.ts` in `src/inventory` und
+`src/wanted`); dependency-cruiser verbietet den Finanzen die Bestands-Bausteine.
 
 | Besitzer | Tabellen |
 |---|---|

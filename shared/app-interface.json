@@ -1936,6 +1936,7 @@
     "attempts",
     "auth",
     "available",
+    "average_price",
     "avg",
     "avg_price",
     "avg_purchase_price",
@@ -2013,6 +2014,7 @@
     "data_points",
     "database",
     "date",
+    "day_change",
     "db",
     "db_pool",
     "deadline_at",
@@ -2218,6 +2220,7 @@
     "origin",
     "original",
     "original_purchase_price",
+    "original_purchase_total",
     "otpauth",
     "outcome",
     "overlap_seconds",
@@ -2377,6 +2380,7 @@
     "tile_pnl_pct",
     "tile_price",
     "tile_source",
+    "tile_value_total",
     "time",
     "title",
     "to",
@@ -2591,6 +2595,7 @@
       "fields": [
         "quantity",
         "amount",
+        "average_price",
         "priced_rows",
         "currency",
         "without_rate"
@@ -3497,6 +3502,7 @@
         "from_cache",
         "max_price",
         "min_price",
+        "purchase_total",
         "qty_avg_price",
         "pnl_pct",
         "pnl_percent",
@@ -3539,6 +3545,7 @@
         "excluded",
         "sections",
         "price_range",
+        "day_change",
         "chart"
       ],
       "required": [
@@ -3551,6 +3558,7 @@
         "excluded",
         "sections",
         "price_range",
+        "day_change",
         "chart"
       ]
     },
@@ -4478,6 +4486,18 @@
         "y_frac"
       ]
     },
+    "OverviewDayChange": {
+      "fields": [
+        "amount",
+        "percent",
+        "since"
+      ],
+      "required": [
+        "amount",
+        "percent",
+        "since"
+      ]
+    },
     "OverviewExcluded": {
       "fields": [
         "without_market_price_cost",
@@ -4800,6 +4820,7 @@
         "from_cache",
         "max_price",
         "min_price",
+        "purchase_total",
         "qty_avg_price",
         "pnl_pct",
         "pnl_percent",
@@ -5080,7 +5101,8 @@
         "baseline_pnl_percent",
         "tile_price",
         "tile_pnl_pct",
-        "tile_source"
+        "tile_source",
+        "tile_value_total"
       ],
       "required": [
         "added_at",
@@ -5806,7 +5828,12 @@
         "used_count",
         "instructions",
         "bricklink",
-        "price_comparison_url"
+        "price_comparison_url",
+        "purchase_total",
+        "tile_price",
+        "tile_pnl_pct",
+        "tile_source",
+        "tile_value_total"
       ],
       "required": [
         "acq_count",
@@ -6397,6 +6424,7 @@
         "condition",
         "quantity",
         "purchase_price",
+        "purchase_total",
         "avg_price",
         "total_avg",
         "value_total",
@@ -6404,6 +6432,7 @@
         "pnl_percent",
         "created_at",
         "original_purchase_price",
+        "original_purchase_total",
         "purchase_currency",
         "price_estimated"
       ],
@@ -6412,6 +6441,7 @@
         "condition",
         "quantity",
         "purchase_price",
+        "purchase_total",
         "avg_price",
         "total_avg",
         "value_total",
@@ -6482,6 +6512,7 @@
         "value_total",
         "pnl_percent",
         "purchase_price",
+        "purchase_total",
         "from_cache",
         "is_fallback",
         "condition_used",
@@ -6513,6 +6544,7 @@
         "value_total",
         "pnl_percent",
         "purchase_price",
+        "purchase_total",
         "from_cache",
         "is_fallback",
         "no_price",

@@ -11,11 +11,11 @@ import { deleteRestorable } from './deletion.js';
 import { emptyLocationField, selectedStorage } from './account-locations.js';
 import { viewState } from './view-state.js';
 
+/** @typedef {import('../../frontend-types/contract').WantedItem} WantedRow */
 const wantedListState = viewState(() => ({
   // What you want, kept apart from what you own — hence its own table: in `sets` a wanted item
   // would count in the gallery, parts, portfolio and finances, and every view would need a filter.
   /** The most recently loaded list — for the buttons that point to a row. */
-  /** @typedef {import('../../frontend-types/contract').WantedItem} WantedRow */
   /** The item the take-into-collection dialog currently shows. */
   /** @type {string | null} */
   takeover: null,

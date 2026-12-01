@@ -6,7 +6,6 @@ import { viewState } from './view-state.js';
 const connectionState = viewState(() => ({
   // Connection banner and locking of writing buttons without network. The API wrapper reports every response and
   // every network error here; the views know nothing about it.
-  // ── Connection ──────────────────────────────────────────────────────────────
   // Without network the page keeps showing the last state. The banner says that it is one and from when — otherwise
   // one takes old numbers for current ones.
   /** @type {Date | null} */

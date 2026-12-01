@@ -9,6 +9,11 @@ import * as repo from './repository/priceAlerts';
 import { attempts } from '../infra/result';
 import type { FinancesContext } from './context';
 
+/** Which sets the account's household holds: an alert row says whether it is owned. */
+async function owned(k: FinancesContext, userId: number) {
+  return k.holdings.ownedSetNumbers(await k.household.scopeIds(userId));
+}
+
 export type Direction = 'below' | 'above';
 
 export interface PriceAlert {
@@ -90,7 +95,7 @@ export async function deleteAlert(k: FinancesContext, userId: number, setNumber:
 
 export async function alertsFor(k: FinancesContext, userId: number, setNumber: string): Promise<PriceAlert[]> {
   // No catch: an empty list would mean "no alert", and setzeAlarm() would deliver nothing.
-  const rows = await repo.alertsOfSets(k.db, k.readContract, userId, setNumber, await k.household.scopeIds(userId));
+  const rows = await repo.alertsOfSets(k.db, userId, setNumber, await owned(k, userId));
   return rows.map(asAlarm);
 }
 
@@ -110,7 +115,7 @@ export async function allAlerts(k: FinancesContext, userId: number): Promise<Ala
   // The scope only asks whether the set is visible; the alert stays with the
   // own account.
   const scope = await k.household.scopeIds(userId);
-  return (await repo.alertsInScope(k.db, k.readContract, userId, scope)).map(asAlarm);
+  return (await repo.alertsInScope(k.db, userId, await k.holdings.ownedSetNumbers(scope))).map(asAlarm);
 }
 
 /** The app asks instead of the server pushing: push would go via third-party servers. */
@@ -132,7 +137,7 @@ export async function triggeredSince(k: FinancesContext, userId: number, since: 
   if (!mark || Number.isNaN(mark.getTime())) return { alerts: [], now: now };
 
   // No catch: the app would otherwise advance its marker and lose the notifications in between.
-  const rows = await repo.alertsOfAccount(k.db, k.readContract, userId, mark, await k.household.scopeIds(userId));
+  const rows = await repo.alertsOfAccount(k.db, userId, mark, await owned(k, userId));
   return { alerts: rows.map(asAlarm), now: now };
 }
 

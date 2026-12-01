@@ -13,9 +13,9 @@ import { emptyLocationField, selectedOwner, selectedStorage } from './account-lo
 import { registerView } from './view-hooks.js';
 import { viewState } from './view-state.js';
 
+/** @typedef {import('../../frontend-types/contract').BrickColor} BrickColor */
 const partAddState = viewState(() => ({
   // Capture a part by hand: form at the top of the parts tab, color selection and CSV import.
-  /** @typedef {import('../../frontend-types/contract').BrickColor} BrickColor */
   /** @type {BrickColor[]} */
   brickColors: [],
 }));

@@ -31,21 +31,14 @@ data class WidgetNumbers(
 )
 
 /**
- * Value and total P&L as the server's overview states them, the same numbers as the finance
- * cards. „Today“ is the step between the weekly chart's last two points, one per day, the last
- * being today's market value.
+ * Value, total P&L and today's change as the server's overview states them: the same numbers as
+ * the finance cards, nothing computed here.
  */
 fun widgetNumbers(overview: FinanceOverviewView?, now: Long): WidgetNumbers? {
     overview ?: return null
     val c = overview.cards
-    val points = overview.chart.points
-    val (today, todayPercent) = if (points.size >= 2) {
-        val before = points[points.size - 2].value.asDouble()
-        val diff = points.last().value.asDouble() - before
-        diff to (if (before != 0.0) diff / before * 100 else null)
-    } else null to null
     return WidgetNumbers(overview.currency, c.marketValue.asDouble().takeIf { it > 0 }, c.pnlAmount?.asDouble(), c.pnlPercent,
-        today, todayPercent, now)
+        overview.dayChange?.amount?.asDouble(), overview.dayChange?.percent, now)
 }
 
 /**

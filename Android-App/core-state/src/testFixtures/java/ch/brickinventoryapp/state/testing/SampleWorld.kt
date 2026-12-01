@@ -46,15 +46,15 @@ open class SampleWorld(val texts: Texts = NumbersTexts) : AutoCloseable {
             // one row per acquisition with condition. Without wert_gesamt every row shows „noch kein Preis“ below a filled header tile.
             "/api/v2/finance/valuation" to """{"success":true,"currency":"CHF","sets":[
                 {"set_number":"75192-1","image_local":"/beispiel/set1.png","name":"Millennium Falcon","quantity":1,"avg_price":812.5,"qty_avg_price":812.5,
-                 "min_price":760.0,"max_price":880.0,"total_avg":"812.50","value_total":812.5,"purchase_price":700.0,"pnl_percent":16.1,
-                 "acquisitions":[{"id":1,"condition":"N","quantity":1,"purchase_price":700.0,"avg_price":812.5,
+                 "min_price":760.0,"max_price":880.0,"total_avg":"812.50","value_total":812.5,"purchase_price":700.0,"purchase_total":700.0,"pnl_percent":16.1,
+                 "acquisitions":[{"id":1,"condition":"N","quantity":1,"purchase_price":700.0,"purchase_total":700.0,"avg_price":812.5,
                                   "total_avg":"812.50","value_total":812.5,"pnl_percent":16.1}]},
                 {"set_number":"10294-1","image_local":"/beispiel/set2.png","name":"Titanic","quantity":2,"avg_price":449.95,"qty_avg_price":449.95,
-                 "min_price":420.0,"max_price":480.0,"total_avg":"899.90","value_total":899.9,"purchase_price":400.0,"pnl_percent":12.5,
-                 "acquisitions":[{"id":2,"condition":"N","quantity":2,"purchase_price":400.0,"avg_price":449.95,
+                 "min_price":420.0,"max_price":480.0,"total_avg":"899.90","value_total":899.9,"purchase_price":400.0,"purchase_total":800.0,"pnl_percent":12.5,
+                 "acquisitions":[{"id":2,"condition":"N","quantity":2,"purchase_price":400.0,"purchase_total":800.0,"avg_price":449.95,
                                   "total_avg":"899.90","value_total":899.9,"pnl_percent":12.5}]},
-                {"set_number":"21318-1","image_local":"/beispiel/set3.png","name":"Baumhaus","quantity":1,"purchase_price":180.0,"no_price":true,
-                 "acquisitions":[{"id":3,"condition":"N","quantity":1,"purchase_price":180.0}]}],
+                {"set_number":"21318-1","image_local":"/beispiel/set3.png","name":"Baumhaus","quantity":1,"purchase_price":180.0,"purchase_total":180.0,"no_price":true,
+                 "acquisitions":[{"id":3,"condition":"N","quantity":1,"purchase_price":180.0,"purchase_total":180.0}]}],
                 "totals":{"min":"1600.00","avg":"1712.40","max":"1840.00","qty_avg":"1712.40"}}""",
             // Like the server's overview: the same basis as /pnl above, chart, ticks and price range placed by it.
             "/api/v2/finance/overview" to """{"success":true,"as_of":"2026-10-29T08:00:00.000Z","currency":"CHF",

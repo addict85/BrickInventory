@@ -8,10 +8,10 @@ import { reportAtField, toast, showError } from './messages.js';
 import { LANG, locale, t, tRaw } from '../i18n.js';
 import { showJobs } from './job-list.js';
 import { viewState } from './view-state.js';
+/** @typedef {import('../../frontend-types/contract').JobPause} QueuePause */
+/** @typedef {import('../../frontend-types/contract').Job} QueueJob */
+/** @typedef {import('../../frontend-types/contract').JobStatus} JobStatus */
 const monitorState = viewState(() => ({
-  /** @typedef {import('../../frontend-types/contract').JobPause} QueuePause */
-  /** @typedef {import('../../frontend-types/contract').Job} QueueJob */
-  /** @typedef {import('../../frontend-types/contract').JobStatus} JobStatus */
   /** Timer of the job list while the tab is open. @type {ReturnType<typeof setTimeout> | null} */
   monitorTimer: null,
   /** Counts the runs: a response after stopping schedules no new round. */

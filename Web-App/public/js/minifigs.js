@@ -25,7 +25,6 @@ import { figCard } from './fig-cards.js';
 import { viewState } from './view-state.js';
 
 const minifigsState = viewState(() => ({
-  // ── MINIFIGS ──────────────────────────────────────────────────────────────
   /**
    * @typedef {import('../../frontend-types/contract').GET_api_v2_minifigs['figs'][number]} Minifig
    */

@@ -14,7 +14,6 @@ import { addCsvLog, importCounter, logRow, setProgBar } from './progress-steps.j
 import { viewState } from './view-state.js';
 
 const progressState = viewState(() => ({
-  // ── Global CSV Import Progress Bar ───────────────────────────────────────────
   /** @type {ReturnType<typeof setInterval> | null} */
   gibTimer: null, // Polling fallback timer (only if SSE fails)
   /**
@@ -31,7 +30,6 @@ const progressState = viewState(() => ({
   /** The result of the last completed import, as long as it is at most one day old. */
   /** @type {ImportStatus | null} */
   lastImport: null,
-  // ── CSV import polling state ─────────────────────────────────────────────────
   csvPollActive: false,
 }));
 

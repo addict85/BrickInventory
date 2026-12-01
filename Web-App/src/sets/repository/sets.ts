@@ -150,6 +150,7 @@ export type SetListenRow = {
   acq_count: number;
   used_count: number;
   avg_purchase_price: string | null;
+  purchase_total: string | null;
   purchase_price_estimated?: boolean | null;
   image_local: string | null;
   owner_ids?: number[] | null;
@@ -280,6 +281,7 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
     db.all<Row<SetListenRow>>(
       `SELECT ${SET_COLS}${SET_OWNER_COL},
       a.max_purchase_price, a.avg_purchase_price, a.purchase_price_estimated, a.last_purchase,
+      ROUND(a.avg_purchase_price * s.quantity, 2) AS purchase_total,
       COALESCE(a.acq_count, 0)::int AS acq_count, COALESCE(a.used_count, 0)::int AS used_count
       FROM ${setsFrom}
       LEFT JOIN (

@@ -119,6 +119,7 @@ import ch.brickinventoryapp.contract.OverviewCards
 import ch.brickinventoryapp.contract.OverviewChange
 import ch.brickinventoryapp.contract.OverviewChart
 import ch.brickinventoryapp.contract.OverviewChartPoint
+import ch.brickinventoryapp.contract.OverviewDayChange
 import ch.brickinventoryapp.contract.OverviewExcluded
 import ch.brickinventoryapp.contract.OverviewPositions
 import ch.brickinventoryapp.contract.OverviewPriceRange
@@ -338,12 +339,14 @@ fun testAcquisition(
 fun testAcquisitionTotals(
     quantity: Int = 0,
     amount: Double? = null,
+    averagePrice: Double? = null,
     pricedRows: Int = 0,
     currency: String = "",
     withoutRate: Int = 0,
 ): AcquisitionTotals = AcquisitionTotals(
     quantity = quantity,
     amount = amount,
+    averagePrice = averagePrice,
     pricedRows = pricedRows,
     currency = currency,
     withoutRate = withoutRate,
@@ -1010,6 +1013,7 @@ fun testFigValuationItem(
     fromCache: Boolean = false,
     maxPrice: Double? = null,
     minPrice: Double? = null,
+    purchaseTotal: Double? = null,
     qtyAvgPrice: Double? = null,
     pnlPct: String? = null,
     pnlPercent: Double? = null,
@@ -1043,6 +1047,7 @@ fun testFigValuationItem(
     fromCache = fromCache,
     maxPrice = maxPrice,
     minPrice = minPrice,
+    purchaseTotal = purchaseTotal,
     qtyAvgPrice = qtyAvgPrice,
     pnlPct = pnlPct,
     pnlPercent = pnlPercent,
@@ -1093,6 +1098,7 @@ fun testFinanceOverviewResponse(
     excluded: OverviewExcluded = testOverviewExcluded(),
     sections: OverviewSections = testOverviewSections(),
     priceRange: OverviewPriceRange? = null,
+    dayChange: OverviewDayChange? = null,
     chart: OverviewChart = testOverviewChart(),
 ): FinanceOverviewResponse = FinanceOverviewResponse(
     success = success,
@@ -1104,6 +1110,7 @@ fun testFinanceOverviewResponse(
     excluded = excluded,
     sections = sections,
     priceRange = priceRange,
+    dayChange = dayChange,
     chart = chart,
 )
 
@@ -1907,6 +1914,16 @@ fun testOverviewChartPoint(
     yFrac = yFrac,
 )
 
+fun testOverviewDayChange(
+    amount: Double = 0.0,
+    percent: Double? = null,
+    since: String = "",
+): OverviewDayChange = OverviewDayChange(
+    amount = amount,
+    percent = percent,
+    since = since,
+)
+
 fun testOverviewExcluded(
     withoutMarketPriceCost: Double = 0.0,
     withoutPurchasePriceValue: Double = 0.0,
@@ -2074,6 +2091,7 @@ fun testPartValuationItem(
     fromCache: Boolean = false,
     maxPrice: Double? = null,
     minPrice: Double? = null,
+    purchaseTotal: Double? = null,
     qtyAvgPrice: Double? = null,
     pnlPct: String? = null,
     pnlPercent: Double? = null,
@@ -2110,6 +2128,7 @@ fun testPartValuationItem(
     fromCache = fromCache,
     maxPrice = maxPrice,
     minPrice = minPrice,
+    purchaseTotal = purchaseTotal,
     qtyAvgPrice = qtyAvgPrice,
     pnlPct = pnlPct,
     pnlPercent = pnlPercent,
@@ -2392,6 +2411,7 @@ fun testPnlSetRow(
     tilePrice: Double? = null,
     tilePnlPct: Double? = null,
     tileSource: String? = null,
+    tileValueTotal: Double? = null,
 ): PnlSetRow = PnlSetRow(
     addedAt = addedAt,
     condition = condition,
@@ -2413,6 +2433,7 @@ fun testPnlSetRow(
     tilePrice = tilePrice,
     tilePnlPct = tilePnlPct,
     tileSource = tileSource,
+    tileValueTotal = tileValueTotal,
 )
 
 fun testPnlTotals(
@@ -3000,6 +3021,11 @@ fun testSetItem(
     instructions: List<Instruction> = emptyList(),
     bricklink: BrickLinkRef? = null,
     priceComparisonUrl: String? = null,
+    purchaseTotal: Double? = null,
+    tilePrice: Double? = null,
+    tilePnlPct: Double? = null,
+    tileSource: String? = null,
+    tileValueTotal: Double? = null,
 ): SetItem = SetItem(
     acqCount = acqCount,
     lastPurchase = lastPurchase,
@@ -3029,6 +3055,11 @@ fun testSetItem(
     instructions = instructions,
     bricklink = bricklink,
     priceComparisonUrl = priceComparisonUrl,
+    purchaseTotal = purchaseTotal,
+    tilePrice = tilePrice,
+    tilePnlPct = tilePnlPct,
+    tileSource = tileSource,
+    tileValueTotal = tileValueTotal,
 )
 
 fun testSetPriceResponse(
@@ -3470,6 +3501,7 @@ fun testValuationAcquisition(
     condition: Condition = Condition.NEW,
     quantity: Int = 0,
     purchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
     avgPrice: Double? = null,
     totalAvg: String? = null,
     valueTotal: Double? = null,
@@ -3477,6 +3509,7 @@ fun testValuationAcquisition(
     pnlPercent: Double? = null,
     createdAt: String? = null,
     originalPurchasePrice: Double = 0.0,
+    originalPurchaseTotal: Double = 0.0,
     purchaseCurrency: String = "",
     priceEstimated: Boolean = false,
 ): ValuationAcquisition = ValuationAcquisition(
@@ -3484,6 +3517,7 @@ fun testValuationAcquisition(
     condition = condition,
     quantity = quantity,
     purchasePrice = purchasePrice,
+    purchaseTotal = purchaseTotal,
     avgPrice = avgPrice,
     totalAvg = totalAvg,
     valueTotal = valueTotal,
@@ -3491,6 +3525,7 @@ fun testValuationAcquisition(
     pnlPercent = pnlPercent,
     createdAt = createdAt,
     originalPurchasePrice = originalPurchasePrice,
+    originalPurchaseTotal = originalPurchaseTotal,
     purchaseCurrency = purchaseCurrency,
     priceEstimated = priceEstimated,
 )
@@ -3555,6 +3590,7 @@ fun testValuationSet(
     valueTotal: Double = 0.0,
     pnlPercent: Double? = null,
     purchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
     fromCache: Boolean = false,
     isFallback: Boolean = false,
     conditionUsed: Condition? = null,
@@ -3587,6 +3623,7 @@ fun testValuationSet(
     valueTotal = valueTotal,
     pnlPercent = pnlPercent,
     purchasePrice = purchasePrice,
+    purchaseTotal = purchaseTotal,
     fromCache = fromCache,
     isFallback = isFallback,
     conditionUsed = conditionUsed,

@@ -28,8 +28,8 @@ import java.util.Locale
  * overview), and their storage as text.
  *
  * Counter-checks:
- *   A  today from the FIRST instead of the second-to-last point → red “today is the
- *      difference of the last two days”
+ *   A  today again from the chart's last two points → red “today is the server's day change”
+ *      (10.5 instead of 12.25)
  *   B  patch widget-profit-loss-from-all: total from total_market_value − total_paid
  *      → red “value and P&L stand as in the finance card“ (110.00 instead of 250.50)
  *   C  in gvText() the plus sign removed → red “a profit carries a plus”
@@ -49,11 +49,13 @@ import java.util.Locale
 class WidgetNumbersTest {
 
     /** The weekly overview: cards on the basis, one chart point per day, the last one today. */
-    private fun overview(points: String = """[{"date":"2026-11-26","value":1200.0},{"date":"2026-11-27","value":1240.0},
-        {"date":"2026-11-28","value":1250.5}]""") = decodeCompleted(FinanceOverviewResponse.serializer(), """{"success":true,
+    private fun overview(dayChange: String = """{"amount":12.25,"percent":0.99,"since":"2026-11-27"}""") =
+        decodeCompleted(FinanceOverviewResponse.serializer(), """{"success":true,
         "currency":"CHF","cards":{"cost_basis":1000.0,"market_value":1250.5,"pnl_amount":250.5,"pnl_percent":25.05,
         "total_paid":1180.0,"total_market_value":1290.0,"cost_partial":true,"value_partial":true},
-        "chart":{"period":"week","resolution":"day","enough_history":true,"points":$points}}""").asView()
+        "day_change":$dayChange,
+        "chart":{"period":"week","resolution":"day","enough_history":true,"points":[{"date":"2026-11-26","value":1200.0},
+        {"date":"2026-11-27","value":1240.0},{"date":"2026-11-28","value":1250.5}]}}""").asView()
     private val week = overview()
 
     @Test
@@ -80,16 +82,16 @@ class WidgetNumbersTest {
     }
 
     @Test
-    fun `today is the difference of the last two days`() {
+    fun `today is the server's day change`() {
         val z = widgetNumbers(week, now = 0)!!
-        assertEquals(10.5, z.today!!, 1e-9)
-        assertEquals(10.5 / 1240.0 * 100, z.todayPercent!!, 1e-9)
+        assertEquals(12.25, z.today!!, 1e-9)
+        assertEquals(0.99, z.todayPercent!!, 1e-9)
     }
 
     @Test
     fun `without responses there is nothing to show, without history no today`() {
         assertNull(widgetNumbers(null, 0))
-        val z = widgetNumbers(overview(points = "[]"), 0)!!
+        val z = widgetNumbers(overview(dayChange = "null"), 0)!!
         assertNull(z.today)
         assertEquals("—", gvText(z.today, z.todayPercent, z.currency))
     }

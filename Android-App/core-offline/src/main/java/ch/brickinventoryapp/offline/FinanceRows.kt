@@ -51,6 +51,7 @@ internal data class ValuationSetRow(
     val acquisitions: List<ValuationPurchaseRow> = emptyList(),
     val mixed: Boolean = false,
     val error: String? = null,
+    val purchaseTotal: Long? = null,
 )
 
 @Serializable
@@ -121,14 +122,16 @@ internal object FinanceRows {
         v.sets.map { s ->
             ValuationSetRow(s.setNumber, s.addedAt?.toString(), s.name, s.year, s.quantity, s.imageLocal, s.imageUrl,
                 s.avgPrice.row(), s.qtyAvgPrice.row(), s.totalQtyAvg, s.totalAvg, s.valueTotal.row(), s.pnlPercent,
-                s.purchasePrice.row(), s.noPrice, s.acquisitions.map(ManualRows::purchase), s.mixed, s.error)
+                s.purchasePrice.row(), s.noPrice, s.acquisitions.map(ManualRows::purchase), s.mixed, s.error,
+                s.purchaseTotal.row())
         }, v.totals.min, v.totals.avg, v.totals.max)
 
     fun valuation(z: ValuationRow) = ValuationView(z.currency, z.condition, z.cacheTtlHours, z.foreignCurrencyPrices,
         z.sets.map { s ->
             ValuationSetView(s.setNumber, parseInstant(s.addedAt), s.name, s.year, s.quantity, s.imageLocal, s.imageUrl,
                 s.avgPrice.money(), s.qtyAvgPrice.money(), s.totalQtyAvg, s.totalAvg, s.valueTotal.money(), s.pnlPercent,
-                s.purchasePrice.money(), s.noPrice, s.acquisitions.map(ManualRows::purchase), s.mixed, s.error)
+                s.purchasePrice.money(), s.noPrice, s.acquisitions.map(ManualRows::purchase), s.mixed, s.error,
+                s.purchaseTotal.money())
         }, SumsView(z.min, z.avg, z.max))
 
     fun partsValuation(v: PartsValuationView) =

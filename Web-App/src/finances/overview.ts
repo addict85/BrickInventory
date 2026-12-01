@@ -88,6 +88,19 @@ function chartOf(
   };
 }
 
+/** Today's market value against the last recorded day before it; null without such a day. */
+function dayChange(points: { date: string; value: number }[]) {
+  if (points.length < 2) return null;
+  const before = points.at(-2)!.value,
+    now = points.at(-1)!.value;
+  const amount = money(now - before);
+  return {
+    amount,
+    percent: before > 0 ? Math.round((amount / before) * 10000) / 100 : null,
+    since: points.at(-2)!.date,
+  };
+}
+
 /** The lowest, average and highest market value of the basis today; the average is the market value. */
 function priceRange(rows: Position[]) {
   return {
@@ -105,6 +118,9 @@ export async function financeOverview(k: FinancesContext, viewerId: number, idsC
   const basis = basisOf(snap.positions);
   const cards = cardsOf(basis, t);
   const curve = await valueCurve(k, snap.currency, basis.rows, period, cards.market_value);
+  // A chart by month has no yesterday; the day change always comes from the daily curve.
+  const daily =
+    curve.resolution === 'day' ? curve : await valueCurve(k, snap.currency, basis.rows, 'week', cards.market_value);
   const oldest = basis.rows
     .map(p => p.trace.pricedAt)
     .filter((d): d is Date => d != null)
@@ -132,6 +148,7 @@ export async function financeOverview(k: FinancesContext, viewerId: number, idsC
       figs: { purchase: Number(snap.sections.figs.purchase), value: Number(snap.sections.figs.value) },
     },
     price_range: basis.rows.length ? priceRange(basis.rows) : null,
+    day_change: dayChange(daily.points),
     chart: chartOf(curve.points, curve.resolution, period, cards.cost_basis),
   };
 }

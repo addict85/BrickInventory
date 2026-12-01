@@ -29,31 +29,31 @@ export function setsTable(list) {
   return html`<div class="tw"><table class="dt" aria-label="${tRaw('nav.collection')}"><thead><tr><th>${tRaw('col.image_th')}</th>${sortHead('num', tRaw('col.nr'))}${sortHead('name', tRaw('col.name'))}${sortHead('year', tRaw('detail.year'))}<th>${tRaw('detail.theme')}</th><th>${tRaw('detail.pieces')}</th><th>${tRaw('detail.minifigs')}</th>${sortHead('qty', tRaw('detail.qty'))}${sortHead('purchase', tRaw('gallery.card.bought'))}<th class="number">${tRaw('finance.col.purchase')}</th><th class="number">${tRaw('finance.stat.value')}</th><th>${tRaw('detail.instructions')}</th><th><span class="vh">${tRaw('common.actions')}</span></th></tr></thead><tbody>${list.map(tableRow)}</tbody></table></div>`;
 }
 
-/** Amount for the whole quantity, with the unit price underneath: as in Finances. @param {number} unit @param {number} qty */
-function withUnit(unit, qty) {
-  const total = fmtMoney(unit * qty, accountCurrency);
+/** Amount for the whole quantity (the server's), with the unit price underneath: as in Finances.
+ * @param {number} total @param {number} unit @param {number} qty */
+function withUnit(total, unit, qty) {
+  const amount = fmtMoney(total, accountCurrency);
   return qty > 1
-    ? html`${total}<span class="fin-per">${tRaw('finance.per', { price: fmtMoney(unit, accountCurrency) })}</span>`
-    : total;
+    ? html`${amount}<span class="fin-per">${tRaw('finance.per', { price: fmtMoney(unit, accountCurrency) })}</span>`
+    : amount;
 }
 
 /** @param {Tile} s */
 function purchaseCell(s) {
   const buy = s.avg_purchase_price ?? s.max_purchase_price;
-  if (buy == null) return html`<span class="text-mut">—</span>`;
+  if (buy == null || s.purchase_total == null) return html`<span class="text-mut">—</span>`;
   if (isGift(buy)) return html`<span class="gift-badge">${tRaw('finance.gift')}</span>`;
-  const amount = withUnit(Number(buy), s.quantity || 1);
+  const amount = withUnit(s.purchase_total, Number(buy), s.quantity || 1);
   return s.purchase_price_estimated ? estimatedPurchase(amount) : amount;
 }
 
-/** Market value of the quantity with the trend against the purchase price; the price arrives later
- * (updateGalleryPrices). @param {Tile} s */
+/** Market value of the quantity with the trend against the purchase price. @param {Tile} s */
 export function valueCell(s) {
-  if (!s._price || s._source !== 'market') return html`<span class="text-mut">—</span>`;
+  if (s.tile_value_total == null || !s.tile_price) return html`<span class="text-mut">—</span>`;
   const buy = s.avg_purchase_price ?? s.max_purchase_price;
-  const pnl = isGift(buy) ? '' : pnlBadge(s._pnl_pct, buy);
+  const pnl = isGift(buy) ? '' : pnlBadge(s.tile_pnl_pct, buy);
   const qty = s.quantity || 1;
-  return html`${fmtN(s._price * qty, accountCurrency)}${qty > 1 ? html`<span class="fin-per">${tRaw('finance.per', { price: fmtN(s._price, accountCurrency) })}</span>` : ''}${pnl ? html`<span class="tab-pnl" title="${tRaw('gallery.card.pnl_hint')}"><span class="vh">${tRaw('gallery.card.pnl_hint')}: </span>${pnl}</span>` : ''}`;
+  return html`${fmtN(s.tile_value_total, accountCurrency)}${qty > 1 ? html`<span class="fin-per">${tRaw('finance.per', { price: fmtN(s.tile_price, accountCurrency) })}</span>` : ''}${pnl ? html`<span class="tab-pnl" title="${tRaw('gallery.card.pnl_hint')}"><span class="vh">${tRaw('gallery.card.pnl_hint')}: </span>${pnl}</span>` : ''}`;
 }
 
 /** @param {Tile} s */

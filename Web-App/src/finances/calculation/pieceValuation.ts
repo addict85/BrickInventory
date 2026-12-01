@@ -1,6 +1,6 @@
 /** Value of minifigures and parts: per condition, from the price cache or the parts of a figure.
  * Apart from the sets because pieces have their own sources (manual acquisitions, estimates). */
-import type * as repo from '../repository/valuation';
+import type * as repo from '../readModel';
 import type { CachedPriceRow } from '../repository/priceCache';
 import { asIds, type Viewer } from '../../household';
 import { hasPrice, marketPriceFrom } from '../../catalog';
@@ -18,7 +18,7 @@ import { loadBlNumbersBefore } from './blLookup';
 import { preloadPartPrices, preloadMinifigPrices } from './piecePrices';
 import { countFlagged } from './queries';
 import { NO_COLOR, conditionOf } from '../../infra/validate';
-import { toCents, inTenThousandths } from '../../infra/money';
+import { toCents, inTenThousandths, rowValue } from '../../infra/money';
 import type { FinancesContext } from '../context';
 import {
   type ConditionState,
@@ -67,6 +67,7 @@ function valueManual(key: string, acqs: repo.ManualEntry[], priceMap: Map<string
     conditions: valued.by_condition.map(b => b.condition),
     acquisitions: rows,
     purchase_price: hasCost ? purchasePrice : null,
+    purchase_total: hasCost ? rowValue(purchasePrice, totalQty) : null,
     pnl_pct: hasCost ? calcPnlPct(purchasePrice, unitVal) : null,
     pnl_percent: hasCost ? pnlPercent(purchasePrice, unitVal) : null,
     avg_price: unitVal,
@@ -158,7 +159,7 @@ export async function traceMinifigs(k: FinancesContext, viewerId: number, idsCho
     k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY),
     priceTtlHours(k),
   ]);
-  const manualFigs = await k.valuation.manualMinifigsToValuation(uids);
+  const manualFigs = await k.holdings.manualMinifigsToValuation(uids);
   if (!manualFigs.length)
     return {
       response: {
@@ -239,7 +240,7 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
     k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY),
     priceTtlHours(k),
   ]);
-  const manualParts = await k.valuation.manualPartsToValuation(uids);
+  const manualParts = await k.holdings.manualPartsToValuation(uids);
   if (!manualParts.length)
     return {
       response: {

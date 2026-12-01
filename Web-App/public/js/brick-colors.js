@@ -3,8 +3,8 @@
 import { api } from './api.js';
 import { viewState } from './view-state.js';
 
+/** @typedef {import('../../frontend-types/contract').BrickColor} BrickColor */
 const brickColorsState = viewState(() => ({
-  /** @typedef {import('../../frontend-types/contract').BrickColor} BrickColor */
   /** @type {BrickColor[]} */
   brickColors: [],
 }));

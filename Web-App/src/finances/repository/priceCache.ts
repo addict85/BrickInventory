@@ -1,5 +1,4 @@
 import type { DbInterface } from '../../../db/database';
-import type { FinancesReadContract } from '../readContract';
 import { marketPriceSql } from '../../../db/moneySql';
 import type { Tables } from '../../../db/rows';
 
@@ -21,17 +20,6 @@ export interface CachedPriceRow {
   qty_avg_price: number | null;
   condition: string;
   fetched_at: Date | null;
-}
-
-export function setStateCounter(db: DbInterface, l: FinancesReadContract, uids: number[], setNumber: string) {
-  return db.get<{ acq_count: string; used_count: string }>(
-    `SELECT COUNT(a.id)                                 AS acq_count,
-            COUNT(a.id) FILTER (WHERE a.condition='U')  AS used_count
-       FROM ${l.setHoldings('= ANY($1)')} s LEFT JOIN ${l.setAcquisitions('= ANY($1)')} a
-         ON a.user_id = s.user_id AND a.set_number = s.set_number
-      WHERE s.user_id = ANY($1) AND s.set_number=$2`,
-    [uids, setNumber],
-  );
 }
 
 export async function deleteAllSetPrices(db: DbInterface): Promise<void> {

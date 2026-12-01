@@ -73,6 +73,7 @@ data class FinanceOverviewResponse(
     @SerialName("excluded") val excluded: OverviewExcluded,
     @SerialName("sections") val sections: OverviewSections,
     @SerialName("price_range") val priceRange: OverviewPriceRange?,
+    @SerialName("day_change") val dayChange: OverviewDayChange?,
     @SerialName("chart") val chart: OverviewChart,
 )
 
@@ -114,6 +115,13 @@ data class OverviewChartPoint(
     @SerialName("value") val value: Double,
     @SerialName("x_frac") val xFrac: Double,
     @SerialName("y_frac") val yFrac: Double,
+)
+
+@Serializable
+data class OverviewDayChange(
+    @SerialName("amount") val amount: Double,
+    @SerialName("percent") val percent: Double?,
+    @SerialName("since") val since: String,
 )
 
 @Serializable
@@ -219,6 +227,7 @@ data class PnlSetRow(
     @SerialName("tile_price") val tilePrice: Double? = null,
     @SerialName("tile_pnl_pct") val tilePnlPct: Double? = null,
     @SerialName("tile_source") val tileSource: String? = null,
+    @SerialName("tile_value_total") val tileValueTotal: Double? = null,
 )
 
 @Serializable
@@ -344,6 +353,7 @@ data class ValuationAcquisition(
     @SerialName("condition") val condition: Condition,
     @SerialName("quantity") val quantity: Int,
     @SerialName("purchase_price") val purchasePrice: Double?,
+    @SerialName("purchase_total") val purchaseTotal: Double?,
     @SerialName("avg_price") val avgPrice: Double?,
     @SerialName("total_avg") val totalAvg: String?,
     @SerialName("value_total") val valueTotal: Double?,
@@ -351,6 +361,7 @@ data class ValuationAcquisition(
     @SerialName("pnl_percent") val pnlPercent: Double?,
     @SerialName("created_at") val createdAt: String?,
     @SerialName("original_purchase_price") val originalPurchasePrice: Double = 0.0,
+    @SerialName("original_purchase_total") val originalPurchaseTotal: Double = 0.0,
     @SerialName("purchase_currency") val purchaseCurrency: String = "",
     @SerialName("price_estimated") val priceEstimated: Boolean = false,
 )
@@ -400,6 +411,7 @@ data class ValuationSet(
     @SerialName("value_total") val valueTotal: Double,
     @SerialName("pnl_percent") val pnlPercent: Double?,
     @SerialName("purchase_price") val purchasePrice: Double?,
+    @SerialName("purchase_total") val purchaseTotal: Double?,
     @SerialName("from_cache") val fromCache: Boolean,
     @SerialName("is_fallback") val isFallback: Boolean,
     @SerialName("condition_used") val conditionUsed: Condition? = null,

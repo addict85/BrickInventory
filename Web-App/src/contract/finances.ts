@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { type Route, AccountName, time, whole, query, Q, outdated, PERCENT_TEXT, PAGE, PAGES_DETAIL } from './base';
-import { FigValuationItem, PartValuationItem, ValuationAcquisition } from './shared';
+import { FigValuationItem, PartValuationItem, TILE_VALUES, ValuationAcquisition } from './shared';
 
 export const ChartPoint = z.looseObject({
   x_label: z.string(),
@@ -101,9 +101,7 @@ export const PnlSetRow = z.looseObject({
   pnl_amount: z.number().nullable(),
   pnl_percent: z.number().nullable(),
   baseline_pnl_percent: z.number().nullable(),
-  tile_price: z.number().nullable().optional(),
-  tile_pnl_pct: z.number().nullable().optional(),
-  tile_source: z.enum(['market', 'purchase']).nullable().optional(),
+  ...TILE_VALUES,
 });
 
 export const PnlResponse = z.looseObject({
@@ -212,6 +210,13 @@ export const OverviewChange = z.looseObject({
   to: MONEY,
 });
 
+/** Today's market value against the last recorded day before it, whatever the chart's period. */
+export const OverviewDayChange = z.looseObject({
+  amount: MONEY,
+  percent: z.number().nullable(),
+  since: CALENDAR_DAY,
+});
+
 /** Placed by fractions of the drawing area (0 left/bottom, 1 right/top); the clients only draw. */
 export const OverviewChart = z.looseObject({
   period: z.enum(['week', 'month', 'year', 'max']),
@@ -234,6 +239,7 @@ export const FinanceOverviewResponse = z.looseObject({
   excluded: OverviewExcluded,
   sections: OverviewSections,
   price_range: OverviewPriceRange.nullable(),
+  day_change: OverviewDayChange.nullable(),
   chart: OverviewChart,
 });
 
@@ -312,6 +318,7 @@ export const ValuationSet = z.looseObject({
   value_total: z.number(),
   pnl_percent: z.number().nullable(),
   purchase_price: z.number().nullable(),
+  purchase_total: z.number().nullable(),
   from_cache: z.boolean(),
   is_fallback: z.boolean(),
   condition_used: z.string().nullable().optional(),

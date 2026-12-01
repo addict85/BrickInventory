@@ -11,13 +11,12 @@ import { buildList } from './build-list-state.js';
 import { reportTo } from './error-capture.js';
 import { viewState } from './view-state.js';
 
+/** @typedef {import('./build-list-state.js').PlSet} PlSet */
+/** @typedef {import('./build-list-state.js').PlPart} PlPart */
+/** @typedef {import('./build-list-state.js').MissingPart} MissingPart */
 const initState = viewState(() => ({
   // The build list (Bauliste): sets in, parts list out, compared with the own stock. Its state is
   // in build-list-state.js, the PDF and BrickLink exports in build-list-export.js.
-  // ── PARTS LIST (temporary parts list, resets on page leave) ─────────────────
-  /** @typedef {import('./build-list-state.js').PlSet} PlSet */
-  /** @typedef {import('./build-list-state.js').PlPart} PlPart */
-  /** @typedef {import('./build-list-state.js').MissingPart} MissingPart */
   /** Counts the runs of plGenerate: a fast second addition overtakes the first, and only the last one
    * draws. */
   plRun: 0,

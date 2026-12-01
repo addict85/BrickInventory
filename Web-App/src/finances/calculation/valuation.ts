@@ -3,7 +3,7 @@
  * missing prices are fetched by the job "preise_nachladen", not by the request. */
 
 import { logAndContinue } from '../../infra/error';
-import type * as repo from '../repository/valuation';
+import type * as repo from '../readModel';
 import { asIds, type Viewer } from '../../household';
 import { marketPriceFrom } from '../../catalog';
 import { resolveImageLocal, proxyImageUrl } from '../../images';
@@ -11,9 +11,9 @@ import { valueSet, valueAcquisitionRows, weightedPurchase, pnlPct as calcPnlPct,
 import { withVersion } from '../../infra/setNumber';
 import { DEFAULT_PRICE_CONDITION, setPriceFromStock, priceTtlHours, type Scope, type PriceData } from './prices';
 import { countFlagged } from './queries';
-import type { loadSetEntries } from '../repository/acquisitions';
+import type { SetEntryRow } from '../readModel';
 import { NO_COLOR, conditionOf } from '../../infra/validate';
-import { toCents, inTenThousandths } from '../../infra/money';
+import { toCents, inTenThousandths, rowValue } from '../../infra/money';
 import type { Payload } from '../../jobQueue';
 import { PRICE_ITEM_AT_MOST, rememberPricesBefore } from '../priceItems';
 import { errorText } from '../../infra/errorTexts';
@@ -28,7 +28,7 @@ export type MinifigPrice = PriceData & { estimated_from_parts?: true; abdeckung?
 export async function loadManualAcquisitions(k: FinancesContext, uid: Scope, kind: 'part' | 'fig', currency: string) {
   // A main account values the whole household; the currency is forced to be
   // the same when linking, otherwise this would sum two currencies.
-  const rows = await k.valuation.manualEntries(kind, asIds(uid), currency);
+  const rows = await k.holdings.manualEntries(kind, asIds(uid), currency);
   const out = new Map<string, repo.ManualEntry[]>();
   for (const r of rows) {
     const key =
@@ -60,8 +60,8 @@ export async function rememberPricesForAccountBefore(
   return item.length;
 }
 
-type ValuedSet = Awaited<ReturnType<typeof repo.setsToValuation>>[number];
-type SetEntry = Awaited<ReturnType<typeof loadSetEntries>>[number];
+type ValuedSet = repo.ValuedSet;
+type SetEntry = SetEntryRow;
 /** What every row needs: the viewer's settings and the preloaded tables. */
 type ValuationState = {
   ttl: number;
@@ -118,6 +118,7 @@ function assessSet(set: ValuedSet, acqs: SetEntry[], l: ValuationState) {
     conditions,
     mixed: conditions.length > 1,
     purchase_price: purchase,
+    purchase_total: rowValue(purchase, qty),
     min_price: weighted('min_price'),
     avg_price: unitAvg,
     max_price: weighted('max_price'),
@@ -182,7 +183,7 @@ export async function valueSets(kx: FinancesContext, viewerId: number, idsChoice
     ttl_hours: String(ttl),
     cache_ttl_hours: ttl,
   };
-  const sets = await kx.valuation.setsToValuation(uids);
+  const sets = await kx.holdings.setsToValuation(uids);
   if (!sets.length)
     return {
       ...header,
@@ -199,7 +200,7 @@ export async function valueSets(kx: FinancesContext, viewerId: number, idsChoice
     // catalog_cache lists numbers with the version suffix, price_cache under the caller's spelling.
     kx.valuation.catalogFeatures(setNumbers.map(withVersion)),
     kx.priceCache.setPricesLatest(setNumbers, currency),
-    kx.acquisitions.loadSetEntries(uids, currency),
+    kx.holdings.loadSetEntries(uids, currency),
   ]);
   // Without BrickLink access the job can fetch nothing: that is then shown on the row.
   const withoutAccess = (await kx.settings.globalValue('bricklink_consumer_key'))
