@@ -310,22 +310,20 @@ for (const id of ['lu', 'lp', 'lc'])
       doLogin();
     }
   });
-/** Empty required fields are reported by the field itself, as in the other forms. If the code field stands
- * there, the code is required: without it the server only returned a silent 401, which moreover counted
- * against the login throttle. @returns {boolean} whether all are filled */
+/** Empty required fields are reported by the field itself, as in the other forms. The code field is
+ * never required: the server asks for it after any failed login without a code (also for accounts
+ * without a second factor), so whoever has none signs in with it left empty. @returns {boolean} whether all are filled */
 function loginFieldsFilled() {
-  /** @type {[string, string][]} */
-  const required =
-    G('lc-row').style.display === 'none' ? LOGIN_REQUIRED : [...LOGIN_REQUIRED, ['lc', 'login.code_empty']];
-  const empty = required.filter(([id]) => !(id === 'lp' ? G(id).value : G(id).value.trim()));
-  for (const [id, key] of required) fieldError(id, empty.some(([l]) => l === id) ? tRaw(key) : '');
+  const empty = LOGIN_REQUIRED.filter(([id]) => !(id === 'lp' ? G(id).value : G(id).value.trim()));
+  for (const [id, key] of LOGIN_REQUIRED) fieldError(id, empty.some(([l]) => l === id) ? tRaw(key) : '');
   if (empty.length) G(empty[0][0]).focus();
   return !empty.length;
 }
 
-/** Second factor required: show the code field and continue there. The server says this whatever the
- * password (no oracle), so a refusal after the code may mean either one. A passkey works instead of
- * the code (js/passkeys.js). @param {import('../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
+/** "Password wrong or code needed": the server says this whatever the password and whether the account
+ * has a factor at all (no oracle), so the text names both cases. A refusal after a code may mean either
+ * one. A passkey works instead of the code (js/passkeys.js).
+ * @param {import('../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
 function askSecondFactor(d, code) {
   G('lc-row').style.display = '';
   G('lc').value = '';
