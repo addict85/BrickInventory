@@ -81,7 +81,13 @@ if (require.main === module) {
       console.log(`[color-words] skipped, folder missing: ${path.relative(ROOT, path.dirname(file))}`);
       continue;
     }
-    const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+    // Read without a separate existence check, so nothing can change in between.
+    let current = null;
+    try {
+      current = fs.readFileSync(file, 'utf8');
+    } catch (e) {
+      if (/** @type {NodeJS.ErrnoException} */ (e).code !== 'ENOENT') throw e;
+    }
     if (current === content) continue;
     if (check) {
       console.error(`[color-words] outdated: ${path.relative(ROOT, file)} (node scripts/generate-color-words.js)`);
