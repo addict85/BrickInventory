@@ -43,6 +43,9 @@ function scriptsOf(s) {
   return [...String(s.run ?? '').matchAll(/\.github\/scripts\/([\w/.-]+\.sh)/g)].map(m => m[1]);
 }
 
+/** The text of a script in .github/scripts. @param {string} rel */
+const scriptText = rel => fs.readFileSync(path.join(SCRIPTS, rel), 'utf8');
+
 /** A scratch folder removed after the test. */
 function scratch(t, prefix = 'ci-') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -113,4 +116,18 @@ function ghAnswering(t, answers) {
   return fakeBin(t, { gh: `case "$*" in\n${rules}\n  *) echo "unknown: $*" >&2; exit 9 ;;\nesac` });
 }
 
-module.exports = { ROOT, SCRIPTS, workflow, triggers, job, step, scriptsOf, scratch, runScript, fakeBin, ghAnswering };
+module.exports = {
+  ROOT,
+  SCRIPTS,
+  WORKFLOWS,
+  scriptText,
+  workflow,
+  triggers,
+  job,
+  step,
+  scriptsOf,
+  scratch,
+  runScript,
+  fakeBin,
+  ghAnswering,
+};
