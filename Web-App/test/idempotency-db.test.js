@@ -11,6 +11,8 @@
  *      “different content under the same key" (200 instead of 422)
  *   C  end() also remembers 5xx → red: “a server error frees the key"
  *   D  cleanupIdempotency without deadline (delete everything) → red: the fresh entry is missing
+ *   E  EXPIRY_HOURS back to 24 → red: “the server keeps keys as long as shared/ promises”; cleanup
+ *      with EXPIRY_HOURS - 2 → red: “a key within the deadline survives the cleanup”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -19,6 +21,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const net = require('node:net');
 const path = require('node:path');
+const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 
 const URL_DB = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
@@ -159,6 +162,20 @@ test('Idempotency-Key', { concurrency: 1, timeout: 180_000 }, async t => {
   });
 
   await t.test('cleanup only takes what is older than the deadline', async () => {
+    const shared = JSON.parse(fs.readFileSync(path.join(ROOT, '..', 'shared', 'idempotency.json'), 'utf8'));
+    assert.equal(serviceFn.EXPIRY_HOURS, shared.keyExpiryHours, 'the server keeps keys as long as shared/ promises');
+    const age = hours =>
+      db.run(
+        `UPDATE idempotency SET created_at = NOW() - make_interval(hours => $2)
+                   WHERE user_id = $1 AND key = 'k-1'`,
+        [a.id, hours],
+      );
+    await age(serviceFn.EXPIRY_HOURS - 1);
+    await serviceFn.cleanupIdempotency();
+    assert.ok(
+      await db.get(`SELECT 1 FROM idempotency WHERE user_id = $1 AND key = 'k-1'`, [a.id]),
+      'a key within the deadline survives the cleanup',
+    );
     await db.run(
       `UPDATE idempotency SET created_at = NOW() - make_interval(hours => $2)
                    WHERE user_id = $1 AND key = 'k-1'`,
