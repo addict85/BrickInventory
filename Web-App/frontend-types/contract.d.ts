@@ -57,6 +57,7 @@ export type AcquisitionReply = {
     conditions: string[];
     max_purchase_price: number | null;
     avg_purchase_price: number | null;
+    purchase_total: number | null;
     [feld: string]: unknown;
   } | null;
   parts?: number;

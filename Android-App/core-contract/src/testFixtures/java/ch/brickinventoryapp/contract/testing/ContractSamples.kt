@@ -2899,6 +2899,7 @@ fun testSetAggregate(
     conditions: List<Condition> = emptyList(),
     maxPurchasePrice: Double? = null,
     avgPurchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
 ): SetAggregate = SetAggregate(
     setNumber = setNumber,
     condition = condition,
@@ -2907,6 +2908,7 @@ fun testSetAggregate(
     conditions = conditions,
     maxPurchasePrice = maxPurchasePrice,
     avgPurchasePrice = avgPurchasePrice,
+    purchaseTotal = purchaseTotal,
 )
 
 fun testSetExistsResponse(

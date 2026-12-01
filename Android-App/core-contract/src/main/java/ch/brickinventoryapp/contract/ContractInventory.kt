@@ -78,6 +78,7 @@ data class SetAggregate(
     @SerialName("conditions") val conditions: List<Condition>,
     @SerialName("max_purchase_price") val maxPurchasePrice: Double?,
     @SerialName("avg_purchase_price") val avgPurchasePrice: Double?,
+    @SerialName("purchase_total") val purchaseTotal: Double?,
 )
 
 @Serializable

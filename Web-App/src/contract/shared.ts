@@ -157,6 +157,7 @@ export const SetAggregate = z.looseObject({
   conditions: z.array(z.string()),
   max_purchase_price: z.number().nullable(),
   avg_purchase_price: z.number().nullable(),
+  purchase_total: z.number().nullable(),
 });
 
 /** Parts of the response that carry only substitute values after an error (src/infra/result.ts). */

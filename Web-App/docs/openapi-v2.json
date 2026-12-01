@@ -14734,6 +14734,12 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "purchase_total": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -14743,7 +14749,8 @@
                   "used_count",
                   "conditions",
                   "max_purchase_price",
-                  "avg_purchase_price"
+                  "avg_purchase_price",
+                  "purchase_total"
                 ],
                 "additionalProperties": {}
               },
