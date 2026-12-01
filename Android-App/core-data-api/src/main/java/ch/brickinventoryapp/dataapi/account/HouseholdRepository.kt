@@ -14,10 +14,6 @@ import kotlinx.coroutines.flow.Flow
  * An interface so that ViewModels and tests do not depend on Retrofit and the store.
  */
 interface HouseholdRepository : AcquisitionsRepository {
-    suspend fun getHousehold(): Outcome<HouseholdStatusView>
-
-    suspend fun getHouseholdMembers(): Outcome<List<MemberView>>
-
     /*
      * Status and members from the store, so that both read without a connection with their time;
      * each refresh… replaces the stored rows on success and leaves them on an error. Writes stay online-only.

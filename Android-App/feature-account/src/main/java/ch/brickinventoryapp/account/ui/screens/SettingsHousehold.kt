@@ -50,8 +50,7 @@ internal fun HouseholdCard(
     state: HouseholdUiState,
     onCreateInvite: () -> Unit,
     onRedeemInvite: (code: String) -> Unit,
-    onAcceptInvite: () -> Unit,
-    onDismissInvite: () -> Unit,
+    onAnswerInvite: (yes: Boolean) -> Unit,
     onUnlink: (Int) -> Unit,
     onUnlinkParent: (Int) -> Unit,
     onDiscard: (Int) -> Unit,
@@ -90,8 +89,8 @@ internal fun HouseholdCard(
             title = stringResource(R.string.household_redeem_question, invite.inviter),
             text = stringResource(R.string.household_redeem_confirm_text, invite.inviter),
             confirm = stringResource(R.string.household_redeem_submit),
-            onConfirm = onAcceptInvite,
-            onCancel = onDismissInvite,
+            onConfirm = { onAnswerInvite(true) },
+            onCancel = { onAnswerInvite(false) },
             symbol = Icons.Default.Link,
         )
     }

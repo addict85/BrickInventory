@@ -115,16 +115,14 @@ class HouseholdViewModel @Inject constructor(
         }
     }
 
-    fun dismissHouseholdInvite() = _householdState.update { it.copy(pendingInvite = null) }
-
     /**
-     * After the yes, a fresh step-up proof: the main account keeps access to this collection
-     * for good, so a stolen token alone must not link it. On success, the status reloads.
+     * The answer to the question. After a yes, a fresh step-up proof: the main account keeps
+     * access to this collection for good, so a stolen token alone must not link it.
      */
-    fun acceptHouseholdInvite() {
+    fun answerHouseholdInvite(yes: Boolean) {
         val invite = _householdState.value.pendingInvite ?: return
         _householdState.update { it.copy(pendingInvite = null) }
-        gate.run(asked = false) { proof -> redeemWith(invite.code, proof) }
+        if (yes) gate.run(asked = false) { proof -> redeemWith(invite.code, proof) }
     }
 
     private suspend fun redeemWith(code: String, proof: StepUpProof): Outcome.Failure? {

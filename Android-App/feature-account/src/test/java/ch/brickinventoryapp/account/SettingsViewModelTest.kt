@@ -48,11 +48,11 @@ import org.junit.Test
  * Counter-checks (measured 01.12.2026, each alone):
  *   F  the repository dropping the factor's code (`factorCode = null`) → red “with a second
  *      factor its code travels as factor_code …”
- *   G  acceptHouseholdInvite() calling the repository without the gate (no proof) →
+ *   G  answerHouseholdInvite() calling the repository without the gate (no proof) →
  *      red “joining a household asks for the proof …” and “… factor_code …” (no dialog)
  *   I  gate.cancel() also sending the step once more → red “cancelling the proof …” and the two
  *      household tests above it
- *   J  checkHouseholdInvite() calling acceptHouseholdInvite() right away → red “the question
+ *   J  checkHouseholdInvite() calling answerHouseholdInvite(true) right away → red “the question
  *      names the inviter …” (no question left open)
  *   K  a refused check still storing a pendingInvite → red “an invalid code stays on the card …”
  *
@@ -175,7 +175,7 @@ class SettingsViewModelTest {
     /** Code checked, question answered with yes: what the card and its question do on "Einladung annehmen". */
     private fun join(vm: HouseholdViewModel, code: String) {
         vm.checkHouseholdInvite(code)
-        vm.acceptHouseholdInvite()
+        vm.answerHouseholdInvite(yes = true)
     }
 
     @Test
@@ -185,7 +185,7 @@ class SettingsViewModelTest {
         assertEquals(PendingInvite("ABC123", "brickfan"), vm.householdState.value.pendingInvite)
         val checked = paths.requests.indices.single { paths.requests[it].endsWith(CHECK) }
         assertTrue(paths.bodyBytes[checked].contains(""""code":"ABC123""""))
-        vm.dismissHouseholdInvite()
+        vm.answerHouseholdInvite(yes = false)
         assertNull(vm.householdState.value.pendingInvite)
         assertTrue("linked without a yes", redeemBodies().isEmpty())
         assertNull("no step-up without a yes", vm.stepUp.value)
@@ -199,7 +199,7 @@ class SettingsViewModelTest {
         vm.checkHouseholdInvite("ABC123")
         assertNull(vm.householdState.value.pendingInvite)
         assertEquals("Code abgelaufen", vm.householdState.value.fetch.errorMessage.text)
-        vm.acceptHouseholdInvite()
+        vm.answerHouseholdInvite(yes = true)
         assertTrue("linked without a checked code", redeemBodies().isEmpty())
     }
 

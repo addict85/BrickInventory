@@ -43,10 +43,11 @@ internal class HouseholdRepositoryImpl @Inject constructor(
     private val store: OfflineStore,
 ) : HouseholdRepository {
 
-    override suspend fun getHousehold(): Outcome<HouseholdStatusView> =
+    // Only through the store: the screens read status and members from there, with their time.
+    private suspend fun getHousehold(): Outcome<HouseholdStatusView> =
         safeCall { api.getHousehold() }.mapData { it.asView() }
 
-    override suspend fun getHouseholdMembers(): Outcome<List<MemberView>> =
+    private suspend fun getHouseholdMembers(): Outcome<List<MemberView>> =
         safeCall { api.getHouseholdMembers() }.mapData { r -> r.members.map { it.asView() } }
 
     override fun observeHousehold(): Flow<Local<HouseholdStatusView>> = store.observe(Slots.HOUSEHOLD)

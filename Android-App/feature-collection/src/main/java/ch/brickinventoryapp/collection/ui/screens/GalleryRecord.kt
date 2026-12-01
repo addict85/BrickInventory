@@ -165,20 +165,7 @@ fun AddSetDialog(
         OwnerPicker(householdMembers, owner, { owner = it })
         // The example as help text as in the watchlist-item dialog: a placeholder would disappear
         // with focus, and the dialog focuses the field right away.
-        OutlinedTextField(
-            value = setNumber,
-            onValueChange = { setNumber = if (byName) it.take(QUERY_MAX) else NumericInput.setNumber(it) },
-            label = { Text(stringResource(R.string.gallery_set_number)) },
-            isError = numberError(setNumber, numberMissing, byName) != null,
-            supportingText = {
-                numberError(setNumber, numberMissing, byName)?.let { Text(stringResource(it), Modifier.announce()) }
-                    ?: Text(stringResource(if (byName) R.string.gallery_set_number_or_name else R.string.gallery_set_number_placeholder))
-            },
-            trailingIcon = onScan?.let { scan -> { ScanButton(scan) } },
-            modifier = Modifier.fillMaxWidth().focusRequester(setFieldFocus), singleLine = true,
-            shape = Shapes.field,
-            keyboardOptions = NumericInput.setNumberKeyboard()
-        )
+        SetNumberField(setNumber, { setNumber = it }, numberMissing, byName, onScan, setFieldFocus)
         suggest?.let { SetSuggestions(setNumber, it) { picked -> setNumber = picked; numberMissing = false } }
         QuantityStepper(quantity, onFewer = { quantity = (quantity - 1).coerceAtLeast(1) }, onMore = { quantity++ })
         PurchasePriceField(purchasePrice, { purchasePrice = it }, stringResource(R.string.gallery_purchase_price),
@@ -187,4 +174,26 @@ fun AddSetDialog(
         ConditionRow(condition = condition, onUiState = { condition = it })
         StorageLocationEntry(storageLocation, storageLocations, { storageLocation = it })
     }
+}
+
+/** The set-number field; [byName]: it takes names too, for the catalog's suggestions below it. */
+@Composable
+private fun SetNumberField(
+    value: String, onValue: (String) -> Unit, missing: Boolean, byName: Boolean,
+    onScan: (() -> Unit)?, focus: FocusRequester,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { onValue(if (byName) it.take(QUERY_MAX) else NumericInput.setNumber(it)) },
+        label = { Text(stringResource(R.string.gallery_set_number)) },
+        isError = numberError(value, missing, byName) != null,
+        supportingText = {
+            numberError(value, missing, byName)?.let { Text(stringResource(it), Modifier.announce()) }
+                ?: Text(stringResource(if (byName) R.string.gallery_set_number_or_name else R.string.gallery_set_number_placeholder))
+        },
+        trailingIcon = onScan?.let { scan -> { ScanButton(scan) } },
+        modifier = Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
+        shape = Shapes.field,
+        keyboardOptions = NumericInput.setNumberKeyboard()
+    )
 }

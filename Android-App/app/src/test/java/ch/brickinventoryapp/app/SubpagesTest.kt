@@ -233,7 +233,7 @@ class SubpagesTest {
     }
 
     /**
-     * Counter-check (measured 01.12.2026): the card's button calling onAcceptInvite directly
+     * Counter-check (measured 01.12.2026): the card's button answering yes directly
      * instead of the check → red “… names the inviter …” (no dialog, linked at once).
      */
     @Test
