@@ -94,7 +94,7 @@ fun HouseholdRoute(
             onDiscard = { id -> vm.discardSeparateAccount(id) },
         )
         // Without a passkey button: the code or a recovery code proves the factor here.
-        stepUp?.let { StepUpDialog(it, onConfirm = vm::stepUpConfirm, onCancel = vm::stepUpCancel) }
+        stepUp?.let { StepUpDialog(it, onConfirm = vm.gate::confirm, onCancel = vm.gate::cancel) }
     }
 }
 

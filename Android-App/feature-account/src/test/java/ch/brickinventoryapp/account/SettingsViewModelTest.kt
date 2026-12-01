@@ -40,14 +40,17 @@ import org.junit.Test
  *   C  the old name left empty in renameLocation() → red "ein umbenannter Lagerort heisst auch an den Sets in der Ablage neu" ("Kiste" stayed)
  *   D  saveSettings() only pulling the sets along → red "eine andere Währung …"
  *   E  the household accounts not reloaded in accountsChanged() → red "eine eingelöste Einladung lädt Status und Haushaltskonten"
- *   F  (01.12.2026) the repository sending the factor's code as `code` → red “with a second factor
- *      its code travels as factor_code …” (the invitation code was overwritten)
- *   G  (01.12.2026) redeemHouseholdInvite() calling the repository without the gate (no proof) →
- *      red “joining a household asks for the proof …” and “… factor_code …” (no dialog)
- *   I  (01.12.2026) gate.cancel() also sending the step once more → red “cancelling the proof …”
  *   H  the lockout branch removed from redeemError() → red "after too many failed attempts …" ("fehler" came instead of the own sentence)
  *   L  the success message removed from saveUserDefaultCondition() →
  *      red "the default condition reports the saving" (message timed out)
+ *
+ * Counter-checks (measured 01.12.2026, each alone):
+ *   F  the repository dropping the factor's code (`factorCode = null`) → red “with a second
+ *      factor its code travels as factor_code …”
+ *   G  redeemHouseholdInvite() calling the repository without the gate (no proof) →
+ *      red “joining a household asks for the proof …” and “… factor_code …” (no dialog)
+ *   I  gate.cancel() also sending the step once more → red “cancelling the proof …” and the two
+ *      household tests above it
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   location-renamed-without-old  without the old name the renamed location stays on the sets
@@ -188,7 +191,7 @@ class SettingsViewModelTest {
         assertEquals(0, vm.householdState.value.redeemed)
         assertTrue("the refusal belongs in the dialog", vm.householdState.value.fetch !is Load.Failure)
         acceptRedeem()
-        vm.stepUpConfirm("Mein-Passwort-1")
+        vm.gate.confirm("Mein-Passwort-1")
         assertNull("the dialog closes", vm.stepUp.value)
         assertEquals(1, vm.householdState.value.redeemed)
         val proven = redeemBodies().last()
@@ -202,7 +205,7 @@ class SettingsViewModelTest {
         vm.redeemHouseholdInvite("ABC123")
         assertEquals(StepUpKind.CODE, vm.stepUp.value?.kind)
         acceptRedeem()
-        vm.stepUpConfirm(" 123456 ")
+        vm.gate.confirm(" 123456 ")
         val proven = redeemBodies().last()
         assertTrue(proven, proven.contains(""""code":"ABC123"""") && proven.contains(""""factor_code":"123456""""))
         assertEquals(1, vm.householdState.value.redeemed)
@@ -214,7 +217,7 @@ class SettingsViewModelTest {
         val vm = householdVm()
         vm.redeemHouseholdInvite("ABC123")
         acceptRedeem()
-        vm.stepUpCancel()
+        vm.gate.cancel()
         assertNull(vm.stepUp.value)
         assertEquals(1, redeemBodies().size)
         assertEquals(0, vm.householdState.value.redeemed)

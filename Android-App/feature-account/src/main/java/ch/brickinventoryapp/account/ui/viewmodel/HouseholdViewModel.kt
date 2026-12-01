@@ -92,8 +92,8 @@ class HouseholdViewModel @Inject constructor(
         }
     }
 
-    // The server names the proof it wants (password or the factor's code) on the first try.
-    private val gate = StepUpGate(viewModelScope) { StepUpKind.PASSWORD }
+    /** The step-up dialog; the server names the proof it wants (password or code) on the first try. */
+    internal val gate = StepUpGate(viewModelScope) { StepUpKind.PASSWORD }
 
     /** The open step-up dialog; null = none. */
     internal val stepUp: StateFlow<StepUpPrompt?> = gate.prompt
@@ -119,10 +119,6 @@ class HouseholdViewModel @Inject constructor(
             }
         }
     }
-
-    fun stepUpConfirm(value: String) = gate.confirm(value)
-
-    fun stepUpCancel() = gate.cancel()
 
     /**
      * For the lockout after failed attempts, the server has promised no
