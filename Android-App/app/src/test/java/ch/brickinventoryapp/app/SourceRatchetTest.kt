@@ -64,6 +64,7 @@ import java.io.File
  *   a file data/repository/Ergebnis.kt → red „German file names …: [Ergebnis.kt]“
  *   `// Lädt die Liste neu` in OutboxWorker.kt → red „German comment words …“ (expected 0, was 1)
  *   `assertEquals("Die Meldung fehlt", "broken", …)` in AbortTest → red “assertion messages are English”
+ *   „core-ui kennt Fachmodelle: …“ back in ModuleBoundariesTest → red “assertion messages are English”
  *   `val preisKonto` in Contract.kt → red „German declarations …: preisKonto“
  *   `private val plane = 0` added to OutboxQueue.kt → red „German declarations …: plane“;
  *   fetchSemanticsNode("Titel fehlt") back in a UI test → red „German assertion messages …“
@@ -815,7 +816,8 @@ class SourceRatchetTest {
     private val messageLiteral = Regex(
         """\b(assert(?:True|False|Null|NotNull|Equals|NotEquals|Same|NotSame|That)|fail|error|ratchet|fetchSemanticsNode)\s*\(\s*""" +
             """("(?:\\.|[^"\\\n])*")""" +
-            """|\b(?:assert|check|require|checkNotNull|requireNotNull)\([^\n]*\)\s*\{\s*("(?:\\.|[^"\\\n])*")""")
+            """|\b(?:assert|check|require|checkNotNull|requireNotNull)\([^\n]*\)\s*\{\s*("(?:\\.|[^"\\\n])*")""" +
+            """|\bmessage\s*=\s*("(?:\\.|[^"\\\n])*")""")
 
     /** Top-level arguments of the call whose first argument starts at [from]; a string counts as one. */
     private fun argumentCount(code: String, from: Int): Int {
@@ -848,6 +850,7 @@ class SourceRatchetTest {
         val literal = m.groups[2]
         when {
             m.groupValues[3].isNotEmpty() -> m.groupValues[3]
+            m.groupValues[4].isNotEmpty() -> m.groupValues[4]
             literal == null -> null
             m.groupValues[1] in setOf("assertEquals", "assertNotEquals", "assertSame", "assertNotSame", "assertThat") ->
                 literal.value.takeIf { argumentCount(code, literal.range.first) >= 3 }
@@ -867,7 +870,8 @@ class SourceRatchetTest {
         }
         assertTrue("Only ${files.size} test files found — does the search still apply?", files.size > 300)
         val quoted = Regex("""„[^“\n]*“|“[^”\n]*”|`[^`\n]*`|«[^»\n]*»|\$\{[^}]*\}|\$\w+""")
-        val prose = Regex("""(?<![\w-])(der|die|das|und|nicht|wird|ist|kein|keine|ohne|mit|nach|fehlt|steht|gefunden)(?![\w-])""")
+        val prose = Regex("""(?<![\w-])(der|die|das|und|nicht|wird|ist|kein|keine|ohne|mit|nach|fehlt|steht|gefunden|""" +
+            """sind|statt|muss|darf|wurde|noch|auch|einer|eine|ein|für|über|wenn|oder|beim|zum|zur|vom|dem|den|des|sich|kann)(?![\w-])""")
         val word = Regex("""(?<![\w-])[a-zäöüß]{4,}(?![\w-])""")
         fun germanText(literal: String): Boolean {
             val t = quoted.replace(literal, " ").lowercase()
@@ -880,6 +884,9 @@ class SourceRatchetTest {
         assertTrue("The pattern no longer recognizes a German message",
             messages("assert" + """True("Die Liste fehlt", ok)""").any { germanText(it) })
         assertTrue("An expected value is no message", messages("""assertEquals("Galerie", title)""").none())
+        assertTrue("A named message and a message with a value are found",
+            messages("""ok(message = "Die Liste fehlt")""").any { germanText(it) } &&
+                messages("assert" + """True("core-ui kennt Fachmodelle: ${'$'}found", ok)""").any { germanText(it) })
         assertEquals("German assertion messages; tests speak English (CLAUDE.md):\n  " + found.joinToString("\n  "),
             emptyList<String>(), found)
     }

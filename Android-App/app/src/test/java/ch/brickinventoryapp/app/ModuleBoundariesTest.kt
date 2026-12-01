@@ -259,7 +259,7 @@ class ModuleBoundariesTest {
         assertTrue("Only ${files.size} files in core-ui — path outdated?", files.size >= 40)
         val domain = Regex("""\bch\.brickinventoryapp\.model\.(data|domain\.(?!(CurrencyCode|Money)\b))""")
         val findings = files.filter { domain.containsMatchIn(Sources.withoutComments(it.readText())) }.map { it.relativeTo(root).path }
-        assertTrue("core-ui kennt Fachmodelle: $findings", findings.isEmpty())
+        assertTrue("core-ui knows domain models: $findings", findings.isEmpty())
         // The camera building blocks are still called ui.screens; new screens or building blocks do not go there.
         val screens = File(root, "ch/brickinventoryapp/ui/screens").listFiles().orEmpty().map { it.name }.sorted()
         assertEquals("core-ui/ui/screens contains only the camera building blocks", listOf("CameraPermission.kt", "CameraSetup.kt"), screens)
