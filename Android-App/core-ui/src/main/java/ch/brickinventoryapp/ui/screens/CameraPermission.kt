@@ -65,11 +65,10 @@ class CameraPermission(
 }
 
 /**
- * The camera permission via the platform's ActivityResult; accompanist-permissions
- * is no longer maintained. Re-read on every return: it may have been
- * granted or revoked in system settings in the meantime. A denial without the system's
- * wish for a rationale means „don't ask again“: then the prompt
- * returns immediately with no, and only settings can help further.
+ * The camera permission via the platform's ActivityResult; accompanist-permissions is no longer maintained.
+ * Re-read on every return: it may have been granted or revoked in system settings in the meantime. A denial
+ * without the system's wish for a rationale means „don't ask again“: then the prompt returns immediately with
+ * no, and only settings can help further.
  */
 @Composable
 fun rememberCameraPermission(): CameraPermission {
@@ -105,16 +104,9 @@ private fun openAppSettings(context: Context) {
 }
 
 /**
- * „The camera is needed“ — the fallback when permission is missing; shared
- * by the barcode scanner and SetupScreen. White text on the black camera image.
- * It says what the camera is for, and offers the path without it: whoever doesn't
- * want to allow it shouldn't be stuck in a dead end.
- *
- * @param purpose what the camera is for (barcode, QR code)
- * @param typeIn label for the path without the camera, [typeInOn] follows it
- * @param denied [CameraPermission.permanentDenied]: then the hint says where to
- *        allow it, otherwise „Allow“ would look like a dead button.
- * @param onAllow [CameraPermission.allow]
+ * „The camera is needed“ for the barcode scanner and SetupScreen. It names the [purpose] and offers the way
+ * without the camera ([typeIn]), so a refusal is no dead end; when [denied] permanently, the hint says where to
+ * allow it, otherwise „Allow“ would look like a dead button.
  */
 @Composable
 fun CameraPermissionHint(
@@ -147,10 +139,9 @@ fun CameraPermissionHint(
 }
 
 /**
- * The overlay over the camera image: a frame in the middle, below it a dark banner with
- * the hint text — one design for barcode scanner and QR setup (weight 0.2 / 0.8,
- * so the frame sits slightly above center; black at 72% opacity, Shapes.tile,
- * white text at 13 sp).
+ * The overlay over the camera image: a frame in the middle, below it a dark banner with the hint text — one
+ * design for barcode scanner and QR setup (weight 0.2 / 0.8, so the frame sits slightly above center; black
+ * at 72% opacity, Shapes.tile, white text at 13 sp).
  */
 @Composable
 fun CameraOverlay(

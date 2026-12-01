@@ -5,9 +5,8 @@ import ch.brickinventoryapp.model.local.StockKind
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The columns the server filters by — on a row their values, in a
- * query the pattern: what is set must be equal, [searchText] contained
- * (case-insensitive). On the row [searchText] carries the searched fields,
+ * The columns the server filters by — on a row their values, in a query the pattern: what is set must be
+ * equal, [searchText] contained (case-insensitive). On the row [searchText] carries the searched fields,
  * separated by line breaks, so that no hit reaches across a field boundary.
  */
 data class FilterColumns(
@@ -31,10 +30,9 @@ data class FilterColumns(
 data class LocalRow(val key: String, val content: String, val columns: FilterColumns = FilterColumns())
 
 /**
- * The local store of the stock, separated per area (server and account). On the
- * device Room ([ch.brickinventoryapp.offline.room.RoomInventory]); the
- * interface keeps the sync logic testable without Android. A list comes
- * as [Local] with the point in time at which the server last delivered it.
+ * The local store of the stock, separated per area (server and account). On the device Room
+ * ([ch.brickinventoryapp.offline.room.RoomInventory]); the interface keeps the sync logic testable without
+ * Android. A list comes as [Local] with the point in time at which the server last delivered it.
  */
 interface LocalInventory {
     fun observe(area: String, kind: StockKind): Flow<Local<LocalRow>>

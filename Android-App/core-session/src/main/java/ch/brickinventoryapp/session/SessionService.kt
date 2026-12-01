@@ -40,10 +40,9 @@ interface SessionRepository {
 }
 
 /**
- * A singleton in the app's scope instead of an activity ViewModel: the session
- * lives as long as the process, and a 401 during a rotation or without a
- * visible activity must not go unheard. It only decides when the steps of
- * [AccountSync], [LoginFollowUp] and [SessionSignals] run.
+ * A singleton in the app's scope instead of an activity ViewModel: the session lives as long as the process,
+ * and a 401 during a rotation or without a visible activity must not go unheard. It only decides when the
+ * steps of [AccountSync], [LoginFollowUp] and [SessionSignals] run.
  */
 @Singleton
 class SessionService @Inject constructor(

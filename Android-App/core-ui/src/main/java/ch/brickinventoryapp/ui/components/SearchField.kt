@@ -47,10 +47,9 @@ fun ViewToggle(
 }
 
 /**
- * The search field for gallery, parts, minifigs and catalog. One implementation, so
- * the clear button is also named the same everywhere: `cd_search_clear` describes the
- * effect — „Löschen“ would have read TalkBack users the word for „destroy the
- * inventory“.
+ * The search field for gallery, parts, minifigs and catalog. One implementation, so the clear button is also
+ * named the same everywhere: `cd_search_clear` describes the effect — „Löschen“ would have read TalkBack
+ * users the word for „destroy the inventory“.
  */
 @Composable
 fun SearchField(

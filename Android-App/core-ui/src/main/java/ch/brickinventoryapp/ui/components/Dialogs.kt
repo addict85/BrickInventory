@@ -86,10 +86,9 @@ fun Prompt(
 }
 
 /**
- * The frame of every capture dialog: title on the left without an icon, the fields with
- * equal spacing stacked, the full-width button on the right. Set, wishlist,
- * takeover and storage location share it, so every capture looks alike.
- * On the phone with large text as full screen ([addFullscreen]).
+ * The frame of every capture dialog: title on the left without an icon, the fields with equal spacing
+ * stacked, the full-width button on the right. Set, wishlist, takeover and storage location share it, so
+ * every capture looks alike. On the phone with large text as full screen ([addFullscreen]).
  */
 @Composable
 fun AddDialog(
@@ -235,10 +234,9 @@ private fun FullscreenAdd(
 private class AddConfirm(val label: String, val onConfirm: () -> Unit, val enabled: Boolean)
 
 /**
- * A section of a sub-page: card with a heading. Unlike SettingsCard,
- * without an icon and without capital letters — on a sub-page the app bar already
- * names the category, the section only its part of it. Without [title], a
- * card without a header.
+ * A section of a sub-page: card with a heading. Unlike SettingsCard, without an icon and without capital
+ * letters — on a sub-page the app bar already names the category, the section only its part of it. Without
+ * [title], a card without a header.
  */
 @Composable
 fun Section(

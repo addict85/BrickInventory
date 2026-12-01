@@ -12,10 +12,9 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * The key of the local stores (inventory, response cache, widget): 32 random bytes,
- * wrapped on disk only by the Keystore ([vault], its own alias). One Keystore call
- * per process instead of one per file; encryption itself happens in software with a key
- * that is only readable in the app's memory. One derived key per purpose ([forTarget]).
+ * The key of the local stores (inventory, response cache, widget): 32 random bytes, wrapped on disk only by the
+ * Keystore ([vault], its own alias). One Keystore call per process instead of one per file; encryption itself happens
+ * in software with a key that is only readable in the app's memory. One derived key per purpose ([forTarget]).
  */
 class StoreKey(private val file: File, private val vault: TokenEncryption) {
     @Volatile private var known: ByteArray? = null
@@ -62,10 +61,9 @@ class StoreKey(private val file: File, private val vault: TokenEncryption) {
     }
 
     /**
-     * A key under the weaker vault of earlier versions is moved, on the first
-     * readable access, under the one that only works unlocked. The same key, just wrapped
-     * differently: the stores stay readable. If that fails (locked), on the next access.
-     * The old alias only goes once the new wrapping is on disk.
+     * A key under the weaker vault of earlier versions is moved, on the first readable access, under the one
+     * that only works unlocked. The same key, just wrapped differently: the stores stay readable. If that
+     * fails (locked), on the next access. The old alias only goes once the new wrapping is on disk.
      */
     private fun wrapNew(hex: String) {
         catchUnlessCancelled { write(vault.encrypt(hex)) }
@@ -134,10 +132,9 @@ internal fun derive(key: ByteArray, purpose: String): ByteArray = try {
 }
 
 /**
- * AES-256-GCM for the app's files. Format: marker ‖ IV ‖ ciphertext including tag. The
- * binding (purpose and file name) goes in as AAD: a file under a foreign name
- * fails the check instead of being read as the other one. Without a
- * marker a file counts as legacy plaintext; the caller discards it.
+ * AES-256-GCM for the app's files. Format: marker ‖ IV ‖ ciphertext including tag. The binding (purpose and
+ * file name) goes in as AAD: a file under a foreign name fails the check instead of being read as the other
+ * one. Without a marker a file counts as legacy plaintext; the caller discards it.
  */
 class StoreCipher(
     /** Hands out a fresh array per call: it is zeroed once the cipher holds its own copy. */

@@ -43,10 +43,9 @@ import ch.brickinventoryapp.ui.theme.Spacing
 val LocalOpenDetail = staticCompositionLocalOf<String?> { null }
 
 /**
- * List on the left, detail on the right — on wide windows ([ch.brickinventoryapp.ui.listAndDetail]).
- * The list keeps a good two-fifths, so its grid has two columns; the detail
- * gets the rest and thus stays readable in one column. Whether side by side is decided by
- * the caller based on the window, because the scaffold (side rail) depends on it too.
+ * List on the left, detail on the right — on wide windows ([ch.brickinventoryapp.ui.listAndDetail]). The list keeps a
+ * good two-fifths, so its grid has two columns; the detail gets the rest and thus stays readable in one column. Whether
+ * side by side is decided by the caller based on the window, because the scaffold (side rail) depends on it too.
  */
 @Composable
 fun ListAndDetail(

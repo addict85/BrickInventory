@@ -3,9 +3,9 @@ package ch.brickinventoryapp.app.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.DialogProperties
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.Transcript
 
 /** A match closes the dialog and needs no text; every other result trusts nothing and says why. */

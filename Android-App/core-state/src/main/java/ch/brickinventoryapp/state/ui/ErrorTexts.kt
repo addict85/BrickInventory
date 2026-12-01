@@ -9,10 +9,9 @@ import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation
 
 /**
- * Which text resource belongs to which error? A dedicated, pure function
- * instead of a line in `message()`, so the mapping is testable without `Context` and without
- * the Android runtime. `message()` fetches the string and prefers the
- * server message — that needs a context, the mapping doesn't.
+ * Which text resource belongs to which error? A dedicated, pure function instead of a line in `message()`, so
+ * the mapping is testable without `Context` and without the Android runtime. `message()` fetches the string
+ * and prefers the server message — that needs a context, the mapping doesn't.
  */
 fun errorTextId(f: Outcome.Failure): Int = when (f) {
     is Outcome.Failure.Network, Outcome.Failure.Cancelled -> R.string.err_network

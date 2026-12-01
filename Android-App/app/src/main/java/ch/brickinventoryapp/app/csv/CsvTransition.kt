@@ -23,9 +23,8 @@ internal enum class CsvSequence {
 /**
  * Is an import running according to this message?
  *
- * `pending` counts too: the job is accepted, the user should already see the banner
- * and the service should already run — otherwise the app seems frozen between
- * acceptance and the first line.
+ * `pending` counts too: the job is accepted, the user should already see the banner and the service should
+ * already run — otherwise the app seems frozen between acceptance and the first line.
  */
 internal fun importRunning(status: RunStatus?): Boolean = status?.running == true
 

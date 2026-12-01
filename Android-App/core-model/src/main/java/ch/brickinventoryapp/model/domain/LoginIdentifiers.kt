@@ -7,6 +7,6 @@ package ch.brickinventoryapp.model.domain
 const val TOKEN_SCOPE_APP = "app"
 const val TOKEN_SCOPE_FULL = "voll"
 
-/** Purpose of a passkey query (`routes/auth.ts`). */
+/** Purpose of a passkey query (`src/factors/passkeys.ts`). */
 const val PASSKEY_SIGN_IN = "login"
 const val PASSKEY_SECOND_FACTOR = "second_factor"

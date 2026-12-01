@@ -34,10 +34,9 @@ fun Subpage(
     Scaffold(
         // ── Its own snackbar host ──
         //
-        // The messages run through a flow (vm.snackbar), and AppNavigation shows them
-        // on `snackbarHostState`; the host for that lives in the tab scaffold, which isn't
-        // in this composition here. Without this line, „Gutschein gespeichert“, „250
-        // CHF“ and every rejection of the balance query would silently get lost.
+        // The messages run through a flow (vm.snackbar), and AppNavigation shows them on `snackbarHostState`; the host
+        // for that lives in the tab scaffold, which isn't in this composition here. Without this line, „Gutschein
+        // gespeichert“, „250 CHF“ and every rejection of the balance query would silently get lost.
         snackbarHost = { SnackbarHost(snackbarHostState) },
         // The header of the detail pages: heading, on two lines instead of truncated with large text.
         topBar = { DetailTopAppBar(title, onBack, close = false, actions = actions) },

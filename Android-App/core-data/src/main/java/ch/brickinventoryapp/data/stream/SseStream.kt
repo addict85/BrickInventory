@@ -34,10 +34,9 @@ internal sealed interface SseEvent<out T> {
 }
 
 /**
- * An SSE connection as a cold flow; the connection stands as long as someone collects.
- * [read] converts the payload per event. One that cannot be read ends the
- * stream as [SseEvent.Unreadable] instead of disappearing: the caller would otherwise wait for
- * a completion event that never arrives.
+ * An SSE connection as a cold flow; the connection stands as long as someone collects. [read] converts the
+ * payload per event. One that cannot be read ends the stream as [SseEvent.Unreadable] instead of
+ * disappearing: the caller would otherwise wait for a completion event that never arrives.
  */
 internal fun <T> sseStream(
     client: OkHttpClient,

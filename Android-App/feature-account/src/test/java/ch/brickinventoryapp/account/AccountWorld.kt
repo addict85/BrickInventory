@@ -8,6 +8,7 @@ import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.state.testing.shown
@@ -23,7 +24,7 @@ internal class AccountWorld(texts: Texts) : SampleWorld(texts) {
 
     fun household() = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api)))
 
-    fun account() = t.track(AccountViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake()))
+    fun account() = t.track(AccountViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake(), testPasskeyOrigin()))
 
     /** Drives the main looper until the world rests: it answers in ticks, the images load there too. */
     fun settle(name: String, ready: () -> Boolean, condition: () -> Any?) =

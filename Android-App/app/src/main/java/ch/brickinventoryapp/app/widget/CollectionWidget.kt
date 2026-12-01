@@ -38,6 +38,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import ch.brickinventoryapp.app.AppLockStore
 import ch.brickinventoryapp.app.MainActivity
+import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.data.device.WidgetStatusStore
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
@@ -48,7 +49,6 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.DeviceLock
-import ch.brickinventoryapp.ui.components.AppLock
 import ch.brickinventoryapp.ui.theme.Spacing
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject

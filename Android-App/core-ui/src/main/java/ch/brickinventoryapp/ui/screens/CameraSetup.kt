@@ -130,10 +130,9 @@ fun cameraPreview(ctx: Context): PreviewView = PreviewView(ctx).apply {
 }
 
 /**
- * Tapping focuses at that spot and meters exposure there: with instructions
- * held close to the lens, continuous autofocus likes to miss. disableAutoCancel(),
- * otherwise the camera would fall back to its own choice after a few seconds. [control] is null
- * as long as the camera isn't bound.
+ * Tapping focuses at that spot and meters exposure there: with instructions held close to the lens,
+ * continuous autofocus likes to miss. disableAutoCancel(), otherwise the camera would fall back to its own
+ * choice after a few seconds. [control] is null as long as the camera isn't bound.
  */
 fun tapToFocus(previewView: PreviewView, control: () -> CameraControl?) {
     previewView.setOnTouchListener { v, ev ->

@@ -4,12 +4,12 @@ import ch.brickinventoryapp.dataapi.account.DeviceAccessRepository
 import ch.brickinventoryapp.dataapi.account.RedemptionOutcome
 import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.dataapi.session.ServerLogout
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.network.util.PlaintextRejected
 import ch.brickinventoryapp.network.util.ownAddress
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.VaultFinding
 import ch.brickinventoryapp.security.pinKey
 import okhttp3.MediaType.Companion.toMediaType

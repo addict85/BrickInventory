@@ -97,10 +97,9 @@ fun LocationField(
 }
 
 /**
- * The same field in the capture dialog: label in the field and full width like the
- * fields above it, so the storage location can be set already during capture — in
- * gallery, barcode, catalog, wishlist and for manual parts and figures. In the
- * detail views the field sits narrow next to its label.
+ * The same field in the capture dialog: label in the field and full width like the fields above it, so the
+ * storage location can be set already during capture — in gallery, barcode, catalog, wishlist and for manual
+ * parts and figures. In the detail views the field sits narrow next to its label.
  */
 @Composable
 fun StorageLocationEntry(

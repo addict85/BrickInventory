@@ -1,6 +1,5 @@
-package ch.brickinventoryapp.ui
+package ch.brickinventoryapp.auth
 
-import ch.brickinventoryapp.ui.components.AppLock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

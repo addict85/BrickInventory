@@ -14,6 +14,8 @@ import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.data.stream.CsvImportRepository
 import ch.brickinventoryapp.data.testing.TestAppLanguage
 import ch.brickinventoryapp.data.testing.testAccountRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
+import ch.brickinventoryapp.data.testing.testTrustRepository
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
@@ -24,7 +26,6 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
-import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.services.service.CsvImportRunner
 import ch.brickinventoryapp.session.SessionRepository
@@ -75,7 +76,7 @@ class TestApp(
             csvImport = t.track(CsvImportViewModel(CsvImportCoordinator(NoCsvImport, NoCsvImport, t.sync), NoCsvImport, texts,
                 t.messages, t.session)),
             appearance = t.track(AppearanceViewModel(InMemoryAppearance, t.session, TestAppLanguage) {}),
-            trust = t.track(TrustViewModel(InMemoryTrust(), {}, CertificateQuestion())),
+            trust = t.track(TrustViewModel(testTrustRepository(InMemoryTrust()), {})),
             appLanguage = TestAppLanguage,
         )
         viewModels.apply {
@@ -89,7 +90,7 @@ class TestApp(
             put { world.finances(it) }
             put<VoucherViewModel> { world.vouchers(it) }
             put<SettingsViewModel> { world.settings() }
-            put<AccountViewModel> { t.track(AccountViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, NoSession)) }
+            put<AccountViewModel> { t.track(AccountViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, NoSession, testPasskeyOrigin())) }
             put<PurchasesViewModel> { world.purchases() }
         }
     }

@@ -32,10 +32,9 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 
 /**
- * The header of setup and sign-in: logo in a framed tile, name, below it
- * a sentence on request. Both screens follow right after each other, so they share
- * one header.
- * The tile sits on surface: on some primary, the red brick disappeared.
+ * The header of setup and sign-in: logo in a framed tile, name, below it a sentence on request. Both screens
+ * follow right after each other, so they share one header. The tile sits on surface: on some primary, the red
+ * brick disappeared.
  */
 @Composable
 fun BrandsHeader(modifier: Modifier = Modifier, subtitle: String? = null) {

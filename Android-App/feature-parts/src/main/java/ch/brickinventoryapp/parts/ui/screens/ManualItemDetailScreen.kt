@@ -137,11 +137,9 @@ internal fun ManualItemDetailScreen(
     onBack: () -> Unit,
     onNavigateToAcqMgmt: (type: ItemKind, id: String, colorId: Int, title: String) -> Unit,
     /**
-     * The color was changed — the screen must be reopened with the new color:
-     * it is part of the identity (route
-     * manual_detail/{type}/{id}/{colorId}/{title}) and of the search below (`it.colorId ==
-     * colorId`); otherwise it would stand empty even though the change succeeded. Default
-     * empty, because a figure has no color.
+     * The color was changed — the screen must be reopened with the new color: it is part of the identity (route
+     * manual_detail/{type}/{id}/{colorId}/{title}) and of the search below (`it.colorId == colorId`); otherwise it
+     * would stand empty even though the change succeeded. Default empty, because a figure has no color.
      */
     onColorChanged: (newColor: Int) -> Unit = {},
 ) {

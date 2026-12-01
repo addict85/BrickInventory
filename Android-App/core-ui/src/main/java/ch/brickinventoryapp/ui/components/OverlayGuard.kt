@@ -39,11 +39,9 @@ private fun activityWindow(context: android.content.Context): Window? =
         .filterIsInstance<android.app.Activity>().firstOrNull()?.window
 
 /**
- * filterTouchesWhenObscured only applies when the foreign window sits exactly over the
- * tap. If it sits next to it (FLAG_WINDOW_IS_PARTIALLY_OBSCURED),
- * it can cover or fake text while the tap goes through — that's why
- * it's discarded here for the whole window. An ongoing gesture ends with
- * ACTION_CANCEL, so no button stays stuck down.
+ * filterTouchesWhenObscured only applies when the foreign window sits exactly over the tap. If it sits next to it
+ * (FLAG_WINDOW_IS_PARTIALLY_OBSCURED), it can cover or fake text while the tap goes through — that's why it's discarded
+ * here for the whole window. An ongoing gesture ends with ACTION_CANCEL, so no button stays stuck down.
  */
 internal class PartialHiddenFilter(val old: Window.Callback) : Window.Callback by old {
 

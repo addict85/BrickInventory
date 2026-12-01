@@ -32,13 +32,13 @@ import androidx.core.content.IntentCompat
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.account.ui.screens.CODES_FILE
 import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
+import ch.brickinventoryapp.auth.StepGuard
+import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.LocalStepGuard
-import ch.brickinventoryapp.ui.components.StepGuard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
-import ch.brickinventoryapp.ui.util.secretCopyable
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

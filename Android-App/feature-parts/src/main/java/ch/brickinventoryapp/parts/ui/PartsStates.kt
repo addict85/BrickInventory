@@ -98,9 +98,8 @@ data class MinifigsUiState(
 )
 
 /**
- * The detail dialog for a part or figure from a set: zoom, quantity read-only
- * only, and which sets it is in. Its own flow, because the dialog
- * produces interim states that concerned every tab; `open == null` means: no
+ * The detail dialog for a part or figure from a set: zoom, quantity read-only only, and which sets it is in.
+ * Its own flow, because the dialog produces interim states that concerned every tab; `open == null` means: no
  * dialog. One state for both, because the server delivers the same shape.
  */
 data class SetItemUiState(

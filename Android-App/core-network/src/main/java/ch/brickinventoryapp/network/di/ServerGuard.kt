@@ -59,9 +59,8 @@ private val CONFIRMATION_NEEDED = setOf(ErrorCode.CURRENT_PASSWORD_WRONG, ErrorC
     ErrorCode.SECOND_FACTOR_WRONG, ErrorCode.SECOND_FACTOR_NEEDED, ErrorCode.PASSKEY_INVALID)
 
 /**
- * Token, language and the plain-text ban for every request of the server
- * clients. A request without TLS stops here before a header is built; the
- * release build's network-security-config is the second line behind it.
+ * Token, language and the plain-text ban for every request of the server clients. A request without TLS stops
+ * here before a header is built; the release build's network-security-config is the second line behind it.
  * [development]: debug build, http only to NetworkPolicy.DEVELOPMENT_HOSTS.
  */
 class ServerGuard(
@@ -233,10 +232,9 @@ class ServerGuard(
     }
 
     /**
-     * The client does not follow redirects (ServerClient.kt): it would send
-     * method and body — password, voucher PIN — to any host a proxy points to.
-     * Here only within the same origin; any other redirect reaches the caller
-     * as 3xx and so as an error.
+     * The client does not follow redirects (ServerClient.kt): it would send method and body — password,
+     * voucher PIN — to any host a proxy points to. Here only within the same origin; any other redirect
+     * reaches the caller as 3xx and so as an error.
      */
     private fun send(chain: Interceptor.Chain, request: Request, basePath: String): Response {
         var out = request
@@ -256,10 +254,9 @@ class ServerGuard(
 }
 
 /**
- * Where a response redirects to, as the next request — only for the same origin
- * (scheme, host, port) and under [basePath] (empty: the whole host). Like a
- * browser: 307/308 keep method and body, 301/302/303 become GET without a
- * body (HEAD stays HEAD).
+ * Where a response redirects to, as the next request — only for the same origin (scheme, host, port) and
+ * under [basePath] (empty: the whole host). Like a browser: 307/308 keep method and body, 301/302/303 become
+ * GET without a body (HEAD stays HEAD).
  */
 internal fun nextRedirect(request: Request, response: Response, basePath: String = ""): Request? {
     if (response.code !in setOf(301, 302, 303, 307, 308)) return null

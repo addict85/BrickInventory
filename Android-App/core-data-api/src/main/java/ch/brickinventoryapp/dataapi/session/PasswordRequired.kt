@@ -5,10 +5,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The account still signs in with its start password: until it is replaced,
- * the server rejects every fetch with 403 `password_switch_needed`. The
- * ServerGuard sets the state, the app then shows the form „Startpasswort
- * ersetzen“ instead of a chain of error messages.
+ * The account still signs in with its start password: until it is replaced, the server rejects every fetch
+ * with 403 `password_switch_needed`. The ServerGuard sets the state, the app then shows the form
+ * „Startpasswort ersetzen“ instead of a chain of error messages.
  */
 interface PasswordRequired {
     val needed: StateFlow<Boolean>

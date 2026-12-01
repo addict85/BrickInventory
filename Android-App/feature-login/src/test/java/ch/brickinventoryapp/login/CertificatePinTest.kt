@@ -2,11 +2,12 @@ package ch.brickinventoryapp.login
 
 import ch.brickinventoryapp.login.ui.QrLoginPayload
 import ch.brickinventoryapp.login.ui.parseQrPayload
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.sheetPinKey
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.network.util.RenewableTlsFactory
 import ch.brickinventoryapp.security.CA_FAMILIES
 import ch.brickinventoryapp.security.CertificateQuestion
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.ChoiceTrust
 import ch.brickinventoryapp.security.PinStore
 import ch.brickinventoryapp.security.PinTrust
@@ -15,7 +16,6 @@ import ch.brickinventoryapp.security.fingerprintReadable
 import ch.brickinventoryapp.security.fingerprintStart
 import ch.brickinventoryapp.security.fitsToPin
 import ch.brickinventoryapp.security.pinKey
-import ch.brickinventoryapp.security.sheetPinKey
 import ch.brickinventoryapp.security.spkiFingerprint
 import okhttp3.OkHttpClient
 import okhttp3.Request

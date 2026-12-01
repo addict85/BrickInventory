@@ -7,11 +7,10 @@ package ch.brickinventoryapp.network.util
  */
 
 /**
- * A request answered with 401 goes out a second time, now with a token, if it
- * went to our server without one and only reads. Signing in sets the token and
- * immediately fires requests; one can go out without a header. Rejected with a
- * header, the token is really invalid (which also rules out a loop); retrying
- * a login or a write request would count it twice.
+ * A request answered with 401 goes out a second time, now with a token, if it went to our server without one
+ * and only reads. Signing in sets the token and immediately fires requests; one can go out without a header.
+ * Rejected with a header, the token is really invalid (which also rules out a loop); retrying a login or a
+ * write request would count it twice.
  */
 fun followUpMay(
     status: Int,
@@ -25,10 +24,9 @@ fun followUpMay(
         (method == "GET" || method == "HEAD")
 
 /**
- * A 401 that reaches the UI while the app is signed in is already handled: on
- * a real expiry the interceptor signs out, in the sign-in race followUpMay()
- * already retried. The request then stays silent. Not signed in means a
- * sign-in attempt — there the server's own sentence is the right one.
+ * A 401 that reaches the UI while the app is signed in is already handled: on a real expiry the interceptor
+ * signs out, in the sign-in race followUpMay() already retried. The request then stays silent. Not signed in
+ * means a sign-in attempt — there the server's own sentence is the right one.
  */
 fun reportsTheSessionLayer(unauthorized: Boolean, loggedIn: Boolean): Boolean =
     unauthorized && loggedIn

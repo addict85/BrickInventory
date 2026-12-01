@@ -68,10 +68,9 @@ class DevicesStore @Inject constructor(
         const val WIDGET_STATUS = "widget_stand"
 
         /**
-         * On which networks may the thumbnail warming fetch? On the device,
-         * not with the account: on a phone with a tight plan one wants it differently than on a tablet.
-         * The three switches are independent, one per situation; a hidden
-         * coupling would look like a broken switch.
+         * On which networks may the thumbnail warming fetch? On the device, not with the account: on a phone
+         * with a tight plan one wants it differently than on a tablet. The three switches are independent,
+         * one per situation; a hidden coupling would look like a broken switch.
          */
         val WARM_UP_WIFI    = booleanPreferencesKey("vorwaermen_wlan")
         val WARM_UP_MOBILE   = booleanPreferencesKey("vorwaermen_mobil")
@@ -81,26 +80,23 @@ class DevicesStore @Inject constructor(
         // "system" (follows the OS language), "en" or "de"
         val LANGUAGE     = stringPreferencesKey("language")
         /**
-         * The most recently known design of the server. Remembered because /settings only comes after
-         * sign-in and the sign-in and setup screens would otherwise appear in the default design
-         * and switch — stage one as in `public/js/theme-boot.js`.
-         * Global, therefore it survives sign-out.
+         * The most recently known design of the server. Remembered because /settings only comes after sign-in
+         * and the sign-in and setup screens would otherwise appear in the default design and switch — stage
+         * one as in `public/js/theme-boot.js`. Global, therefore it survives sign-out.
          */
         val APP_THEME    = stringPreferencesKey("app_theme")
 
         /**
-         * Should triggered price alerts appear as notifications? Per device: with
-         * phone and tablet one usually wants the notification on only one. Default off —
-         * unrequested notifications would be a surprise, and from Android 13 it needs
-         * the permission anyway.
+         * Should triggered price alerts appear as notifications? Per device: with phone and tablet one
+         * usually wants the notification on only one. Default off — unrequested notifications would be a
+         * surprise, and from Android 13 it needs the permission anyway.
          */
         val ALARM_MESSAGES = booleanPreferencesKey("alarm_meldungen")
 
         /**
-         * The point in time of the last successful fetch, as ISO text from the server — not
-         * the phone's clock, whose deviation would decide about duplicate or missing notifications
-         * (see AlarmFetch). Text, because it is only passed on and a
-         * conversion would lose the time zone.
+         * The point in time of the last successful fetch, as ISO text from the server — not the phone's
+         * clock, whose deviation would decide about duplicate or missing notifications (see AlarmFetch).
+         * Text, because it is only passed on and a conversion would lose the time zone.
          */
         val ALARM_BRAND = stringPreferencesKey("alarm_marke")
     }

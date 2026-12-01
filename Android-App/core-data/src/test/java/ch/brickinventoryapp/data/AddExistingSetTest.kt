@@ -10,7 +10,7 @@ import org.junit.Test
 /**
  * An already added set is opened, not silently increased — whether
  * via barcode, text recognition or number. The rule lies on the server
- * (`utils/setAdd.ts`): adding answers with `action = "exists"` and writes
+ * (`src/sets/addSet.ts`): adding answers with `action = "exists"` and writes
  * nothing, so that it does not drift apart between the clients.
  *
  * This is checked, executed, in EntryViewModelTest (number path, scanner, text recognition,

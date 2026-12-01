@@ -7,10 +7,9 @@ import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.uistate.Load
 
 /*
- * The state classes live per area in ui/<Area>States.kt; here, what applies alongside
- * the session (core-session, AppUiState): filter, storage locations, the notification target.
- * Whatever changes often has its own flows, so not every AppUiState consumer
- * has to redraw.
+ * The state classes live per area in ui/<Area>States.kt; here, what applies alongside the session
+ * (core-session, AppUiState): filter, storage locations, the notification target. Whatever changes often has
+ * its own flows, so not every AppUiState consumer has to redraw.
  */
 
 /** Account filter and household accounts — held by [Scope]. */
@@ -59,10 +58,9 @@ data class StorageUiState(
 )
 
 /**
- * Which set a tapped price-alert notification should open. A flow of its own, because
- * only the activity and NavHost touch it. null means „nothing open“; acknowledged
- * right after navigating, otherwise the app would jump back into the detail on
- * the next recomposition.
+ * Which set a tapped price-alert notification should open. A flow of its own, because only the activity and
+ * NavHost touch it. null means „nothing open“; acknowledged right after navigating, otherwise the app would
+ * jump back into the detail on the next recomposition.
  */
 data class MessageTargetUiState(
     val setNumber: String? = null,

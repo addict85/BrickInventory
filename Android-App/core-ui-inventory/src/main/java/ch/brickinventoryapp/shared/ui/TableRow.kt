@@ -38,24 +38,9 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 
 /**
- * A row of the table view — for parts and figures, like the web app's two
- * identically built tables; one implementation, so they don't
- * drift apart. No real columns: seven columns would have to be scrolled sideways
- * on the phone, which is why the wide ones sit as a second row
- * below.
- *
- * @param imageUrl     preview image, or null
- * @param number      part or figure number (monospace)
- * @param name        label
- * @param quantity    quantity shown on the right
- * @param color       color dot before the name (parts only)
- * @param secondRow category/sets resp. capture date, or null
- * @param onImageError fallback to the full resolution
- *         (rememberTileImageWithFallback)
- * @param onClick tapping the whole row, or null for „not clickable“
- * @param onClickLabel what tapping does, for voice output — otherwise it only
- *         says „double-tap to activate“. Defaults to null for callers without
- *         text of their own.
+ * A row of the table view for parts and figures, one implementation so the two tables cannot drift apart.
+ * The wide columns sit in a [secondRow] below: seven real columns would scroll sideways on a phone.
+ * [onImageError] falls back to the full resolution; [onClickLabel] tells TalkBack what a tap does.
  */
 @Composable
 fun TableRow(
@@ -157,9 +142,8 @@ private fun TablesText(number: String, name: String?, color: Color?, secondRow: 
 }
 
 /**
- * The condition row: label „Zustand“ and next to it new/used. One
- * implementation for all capture dialogs, so the same choice looks the same
- * everywhere and the label, with its fixed width, lines up flush.
+ * The condition row: label „Zustand“ and next to it new/used. One implementation for all capture dialogs, so
+ * the same choice looks the same everywhere and the label, with its fixed width, lines up flush.
  *
  */
 @Composable

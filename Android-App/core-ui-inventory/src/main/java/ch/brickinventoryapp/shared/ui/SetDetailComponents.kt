@@ -204,10 +204,9 @@ fun tileArrangement(width: Dp, demand: Dp, spacing: Dp): TileArrangement = when 
 }
 
 /**
- * Market value, purchase price and P&L at the top of every detail page, in every theme: the question
- * „what is it worth?“ is answered by the page first. An amount never wraps; if
- * the width doesn't suffice, first the market value moves above the other two, then everything
- * stacks. Tiles of a row are equally high.
+ * Market value, purchase price and P&L at the top of every detail page, in every theme: the question „what is
+ * it worth?“ is answered by the page first. An amount never wraps; if the width doesn't suffice, first the
+ * market value moves above the other two, then everything stacks. Tiles of a row are equally high.
  */
 @Composable
 fun ValueTiles(market: String, purchase: String, pnl: Double?, modifier: Modifier = Modifier, pnlAmount: String? = null) {

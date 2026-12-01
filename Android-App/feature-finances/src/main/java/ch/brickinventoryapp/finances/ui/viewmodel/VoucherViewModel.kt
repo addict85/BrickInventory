@@ -31,10 +31,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Vouchers in one's own profile. The server reads the PDF and checks the values, once
- * for both apps; here it is only displayed. Bound to the destination: a balance query
- * across all cards ends with the page, the server has saved every card that finished.
- * Form, secret steps, plain text and balance queries are collaborators on one page state.
+ * Vouchers in one's own profile. The server reads the PDF and checks the values, once for both apps; here it is only
+ * displayed. Bound to the destination: a balance query across all cards ends with the page, the server has saved every
+ * card that finished. Form, secret steps, plain text and balance queries are collaborators on one page state.
  */
 @HiltViewModel
 class VoucherViewModel @Inject constructor(

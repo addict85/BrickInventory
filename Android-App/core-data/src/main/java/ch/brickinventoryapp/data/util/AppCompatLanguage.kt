@@ -7,10 +7,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Applies the saved language preference ("system", "en", "de") via
- * AppCompatDelegate.setApplicationLocales().
- * AppCompatDelegate saves the choice itself and recreates the activity; an own
- * context wrapper would be duplicate work.
+ * Applies the saved language preference ("system", "en", "de") via AppCompatDelegate.setApplicationLocales().
+ * AppCompatDelegate saves the choice itself and recreates the activity; an own context wrapper would be
+ * duplicate work.
  */
 @Singleton
 internal class AppCompatLanguage @Inject constructor() : AppLanguage {
@@ -29,10 +28,9 @@ internal class AppCompatLanguage @Inject constructor() : AppLanguage {
     }
 
     /**
-     * Context with the chosen app language — for SERVICES and other
-     * non-activity contexts.
-     * setApplicationLocales() only localizes activities; a service would otherwise get the
-     * system language below Android 13.
+     * Context with the chosen app language — for SERVICES and other non-activity contexts.
+     * setApplicationLocales() only localizes activities; a service would otherwise get the system language
+     * below Android 13.
      */
     // The app bundle does not split the languages (build.gradle.kts, bundle.language),
     // and the APK is distributed anyway: all texts are always on board.

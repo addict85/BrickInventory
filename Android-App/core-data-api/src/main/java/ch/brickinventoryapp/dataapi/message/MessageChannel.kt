@@ -6,10 +6,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * One path for transient messages — the snackbar has exactly one place on the
- * screen, so there is exactly one channel to it. With one channel per ViewModel
- * every place that uses a ViewModel would need a forwarding block;
- * if it is missing, the messages disappear silently.
+ * One path for transient messages — the snackbar has exactly one place on the screen, so there is exactly one
+ * channel to it. With one channel per ViewModel every place that uses a ViewModel would need a forwarding
+ * block; if it is missing, the messages disappear silently.
  */
 interface MessageChannel {
     val message: StateFlow<Message?>

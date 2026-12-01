@@ -17,11 +17,10 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * A file system that encrypts every file with [StoreCipher]: for the
- * HTTP cache of the images and the building instructions, which otherwise showed the collection in
- * plaintext. In sections, because OkHttp keeps appending to its journal; each one is bound to
- * purpose, file name and location. An end marker after every flush and close makes a
- * file truncated at the end unreadable, instead of letting it count as shorter.
+ * A file system that encrypts every file with [StoreCipher]: for the HTTP cache of the images and the
+ * building instructions, which otherwise showed the collection in plaintext. In sections, because OkHttp
+ * keeps appending to its journal; each one is bound to purpose, file name and location. An end marker after
+ * every flush and close makes a file truncated at the end unreadable, instead of letting it count as shorter.
  */
 class EncryptedFileSystem(
     delegate: FileSystem,

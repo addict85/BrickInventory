@@ -52,11 +52,8 @@ import coil3.ImageLoader
 import coil3.request.crossfade
 
 /**
- * The dialog after a successful barcode scan: confirm the set (or parts list
- * entry), enter quantity, purchase price, condition and owner.
- *
- * The condition `if (barcodeState.result != null)` stays with the caller: that way
- * when it appears stands in one place, and here only how it looks.
+ * The dialog after a barcode hit: confirm the set, then quantity, price, condition and owner. Whether it
+ * shows stays with the caller, so when it appears is decided in one place.
  */
 @Composable
 internal fun BarcodeResultRoute(vm: EntryViewModel, imageLoader: ImageLoader) {
@@ -167,10 +164,9 @@ fun BarcodeResultDialog(condition: BarcodeDialogState, actions: EntryActions, im
 private fun BarcodeFound(barcodeState: BarcodeUiState, serverUrl: String, imageLoader: ImageLoader, forPartList: Boolean) {
     // ── Notice for a guessed number ──
     //
-    // The dialog shows image and name; the notice says when a closer look is needed
-    // (server with no EAN match, `utils/barcodeQuelle.ts`, or text recognition). Above, and
-    // in the warning color, but without blocking the operation: the hit is often right,
-    // and confirming should be a glance, not a click more.
+    // The dialog shows image and name; the notice says when a closer look is needed (server with no EAN match,
+    // `src/catalog/barcodeSource.ts`, or text recognition). Above, and in the warning color, but without blocking the
+    // operation: the hit is often right, and confirming should be a glance, not a click more.
     if (barcodeState.unsafe) UnsureNotice()
     val imgUrl = barcodeState.imageLocal?.let { "$serverUrl$it" } ?: barcodeState.imageUrl
     val ctx = androidx.compose.ui.platform.LocalContext.current

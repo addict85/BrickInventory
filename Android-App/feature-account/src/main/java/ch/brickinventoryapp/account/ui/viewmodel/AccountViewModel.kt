@@ -10,6 +10,7 @@ import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.account.ui.StepUpKind
 import ch.brickinventoryapp.account.ui.StepUpPrompt
 import ch.brickinventoryapp.dataapi.account.AccountRepository
+import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.DesignState
@@ -48,9 +49,8 @@ import javax.inject.Inject
 /**
  * One's own account: profile, password, signed-in devices, second factor.
  *
- * Tied to the account page's destination, not to the Activity: profile,
- * device list and a half-set-up TOTP secret only live as long as
- * the page is open, and no sign-out needs to clean them up separately.
+ * Tied to the account page's destination, not to the Activity: profile, device list and a half-set-up TOTP
+ * secret only live as long as the page is open, and no sign-out needs to clean them up separately.
  */
 @HiltViewModel
 class AccountViewModel @Inject constructor(
@@ -58,6 +58,7 @@ class AccountViewModel @Inject constructor(
     private val messages: MessageChannel,
     private val session: Session,
     private val sessionService: SessionRepository,
+    private val passkeyOrigin: PasskeyOrigin,
 ) : ViewModel(), DevicesActions, SecondFactorActions, StepUpActions {
 
     private val _accountState = MutableStateFlow(AccountUiState())
@@ -152,10 +153,9 @@ class AccountViewModel @Inject constructor(
     }
 
     /**
-     * Change password. The server then invalidates ALL of the account's tokens, this
-     * one included; that's why it goes through the app's full sign-out path afterward. The
-     * explanation goes into the snackbar — the account card is gone by then. The start-password
-     * mask brings its own proof ([current], [code]); settings ask in the step-up dialog.
+     * Change password. The server then invalidates ALL of the account's tokens, this one included; that's why it goes
+     * through the app's full sign-out path afterward. The explanation goes into the snackbar — the account card is gone
+     * by then. The start-password mask brings its own proof ([current], [code]); settings ask in the step-up dialog.
      */
     fun changePassword(current: String, newValue: String, code: String? = null) {
         viewModelScope.launch { changePasswordWith(newValue, StepUpProof(current, code?.trim()?.ifBlank { null })) }
@@ -190,7 +190,7 @@ class AccountViewModel @Inject constructor(
     override fun stepUpCancel() = gate.cancel()
 
     override fun stepUpPasskey(ask: PasskeyAsk) =
-        gate.confirmWithPasskey { passkeyStepUp(account::passkeyOptions, session.state.value.serverUrl, ask) }
+        gate.confirmWithPasskey { passkeyStepUp(account::passkeyOptions, session.state.value.serverUrl, ask, passkeyOrigin) }
 
     /**
      * The own account, for good: always with a fresh proof first. Afterwards this device is signed

@@ -11,10 +11,9 @@ import java.io.IOException
 import java.security.MessageDigest
 
 /**
- * When the sign-in happened, sealed with a tag of the token under the details' key: a later
- * date or one copied from another sign-in fails the check, and a missing one counts as expired,
- * otherwise deleting it would restart the clock. Writes go under the store's [tokenLimit], so a
- * sign-in that replaces the token meanwhile does not get the old date.
+ * When the sign-in happened, sealed with a tag of the token under the details' key: a later date or one copied from
+ * another sign-in fails the check, and a missing one counts as expired, otherwise deleting it would restart the clock.
+ * Writes go under the store's [tokenLimit], so a sign-in that replaces the token meanwhile does not get the old date.
  */
 internal class SignInExpiry(
     private val device: DevicesStore,

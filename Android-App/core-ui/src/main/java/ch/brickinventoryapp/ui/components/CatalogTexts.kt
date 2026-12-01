@@ -32,10 +32,9 @@ fun categoryTranslator(): (String) -> String =
     if (german()) CategoryGerman::translate else { name -> name }
 
 /**
- * Part and figure names stay in English: the server supplies none in German,
- * and a word-for-word translation („Fliese 1 x 2 mit Nut“) would miss the names
- * under which a part is searched for on BrickLink. They're tagged as
- * English, so TalkBack pronounces them in English instead of spelling them out in German.
+ * Part and figure names stay in English: the server supplies none in German, and a word-for-word translation
+ * („Fliese 1 x 2 mit Nut“) would miss the names under which a part is searched for on BrickLink. They're
+ * tagged as English, so TalkBack pronounces them in English instead of spelling them out in German.
  */
 @Composable
 fun catalogName(name: String): AnnotatedString =

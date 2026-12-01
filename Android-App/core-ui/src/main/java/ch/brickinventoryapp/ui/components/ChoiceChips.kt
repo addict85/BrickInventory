@@ -60,10 +60,9 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.lockedColors
 
 /**
- * Exactly one of two to four equal-ranked options (new | used,
- * falls below | rises above): Material intends the segmented button for this —
- * chips read like filters. With large text the segments stack, so
- * no word breaks and the shape stays the same.
+ * Exactly one of two to four equal-ranked options (new | used, falls below | rises above): Material intends
+ * the segmented button for this — chips read like filters. With large text the segments stack, so no word
+ * breaks and the shape stays the same.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,10 +94,9 @@ fun <T> SegmentChoice(
 }
 
 /**
- * Material measures the label with the full inner width and places the checkmark
- * next to it; whatever overflows sticks out on both sides into the padding, at two lines past
- * the edge. The label therefore only gets enough width that the checkmark
- * stays [CHECKMARK_AIR] before the edge. Two lines instead of „Gebr…“ with large text.
+ * Material measures the label with the full inner width and places the checkmark next to it; whatever overflows sticks
+ * out on both sides into the padding, at two lines past the edge. The label therefore only gets enough width that the
+ * checkmark stays [CHECKMARK_AIR] before the edge. Two lines instead of „Gebr…“ with large text.
  */
 @Composable
 private fun SegmentLabel(text: String) {

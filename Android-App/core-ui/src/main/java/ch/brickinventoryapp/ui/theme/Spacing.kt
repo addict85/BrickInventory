@@ -29,10 +29,9 @@ object Spacing {
     val huge = 32.dp
 
     /**
-     * The screens' side margin — 14 dp. Not a spacing between things, but the edge
-     * where a page begins; it appears many times across the tree (ScopeFilterRow, search field,
-     * chip rows), and pulling it to 16 would be a design change at all of these
-     * spots.
+     * The screens' side margin — 14 dp. Not a spacing between things, but the edge where a page begins; it
+     * appears many times across the tree (ScopeFilterRow, search field, chip rows), and pulling it to 16
+     * would be a design change at all of these spots.
      */
     val edge = 14.dp
 }

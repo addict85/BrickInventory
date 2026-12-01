@@ -8,19 +8,17 @@ import ch.brickinventoryapp.model.domain.ErrorCode
  */
 sealed class Outcome<out T> {
     /**
-     * [state] is set when the data comes from the local store
-     * (milliseconds since 1970, time of storing) — otherwise an old state would look
-     * like a fresh one. [buffered]: the change lies in the outbox and goes out
-     * as soon as the server is reachable; [data] is then a substitute, not a server response.
+     * [state] is set when the data comes from the local store (milliseconds since 1970, time of storing) —
+     * otherwise an old state would look like a fresh one. [buffered]: the change lies in the outbox and goes
+     * out as soon as the server is reachable; [data] is then a substitute, not a server response.
      */
     data class Success<T>(val data: T, val state: Long? = null, val buffered: Boolean = false) : Outcome<T>() {
         val stale: Boolean get() = state != null
     }
     /**
-     * What went wrong, as a closed hierarchy instead of free fields: whoever branches by kind
-     * writes an exhaustive `when`, and a new case breaks the
-     * build there. The display (AppTexts.message()) forms the sentence, the data layer has
-     * no Context and cannot translate.
+     * What went wrong, as a closed hierarchy instead of free fields: whoever branches by kind writes an
+     * exhaustive `when`, and a new case breaks the build there. The display (AppTexts.message()) forms the
+     * sentence, the data layer has no Context and cannot translate.
      */
     sealed class Failure : Outcome<Nothing>() {
         /** The server's sentence to pass through, empty without one; it knows its cases better. */

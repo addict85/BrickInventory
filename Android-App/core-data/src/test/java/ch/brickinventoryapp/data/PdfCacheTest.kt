@@ -9,7 +9,7 @@ import org.junit.Test
  * download `Range: bytes=<size>-` pointed behind the last byte, and the server
  * rightly answers with 416 (via the instruction route as 404). The decision
  * „finished or from which byte“ is therefore a pure function and executed here;
- * the server half is checked by Web-App/test/instruction-area.test.js.
+ * the server half (416 for a range past the end) is not checked here.
  *
  * Counter-check: in pdfStep() the first branch removed, so that a finished file
  * again counts as a resume point → the first step below turns red.

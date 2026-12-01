@@ -12,10 +12,9 @@ internal sealed class PdfStep {
     object Done : PdfStep()
 
     /**
-     * Fetch from this byte. `ab == 0` means „from the start, without a Range header" —
-     * a `Range: bytes=0-` would be valid, but it asks for a
-     * partial piece and would get 206 instead of 200. For the first attempt the
-     * plain request is the right one.
+     * Fetch from this byte. `ab == 0` means „from the start, without a Range header" — a `Range: bytes=0-`
+     * would be valid, but it asks for a partial piece and would get 206 instead of 200. For the first attempt
+     * the plain request is the right one.
      */
     data class Fetch(val ab: Long) : PdfStep()
 }

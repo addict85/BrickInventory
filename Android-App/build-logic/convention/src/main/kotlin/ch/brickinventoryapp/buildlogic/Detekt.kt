@@ -35,6 +35,8 @@ class DetektConvention : Plugin<Project> {
         ).filter { it.isDirectory }
         val report = target.layout.buildDirectory.file("reports/detekt/detekt.txt")
         val rules = target.rootDir.resolve("config/detekt/detekt.yml")
+        // A module's own boundary (core-ui: no Keystore, no biometrics) comes after the shared file and wins.
+        val moduleRules = target.rootDir.resolve("config/detekt/modules/${target.name}.yml").takeIf { it.isFile }
         val baseline = target.rootDir.resolve("config/detekt/baseline.xml")
         val detekt = target.tasks.register("detekt", JavaExec::class.java) { task ->
             task.group = "verification"
@@ -43,7 +45,7 @@ class DetektConvention : Plugin<Project> {
             task.mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
             task.argumentProviders.add(
                 DetektArguments(
-                    sources, listOf(rules), baseline, ruleset, report.map { it.asFile },
+                    sources, listOfNotNull(rules, moduleRules), baseline, ruleset, report.map { it.asFile },
                     target.providers.gradleProperty("detektAutoCorrect").isPresent,
                     target.providers.gradleProperty("detektNewBaseline").map { File(it, target.name + ".xml").absolutePath }.orNull,
                 ),

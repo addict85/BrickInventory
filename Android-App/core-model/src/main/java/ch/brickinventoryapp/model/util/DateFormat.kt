@@ -10,15 +10,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * ISO date from a server response as a short date — one version for all
- * screens and the same form as fmtDatum() of the web app (Intl, 2-digit):
- * de „03.09.2026“, en „03/09/2026“, en-US „09/03/2026“. Without time zone conversion,
- * because an acquisition date is a calendar day and hours would make it the previous day.
- *
- * @param iso e.g. "2026-09-03T15:00:32.194Z" or "2026-09-03"
- * @param locale the app's number locale (appNumberLocale() in core-ui)
- * @param year [DateYear.FULL], [DateYear.SHORT] („03.09.26“) or [DateYear.WITHOUT] („03.09.“)
- * @return the formatted date, or null if nothing usable is there
+ * Short date from a server ISO date, the same form as the web app (de „03.09.2026“, en-US „09/03/2026“).
+ * No time zone conversion: an acquisition date is a calendar day, hours would turn it into the previous day.
+ * Null if [iso] holds nothing usable.
  */
 fun fmtDatum(iso: String?, locale: Locale, year: DateYear = DateYear.FULL): String? {
     val tag = iso?.take(10) ?: return null

@@ -37,10 +37,9 @@ fun fmtInt(v: Int): String {
 }
 
 /**
- * Percentage with one decimal place and a sign as soon as it isn't zero —
- * one version for badges, chart and tiles. [percent] is the
- * value in percent (12.5 means 12.5 %). Where the sign sits and whether
- * with a space, the platform decides for the app language.
+ * Percentage with one decimal place and a sign as soon as it isn't zero — one version for badges, chart and
+ * tiles. [percent] is the value in percent (12.5 means 12.5 %). Where the sign sits and whether with a space,
+ * the platform decides for the app language.
  */
 fun fmtPercent(percent: Double): String {
     val nf = NumberFormat.getPercentInstance(appNumberLocale())

@@ -1,10 +1,9 @@
 package ch.brickinventoryapp.network.util
 
 /**
- * The contract version this app is built against. The server states its own
- * (X-Api-Version) in every response, plus the lowest one it still works with
- * (X-Api-Min-App). The number only goes up on a change that breaks older
- * counterparts.
+ * The contract version this app is built against. The server states its own (X-Api-Version) in every
+ * response, plus the lowest one it still works with (X-Api-Min-App). The number only goes up on a change that
+ * breaks older counterparts.
  */
 const val APP_API_VERSION = 2
 

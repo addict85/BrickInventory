@@ -190,10 +190,8 @@ private fun PdfTile() {
 }
 
 /**
- * Removal only for self-uploaded manuals (`isManual`):
- * both sources deliver an `id`, and because their counters run
- * independently, a click could otherwise hit the
- * same-named own manual.
+ * Removal only for self-uploaded manuals (`isManual`): both sources deliver an `id`, and because their
+ * counters run independently, a click could otherwise hit the same-named own manual.
  */
 @Composable
 private fun InstructionDelete(instr: InstructionView, onInstructionDelete: (Int) -> Unit) {

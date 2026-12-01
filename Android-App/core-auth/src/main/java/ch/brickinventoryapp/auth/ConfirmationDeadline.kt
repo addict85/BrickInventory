@@ -1,9 +1,8 @@
-package ch.brickinventoryapp.ui.components
+package ch.brickinventoryapp.auth
 
 /**
- * How long a confirmation via the screen lock stays valid. Whoever just confirmed
- * is not asked again for the next steps (reveal PIN, then copy);
- * once the app leaves the foreground, it no longer counts ([forgetNow]).
+ * How long a confirmation via the screen lock stays valid. Whoever just confirmed is not asked again for the
+ * next steps (reveal PIN, then copy); once the app leaves the foreground, it no longer counts ([forgetNow]).
  * [clock] runs monotonically (SystemClock.elapsedRealtime), a changed clock extends nothing.
  */
 class ConfirmationDeadline(private val durationMs: Long = DURATION_MS, private val clock: () -> Long) {

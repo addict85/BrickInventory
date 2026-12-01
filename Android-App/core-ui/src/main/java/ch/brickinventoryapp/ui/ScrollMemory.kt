@@ -22,11 +22,9 @@ fun ScrollPositionKeeper(
     ready: Boolean,
     memory: ScrollMemory,
     /**
-     * How many entries can later arrive at the top of the list? On entering
-     * parts, the set parts are usually there before the manual ones; LazyGrid holds the
-     * visible entry fixed when inserting, and the manual ones end up above the
-     * viewport. Hence an explicit correction as soon as the latecomers
-     * are there.
+     * How many entries can later arrive at the top of the list? On entering parts, the set parts are usually
+     * there before the manual ones; LazyGrid holds the visible entry fixed when inserting, and the manual
+     * ones end up above the viewport. Hence an explicit correction as soon as the latecomers are there.
      */
     topTrailing: Int = 0,
 ) {
@@ -96,11 +94,9 @@ fun ScrollPositionKeeper(
 }
 
 /**
- * The same for an ordinary Column(verticalScroll(…)). It has no „ready": its
- * height grows while the cards receive data, and ScrollState.value can't
- * be set beyond maxValue — too early a jump would be clamped and the
- * position lost. So it waits until the page is as tall as the
- * position sits deep.
+ * The same for an ordinary Column(verticalScroll(…)). It has no „ready": its height grows while the cards
+ * receive data, and ScrollState.value can't be set beyond maxValue — too early a jump would be clamped and
+ * the position lost. So it waits until the page is as tall as the position sits deep.
  */
 @Composable
 fun ScrollPositionKeeper(
@@ -133,10 +129,9 @@ fun ScrollPositionKeeper(
 }
 
 /**
- * A tab was tapped at the bottom → discard its remembered scroll position: „I'm
- * coming back“ keeps the position, „I'm going to this tab“ starts at the top, where
- * the manually captured entries sit. The route names double as the
- * holder's keys, so there's no second mapping.
+ * A tab was tapped at the bottom → discard its remembered scroll position: „I'm coming back“ keeps the
+ * position, „I'm going to this tab“ starts at the top, where the manually captured entries sit. The route
+ * names double as the holder's keys, so there's no second mapping.
  */
 fun ScrollMemory.forgetTab(route: String) {
     forgetNow(route)

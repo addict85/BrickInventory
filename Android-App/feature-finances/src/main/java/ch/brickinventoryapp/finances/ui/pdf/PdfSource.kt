@@ -82,10 +82,9 @@ internal class PdfHolder : Closeable {
 }
 
 /**
- * An area without a name on disk. PdfRenderer needs a descriptor it can seek
- * within; but the plain text must never sit anywhere a file access could find it.
- * The area dies with [close] or at the latest with the process, even after a crash.
- * It only ever crosses over to the renderer immutable: sealed, or opened read-only.
+ * An area without a name on disk. PdfRenderer needs a descriptor it can seek within; but the plain text must never sit
+ * anywhere a file access could find it. The area dies with [close] or at the latest with the process, even after a
+ * crash. It only ever crosses over to the renderer immutable: sealed, or opened read-only.
  */
 internal class PdfArea(private val area: ParcelFileDescriptor, private val openInbox: () -> InputStream) : PdfSource {
     // A descriptor of its own per access (PdfRenderer closes it along); all duplicates

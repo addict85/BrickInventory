@@ -68,10 +68,9 @@ import kotlin.reflect.KClass
 class CsvImportBar(val state: StateFlow<CsvImportUiState>, val onCancel: () -> Unit)
 
 /**
- * Common scaffold of all signed-in screens: top bar with title and
- * tab icon, bottom navigation (side bar on wide windows), snackbar
- * and the CSV import bar. It gets everything via its parameters and accesses
- * nothing from the surrounding composable.
+ * Common scaffold of all signed-in screens: top bar with title and tab icon, bottom navigation (side bar on
+ * wide windows), snackbar and the CSV import bar. It gets everything via its parameters and accesses nothing
+ * from the surrounding composable.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,11 +80,9 @@ fun MainScaffold(
     bottomNavItems: List<Tab>,
     snackbarHostState: SnackbarHostState,
     /**
-     * A tab was tapped at the bottom — discard its remembered scroll position. “I
-     * come back” keeps the position, “I go to this tab” starts at the top
-     * (where the manually added entries are); this can only be distinguished
-     * here. Without a default value, so that an integration that forgets it does not
-     * compile.
+     * A tab was tapped at the bottom — discard its remembered scroll position. “I come back” keeps the
+     * position, “I go to this tab” starts at the top (where the manually added entries are); this can only be
+     * distinguished here. Without a default value, so that an integration that forgets it does not compile.
      */
     onTabTapped: (Any) -> Unit,
     /** The running CSV import, shown on every tab as in the web app; null: no import bar. */
@@ -231,10 +228,9 @@ private fun MainContent(
     }
 }
 /**
- * The scaffold for a tab destination with everything that is the same in every destination
- * (discarding the scroll position, pending changes). A new destination thus cannot
- * forget anything, because there is nothing to pass on. MainScaffold itself stays
- * for destinations that must deviate.
+ * The scaffold for a tab destination with everything that is the same in every destination (discarding the
+ * scroll position, pending changes). A new destination thus cannot forget anything, because there is nothing
+ * to pass on. MainScaffold itself stays for destinations that must deviate.
  */
 @Composable
 fun TabScaffold(

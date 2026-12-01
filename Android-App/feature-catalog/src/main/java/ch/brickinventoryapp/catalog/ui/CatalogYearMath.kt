@@ -11,7 +11,7 @@ internal object CatalogYearMath {
 
     /**
      * Fraction (0..1) along the bar for a touch at y pixels. As in the web app
-     * (`js/rollbalken.js` → `rollen`): the handle sits centered under the finger,
+     * (`public/js/scrollbar.js`): the handle sits centered under the finger,
      * converted onto the track without the handle's height.
      */
     fun shareFrom(y: Float, heightPx: Int, thumbHeightPx: Int): Float {
@@ -36,14 +36,8 @@ internal object CatalogYearMath {
     }
 
     /**
-     * The year that stands next to the handle — in the same order as the web app
-     * (`js/katalog.js` → _jahrAnPosition):
-     *
-     *   First choice:  the year of the tile at that spot. If it's loaded, that's the truth, not a calculation.
-     *   Second choice: the distribution, for still-empty areas.
-     *
-     * @param loaded delivers the year for a running number, or null if that
-     *         spot isn't loaded yet
+     * The year next to the handle, in the web app's order (`public/js/catalog.js`): the loaded tile at that spot
+     * is the truth; only for areas not loaded yet ([loaded] gives null) the distribution estimates it.
      */
     fun yearFor(
         share: Float, total: Int, distribution: List<YearCountView>,
@@ -52,7 +46,7 @@ internal object CatalogYearMath {
 
     /**
      * Which year sits at this fraction of the list? As in the web app
-     * (`js/katalog.js` → _jahrAnPosition): a fraction becomes a running number,
+     * (`public/js/catalog.js` → _yearOnPosition): a fraction becomes a running number,
      * which walks through the distribution until it falls into a year.
      */
     fun yearAnPosition(share: Float, total: Int, distribution: List<YearCountView>): Int? {

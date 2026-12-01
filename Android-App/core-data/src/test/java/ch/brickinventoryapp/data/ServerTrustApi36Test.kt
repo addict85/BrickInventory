@@ -11,11 +11,11 @@ import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.util.AppCompatLanguage
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.sheetPinKey
 import ch.brickinventoryapp.security.CertificateQuestion
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.security.fingerprintReadable
-import ch.brickinventoryapp.security.sheetPinKey
 import ch.brickinventoryapp.security.spkiFingerprint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -134,7 +134,7 @@ class ServerTrustApi36Test {
         client.newCall(Request.Builder().url(server.url("/api/v2/sets")).build()).execute().use { it.isSuccessful }
     } catch (_: IOException) { false }
 
-    private fun copied() = fingerprintReadable(question.open.value!!.fingerprint).takeLast(35)
+    private fun copied() = fingerprintReadable(question.open.value!!.fingerprint).takeLast(47)
 
     @Test
     fun `on API 36 first contact and a new server key need the transcript, a tap is not enough`() {

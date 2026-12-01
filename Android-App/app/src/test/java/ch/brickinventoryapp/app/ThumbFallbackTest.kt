@@ -104,7 +104,7 @@ class PartsMinifigsFullResBypassProxyTest {
  * resolveThumbUrl() AND resolveFullUrl() delivered exactly the same value
  * with imageLocal set, as soon as the server returned a preview path — the
  * normal case for already downloaded sets. The same reversal as
- * fullUrl() in the web app (`public/js/01-core.js`).
+ * fullUrl() in the web app (`public/js/images.js`).
  *
  * The address checks of this file call the helpers instead of reading their
  * source. Counter-checks:

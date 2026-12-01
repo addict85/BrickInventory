@@ -1,10 +1,9 @@
 package ch.brickinventoryapp.model.domain
 
 /**
- * The sort orders of the lists, one type per list: the server keeps one table each
- * (SET_SORTS, MERK_SORTS, catalog), and a value of one does not apply in the other.
- * On the wire and in the store stands the [SetSort.identifier]; unknown
- * reads as the default, the way the server treats an unknown value.
+ * The sort orders of the lists, one type per list: the server keeps one table each (SET_SORTS, MERK_SORTS,
+ * catalog), and a value of one does not apply in the other. On the wire and in the store stands the
+ * [SetSort.identifier]; unknown reads as the default, the way the server treats an unknown value.
  */
 
 enum class SetSort(val identifier: String) {

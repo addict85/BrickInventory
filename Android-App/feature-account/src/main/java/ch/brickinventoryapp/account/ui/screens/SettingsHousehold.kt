@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.account.ui.HouseholdUiState
+import ch.brickinventoryapp.auth.SecretClipboard
+import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.model.domain.HouseholdStatusView
 import ch.brickinventoryapp.model.util.DateYear
 import ch.brickinventoryapp.model.util.fmtStatus
@@ -34,20 +36,14 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
-import ch.brickinventoryapp.ui.util.SecretClipboard
 import ch.brickinventoryapp.ui.util.appNumberLocale
-import ch.brickinventoryapp.ui.util.secretCopyable
 import ch.brickinventoryapp.ui.util.twentyFourHours
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
 
 /**
- * Household: linked accounts, invite an account, accept an invitation — three sections
- * with a heading. In one card both flows sat ungrouped one below the other,
- * and no one could tell which was meant for which account.
- *
- * Any account may invite and accept (sub-accounts and main accounts of
- * several sub-accounts included); whatever the server doesn't allow, its message says.
+ * Household: linked accounts, invite, accept, each under its own heading so it is clear which flow is meant
+ * for which account. Any account may try; what the server refuses, its message says.
  */
 @Composable
 internal fun HouseholdCard(

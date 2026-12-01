@@ -1,6 +1,5 @@
-package ch.brickinventoryapp.ui
+package ch.brickinventoryapp.auth
 
-import ch.brickinventoryapp.ui.components.ConfirmationDeadline
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

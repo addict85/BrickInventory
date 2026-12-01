@@ -17,10 +17,9 @@ import javax.inject.Singleton
 internal object SecurityModule {
 
     /**
-     * Provide token encryption as an interface, not as a concrete
-     * class: the implementation needs the Android Keystore and only runs on a
-     * device. Bound tightly to it, the takeover logic of
-     * TokenStore could not be tested on the JVM.
+     * Provide token encryption as an interface, not as a concrete class: the implementation needs the Android
+     * Keystore and only runs on a device. Bound tightly to it, the takeover logic of TokenStore could not be
+     * tested on the JVM.
      */
     @Provides
     @Singleton
@@ -59,10 +58,9 @@ internal object SecurityModule {
         ).also { lockWipe.register(it::forgetInMemory) }
 
     /**
-     * Two keys that survive sign-out. The one for pins and the user-CA switch works
-     * even locked: every TLS connection asks it, including one from a background revocation.
-     * Address, name, widget and orders sit under the second one, which only works unlocked;
-     * only whoever opens the token needs it, and that too only opens unlocked.
+     * Two keys that survive sign-out. The one for pins and the user-CA switch works even locked: every TLS connection
+     * asks it, including one from a background revocation. Address, name, widget and orders sit under the second one,
+     * which only works unlocked; only whoever opens the token needs it, and that too only opens unlocked.
      */
     @Provides
     @Singleton

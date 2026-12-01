@@ -36,12 +36,8 @@ class ScopeFilterStore @Inject constructor(
 }
 
 /**
- * What the user is currently viewing: account filter per view, storage-location filter, the
- * household's accounts and the storage locations.
- *
- * A singleton, because gallery, parts, finances, wishlist and settings
- * show the same accounts and locations. Whoever changes a filter afterwards reloads its
- * own list; the scope service itself loads no inventory data.
+ * What the user is viewing: account and storage filters, the household's accounts and locations. A singleton
+ * because several tabs show the same accounts; whoever changes a filter reloads its own list.
  */
 interface Scope : FilterSource {
     val accounts: StateFlow<ScopeUiState>

@@ -27,11 +27,9 @@ internal enum class ExchangeOutcome { EXCHANGED, ALREADY_SWAPPED, LATER, NEW_PAI
 data class TokenStatus(val token: String, val origin: String?, val generation: Long)
 
 /**
- * Lock and generation for every write of the token. A swap can retry for up to
- * half a minute; if it saves blindly afterwards, the token
- * of the old account or server lands in the new session. That is why it only saves
- * if token, origin and generation are still the same — under the same
- * lock under which sign-in, sign-out and server switch write.
+ * Lock and generation for every write of the token. A swap can retry for up to half a minute; if it saves blindly
+ * afterwards, the token of the old account or server lands in the new session. That is why it only saves if token,
+ * origin and generation are still the same — under the same lock under which sign-in, sign-out and server switch write.
  */
 internal class TokenLimit {
     private val lock = Mutex()
@@ -97,10 +95,9 @@ internal fun loginDueSoon(loggedInAt: Long, now: Long): Boolean =
     !loginOverdue(loggedInAt, now) && now - loggedInAt > (TOKEN_MAX_DURATION_DAYS - LOGIN_WARNING_DAYS) * DAY_MS
 
 /**
- * Swaps the token when the server requires it (header `X-Token-Rotation:
- * faellig` or 401 `token_rotation_noetig`). The new token is saved
- * BEFORE anyone uses it: if the app closed between response and saving,
- * only the old one would remain — and after the swap it only applies for 5 min.
+ * Swaps the token when the server requires it (header `X-Token-Rotation: faellig` or 401
+ * `token_rotation_noetig`). The new token is saved BEFORE anyone uses it: if the app closed between response
+ * and saving, only the old one would remain — and after the swap it only applies for 5 min.
  */
 internal class TokenSwap(
     private val state: suspend () -> TokenStatus,
@@ -127,10 +124,9 @@ internal class TokenSwap(
     }
 
     /**
-     * For 401 `token_rotation_noetig`, on OkHttp's network thread: waiting is
-     * right here, the request needs the new token. „Already swapped“ also means
-     * „signed in elsewhere meanwhile“ — hence only a token of the same
-     * origin and generation as the rejected request.
+     * For 401 `token_rotation_noetig`, on OkHttp's network thread: waiting is right here, the request needs
+     * the new token. „Already swapped“ also means „signed in elsewhere meanwhile“ — hence only a token of the
+     * same origin and generation as the rejected request.
      */
     override fun needed(oldToken: String, origin: String?, generation: Long): String? = runBlocking {
         neededWaiting(oldToken, origin, generation)

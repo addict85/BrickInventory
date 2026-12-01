@@ -6,9 +6,8 @@ import androidx.compose.ui.res.stringResource
 import ch.brickinventoryapp.model.text.Message
 
 /**
- * For screens: the string of a [Message] in the language the composition
- * carries. A value that is itself a message is built first, so one string
- * can embed another. The snackbar builds its string outside the
+ * For screens: the string of a [Message] in the language the composition carries. A value that is itself a
+ * message is built first, so one string can embed another. The snackbar builds its string outside the
  * composition (AppNavigation, via AppLanguage).
  */
 @Composable

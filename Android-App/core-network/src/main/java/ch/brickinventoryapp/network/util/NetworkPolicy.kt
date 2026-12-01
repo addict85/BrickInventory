@@ -8,10 +8,9 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
 
 /**
- * The guard's network rules. A token only goes to the same origin (scheme,
- * host, port), never by string prefix. There is no plain text: only a debug
- * build may reach the device itself and the emulator host, as its own
- * network-security-config allows.
+ * The guard's network rules. A token only goes to the same origin (scheme, host, port), never by string
+ * prefix. There is no plain text: only a debug build may reach the device itself and the emulator host, as
+ * its own network-security-config allows.
  */
 @Suppress("TooManyFunctions") // Every address rule in one object, so no caller checks an address its own way.
 object NetworkPolicy {

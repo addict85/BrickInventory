@@ -14,10 +14,9 @@ import java.util.Locale
 import kotlin.math.abs
 
 /*
- * Labels of the value chart in the app's language. WHERE a tick stands the server decides
- * (/finance/overview, x_ticks and y_ticks); here only its day or amount is written, in the
- * same form as the web page: days like every date in the app without the year, months with
- * the year („Okt. 2026“), amounts whole.
+ * Labels of the value chart in the app's language. WHERE a tick stands the server decides (/finance/overview,
+ * x_ticks and y_ticks); here only its day or amount is written, in the same form as the web page: days like
+ * every date in the app without the year, months with the year („Okt. 2026“), amounts whole.
  */
 
 /** A time tick's label: the calendar day as the server sent it, without the device's zone. */

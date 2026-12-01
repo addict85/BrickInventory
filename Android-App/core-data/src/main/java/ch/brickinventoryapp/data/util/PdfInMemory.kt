@@ -12,10 +12,9 @@ import java.io.IOException
 internal const val PDF_STORAGE_MAX_BYTES: Long = 32L * 1024 * 1024
 
 /**
- * Loads a confidential PDF (vouchers: number and PIN) completely into memory, without
- * a partial file: what never lay on disk does not stay behind after a crash either.
- * With an upper limit because a response without end would otherwise fill memory. Blocking:
- * call in the background.
+ * Loads a confidential PDF (vouchers: number and PIN) completely into memory, without a partial file: what
+ * never lay on disk does not stay behind after a crash either. With an upper limit because a response without
+ * end would otherwise fill memory. Blocking: call in the background.
  */
 internal suspend fun loadPdfIntoMemory(
     client: OkHttpClient,

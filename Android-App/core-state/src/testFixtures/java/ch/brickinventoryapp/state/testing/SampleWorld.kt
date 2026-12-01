@@ -42,7 +42,7 @@ open class SampleWorld(val texts: Texts = NumbersTexts) : AutoCloseable {
                 {"set_number":"75192-1","quantity":1,"current_price":812.5,"baseline_price":700,"pnl_pct":"16.1","tile_price":812.5,"tile_pnl_pct":16.1,"tile_source":"market"},
                 {"set_number":"10294-1","quantity":2,"current_price":449.95,"baseline_price":400,"pnl_pct":"12.5","tile_price":449.95,"tile_pnl_pct":12.5,"tile_source":"market"},
                 {"set_number":"21318-1","quantity":1,"current_price":null,"baseline_price":180,"tile_price":180.0,"tile_pnl_pct":null,"tile_source":"purchase"}]}""",
-            // Like the server (`finances/rechnung/bewertung.ts`): wert_gesamt, purchase price, P&L and
+            // Like the server (`src/finances/calculation/valuation.ts`): wert_gesamt, purchase price, P&L and
             // one row per acquisition with condition. Without wert_gesamt every row shows „noch kein Preis“ below a filled header tile.
             "/api/v2/finance/valuation" to """{"success":true,"currency":"CHF","sets":[
                 {"set_number":"75192-1","image_local":"/beispiel/set1.png","name":"Millennium Falcon","quantity":1,"avg_price":812.5,"qty_avg_price":812.5,

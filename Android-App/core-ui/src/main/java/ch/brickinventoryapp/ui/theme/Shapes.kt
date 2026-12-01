@@ -18,10 +18,9 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.ui.components.focusFrame
 
 /**
- * Shapes and elevations in one place, like the colors via `colorScheme`: „make
- * the cards rounder“ should be one line, not fourteen spots. Not attached to
- * `MaterialTheme(shapes = …)`, because that would also reshape every component that
- * currently uses the Material3 default.
+ * Shapes and elevations in one place, like the colors via `colorScheme`: „make the cards rounder“ should be
+ * one line, not fourteen spots. Not attached to `MaterialTheme(shapes = …)`, because that would also reshape
+ * every component that currently uses the Material3 default.
  */
 object Shapes {
     /**

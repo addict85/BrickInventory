@@ -74,10 +74,9 @@ interface LoginActions {
 }
 
 /**
- * Sign in, create an account, request a reset link — like the web app. Three
- * forms in one screen, so that the back button means "back to sign-in".
- * The web UI sets the new password: intercepting the link would need
- * an intent filter on an address that everyone sets themselves.
+ * Sign in, create an account, request a reset link — like the web app. Three forms in one screen, so that the
+ * back button means "back to sign-in". The web UI sets the new password: intercepting the link would need an
+ * intent filter on an address that everyone sets themselves.
  */
 @Composable
 fun LoginScreen(state: LoginScreenState, actions: LoginActions) {

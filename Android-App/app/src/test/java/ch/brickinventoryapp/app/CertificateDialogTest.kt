@@ -19,9 +19,9 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.app.ui.components.CertificateDialog
 import ch.brickinventoryapp.app.ui.components.CodeScan
 import ch.brickinventoryapp.app.ui.components.closable
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.Transcript
 import ch.brickinventoryapp.security.fingerprintReadable
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
@@ -205,7 +205,7 @@ class CertificateDialogTest {
         compose.onNodeWithText(ctx.getString(R.string.cert_trust_new)).assertIsNotEnabled()
         field().performTextInput(hex.replace(":", "").takeLast(32))
         compose.onNodeWithText(ctx.getString(R.string.cert_trust_new)).assertIsEnabled().performClick()
-        assertEquals(hex.replace(":", "").takeLast(32), accepted?.replace(":", ""))
+        assertEquals(hex.replace(":", "").takeLast(32), accepted?.replace(" ", ""))
     }
 
     /** Instead of the camera a button that delivers [payload]; [answer] stands for the comparison. */
@@ -290,6 +290,6 @@ class CertificateDialogTest {
         compose.onNodeWithText(ctx.getString(R.string.cert_trust)).assertIsNotEnabled()
         field().performTextInput(hex.replace(":", "").takeLast(32))
         compose.onNodeWithText(ctx.getString(R.string.cert_trust)).assertIsEnabled().performClick()
-        assertEquals(hex.replace(":", "").takeLast(32), accepted?.replace(":", ""))
+        assertEquals(hex.replace(":", "").takeLast(32), accepted?.replace(" ", ""))
     }
 }

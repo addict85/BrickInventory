@@ -31,9 +31,8 @@ interface LoginNavigation {
 }
 
 /**
- * Setup and sign-in as their own subgraph ([LoginTarget.Area]): a
- * QR sign-in begins in setup and continues after switching to sign-in.
- * The ViewModel is therefore tied to the subgraph's entry and ends with it.
+ * Setup and sign-in as their own subgraph ([LoginTarget.Area]): a QR sign-in begins in setup and continues
+ * after switching to sign-in. The ViewModel is therefore tied to the subgraph's entry and ends with it.
  * [begin] is setup or sign-in.
  */
 fun NavGraphBuilder.loginGraph(navigation: LoginNavigation, begin: LoginTarget) {

@@ -33,11 +33,9 @@ data class FinanceUiState(
     val overviewStored: Boolean = false,
     val period: String = "max",
     /**
-     * Which row kinds the tab shows: "sets", "parts", "figs". In the state and
-     * not in the screen, because a `remember` does not survive navigating into a
-     * detail (like the list filters, ListFilterInStateTest). A set, so that
-     * kinds can be combined; empty means all — so no list
-     * needs to be fetched when a kind is added.
+     * Which row kinds the tab shows: "sets", "parts", "figs". In the state and not in the screen, because a `remember`
+     * does not survive navigating into a detail (like the list filters, ListFilterInStateTest). A set, so that kinds
+     * can be combined; empty means all — so no list needs to be fetched when a kind is added.
      */
     val categories: Set<String> = emptySet(),
 ) {
@@ -54,10 +52,9 @@ data class FinanceUiState(
 }
 
 /**
- * Vouchers in one's own profile, in the settings as in the web app. The
- * revealed PINs stand as a set in the state: the PIN is hidden against the
- * shoulder next to it; what reveals it on screen is a state of the UI, the
- * voucher itself stays what the server sends.
+ * Vouchers in one's own profile, in the settings as in the web app. The revealed PINs stand as a set in the
+ * state: the PIN is hidden against the shoulder next to it; what reveals it on screen is a state of the UI,
+ * the voucher itself stays what the server sends.
  */
 data class VoucherUiState(
     val vouchers: List<VoucherView> = emptyList(),
@@ -112,10 +109,9 @@ data class VoucherUiState(
 )
 
 /**
- * The sum of the vouchers, only for a SINGLE currency: amounts of different
- * currencies would give a number that looks correct and is not. In
- * BigDecimal, because the app forms this sum itself and 0.1 + 0.2 as a Double
- * is not 0.3.
+ * The sum of the vouchers, only for a SINGLE currency: amounts of different currencies would give a number
+ * that looks correct and is not. In BigDecimal, because the app forms this sum itself and 0.1 + 0.2 as a
+ * Double is not 0.3.
  */
 internal fun voucherSum(vouchers: List<VoucherView>): Pair<java.math.BigDecimal, CurrencyCode>? {
     val currency = vouchers.map { it.currency }.distinct().singleOrNull() ?: return null

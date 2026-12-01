@@ -25,10 +25,9 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 
 /**
- * The account filter, as an inventory view shows it: top left, with the
- * usual spacing, only when there is something to choose. One function for parts,
- * minifigs and gallery, so a deviating spacing doesn't only stand out on a
- * tab change.
+ * The account filter, as an inventory view shows it: top left, with the usual spacing, only when there is
+ * something to choose. One function for parts, minifigs and gallery, so a deviating spacing doesn't only
+ * stand out on a tab change.
  */
 @Composable
 fun ScopeFilterRow(
@@ -37,10 +36,9 @@ fun ScopeFilterRow(
     onSelect: (String) -> Unit,
     // ── The storage-location filter sits next to it, not below it ──
     //
-    // Two freely combinable questions about the same list („whose“ and „where“) —
-    // side by side you see both answers at a glance, as in the web app
-    // (public/index.html, scope-* and storage-* on one row). Defaults, so
-    // screens that only need the account filter can call it unchanged.
+    // Two freely combinable questions about the same list („whose“ and „where“) — side by side you see both
+    // answers at a glance, as in the web app (public/index.html, scope-* and storage-* on one row). Defaults,
+    // so screens that only need the account filter can call it unchanged.
     storageLocations: List<LocationView> = emptyList(),
     storageCurrent: String = "",
     onStorageSelect: (String) -> Unit = {},
@@ -66,10 +64,9 @@ fun ScopeFilterRow(
 }
 
 /**
- * Storage-location filter — the same shape as the account filter next to it. A function
- * of its own instead of ScopeFilterChip with different data: the entries are locations instead of accounts, and
- * the first one is called „Alle Lagerorte“ — a shared function would need more
- * conditions than it would save.
+ * Storage-location filter — the same shape as the account filter next to it. A function of its own instead of
+ * ScopeFilterChip with different data: the entries are locations instead of accounts, and the first one is
+ * called „Alle Lagerorte“ — a shared function would need more conditions than it would save.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,11 +116,9 @@ fun LocationFilterChip(
 }
 
 /**
- * Account filter of a view — All accounts, own, then each sub-account
- * by name. Only for a main account with sub-accounts: a choice with exactly
- * one answer is no choice. Filtering happens on the server (`accounts=`), because
- * the tile wall could be sieved here, but not the total count and the
- * valuation.
+ * Account filter of a view — All accounts, own, then each sub-account by name. Only for a main account with
+ * sub-accounts: a choice with exactly one answer is no choice. Filtering happens on the server (`accounts=`),
+ * because the tile wall could be sieved here, but not the total count and the valuation.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -171,11 +166,10 @@ fun ScopeFilterChip(
 }
 
 /**
- * Owner badges — only in a household. The server only attaches `owners` when
- * several accounts are in the scope; in a single account „belongs to me“ on every
- * tile would be noise, in a household it's the most important piece of information — without it
- * you'd move the wrong copy. Several names: the same set across several accounts,
- * deliberately one tile with the sum of the quantities.
+ * Owner badges — only in a household. The server only attaches `owners` when several accounts are in the
+ * scope; in a single account „belongs to me“ on every tile would be noise, in a household it's the most
+ * important piece of information — without it you'd move the wrong copy. Several names: the same set across
+ * several accounts, deliberately one tile with the sum of the quantities.
  */
 // ExperimentalLayoutApi applies to FlowRow — the annotation belongs on the
 // FUNCTION. An @OptIn in the middle of the body is not a valid statement; together

@@ -1,0 +1,26 @@
+# Read after detekt.yml for core-ui only (Detekt.kt); the later file wins, so the shared imports
+# are repeated. The design system draws app lock and step guard, it does not hold keys or secrets:
+# that is core-auth, and a Keystore or biometric call here would rebuild it beside the module.
+style:
+  ForbiddenImport:
+    active: true
+    excludes: ['**/src/test/**', '**/src/androidTest/**', '**/src/testFixtures/**']
+    imports:
+      - value: 'androidx.lifecycle.AndroidViewModel'
+        reason: 'inject @ApplicationContext instead, so the ViewModel can be built in a JVM test'
+      - value: 'okhttp3.*'
+        reason: 'only the data layer talks HTTP'
+      - value: 'retrofit2.*'
+        reason: 'only the data layer talks HTTP'
+      - value: 'ch.brickinventoryapp.data.api.*'
+        reason: 'areas see repositories, not the Retrofit interfaces'
+      - value: 'ch.brickinventoryapp.contract.*'
+        reason: 'only core-data translates the wire format'
+      - value: 'android.security.keystore.*'
+        reason: 'Keystore keys live in core-auth'
+      - value: 'java.security.*'
+        reason: 'signatures and keys live in core-auth'
+      - value: 'androidx.biometric.*'
+        reason: 'the screen-lock prompt lives in core-auth (DevicesStepProtection, unlockWithDevicesLock)'
+      - value: 'android.content.ClipboardManager'
+        reason: 'secrets are copied through core-auth SecretClipboard'

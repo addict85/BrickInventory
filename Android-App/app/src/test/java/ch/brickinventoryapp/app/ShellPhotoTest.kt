@@ -34,9 +34,9 @@ import ch.brickinventoryapp.app.ui.components.CsvProgress
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.testing.PhotoStudio

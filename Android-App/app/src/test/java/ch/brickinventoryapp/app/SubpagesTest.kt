@@ -44,6 +44,7 @@ import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.parts.ui.PartListUiState
 import ch.brickinventoryapp.parts.ui.screens.PartsListRoute
@@ -312,7 +313,7 @@ class SubpagesTest {
             "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true}}"""
         val account = world.t.track(AccountViewModel(
             testAccountRepository(world.t.api, world.t.io),
-            world.t.messages, world.t.session, SessionFake()))
+            world.t.messages, world.t.session, SessionFake(), testPasskeyOrigin()))
         show {
             AccountRoute(snackbarHostState = remember { SnackbarHostState() },
                 account = account, onBack = {})
@@ -353,7 +354,7 @@ class SubpagesTest {
             "new_email":"neu@example.org"}}"""
         val account = world.t.track(AccountViewModel(
             testAccountRepository(world.t.api, world.t.io),
-            world.t.messages, world.t.session, SessionFake()))
+            world.t.messages, world.t.session, SessionFake(), testPasskeyOrigin()))
         show {
             AccountRoute(snackbarHostState = remember { SnackbarHostState() },
                 account = account, onBack = {})
@@ -371,7 +372,7 @@ class SubpagesTest {
             "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true}}"""
         val account = world.t.track(AccountViewModel(
             testAccountRepository(world.t.api, world.t.io),
-            world.t.messages, world.t.session, SessionFake()))
+            world.t.messages, world.t.session, SessionFake(), testPasskeyOrigin()))
         show {
             AccountRoute(snackbarHostState = remember { SnackbarHostState() },
                 account = account, onBack = {})

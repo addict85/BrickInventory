@@ -18,10 +18,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Follows a CSV import and controls its background follow-up (a worker). Separate from the
- * ViewModel because follow-up and stock sync are side effects of the app; the
- * ViewModel only shows [condition]. A singleton so that a new ViewModel after
- * a new activity sees the same bar.
+ * Follows a CSV import and controls its background follow-up (a worker). Separate from the ViewModel because
+ * follow-up and stock sync are side effects of the app; the ViewModel only shows [condition]. A singleton so
+ * that a new ViewModel after a new activity sees the same bar.
  */
 @Singleton
 class CsvImportCoordinator @Inject constructor(

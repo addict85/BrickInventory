@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.ui.util
+package ch.brickinventoryapp.auth
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -11,11 +11,9 @@ import android.os.SystemClock
 import java.util.UUID
 
 /**
- * A clip for secrets (voucher number and PIN, TOTP key,
- * recovery codes, invite code). From Android 13 the system then doesn't show the
- * content in the copy preview; keyboards don't suggest it.
- * The key as text, because ClipDescription.EXTRA_IS_SENSITIVE only exists
- * from API 33, and older devices may read it the same way regardless.
+ * A clip for secrets (voucher number and PIN, TOTP key, recovery codes, invite code). From Android 13 the system then
+ * doesn't show the content in the copy preview; keyboards don't suggest it. The key as text, because
+ * ClipDescription.EXTRA_IS_SENSITIVE only exists from API 33, and older devices may read it the same way regardless.
  */
 internal fun secretClip(tag: String, text: String, identifier: String? = null): ClipData =
     ClipData.newPlainText(tag, text).apply {

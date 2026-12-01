@@ -14,10 +14,9 @@ import ch.brickinventoryapp.uistate.Operation
 import ch.brickinventoryapp.uistate.running
 
 /**
- * One's own account in the settings — its own state, because only one screen
- * reads profile and password change. No field "signed out": a password change
- * signs out, logout() resets all flows; the explanation goes into the
- * snackbar, which survives that.
+ * One's own account in the settings — its own state, because only one screen reads profile and password
+ * change. No field "signed out": a password change signs out, logout() resets all flows; the explanation goes
+ * into the snackbar, which survives that.
  */
 data class AccountUiState(
     /** The profile fetch; the profile itself stays visible while it's being refetched. */
@@ -97,10 +96,9 @@ data class HouseholdUiState(
 )
 
 /**
- * Upload a CSV file — separate from the import progress (CsvImportUiState):
- * the upload takes seconds and ends with a number, the import then keeps
- * running on the server and reports back over its own channel. Two operations with
- * different lifetimes don't share a progress state.
+ * Upload a CSV file — separate from the import progress (CsvImportUiState): the upload takes seconds and ends
+ * with a number, the import then keeps running on the server and reports back over its own channel. Two
+ * operations with different lifetimes don't share a progress state.
  */
 internal data class CsvUploadUiState(
     val upload: Operation = Operation.Done,

@@ -31,10 +31,9 @@ internal fun printPdf(ctx: Context, source: PdfSource, title: String, writer: Pd
 }
 
 /**
- * Copy the loaded PDF file into the Downloads folder — without a second download:
- * the DownloadManager does not know our bearer token and would store the 401 answer
- * as „anleitung.pdf“. Copying also works offline. Via the MediaStore, which
- * needs no permission. Returns the message for the snackbar.
+ * Copy the loaded PDF file into the Downloads folder — without a second download: the DownloadManager does
+ * not know our bearer token and would store the 401 answer as „anleitung.pdf“. Copying also works offline.
+ * Via the MediaStore, which needs no permission. Returns the message for the snackbar.
  */
 internal fun savePdfToDownloads(ctx: Context, source: PdfSource, title: String): String {
     return catchUnlessCancelled {

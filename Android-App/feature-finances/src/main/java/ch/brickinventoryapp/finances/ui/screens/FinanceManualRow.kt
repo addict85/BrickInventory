@@ -33,10 +33,9 @@ internal fun ManualFinanceRow(
     quantity: Int,
     priceStr: String,
     /**
-     * Purchase price of this entry, already formatted; null = none on record. As in
-     * the set row (FinanceSections.kt) and in both tables of the web app
-     * (`public/js/finanzen.js`, pmRow, `detail.purchase_price`), so that the rows
-     * say the same amount of information.
+     * Purchase price of this entry, already formatted; null = none on record. As in the set row
+     * (FinanceSections.kt) and in both tables of the web app (`public/js/finance-rows.js`, `purchase_price`),
+     * so that the rows say the same amount of information.
      */
     purchaseStr: String? = null,
     /** [purchaseStr] applies to all copies of the row, like the market value next to it. */

@@ -97,10 +97,9 @@ internal fun PartsScreen(
      */
     onOpenDetail: (partNumber: String, colorId: Int) -> Unit = { _, _ -> },
     /**
-     * The list's scroll state. Comes from outside, because the destination is left when the
-     * detail view opens and is recomposed afterward — a
-     * `rememberLazyGridState()` in here would be reset, and the list would jump
-     * to the top.
+     * The list's scroll state. Comes from outside, because the destination is left when the detail view opens
+     * and is recomposed afterward — a `rememberLazyGridState()` in here would be reset, and the list would
+     * jump to the top.
      */
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
@@ -361,7 +360,7 @@ internal class PartsFilterContext(
     }
 }
 
-/** Color and category — the web app's two filter lists (`teile.js`, loadPartsFilters). */
+/** Color and category — the web app's two filter lists (`public/js/parts-filter.js`, loadPartsFilters). */
 @Composable
 private fun rememberPartsFilter(
     partsState: PartsUiState,

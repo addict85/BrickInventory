@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.ui.util
+package ch.brickinventoryapp.auth
 
 import android.content.ClipData
 import android.content.ClipDescription

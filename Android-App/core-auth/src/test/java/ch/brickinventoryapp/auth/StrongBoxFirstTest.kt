@@ -1,6 +1,5 @@
-package ch.brickinventoryapp.ui
+package ch.brickinventoryapp.auth
 
-import ch.brickinventoryapp.ui.components.strongBoxFirst
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test

@@ -18,10 +18,9 @@ import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
 
 /**
- * Fetches hourly whether a price alert has triggered, and reports it. Fetching instead of
- * push: push would mean Firebase and a third-party server for every notification, and no notification
- * can arise faster than the server's hourly price run anyway. NetworkType.CONNECTED,
- * Doze and the JobScheduler's batching save battery.
+ * Fetches hourly whether a price alert has triggered, and reports it. Fetching instead of push: push would mean
+ * Firebase and a third-party server for every notification, and no notification can arise faster than the server's
+ * hourly price run anyway. NetworkType.CONNECTED, Doze and the JobScheduler's batching save battery.
  */
 @HiltWorker
 class PriceAlarmWorker @AssistedInject constructor(
@@ -51,14 +50,9 @@ class PriceAlarmWorker @AssistedInject constructor(
         internal const val CHANNEL = PRICE_ALERT_CHANNEL
 
         /**
-         * Schedule or unschedule. KEEP instead of UPDATE, so that frequently opening the app
-         * doesn't keep pushing the next run further back. Never throws: WorkManager
-         * boots up on first access and can fail doing so; at the switch on the
-         * main thread that crashed the app. The safeguard lives here once,
-         * instead of at every call site.
-         *
-         * @return null on success, otherwise the error, so the caller can show it —
-         *         a switch left „on“ without a notification should not go unnoticed.
+         * Schedule or unschedule. KEEP, so opening the app often does not keep pushing the next run back. Never
+         * throws: WorkManager can fail on its first access and once crashed the switch; the error is returned so a
+         * switch left „on“ without notifications does not go unnoticed.
          */
         fun schedule(context: Context, an: Boolean): Throwable? = runCatching {
             val wm = WorkManager.getInstance(context)

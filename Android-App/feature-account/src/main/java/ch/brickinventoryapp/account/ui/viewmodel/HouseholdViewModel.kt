@@ -33,9 +33,8 @@ import javax.inject.Inject
 /**
  * The household: link accounts, invitations, unlinking.
  *
- * Who belongs and what's allowed is decided by the server
- * (`utils/household.ts`). Errors live in [HouseholdUiState.fetch], not in the
- * message channel: the card shows them as long as it's open.
+ * Who belongs and what's allowed is decided by the server (`src/household/rules.ts`). Errors live in
+ * [HouseholdUiState.fetch], not in the message channel: the card shows them as long as it's open.
  */
 @HiltViewModel
 class HouseholdViewModel @Inject constructor(

@@ -41,10 +41,8 @@ import ch.brickinventoryapp.uistate.loading
 import java.time.Instant
 
 /**
- * Its own screen for purchase-price management — analogous to the web app's acq-modal,
- * for sets, parts and minifigures. The
- * editable rows live in this file (AcquisitionManagementRow further
- * below).
+ * Its own screen for purchase-price management — analogous to the web app's acq-modal, for sets, parts and
+ * minifigures. The editable rows live in this file (AcquisitionManagementRow further below).
  */
 @Composable
 fun AcquisitionManagementRoute(

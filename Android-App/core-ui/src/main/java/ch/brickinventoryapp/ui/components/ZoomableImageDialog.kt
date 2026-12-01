@@ -44,11 +44,8 @@ import coil3.ImageLoader
 import kotlin.math.roundToInt
 
 /**
- * Show an image full screen, with zoom and panning.
- * One component for set detail and catalog, so the gesture logic doesn't exist twice.
- *
- * Zooming also works without two fingers (WCAG 2.5.1): double-tap and the bar at the bottom with
- * minus, factor (back to 100%) and plus, like in the PDF viewer.
+ * Full-screen image with zoom and pan, one component for set detail and catalog. Zoom also works without two
+ * fingers (WCAG 2.5.1): double-tap and the bar with minus, factor and plus, as in the PDF viewer.
  */
 @Composable
 fun ZoomableImageDialog(

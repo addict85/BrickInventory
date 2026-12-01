@@ -53,10 +53,9 @@ import ch.brickinventoryapp.uistate.loading
 import kotlinx.coroutines.launch
 
 /**
- * A watchlist item's detail — the same rows in the same order as the
- * set detail, minus what a watchlist item doesn't have (purchase price, quantity, storage location, manuals;
- * "added" here means "on the list since"). Market price and history are drawn by the same
- * PriceChart().
+ * A watchlist item's detail — the same rows in the same order as the set detail, minus what a watchlist item
+ * doesn't have (purchase price, quantity, storage location, manuals; "added" here means "on the list since").
+ * Market price and history are drawn by the same PriceChart().
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

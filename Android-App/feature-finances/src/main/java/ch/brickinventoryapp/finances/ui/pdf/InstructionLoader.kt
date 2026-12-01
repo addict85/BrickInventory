@@ -34,10 +34,9 @@ internal interface PdfLoaderModule {
 }
 
 /**
- * Download, storage and preparation of large instruction manuals, outside the composition:
- * a rotation rebuilds the screen, the download in the ViewModel keeps running.
- * Instruction manuals go onto disk streamed and encrypted ([InstructionFiles]),
- * vouchers only into memory.
+ * Download, storage and preparation of large instruction manuals, outside the composition: a rotation
+ * rebuilds the screen, the download in the ViewModel keeps running. Instruction manuals go onto disk streamed
+ * and encrypted ([InstructionFiles]), vouchers only into memory.
  */
 internal class InstructionLoader @Inject constructor(
     @param:ApplicationContext private val ctx: Context,
@@ -62,10 +61,9 @@ internal class InstructionLoader @Inject constructor(
     }
 
     /**
-     * Load and count pages — with one self-healing attempt: older versions
-     * wrote directly under the finished name and could leave a truncated
-     * file there. If opening fails, this instruction manual's cache
-     * is discarded and reloaded once; a second failure goes through.
+     * Load and count pages — with one self-healing attempt: older versions wrote directly under the finished
+     * name and could leave a truncated file there. If opening fails, this instruction manual's cache is
+     * discarded and reloaded once; a second failure goes through.
      */
     private suspend fun loadAndCount(
         url: String,

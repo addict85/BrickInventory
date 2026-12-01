@@ -34,9 +34,8 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 /**
- * The purchases of an entry — set, manual part or manual figure:
- * purchase prices, quantities, dates, owners, plus price history and storage location of
- * manual entries. Serves the detail view of manual entries and the
+ * The purchases of an entry — set, manual part or manual figure: purchase prices, quantities, dates, owners,
+ * plus price history and storage location of manual entries. Serves the detail view of manual entries and the
  * management of purchases.
  */
 @HiltViewModel

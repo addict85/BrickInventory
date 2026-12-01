@@ -125,11 +125,9 @@ fun interface OutboxPlanner {
 }
 
 /**
- * The local truth of the UI: lists and outbox per area (server and
- * account). The server stays authoritative — what it delivers replaces the list;
- * edits not yet sent are laid over it again afterwards, so that
- * they do not briefly disappear until the outbox is empty. It is built in
- * core-data, which knows the area of the signed-in account.
+ * The local truth of the UI: lists and outbox per area (server and account). The server stays authoritative — what it
+ * delivers replaces the list; edits not yet sent are laid over it again afterwards, so that they do not briefly
+ * disappear until the outbox is empty. It is built in core-data, which knows the area of the signed-in account.
  */
 class OfflineStore(
     private val stock: LocalInventory,

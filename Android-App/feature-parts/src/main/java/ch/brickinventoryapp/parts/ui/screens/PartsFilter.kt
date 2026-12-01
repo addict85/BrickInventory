@@ -43,14 +43,9 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtInt
 
 /**
- * A filter entry of the parts list: value, label, count, color dot. A
- * shared shape for color and category: the lists come from different
- * addresses with different field names, but look the same and are handled
- * the same — two versions had drifted apart.
- *
- * @param value  What travels along as `color=` or `category=`. "" means "all".
- * @param count  Distinct parts — the same number the web app shows.
- * @param color  Color dot, only for the color list.
+ * One filter entry of the parts list for colour and category alike: the two lists come from different
+ * addresses with different field names, and two separate shapes had drifted apart. [value] "" means „all“;
+ * [count] is distinct parts, the number the web app shows.
  */
 internal data class PartsFilterEntry(
     val value: String,
@@ -60,10 +55,9 @@ internal data class PartsFilterEntry(
 )
 
 /**
- * Color and category as two expandable filters — like the web app's two
- * filter lists (`teile.js`, `loadPartsFilters` → `#color-filter` and
- * `#cat-filter`), each with the count next to it. `getParts` passes `color` and
- * `category` to the server.
+ * Color and category as two expandable filters — like the web app's two filter lists
+ * (`public/js/parts-filter.js`, `loadPartsFilters` → `#color-filter` and `#cat-filter`), each with the count
+ * next to it. `getParts` passes `color` and `category` to the server.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,8 +126,7 @@ internal fun PartsFilterRow(
 /**
  * The selection sheet — one version for both lists.
  *
- * "Alle" sits at the top and is always there; without this entry, a
- * set filter could only be cleared via the back path.
+ * "Alle" sits at the top and is always there; without this entry, a set filter could only be cleared via the back path.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

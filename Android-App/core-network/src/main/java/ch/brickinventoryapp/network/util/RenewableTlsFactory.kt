@@ -5,11 +5,9 @@ import java.net.Socket
 import javax.net.ssl.SSLSocketFactory
 
 /**
- * The TLS factory of the server clients, whose SSLContext can be swapped out. A
- * resumed TLS session skips chain validation; after turning off user CAs, the
- * old context would otherwise resume a session trusted through them. OkHttp
- * holds on to the factory itself, so here it is the content that changes, not
- * the client.
+ * The TLS factory of the server clients, whose SSLContext can be swapped out. A resumed TLS session skips chain
+ * validation; after turning off user CAs, the old context would otherwise resume a session trusted through them. OkHttp
+ * holds on to the factory itself, so here it is the content that changes, not the client.
  */
 class RenewableTlsFactory(private val build: () -> SSLSocketFactory) : SSLSocketFactory() {
     @Volatile private var now: SSLSocketFactory = build()

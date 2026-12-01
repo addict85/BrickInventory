@@ -56,10 +56,9 @@ private fun inseparable(text: String) = text.replace(' ', '\u00A0')
 private const val DIVIDER = " · "
 
 /**
- * The key figures above sets, parts, figures and in the detail — a calm surface
- * (surfaceContainerLow, without border or shadow), so none of them looks like a control.
- * They wrap, even at 200%: a scrolling row shows only part of them with large
- * text, and an arrow at the edge is hard to tap.
+ * The key figures above sets, parts, figures and in the detail — a calm surface (surfaceContainerLow, without
+ * border or shadow), so none of them looks like a control. They wrap, even at 200%: a scrolling row shows
+ * only part of them with large text, and an arrow at the edge is hard to tap.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
