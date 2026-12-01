@@ -138,6 +138,8 @@ const NOT_OURS_UI = {
     'zustand',
     'ordnung',
     'farbe',
+    'papierkorb',
+    'vergleich',
   ],
   /** Old device settings that theme-boot.js moves to their English keys once. */
   OLD_STORAGE: [

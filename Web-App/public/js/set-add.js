@@ -8,7 +8,9 @@ import { errorMessage, api } from './api.js';
 import { G, activeTab } from './dom.js';
 import { setNumberFieldValid, amountFromField, quantityFromField, purchaseDateValid } from './form.js';
 import { toast } from './messages.js';
-import { handleSseEvent, hideProgress, showProgress, streamDone, streamRequest } from './progress.js';
+import { hideProgress, showProgress } from './progress.js';
+import { handleSseEvent } from './progress-steps.js';
+import { streamDone, streamRequest } from './import-stream.js';
 import { setLastImportAt } from './state.js';
 import { jumpTo } from './targets.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
@@ -78,7 +80,7 @@ export function captureForSet(nr) {
 
 /** The form empties, the gallery reloads; background jobs are still running, so every tab refreshes
  * periodically. If the stream couldn't fill in name and image, a job catches up after a minute.
- * @param {import('./progress.js').SseEvent} ev the final event of the stream */
+ * @param {import('./progress-steps.js').SseEvent} ev the final event of the stream */
 function afterSetAdded(ev) {
   hideProgress();
   emit('collectionLoad');

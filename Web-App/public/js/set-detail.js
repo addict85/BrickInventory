@@ -2,32 +2,26 @@
 // the acquisition dialog; code that must open it from elsewhere uses jumpTo('setDetail', …) from targets.js.
 import { emit } from './events.js';
 import { registerTarget } from './targets.js';
-import { registerActions, genuine } from './registry.js';
+import { registerActions } from './registry.js';
 import { accountCurrency, loggedInAccount, gallerySets, openSet, setOpenSet } from './state.js';
-import { escJs, esc, html, safeUrl, rawHtml } from './escaping.js';
+import { escJs, esc, html } from './escaping.js';
 import { api } from './api.js';
 import { fullUrl, setDialogImage, PLACEHOLDER_SET } from './images.js';
-import { G, ico, activeTab, setHtml, newTabHint } from './dom.js';
+import { G, ico, activeTab, setHtml } from './dom.js';
 import { fmtDate, fmtMoney } from './format.js';
 import { reportAtField, toast, discardToasts, showError } from './messages.js';
 import { deletedWithUndo } from './trash.js';
-import {
-  alertBlock,
-  closeModal,
-  loadAlert,
-  loadLocationSelection,
-  locationBlock,
-  setAlertField,
-  setQuantitiesField,
-} from './detail-fields.js';
-import { deleteFinal } from './deletion.js';
+import { closeModal, loadLocationSelection, locationBlock, setQuantitiesField } from './detail-fields.js';
+import { alertBlock, loadAlert, setAlertField } from './price-alert-field.js';
 import { delSet, reimportParts } from './set-commands.js';
-import { detailRow, accountDisplay, orStroke, skeletonRows, openCapture } from './components.js';
+import { detailRow, orStroke, skeletonRows, openCapture } from './components.js';
 import { priceChartSVG, renderMarketRows } from './charts.js';
 import { chartWidth } from './chart-axes.js';
 import { locale, t, tRaw } from '../i18n.js';
 import { openAcqModal, renderAcqModalBody } from './purchase-dialogs.js';
 import { summary, renderAcquisitionSummary } from './purchase-price-display.js';
+import { renderInstructions } from './set-instructions.js';
+import { accountName, quantityBlock, subtitle } from './set-quantity.js';
 
 // Moving happens only per acquisition (the acquisition dialog, row by row), never for a whole set:
 // several acquisitions of one set in a household can belong to different accounts. The server needs
@@ -37,82 +31,6 @@ let _detailRun = 0;
 /** Accounts this account may write to (server: household members); null = not loaded yet.
  * @type {number[] | null} */
 let _writableAccounts = null;
-
-/** In a household: does the set (also) belong to another account? @param {import('../../frontend-types/contract').SetItem | null} set */
-const inHousehold = set => (set?.owners || []).some(o => !loggedInAccount || o.id !== loggedInAccount.id);
-
-/** A name for the UI: the logged-in account is called "me". @param {{ id: number, username: string }} o */
-const accountName = accountDisplay;
-
-/**
- * Quantity per account from the acquisitions; the own account first. In a household each account
- * has its own stepper: a single total with "−" silently removed the own account's purchase even
- * when the other one's was meant.
- * @param {import('../../frontend-types/contract').SetItem} set @param {import('../../frontend-types/contract').Acquisition[]} acqs
- */
-function quantitiesByAccount(set, acqs) {
-  const owners = set.owners?.length
-    ? set.owners
-    : loggedInAccount
-      ? [{ id: loggedInAccount.id, username: loggedInAccount.username }]
-      : [];
-  return owners
-    .map(o => ({
-      ...o,
-      quantity: acqs
-        .filter(a => (a.owner_user_id ?? loggedInAccount?.id) === o.id)
-        .reduce((s, a) => s + (a.quantity || 0), 0),
-    }))
-    .sort((a, b) => Number(b.id === loggedInAccount?.id) - Number(a.id === loggedInAccount?.id));
-}
-
-/**
- * Without a household, the plain field; in a household, one row per account (stepper only where
- * writing is allowed). "−" on the very last copy of the whole set is missing on purpose: that is a
- * delete and goes through the "Delete" action.
- * @param {import('../../frontend-types/contract').SetItem} set @param {import('../../frontend-types/contract').Acquisition[]} acqs
- */
-function quantityBlock(set, acqs) {
-  if (!inHousehold(set))
-    return html`<span class="quantity-stepper" data-feedback>
-      <button class="btn bs btn-sm detail-button quantity-button" id="m-qty-dec" data-click="mQtyDec" aria-label="${tRaw('detail.qty_less')}">−</button>
-      <input inputmode="numeric" type="number" id="m-qty" min="1" class="detail-field quantity-field" aria-label="${tRaw('detail.qty')}" data-change="autosaveSet" />
-      <button class="btn bs btn-sm detail-button quantity-button" data-click="mQtyInc" aria-label="${tRaw('detail.qty_more')}">+</button>
-      <span class="field-status" role="status"></span><span class="vh" id="m-qty-last">${tRaw('detail.qty_last')}</span></span>`;
-  const accounts = quantitiesByAccount(set, acqs);
-  const total = accounts.reduce((s, k) => s + k.quantity, 0);
-  const rows = accounts.map(k => {
-    const allowed = !_writableAccounts || _writableAccounts.includes(k.id);
-    const name = accountName(k);
-    const button = (/** @type {number} */ step, /** @type {string} */ symbol, /** @type {string} */ label) =>
-      html`<button class="btn bs btn-sm detail-button quantity-button" data-click="quantityPerAccount" data-arg="${k.id}" data-arg2="${step}" aria-label="${tRaw(label)}: ${name}"${step < 0 && (k.quantity === 0 || total <= 1) ? html` disabled title="${tRaw(total <= 1 ? 'detail.qty_last' : 'detail.qty_less')}"` : ''}>${symbol}</button>`;
-    return html`<div class="quantity-account" data-account="${k.id}">
-      <span class="quantity-name">${name}</span>
-      ${allowed ? button(-1, '−', 'detail.qty_less') : ''}<output class="quantity-number" aria-label="${tRaw('detail.qty')}: ${name}">${k.quantity}</output>${allowed ? button(1, '+', 'detail.qty_more') : ''}
-    </div>`;
-  });
-  return html`<div class="quantity-accounts" data-feedback>${rows}
-    <div class="quantity-total">${tRaw('detail.qty_together', { n: total })}</div>
-    <span class="field-status" role="status"></span></div>`;
-}
-
-/** Header line: number and, in a household, ALL owners — naming only the other account read as if
- * the set belonged to them alone. @param {import('../../frontend-types/contract').SetItem} set */
-function subtitle(set) {
-  const owners = inHousehold(set)
-    ? (set.owners || [])
-        .slice()
-        .sort((a, b) => Number(b.id === loggedInAccount?.id) - Number(a.id === loggedInAccount?.id))
-    : [];
-  // Only the set number in fixed width; the owners are plain flowing text like everywhere else.
-  const nr = set.name ? html`<span class="setnr">${set.set_number}</span>` : '';
-  const who = owners.length
-    ? tRaw(owners.length > 1 ? 'detail.accounts_of' : 'detail.account_of', {
-        names: owners.map(accountName).join(', '),
-      })
-    : '';
-  return html`${nr}${nr && who ? ' · ' : ''}${who}`;
-}
 
 const PAIR = { pair: true };
 
@@ -127,7 +45,7 @@ function setDetailHtml(sn, acqs) {
   // the placeholder. A single value for the whole set mixed new and used.
   const priceRow = html`<div class="m-value-header" id="m-market-rows" data-header="1" role="group" aria-label="${tRaw('detail.value')}"><div class="skeleton-row"></div><div class="skeleton-row short"></div></div>`;
   const pnlRow = '';
-  const qtyRow = detailRow(t('detail.qty'), quantityBlock(set, acqs), {
+  const qtyRow = detailRow(t('detail.qty'), quantityBlock(set, acqs, _writableAccounts), {
     rowsStyle: 'align-items:flex-start',
     valueId: 'm-quantity',
     pair: true,
@@ -294,117 +212,6 @@ function reimportOpenSetParts() {
   if (openSet?.set_number) reimportParts(openSet.set_number);
 }
 
-/** @param {import('../../frontend-types/contract').Instruction[]} instr @param {string} sn */
-export function renderInstructions(instr, sn) {
-  const items = instr
-    .map(i => {
-      const href = i.local_path || i.url;
-      const isLocal = !!i.local_path;
-      // Uploaded by hand or imported automatically? The server says so (is_manual, see
-      // mergeInstructions in src/catalog/instructions.ts). Previously the rule lived here as a
-      // path comparison — a second version of the same question that the Android app could not rebuild at all.
-      const isUpload = !!i.is_manual;
-      const label = esc(i.description) || t('instr.label');
-      // Local files (PDF/image) open in the in-app viewer; external URLs open in a new tab.
-      const link = isLocal
-        ? html`<a href="${safeUrl(href)}" data-click="openPdfViewerLink" data-arg="${href}" data-arg2="${i.description || ''}" data-style="cursor:pointer">${rawHtml(label)}</a>`
-        : html`<a href="${safeUrl(href)}" target="_blank" rel="noopener">${rawHtml(label)}${newTabHint()}</a>`;
-      // The kind as text, not only as colour or icon: “manual” can be deleted, the other two cannot.
-      const kind = isUpload ? 'manual' : isLocal ? 'local' : 'external';
-      const badgeIco = isUpload ? 'file' : isLocal ? 'save' : 'globe';
-      return html`<div class="ii" id="instr-${i.id}">
-      ${link}
-      <span class="ii-kind ii-kind-${kind}">${ico(badgeIco)}<span>${tRaw(`instr.badge_${kind}`)}</span></span>
-      ${isUpload ? html`<button type="button" class="ii-remove" data-click="delInstr"${genuine()} data-arg="${sn}" data-arg2="${i.id}" title="${tRaw('instr.delete_tooltip')}" aria-label="${tRaw('instr.delete_tooltip')}">${ico('delete')}</button>` : ''}
-    </div>`;
-    })
-    .join('');
-
-  const uploadForm = html`
-    <div id="instr-upload-form" data-style="margin-top:10px;padding:10px;background:var(--s50);border:1px dashed var(--bdr);border-radius:8px">
-      <div data-style="font-size:var(--fs-1);font-weight:600;color:var(--mut);margin-bottom:7px">${tRaw('instr.upload_title')}</div>
-      <div data-style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">
-        <div data-style="flex:1;min-width:140px">
-          <label for="instr-desc" class="field-title-small">${tRaw('instr.desc_placeholder')}</label>
-          <input type="text" id="instr-desc" />
-        </div>
-        <label class="btn bs btn-sm cursor-pointer">
-          ${ico('file')} ${tRaw('instr.choose_file')}
-          <input type="file" id="instr-file" accept=".pdf,.jpg,.jpeg,.png" class="file-hidden" data-change="uploadInstr" data-arg="${sn}" />
-        </label>
-      </div>
-      <div id="instr-upload-status" role="status" data-style="font-size:var(--fs-1);margin-top:6px;color:var(--mut)"></div>
-    </div>`;
-
-  setHtml(
-    G('m-instr'),
-    html`
-    <div class="row flex-wrap items-center" data-style="margin:12px 0 7px;gap:8px">
-      <h3 class="area-title" data-style="margin:0">${tRaw('instr.section_title')} ${instr.length ? html`(${instr.length})` : ''}</h3>
-      ${loggedInAccount?.isAdmin || !instr.some(i => !i.is_manual) ? html`<button data-click="redownloadInstr" data-arg="${sn}" class="btn bs btn-sm" data-style="margin-left:8px;font-size:var(--fs-0);padding:3px 8px">${tRaw('instr.reload')}</button>` : ''}
-    </div>
-    ${items ? rawHtml(items) : html`<div data-style="color:var(--mut);font-size:var(--fs-2)">${tRaw('instr.none_auto')}</div>`}
-    ${uploadForm}`,
-  );
-}
-
-/** @param {string} sn @param {string} instrId */
-async function delInstr(sn, instrId) {
-  const d = await deleteFinal({
-    title: tRaw('instr.delete_title'),
-    text: tRaw('instr.delete_text'),
-    icon: 'file',
-    request: () => api('DELETE', `/v2/sets/${sn}/instructions/${instrId}`),
-  });
-  if (!d) return;
-  toast(tRaw('instr.deleted'), 'success');
-  openModal(sn);
-}
-
-/**
- * @param {string} sn
- */
-async function uploadInstr(sn) {
-  const fi = G('instr-file');
-  const file = fi.files?.[0];
-  if (!file) return;
-  const status = G('instr-upload-status');
-  status.textContent = tRaw('common.uploading');
-  const fd = new FormData();
-  fd.append('file', file);
-  const desc = G('instr-desc').value.trim();
-  if (desc) fd.append('description', desc);
-  try {
-    const d = await api('POST', `/v2/sets/${sn}/instructions/upload`, fd);
-    if (d.success) {
-      toast(tRaw('instr.uploaded'), 'success');
-      openModal(sn);
-    } else {
-      status.textContent = d.error || tRaw('settings.error');
-      status.style.color = 'var(--r500)';
-    }
-  } catch {
-    status.textContent = tRaw('common.network_error');
-  }
-}
-
-/** @param {string} src @param {string} [name] what the image shows — without it a screen reader heard only "Close" */
-export function openImageLightbox(src, name = '') {
-  if (!src || src.endsWith('/assets/set-placeholder.svg')) return;
-  G('lightbox-img').src = src;
-  G('lightbox-img').setAttribute('alt', name || tRaw('common.image'));
-  G('img-lightbox').classList.add('open');
-}
-
-// `removeAttribute`, NOT `src=''`: an empty src is not an empty address, it is the address of the
-// PAGE. The browser loads it as an image, fails, and the error listener in actions.js reported on
-// every close of the zoom `[img] could not load: https://<host>/`. Without the attribute the
-// browser loads nothing at all.
-export function closeImageLightbox() {
-  G('img-lightbox').classList.remove('open');
-  G('lightbox-img').removeAttribute('src');
-}
-
 // Escape closes the zoom via js/dialogs.js, like every dialog.
 G('set-modal').addEventListener('click', e => e.target === e.currentTarget && closeModal());
 
@@ -506,7 +313,7 @@ async function refreshDetail(sn, field) {
   const acqs = ad?.acquisitions || [];
   const focused = field && field === document.activeElement ? field : null;
   const quantityEl = G('m-quantity');
-  if (quantityEl) setHtml(quantityEl, quantityBlock(d.set, acqs));
+  if (quantityEl) setHtml(quantityEl, quantityBlock(d.set, acqs, _writableAccounts));
   const newField = G('m-qty');
   setQuantitiesField(d.set.quantity);
   const sumEl = G('m-acq-summary');
@@ -559,21 +366,6 @@ G('btn-md').onclick = async () => {
   if (await delSet(openSet.set_number)) closeModal();
 };
 
-/**
- * @param {string} sn
- */
-async function redownloadInstr(sn) {
-  toast(tRaw('instr.loading'), 'info');
-  const d = await api('POST', `/v2/sets/${sn}/instructions`);
-  if (d.success) {
-    if (!d.job_id) toast(tRaw('instr.loaded', { count: d.instructions.length }), 'success');
-    if (openSet) {
-      openModal(sn);
-    }
-    emit('metricsLoad');
-  } else toast(d.error, 'error');
-}
-
 registerTarget({ setDetail: openModal });
 
 // Names below are registry-exposed (data-click/data-change in index.html, or connection.js) — kept unchanged.
@@ -581,43 +373,8 @@ registerActions({
   reimportOpenSetParts,
   autosaveSet,
   quantityPerAccount,
-  closeImageLightbox,
-  delInstr,
-  redownloadInstr,
-  uploadInstr,
   openModal,
 });
-
-/**
- * @param {Event} ev
- * @this {HTMLElement}
- */
-function lightboxBackdrop(ev) {
-  if (ev && ev.target === this) closeImageLightbox();
-}
-
-/**
- *
- * Prefers data-orig over this.src: since the switch to thumbnails the tiles show a shrunk version, which
- * would look blurry in the zoom. data-orig carries the full resolution.
- * @this {HTMLElement}
- */
-function openImageLightboxFromEl() {
-  // Called from the image itself or from the button around a dialog image.
-  const img = this instanceof HTMLImageElement ? this : this.querySelector('img');
-  if (!img) return;
-  const src = img.dataset.orig && img.dataset.orig !== '/assets/set-placeholder.svg' ? img.dataset.orig : img.src;
-  // The dialog's title names what the image shows (set, part, figure), with a subtitle carrying the number.
-  const dialog = this.closest('.ovl');
-  const name = [
-    dialog?.querySelector('.mtit')?.textContent,
-    dialog?.querySelector('.msubtitle, [id$="-sub"]')?.textContent,
-  ]
-    .map(s => (s || '').trim())
-    .filter(Boolean)
-    .join(' – ');
-  openImageLightbox(typeof fullUrl === 'function' ? fullUrl(src) : src, name);
-}
 
 export function mQtyDec() {
   const n = parseInt(G('m-qty').value || '1', 10);
@@ -631,4 +388,4 @@ export function mQtyInc() {
   autosaveSet();
 }
 
-registerActions({ lightboxBackdrop, openImageLightboxFromEl, mQtyDec, mQtyInc });
+registerActions({ mQtyDec, mQtyInc });

@@ -2,7 +2,7 @@
 // last loaded lists with their writes. The minifigs and parts tabs, the item detail and the wanted
 // XML all use them; a write announces itself ('figsChanged', 'manualPartsChanged') and the tab that
 // shows the list reloads it, so no view imports another.
-import { emit } from './events.js';
+import { emit, subscribe } from './events.js';
 import { genuine } from './registry.js';
 import { condBadges, ownerBadges, rowsButton } from './components.js';
 import { colorName, t, tRaw } from '../i18n.js';
@@ -239,4 +239,19 @@ export function manualTable(items, kind) {
  */
 export function tablesView(id) {
   return G(id)?.value === 'table' && !phoneWidth();
+}
+
+/** The captured item whose detail dialog is open (its card's owner included); null when closed. */
+export const manualItem = {
+  /** @type {{ type: string, id: string, colorId: number, owner?: number } | null} */
+  current: null,
+};
+// Another dialog is taking over: the state of the item dialog no longer applies.
+subscribe('itemDialogTakenOver', () => {
+  manualItem.current = null;
+});
+
+export function closeManDetail() {
+  G('man-detail-modal').classList.remove('open');
+  manualItem.current = null;
 }

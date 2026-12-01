@@ -3,7 +3,7 @@
  * and saves it for the account and as the default; the sort options come in pairs; the empty
  * collection points at the button on the page; German paths with the old ones as aliases; every
  * password field of the forced change and of the step-up can be revealed; a set's detail shows
- * "Löschen" itself and an unknown purchase price as such; the Merkliste carries a bookmark.
+ * its delete button itself and an unknown purchase price as such; the Merkliste carries a bookmark.
  *
  * Counter-checks (measured 01.12.2026, each alone, bundle rebuilt):
  *   A  'currency' removed from the wizard's steps (setup.js) → red: “the wizard asks for the
@@ -12,7 +12,7 @@
  *   C  name_desc hidden again in index.html → red: “sort options in pairs”
  *   D  the alias table removed from router.js → red: “old paths still open their view”
  *   E  the toggle next to required-new removed → red: “password fields can be revealed”
- *   F  btn-md back inside the “Weitere Aktionen” menu → red: “Löschen is visible in the detail”
+ *   F  btn-md back inside the “Weitere Aktionen” menu → red: “the delete button is visible in the detail”
  *   G  acquisitionPrice() returns '' for a missing price again → red: “unknown purchase price”
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
@@ -102,7 +102,7 @@ test('UX details', { timeout: 240_000 }, async t => {
     assert.match(d, /^M19 21l-7-4-7 4V5/, 'bookmark, not star');
   });
 
-  await t.test('Löschen is visible in the detail, unknown purchase price', async () => {
+  await t.test('the delete button is visible in the detail, unknown purchase price', async () => {
     await db.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, '10294-1') ON CONFLICT DO NOTHING`, [uid]);
     await db.run(
       `INSERT INTO set_acquisitions (user_id, set_number, quantity, purchase_price, condition) VALUES ($1,'10294-1',1,NULL,'N')`,
@@ -116,7 +116,7 @@ test('UX details', { timeout: 240_000 }, async t => {
       return { inMenu: !!del.closest('details'), visible: del.getClientRects().length > 0,
         price: document.getElementById('m-acq-summary')?.textContent || '' };
     })()`);
-    assert.equal(r.inMenu, false, 'Löschen is visible in the detail');
+    assert.equal(r.inMenu, false, 'the delete button is visible in the detail');
     assert.equal(r.visible, true);
     assert.match(r.price, /Kaufpreis unbekannt/, 'unknown purchase price');
   });

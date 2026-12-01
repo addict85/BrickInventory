@@ -31,6 +31,9 @@
  * @property {undefined} vouchersChanged  Vouchers differ from what is shown
  * @property {undefined} usersChanged     The account list of the administration differs
  * @property {undefined} householdChanged The household (members, currency) differs
+ * @property {Record<string, string>} settingsApplied  The settings from the server are in the account's fields
+ * @property {{ setNumber: string, qty: number }} catalogSetOwned  A catalog set was added to the collection
+ * @property {undefined} wantedChanged    Wanted entries differ from what is shown
  * @property {undefined} itemDialogTakenOver  Another dialog replaced the detail of a captured item
  */
 

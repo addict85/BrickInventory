@@ -1,47 +1,21 @@
-import { emit } from './events.js';
 import { genuine, registerActions } from './registry.js';
-import { locale, t, tRaw } from '../i18n.js';
+import { tRaw } from '../i18n.js';
 import { esc, html, rawHtml, joinHtml } from './escaping.js';
 import { api } from './api.js';
-import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl, setDialogImage } from './images.js';
+import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { emptyState, reportHits, ico, G, TRASH_ICON_SVG, buttonBusy, resetButton, setHtml } from './dom.js';
-import { fmtDate, fmtN, readAmount } from './format.js';
-import { setNumberFieldValid, amountFromField, quantityFromField } from './form.js';
+import { fmtN, readAmount } from './format.js';
+import { setNumberFieldValid } from './form.js';
 import { toast, showError } from './messages.js';
-import { deleteRestorable } from './deletion.js';
-import { detailRow, tileName, listLoadError, skeletonRows, uploadCsv } from './components.js';
+import { tileName, listLoadError, skeletonRows, uploadCsv } from './components.js';
 import { addScopeParam } from './account-filter.js';
 import { accountCurrency } from './state.js';
-import { alertBlock, loadAlert, setAlertField } from './detail-fields.js';
-import { priceChartSVG, renderMarketRows } from './charts.js';
-import { chartWidth } from './chart-axes.js';
-import { emptyLocationField, selectedOwner, selectedStorage, householdAccounts } from './account-locations.js';
+import { selectedOwner } from './account-locations.js';
 import { registerView } from './view-hooks.js';
-
-// What you want, kept apart from what you own — hence its own table: in `sets` a wanted item
-// would count in the gallery, parts, portfolio and finances, and every view would need a filter.
-
-/** The most recently loaded list — for the buttons that point to a row. */
+import { closeTakeover, conditionText, confirmTakeover, deleteWantedItem, takeOverWantedItem } from './wanted-list.js';
+import { wantedList } from './wanted-list.js';
+import { subscribe } from './events.js';
 /** @typedef {import('../../frontend-types/contract').WantedItem} WantedRow */
-/** @type {WantedRow[]} */
-let _wantedItems = [];
-
-/** The item the take-into-collection dialog currently shows. */
-/** @type {string | null} */
-let _takeover = null;
-
-/**
- * The item whose detail is open.
- * @type {string | null}
- */
-let _detail = null;
-
-/**
- * @param {string} c
- */
-function conditionText(c) {
-  return t(c === 'U' ? 'common.condition_used' : 'common.condition_new');
-}
 
 /**
  * One row.
@@ -136,29 +110,30 @@ export async function loadWanted() {
   if (!target) return;
   // The question mark lives here, not in wantedParams(): frontend-api-paths reads the path from this line.
   // An error state also carries .empty-state; it steps aside for the skeleton, otherwise a retry looked like the old error.
-  if (!_wantedItems.length && !target.querySelector('.mk-row, .empty-state:not(.error-state)'))
+  if (!wantedList.items.length && !target.querySelector('.mk-row, .empty-state:not(.error-state)'))
     setHtml(target, skeletonRows(4, tRaw('common.loading')));
   const d = await api('GET', `/v2/wanted?${wantedParams()}`);
   const box = /** @type {HTMLDetailsElement | null} */ (document.getElementById('mk-box'));
-  if (listLoadError(target, d, { again: 'loadWanted', keep: _wantedItems.length > 0 })) {
+  if (listLoadError(target, d, { again: 'loadWanted', keep: wantedList.items.length > 0 })) {
     // The open form pushed the error message below the fold.
     if (box && !box.dataset.decided) box.open = false;
     return;
   }
-  _wantedItems = d.item || [];
+  wantedList.items = d.item || [];
   // Once per page load: collapsed on a phone with entries, so the list fits the first screen; after that
   // whatever the user chose stays.
   if (box && !box.dataset.decided) {
     box.dataset.decided = '1';
-    box.open = !(_wantedItems.length && window.matchMedia?.('(max-width: 640px)').matches);
+    box.open = !(wantedList.items.length && window.matchMedia?.('(max-width: 640px)').matches);
   }
   // Two empty-state messages: "No wanted items yet" says something about the list, "Nothing found" about
   // the filter — otherwise an unsuccessful search would look like a cleared list. Sorting doesn't count as a filter.
   const filter = new URLSearchParams(wantedParams());
   filter.delete('sort');
   const filtered = !!filter.toString();
-  if (filtered) reportHits(_wantedItems.length ? tRaw('match.wanted', { n: _wantedItems.length }) : noHitsText());
-  setHtml(target, _wantedItems.length ? joinHtml(_wantedItems.map(row)) : wantedEmpty(filtered));
+  if (filtered)
+    reportHits(wantedList.items.length ? tRaw('match.wanted', { n: wantedList.items.length }) : noHitsText());
+  setHtml(target, wantedList.items.length ? joinHtml(wantedList.items.map(row)) : wantedEmpty(filtered));
 }
 
 /** "Nothing found", with the search text when there is one. */
@@ -254,297 +229,6 @@ async function wantedAddedToast(isNew, num) {
   );
 }
 
-/** setNumber|condition|user_id — a row's key, as built by row(). */
-/** @param {string | null | undefined} arg */
-function parseKey(arg) {
-  const [set_number, condition, owner] = String(arg || '').split('|');
-  return { set_number, condition, owner_user_id: parseInt(owner, 10) };
-}
-
-/** @param {string} arg */
-export async function deleteWantedItem(arg) {
-  const { set_number, condition, owner_user_id } = parseKey(arg);
-  if (!set_number) return;
-  const p = new URLSearchParams({ owner_user_id: String(owner_user_id) });
-  // Undo recreates the item; besides number, condition and owner it has nothing of its own.
-  const d = await deleteRestorable({
-    request: () => api('DELETE', `/v2/wanted/${encodeURIComponent(set_number)}/${encodeURIComponent(condition)}?${p}`),
-    message: tRaw('wanted.deleted'),
-    undo: async () => {
-      const r = await api('POST', '/v2/wanted', { set_number, condition, owner_user_id });
-      if (!r?.success) showError(r);
-      return !!r?.success;
-    },
-    after: loadWanted,
-  });
-  if (d) await loadWanted();
-}
-
-/**
- * Taking it into the gallery, step 1: ask. Quantity, purchase price and condition at purchase time are
- * rarely those of the wanted item; the condition is pre-filled but stays editable.
- */
-/** @param {string} arg */
-export function takeOverWantedItem(arg) {
-  const { set_number, condition } = parseKey(arg);
-  if (!set_number) return;
-  _takeover = arg;
-  const w = _wantedItems.find(x => x.set_number === set_number && x.condition === condition);
-  G('mk-take-tit').textContent = w?.name || set_number;
-  G('mk-take-qty').value = '1';
-  G('mk-take-price').value = '';
-  G('mk-take-cond').value = condition === 'U' ? 'U' : 'N';
-  emptyLocationField('mk-take-storage');
-  G('mk-take-modal').classList.add('open');
-}
-
-export function closeTakeover() {
-  G('mk-take-modal').classList.remove('open');
-  _takeover = null;
-}
-
-/**
- * Step 2: do it. The rule lives on the server (addSet, then the wanted item and alert go away). The
- * condition is sent twice — in the path the wanted item's, in the body the recorded one — because you can
- * end up buying something other than what you wished for.
- */
-export async function confirmTakeover() {
-  if (!_takeover) return;
-  const { set_number, condition, owner_user_id } = parseKey(_takeover);
-  const price = amountFromField('mk-take-price');
-  const qty = quantityFromField('mk-take-qty');
-  if (!price.ok || !qty.ok) return;
-  const release = buttonBusy(G('mk-take-ok'));
-  try {
-    const d = await api(
-      'POST',
-      `/v2/wanted/${encodeURIComponent(set_number)}/${encodeURIComponent(condition)}/take-over`,
-      {
-        owner_user_id,
-        quantity: qty.value,
-        // Empty means "no purchase price" — the server then inserts the market price, exactly as on the
-        // normal recording path.
-        purchase_price: price.value ?? undefined,
-        condition: G('mk-take-cond').value,
-        storage: selectedStorage('mk-take-storage'),
-      },
-    );
-    if (!d?.success) return;
-    closeTakeover();
-    // 'exists' means: the set was already in view. The wanted item is still fulfilled and disappears —
-    // otherwise it would state for something you already have.
-    toast(tRaw(d.action === 'exists' ? 'wanted.taken_existing' : 'wanted.taken'), 'success');
-    await loadWanted();
-    emit('collectionLoad');
-  } finally {
-    release();
-  }
-}
-
-/**
- * The detail of a wanted item from three existing sources: the loaded row, the catalog detail and the
- * price history. No new endpoint, so the figures match the ones shown elsewhere.
- * @param {string} arg
- */
-export async function openWantedDetail(arg) {
-  const { set_number, condition } = parseKey(arg);
-  const w = _wantedItems.find(x => x.set_number === set_number && x.condition === condition);
-  if (!w) return;
-  _detail = arg;
-
-  G('mk-m-tit').textContent = w.name || w.set_number;
-  // Without a name, the number is already in the title.
-  G('mk-m-sub').textContent = [w.name ? w.set_number : '', conditionText(w.condition)].filter(Boolean).join(' · ');
-  // Full resolution, but also through our own server: fullUrl() sends an absolute CDN address through the
-  // image proxy (images.js). The local image takes priority — it's already there.
-  const img = w.image_local || w.image_url ? fullUrl(w.image_local || w.image_url) : '/assets/set-placeholder.svg';
-  setDialogImage(G('mk-m-img'), img, img);
-  setHtml(G('mk-m-sparkline-content'), html`<span class="text-mut text-1">${tRaw('common.loading')}</span>`);
-  G('mk-m-market-rows').replaceChildren();
-  setHtml(G('mk-m-det'), rawHtml(detailRows(w)));
-  G('mk-m-bricklink').style.display = 'none';
-  // The price comparison link hangs off the wanted item, not the catalog: a set unknown there still has its own address.
-  showLink('mk-m-comparison', w.price_comparison_url);
-  document.querySelector('#mk-detail-modal .more-menu')?.removeAttribute('open');
-  G('mk-detail-modal').classList.add('open');
-  // From here on, the alert handlers mean THIS dialog.
-  setAlertField('mk-m');
-  loadAlert(set_number).catch(() => {});
-
-  // ── The price, RIGHT AWAY ─────────────────────────────────────────────────
-  //
-  // The owner's question: "Why aren't the prices shown right away?" Because /price-history only READS the
-  // cache, and until this change nothing wrote one for wanted items. This route fetches it (with a TTL, so
-  // not freshly on every open) and fills the cache at the same time.
-  api('GET', `/v2/wanted/${encodeURIComponent(set_number)}/prices`)
-    .then(pr => {
-      if (_detail !== arg || !pr?.success) return;
-      // Same shape as `current` in /price-history — so the same render function works here too.
-      renderMarketRows({ by_condition: toDisplayFormat(pr.current) }, 'mk-m-market-rows');
-    })
-    .catch(() => {});
-
-  // Catalog: theme, parts, minifigs, BrickLink. If it fails (a set rb_sets doesn't know), the block stays
-  // as is — the row's own figures are then all there is.
-  // Without a name the catalog doesn't know the set (see row()); the request would only end in a 404 in
-  // the console.
-  if (w.name)
-    api('GET', `/v2/catalog/sets/${encodeURIComponent(set_number)}`)
-      .then(d => {
-        if (_detail !== arg || !d?.success) return;
-        fillCatalogInfo(d.set, w);
-        showLink('mk-m-bricklink', d.set?.bricklink?.url);
-        // With the catalog name the search gets better ("LEGO 75192 Millennium Falcon" instead of just the
-        // number) — but only when one really came back.
-        showLink('mk-m-comparison', d.set?.price_comparison_url || w.price_comparison_url);
-      })
-      .catch(() => {});
-
-  // The HISTORY — the rows above it are already there. It comes from price_history, which the hourly
-  // price job fills; since this change, for a wanted item too (src/finances/priceRun.ts). A fresh wanted
-  // item therefore starts with only one point, and a line needs two — that's not a bug, it's the start.
-  api('GET', `/v2/sets/${encodeURIComponent(set_number)}/price-history`)
-    .then(ph => {
-      if (_detail !== arg) return;
-      setHtml(
-        G('mk-m-sparkline-content'),
-        ph?.success
-          ? priceChartSVG(ph, 'wl' + set_number.replace(/[^a-zA-Z0-9]/g, ''), chartWidth(G('mk-m-sparkline-content')))
-          : html`<span class="text-mut text-1">${tRaw(ph?.networkError ? 'chart.offline' : 'detail.no_history')}</span>`,
-      );
-    })
-    .catch(() => {});
-}
-
-/**
- * A link that leads nowhere is worse than none.
- * @param {string} id
- * @param {string | null | undefined} url
- */
-function showLink(id, url) {
-  const el = G(id);
-  if (!el) return;
-  if (url) {
-    el.href = url;
-    el.style.display = '';
-  } else {
-    el.removeAttribute('href');
-    el.style.display = 'none';
-  }
-}
-
-const DASH = '—';
-const formatNumber = (/** @type {unknown} */ n) => (n == null ? DASH : Number(n).toLocaleString(locale()));
-
-/**
- * The rows as in the set dialog, without anything that assumes ownership. Built exactly once per open,
- * catalog data is filled in afterwards in place: redrawing would loose an alert's in-progress input.
- */
-/** @param {WantedRow} w */
-function detailRows(w) {
-  // When the catalog doesn't know the set, one row says so instead of four dashes for year, theme, parts, figs.
-  /** @type {[string, string | import('./escaping.js').SafeHtml, string | null][]} */
-  const catalog = w.name
-    ? [
-        ['detail.year', w.year != null ? String(w.year) : DASH, null],
-        ['detail.theme', DASH, 'mk-m-theme'],
-        ['detail.pieces', formatNumber(w.num_parts), 'mk-m-pieces'],
-        ['detail.minifigs', DASH, 'mk-m-minifigs'],
-      ]
-    : [['nav.catalog', esc(tRaw('wanted.unknown')), null]];
-  /** @type {[string, string | import('./escaping.js').SafeHtml, string | null][]} */
-  const z = [
-    ...catalog,
-    ['common.condition', esc(conditionText(w.condition)), null],
-    ['household.for_account', ownerSelect(w), null],
-    ['wanted.since', w.created_at ? `${ico('calendar')} ${esc(fmtDate(w.created_at))}` : DASH, null],
-    // The same block as in the set dialog, not a second one: it's the same entry in price_alerts, under the
-    // same key (account, set, condition). Filled in by loadAlert() on open.
-    ['detail.alert', alertBlock(w.set_number, 'mk-m'), null],
-  ];
-  return z.map(([k, v, id]) => detailRow(t(k), v, id ? { valueId: id } : {})).join('');
-}
-
-/**
- * The owner as a select field: anyone who got it wrong when adding the item had to delete it and lost the
- * alert and the date. With a single account the row stays empty — as in the recording forms.
- */
-/** @param {WantedRow} w */
-function ownerSelect(w) {
-  const accounts = householdAccounts();
-  if (accounts.length < 2) return '';
-  return html`${html`<select id="mk-m-owner" class="alert-field" aria-label="${tRaw('household.for_account')}"
-                  data-change="wantedOwnerSelected" data-arg="${`${w.set_number}|${w.condition}|${w.user_id}`}">`}${accounts.map(k => html`${html`<option value="${k.id}"${k.id === w.user_id ? ' selected' : ''}>`}${html`${k.username}${k.is_self ? html`${' '}${tRaw('household.ich')}` : ''}</option>`}`)}${html`</select>`}`;
-}
-
-/**
- * Give the wanted item to another account.
- *
- * The key in data-arg carries the OLD owner — the server needs to know WHERE it's moving from, and the
- * select only knows the target.
- */
-/** @param {string} arg */
-export async function wantedOwnerSelected(arg) {
-  const { set_number, condition, owner_user_id } = parseKey(arg);
-  const sel = G('mk-m-owner');
-  const next = parseInt(sel?.value || '', 10);
-  if (!Number.isFinite(next) || next === owner_user_id) return;
-  const d = await api('PUT', `/v2/wanted/${encodeURIComponent(set_number)}/${encodeURIComponent(condition)}/owner`, {
-    owner_user_id,
-    new_owner: next,
-  });
-  if (!d?.success) {
-    showError(d);
-    return;
-  }
-  // "was already there" is not an error, but not a move either — as with adding, the message tells the two
-  // cases apart. settings.saved instead of a new text: "Saved" already exists in the language file, and
-  // two identically-worded entries drift apart at the next polish pass.
-  toast(tRaw(d.merged ? 'wanted.already' : 'settings.saved'), 'success');
-  await loadWanted();
-  // The detail is tied to the old key (it carries the owner) — reopen with the new one, otherwise it shows
-  // an entry that no longer exists in that form.
-  if (d.merged) closeWantedDetail();
-  else await openWantedDetail(`${set_number}|${condition}|${next}`);
-}
-
-/**
- * Fill in theme, parts and minifigs — as TEXT, not as new markup.
- *
- * textContent, not innerHTML: the theme name comes from the catalog and is therefore foreign text. This
- * way it can never be read as markup, and no esc() is needed in yet another place.
- */
-/** @param {import('../../frontend-types/contract').CatalogSetDetail | null | undefined} catalog @param {WantedRow} w */
-function fillCatalogInfo(catalog, w) {
-  const set = (/** @type {string} */ id, /** @type {string} */ value) => {
-    const el = G(id);
-    if (el) el.textContent = value;
-  };
-  set('mk-m-theme', catalog?.theme_name || DASH);
-  set('mk-m-pieces', formatNumber(catalog?.num_parts ?? w.num_parts));
-  set('mk-m-minifigs', formatNumber(catalog?.minifigs));
-}
-
-export function closeWantedDetail() {
-  G('mk-detail-modal').classList.remove('open');
-  _detail = null;
-}
-
-/** Deleting and taking over from the detail — the same paths as from the list. */
-export async function deleteWantedDetail() {
-  const arg = _detail;
-  if (!arg) return;
-  closeWantedDetail();
-  await deleteWantedItem(arg);
-}
-
-export function takeOverWantedDetail() {
-  const arg = _detail;
-  if (!arg) return;
-  closeWantedDetail();
-  takeOverWantedItem(arg);
-}
-
 // Search debounced (250 ms like the gallery and parts), otherwise one request per keystroke. The `?.`
 // guard because this file is also loaded in tests without a DOM.
 G('mks')?.addEventListener('input', () => {
@@ -578,28 +262,8 @@ registerActions({
   takeOverWantedItem,
   closeTakeover,
   confirmTakeover,
-  openWantedDetail,
-  closeWantedDetail,
-  deleteWantedDetail,
-  takeOverWantedDetail,
-  wantedOwnerSelected,
   importWantedCsv,
 });
-
-/**
- * Bring the price response's `current` into the shape renderMarketRows() expects: the same number is
- * called avg_price there. pnl_pct stays empty, because a wanted item has no purchase price.
- */
-/** @param {import('../../frontend-types/contract').CurrentByCondition | null | undefined} current */
-function toDisplayFormat(current) {
-  /** @type {Record<string, { market_price: number | null | undefined, pnl_pct: null }>} */
-  const out = {};
-  for (const c of /** @type {const} */ (['N', 'U'])) {
-    const d = current?.[c];
-    if (d) out[c] = { market_price: d.avg_price, pnl_pct: null };
-  }
-  return out;
-}
 
 registerView('wanted', { open: loadWanted, reset: resetWantedFilter });
 
@@ -618,3 +282,6 @@ export function stopDeleteWantedItem(arg, ev) {
 }
 
 registerActions({ stopDeleteWantedItem });
+
+// A change from the detail dialog or a takeover: the list as it is now.
+subscribe('wantedChanged', () => loadWanted());

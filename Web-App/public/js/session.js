@@ -5,24 +5,25 @@ import { registerActions } from './registry.js';
 import { html } from './escaping.js';
 import { subscribe, emit } from './events.js';
 import { resetScopeModes } from './account-filter.js';
-import { LANG, applyLang, setLangValue, tRaw } from '../i18n.js';
-import { api, apiRaw, emptyCache } from './api.js';
-import { G, buttonBusy, queryAll, setHtml } from './dom.js';
+import { LANG, applyLang, tRaw } from '../i18n.js';
+import { api, apiRaw } from './api.js';
+import { G, buttonBusy, setHtml } from './dom.js';
 import { fieldError, formError, passwordRuleText } from './form.js';
-import { applyTheme, initDefaultCondition, showUsernames, showRbHint, _updateLangSelect } from './account.js';
 import { toast } from './messages.js';
 import { withStepUp } from './confirm-prompt.js';
 import { acceptMailLink, openMailLink } from './mail-link.js';
-import { setGallerySets, setAccount, setSettingsSnapshot, setAccountCurrency, loggedInAccount } from './state.js';
-import { routeOnStart } from './router.js';
+import { setAccount, loggedInAccount } from './state.js';
 import { bindGlobalErrorHandlers } from './error-capture.js';
 import { checkSession, sessionUnresolved, removeStartupScaffold, waitForStartup, showOffline } from './start-box.js';
-import { gibCheckOnLoad, resetGive } from './progress.js';
-import { setupCheckButtonRefresh } from './setup-status.js';
 import { initScrollbar } from './scrollbar.js';
-import { loadHouseholdMembers } from './account-locations.js';
-import { showOpenAlerts } from './detail-fields.js';
-import { DEFAULT_CURRENCY } from './currencies.js';
+import {
+  checkRegistrationEnabled,
+  showLogin,
+  showPanel,
+  showRequiredSwitch,
+  showSecondRequired,
+} from './login-panels.js';
+import { showApp } from './app-shell.js';
 
 /** Starts the application. Called exclusively from js/main.js, after all modules have been evaluated. */
 export function startApp() {
@@ -73,48 +74,6 @@ let _resetToken = null;
 let _verifyToken = null;
 let _verifySignedIn = false;
 
-/**
- * @param {string} name
- * @param {boolean} [focus] After a click on a switch link: the link disappears with its field, and
- *   without a new target the focus would state on BODY — keyboard and screen reader would start at the top again.
- */
-function showPanel(name, focus = false) {
-  ['login', 'register', 'forgot', 'reset', 'verify', 'maillink', 'required-change', 'second-factor-required'].forEach(
-    p => {
-      const el = G('panel-' + p);
-      if (el) el.style.display = p === name ? 'block' : 'none';
-    },
-  );
-  const panel = G('panel-' + name);
-  const title = panel?.querySelector('h1')?.textContent?.trim();
-  if (title) document.title = `${title} – BrickInventory`;
-  if (!focus || !panel) return;
-  const field = [...panel.querySelectorAll('input:not([type="hidden"]):not([disabled])')].find(
-    e => !e.closest('[hidden],[style*="display: none"]'),
-  );
-  /** @type {HTMLElement | undefined} */ (field)?.focus();
-}
-
-// With the start password the server only allows the change (403 password_change_required); the application would
-// otherwise come up with nothing but errors.
-
-function showRequiredSwitch() {
-  G('login-screen').style.display = 'flex';
-  removeStartupScaffold();
-  G('app').style.display = 'none';
-  showPanel('required-change');
-  G('lp').value = '';
-  G('required-new').focus();
-}
-// Admin without a second factor: the server only allows its setup (403 second_factor_mandatory);
-// js/second-factor.js draws it into the field.
-function showSecondRequired() {
-  G('login-screen').style.display = 'flex';
-  removeStartupScaffold();
-  G('app').style.display = 'none';
-  showPanel('second-factor-required');
-  document.dispatchEvent(new CustomEvent('second-factor-required'));
-}
 function requiredLogout() {
   G('btn-logout')?.click();
 }
@@ -157,90 +116,6 @@ G('btn-required')?.addEventListener('click', async () => {
 // Another link in the same tab only changes the fragment: reload, otherwise the old token would stay.
 addEventListener('hashchange', () => /[#&]token=/.test(location.hash) && location.reload());
 
-G('link-register')?.addEventListener('click', e => {
-  e.preventDefault();
-  showPanel('register', true);
-  const rl = G('reg-lang');
-  if (rl && (LANG === 'de' || LANG === 'en')) rl.value = LANG;
-});
-G('link-forgot')?.addEventListener('click', e => {
-  e.preventDefault();
-  showPanel('forgot', true);
-});
-G('link-to-login')?.addEventListener('click', e => {
-  e.preventDefault();
-  showPanel('login', true);
-});
-G('link-forgot-to-login')?.addEventListener('click', e => {
-  e.preventDefault();
-  showPanel('login', true);
-});
-
-G('btn-register')?.addEventListener('click', async () => {
-  const u = G('reg-user').value.trim(),
-    e = G('reg-email').value.trim();
-  const p = G('reg-pass').value,
-    p2 = G('reg-pass2').value;
-  const err = G('reg-err');
-  formError(err, '');
-  if (!u || !e || !p) {
-    formError(
-      err,
-      tRaw('register.req_fields'),
-      [!u && 'reg-user', !e && 'reg-email', !p && 'reg-pass'].filter(x => typeof x === 'string'),
-    );
-    return;
-  }
-  // Too short BEFORE unequal, in the same order as the app (LoginScreen.kt).
-  const rule = passwordRuleText(p);
-  if (rule) {
-    formError(err, rule, ['reg-pass']);
-    return;
-  }
-  if (p !== p2) {
-    formError(err, tRaw('settings.password.mismatch'), ['reg-pass2']);
-    return;
-  }
-  const btn = G('btn-register');
-  const free = buttonBusy(btn);
-  const d = await api('POST', '/v2/auth/register', {
-    username: u,
-    email: e,
-    first_name: G('reg-first').value.trim() || null,
-    last_name: G('reg-last').value.trim() || null,
-    password: p,
-    language: G('reg-lang')?.value || LANG || 'de',
-  });
-  free();
-  if (d.success) {
-    G('reg-form').style.display = 'none';
-    G('reg-success').style.display = 'block';
-    G('reg-success').textContent = tRaw(d.email_sent === false ? 'register.not_sent' : 'register.sent');
-  } else {
-    formError(err, d.error || tRaw('settings.error'));
-  }
-});
-
-G('btn-forgot')?.addEventListener('click', async () => {
-  const email = G('forgot-email').value.trim();
-  const err = G('forgot-err');
-  formError(err, '');
-  if (!email) {
-    formError(err, tRaw('register.email_required'), ['forgot-email']);
-    return;
-  }
-  const btn = G('btn-forgot');
-  const free = buttonBusy(btn);
-  const d = await api('POST', '/v2/auth/forgot-password', { email });
-  free();
-  if (d && d.success === false) {
-    formError(err, d.error || tRaw('common.network_error'), ['forgot-email']);
-    return;
-  }
-  G('forgot-form').style.display = 'none';
-  G('forgot-success').style.display = 'block';
-  G('forgot-success').textContent = d.message || tRaw('reset.link_sent');
-});
 G('btn-verify')?.addEventListener('click', async () => {
   const err = G('verify-err'),
     btn = G('btn-verify');
@@ -405,160 +280,6 @@ async function confirmedSignedIn() {
   history.replaceState({}, '', '/');
   await checkAuth();
   toast(_verifyEmail ? tRaw('verify.confirmed', { email: _verifyEmail }) : tRaw('verify.confirmed_short'), 'success');
-}
-/**
- * @param {{ expired?: boolean, hint?: string }} [o] expired: the name stays, so that
- *   one can log in again right away; password and code never — otherwise a press on "log in"
- *   would be enough for the next person at the device.
- */
-function showLogin(o = {}) {
-  G('lp').value = '';
-  G('lc').value = '';
-  G('lc-row').style.display = 'none';
-  G('lc-status').textContent = '';
-  // A shown password does not stay visible for the next login.
-  if (G('lp').type !== 'password') {
-    G('lp').type = 'password';
-    const k = document.querySelector('[data-click="toggleSecret"][data-arg="lp"]');
-    k?.setAttribute('aria-pressed', 'false');
-    k?.querySelector('use')?.setAttribute('href', '#i-eye');
-  }
-  if (!o.expired) G('lu').value = '';
-  const hint = G('login-hint');
-  if (hint) {
-    hint.hidden = !o.expired;
-    hint.textContent = o.expired ? o.hint || tRaw('auth.session_expired') : '';
-  }
-  formError(G('lerr'), '');
-  // What "reset" means for the progress bar is decided in js/progress.js.
-  resetGive();
-  sessionStorage.removeItem('webToken');
-  emptyCache();
-  // Clear sensitive data from all tabs before hiding. Only clear the chart, not its section: it
-  // carries header and period choice, which would otherwise be missing after the next login.
-  ['fin-tbl', 'portfolio-chart', 'portfolio-pnl', 'gallery-grid', 'parts-main', 'monitor-content'].forEach(id => {
-    const el = G(id);
-    if (el) el.replaceChildren();
-  });
-  setGallerySets([]);
-  emit('loggedOut');
-  G('login-screen').style.display = 'flex';
-  removeStartupScaffold();
-  G('app').style.display = 'none';
-  showPanel('login');
-  checkRegistrationEnabled();
-}
-/** Counter of the queries for the login methods. Logout and expired session
- * both ask; if the older answer arrives last, it no longer counts. */
-let _loginMethodsRun = 0;
-async function checkRegistrationEnabled() {
-  // The same occasion as the login methods: whoever shows the login page should know whether the
-  // initial setup is still open — at startup as after logout.
-  setupCheckButtonRefresh();
-  const run = ++_loginMethodsRun;
-  // Only stands again once the most recent answer is entered (browser tests wait for it).
-  delete G('login-screen').dataset.loginMethods;
-  try {
-    const d = await api('GET', '/v2/auth/registration-status');
-    if (run !== _loginMethodsRun || d.success === false) return;
-    const wrap = G('link-register-wrap');
-    if (wrap) wrap.style.display = d.enabled ? '' : 'none';
-    // Only offer methods the server supports; if the information is missing (older server), everything stays as it was.
-    if (d.passkey === false && G('btn-passkey')) G('btn-passkey').hidden = true;
-    if (G('link-forgot')) G('link-forgot').hidden = d.forgot_password === false;
-    if (G('forgot-admin')) G('forgot-admin').hidden = d.forgot_password !== false;
-    G('login-screen').dataset.loginMethods = 'loaded';
-  } catch (_) {}
-}
-
-function showApp() {
-  emit('appShown');
-  setTimeout(() => {
-    gibCheckOnLoad();
-  }, 1000);
-  G('login-screen').style.display = 'none';
-  G('app').style.display = 'block';
-  showUsernames();
-  initDefaultCondition();
-  // Account selection when capturing — stays hidden if there is nothing to choose.
-  const household = loadHouseholdMembers();
-  // Price alerts fired since the last visit — the counterpart to the Android app's hourly fetch.
-  showOpenAlerts();
-  // ?set=<number> opens the set directly (button of the price alert mail). Here and not on load, because only
-  // here a session exists. Opening happens via the address #/set/…: routeOnStart() below closes every
-  // dialog the address does not name. The parameter is dropped, so that F5 does not redeem a link again.
-  const setFromLink = new URLSearchParams(location.search).get('set');
-  if (setFromLink) history.replaceState({}, '', `${location.pathname}#/set/${encodeURIComponent(setFromLink)}`);
-  // Apply saved language immediately (from localStorage) so static elements translate before server responds
-  setLangValue(localStorage.getItem('bim_lang') || LANG);
-  applyLang(LANG, false);
-  // Load settings — also picks up server-stored language preference
-  const settings = api('GET', '/v2/settings/raw').then(d => {
-    if (d.success && d.settings) {
-      setSettingsSnapshot(d.settings);
-      setAccountCurrency(d.settings.currency || DEFAULT_CURRENCY);
-      applyTheme(d.settings.app_theme);
-      // The server's language wins (explicit choice); update localStorage too
-      const srvLang = d.settings.language;
-      // Also a language not loaded yet: applyLang loads it.
-      if (srvLang === 'de' || srvLang === 'en') {
-        if (srvLang !== LANG) applyLang(srvLang, false);
-        localStorage.setItem('bim_lang', srvLang);
-      }
-    }
-    _updateLangSelect();
-  });
-  // The server administration, like monitoring, only for admins: for everyone else it would be empty.
-  if (loggedInAccount?.isAdmin) {
-    const ns = G('ntab-settings');
-    if (ns) ns.style.display = '';
-  }
-  if (loggedInAccount?.isAdmin) {
-    queryAll('.admin-only').forEach(el => {
-      el.style.display = '';
-    });
-    const nm = G('ntab-monitor');
-    if (nm) {
-      nm.style.display = '';
-      const lbl = nm.querySelector('.tab-label');
-      if (lbl) lbl.textContent = tRaw('nav.monitoring');
-    }
-    G('usermgmt').style.display = 'block';
-    ['bl-ao', 'rb-ao', 'bs-ao'].forEach(id => {
-      const el = G(id);
-      if (el) el.style.display = 'none';
-    });
-    const gg = G('global-settings-grid');
-    if (gg) gg.style.display = 'grid';
-    const gl = G('global-settings-label');
-    if (gl) gl.style.display = 'block';
-  } else {
-    ['bl-ck', 'bl-cs', 'bl-tok', 'bl-ts', 'rb-key', 'bs-key', 'lim-rb', 'lim-bl', 'lim-bs'].forEach(id => {
-      const el = G(id);
-      if (el) {
-        el.disabled = true;
-        if (el.type !== 'number') el.placeholder = tRaw('settings.admins_only_ph');
-      }
-    });
-    G('btn-sav-bl').disabled = true;
-    G('btn-sav-rb').disabled = true;
-    G('btn-sav-bs').disabled = true;
-  }
-  // Without a Rebrickable key a banner points it out once per session instead of a jump into the settings.
-  // Settings before amounts: otherwise prices briefly show in the default currency and then jump.
-  const bandDecided = settings
-    .catch(() => {})
-    .finally(() => {
-      if (loggedInAccount?.isAdmin) showRbHint();
-      emit('collectionLoad');
-    });
-  // The skeleton covers the app until banner and account filter are settled: otherwise the header slid down by the
-  // banner while loading and the search field shrank by the account selection. If the server does not answer, after 2.5 s.
-  Promise.race([Promise.allSettled([bandDecided, household]), new Promise(r => setTimeout(r, 2500))]).then(
-    removeStartupScaffold,
-  );
-  routeOnStart();
-  emit('appRouted');
 }
 /** @type {[string, string][]} */
 const LOGIN_REQUIRED = [

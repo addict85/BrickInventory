@@ -2,39 +2,26 @@
 import { loadGuard } from './load-guard.js';
 import { subscribe } from './events.js';
 import { genuine, registerActions } from './registry.js';
-import {
-  listLoadError,
-  condBadges,
-  ownerBadges,
-  closeCapture,
-  uploadCsv,
-  rowsButton,
-  skeletonTiles,
-  tileName,
-} from './components.js';
+import { listLoadError, condBadges, ownerBadges, rowsButton, skeletonTiles, tileName } from './components.js';
 import { t, tRaw } from '../i18n.js';
 import { esc, html, rawHtml } from './escaping.js';
 import { api } from './api.js';
-import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl } from './images.js';
+import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { emptyState, reportHits, G, TRASH_ICON_SVG, resetButton, ico, setHtml } from './dom.js';
 import { fmtDate, fmtN } from './format.js';
-import { amountFromField, quantityFromField, purchaseDateValid } from './form.js';
-import { toast } from './messages.js';
 import { addScopeParam, scopeQuery } from './account-filter.js';
 import { accountCurrency } from './state.js';
-import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
 import { registerView } from './view-hooks.js';
 import {
-  csvImportStatus,
   deleteManualFig,
   manualMinifigs,
   manualQuery,
   manualTable,
-  priceOriginHint,
   setManualMinifigs,
   tablesView,
 } from './manual-items.js';
 import { atPhoneSwitch } from './dom.js';
+import { figCard } from './fig-cards.js';
 
 // ── MINIFIGS ──────────────────────────────────────────────────────────────
 /**
@@ -195,53 +182,6 @@ function appendFigs(batch) {
   renderFigs(allFigsCache);
 }
 
-/** The parts of a figure tile that depend on its source. @param {Minifig | ManualMinifig} f */
-function figTileExtras(f) {
-  // Trash at the top right, as on the set tile: .ca sets top:6px;right:6px and fades it in on
-  // hover (styles.css). The owner's requirement from 24.09., second part: "like the tiles for
-  // the sets. But only in the web app."
-  const delBtn =
-    f.source === 'manual'
-      ? `<div class="ca"><span class="delbtn" data-click="deleteManualFigStop"${genuine()} aria-hidden="true" data-arg="${esc(f.fig_number)}" data-arg2="${f.user_id || ''}" data-key-hint="${esc(tRaw('tile.delete_key'))}" title="${esc(tRaw('figs.delete'))}">${TRASH_ICON_SVG}</span></div>`
-      : '';
-  // Condition only for manually captured figures — those from sets have none of their own. The
-  // owner badge on the other hand always: "whom does this belong to?" arises just the same for the figure from a
-  // child's set.
-  const condBadge =
-    f.source === 'manual'
-      ? `<div data-style="display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin-top:3px">${condBadges(f)}</div>`
-      : '';
-  const owner = ownerBadges(f)
-    ? `<div data-style="display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin-top:3px">${ownerBadges(f)}</div>`
-    : '';
-  return { delBtn, condBadge, owner };
-}
-
-/** One tile of the set figures. @param {Minifig | ManualMinifig} f */
-function figCard(f) {
-  const imgSrc = imgUrl(thumbUrl(f.image_local || f.image_url) || f.image_local || f.image_url || '', true);
-  const dateVal = /** @type {string | null} */ (f.set_added_at || null);
-  const captured = dateVal ? fmtDate(dateVal) : '';
-  const { delBtn, condBadge, owner } = figTileExtras(f);
-  // Manually captured figures have their own dialog (purchase prices, quantity editable); those from sets
-  // the new one without price and without quantity change. The tile decides by the source, so that
-  // BOTH cases are right — even if this list today only
-  // loads `source=set`.
-  const k = tileName();
-  return html`<div class="part-card" tabindex="0" role="button"${k.attr}${f.source === 'manual' ? html` aria-keyshortcuts="Delete"` : ''} data-style="position:relative;cursor:pointer" data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
-    ${rawHtml(delBtn)}
-    ${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'part-img', fade: true, orig: fullUrl(imgSrc), ph: 'figur' }) : html`<span class="image-ph part-img" aria-hidden="true">${placeholderContent('figur')}</span>`}
-    <div class="part-num">${f.fig_number}</div>
-    <div class="part-name">${f.fig_name || '—'}</div>
-    <div class="tile-more"${k.teil(0)}>
-    <div class="part-qty">×${f.total_quantity || f.quantity}</div>
-    ${rawHtml(condBadge)}
-    ${rawHtml(owner)}
-    ${captured ? html`<div data-style="font-size:var(--fs-0);color:var(--mut)">${tRaw('gallery.card.bought')} ${captured}</div>` : ''}
-    </div>
-  </div>`;
-}
-
 /**
  * @param {(Minifig | ManualMinifig)[]} list
  * @param {HTMLElement} [target] target container. Default is #figs-list.
@@ -333,7 +273,7 @@ let _setMinifigsEmpty = null; // null: not loaded yet
 let _manualMinifigsEmpty = null;
 
 /**
- * As for the parts (reconcilePartsEmpty in parts.js): one empty state for the tab, and only if both
+ * As for the parts (reconcilePartsEmpty in parts-filter.js): one empty state for the tab, and only if both
  * lists are empty.
  */
 function reconcileMinifigsEmpty() {
@@ -421,84 +361,6 @@ export function renderManualFigsTable() {
   );
 }
 
-G('btn-add-fig')?.addEventListener('click', async () => {
-  const num = G('af-num-inline')?.value.trim();
-  const res = G('af-inline-result');
-  if (!num) {
-    res.style.color = 'var(--r500)';
-    res.textContent = tRaw('figs.number_required');
-    return;
-  }
-  const price = amountFromField('af-price-inline');
-  const dateOk = purchaseDateValid('af-date');
-  const quantity = quantityFromField('af-qty-inline');
-  if (!price.ok || !quantity.ok || !dateOk) return;
-  const btn = G('btn-add-fig');
-  btn.disabled = true;
-  btn.textContent = '…';
-  res.style.color = 'var(--mut)';
-  res.textContent = tRaw('adding.progress');
-  const d = await api('POST', '/v2/minifigs', {
-    fig_number: num,
-    bl_fig_number: G('af-blnum-inline')?.value.trim() || null,
-    quantity: quantity.value,
-    unit_price: price.value,
-    condition: G('af-condition')?.value || 'N',
-    acquired_at: G('af-date')?.value || null,
-    owner_user_id: selectedOwner('af-owner'),
-    storage: selectedStorage('af-storage'),
-  });
-  btn.disabled = false;
-  btn.textContent = tRaw('gallery.add.submit');
-  if (d.success) {
-    const hintF = priceOriginHint(d.price_from_condition);
-    res.style.color = 'var(--g700)';
-    res.textContent =
-      `${d.fig_number} ${d.action === 'added' ? t('common.added') : t('common.updated')}` +
-      (hintF ? ` — ${hintF}` : '');
-    // The dialog closes; the result including the price hint comes as a message.
-    closeCapture('fig');
-    toast(res.textContent.replace(/^\u2705\s*/, ''), 'success');
-    G('af-num-inline').value = '';
-    G('af-blnum-inline').value = '';
-    G('af-qty-inline').value = '1';
-    G('af-price-inline').value = '';
-    G('af-date').value = '';
-    emptyLocationField('af-storage');
-    loadMinifigs();
-    // With a hint leave it standing longer: three seconds are enough for a check mark, not for a sentence one
-    // is supposed to read.
-    setTimeout(
-      () => {
-        res.textContent = '';
-      },
-      hintF ? 9000 : 3000,
-    );
-  } else {
-    res.style.color = 'var(--r500)';
-    res.textContent = d.error || tRaw('settings.error');
-  }
-});
-
-async function importFigsCsv() {
-  const d = await uploadCsv({
-    field: 'fig-csv-file',
-    path: '/v2/minifigs/import/csv',
-    show: l => csvImportStatus('fig-csv-status', l ? 'running' : 'hide', tRaw('import.running')),
-  });
-  if (d) loadMinifigs();
-}
-
-G('btn-fig-csv-template').onclick = e => {
-  e.preventDefault();
-  const csv =
-    'fig_number,bl_fig_number,quantity,unit_price,condition,acquired_at\nfig-007357,sw0001,1,12.50,N,2024-01-15\nfig-009314,,2,,U,\n';
-  const a = document.createElement('a');
-  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
-  a.download = 'minifigs-template.csv';
-  a.click();
-};
-
 subscribe('stockChanged', () => {
   loadMinifigs();
   loadManualFigsTable();
@@ -509,7 +371,6 @@ registerActions({
   loadMinifigs,
   deleteManualFig,
   filterFigs,
-  importFigsCsv,
 });
 
 registerView('minifigs', {

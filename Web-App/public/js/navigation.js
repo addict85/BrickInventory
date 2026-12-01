@@ -6,15 +6,14 @@ import { G, emptyState, queryAll, queryOne, setHtml, rollKind } from './dom.js';
 import { loggedInAccount, lastImportAt } from './state.js';
 import { loadTrash } from './trash.js';
 import { registerView, runView } from './view-hooks.js';
-import { reportView, reportFilter } from './router.js';
-import { setLocationMode, setScopeMode } from './account-filter.js';
-import { collectionSubtitle } from './account-locations.js';
+import { reportView } from './router.js';
 import { setScrollLabel } from './scrollbar.js';
 import { tRaw } from '../i18n.js';
 import { subscribe, emit } from './events.js';
 import { esc } from './escaping.js';
 import { toast } from './messages.js';
 import { api } from './api.js';
+import { closeMenu } from './menus.js';
 
 /** The nav tab's icon also before the page title, copied from the tab so both stay alike. @param {string | undefined} tab */
 function syncTabTitleIcon(tab) {
@@ -284,82 +283,6 @@ function observeTitle(surface) {
   _titleObserver.observe(h1);
 }
 
-function closeMenu(focusBack = false) {
-  const pop = G('umenu-pop');
-  const inside = !!pop && pop.contains(document.activeElement);
-  if (pop) pop.style.display = 'none';
-  const button = G('btn-umenu');
-  if (button) button.setAttribute('aria-expanded', 'false');
-  if (button && focusBack && inside) button.focus();
-}
-
-/** The visible entries; `admin-only` is hidden for other accounts. */
-function menuEntries() {
-  return /** @type {HTMLElement[]} */ ([...(G('umenu-pop')?.querySelectorAll('[role="menuitem"]') ?? [])]).filter(
-    e => e.style.display !== 'none',
-  );
-}
-
-/** Opens the menu and sets the focus on the first (or last) entry. */
-function openMenu(last = false) {
-  const pop = G('umenu-pop');
-  if (!pop) return;
-  pop.style.display = 'block';
-  G('btn-umenu')?.setAttribute('aria-expanded', 'true');
-  const e = menuEntries();
-  (last ? e[e.length - 1] : e[0])?.focus();
-}
-
-/** Open and close the menu. */
-export function userMenu() {
-  const pop = G('umenu-pop');
-  if (!pop) return;
-  if (pop.style.display !== 'none') {
-    closeMenu();
-    return;
-  }
-  openMenu();
-}
-
-// Keyboard according to the APG pattern "Menu Button": a screen reader announces role=menu, and users then expect
-// arrow keys instead of Tab.
-document.addEventListener('keydown', ev => {
-  const target = ev.target instanceof Element ? ev.target : null;
-  if (target?.id === 'btn-umenu' && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) {
-    ev.preventDefault();
-    openMenu(ev.key === 'ArrowUp');
-    return;
-  }
-  if (!target?.closest('#umenu-pop')) return;
-  const e = menuEntries(),
-    i = e.indexOf(/** @type {HTMLElement} */ (target));
-  const nach = { ArrowDown: (i + 1) % e.length, ArrowUp: (i - 1 + e.length) % e.length, Home: 0, End: e.length - 1 }[
-    ev.key
-  ];
-  if (nach !== undefined) {
-    ev.preventDefault();
-    e[nach]?.focus();
-    return;
-  }
-  if (ev.key === 'Tab') closeMenu();
-});
-
-// Close when someone taps next to it or presses Escape. Escape brings the focus back to the menu button,
-// otherwise it would fall to the page start.
-document.addEventListener('click', ev => {
-  const pop = G('umenu-pop');
-  if (!pop || pop.style.display === 'none') return;
-  if (ev.target instanceof Element && ev.target.closest('.umenu-wrap')) return;
-  closeMenu();
-});
-
-document.addEventListener('keydown', ev => {
-  if (ev.key === 'Escape') {
-    closeMenu(true);
-    closeImportMenus(null, true);
-  }
-});
-
 // Logged out, #content is hidden; the skip link then leads into the login form instead of nowhere.
 document.querySelector('.skip-link')?.addEventListener('click', ev => {
   if (G('content')?.checkVisibility?.() !== false) return;
@@ -370,91 +293,6 @@ document.querySelector('.skip-link')?.addEventListener('click', ev => {
   if (!field) return;
   ev.preventDefault();
   field.focus();
-});
-
-/** Close open import menus, except the one in which `except` lies. @param {Node | null} except */
-function closeImportMenus(except, focusBack = false) {
-  /** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll('details.import-menu[open]')).forEach(d => {
-    if (except && d.contains(except)) return;
-    d.open = false;
-    if (focusBack && d.contains(document.activeElement)) d.querySelector('summary')?.focus();
-  });
-}
-
-// A click next to it closes the menu; a choice within it (file, template) as well.
-document.addEventListener('click', ev => {
-  const target = ev.target instanceof Element ? ev.target : null;
-  closeImportMenus(target);
-  const d = /** @type {HTMLDetailsElement|null} */ (target?.closest('.import-toggle a')?.closest('details') ?? null);
-  if (d) d.open = false;
-});
-
-document.addEventListener('change', ev => {
-  const d =
-    ev.target instanceof Element
-      ? /** @type {HTMLDetailsElement|null} */ (ev.target.closest('details.import-menu'))
-      : null;
-  if (d) d.open = false;
-});
-
-/**
- * Clear all filters of a view (button in the empty state without hits).
- * @param {string} view
- */
-function resetFilter(view) {
-  if (view === 'gallery') {
-    G('gs').value = '';
-    G('gtheme').value = '';
-    setLocationMode('gallery', '');
-    if (G('storage-gallery')) G('storage-gallery').value = '';
-    emit('collectionLoad');
-  } else runView(view, 'reset');
-  reportFilter();
-}
-
-/**
- * Switch — reloads ONLY the affected view, as with the account filter.
- *
- * In the parts tab BOTH lists: since the storage location filter also hits the manually captured parts
- * (getManualParts), switching without loadManualParts() would be a half-applied filter — at the top
- * unfiltered, at the bottom filtered. The same reasoning as for onScopeChange() below.
- * @param {string} view
- */
-export function onStorageChange(view) {
-  const el = G('storage-' + view);
-  if (!el) return;
-  setLocationMode(view, el.value);
-  if (view === 'gallery') emit('collectionLoad');
-  if (view === 'parts') runView('parts', 'reload');
-}
-
-/**
- * Switch — reloads ONLY the affected view.
- *
- * The choice applies per view; reloading all four at the same time would touch three views nobody
- * is looking at right now, and trigger price fetches along the way.
- * @param {string} view
- */
-export function onScopeChange(view) {
-  const el = G('scope-' + view);
-  if (!el) return;
-  setScopeMode(view, el.value);
-  collectionSubtitle(view);
-  if (view === 'gallery') emit('collectionLoad');
-  else if (view === 'finance') emit('financesLoad');
-  // Parts and minifigures each reload TWO lists (from sets, captured by hand): their 'reload' hook.
-  else runView(view, 'reload');
-}
-
-// A real language change rebuilds the open tab. The gallery is only redrawn: a reload
-// emptied the grid in between.
-subscribe('languageChanged', ({ realSwitch }) => {
-  if (!realSwitch) return;
-  const active = /** @type {HTMLElement|null} */ (document.querySelector('.ntab.active'))?.dataset?.tab;
-  if (active === 'finance') emit('financesLoad');
-  else if (active === 'gallery') emit('collectionDraw');
-  else if (active === 'parts' || active === 'minifigs' || active === 'settings' || active === 'monitor')
-    runView(active, 'reload');
 });
 
 /** From a dialog to a page; the dialog's own close button runs first, so it cleans up as usual.
@@ -506,15 +344,11 @@ registerTarget({ view: openView });
 
 registerActions({
   toggleFilter,
-  resetFilter,
-  userMenu,
   openView,
   openTab,
   importInto,
   openComparison,
   viewFromDialog,
-  onScopeChange,
-  onStorageChange,
 });
 
 subscribe('appStart', () => bindTabs());

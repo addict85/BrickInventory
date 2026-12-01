@@ -2,7 +2,7 @@
  * The intermediate dialog when capturing a set only shows steps the
  * browser actually waits for.
  *
- * Counter-check: in public/js/progress.js setStep('metazz', …) → red “every addressed ps identifier also exists in the dialog”.
+ * Counter-check: in public/js/progress-steps.js setStep('metazz', …) → red “every addressed ps identifier also exists in the dialog”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -102,7 +102,7 @@ function reachableSteps() {
   // reachable — there is no passed-through reporter there.
   for (const m of alles.matchAll(/\bsend\(\{\s*step\s*:\s*'([^']+)'/g)) reachable.add(m[1]);
   // A JSON response instead of a stream (domain error, „exists“) makes readSSE() turn it into an event.
-  const read = fs.readFileSync(path.join(ROOT, 'public', 'js', 'progress.js'), 'utf8');
+  const read = fs.readFileSync(path.join(ROOT, 'public', 'js', 'import-stream.js'), 'utf8');
   for (const m of read.matchAll(/onEvent\(\{\s*step:[^,}]*\?\s*'(\w+)'\s*:\s*'(\w+)'/g)) {
     reachable.add(m[1]);
     reachable.add(m[2]);
@@ -143,7 +143,7 @@ function reachableSteps() {
   return reachable;
 }
 
-const gallery = fs.readFileSync(path.join(ROOT, 'public', 'js', 'progress.js'), 'utf8');
+const gallery = fs.readFileSync(path.join(ROOT, 'public', 'js', 'progress-steps.js'), 'utf8');
 const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 
 test('every step in the progress dialog can also reach the browser', () => {

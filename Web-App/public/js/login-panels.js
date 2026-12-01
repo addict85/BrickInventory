@@ -1,0 +1,202 @@
+// The panels of the login mask (login, register, forgot password, forced change, forced second
+// factor) and what decides which login methods it offers. session.js runs the login itself.
+import { emit } from './events.js';
+import { LANG, tRaw } from '../i18n.js';
+import { api, emptyCache } from './api.js';
+import { G, buttonBusy } from './dom.js';
+import { formError, passwordRuleText } from './form.js';
+import { setGallerySets } from './state.js';
+import { removeStartupScaffold } from './start-box.js';
+import { resetGive } from './progress.js';
+import { setupCheckButtonRefresh } from './setup-status.js';
+
+/**
+ * @param {string} name
+ * @param {boolean} [focus] After a click on a switch link: the link disappears with its field, and
+ *   without a new target the focus would state on BODY — keyboard and screen reader would start at the top again.
+ */
+export function showPanel(name, focus = false) {
+  ['login', 'register', 'forgot', 'reset', 'verify', 'maillink', 'required-change', 'second-factor-required'].forEach(
+    p => {
+      const el = G('panel-' + p);
+      if (el) el.style.display = p === name ? 'block' : 'none';
+    },
+  );
+  const panel = G('panel-' + name);
+  const title = panel?.querySelector('h1')?.textContent?.trim();
+  if (title) document.title = `${title} – BrickInventory`;
+  if (!focus || !panel) return;
+  const field = [...panel.querySelectorAll('input:not([type="hidden"]):not([disabled])')].find(
+    e => !e.closest('[hidden],[style*="display: none"]'),
+  );
+  /** @type {HTMLElement | undefined} */ (field)?.focus();
+}
+
+// With the start password the server only allows the change (403 password_change_required); the application would
+// otherwise come up with nothing but errors.
+
+export function showRequiredSwitch() {
+  G('login-screen').style.display = 'flex';
+  removeStartupScaffold();
+  G('app').style.display = 'none';
+  showPanel('required-change');
+  G('lp').value = '';
+  G('required-new').focus();
+}
+// Admin without a second factor: the server only allows its setup (403 second_factor_mandatory);
+// js/second-factor.js draws it into the field.
+export function showSecondRequired() {
+  G('login-screen').style.display = 'flex';
+  removeStartupScaffold();
+  G('app').style.display = 'none';
+  showPanel('second-factor-required');
+  document.dispatchEvent(new CustomEvent('second-factor-required'));
+}
+G('link-register')?.addEventListener('click', e => {
+  e.preventDefault();
+  showPanel('register', true);
+  const rl = G('reg-lang');
+  if (rl && (LANG === 'de' || LANG === 'en')) rl.value = LANG;
+});
+G('link-forgot')?.addEventListener('click', e => {
+  e.preventDefault();
+  showPanel('forgot', true);
+});
+G('link-to-login')?.addEventListener('click', e => {
+  e.preventDefault();
+  showPanel('login', true);
+});
+G('link-forgot-to-login')?.addEventListener('click', e => {
+  e.preventDefault();
+  showPanel('login', true);
+});
+
+G('btn-register')?.addEventListener('click', async () => {
+  const u = G('reg-user').value.trim(),
+    e = G('reg-email').value.trim();
+  const p = G('reg-pass').value,
+    p2 = G('reg-pass2').value;
+  const err = G('reg-err');
+  formError(err, '');
+  if (!u || !e || !p) {
+    formError(
+      err,
+      tRaw('register.req_fields'),
+      [!u && 'reg-user', !e && 'reg-email', !p && 'reg-pass'].filter(x => typeof x === 'string'),
+    );
+    return;
+  }
+  // Too short BEFORE unequal, in the same order as the app (LoginScreen.kt).
+  const rule = passwordRuleText(p);
+  if (rule) {
+    formError(err, rule, ['reg-pass']);
+    return;
+  }
+  if (p !== p2) {
+    formError(err, tRaw('settings.password.mismatch'), ['reg-pass2']);
+    return;
+  }
+  const btn = G('btn-register');
+  const free = buttonBusy(btn);
+  const d = await api('POST', '/v2/auth/register', {
+    username: u,
+    email: e,
+    first_name: G('reg-first').value.trim() || null,
+    last_name: G('reg-last').value.trim() || null,
+    password: p,
+    language: G('reg-lang')?.value || LANG || 'de',
+  });
+  free();
+  if (d.success) {
+    G('reg-form').style.display = 'none';
+    G('reg-success').style.display = 'block';
+    G('reg-success').textContent = tRaw(d.email_sent === false ? 'register.not_sent' : 'register.sent');
+  } else {
+    formError(err, d.error || tRaw('settings.error'));
+  }
+});
+
+G('btn-forgot')?.addEventListener('click', async () => {
+  const email = G('forgot-email').value.trim();
+  const err = G('forgot-err');
+  formError(err, '');
+  if (!email) {
+    formError(err, tRaw('register.email_required'), ['forgot-email']);
+    return;
+  }
+  const btn = G('btn-forgot');
+  const free = buttonBusy(btn);
+  const d = await api('POST', '/v2/auth/forgot-password', { email });
+  free();
+  if (d && d.success === false) {
+    formError(err, d.error || tRaw('common.network_error'), ['forgot-email']);
+    return;
+  }
+  G('forgot-form').style.display = 'none';
+  G('forgot-success').style.display = 'block';
+  G('forgot-success').textContent = d.message || tRaw('reset.link_sent');
+});
+/**
+ * @param {{ expired?: boolean, hint?: string }} [o] expired: the name stays, so that
+ *   one can log in again right away; password and code never — otherwise a press on "log in"
+ *   would be enough for the next person at the device.
+ */
+export function showLogin(o = {}) {
+  G('lp').value = '';
+  G('lc').value = '';
+  G('lc-row').style.display = 'none';
+  G('lc-status').textContent = '';
+  // A shown password does not stay visible for the next login.
+  if (G('lp').type !== 'password') {
+    G('lp').type = 'password';
+    const k = document.querySelector('[data-click="toggleSecret"][data-arg="lp"]');
+    k?.setAttribute('aria-pressed', 'false');
+    k?.querySelector('use')?.setAttribute('href', '#i-eye');
+  }
+  if (!o.expired) G('lu').value = '';
+  const hint = G('login-hint');
+  if (hint) {
+    hint.hidden = !o.expired;
+    hint.textContent = o.expired ? o.hint || tRaw('auth.session_expired') : '';
+  }
+  formError(G('lerr'), '');
+  // What "reset" means for the progress bar is decided in js/progress.js.
+  resetGive();
+  sessionStorage.removeItem('webToken');
+  emptyCache();
+  // Clear sensitive data from all tabs before hiding. Only clear the chart, not its section: it
+  // carries header and period choice, which would otherwise be missing after the next login.
+  ['fin-tbl', 'portfolio-chart', 'portfolio-pnl', 'gallery-grid', 'parts-main', 'monitor-content'].forEach(id => {
+    const el = G(id);
+    if (el) el.replaceChildren();
+  });
+  setGallerySets([]);
+  emit('loggedOut');
+  G('login-screen').style.display = 'flex';
+  removeStartupScaffold();
+  G('app').style.display = 'none';
+  showPanel('login');
+  checkRegistrationEnabled();
+}
+/** Counter of the queries for the login methods. Logout and expired session
+ * both ask; if the older answer arrives last, it no longer counts. */
+let _loginMethodsRun = 0;
+export async function checkRegistrationEnabled() {
+  // The same occasion as the login methods: whoever shows the login page should know whether the
+  // initial setup is still open — at startup as after logout.
+  setupCheckButtonRefresh();
+  const run = ++_loginMethodsRun;
+  // Only stands again once the most recent answer is entered (browser tests wait for it).
+  delete G('login-screen').dataset.loginMethods;
+  try {
+    const d = await api('GET', '/v2/auth/registration-status');
+    if (run !== _loginMethodsRun || d.success === false) return;
+    const wrap = G('link-register-wrap');
+    if (wrap) wrap.style.display = d.enabled ? '' : 'none';
+    // Only offer methods the server supports; if the information is missing (older server), everything stays as it was.
+    if (d.passkey === false && G('btn-passkey')) G('btn-passkey').hidden = true;
+    if (G('link-forgot')) G('link-forgot').hidden = d.forgot_password === false;
+    if (G('forgot-admin')) G('forgot-admin').hidden = d.forgot_password !== false;
+    G('login-screen').dataset.loginMethods = 'loaded';
+  } catch (_) {}
+}
