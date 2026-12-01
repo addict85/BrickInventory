@@ -35,14 +35,14 @@ fun DashboardStats.asView() = MetricsView(
 fun PartsValuationResponse.asView() = PartsValuationView(
     currency = currency,
     parts = parts.map { it.asView() },
-    totalValue = totalValue,
+    valueTotal = valueTotal.asMoney(),
     purchasePricesForeignCurrency = foreignCurrencyPurchases,
 )
 
 fun FigsValuationResponse.asView() = FiguresValuationView(
     currency = currency,
     figs = figs.map { it.asView() },
-    totalValue = totalValue,
+    valueTotal = valueTotal.asMoney(),
     purchasePricesForeignCurrency = foreignCurrencyPurchases,
 )
 
@@ -57,8 +57,6 @@ fun PnlSetRow.asView() = GainRowView(
     quantity = quantity,
     currentPrice = currentPrice.asMoney(),
     baselinePrice = baselinePrice.asMoney(),
-    pnlPct = pnlPct,
-    baselinePnlPct = baselinePnlPct,
     pnlAmount = pnlAmount.asMoney(),
     pnlPercent = pnlPercent,
     baselinePnlPercent = baselinePnlPercent,
@@ -70,7 +68,6 @@ fun PnlSetRow.asView() = GainRowView(
 fun PnlTotals.asView() = GainSumsView(
     purchase = purchase,
     current = current,
-    pnlPct = pnlPct,
     pnlPercent = pnlPercent,
     purchasePricesForeignCurrency = foreignCurrencyPurchases,
     grandTotal = grandTotal,

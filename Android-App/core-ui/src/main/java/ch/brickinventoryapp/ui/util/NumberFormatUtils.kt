@@ -71,12 +71,6 @@ fun fmtMoneyWhole(amount: Double, currencyCode: CurrencyCode?): String = try {
 fun withCurrencyGap(text: String): String =
     text.replace(Regex("""(?<=\p{L})(?=[-−]?\d)|(?<=\d)(?=\p{L})"""), "\u00A0")
 
-/** Like fmtMoney, but from the API's string — `null`/unreadable gives "—". */
-fun fmtMoneyOrDash(amount: String?, currencyCode: CurrencyCode?): String {
-    val v = amount?.toDoubleOrNull() ?: return "—"
-    return fmtMoney(v, currencyCode)
-}
-
 /** Amount WITHOUT currency — for places where the currency already stands next to it. */
 fun fmtAmount(v: Double, minFractionDigits: Int = 2, maxFractionDigits: Int = 2): String {
     val nf = NumberFormat.getNumberInstance(appNumberLocale())

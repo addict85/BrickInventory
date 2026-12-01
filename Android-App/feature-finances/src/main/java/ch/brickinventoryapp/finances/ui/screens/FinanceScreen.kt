@@ -108,7 +108,6 @@ internal fun FinanceScreen(
     val currencyCode = overview?.currency ?: valuation?.currency ?: CurrencyCode.EUR
     // Shared version (util/NumberFormatUtils.kt): the position of symbol and
     // amount is decided by the language, as in the web app.
-    fun fmtPrice(v: String?): String = fmtMoneyOrDash(v, currencyCode)
     fun fmtValue(v: Money?): String = fmtMoneyOrDash(v, currencyCode)
 
     // Without a valuation: loading, failed or genuinely no prices (FinanceWithoutValuation).
@@ -141,8 +140,8 @@ internal fun FinanceScreen(
                 onAll = { actions.resetFinanceCategories() },
             )
             financeSetRows(valuation, showSets, serverUrl, imageLoader, ::fmtValue, onSetClick)
-            financePartRows(partsValuation, showParts, serverUrl, imageLoader, ::fmtPrice, ::fmtValue, onManualClick)
-            financeFigRows(figsValuation, showFigs, serverUrl, imageLoader, ::fmtPrice, ::fmtValue, onManualClick)
+            financePartRows(partsValuation, showParts, serverUrl, imageLoader, ::fmtValue, onManualClick)
+            financeFigRows(figsValuation, showFigs, serverUrl, imageLoader, ::fmtValue, onManualClick)
         }
         FinanceColumns(maxWidth.value, listState, edge, spacing, overviewItems) {
             rows()

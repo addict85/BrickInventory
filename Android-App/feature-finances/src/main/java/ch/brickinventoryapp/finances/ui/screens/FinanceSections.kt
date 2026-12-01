@@ -81,7 +81,7 @@ internal fun LazyListScope.financeGrandTotal(overview: FinanceOverviewView, fmtV
 }
 
 /** Manually entered minifigures, listed one by one. */
-internal fun LazyListScope.financeFigRows(figsValuation: FiguresValuationView?, showFigs: Boolean, serverUrl: String, imageLoader: ImageLoader, fmtPrice: (String?) -> String, fmtValue: (Money?) -> String, onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit) {
+internal fun LazyListScope.financeFigRows(figsValuation: FiguresValuationView?, showFigs: Boolean, serverUrl: String, imageLoader: ImageLoader, fmtValue: (Money?) -> String, onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit) {
     // ── Manually entered minifigures — list individually, like the sets ─
     val figsItems = figsValuation?.figs ?: emptyList()
     if (figsItems.isNotEmpty() && showFigs) {
@@ -112,13 +112,13 @@ internal fun LazyListScope.financeFigRows(figsValuation: FiguresValuationView?, 
         item {
             // Also the server's count — see the reasoning for the parts.
             SubtotalRow(stringResource(R.string.finance_subtotal_minifigs),
-                fmtPrice(figsValuation?.totalValue))
+                fmtValue(figsValuation?.valueTotal))
         }
     }
 }
 
 /** Manually entered parts, listed one by one. */
-internal fun LazyListScope.financePartRows(partsValuation: PartsValuationView?, showParts: Boolean, serverUrl: String, imageLoader: ImageLoader, fmtPrice: (String?) -> String, fmtValue: (Money?) -> String, onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit) {
+internal fun LazyListScope.financePartRows(partsValuation: PartsValuationView?, showParts: Boolean, serverUrl: String, imageLoader: ImageLoader, fmtValue: (Money?) -> String, onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit) {
     // ── Manually entered parts — list individually, like the sets ─────
     val partsItems = partsValuation?.parts ?: emptyList()
     if (partsItems.isNotEmpty() && showParts) {
@@ -149,11 +149,11 @@ internal fun LazyListScope.financePartRows(partsValuation: PartsValuationView?, 
             )
         }
         item {
-            // The total comes from the server (total_value), not from the rows: display_value
-            // is rounded to two places, total_value to four. Over many positions, the app's own
-            // sum would drift against the header tile.
+            // The total comes from the server (value_total), not from the rows: the server sums the
+            // unrounded row values and rounds once. The app's own sum of rounded rows would drift
+            // against the header tile over many positions.
             SubtotalRow(stringResource(R.string.finance_subtotal_parts),
-                fmtPrice(partsValuation?.totalValue))
+                fmtValue(partsValuation?.valueTotal))
         }
     }
 }

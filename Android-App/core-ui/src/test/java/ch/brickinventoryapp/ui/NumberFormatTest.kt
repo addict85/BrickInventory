@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.ui
 
 import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.util.numbersLocale
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtAmount
@@ -62,9 +63,8 @@ class NumberFormatTest {
 
     @Test
     fun `a missing amount gives a dash`() {
-        assertEquals("—", fmtMoneyOrDash(null as String?, CurrencyCode("CHF")))
-        assertEquals("—", fmtMoneyOrDash("keine Zahl", CurrencyCode("CHF")))
-        assert(fmtMoneyOrDash("12.5", CurrencyCode("CHF")).contains("12")) { "a valid value must get through" }
+        assertEquals("—", fmtMoneyOrDash(null, CurrencyCode("CHF")))
+        assert(fmtMoneyOrDash(Money(125_000), CurrencyCode("CHF")).contains("12")) { "a valid value must get through" }
     }
 
     @Test

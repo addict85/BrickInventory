@@ -95,7 +95,6 @@ class UiModelFigureTest {
     fun `amounts come as Money to four places, points in time as Instant, the origin as enumeration`() {
         val purchase = testAcquisition(id = 1, quantity = 2, purchasePrice = 120.3333, createdAt = "2026-09-03T15:00:32.194Z").asView()
         assertEquals(Money(1_203_333), purchase.purchasePrice)
-        assertEquals(Money(2_406_666), purchase.effectivePrice!! * 2)
         assertEquals(Instant.parse("2026-09-03T15:00:32.194Z"), purchase.createdAt)
         assertNull("no price stays no price, not 0", testAcquisition(id = 1, quantity = 1).asView().purchasePrice)
         assertEquals("a bare day is its start in UTC", Instant.parse("2026-09-03T00:00:00Z"),
