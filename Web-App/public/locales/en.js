@@ -411,6 +411,9 @@ window.I18N_EN = {
   'settings.export_rb': 'Export sets for Rebrickable',
   // ── Logged-in devices (token management) ─────────────────────────────────
   'tokens.title': 'Signed-in devices',
+  'tokens.tab': 'Devices',
+  'tokens.moved': 'Signed-in devices are under Account & settings → Devices.',
+  'tokens.moved_link': 'Go to devices',
   'tokens.hint':
     'Every browser and app signed in to your account is listed here. Sign out a lost or sold device here without changing your password.',
   'tokens.none': 'No other devices are signed in.',
@@ -433,10 +436,10 @@ window.I18N_EN = {
   'tokens.revoke_others.text_one': '{n} other device will be signed out. This device stays signed in.',
   'tokens.revoked_n': '{n} devices signed out',
   'tokens.revoked_n_one': '{n} device signed out',
-  'tokens.col.scope': 'Rights',
+  'tokens.col.scope': 'Access',
   'tokens.col.ip': 'Network',
   'tokens.scope.app': 'App (no administrator rights)',
-  'tokens.scope.full': 'full',
+  'tokens.scope.full': 'everything',
   'tls.title': 'Server certificate',
   'tls.hint':
     'This server uses its own certificate authority. Install its root certificate on your devices. Over http:// the file can be swapped on the way: before installing, compare the SHA-256 fingerprint your device shows character by character with the value here (UPGRADE.md#wurzelzertifikat). If it differs, do not install it. The Android app receives it via the QR code.',
@@ -544,7 +547,7 @@ window.I18N_EN = {
   'users.admin_confirm_text': 'This change affects another account.',
   'users.pw_reset_title': 'Reset password',
   'users.pw_reset_title_name': 'Reset password of “{name}”',
-  'settings.password.fill_all': 'Please fill in current and new password',
+  'settings.password.fill_all': 'Please enter a new password.',
 
   'gallery.adding_set': 'Adding set {num}',
   'gallery.delete.accounts':
@@ -1293,9 +1296,9 @@ window.I18N_EN = {
   'qr.access_days': 'The access is then valid for {n} days.',
   'qr.access_days_one': 'The access is then valid for {n} day.',
   'qr.access_default': 'The access stays valid while the device is used (90 days unused).',
-  'qr.access_unlimited': 'The access never expires. You can revoke it under “Signed-in devices”.',
+  'qr.access_unlimited': 'The access never expires. You can revoke it under Account & settings → Devices.',
   'qr.validity_label': 'Access valid for',
-  'qr.validity_default': 'Default (up to the server maximum)',
+  'qr.validity_default': 'Default (server maximum)',
   'qr.validity_1m': '1 month',
   'qr.validity_2m': '2 months',
   'qr.pairing_question':
@@ -1304,7 +1307,7 @@ window.I18N_EN = {
   'qr.pairing_confirm': 'Pair device',
   'qr.pairing_reject': 'Decline',
   'qr.pairing_confirmed': 'Confirmed. “{device}” is collecting its access …',
-  'qr.pairing_done': '“{device}” is paired and listed under “Signed-in devices”.',
+  'qr.pairing_done': '“{device}” is paired and listed under Account & settings → Devices.',
   'qr.pairing_rejected': 'Pairing was declined or has expired. Create a new QR code for a new device.',
   'qr.ca_fp':
     'Root certificate of this server, SHA-256: {fp}. If you install it on the phone, the device must show the same value.',
@@ -1609,7 +1612,8 @@ window.I18N_EN = {
   'gallery.add.scan_uncertain': 'Set {num} is only a guess for the barcode — please check.',
   'gallery.add.scan_no_camera': 'The camera is not available or access was denied.',
   'gallery.add.catalog_missing':
-    'Set {num} cannot be checked right now: the set catalogue has not been loaded yet, because Rebrickable was not reachable so far or the key is missing (Settings → Rebrickable). You can add it anyway — name and picture follow once the catalogue is there.',
+    'Set {num} cannot be checked right now because Rebrickable is not reachable. You can add it anyway — name and picture follow.',
+  'gallery.add.catalog_missing_admin': 'Is the key missing? Check under More → Server administration → Rebrickable.',
   'detail.alert_price_ph': 'Price limit',
   'finance.price_status_short': 'Status',
   'finance.per': '{price} each',

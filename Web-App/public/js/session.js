@@ -18,6 +18,7 @@ import { checkSession, sessionUnresolved, removeStartupScaffold, waitForStartup,
 import { initScrollbar } from './scrollbar.js';
 import {
   checkRegistrationEnabled,
+  showCodeRow,
   showLogin,
   showPanel,
   showRequiredSwitch,
@@ -300,7 +301,7 @@ G('btn-login').onclick = doLogin;
 // The server asks unknown names for a code too (no hint which names exist): a corrected name starts over.
 G('lu').addEventListener('input', () => {
   if (G('lc-row').style.display === 'none') return;
-  G('lc-row').style.display = 'none';
+  showCodeRow(false);
   G('lc').value = '';
   G('lc-status').textContent = '';
 });
@@ -326,7 +327,7 @@ function loginFieldsFilled() {
  * one. A passkey works instead of the code (js/passkeys.js).
  * @param {import('../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
 function askSecondFactor(d, code) {
-  G('lc-row').style.display = '';
+  showCodeRow(true);
   G('lc').value = '';
   G('lc-status').textContent = '';
   G('lc-passkey').hidden = !d.passkey;
@@ -390,7 +391,7 @@ async function doLogin() {
     askSecondFactor(d, code);
     return;
   }
-  G('lc-row').style.display = 'none';
+  showCodeRow(false);
   G('lc').value = '';
   G('lc-status').textContent = '';
   // The server did not set the cookie at all: opening the app would mean "expired" again right away.

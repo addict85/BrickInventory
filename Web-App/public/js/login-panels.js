@@ -142,6 +142,16 @@ G('btn-forgot')?.addEventListener('click', async () => {
   G('forgot-success').textContent = d.message || tRaw('reset.link_sent');
 });
 /**
+ * The code row offers "Passkey statt Code verwenden" itself; a second passkey button below the form
+ * would be two passkey choices side by side. The attribute keeps #btn-passkey's own hidden state.
+ * @param {boolean} shown
+ */
+export function showCodeRow(shown) {
+  G('lc-row').style.display = shown ? '' : 'none';
+  G('btn-passkey')?.toggleAttribute('data-code-asked', shown);
+}
+
+/**
  * @param {{ expired?: boolean, hint?: string }} [o] expired: the name stays, so that
  *   one can log in again right away; password and code never — otherwise a press on "log in"
  *   would be enough for the next person at the device.
@@ -149,7 +159,7 @@ G('btn-forgot')?.addEventListener('click', async () => {
 export function showLogin(o = {}) {
   G('lp').value = '';
   G('lc').value = '';
-  G('lc-row').style.display = 'none';
+  showCodeRow(false);
   G('lc-status').textContent = '';
   // A shown password does not stay visible for the next login.
   if (G('lp').type !== 'password') {

@@ -7,6 +7,12 @@
  * Counter-check (measured 05.11.2026, bundle rebuilt): in importWantedCsv
  * again `selectedOwner()` without an identifier → red: „Zielkonto im Upload“
  * (owner_user_id was missing in the form).
+ *
+ * The same page at 1280 px: the account names fit into „Konto“, and the trash button of a wanted
+ * row is visible without the pointer on it (with a mouse it used to appear only on hover).
+ * Counter-checks (measured 02.12.2026, each alone):
+ *   A  #mk-owner-box back to max-150 → red: „account names fit“
+ *   B  @media (hover:hover){.mk-row .ca{opacity:.6} …} removed → red: „delete button visible“
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -30,6 +36,47 @@ test('wishlist: CSV import into the selected account', { timeout: 120_000 }, asy
     && getComputedStyle(document.getElementById('mk-owner-box')).display !== 'none'`,
     'Konto-Feld',
   );
+  await t.test('account names fit into the field', async () => {
+    // The longest name against the select's inner width, measured in its own font.
+    const room = await b.evaluate(`(() => {
+      const sel = document.getElementById('mk-owner');
+      const probe = document.createElement('span');
+      probe.style.cssText = 'position:absolute;white-space:pre;visibility:hidden';
+      probe.style.font = getComputedStyle(sel).font;
+      document.body.append(probe);
+      const widest = Math.max(...[...sel.options].map(o => { probe.textContent = o.text; return probe.getBoundingClientRect().width; }));
+      probe.remove();
+      const cs = getComputedStyle(sel);
+      return sel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - widest; })()`);
+    assert.ok(room >= 0, `account names fit (${room.toFixed(1)} px short)`);
+  });
+
+  await t.test('the delete button of a wanted row is visible without hovering', async () => {
+    await until(`!!document.querySelector('.mk-row .ca')`, 'wanted row');
+    // Headless Chrome reports hover:none and CDP cannot emulate a mouse; so the page gets the rules a
+    // desktop with a mouse would apply: (hover:hover) blocks unwrapped, (hover:none) blocks dropped.
+    await b.evaluate(`(() => {
+      for (const sheet of document.styleSheets) {
+        let rules;
+        try { rules = sheet.cssRules; } catch { continue; }
+        for (let i = rules.length - 1; i >= 0; i--) {
+          const r = rules[i];
+          if (!(r instanceof CSSMediaRule)) continue;
+          if (/^\\(hover:\\s*none\\)$/.test(r.conditionText)) sheet.deleteRule(i);
+          else if (/^\\(hover:\\s*hover\\)$/.test(r.conditionText)) {
+            const inner = [...r.cssRules].map(x => x.cssText);
+            sheet.deleteRule(i);
+            for (const text of inner.reverse()) sheet.insertRule(text, i);
+          }
+        }
+      }
+      return true; })()`);
+    await b.tab('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
+    assert.equal(await b.evaluate(`document.querySelector('.mk-row').matches(':hover')`), false);
+    const opacity = await b.evaluate(`Number(getComputedStyle(document.querySelector('.mk-row .ca')).opacity)`);
+    assert.ok(opacity >= 0.5, `delete button visible (opacity ${opacity})`);
+  });
+
   // Intercept the upload instead of sending it to the server: what is checked is what the UI sends.
   await b.evaluate(`(() => {
     const original = window.fetch.bind(window);

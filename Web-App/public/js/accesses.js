@@ -8,6 +8,7 @@ import { html, safeUrl } from './escaping.js';
 import { confirmDelete, withStepUp } from './confirm-prompt.js';
 import { registerView } from './view-hooks.js';
 import { viewState } from './view-state.js';
+import { jumpTo } from './targets.js';
 
 const accessesState = viewState(() => ({
   // Account access: app tokens, QR sign-in and the TLS certificate for the app.
@@ -214,28 +215,28 @@ async function signedInDevices() {
 /** @param {boolean} current */
 const currentBadge = current => (current ? html` <span class="rb ra">${tRaw('tokens.current')}</span>` : '');
 
-/** @param {import('../../frontend-types/contract').BrowserSession} s */
-function sessionRow(s) {
+/** @param {import('../../frontend-types/contract').BrowserSession} s @param {boolean} withNetwork */
+function sessionRow(s, withNetwork) {
   const name = s.device || tRaw('tokens.kind.browser');
   return html`<tr>
       <td><strong>${name}</strong> <span class="rb ru">${tRaw('tokens.kind.browser')}</span>${currentBadge(s.current)}</td>
       <td>${tokenDate(s.signed_in_at)}</td>
       <td>${tokenDate(s.last_used)}</td>
       <td>${tRaw('tokens.scope.full')}</td>
-      <td>—</td>
+      ${withNetwork ? html`<td>—</td>` : ''}
       <td>${tokenDate(s.expires_at)}</td>
       <td>${s.current ? '' : html`<button class="btn bd btn-sm" data-click="revokeSession"${genuine()} data-arg="${s.session_id}" data-arg2="${name}" aria-label="${tRaw('confirm.btn.device_logout')}: ${name}">${ico('logout')}</button>`}</td>
     </tr>`;
 }
 
-/** @param {import('../../frontend-types/contract').AppToken} tk */
-function tokenRow(tk) {
+/** @param {import('../../frontend-types/contract').AppToken} tk @param {boolean} withNetwork */
+function tokenRow(tk, withNetwork) {
   return html`<tr>
       <td><strong>${tk.label || '—'}</strong> <span class="rb ru">${tRaw('tokens.kind.app')}</span>${currentBadge(tk.current)}</td>
       <td>${tokenDate(tk.created_at)}</td>
       <td>${tokenDate(tk.last_used)}</td>
       <td>${tk.scope === 'voll' ? tRaw('tokens.scope.full') : tRaw('tokens.scope.app')}</td>
-      <td>${tk.ip_range || '—'}</td>
+      ${withNetwork ? html`<td>${tk.ip_range || '—'}</td>` : ''}
       <td>${tk.never_expires ? tRaw('tokens.never') : tokenDate(tk.expires_at)}${tk.hard_expires_at ? html` <span class="rb ra" title="${tokenDate(tk.hard_expires_at)}">${tRaw('tokens.fixed')}</span>` : ''}</td>
       <td>${tk.current ? '' : html`<button class="btn bd btn-sm" data-click="revokeToken"${genuine()} data-arg="${tk.token_id}" data-arg2="${tk.label || ''}" aria-label="${tRaw('confirm.btn.device_logout')}: ${tk.label || '—'}">${ico('logout')}</button>`}</td>
     </tr>`;
@@ -252,7 +253,9 @@ export async function loadTokens() {
   // This device first, then browsers and apps by last use.
   const sessions = [...d.sessions].sort((a, b) => Number(b.current) - Number(a.current));
   const tokens = [...d.tokens].sort((a, b) => Number(b.current) - Number(a.current));
-  const rows = [...sessions.map(sessionRow), ...tokens.map(tokenRow)];
+  // Only app tokens bound to a network (QR pairing) have a value; a column of dashes says nothing.
+  const withNetwork = tokens.some(tk => !!tk.ip_range);
+  const rows = [...sessions.map(s => sessionRow(s, withNetwork)), ...tokens.map(tk => tokenRow(tk, withNetwork))];
   const onlyThis = sessions.length + tokens.length === [...sessions, ...tokens].filter(x => x.current).length;
   setHtml(
     target,
@@ -260,7 +263,7 @@ export async function loadTokens() {
       rows.length
         ? html`<div class="tw"><table class="dt" aria-label="${tRaw('tokens.title')}"><thead><tr>
       <th>${tRaw('tokens.col.label')}</th><th>${tRaw('tokens.col.created')}</th>
-      <th>${tRaw('tokens.col.last_used')}</th><th>${tRaw('tokens.col.scope')}</th><th>${tRaw('tokens.col.ip')}</th>
+      <th>${tRaw('tokens.col.last_used')}</th><th>${tRaw('tokens.col.scope')}</th>${withNetwork ? html`<th>${tRaw('tokens.col.ip')}</th>` : ''}
       <th>${tRaw('tokens.col.expires')}</th><th>${tRaw('users.col.actions')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
         : ''
     }
@@ -395,10 +398,20 @@ async function revokeOtherTokens() {
   loadTokens();
 }
 
+/** From the Android-App page, where the list used to be, to its place in the account. @param {Event} [ev] */
+function openDevices(ev) {
+  ev?.preventDefault();
+  jumpTo('view', 'profile');
+  const heading = G('account-t-devices');
+  (heading?.closest('.ssec') ?? heading)?.scrollIntoView({ block: 'start' });
+  heading?.focus({ preventScroll: true });
+}
+
 // ── Register handlers with the dispatcher (see js/registry.js) ──────────────
 // Names below are registry-exposed (index.html/connection.js/tests) — kept unchanged.
 registerActions({
   loadTokens,
+  openDevices,
   rejectQrPairing,
   confirmQrPairing,
   revokeOtherTokens,
@@ -406,9 +419,5 @@ registerActions({
   revokeToken,
 });
 
-registerView('app', {
-  open: () => {
-    loadTokens();
-    loadTls();
-  },
-});
+registerView('app', { open: loadTls });
+registerView('profile', { open: loadTokens });
