@@ -51,7 +51,7 @@ import javax.inject.Singleton
  * ([LegacyTokenTakeover]) each have a class of their own: they keep no state of the mirrors.
  */
 @Singleton
-class TokenStore @Inject constructor(
+public class TokenStore @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val vault: TokenEncryption,
     /** Pins for the invalidation job and the one-time cleanup tasks at start. */
@@ -95,16 +95,16 @@ class TokenStore @Inject constructor(
     private val details = TokenDetails(dataStore, device, pauseUntilUnlock, lock)
     private val legacy = LegacyTokenTakeover(dataStore, vault)
 
-    val serverUrl: Flow<String> = details.flow(ADDRESS).map(::lowercaseScheme)
+    public val serverUrl: Flow<String> = details.flow(ADDRESS).map(::lowercaseScheme)
     /**
      * The bearer token in plaintext, only from the encrypted value ([AUTH_TOKEN] never applies).
      * A locked keystore is waited for and caught up on (util/VaultFinding.readToken).
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val authToken: Flow<String> = dataStore.data.map { prefs -> prefs[AUTH_TOKEN_ENC] }
+    public val authToken: Flow<String> = dataStore.data.map { prefs -> prefs[AUTH_TOKEN_ENC] }
         .distinctUntilChanged()
         .transformLatest { secret -> readToken(vault, secret, null, report = { emit(it) }, wait = pauseUntilUnlock, lock = lock) }
-    val username:  Flow<String> = details.flow(NAME)
+    public val username:  Flow<String> = details.flow(NAME)
 
     // Mirrors for the OkHttp interceptor, which must not block on its threads: a synchronous
     // .value read per request. Memory leads and the DataStore follows, since the sign-in fires
@@ -120,7 +120,7 @@ class TokenStore @Inject constructor(
     // Only in memory: a pairing the process does not survive is aborted.
     private val _pairingTarget = MutableStateFlow<String?>(null)
     override val pairingTargetState: StateFlow<String?> = _pairingTarget.asStateFlow()
-    fun pairingTarget(url: String?) {
+    public fun pairingTarget(url: String?) {
         _pairingTarget.value = url
     }
 
@@ -204,7 +204,7 @@ class TokenStore @Inject constructor(
         }
     }
 
-    suspend fun saveServerUrl(url: String) {
+    public suspend fun saveServerUrl(url: String) {
         // Normalize: lowercase scheme (http/https), trim trailing slash
         val normalized = lowercaseScheme(url.trim().trimEnd('/'))
         // First into memory, then onto disk (see serverUrlState).
@@ -258,7 +258,7 @@ class TokenStore @Inject constructor(
      * Store the token, only encrypted now. The old plaintext entry is removed in the same
      * step — otherwise it would stay readable, and the encryption would be decoration.
      */
-    suspend fun saveAuthToken(token: String) = tokenLimit.write {
+    public suspend fun saveAuthToken(token: String): Unit = tokenLimit.write {
         writeToken(token, NetworkPolicy.origin(serverUrlNow()), loggedInAt = System.currentTimeMillis())
     }
 
@@ -347,11 +347,11 @@ class TokenStore @Inject constructor(
      * token (deleted, altered, copied) it counts as expired: otherwise removing it would
      * restart the clock. Locked it cannot be read; then it is checked on the next start.
      */
-    suspend fun loginExpired(now: Long = System.currentTimeMillis()): Boolean =
+    public suspend fun loginExpired(now: Long = System.currentTimeMillis()): Boolean =
         signIn.expired(tokenNow().ifBlank { return false }, now, ::tokenNow)
 
     /** Less than [LOGIN_WARNING_DAYS] left: the session asks for a new sign-in in time. */
-    suspend fun loginExpiresSoon(now: Long = System.currentTimeMillis()): Boolean =
+    public suspend fun loginExpiresSoon(now: Long = System.currentTimeMillis()): Boolean =
         signIn.expiresSoon(tokenNow().ifBlank { return false }, now)
 
     /**
@@ -363,9 +363,9 @@ class TokenStore @Inject constructor(
     override suspend fun adoptOldToken(): Boolean = legacy.adoptOldToken()
 
     /** Right after unlocking (BrickInventoryApp, ACTION_USER_PRESENT); see [LegacyTokenTakeover]. */
-    override suspend fun levelTokenHigh() = legacy.levelTokenHigh()
+    override suspend fun levelTokenHigh(): Unit = legacy.levelTokenHigh()
 
-    suspend fun saveUsername(name: String) {
+    public suspend fun saveUsername(name: String) {
         val secret = details.encrypt(NAME, name)
         dataStore.edit { it.set(NAME, secret) }
     }

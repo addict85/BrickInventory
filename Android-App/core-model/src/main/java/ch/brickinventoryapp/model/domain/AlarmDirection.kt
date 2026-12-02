@@ -17,12 +17,12 @@ import kotlinx.serialization.encoding.Encoder
  * value of API v1: rows stored before the move to v2 still carry it.
  */
 @Serializable(with = AlarmDirectionSerializer::class)
-enum class AlarmDirection(val identifier: String, private val v1: String) {
+public enum class AlarmDirection(public val identifier: String, private val v1: String) {
     BELOW("below", "unter"),
     OVER("above", "ueber");
 
-    companion object {
-        fun from(identifier: String?): AlarmDirection? = identifier?.trim()?.lowercase()?.let { w ->
+    public companion object {
+        public fun from(identifier: String?): AlarmDirection? = identifier?.trim()?.lowercase()?.let { w ->
             entries.firstOrNull { it.identifier == w || it.v1 == w }
         }
     }
@@ -33,7 +33,7 @@ enum class AlarmDirection(val identifier: String, private val v1: String) {
  * the server's default: a new value shall not discard the whole list.
  */
 @OptIn(InternalSerializationApi::class, ExperimentalSerializationApi::class)
-object AlarmDirectionSerializer : KSerializer<AlarmDirection> {
+internal object AlarmDirectionSerializer : KSerializer<AlarmDirection> {
     override val descriptor: SerialDescriptor =
         buildSerialDescriptor(AlarmDirection::class.java.name, SerialKind.ENUM) {
             AlarmDirection.entries.forEach { element(it.identifier, buildSerialDescriptor(it.identifier, StructureKind.OBJECT)) }

@@ -15,7 +15,7 @@ import ch.brickinventoryapp.model.util.resolveThumbUrl
  * again; [fullViaProxy] for parts and figures.
  */
 @Composable
-fun rememberTileImageWithFallback(
+public fun rememberTileImageWithFallback(
     serverUrl: String,
     imageLocal: String?,
     imageUrl: String?,

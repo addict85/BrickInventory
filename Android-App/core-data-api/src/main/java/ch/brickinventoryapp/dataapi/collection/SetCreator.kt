@@ -11,25 +11,25 @@ import kotlinx.coroutines.flow.Flow
  * via the event stream ([SetCreateSseClient]); the interface lets
  * adding be checked without network and settings.
  */
-interface SetCreator {
-    fun create(
+public interface SetCreator {
+    public fun create(
         setNumber: String, quantity: Int, purchasePrice: Money?,
         condition: Condition?, ownerUserId: Int?, storage: String? = null,
     ): Flow<SetCreateStep>
 
     /** With purchase currency and date; a creator that does not know them sends without. */
-    fun create(wish: EntryRequest): Flow<SetCreateStep> =
+    public fun create(wish: EntryRequest): Flow<SetCreateStep> =
         create(wish.setNumber, wish.quantity, wish.purchasePrice, wish.condition, wish.owner, wish.storageLocation)
 }
 
 /** What the server reports during creation; the last step is Done, Failure or NoConnection. */
-sealed class SetCreateStep {
-    data class MasterData(val name: String?) : SetCreateStep()
-    object Image : SetCreateStep()
-    object FastDone : SetCreateStep()
-    data class Done(val outcome: SetRecorded) : SetCreateStep()
+public sealed class SetCreateStep {
+    public data class MasterData(val name: String?) : SetCreateStep()
+    public object Image : SetCreateStep()
+    public object FastDone : SetCreateStep()
+    public data class Done(val outcome: SetRecorded) : SetCreateStep()
     /** The server's sentence; empty: the stream broke off, whether the set was created is open. */
-    data class Failure(val message: String) : SetCreateStep()
+    public data class Failure(val message: String) : SetCreateStep()
     /** No connection established — the request never reached the server. */
-    object NoConnection : SetCreateStep()
+    public object NoConnection : SetCreateStep()
 }

@@ -8,7 +8,7 @@ import java.time.Instant
  * end value, change. A canvas has no semantics of its own; without this the
  * chart would be invisible to screen readers.
  */
-data class ChartSummary(
+public data class ChartSummary(
     val of: Instant,
     val until: Instant,
     val begin: Double,
@@ -17,7 +17,7 @@ data class ChartSummary(
 )
 
 /** Null without a history; days, values and change as the server sent them. */
-fun chartSummary(chart: OverviewChartView): ChartSummary? {
+public fun chartSummary(chart: OverviewChartView): ChartSummary? {
     if (!chart.enoughHistory || chart.points.size < 2) return null
     val first = chart.points.first()
     val last = chart.points.last()

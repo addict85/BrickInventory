@@ -32,7 +32,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * [theme] gives the button its own name for TalkBack („Mehr zu Preisalarme“).
  */
 @Composable
-fun ExplainText(
+public fun ExplainText(
     short: String,
     more: String,
     style: TextStyle = MaterialTheme.typography.bodyMedium,

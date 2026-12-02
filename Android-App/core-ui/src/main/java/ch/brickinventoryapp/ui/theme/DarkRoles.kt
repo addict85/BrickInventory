@@ -8,24 +8,24 @@ import ch.brickinventoryapp.model.appearance.Design
  */
 
 /** Werkbank is already dark and has no variant of its own. */
-fun hasDarkVersion(design: Design): Boolean = design.identifier in DarkTokens.designs
+public fun hasDarkVersion(design: Design): Boolean = design.identifier in DarkTokens.designs
 
 /** A token of the dark variant: first the theme (including `erbt`), then the base. */
-fun darkToken(design: Design, token: String): String? {
+internal fun darkToken(design: Design, token: String): String? {
     val own = DarkTokens.designs[design.identifier] ?: DarkTokens.designs.getValue(Design.DEFAULT.identifier)
     val inherited = own["erbt"]?.let { DarkTokens.designs[it] }.orEmpty()
     return own[token]?.takeIf { token != "erbt" } ?: inherited[token] ?: DarkTokens.basis[token]
 }
 
 /** "#rrggbb" as opaque ARGB. */
-fun argb(hex: String): Long = 0xFF000000L or hex.removePrefix("#").toLong(16)
+internal fun argb(hex: String): Long = 0xFF000000L or hex.removePrefix("#").toLong(16)
 
 /**
  * The dark variant's Material roles, from the tokens: the same mapping
  * as the Werkbank scheme (Theme.kt), only with the theme's brand colors.
  * As numbers, so the mapping is testable without Compose.
  */
-data class DarkRoles(
+public data class DarkRoles(
     val primary: Long, val onPrimary: Long, val primaryContainer: Long, val onPrimaryContainer: Long,
     val secondary: Long, val onSecondary: Long, val secondaryContainer: Long, val onSecondaryContainer: Long,
     val tertiary: Long, val onTertiary: Long, val tertiaryContainer: Long, val onTertiaryContainer: Long,
@@ -36,7 +36,7 @@ data class DarkRoles(
     val chartNew: Long, val chartUsed: Long, val chartRaster: Long, val chartDimmed: Long,
 )
 
-fun darkRoles(design: Design): DarkRoles {
+internal fun darkRoles(design: Design): DarkRoles {
     fun t(name: String) = argb(darkToken(design, name) ?: error("Token --$name is missing in the dark version"))
     // Selected chips and the small button carry secondaryContainer, in the dark theme in the tone
     // of the primary color: amber next to light blue (brick, classic) would be two accents.
@@ -64,14 +64,14 @@ fun darkRoles(design: Design): DarkRoles {
 }
 
 /** Colors of the brick decoration as ARGB: studs over the edge, the slate tile and its text. */
-data class BrickDecorColors(val studs: Long, val slate: Long, val onSlate: Long)
+internal data class BrickDecorColors(val studs: Long, val slate: Long, val onSlate: Long)
 
 /**
  * The brick decoration in the dark variant of „brick“, as with [data-dunkel] on the web (`themes/brick.css`):
  * studs --b400, slate tile --b600 with text --auf-primaer. In light mode they're the same tokens from
  * DesignTokens.kt; hardcoded, the light tones stayed in place even in the dark theme.
  */
-fun darkBrickDecor(): BrickDecorColors {
+internal fun darkBrickDecor(): BrickDecorColors {
     fun t(name: String) = argb(darkToken(Design.BRICK, name) ?: error("Token --$name is missing in the dark version"))
     return BrickDecorColors(studs = t("b400"), slate = t("b600"), onSlate = t("auf-primaer"))
 }

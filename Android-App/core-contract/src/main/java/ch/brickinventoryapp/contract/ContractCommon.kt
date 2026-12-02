@@ -15,13 +15,13 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 
 @Serializable
-data class AccountName(
+public data class AccountName(
     @SerialName("id") val id: Int,
     @SerialName("username") val username: String,
 )
 
 @Serializable
-data class BrickLinkRef(
+public data class BrickLinkRef(
     @SerialName("type") val type: String,
     @SerialName("number") val number: String,
     @SerialName("url") val url: String? = null,
@@ -30,7 +30,7 @@ data class BrickLinkRef(
 )
 
 @Serializable
-data class ComponentHeader(
+public data class ComponentHeader(
     @SerialName("number") val number: String,
     @SerialName("name") val name: String? = null,
     @SerialName("color_id") val colorId: Int? = null,
@@ -46,7 +46,7 @@ data class ComponentHeader(
 )
 
 @Serializable
-data class ConfigExport(
+public data class ConfigExport(
     @SerialName("version") val version: String = "",
     @SerialName("exported_at") val exportedAt: String = "",
     @SerialName("exported_by") val exportedBy: String? = null,
@@ -55,7 +55,7 @@ data class ConfigExport(
 )
 
 @Serializable
-data class CsvImportResult(
+public data class CsvImportResult(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
     @SerialName("added") val added: Int = 0,
@@ -71,7 +71,7 @@ data class CsvImportResult(
 )
 
 @Serializable
-data class CsvImportRow(
+public data class CsvImportRow(
     @SerialName("set_number") val setNumber: String = "",
     @SerialName("row") val row: Int = 0,
     @SerialName("success") val success: Boolean = false,
@@ -92,19 +92,19 @@ data class CsvImportRow(
 )
 
 @Serializable
-data class Done(
+public data class Done(
     @SerialName("success") val success: Boolean,
 )
 
 @Serializable
-data class ErrorResponse(
+public data class ErrorResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("error") val error: String,
     @SerialName("code") val code: String,
 )
 
 @Serializable
-data class FigValuationItem(
+public data class FigValuationItem(
     @SerialName("id") val id: Int?,
     @SerialName("quantity") val quantity: Int,
     @SerialName("image_url") val imageUrl: String?,
@@ -145,7 +145,7 @@ data class FigValuationItem(
 )
 
 @Serializable
-data class GenericAdminResponse(
+public data class GenericAdminResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("condition") val condition: String? = null,
     @SerialName("message") val message: String = "",
@@ -162,7 +162,7 @@ data class GenericAdminResponse(
 )
 
 @Serializable
-data class GenericResponse(
+public data class GenericResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("new_quantity") val newQuantity: Int = 0,
     @SerialName("from_user_id") val fromUserId: Int = 0,
@@ -186,7 +186,7 @@ data class GenericResponse(
 )
 
 @Serializable
-data class Minifig(
+public data class Minifig(
     @SerialName("id") val id: Int? = null,
     @SerialName("in_sets") val inSets: String? = null,
     @SerialName("set_number") val setNumber: String? = null,
@@ -208,7 +208,7 @@ data class Minifig(
 )
 
 @Serializable
-data class MinifigsResponse(
+public data class MinifigsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int = 0,
     @SerialName("figs") val figs: List<Minifig>,
@@ -217,7 +217,7 @@ data class MinifigsResponse(
 )
 
 @Serializable
-data class Part(
+public data class Part(
     @SerialName("part_number") val partNumber: String,
     @SerialName("bl_part_number") val blPartNumber: String?,
     @SerialName("part_name") val partName: String?,
@@ -236,7 +236,7 @@ data class Part(
 )
 
 @Serializable
-data class PartValuationItem(
+public data class PartValuationItem(
     @SerialName("id") val id: Int?,
     @SerialName("quantity") val quantity: Int,
     @SerialName("image_url") val imageUrl: String?,
@@ -280,7 +280,7 @@ data class PartValuationItem(
 )
 
 @Serializable
-data class PartsResponse(
+public data class PartsResponse(
     @SerialName("source") val source: String?,
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
@@ -292,13 +292,13 @@ data class PartsResponse(
 )
 
 @Serializable
-data class PdfInput(
+public data class PdfInput(
     @SerialName("sets") val sets: List<PdfInputSetsEntry> = emptyList(),
     @SerialName("parts") val parts: List<PdfInputPartsEntry> = emptyList(),
 )
 
 @Serializable
-data class PdfInputPartsEntry(
+public data class PdfInputPartsEntry(
     @SerialName("part_number") val partNumber: String,
     @SerialName("bl_part_number") val blPartNumber: String? = null,
     @SerialName("part_name") val partName: String? = null,
@@ -312,20 +312,20 @@ data class PdfInputPartsEntry(
 )
 
 @Serializable
-data class PdfInputSetsEntry(
+public data class PdfInputSetsEntry(
     @SerialName("set_number") val setNumber: String,
     @SerialName("name") val name: String? = null,
 )
 
 @Serializable
-data class SecondFactorRequest(
+public data class SecondFactorRequest(
     @SerialName("password") val password: String? = null,
     @SerialName("code") val code: String? = null,
     @SerialName("passkey") @EncodeDefault(EncodeDefault.Mode.NEVER) val passkey: JsonObject? = null,
 )
 
 @Serializable
-data class UpdateManualItemRequest(
+public data class UpdateManualItemRequest(
     @SerialName("quantity") val quantity: Int,
     @SerialName("quantity_delta") @EncodeDefault(EncodeDefault.Mode.NEVER) val quantityDelta: Int? = null,
     @SerialName("unit_price") val unitPrice: Double? = null,
@@ -334,7 +334,7 @@ data class UpdateManualItemRequest(
 )
 
 @Serializable
-data class UsingSet(
+public data class UsingSet(
     @SerialName("set_number") val setNumber: String,
     @SerialName("set_name") val setName: String? = null,
     @SerialName("quantity") val quantity: Int,
@@ -344,7 +344,7 @@ data class UsingSet(
 )
 
 @Serializable
-data class UsingSetsResponse(
+public data class UsingSetsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("item") val item: ComponentHeader? = null,
     @SerialName("sets") val sets: List<UsingSet>,

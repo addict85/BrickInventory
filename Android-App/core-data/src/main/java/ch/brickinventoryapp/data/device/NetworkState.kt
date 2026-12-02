@@ -15,18 +15,18 @@ import javax.inject.Singleton
  * Wi-Fi (hotspot) counts as mobile.
  */
 @Singleton
-class NetworkState internal constructor(private val measure: () -> Kind) {
+public class NetworkState internal constructor(private val measure: () -> Kind) {
     /** The measurement via the ConnectivityManager; the internal path gives tests a fixed situation. */
-    @Inject constructor(@ApplicationContext context: Context) : this({ miss(context) })
+    @Inject public constructor(@ApplicationContext context: Context) : this({ miss(context) })
 
     /**
      * The four situations. They exclude each other — that is the reason for an
      * enumeration instead of three yes/no questions: the caller should not have to
      * decide itself what applies if two of them were true.
      */
-    enum class Kind { NO_NETWORK, WIFI, MOBILE, ROAMING }
+    public enum class Kind { NO_NETWORK, WIFI, MOBILE, ROAMING }
 
-    fun current(): Kind = measure()
+    public fun current(): Kind = measure()
 
     /**
      * When a temporarily failed fetch is tried again: with a growing
@@ -34,15 +34,15 @@ class NetworkState internal constructor(private val measure: () -> Kind) {
      * waiting in fixed steps would only keep the loading indicator open.
      */
     @Singleton
-    class RetryPolicy internal constructor(
+    public class RetryPolicy internal constructor(
         private val network: () -> Kind,
         private val attempts: Int,
         private val firstPause: Long,
         private val wait: suspend (Long) -> Unit,
     ) {
-        @Inject constructor(networkState: NetworkState) : this(networkState::current, ATTEMPTS, FIRST_PAUSE_MS, { delay(it) })
+        @Inject public constructor(networkState: NetworkState) : this(networkState::current, ATTEMPTS, FIRST_PAUSE_MS, { delay(it) })
 
-        suspend fun <T> retry(call: suspend () -> Outcome<T>): Outcome<T> {
+        public suspend fun <T> retry(call: suspend () -> Outcome<T>): Outcome<T> {
             var pause = firstPause
             repeat(attempts - 1) {
                 val r = call()
@@ -54,19 +54,19 @@ class NetworkState internal constructor(private val measure: () -> Kind) {
         }
 
         /** The same rule with fewer attempts — where someone waits for the answer and wants to page on. */
-        fun atMost(n: Int): RetryPolicy = RetryPolicy(network, n.coerceIn(1, attempts), firstPause, wait)
+        public fun atMost(n: Int): RetryPolicy = RetryPolicy(network, n.coerceIn(1, attempts), firstPause, wait)
 
-        companion object {
-            const val ATTEMPTS = 5
-            const val FIRST_PAUSE_MS = 1_000L
-            const val HIGHEST_PAUSE_MS = 16_000L
+        public companion object {
+            public const val ATTEMPTS: Int = 5
+            public const val FIRST_PAUSE_MS: Long = 1_000L
+            public const val HIGHEST_PAUSE_MS: Long = 16_000L
 
             /** For tests and fetches that should not retry themselves: exactly one attempt. */
-            val ONCE = RetryPolicy({ Kind.WIFI }, 1, 0L, {})
+            public val ONCE: NetworkState.RetryPolicy = RetryPolicy({ Kind.WIFI }, 1, 0L, {})
 
             /** For tests: fixed situation, pauses are only recorded. */
-            fun forTest(attempts: Int = ATTEMPTS, network: () -> Kind = { Kind.WIFI },
-                         wait: suspend (Long) -> Unit = {}) = RetryPolicy(network, attempts, FIRST_PAUSE_MS, wait)
+            public fun forTest(attempts: Int = ATTEMPTS, network: () -> Kind = { Kind.WIFI },
+                         wait: suspend (Long) -> Unit = {}): NetworkState.RetryPolicy = RetryPolicy(network, attempts, FIRST_PAUSE_MS, wait)
         }
     }
 

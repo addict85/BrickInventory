@@ -24,7 +24,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal enum class ExchangeOutcome { EXCHANGED, ALREADY_SWAPPED, LATER, NEW_PAIR, DISCARDED }
 
 /** What the swap sees of the store; [generation] counts sign-in, sign-out and server switch. */
-data class TokenStatus(val token: String, val origin: String?, val generation: Long)
+internal data class TokenStatus(val token: String, val origin: String?, val generation: Long)
 
 /**
  * Lock and generation for every write of the token. A swap can retry for up to half a minute; if it saves blindly

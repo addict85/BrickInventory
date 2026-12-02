@@ -24,7 +24,7 @@ import java.util.Locale
  * carry neither sample data nor these stand-ins.
  */
 @Composable
-fun PreviewFrame(dark: Boolean = false, design: Design = Design.CLASSIC, content: @Composable () -> Unit) {
+public fun PreviewFrame(dark: Boolean = false, design: Design = Design.CLASSIC, content: @Composable () -> Unit) {
     // Numbers and dates follow the device locale (appNumberLocale), which a preview's `locale = "de-rCH"`
     // does not set: the trash showed „Dec 20, 2026“ in a Swiss preview. The app sets it at start.
     Locale.setDefault(LocalConfiguration.current.locales[0])
@@ -37,7 +37,7 @@ fun PreviewFrame(dark: Boolean = false, design: Design = Design.CLASSIC, content
 
 /** An image loader without network: sample data carries no reachable addresses. */
 @Composable
-fun previewImageLoader(): ImageLoader {
+public fun previewImageLoader(): ImageLoader {
     val context = LocalContext.current
     return remember(context) { ImageLoader.Builder(context).build() }
 }
@@ -47,9 +47,9 @@ fun previewImageLoader(): ImageLoader {
  * (false, 0, null). Screens only need the interface; a hand-written stub per screen would
  * have to follow every new action.
  */
-inline fun <reified T : Any> previewActions(): T = previewActions(T::class.java)
+public inline fun <reified T : Any> previewActions(): T = previewActions(T::class.java)
 
-fun <T : Any> previewActions(type: Class<T>): T = type.cast(
+public fun <T : Any> previewActions(type: Class<T>): T = type.cast(
     Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { proxy, method, args ->
         when (method.name) {
             "equals" -> proxy === args?.firstOrNull()

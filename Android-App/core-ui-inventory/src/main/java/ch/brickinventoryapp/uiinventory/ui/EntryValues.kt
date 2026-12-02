@@ -11,7 +11,7 @@ import ch.brickinventoryapp.ui.util.NumericInput
  * along, so the server stays with its own account. An unreadable input isn't silently turned into one or „no
  * price" here: whoever saves asks [entryInvalid] first.
  */
-data class EntryValues(
+public data class EntryValues(
     val count: Int,
     val price: Money?,
     val condition: Condition,
@@ -22,7 +22,7 @@ data class EntryValues(
  * @param household The household's accounts — with at most one, NO
  *                 owner goes along.
  */
-fun entryValues(
+public fun entryValues(
     count: String,
     price: String,
     condition: Condition,
@@ -36,5 +36,5 @@ fun entryValues(
 )
 
 /** Whether quantity or price carry something unreadable; if so the dialog doesn't save, and the field says why. */
-fun entryInvalid(count: String, price: String): Boolean =
+public fun entryInvalid(count: String, price: String): Boolean =
     NumericInput.quantityInvalid(count) || NumericInput.priceInvalid(price)

@@ -8,7 +8,7 @@ import java.time.Instant
  * does not know yet; the row still shows, only without its icon. [colorName] is a part's colour
  * in English (null without one), for the screen to translate.
  */
-data class TrashItemView(
+public data class TrashItemView(
     val id: Int,
     val kind: ItemKind?,
     val number: String,

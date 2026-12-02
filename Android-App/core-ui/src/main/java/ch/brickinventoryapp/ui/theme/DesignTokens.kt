@@ -13,16 +13,16 @@ import androidx.compose.ui.graphics.Color
  */
 
 /** --b600 in the theme "classic". */
-val BrandBlue = Color(0xFF2563EB)
+internal val BrandBlue = Color(0xFF2563EB)
 
 /** --b700 in the theme "classic". */
-val BrandBlueDark = Color(0xFF1D4ED8)
+internal val BrandBlueDark = Color(0xFF1D4ED8)
 
 /** --b50 in the theme "classic". */
-val BrandBlueLight = Color(0xFFEFF6FF)
+internal val BrandBlueLight = Color(0xFFEFF6FF)
 
 /** --b100 in the theme "classic". */
-val BrandBlue50 = Color(0xFFDBEAFE)
+internal val BrandBlue50 = Color(0xFFDBEAFE)
 
 /**
  * --chart-new in the theme "classic".
@@ -31,7 +31,7 @@ val BrandBlue50 = Color(0xFFDBEAFE)
  * in the JavaScript; no theme could adjust them, and in the brick look
  * the amber of the used line stuck out of the otherwise blue palette.
  */
-val ChartNewClassic = Color(0xFF2563EB)
+internal val ChartNewClassic = Color(0xFF2563EB)
 
 /**
  * --chart-used in the theme "classic".
@@ -45,19 +45,19 @@ val ChartNewClassic = Color(0xFF2563EB)
  * made TWO shades of blue that only differed in lightness, and scaled
  * down or printed such a difference is the first to disappear.
  */
-val ChartUsedClassic = Color(0xFFD97706)
+internal val ChartUsedClassic = Color(0xFFD97706)
 
 /** --b600 in the theme "brick". */
-val SlateBlue = Color(0xFF3D5A80)
+internal val SlateBlue = Color(0xFF3D5A80)
 
 /** --b700 in the theme "brick". */
-val SlateBlueDark = Color(0xFF2F4763)
+internal val SlateBlueDark = Color(0xFF2F4763)
 
 /** --b100 in the theme "brick". */
-val SlateBlueLight = Color(0xFFD9E4F0)
+internal val SlateBlueLight = Color(0xFFD9E4F0)
 
 /** --b400 in the theme "brick". */
-val SlateBlueStud = Color(0xFF6D94B8)
+internal val SlateBlueStud = Color(0xFF6D94B8)
 
 /**
  * --brick-petrol in the theme "brick".
@@ -65,7 +65,7 @@ val SlateBlueStud = Color(0xFF6D94B8)
  * Action and value color of the brick theme. Exists only there — the
  * base theme has no counterpart.
  */
-val Petrol = Color(0xFF3D7A8C)
+internal val Petrol = Color(0xFF3D7A8C)
 
 /**
  * --chart-new in the theme "brick".
@@ -74,7 +74,7 @@ val Petrol = Color(0xFF3D7A8C)
  * in the JavaScript; no theme could adjust them, and in the brick look
  * the amber of the used line stuck out of the otherwise blue palette.
  */
-val ChartNewBrick = Color(0xFF3D6A8F)
+internal val ChartNewBrick = Color(0xFF3D6A8F)
 
 /**
  * --chart-used in the theme "brick".
@@ -88,16 +88,16 @@ val ChartNewBrick = Color(0xFF3D6A8F)
  * made TWO shades of blue that only differed in lightness, and scaled
  * down or printed such a difference is the first to disappear.
  */
-val ChartUsedBrick = Color(0xFF7A5C2A)
+internal val ChartUsedBrick = Color(0xFF7A5C2A)
 
 /** --b600 in the theme "werkbank". */
-val WorkbenchAzure = Color(0xFF4D9FFF)
+internal val WorkbenchAzure = Color(0xFF4D9FFF)
 
 /** --b50 in the theme "werkbank". */
-val WorkbenchAzureDark = Color(0xFF16243A)
+internal val WorkbenchAzureDark = Color(0xFF16243A)
 
 /** --b700 in the theme "werkbank". */
-val WorkbenchAzureLight = Color(0xFF8CC2FF)
+internal val WorkbenchAzureLight = Color(0xFF8CC2FF)
 
 /**
  * --chart-new in the theme "werkbank".
@@ -106,7 +106,7 @@ val WorkbenchAzureLight = Color(0xFF8CC2FF)
  * in the JavaScript; no theme could adjust them, and in the brick look
  * the amber of the used line stuck out of the otherwise blue palette.
  */
-val ChartNewWorkbench = Color(0xFF4D9FFF)
+internal val ChartNewWorkbench = Color(0xFF4D9FFF)
 
 /**
  * --chart-used in the theme "werkbank".
@@ -120,16 +120,16 @@ val ChartNewWorkbench = Color(0xFF4D9FFF)
  * made TWO shades of blue that only differed in lightness, and scaled
  * down or printed such a difference is the first to disappear.
  */
-val ChartUsedWorkbench = Color(0xFFD99A4E)
+internal val ChartUsedWorkbench = Color(0xFFD99A4E)
 
 /** --b600 in the theme "farbfaecher". */
-val FanInk = Color(0xFF2B2B2B)
+internal val FanInk = Color(0xFF2B2B2B)
 
 /** --b50 in the theme "farbfaecher". */
-val FanInkLight = Color(0xFFF4F4F4)
+internal val FanInkLight = Color(0xFFF4F4F4)
 
 /** --b700 in the theme "farbfaecher". */
-val FanInkDark = Color(0xFF111111)
+internal val FanInkDark = Color(0xFF111111)
 
 /**
  * --chart-new in the theme "farbfaecher".
@@ -138,7 +138,7 @@ val FanInkDark = Color(0xFF111111)
  * in the JavaScript; no theme could adjust them, and in the brick look
  * the amber of the used line stuck out of the otherwise blue palette.
  */
-val ChartNewColorFan = Color(0xFF2563EB)
+internal val ChartNewColorFan = Color(0xFF2563EB)
 
 /**
  * --chart-used in the theme "farbfaecher".
@@ -152,13 +152,13 @@ val ChartNewColorFan = Color(0xFF2563EB)
  * made TWO shades of blue that only differed in lightness, and scaled
  * down or printed such a difference is the first to disappear.
  */
-val ChartUsedColorFan = Color(0xFFD97706)
+internal val ChartUsedColorFan = Color(0xFFD97706)
 
 /** --b600 in the theme "noppe". */
-val StudRed = Color(0xFFD91F26)
+internal val StudRed = Color(0xFFD91F26)
 
 /** --b50 in the theme "noppe". */
-val StudRedLight = Color(0xFFFDECEC)
+internal val StudRedLight = Color(0xFFFDECEC)
 
 /**
  * --ink in the theme "noppe".
@@ -168,7 +168,7 @@ val StudRedLight = Color(0xFFFDECEC)
  * the shadow is the same tone as the border, only offset. With two
  * tones the edge would look like a misprint.
  */
-val StudInk = Color(0xFF161A21)
+internal val StudInk = Color(0xFF161A21)
 
 /**
  * --chart-new in the theme "noppe".
@@ -177,7 +177,7 @@ val StudInk = Color(0xFF161A21)
  * in the JavaScript; no theme could adjust them, and in the brick look
  * the amber of the used line stuck out of the otherwise blue palette.
  */
-val ChartNewStud = Color(0xFF1A6FD4)
+internal val ChartNewStud = Color(0xFF1A6FD4)
 
 /**
  * --chart-used in the theme "noppe".
@@ -191,7 +191,7 @@ val ChartNewStud = Color(0xFF1A6FD4)
  * made TWO shades of blue that only differed in lightness, and scaled
  * down or printed such a difference is the first to disappear.
  */
-val ChartUsedStud = Color(0xFFFF7A00)
+internal val ChartUsedStud = Color(0xFFFF7A00)
 
 /**
  * The theme fan of the design "farbfaecher": twelve tones of equal
@@ -201,7 +201,7 @@ val ChartUsedStud = Color(0xFFFF7A00)
  * formula would have to be rebuilt identically in CSS and in Kotlin,
  * and exactly such pairs drift apart. A list can be generated.
  */
-val FanColors = listOf(
+internal val FanColors = listOf(
     Color(0xFFC0392B),
     Color(0xFFC0682B),
     Color(0xFFB08C1E),
@@ -225,7 +225,7 @@ val FanColors = listOf(
  * the repetition stays readable as rhythm instead of chance. The
  * mapping is the position in the list modulo six.
  */
-val BrickColors = listOf(
+internal val BrickColors = listOf(
     Color(0xFFD91F26),
     Color(0xFFF5C400),
     Color(0xFF1A6FD4),

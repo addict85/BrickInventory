@@ -45,7 +45,7 @@ import ch.brickinventoryapp.ui.util.fmtPercent
  * looked tappable.
  */
 @Composable
-fun StatChipV2(label: String, value: String) {
+public fun StatChipV2(label: String, value: String) {
     Text(
         androidx.compose.ui.text.buildAnnotatedString {
             append(label)
@@ -60,7 +60,7 @@ fun StatChipV2(label: String, value: String) {
 }
 
 @Composable
-fun SectionCard(
+public fun SectionCard(
     title: String,
     /** Without one, if the list itself has a margin: otherwise the card stood narrower than its neighbors. */
     outerGap: Boolean = true,
@@ -80,15 +80,15 @@ fun SectionCard(
 }
 
 /** true in one column of the two-column tablet layout: [SectionCard] then takes its full width. */
-val LocalColumnMap = staticCompositionLocalOf { false }
+public val LocalColumnMap: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 @Composable
-fun DetailRow2(label: String, value: String) {
+public fun DetailRow2(label: String, value: String) {
     LabelAndValue(label, value, Modifier.padding(vertical = Spacing.tiny))
 }
 
 /** Width of the price lines: 3 px were barely a stroke on a high-density phone. */
-val PRICE_LINE_WIDTH = 2.dp
+internal val PRICE_LINE_WIDTH = 2.dp
 
 /**
  * Market price and development per condition. A row only appears when the server
@@ -96,7 +96,7 @@ val PRICE_LINE_WIDTH = 2.dp
  * percentage stays empty, instead of computing against nothing.
  */
 @Composable
-fun MarketPriceByCondition(
+public fun MarketPriceByCondition(
     byCondition: PricePerStateView,
     currency: CurrencyCode,
 ) {
@@ -153,7 +153,7 @@ fun MarketPriceByCondition(
  * change doesn't have to hunt through three spots.
  */
 @Composable
-fun PriceLoadsRow(modifier: Modifier = Modifier) {
+public fun PriceLoadsRow(modifier: Modifier = Modifier) {
     Row(
         modifier,
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
@@ -168,7 +168,7 @@ fun PriceLoadsRow(modifier: Modifier = Modifier) {
 
 /** Percentage badge — green in the positive, error color in the negative. */
 @Composable
-fun PnlBadge(
+public fun PnlBadge(
     pct: Double,
     /** The same value in money; with it the badge says how much, not just how strongly. */
     amount: String? = null,
@@ -188,14 +188,14 @@ fun PnlBadge(
 }
 
 /** How the three value tiles stand: side by side, market value above the other two, or stacked. */
-enum class TileArrangement { THREE, ONE_VIA_TWO, STACKED }
+internal enum class TileArrangement { THREE, ONE_VIA_TWO, STACKED }
 
 /**
  * The arrangement where the widest amount ([demand], including inner padding) fits
  * on one line in its tile. Decided by measuring rather than by font
  * size: „CHF 1’712.40“ already didn't fit a third at 100% on 360 dp.
  */
-fun tileArrangement(width: Dp, demand: Dp, spacing: Dp): TileArrangement = when {
+internal fun tileArrangement(width: Dp, demand: Dp, spacing: Dp): TileArrangement = when {
     demand <= (width - spacing * 2) / 3 -> TileArrangement.THREE
     demand <= (width - spacing) / 2 -> TileArrangement.ONE_VIA_TWO
     else -> TileArrangement.STACKED
@@ -207,7 +207,7 @@ fun tileArrangement(width: Dp, demand: Dp, spacing: Dp): TileArrangement = when 
  * market value moves above the other two, then everything stacks. Tiles of a row are equally high.
  */
 @Composable
-fun ValueTiles(
+public fun ValueTiles(
     market: String, purchase: String, pnl: Double?, modifier: Modifier = Modifier, pnlAmount: String? = null,
     /** Names the condition the price is for („Marktpreis · Neuware“), as the web does. */
     marketLabel: String = stringResource(R.string.detail_section_market),

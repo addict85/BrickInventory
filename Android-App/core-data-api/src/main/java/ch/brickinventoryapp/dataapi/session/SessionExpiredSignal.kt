@@ -10,16 +10,16 @@ import kotlinx.coroutines.flow.asStateFlow
  * A state until acknowledgement instead of an event: a 401 before the first
  * collector (cold start, worker) would otherwise get lost.
  */
-interface SessionExpiredSignal {
-    val expired: StateFlow<Boolean>
-    fun notifyExpired()
+public interface SessionExpiredSignal {
+    public val expired: StateFlow<Boolean>
+    public fun notifyExpired()
 
     /** The consumer has reacted; a further 401 reports again. */
-    fun acknowledge()
+    public fun acknowledge()
 
     /** The one way to build it, for Hilt and tests alike; the implementation stays internal. */
-    companion object {
-        operator fun invoke(): SessionExpiredSignal = ExpiredState()
+    public companion object {
+        public operator fun invoke(): SessionExpiredSignal = ExpiredState()
     }
 }
 

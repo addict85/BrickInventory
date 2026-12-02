@@ -22,7 +22,7 @@ import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.util.parseInstant
 
 /** total_parts is already the sum here; set_parts is missing on older servers, then from the difference. */
-fun DashboardStats.asView() = MetricsView(
+public fun DashboardStats.asView(): MetricsView = MetricsView(
     totalSets = totalSets,
     totalQuantity = totalQuantity,
     totalInstructions = totalInstructions,
@@ -32,27 +32,27 @@ fun DashboardStats.asView() = MetricsView(
     partsSingle = manualParts,
 )
 
-fun PartsValuationResponse.asView() = PartsValuationView(
+public fun PartsValuationResponse.asView(): PartsValuationView = PartsValuationView(
     currency = currency,
     parts = parts.map { it.asView() },
     valueTotal = valueTotal.asMoney(),
     purchasePricesForeignCurrency = foreignCurrencyPurchases,
 )
 
-fun FigsValuationResponse.asView() = FiguresValuationView(
+public fun FigsValuationResponse.asView(): FiguresValuationView = FiguresValuationView(
     currency = currency,
     figs = figs.map { it.asView() },
     valueTotal = valueTotal.asMoney(),
     purchasePricesForeignCurrency = foreignCurrencyPurchases,
 )
 
-fun PnlResponse.asView() = ProfitView(
+public fun PnlResponse.asView(): ProfitView = ProfitView(
     currency = currency,
     totals = totals.asView(),
     sets = sets.map { it.asView() },
 )
 
-fun PnlSetRow.asView() = GainRowView(
+public fun PnlSetRow.asView(): GainRowView = GainRowView(
     setNumber = setNumber,
     quantity = quantity,
     currentPrice = currentPrice.asMoney(),
@@ -65,7 +65,7 @@ fun PnlSetRow.asView() = GainRowView(
     tileSource = tileSource,
 )
 
-fun PnlTotals.asView() = GainSumsView(
+public fun PnlTotals.asView(): GainSumsView = GainSumsView(
     purchase = purchase,
     current = current,
     pnlPercent = pnlPercent,
@@ -82,7 +82,7 @@ fun PnlTotals.asView() = GainSumsView(
     withoutPurchasePriceMarketValue = marketValueWithoutPurchasePrice,
 )
 
-fun ValuationResponse.asView() = ValuationView(
+public fun ValuationResponse.asView(): ValuationView = ValuationView(
     currency = currency,
     condition = condition,
     cacheTtlHours = cacheTtlHours,
@@ -91,7 +91,7 @@ fun ValuationResponse.asView() = ValuationView(
     totals = totals.asView(),
 )
 
-fun ValuationSet.asView() = ValuationSetView(
+public fun ValuationSet.asView(): ValuationSetView = ValuationSetView(
     setNumber = setNumber,
     addedAt = parseInstant(addedAt),
     name = name,
@@ -113,7 +113,7 @@ fun ValuationSet.asView() = ValuationSetView(
     purchaseTotal = purchaseTotal.asMoney(),
 )
 
-fun Totals.asView() = SumsView(
+public fun Totals.asView(): SumsView = SumsView(
     min = min,
     avg = avg,
     max = max,

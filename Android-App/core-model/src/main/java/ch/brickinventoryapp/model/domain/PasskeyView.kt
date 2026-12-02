@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.model.domain
 
 /** One passkey of the own account, as the account page lists it; dates as the server sends them. */
-data class PasskeyView(
+public data class PasskeyView(
     val id: Int,
     val name: String?,
     val created: String?,
@@ -9,4 +9,4 @@ data class PasskeyView(
 )
 
 /** [available] false: the server has no domain for passkeys, none can be added anywhere. */
-data class PasskeyOverview(val available: Boolean, val passkeys: List<PasskeyView>)
+public data class PasskeyOverview(val available: Boolean, val passkeys: List<PasskeyView>)

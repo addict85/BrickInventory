@@ -19,7 +19,7 @@ import ch.brickinventoryapp.ui.title
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Subpage(
+public fun Subpage(
     title: String,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,

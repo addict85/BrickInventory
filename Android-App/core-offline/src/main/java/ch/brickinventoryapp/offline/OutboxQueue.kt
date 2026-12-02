@@ -14,7 +14,7 @@ import kotlinx.coroutines.sync.withLock
  * them locally at once), how many wait, and what the server rejected. Part of the
  * [OfflineStore], because an enqueued edit must change its list under the same lock.
  */
-class OutboxQueue internal constructor(
+public class OutboxQueue internal constructor(
     private val outbox: Outbox,
     private val lists: AreaLists,
     private val area: suspend () -> String?,
@@ -24,22 +24,22 @@ class OutboxQueue internal constructor(
 ) {
     /** What the server rejected and has not been reported yet, for the current area. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun discarded(): Flow<List<DiscardedItem>> =
+    public fun discarded(): Flow<List<DiscardedItem>> =
         current.flatMapLatest { areaId -> if (areaId == null) flowOf(emptyList()) else outbox.discarded(areaId) }
 
     /** The hint for [id] has been shown; the item may go. */
-    suspend fun acknowledgeDiscarded(id: String) {
+    public suspend fun acknowledgeDiscarded(id: String) {
         val areaId = area() ?: return
         outbox.acknowledgeDiscarded(areaId, id)
     }
 
     /** How many edits are still waiting for the server. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun pending(): Flow<Int> = current.flatMapLatest { areaId -> if (areaId == null) flowOf(0) else outbox.count(areaId) }
+    public fun pending(): Flow<Int> = current.flatMapLatest { areaId -> if (areaId == null) flowOf(0) else outbox.count(areaId) }
 
     /** The waiting edits themselves, read anew whenever their number changes. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun items(): Flow<List<OutboxItem>> = current.flatMapLatest { areaId ->
+    public fun items(): Flow<List<OutboxItem>> = current.flatMapLatest { areaId ->
         if (areaId == null) flowOf(emptyList()) else outbox.count(areaId).map { outbox.all(areaId) }
     }
 
@@ -47,7 +47,7 @@ class OutboxQueue internal constructor(
      * Is something still waiting for the current area (for [kind] or at all)?
      * Then new things must go behind it, otherwise the order tips over.
      */
-    suspend fun waiting(kind: StockKind? = null): Boolean {
+    public suspend fun waiting(kind: StockKind? = null): Boolean {
         val areaId = area() ?: return false
         return if (kind == null) outbox.first(areaId) != null else outbox.all(areaId).any { it.editing.kind == kind }
     }
@@ -56,13 +56,13 @@ class OutboxQueue internal constructor(
      * A new Idempotency-Key. It is created before the first attempt, so that a
      * direct attempt and its retry from the outbox carry the same one.
      */
-    fun newKey(): String = keySource()
+    public fun newKey(): String = keySource()
 
     /**
      * Put an edit into the outbox and apply it locally. false if nobody
      * is signed in — then there is no place it belongs to.
      */
-    suspend fun buffer(editing: Editing, key: String = newKey()): Boolean {
+    public suspend fun buffer(editing: Editing, key: String = newKey()): Boolean {
         val areaId = area() ?: return false
         // Enqueue and apply under one lock: a reader of the list sees both or neither.
         lists.lock(areaId, editing.kind).withLock {
@@ -74,5 +74,5 @@ class OutboxQueue internal constructor(
     }
 
     /** Trigger sending, e.g. at start, in case something is still waiting from last time. */
-    fun scheduleSend() = runCatching { planner.scheduleWork() }
+    public fun scheduleSend(): Result<Unit> = runCatching { planner.scheduleWork() }
 }

@@ -14,17 +14,17 @@ import java.net.URLEncoder
  * serves no other spelling. A saved value starts with „/“ and only gets the server address in
  * front, therefore no detection is needed here.
  */
-const val IMG_PROXY = "/${ApiAddresses.IMG_PROXY}"
+public const val IMG_PROXY: String = "/${ApiAddresses.IMG_PROXY}"
 
 /**
  * Small image address for a tile or list, with thumbnail where possible: [imageLocal] is the path stored on
  * the server, [imageUrl] the catalog's address (absolute CDN URL or relative server path).
  */
-fun resolveThumbUrl(serverUrl: String, imageLocal: String?, imageUrl: String?): String? =
+public fun resolveThumbUrl(serverUrl: String, imageLocal: String?, imageUrl: String?): String? =
     resolveImageUrl(serverUrl, imageLocal, imageUrl, thumb = true)
 
 /** Image address in full resolution — for detail view and zoom. */
-fun resolveFullUrl(serverUrl: String, imageLocal: String?, imageUrl: String?): String? =
+public fun resolveFullUrl(serverUrl: String, imageLocal: String?, imageUrl: String?): String? =
     resolveImageUrl(serverUrl, imageLocal, imageUrl, thumb = false)
 
 private fun resolveImageUrl(serverUrl: String, imageLocal: String?, imageUrl: String?, thumb: Boolean): String? {
@@ -71,7 +71,7 @@ private fun resolveImageUrl(serverUrl: String, imageLocal: String?, imageUrl: St
  * Full resolution via the server proxy — the fallback for parts and minifigures.
  * Since resolveFullUrl() also goes via the proxy, both deliver the same address.
  */
-fun resolveFullUrlViaProxy(serverUrl: String, imageLocal: String?, imageUrl: String?): String? {
+public fun resolveFullUrlViaProxy(serverUrl: String, imageLocal: String?, imageUrl: String?): String? {
     val base = serverUrl.trimEnd('/')
     return when {
         // The same "_thumb" removal as in resolveFullUrl() above is needed —

@@ -9,14 +9,14 @@ import kotlinx.coroutines.flow.asStateFlow
  * with 403 `password_switch_needed`. The ServerGuard sets the state, the app then shows the form
  * „Startpasswort ersetzen“ instead of a chain of error messages.
  */
-interface PasswordRequired {
-    val needed: StateFlow<Boolean>
-    fun report()
-    fun done()
+public interface PasswordRequired {
+    public val needed: StateFlow<Boolean>
+    public fun report()
+    public fun done()
 
     /** The one way to build it, for Hilt and tests alike; the implementation stays internal. */
-    companion object {
-        operator fun invoke(): PasswordRequired = PasswordRequiredState()
+    public companion object {
+        public operator fun invoke(): PasswordRequired = PasswordRequiredState()
     }
 }
 

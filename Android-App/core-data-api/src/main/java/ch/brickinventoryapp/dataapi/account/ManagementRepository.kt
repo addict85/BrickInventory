@@ -15,24 +15,24 @@ import ch.brickinventoryapp.model.outcome.Outcome
  * format stays behind the implementation (ManagementRepositoryImpl). Actions without a usable
  * response deliver Unit; a `success: false` of the server comes as [Outcome.Failure.Refusal].
  */
-interface ManagementRepository : BackgroundJobsRepository, ServerCacheRepository {
-    suspend fun importCsv(kind: CsvImportKind, fileName: String, content: ByteArray): Outcome<CsvResultView>
+public interface ManagementRepository : BackgroundJobsRepository, ServerCacheRepository {
+    public suspend fun importCsv(kind: CsvImportKind, fileName: String, content: ByteArray): Outcome<CsvResultView>
 
-    suspend fun getLog(minutes: Int): Outcome<List<LogRowView>>
+    public suspend fun getLog(minutes: Int): Outcome<List<LogRowView>>
 
-    suspend fun queueCatalogImages(): Outcome<Unit>
+    public suspend fun queueCatalogImages(): Outcome<Unit>
 
-    suspend fun setAppTheme(theme: Design): Outcome<Unit>
+    public suspend fun setAppTheme(theme: Design): Outcome<Unit>
 
-    suspend fun getStartupStatus(): Outcome<StartStateView>
+    public suspend fun getStartupStatus(): Outcome<StartStateView>
 
-    suspend fun getBricksetQueue(): Outcome<List<BricksetEntryView>>
+    public suspend fun getBricksetQueue(): Outcome<List<BricksetEntryView>>
 
-    suspend fun retryBricksetEntry(setNumber: String): Outcome<Unit>
+    public suspend fun retryBricksetEntry(setNumber: String): Outcome<Unit>
 
-    suspend fun deleteBricksetEntry(setNumber: String): Outcome<Unit>
+    public suspend fun deleteBricksetEntry(setNumber: String): Outcome<Unit>
 
-    suspend fun redownloadMissingImages(): Outcome<Unit>
+    public suspend fun redownloadMissingImages(): Outcome<Unit>
 
-    suspend fun setDefaultCondition(condition: Condition): Outcome<Unit>
+    public suspend fun setDefaultCondition(condition: Condition): Outcome<Unit>
 }

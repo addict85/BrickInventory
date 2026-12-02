@@ -24,7 +24,7 @@ import androidx.compose.ui.window.PopupPositionProvider
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WithTooltip(text: String, modifier: Modifier = Modifier, button: @Composable () -> Unit) {
+public fun WithTooltip(text: String, modifier: Modifier = Modifier, button: @Composable () -> Unit) {
     val spacing = with(LocalDensity.current) { TOOLTIP_GAP.roundToPx() }
     val situation = remember(spacing) { ViaTheButton(spacing) }
     Box(modifier) {

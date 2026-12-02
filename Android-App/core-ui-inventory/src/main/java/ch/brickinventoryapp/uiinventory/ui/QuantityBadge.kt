@@ -5,6 +5,6 @@ package ch.brickinventoryapp.uiinventory.ui
  * „×3“ (manual, gallery, finances) read side by side like two different pieces of information.
  * Two names remain, so callers say where the quantity comes from.
  */
-fun quantityManual(quantity: Int): String = "×$quantity"
+public fun quantityManual(quantity: Int): String = "×$quantity"
 
-fun quantityFromSet(quantity: Int): String = quantityManual(quantity)
+public fun quantityFromSet(quantity: Int): String = quantityManual(quantity)

@@ -41,8 +41,8 @@ internal object CoroutinesModule {
  * For classes that Android creates itself (Application, services) and that are therefore
  * supplied via a field instead of a constructor: a type without a qualifier.
  */
-class Scopes @Inject constructor(
-    @param:ApplicationScope val application: CoroutineScope,
-    @param:Dispatcher(BrickDispatchers.IO) val io: CoroutineDispatcher,
-    @param:Dispatcher(BrickDispatchers.Main) val main: CoroutineDispatcher,
+public class Scopes @Inject constructor(
+    @param:ApplicationScope public val application: CoroutineScope,
+    @param:Dispatcher(BrickDispatchers.IO) public val io: CoroutineDispatcher,
+    @param:Dispatcher(BrickDispatchers.Main) public val main: CoroutineDispatcher,
 )

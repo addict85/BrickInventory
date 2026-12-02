@@ -22,13 +22,13 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.X509ExtendedTrustManager
 
 /** Puts a job into the persistent queue (data/local/RedemptionWorker). */
-fun interface RedemptionPlanner {
-    fun scheduleWork(job: RedemptionJob)
+public fun interface RedemptionPlanner {
+    public fun scheduleWork(job: RedemptionJob)
 }
 
 /** The job for the current token, or null without a token (TokenStore). */
-fun interface RedemptionSource {
-    suspend fun redemptionJob(): RedemptionJob?
+public fun interface RedemptionSource {
+    public suspend fun redemptionJob(): RedemptionJob?
 }
 
 /**
@@ -36,7 +36,7 @@ fun interface RedemptionSource {
  * that retries until the server confirms. Otherwise a token without expiry would stay
  * valid as soon as someone signs out without network.
  */
-class LogoutState @Inject constructor(
+public class LogoutState @Inject constructor(
     private val account: DeviceAccessRepository,
     private val source: RedemptionSource,
     private val planner: RedemptionPlanner,

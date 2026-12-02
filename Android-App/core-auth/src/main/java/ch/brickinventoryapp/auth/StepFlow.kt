@@ -10,16 +10,16 @@ import java.security.Signature
  * then the screen lock ([unlock] supplies the signature released by the Keystore), and finally the server
  * checks the signature. It only proceeds if both sides agreed.
  */
-class StepFlow(private val binding: StepBinding, private val approval: StepApproval) {
+public class StepFlow(private val binding: StepBinding, private val approval: StepApproval) {
 
-    sealed interface Verdict {
-        data object Next : Verdict
+    public sealed interface Verdict {
+        public data object Next : Verdict
         /** The lock was cancelled or didn't produce a valid signature. */
-        data object Cancelled : Verdict
-        data class Rejected(val message: String?) : Verdict
+        public data object Cancelled : Verdict
+        public data class Rejected(val message: String?) : Verdict
     }
 
-    suspend fun confirm(action: StepAction, unlock: suspend () -> Signature?): Verdict {
+    public suspend fun confirm(action: StepAction, unlock: suspend () -> Signature?): Verdict {
         val c = binding.challenge(action)
         val message = when (c) {
             is StepResponse.Challenge -> c.message.toByteArray(Charsets.UTF_8)

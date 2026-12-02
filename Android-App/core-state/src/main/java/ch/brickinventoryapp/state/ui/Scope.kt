@@ -17,42 +17,42 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Where the chosen filters per view live — on the device a DataStore file, in the test a map. */
-interface FilterStore {
-    suspend fun account(view: ScopeFilter.View): String
-    suspend fun storage(view: ScopeFilter.View): String
-    suspend fun setAccount(view: ScopeFilter.View, value: String)
-    suspend fun applyStorage(view: ScopeFilter.View, value: String)
-    suspend fun forgetAll()
+public interface FilterStore {
+    public suspend fun account(view: ScopeFilter.View): String
+    public suspend fun storage(view: ScopeFilter.View): String
+    public suspend fun setAccount(view: ScopeFilter.View, value: String)
+    public suspend fun applyStorage(view: ScopeFilter.View, value: String)
+    public suspend fun forgetAll()
 }
 
-class ScopeFilterStore @Inject constructor(
+public class ScopeFilterStore @Inject constructor(
     private val memory: ScopeFilterStorage,
 ) : FilterStore {
-    override suspend fun account(view: ScopeFilter.View) = memory.flow(view).first()
-    override suspend fun storage(view: ScopeFilter.View) = memory.storageFlow(view).first()
-    override suspend fun setAccount(view: ScopeFilter.View, value: String) = memory.set(view, value)
-    override suspend fun applyStorage(view: ScopeFilter.View, value: String) = memory.setStorage(view, value)
-    override suspend fun forgetAll() = memory.resetAll()
+    override suspend fun account(view: ScopeFilter.View): String = memory.flow(view).first()
+    override suspend fun storage(view: ScopeFilter.View): String = memory.storageFlow(view).first()
+    override suspend fun setAccount(view: ScopeFilter.View, value: String): Unit = memory.set(view, value)
+    override suspend fun applyStorage(view: ScopeFilter.View, value: String): Unit = memory.setStorage(view, value)
+    override suspend fun forgetAll(): Unit = memory.resetAll()
 }
 
 /**
  * What the user is viewing: account and storage filters, the household's accounts and locations. A singleton
  * because several tabs show the same accounts; whoever changes a filter reloads its own list.
  */
-interface Scope : FilterSource {
-    val accounts: StateFlow<ScopeUiState>
-    val storage: StateFlow<StorageUiState>
-    fun accountFor(view: ScopeFilter.View): AccountSelection?
-    fun storageFor(view: ScopeFilter.View): String?
-    suspend fun setAccount(view: ScopeFilter.View, value: String)
-    suspend fun applyStorage(view: ScopeFilter.View, value: String)
-    suspend fun loadStock(owner: List<Int>)
-    suspend fun loginBegins()
-    fun reset()
+public interface Scope : FilterSource {
+    public val accounts: StateFlow<ScopeUiState>
+    public val storage: StateFlow<StorageUiState>
+    public fun accountFor(view: ScopeFilter.View): AccountSelection?
+    public fun storageFor(view: ScopeFilter.View): String?
+    public suspend fun setAccount(view: ScopeFilter.View, value: String)
+    public suspend fun applyStorage(view: ScopeFilter.View, value: String)
+    public suspend fun loadStock(owner: List<Int>)
+    public suspend fun loginBegins()
+    public fun reset()
 }
 
 @Singleton
-class ScopeService @Inject constructor(
+public class ScopeService @Inject constructor(
     private val store: FilterStore,
     private val household: HouseholdRepository,
     private val parts: StorageLocationsRepository,

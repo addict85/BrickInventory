@@ -11,13 +11,13 @@ import org.json.JSONObject
  * decides by the case takes the code — the sentence changes with language
  * and wording, the code does not.
  */
-data class ErrorBody(val text: String?, val code: String?) {
+public data class ErrorBody(val text: String?, val code: String?) {
     /** The code as an enum value; one the app doesn't know is null. */
-    val errorCode: ErrorCode? get() = ErrorCode.from(code)
+    public val errorCode: ErrorCode? get() = ErrorCode.from(code)
 
-    companion object {
+    public companion object {
         /** No JSON, an empty body or missing fields each give null. */
-        fun read(raw: String?): ErrorBody {
+        public fun read(raw: String?): ErrorBody {
             if (raw.isNullOrBlank()) return ErrorBody(null, null)
             val obj = try { JSONObject(raw) } catch (_: JSONException) { return ErrorBody(null, null) }
             fun field(name: String) = obj.optString(name).takeIf { obj.has(name) && !obj.isNull(name) && it.isNotBlank() }

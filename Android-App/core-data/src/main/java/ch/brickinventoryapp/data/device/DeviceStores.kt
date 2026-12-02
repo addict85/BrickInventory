@@ -10,10 +10,10 @@ import kotlinx.coroutines.flow.StateFlow
  * device store; only the widget knows what stands in the text (JSON). Synchronous because
  * Glance reads without the widget's coroutine.
  */
-interface WidgetStatusStore {
-    fun widgetStatus(): String?
-    fun setWidgetStatus(text: String)
-    fun emptyWidgetStatus()
+public interface WidgetStatusStore {
+    public fun widgetStatus(): String?
+    public fun setWidgetStatus(text: String)
+    public fun emptyWidgetStatus()
 }
 
 /** What the server clients additionally need: after switching the user CAs a new TLS context applies. */
@@ -47,18 +47,18 @@ internal interface TokenMirror {
 }
 
 /** Once at start: remove a plaintext token of older versions, rekey an old ciphertext. */
-fun interface TokenAdoption {
-    suspend fun adoptOldToken(): Boolean
+public fun interface TokenAdoption {
+    public suspend fun adoptOldToken(): Boolean
 
     /** After unlocking: only the rekeying, without the other cleanup tasks of the start. */
-    suspend fun levelTokenHigh() = Unit
+    public suspend fun levelTokenHigh(): Unit = Unit
 }
 
 /** What the price alert worker reads and writes: switch and mark of the last fetch. */
-interface AlarmStore {
-    val alarmMessagesEnabled: Flow<Boolean>
-    val alarmBrand: Flow<String?>
-    suspend fun setAlarmBrand(brand: String)
+public interface AlarmStore {
+    public val alarmMessagesEnabled: Flow<Boolean>
+    public val alarmBrand: Flow<String?>
+    public suspend fun setAlarmBrand(brand: String)
 }
 
 /** For the invalidation worker: a server at which the deferred sign-out finally failed. */
@@ -67,7 +67,7 @@ internal fun interface RedemptionLog {
 }
 
 /** The language for Application.onCreate below Android 13, synchronously from the mirror. */
-interface LanguageStore {
-    fun rememberedLanguage(): String?
-    suspend fun followUpLanguage(): String
+public interface LanguageStore {
+    public fun rememberedLanguage(): String?
+    public suspend fun followUpLanguage(): String
 }

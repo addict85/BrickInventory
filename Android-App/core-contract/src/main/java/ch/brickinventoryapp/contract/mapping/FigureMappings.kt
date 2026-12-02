@@ -10,7 +10,7 @@ import ch.brickinventoryapp.model.domain.Origin
 import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.util.parseInstant
 
-fun Minifig.asView() = FigureView(
+public fun Minifig.asView(): FigureView = FigureView(
     figNumber = figNumber,
     condition = condition,
     conditions = conditions,
@@ -25,13 +25,13 @@ fun Minifig.asView() = FigureView(
     setAddedAt = parseInstant(setAddedAt),
 )
 
-fun MinifigStats.asView() = MinifigsMetricsView(
+public fun MinifigStats.asView(): MinifigsMetricsView = MinifigsMetricsView(
     types = types,
     totalQuantity = totalQuantity,
     manual = manual,
 )
 
-fun FigValuationItem.asView() = ManualMinifigView(
+public fun FigValuationItem.asView(): ManualMinifigView = ManualMinifigView(
     id = id,
     figNumber = figNumber,
     blFigNumber = blFigNumber,

@@ -7,35 +7,35 @@ import java.security.cert.CertificateException
  * out; the UI asks. Here rather than in core-security so the state layer can carry the question
  * through `TrustRepository` without knowing the TLS implementation.
  */
-class CertificateUnresolved(
-    val key: String,
-    val fingerprint: String,
-    val kind: Kind,
+public class CertificateUnresolved(
+    public val key: String,
+    public val fingerprint: String,
+    public val kind: Kind,
     /** For [Kind.CHANGED] and [Kind.KEY_NEW]: the remembered pin. */
-    val expected: String? = null,
+    public val expected: String? = null,
     /** The leaf's key; with a yes to the root pin it becomes the second pin. */
-    val sheet: String? = null,
+    public val sheet: String? = null,
 ) : CertificateException("Zertifikat von $key nicht bestätigt ($kind)") {
     /**
      * The server certificate's own key in this question: a sign-in code's `leaf` must name it.
      * For [Kind.KEY_NEW] that is the asked [fingerprint] itself, otherwise the [sheet] beside the root.
      */
-    val shownLeaf: String? get() = if (kind == Kind.KEY_NEW) fingerprint else sheet
+    public val shownLeaf: String? get() = if (kind == Kind.KEY_NEW) fingerprint else sheet
 
     /** Where a yes stores the [fingerprint]. */
-    val storeKey: String get() = if (kind == Kind.KEY_NEW) sheetPinKey(key) else key
+    public val storeKey: String get() = if (kind == Kind.KEY_NEW) sheetPinKey(key) else key
 
     /**
      * A yes counts only with a transcript from a second source, on every API level: that the
      * system enforces Certificate Transparency on the app's own TrustManager path is unproven.
      * A deviation from a scanned code can never be confirmed.
      */
-    val transcriptNeeded: Boolean get() = when (kind) {
+    public val transcriptNeeded: Boolean get() = when (kind) {
         Kind.CODE_MISMATCH -> false
         Kind.FIRST_CONTACT, Kind.KEY_NEW, Kind.UNKNOWN_CA, Kind.USER_CA, Kind.CHANGED -> true
     }
 
-    enum class Kind {
+    public enum class Kind {
         /** First contact, the chain is publicly valid: the fingerprint is typed in ([transcriptNeeded]). */
         FIRST_CONTACT,
         /** No known authority issued the certificate (self-issued, internal CA). */
@@ -52,10 +52,10 @@ class CertificateUnresolved(
 }
 
 /** The second pin of a server: the key of its leaf, alongside the pin of the root. */
-fun sheetPinKey(key: String): String = "$key#blatt"
+public fun sheetPinKey(key: String): String = "$key#blatt"
 
 /** What a scanned certificate code says about the certificate in question. */
-enum class CodeCheck {
+public enum class CodeCheck {
     /** All 32 bytes equal the presented fingerprint. */
     MATCHES,
 
@@ -73,4 +73,4 @@ enum class CodeCheck {
 }
 
 /** Whether a server's WebAuthn options belong to the configured address. */
-enum class RpIdFinding { MATCHES, MISSING, FOREIGN }
+public enum class RpIdFinding { MATCHES, MISSING, FOREIGN }

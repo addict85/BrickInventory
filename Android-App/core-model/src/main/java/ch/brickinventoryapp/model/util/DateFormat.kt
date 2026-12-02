@@ -14,7 +14,7 @@ import java.util.Locale
  * No time zone conversion: an acquisition date is a calendar day, hours would turn it into the previous day.
  * Null if [iso] holds nothing usable.
  */
-fun fmtDatum(iso: String?, locale: Locale, year: DateYear = DateYear.FULL): String? {
+public fun fmtDatum(iso: String?, locale: Locale, year: DateYear = DateYear.FULL): String? {
     val tag = iso?.take(10) ?: return null
     val parts = tag.split("-")
     if (parts.size != 3) return null
@@ -39,28 +39,28 @@ private fun english(tag: Int, month: Int, jj: String, us: Boolean): String? {
 private val MONTHS_EN = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 /** How much of the year [fmtDatum] shows. */
-enum class DateYear { FULL, SHORT, WITHOUT }
+public enum class DateYear { FULL, SHORT, WITHOUT }
 
 /**
  * ISO timestamp from a server response as time of day — HH:MM:SS, for the
  * admin log as in the web app (`public/js/logviewer.js`): without a time
  * „just now or from yesterday?“ cannot be answered.
  */
-fun fmtClockTime(
+public fun fmtClockTime(
     iso: String?,
     locale: Locale = Locale.getDefault(),
     twentyFour: Boolean = true,
 ): String? = fmtClockTime(timestamp(iso), locale, twentyFour)
 
 /** Like [fmtClockTime] for an already read point in time. */
-fun fmtClockTime(parseInstant: Instant?, locale: Locale = Locale.getDefault(), twentyFour: Boolean = true): String? =
+public fun fmtClockTime(parseInstant: Instant?, locale: Locale = Locale.getDefault(), twentyFour: Boolean = true): String? =
     parseInstant?.let { timeOfDayFormat(locale, twentyFour, seconds = true).withZone(ZoneId.systemDefault()).format(it) }
 
 /**
  * A point in time of the server; without zone UTC applies, a bare day is its start in UTC
  * (purchase dates are set by the user as a day). Unreadable means null.
  */
-fun parseInstant(iso: String?): Instant? = timestamp(iso)
+public fun parseInstant(iso: String?): Instant? = timestamp(iso)
     ?: iso?.trim()?.let { runCatching { LocalDate.parse(it).atStartOfDay(ZoneOffset.UTC).toInstant() }.getOrNull() }
 
 /** Only with time of day: a bare day has none, [fmtClockTime] then shows nothing instead of midnight. */
@@ -76,10 +76,10 @@ private fun timestamp(iso: String?): Instant? {
  * The calendar day in UTC as the server writes it: [fmtDatum] does not convert into the zone
  * of the device, because hours would otherwise turn an acquisition day into the previous day.
  */
-fun Instant.calendarDay(): LocalDate = atOffset(ZoneOffset.UTC).toLocalDate()
+public fun Instant.calendarDay(): LocalDate = atOffset(ZoneOffset.UTC).toLocalDate()
 
 /** Like [fmtDatum] for an already read point in time or day. */
-fun fmtDatum(time: Instant?, locale: Locale, year: DateYear = DateYear.FULL): String? =
+public fun fmtDatum(time: Instant?, locale: Locale, year: DateYear = DateYear.FULL): String? =
     time?.let { fmtDatum(it.calendarDay().toString(), locale, year) }
 
 /**
@@ -87,7 +87,7 @@ fun fmtDatum(time: Instant?, locale: Locale, year: DateYear = DateYear.FULL): St
  * reads it — like [fmtClockTime]. Day and time, because „state from 14:03" without a day
  * does not say whether it is from today.
  */
-fun fmtStatus(
+public fun fmtStatus(
     millis: Long,
     locale: Locale,
     zone: ZoneId = ZoneId.systemDefault(),
@@ -104,7 +104,7 @@ fun fmtStatus(
  * day period in the app's language („2:05 PM“). A fixed „HH:mm“ showed a device set to
  * 12 hours a different clock than in the status bar.
  */
-fun timeOfDayFormat(locale: Locale, twentyFour: Boolean, seconds: Boolean = false): DateTimeFormatter =
+internal fun timeOfDayFormat(locale: Locale, twentyFour: Boolean, seconds: Boolean = false): DateTimeFormatter =
     DateTimeFormatter.ofPattern(
         (if (twentyFour) "HH:mm" else "h:mm") + (if (seconds) ":ss" else "") + (if (twentyFour) "" else " a"),
         locale,

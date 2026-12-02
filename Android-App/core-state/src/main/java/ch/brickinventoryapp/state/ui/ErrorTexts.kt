@@ -13,7 +13,7 @@ import ch.brickinventoryapp.uistate.Operation
  * the mapping is testable without `Context` and without the Android runtime. `message()` fetches the string
  * and prefers the server message — that needs a context, the mapping doesn't.
  */
-fun errorTextId(f: Outcome.Failure): Int = when (f) {
+internal fun errorTextId(f: Outcome.Failure): Int = when (f) {
     is Outcome.Failure.Network, Outcome.Failure.Cancelled -> R.string.err_network
     Outcome.Failure.Timeout -> R.string.err_timeout
     is Outcome.Failure.EmptyResponse -> R.string.err_empty_response
@@ -29,7 +29,7 @@ fun errorTextId(f: Outcome.Failure): Int = when (f) {
  * status of 500 or above counts as server, even with its own message; a 4xx with a message is
  * information from the server (input, right), not a failure.
  */
-fun errorClass(f: Outcome.Failure): ErrorClass = when (f) {
+public fun errorClass(f: Outcome.Failure): ErrorClass = when (f) {
     is Outcome.Failure.Rejected -> ErrorClass.LOGIN
     is Outcome.Failure.Network, Outcome.Failure.Timeout, Outcome.Failure.Cancelled -> ErrorClass.OFFLINE
     is Outcome.Failure.EmptyResponse -> ErrorClass.SERVER
@@ -42,33 +42,33 @@ fun errorClass(f: Outcome.Failure): ErrorClass = when (f) {
  * one (`%1$d` for the HTTP status). `getString()` doesn't reliably throw on a missing
  * argument, but silently returns a wrong text.
  */
-fun errorTextArgument(f: Outcome.Failure): Int? = (f as? Outcome.Failure.Server)?.status
+internal fun errorTextArgument(f: Outcome.Failure): Int? = (f as? Outcome.Failure.Server)?.status
 
 /**
  * The error as a message for the state, without a context and without a finished string: the server's
  * own message, otherwise the one for its code, otherwise the one for its kind. The technical cause belongs
  * in the log, not in the display.
  */
-fun errorMessage(f: Outcome.Failure): Message {
+public fun errorMessage(f: Outcome.Failure): Message {
     if (f.message.isNotBlank()) return Message.Text(f.message)
     errorCodeText(f.code)?.let { return Message.Resource(it) }
     return Message.Resource(errorTextId(f), listOfNotNull(errorTextArgument(f)))
 }
 
 /** A failed fetch for the state: kind for icon and advice, message for the string. */
-fun loadError(f: Outcome.Failure): Load.Failure = Load.Failure(errorClass(f), errorMessage(f))
+public fun loadError(f: Outcome.Failure): Load.Failure = Load.Failure(errorClass(f), errorMessage(f))
 
 /** A failed action for the state; the string is produced while drawing. */
-fun failed(f: Outcome.Failure): Operation.Failed = Operation.Failed(errorMessage(f))
+public fun failed(f: Outcome.Failure): Operation.Failed = Operation.Failed(errorMessage(f))
 
 /** A fetch as [Load]; the store's state goes along, so „offline“ stays visible. */
-fun <T> Outcome<T>.loadAs(): Load<T> = when (this) {
+public fun <T> Outcome<T>.loadAs(): Load<T> = when (this) {
     is Outcome.Success -> Load.Data(data, state)
     is Outcome.Failure -> loadError(this)
 }
 
 /** Only whether a side fetch worked, for a `…Fetch` field next to the data it fills. */
-fun Outcome<*>.fetched(): Load<Unit> = when (this) {
+public fun Outcome<*>.fetched(): Load<Unit> = when (this) {
     is Outcome.Success -> Load.Data(Unit, state)
     is Outcome.Failure -> loadError(this)
 }

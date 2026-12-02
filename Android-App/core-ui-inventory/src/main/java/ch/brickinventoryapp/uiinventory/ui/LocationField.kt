@@ -28,7 +28,7 @@ import ch.brickinventoryapp.ui.theme.Shapes
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LocationField(
+public fun LocationField(
     value: String,
     stock: List<String>,
     onValue: (String) -> Unit,
@@ -102,7 +102,7 @@ fun LocationField(
  * parts and figures. In the detail views the field sits narrow next to its label.
  */
 @Composable
-fun StorageLocationEntry(
+public fun StorageLocationEntry(
     value: String,
     stock: List<String>,
     onValue: (String) -> Unit,

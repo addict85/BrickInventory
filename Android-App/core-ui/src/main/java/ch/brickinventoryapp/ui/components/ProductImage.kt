@@ -30,7 +30,7 @@ import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 
 /** Test tag of the placeholder image — UI tests use it to count empty image areas. */
-const val IMAGE_FALLBACK = "bild-ersatz"
+public const val IMAGE_FALLBACK: String = "bild-ersatz"
 
 /**
  * Every image area of a set, part or figure. As long as the image is loading, missing or never arrives, the
@@ -38,7 +38,7 @@ const val IMAGE_FALLBACK = "bild-ersatz"
  * and detail looked like an error in the app, and every spot had its own placeholder.
  */
 @Composable
-fun ProductImage(
+public fun ProductImage(
     model: Any?,
     imageLoader: ImageLoader,
     contentDescription: String?,
@@ -102,7 +102,7 @@ private val DAMPING_DARK = ColorFilter.tint(Color.Black.copy(alpha = VEIL_DARK),
 
 /** The placeholder image alone — also for areas that have no address at all. */
 @Composable
-fun ImageFallback(modifier: Modifier = Modifier, size: Dp = 40.dp) {
+public fun ImageFallback(modifier: Modifier = Modifier, size: Dp = 40.dp) {
     Box(
         modifier.background(MaterialTheme.colorScheme.surfaceContainer).testTag(IMAGE_FALLBACK),
         contentAlignment = Alignment.Center,

@@ -39,7 +39,7 @@ import javax.inject.Inject
  * management of purchases.
  */
 @HiltViewModel
-class PurchasesViewModel @Inject constructor(
+public class PurchasesViewModel @Inject constructor(
     area: AreaContext,
     private val changes: StockReconciliation,
     private val household: AcquisitionsRepository,
@@ -51,7 +51,7 @@ class PurchasesViewModel @Inject constructor(
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
 
-    val state: StateFlow<AppUiState> = session.state
+    public val state: StateFlow<AppUiState> = session.state
 
     init {
         logoutSequence(session) { reset() }
@@ -60,10 +60,10 @@ class PurchasesViewModel @Inject constructor(
     }
 
     private val _manDetailState = MutableStateFlow(ManualItemDetailUiState())
-    val manDetailState: StateFlow<ManualItemDetailUiState> = _manDetailState.asStateFlow()
+    public val manDetailState: StateFlow<ManualItemDetailUiState> = _manDetailState.asStateFlow()
 
     /** An entry's purchases, as its page reads them: whoever shows them loads them. */
-    fun purchasesOf(type: ItemKind, id: String, colorId: Int): StateFlow<ManualItemDetailUiState> =
+    public fun purchasesOf(type: ItemKind, id: String, colorId: Int): StateFlow<ManualItemDetailUiState> =
         manDetailState.refreshingOn(flowOf(Unit)) {
             if (type == ItemKind.SET) loadAcquisitions(id) else loadManualAcquisitions(type, id, colorId)
         }.stateIn(viewModelScope, WHILE_SHOWN, manDetailState.value)
@@ -72,7 +72,7 @@ class PurchasesViewModel @Inject constructor(
 
     // ── Laden ────────────────────────────────────────────────────────────────
 
-    override fun loadAcquisitions(setNumber: String) = load(ItemKind.SET, setNumber, NO_COLOR)
+    override fun loadAcquisitions(setNumber: String): Unit = load(ItemKind.SET, setNumber, NO_COLOR)
 
     /** Purchases and price history of a manual part or figure. */
     override fun loadManualAcquisitions(type: ItemKind, id: String, colorId: Int) {
@@ -102,7 +102,7 @@ class PurchasesViewModel @Inject constructor(
         }
     }
 
-    fun loadManualPriceHistory(type: ItemKind, id: String, colorId: Int = NO_COLOR) {
+    public fun loadManualPriceHistory(type: ItemKind, id: String, colorId: Int = NO_COLOR) {
         viewModelScope.launch {
             _manDetailState.update { it.copy(historyFetch = Load.Loads) }
             val r = if (type == ItemKind.FIG) finances.getFigPriceHistory(id) else finances.getPartPriceHistory(id, colorId)
@@ -148,13 +148,13 @@ class PurchasesViewModel @Inject constructor(
     }
 
     /** A purchase that is only deleted once the snackbar ends without „undo“. */
-    data class ReservedPurchase(val type: ItemKind, val id: String, val colorId: Int, val purchaseId: Int)
+    public data class ReservedPurchase(val type: ItemKind, val id: String, val colorId: Int, val purchaseId: Int)
 
-    val purchaseRoute = DeletionMark<ReservedPurchase>(viewModelScope) { v ->
+    public val purchaseRoute: DeletionMark<PurchasesViewModel.ReservedPurchase> = DeletionMark<ReservedPurchase>(viewModelScope) { v ->
         if (v.type == ItemKind.SET) deleteSetPurchase(v.id, v.purchaseId) else deleteManualPurchase(v.type, v.id, v.colorId, v.purchaseId)
     }
 
-    override fun purchaseDeleteReserve(type: ItemKind, id: String, colorId: Int, acqId: Int) =
+    override fun purchaseDeleteReserve(type: ItemKind, id: String, colorId: Int, acqId: Int): Unit =
         purchaseRoute.reserve(ReservedPurchase(type, id, colorId, acqId))
 
     /** If the store has already taken over the set's new total, the tile follows; otherwise the state is fetched. */

@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.PlatformTextInputMethodRequest
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun KeyboardWithoutLearn(content: @Composable () -> Unit) {
+public fun KeyboardWithoutLearn(content: @Composable () -> Unit) {
     InterceptPlatformTextInput(
         interceptor = { request, next ->
             next.startInputMethod(object : PlatformTextInputMethodRequest {

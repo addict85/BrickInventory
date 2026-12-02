@@ -3,6 +3,7 @@ package ch.brickinventoryapp.ui.theme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -12,13 +13,13 @@ import ch.brickinventoryapp.model.appearance.Design
 
 // Lets composables recognize whether the "Stein (Blau)" theme is active,
 // so structural brick elements (stud lid, sage badges …) are only shown there.
-val LocalIsBrickTheme = staticCompositionLocalOf { false }
+public val LocalIsBrickTheme: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 // The same for the color fan: only there do the tiles carry a
 // theme stripe. A dedicated flag instead of a comparison against the
 // theme name across the screens — otherwise every spot would have to know the
 // name.
-val LocalIsColorSlotsTheme = staticCompositionLocalOf { false }
+public val LocalIsColorSlotsTheme: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 /**
  * Does the tile carry a stud lid in the `noppe` theme?
@@ -26,14 +27,14 @@ val LocalIsColorSlotsTheme = staticCompositionLocalOf { false }
  * Like [LocalIsColorSlotsTheme]: the tile itself should keep the same markup in every theme, and only this
  * Local decides whether the lid is added.
  */
-val LocalIsStudTheme = staticCompositionLocalOf { false }
+public val LocalIsStudTheme: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 /**
  * Does the surface carry the gloss of the `hochglanz` theme? Separate from
  * [LocalIsStudTheme]: `hochglanz` is `noppe` in a different material; the tile
  * asks both, a Local with three states would force a case distinction everywhere.
  */
-val LocalIsGloss = staticCompositionLocalOf { false }
+public val LocalIsGloss: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 // BrandBlue, BrandBlueDark, BrandBlueLight and BrandBlue50 live in
 // DesignTokens.kt — generated from shared/design-tokens.json, so they can't
@@ -41,9 +42,9 @@ val LocalIsGloss = staticCompositionLocalOf { false }
 // usable here without an import.
 
 /** Colors of the brick decoration (studs, slate tile) — light or dark, see darkBrickDecor(). */
-data class BrickDecor(val studs: Color, val slate: Color, val onSlate: Color)
+public data class BrickDecor(val studs: Color, val slate: Color, val onSlate: Color)
 
-val LocalBrickDecor = staticCompositionLocalOf { BrickDecor(SlateBlueStud, SlateBlue, Color.White) }
+public val LocalBrickDecor: ProvidableCompositionLocal<BrickDecor> = staticCompositionLocalOf { BrickDecor(SlateBlueStud, SlateBlue, Color.White) }
 
 /**
  * The dark version of a design from the tokens (DarkTokens.kt). Same
@@ -92,7 +93,7 @@ internal fun colorScheme(theme: Design, dark: Boolean = false): ColorScheme =
  * the market value and purchase price value tiles. In the dark always container roles (Material 3): the light
  * brand tones as a surface would glow on black, and the purchase price tile outshone the market value.
  */
-data class AccentSurfaces(
+public data class AccentSurfaces(
     val bar: Color, val onBar: Color,
     val detailBar: Color, val onDetailBar: Color,
     val market: Color, val onMarket: Color,
@@ -124,7 +125,7 @@ internal fun accentSurfaces(theme: Design, dark: Boolean, s: ColorScheme): Accen
     )
 }
 
-val LocalAccentSurfaces = staticCompositionLocalOf { accentSurfaces(Design.CLASSIC, false, LightColors) }
+public val LocalAccentSurfaces: ProvidableCompositionLocal<AccentSurfaces> = staticCompositionLocalOf { accentSurfaces(Design.CLASSIC, false, LightColors) }
 
 /**
  * Status colors per design. `success` (success) also colors profit figures and
@@ -210,7 +211,7 @@ internal fun chartColors(theme: Design, dark: Boolean, s: ColorScheme): ChartCol
  * the surface; the status colors stay, because profit must stay green.
  */
 @Composable
-fun BrickInventoryManagerTheme(
+public fun BrickInventoryManagerTheme(
     theme: Design = Design.DEFAULT, dark: Boolean = false, systemColors: Boolean = false,
     content: @Composable () -> Unit,
 ) {

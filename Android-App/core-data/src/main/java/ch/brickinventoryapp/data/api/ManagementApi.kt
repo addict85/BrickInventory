@@ -31,7 +31,7 @@ import retrofit2.http.Query
  * background work, caches, quotas, global defaults (ManagementRepository).
  * Much of it only for admins; the server checks that, not the app.
  */
-interface ManagementApi {
+public interface ManagementApi {
 
     // ── CSV import: the same addresses as in the web app ──
     //
@@ -39,19 +39,19 @@ interface ManagementApi {
     // Three calls instead of one with a path parameter, because they are three routers.
     @Multipart
     @POST("api/v2/sets/import/csv")
-    suspend fun importSetsCsv(
+    public suspend fun importSetsCsv(
         @Part file: okhttp3.MultipartBody.Part,
     ): Response<CsvImportResult>
 
     @Multipart
     @POST("api/v2/parts/import/csv")
-    suspend fun importPartsCsv(
+    public suspend fun importPartsCsv(
         @Part file: okhttp3.MultipartBody.Part,
     ): Response<CsvImportResult>
 
     @Multipart
     @POST("api/v2/minifigs/import/csv")
-    suspend fun importMinifigsCsv(
+    public suspend fun importMinifigsCsv(
         @Part file: okhttp3.MultipartBody.Part,
     ): Response<CsvImportResult>
 
@@ -60,7 +60,7 @@ interface ManagementApi {
     // hence its import stands there and not under the wishlist routes.
     @Multipart
     @POST("api/v2/wanted/import/csv")
-    suspend fun importWantedCsv(
+    public suspend fun importWantedCsv(
         @Part file: okhttp3.MultipartBody.Part,
     ): Response<CsvImportResult>
 
@@ -69,7 +69,7 @@ interface ManagementApi {
     // next to it sets exactly one alert.
     @Multipart
     @POST("api/v2/alerts/import/csv")
-    suspend fun importAlertsCsv(
+    public suspend fun importAlertsCsv(
         @Part file: okhttp3.MultipartBody.Part,
     ): Response<CsvImportResult>
 
@@ -78,7 +78,7 @@ interface ManagementApi {
     // User management (/auth/users) is deliberately missing here: it belongs at the
     // computer, not on the phone.
     @GET("api/v2/admin/logs")
-    suspend fun getLog(
+    public suspend fun getLog(
         @Query("minutes") minutes: Int,
     ): Response<LogResponse>
 
@@ -87,11 +87,11 @@ interface ManagementApi {
      * anyone can sign in.
      */
     @GET("api/v2/startup-status")
-    suspend fun getStartupStatus(): Response<StartupStatus>
+    public suspend fun getStartupStatus(): Response<StartupStatus>
 
     // ── Admin / Monitoring ────────────────────────────────────────────────────
     @GET("api/v2/admin/jobs")
-    suspend fun getJobs(): Response<JobsResponse>
+    public suspend fun getJobs(): Response<JobsResponse>
 
     /**
      * Schedule of a job: `{ name, time: "HH:MM" }` for daily jobs, `{ name:
@@ -99,7 +99,7 @@ interface ManagementApi {
      * distinguishes by the present field; the converter cannot write Map<String, Any>.
      */
     @POST("api/v2/admin/job-schedule")
-    suspend fun setJobSchedule(
+    public suspend fun setJobSchedule(
         @Body body: kotlinx.serialization.json.JsonObject,
     ): Response<GenericAdminResponse>
 
@@ -108,38 +108,38 @@ interface ManagementApi {
      * images of the stock.
      */
     @POST("api/v2/admin/catalog-images")
-    suspend fun queueCatalogImages(): Response<GenericAdminResponse>
+    public suspend fun queueCatalogImages(): Response<GenericAdminResponse>
 
     /**
      * Switch the global design — admins only, so that it does not only work at the
      * computer.
      */
     @POST("api/v2/settings/admin/theme")
-    suspend fun setAppTheme(
+    public suspend fun setAppTheme(
         @Body body: Map<String, String>,
     ): Response<GenericAdminResponse>
 
     @GET("api/v2/admin/brickset-queue")
-    suspend fun getBricksetQueue(): Response<BricksetQueueResponse>
+    public suspend fun getBricksetQueue(): Response<BricksetQueueResponse>
 
     @POST("api/v2/admin/brickset-queue/{setNumber}/retry")
-    suspend fun retryBricksetEntry(
+    public suspend fun retryBricksetEntry(
         @Path("setNumber") setNumber: String,
     ): Response<GenericAdminResponse>
 
     @DELETE("api/v2/admin/brickset-queue/{setNumber}")
-    suspend fun deleteBricksetEntry(
+    public suspend fun deleteBricksetEntry(
         @Path("setNumber") setNumber: String,
     ): Response<GenericAdminResponse>
 
     @GET("api/v2/admin/cache-stats")
-    suspend fun getCacheStats(): Response<CacheStatsResponse>
+    public suspend fun getCacheStats(): Response<CacheStatsResponse>
 
     @GET("api/v2/admin/cache-ttl")
-    suspend fun getCacheTtl(): Response<CacheTtlResponse>
+    public suspend fun getCacheTtl(): Response<CacheTtlResponse>
 
     @POST("api/v2/admin/cache-ttl")
-    suspend fun setCacheTtl(
+    public suspend fun setCacheTtl(
         @Body body: Map<String, String>,
     ): Response<GenericAdminResponse>
 
@@ -149,67 +149,67 @@ interface ManagementApi {
      * requests from the shared daily quota.
      */
     @POST("api/v2/admin/cache-clear")
-    suspend fun clearCache(
+    public suspend fun clearCache(
         @Body body: Map<String, Boolean> = emptyMap(),
     ): Response<GenericAdminResponse>
 
     // The global default condition stands under getGlobalDefaultCondition()
     // (api/v2/settings/default-condition).
     @GET("api/v2/admin/api-limits")
-    suspend fun getApiLimits(): Response<ApiLimitsResponse>
+    public suspend fun getApiLimits(): Response<ApiLimitsResponse>
 
     @PUT("api/v2/admin/api-limits")
-    suspend fun setApiLimits(
+    public suspend fun setApiLimits(
         @Body body: Map<String, Int>,
     ): Response<GenericAdminResponse>
 
     @POST("api/v2/admin/redownload-missing-images")
-    suspend fun redownloadMissingImages(): Response<GenericAdminResponse>
+    public suspend fun redownloadMissingImages(): Response<GenericAdminResponse>
 
     /**
      * Background work from the job table; without [status] only „open“
      * and „running“. Only with full scope, otherwise 403.
      */
     @GET("api/v2/admin/job-queue")
-    suspend fun getBackgroundJobs(
+    public suspend fun getBackgroundJobs(
         @Query("status") status: String? = null,
         @Query("kind") kind: String? = null,
     ): Response<JobQueueResponse>
 
     /** Only for „open“ and „running“, otherwise 409. */
     @POST("api/v2/admin/job-queue/{id}/cancel")
-    suspend fun requestJobCancel(
+    public suspend fun requestJobCancel(
         @Path("id") id: String,
     ): Response<JobChange>
 
     /** Only for „error“ and „cancelled“, otherwise 409. */
     @POST("api/v2/admin/job-queue/{id}/retry")
-    suspend fun repeatJob(
+    public suspend fun repeatJob(
         @Path("id") id: String,
     ): Response<JobChange>
 
     @POST("api/v2/admin/job-queue/kind/{kind}/now")
-    suspend fun startJobKind(
+    public suspend fun startJobKind(
         @Path("kind") kind: String,
     ): Response<JobKindStart>
 
     @DELETE("api/v2/admin/job-queue/kind/{kind}")
-    suspend fun emptyJobKind(
+    public suspend fun emptyJobKind(
         @Path("kind") kind: String,
     ): Response<JobKindDrain>
 
     @POST("api/v2/admin/trigger-csv-sync")
-    suspend fun triggerCsvSync(): Response<GenericAdminResponse>
+    public suspend fun triggerCsvSync(): Response<GenericAdminResponse>
 
     @POST("api/v2/admin/reimport-instructions")
-    suspend fun reimportInstructions(): Response<GenericAdminResponse>
+    public suspend fun reimportInstructions(): Response<GenericAdminResponse>
 
     @POST("api/v2/admin/trigger-price-job")
-    suspend fun triggerPriceJob(): Response<GenericAdminResponse>
+    public suspend fun triggerPriceJob(): Response<GenericAdminResponse>
 
     // Admin-level global default
     @POST("api/v2/admin/default-condition")
-    suspend fun setDefaultCondition(
+    public suspend fun setDefaultCondition(
         @Body body: Map<String, String>,
     ): Response<GenericAdminResponse>
 }

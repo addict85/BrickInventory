@@ -27,20 +27,20 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * (`onCheckedChange = null`); a separate callback next to it would say „off, switch“.
  */
 @Composable
-fun ToggleRow(
+public fun ToggleRow(
     text: String, an: Boolean, toggleOn: (Boolean) -> Unit, modifier: Modifier = Modifier,
     hint: String? = null, hintColor: Color = Color.Unspecified, enabled: Boolean = true,
-) = SwitchRow(text, an, toggleOn, modifier, hint,
+): Unit = SwitchRow(text, an, toggleOn, modifier, hint,
     SwitchLook(Role.Switch, front = false, MaterialTheme.typography.bodyMedium, hintColor, enabled)) {
     Switch(checked = an, onCheckedChange = null, enabled = enabled)
 }
 
 /** Like [ToggleRow], with the checkbox before the text. */
 @Composable
-fun BoxRow(
+public fun BoxRow(
     text: String, an: Boolean, toggleOn: (Boolean) -> Unit, modifier: Modifier = Modifier,
     hint: String? = null, textStyle: TextStyle = MaterialTheme.typography.bodyMedium, enabled: Boolean = true,
-) = SwitchRow(text, an, toggleOn, modifier, hint, SwitchLook(Role.Checkbox, front = true, textStyle, Color.Unspecified, enabled)) {
+): Unit = SwitchRow(text, an, toggleOn, modifier, hint, SwitchLook(Role.Checkbox, front = true, textStyle, Color.Unspecified, enabled)) {
     Checkbox(checked = an, onCheckedChange = null, enabled = enabled)
 }
 

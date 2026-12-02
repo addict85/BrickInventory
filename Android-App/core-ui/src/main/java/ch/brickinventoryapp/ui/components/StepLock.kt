@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,11 +34,11 @@ import ch.brickinventoryapp.ui.theme.windowSurface
  * Without a provider, nothing happens: if an activity forgot it, the protection would otherwise
  * be silently off. MainActivity sets DevicesStepProtection, tests their own.
  */
-val LocalStepGuard = staticCompositionLocalOf { StepGuard { _, _ -> } }
+public val LocalStepGuard: ProvidableCompositionLocal<StepGuard> = staticCompositionLocalOf { StepGuard { _, _ -> } }
 
 /** The follow-up question for [WithoutLock]; tapping away cancels it, an overlapping tap doesn't count. */
 @Composable
-fun WithoutLockWarning(withoutLock: WithoutLock) {
+public fun WithoutLockWarning(withoutLock: WithoutLock) {
     val w = withoutLock.waiting.collectAsState().value ?: return
     val title = stringResource(R.string.step_without_lock_title)
     AlertDialog(
@@ -63,7 +64,7 @@ fun WithoutLockWarning(withoutLock: WithoutLock) {
  * If the app leaves the foreground, the area is locked again.
  */
 @Composable
-fun StepLock(reason: String, action: StepAction = StepAction.LOCAL, content: @Composable () -> Unit) {
+public fun StepLock(reason: String, action: StepAction = StepAction.LOCAL, content: @Composable () -> Unit) {
     // A page behind the screen lock is sensitive: no tap slipped in underneath.
     OverlayGuard()
     val basis = LocalStepGuard.current

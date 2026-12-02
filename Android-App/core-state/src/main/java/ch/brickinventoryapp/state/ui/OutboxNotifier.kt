@@ -26,22 +26,22 @@ import javax.inject.Singleton
  * offline or the server rejected it, and the server state of the affected lists into the store once something
  * was sent — the local assumption is thereby replaced.
  */
-interface OutboxNotifier {
+public interface OutboxNotifier {
     /** The number of open changes; 0 until [launch] has run. */
-    val pending: StateFlow<Int>
+    public val pending: StateFlow<Int>
 
     /** Once per process (the Application); a second call does nothing. */
-    fun launch(scope: CoroutineScope)
+    public fun launch(scope: CoroutineScope)
 
     /** What waits, for the list behind the outbox bar. */
-    val waiting: Flow<List<WaitingChange>> get() = flowOf(emptyList())
+    public val waiting: Flow<List<WaitingChange>> get() = flowOf(emptyList())
 
     /** Drop one waiting change; false if it already went out. */
-    suspend fun discard(id: Long): Boolean = false
+    public suspend fun discard(id: Long): Boolean = false
 }
 
 @Singleton
-class InitialObserver @Inject constructor(
+public class InitialObserver @Inject constructor(
     private val situation: Baseline,
     private val sync: StockReconciliation,
     private val messages: MessageChannel,
@@ -112,6 +112,6 @@ class InitialObserver @Inject constructor(
 }
 
 /** Redraw the home-screen widget; the app sets it (AppModule), core-state doesn't know it. */
-fun interface WidgetKick {
-    suspend fun refresh()
+public fun interface WidgetKick {
+    public suspend fun refresh()
 }

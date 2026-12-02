@@ -16,7 +16,7 @@ import kotlinx.serialization.encoding.Encoder
  * the store stands the [identifier].
  */
 @Serializable(with = DesignSerializer::class)
-enum class Design(val identifier: String) {
+public enum class Design(public val identifier: String) {
     CLASSIC("classic"),
     BRICK("brick"),
     WORKBENCH("werkbank"),
@@ -24,16 +24,16 @@ enum class Design(val identifier: String) {
     STUD("noppe"),
     GLOSSY("hochglanz");
 
-    companion object {
-        val DEFAULT = CLASSIC
+    public companion object {
+        public val DEFAULT: Design = CLASSIC
 
         /** null for empty or unknown: „no information“, not „back to the default“. */
-        fun from(identifier: String?): Design? = entries.firstOrNull { it.identifier == identifier?.trim() }
+        public fun from(identifier: String?): Design? = entries.firstOrNull { it.identifier == identifier?.trim() }
     }
 }
 
 /** Writes the [Design.identifier]; reads unknown as [Design.DEFAULT]. */
-object DesignSerializer : KSerializer<Design> {
+internal object DesignSerializer : KSerializer<Design> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor(Design::class.java.name, PrimitiveKind.STRING)
     override fun serialize(encoder: Encoder, value: Design) = encoder.encodeString(value.identifier)
     override fun deserialize(decoder: Decoder): Design = Design.from(decoder.decodeString()) ?: Design.DEFAULT
@@ -44,11 +44,11 @@ object DesignSerializer : KSerializer<Design> {
  * „no information“ (null) and must not overwrite a remembered design.
  */
 @OptIn(ExperimentalSerializationApi::class)
-object DesignOrNothing : KSerializer<Design?> {
+public object DesignOrNothing : KSerializer<Design?> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor(Design::class.java.name + "?", PrimitiveKind.STRING).nullable
 
-    override fun serialize(encoder: Encoder, value: Design?) =
+    override fun serialize(encoder: Encoder, value: Design?): Unit =
         if (value == null) encoder.encodeNull() else encoder.encodeString(value.identifier)
 
     override fun deserialize(decoder: Decoder): Design? =

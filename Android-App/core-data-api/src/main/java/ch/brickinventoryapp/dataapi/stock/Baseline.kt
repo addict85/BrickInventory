@@ -5,47 +5,47 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
 /** What happened during the sync — the UI reloads the affected lists. */
-sealed class ReconcileEvent {
-    data class Sent(val kinds: Set<StockKind>) : ReconcileEvent()
+public sealed class ReconcileEvent {
+    public data class Sent(val kinds: Set<StockKind>) : ReconcileEvent()
 }
 
 /**
  * What the UI sees of the outbox: the number of open changes and what happened
  * during sending. core-state thus knows neither store nor edits.
  */
-interface Baseline {
+public interface Baseline {
     /**
      * An edit the server refused. Not a transient event: it lies in the
      * store until its hint has been shown. [target] names it for the hint („10001-1“);
      * [unreadable]: no longer readable after an update, never sent.
      */
-    data class DiscardedChange(val id: String, val target: String, val message: String, val httpCode: Int?,
+    public data class DiscardedChange(val id: String, val target: String, val message: String, val httpCode: Int?,
                                    val unreadable: Boolean = false)
 
     /**
      * A change still waiting for the server, for the list „Wartende Änderungen“: [what] it does
      * to [target], [amount] where it carries one (copies, a step), saved at [created] (ms).
      */
-    data class WaitingChange(val id: Long, val what: Kind, val target: String, val created: Long, val amount: Int? = null) {
-        enum class Kind { SET_ADDED, SET_QUANTITY, WANTED_ADDED, WANTED_REMOVED, PART_ADDED, PART_CHANGED,
+    public data class WaitingChange(val id: Long, val what: Kind, val target: String, val created: Long, val amount: Int? = null) {
+        public enum class Kind { SET_ADDED, SET_QUANTITY, WANTED_ADDED, WANTED_REMOVED, PART_ADDED, PART_CHANGED,
             PART_DELETED, FIGURE_ADDED, FIGURE_CHANGED, FIGURE_DELETED }
     }
 
-    fun pending(): Flow<Int>
+    public fun pending(): Flow<Int>
 
     /** The waiting changes in the order they will be sent. */
-    fun waiting(): Flow<List<WaitingChange>> = flowOf(emptyList())
+    public fun waiting(): Flow<List<WaitingChange>> = flowOf(emptyList())
 
     /**
      * Drop a waiting change before it is sent. false if it is no longer waiting (sent meanwhile).
      * Like a refused change, the local list keeps it until the server state is fetched again.
      */
-    suspend fun discard(id: Long): Boolean = false
-    val events: Flow<ReconcileEvent>
+    public suspend fun discard(id: Long): Boolean = false
+    public val events: Flow<ReconcileEvent>
     /** Refused items whose hint is still pending; the oldest first. */
-    fun discarded(): Flow<List<DiscardedChange>>
+    public fun discarded(): Flow<List<DiscardedChange>>
     /** The hint for [v] has been shown. */
-    suspend fun acknowledge(v: DiscardedChange)
+    public suspend fun acknowledge(v: DiscardedChange)
     /** Schedule for sending what is still waiting from last time. */
-    suspend fun scheduleLeftover()
+    public suspend fun scheduleLeftover()
 }

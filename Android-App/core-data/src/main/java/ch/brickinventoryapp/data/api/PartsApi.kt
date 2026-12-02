@@ -39,10 +39,10 @@ import retrofit2.http.Query
  * Query the parts list — for the parts tab and the content of a set;
  * hence the parts and sets areas both inherit it.
  */
-interface PartsQueryApi {
+public interface PartsQueryApi {
 
     @GET("api/v2/parts")
-    suspend fun getParts(
+    public suspend fun getParts(
         @Query("search") search: String? = null,
         @Query("color") color: String? = null,
         @Query("category") category: String? = null,
@@ -68,7 +68,7 @@ interface PartsQueryApi {
  * Single parts, colors and storage locations (PartsRepository). Storage locations stand here
  * because their management lies in the parts tab; sets and figures only read them.
  */
-interface PartsApi : PartsQueryApi {
+public interface PartsApi : PartsQueryApi {
 
     // ── In which sets is this part / this figure? ──
     //
@@ -76,32 +76,32 @@ interface PartsApi : PartsQueryApi {
     // model. `accounts` is the view as usual, so that the dialog says the same
     // as the list one comes from.
     @GET("api/v2/parts/{partNumber}/{colorId}/sets")
-    suspend fun getSetsWithPart(
+    public suspend fun getSetsWithPart(
         @Path("partNumber") partNumber: String,
         @Path("colorId") colorId: Int,
         @Query("accounts") accounts: String? = null,
     ): Response<UsingSetsResponse>
 
     @GET("api/v2/parts/stats")
-    suspend fun getPartsStats(
+    public suspend fun getPartsStats(
         @Query("accounts") accounts: String? = null,
     ): Response<PartsStatsResponse>
 
     @GET("api/v2/parts/brick-colors")
-    suspend fun getBrickColors(): Response<BrickColorsResponse>
+    public suspend fun getBrickColors(): Response<BrickColorsResponse>
 
     /**
      * The color filter list — which colors occur in the stock, with count. Not
      * `brick-colors`: that is the whole color catalog for the selection when adding.
      */
     @GET("api/v2/parts/colors")
-    suspend fun getPartsFilterColors(
+    public suspend fun getPartsFilterColors(
         @Query("accounts") accounts: String? = null,
     ): Response<PartsFilterColorsResponse>
 
     /** The category filter list — the same source as in the web app. */
     @GET("api/v2/parts/categories")
-    suspend fun getPartsCategories(
+    public suspend fun getPartsCategories(
         @Query("accounts") accounts: String? = null,
     ): Response<PartsCategoriesResponse>
 
@@ -111,7 +111,7 @@ interface PartsApi : PartsQueryApi {
      * the viewer — without it the server would write into the caller's row.
      */
     @PUT("api/v2/parts/{partNumber}/{colorId}/color")
-    suspend fun setPartColor(
+    public suspend fun setPartColor(
         @Path("partNumber") partNumber: String,
         @Path("colorId") colorId: Int,
         @Body request: PartColorRequest,
@@ -124,7 +124,7 @@ interface PartsApi : PartsQueryApi {
     // write scope: the same part is in several sets, and whoever enters „Kiste 3"
     // means the part, not one of its rows.
     @PUT("api/v2/parts/{partNumber}/{colorId}/storage")
-    suspend fun setPartStorage(
+    public suspend fun setPartStorage(
         @Path("partNumber") partNumber: String,
         @Path("colorId") colorId: Int,
         @Body request: StorageRequest,
@@ -136,23 +136,23 @@ interface PartsApi : PartsQueryApi {
     // available for choice — a new location is selectable and empty. `owner`: whose list, for the set
     // of the grandchild theirs.
     @GET("api/v2/storage/locations")
-    suspend fun getLocationStock(
+    public suspend fun getLocationStock(
         @Query("owner") owner: String? = null,
     ): Response<StorageStockResponse>
 
     @POST("api/v2/storage/locations")
-    suspend fun createLocation(
+    public suspend fun createLocation(
         @Body request: StorageNameRequest,
     ): Response<StorageEntryResponse>
 
     @PUT("api/v2/storage/locations/{id}")
-    suspend fun renameLocation(
+    public suspend fun renameLocation(
         @Path("id") id: Int,
         @Body request: StorageNameRequest,
     ): Response<StorageEntryResponse>
 
     @DELETE("api/v2/storage/locations/{id}")
-    suspend fun deleteLocation(
+    public suspend fun deleteLocation(
         @Path("id") id: Int,
     ): Response<StorageResponse>
 
@@ -161,30 +161,30 @@ interface PartsApi : PartsQueryApi {
     // setting with exactly one value. It is not read here,
     // but as the field `default` of the supply response above.
     @PUT("api/v2/storage/default")
-    suspend fun setLocationDefault(
+    public suspend fun setLocationDefault(
         @Body request: StorageDefaultRequest,
     ): Response<StorageDefaultResponse>
 
     /** Which storage locations exist and what lies in them — sets AND parts. */
     @GET("api/v2/storage")
-    suspend fun getLocations(
+    public suspend fun getLocations(
         @Query("accounts") accounts: String? = null,
     ): Response<StoragesResponse>
 
     @POST("api/v2/parts/owned")
-    suspend fun getOwnedParts(
+    public suspend fun getOwnedParts(
         @Body request: HoldingRequest,
         @Query("accounts") accounts: String? = null,
     ): Response<HoldingResponse>
 
     @POST("api/v2/parts")
-    suspend fun addPart(
+    public suspend fun addPart(
         @Body request: AddPartRequest,
         @Header("Idempotency-Key") key: String? = null,
     ): Response<AddPartResponse>
 
     @PUT("api/v2/parts/{partNumber}/{colorId}")
-    suspend fun updatePart(
+    public suspend fun updatePart(
         @Path("partNumber") partNumber: String,
         @Path("colorId") colorId: Int,
         @Body request: UpdateManualItemRequest,
@@ -194,7 +194,7 @@ interface PartsApi : PartsQueryApi {
     ): Response<GenericResponse>
 
     @DELETE("api/v2/parts/{partNumber}/{colorId}")
-    suspend fun deletePart(
+    public suspend fun deletePart(
         @Path("partNumber") partNumber: String,
         @Path("colorId") colorId: Int,
         // Whose card was meant. null = own account (behavior as
@@ -209,7 +209,7 @@ interface PartsApi : PartsQueryApi {
      * happens on the server (`utils/handlers/parts.ts`); without parameters everything comes.
      */
     @GET("api/v2/parts/manual")
-    suspend fun getManualParts(
+    public suspend fun getManualParts(
         @Query("accounts") accounts: String? = null,
         @Query("search") search: String? = null,
         @Query("storage") storage: String? = null,

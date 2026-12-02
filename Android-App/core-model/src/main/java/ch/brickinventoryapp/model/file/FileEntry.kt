@@ -6,21 +6,21 @@ package ch.brickinventoryapp.model.file
  * the [FileReader] and thus stays testable without Android types.
  */
 @JvmInline
-value class FileRef(val value: String)
+public value class FileRef(public val value: String)
 
 /** What [FileReader.readAtMost] found: media type and content, or a file that is too large. */
-sealed interface Read {
-    class Content(val type: String?, val bytes: ByteArray) : Read
-    data object ToLarge : Read
+public sealed interface Read {
+    public class Content(public val type: String?, public val bytes: ByteArray) : Read
+    public data object ToLarge : Read
 }
 
 /** Reads a file chosen by the user: media type and content, or null. */
-interface FileReader {
-    suspend fun read(file: FileRef): Pair<String?, ByteArray>?
+public interface FileReader {
+    public suspend fun read(file: FileRef): Pair<String?, ByteArray>?
 
     /** At most [limit] bytes; a larger file never comes into memory completely. null: not readable. */
-    suspend fun readAtMost(file: FileRef, limit: Long): Read? =
+    public suspend fun readAtMost(file: FileRef, limit: Long): Read? =
         read(file)?.let { (type, bytes) -> if (bytes.size > limit) Read.ToLarge else Read.Content(type, bytes) }
     /** The displayed file name, or null if the source does not name it. */
-    suspend fun name(file: FileRef): String? = null
+    public suspend fun name(file: FileRef): String? = null
 }

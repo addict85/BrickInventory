@@ -6,9 +6,9 @@ package ch.brickinventoryapp.uistate
  * English; the data itself stays English (filters and server work with it). The vocabulary
  * (CategoryWords) is generated from shared/category-words.json for both apps.
  */
-object CategoryGerman {
+public object CategoryGerman {
     /** „Bricks Sloped“ → „Steine schräg“, „Minifig Upper Body“ → „Minifigur Oberkörper“. */
-    fun translate(en: String): String {
+    public fun translate(en: String): String {
         val parts = Regex("""(\s+|,|-)""").split(en.trim()).filter { it.isNotBlank() }
         val separator = Regex("""\s*(,|-)\s*|\s+""").findAll(en.trim()).map { it.value.trim() }.toList()
         val sb = StringBuilder()

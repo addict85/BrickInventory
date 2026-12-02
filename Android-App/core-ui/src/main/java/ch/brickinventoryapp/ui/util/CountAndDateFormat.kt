@@ -11,16 +11,16 @@ import java.text.NumberFormat
 import java.time.Instant
 
 /** A date from the server response in the form of the app language — see fmtDatum. */
-fun fmtTag(iso: String?, year: DateYear = DateYear.FULL): String? = fmtDatum(iso, appNumberLocale(), year)
+public fun fmtTag(iso: String?, year: DateYear = DateYear.FULL): String? = fmtDatum(iso, appNumberLocale(), year)
 
-fun fmtTag(time: Instant?, year: DateYear = DateYear.FULL): String? = fmtDatum(time, appNumberLocale(), year)
+public fun fmtTag(time: Instant?, year: DateYear = DateYear.FULL): String? = fmtDatum(time, appNumberLocale(), year)
 
 /**
  * Amount for an input field: two decimal places in the app language's
  * decimal separator, without thousands grouping — that couldn't be told
  * apart from the decimal separator on save.
  */
-fun fmtInput(v: Double): String {
+public fun fmtInput(v: Double): String {
     val nf = NumberFormat.getNumberInstance(appNumberLocale())
     nf.isGroupingUsed = false
     nf.minimumFractionDigits = 2
@@ -28,10 +28,10 @@ fun fmtInput(v: Double): String {
     return nf.format(v)
 }
 
-fun fmtInput(amount: Money): String = fmtInput(amount.toCents().toDouble())
+public fun fmtInput(amount: Money): String = fmtInput(amount.toCents().toDouble())
 
 /** Whole number with thousands grouping (piece counts, part counts). */
-fun fmtInt(v: Int): String {
+public fun fmtInt(v: Int): String {
     val nf = NumberFormat.getNumberInstance(appNumberLocale())
     nf.maximumFractionDigits = 0
     return webGrouping(nf.format(v))
@@ -42,7 +42,7 @@ fun fmtInt(v: Int): String {
  * tiles. [percent] is the value in percent (12.5 means 12.5 %). Where the sign sits and whether with a space,
  * the platform decides for the app language.
  */
-fun fmtPercent(percent: Double): String {
+public fun fmtPercent(percent: Double): String {
     val nf = NumberFormat.getPercentInstance(appNumberLocale())
     nf.minimumFractionDigits = 1
     nf.maximumFractionDigits = 1
@@ -55,4 +55,4 @@ fun fmtPercent(percent: Double): String {
 
 /** Does the device set the clock to 24 hours? Like the status bar, not by language. */
 @Composable
-fun twentyFourHours(): Boolean = DateFormat.is24HourFormat(LocalContext.current)
+public fun twentyFourHours(): Boolean = DateFormat.is24HourFormat(LocalContext.current)

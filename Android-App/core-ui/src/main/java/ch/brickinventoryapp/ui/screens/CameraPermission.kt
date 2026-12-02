@@ -46,22 +46,22 @@ import ch.brickinventoryapp.ui.theme.Spacing
 
 /** Whether the camera is allowed, and how to ask for it (see [rememberCameraPermission]). */
 @Stable
-class CameraPermission(
+public class CameraPermission(
     private val uiState: State<Boolean>,
     private val locked: State<Boolean>,
     private val question: () -> Unit,
     private val settings: () -> Unit,
 ) {
-    val granted: Boolean get() = uiState.value
+    public val granted: Boolean get() = uiState.value
 
     /** The system no longer shows a prompt; it can only be allowed in the app's own settings now. */
-    val permanentDenied: Boolean get() = !uiState.value && locked.value
+    public val permanentDenied: Boolean get() = !uiState.value && locked.value
 
     /** The system's prompt — also when opening the scanner, which is why never settings. */
-    fun requests() = question()
+    public fun requests(): Unit = question()
 
     /** The button in the hint: if the prompt is locked out, it leads into settings instead of nowhere. */
-    fun allow() = if (permanentDenied) settings() else question()
+    public fun allow(): Unit = if (permanentDenied) settings() else question()
 }
 
 /**
@@ -71,7 +71,7 @@ class CameraPermission(
  * no, and only settings can help further.
  */
 @Composable
-fun rememberCameraPermission(): CameraPermission {
+public fun rememberCameraPermission(): CameraPermission {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val granted = remember { mutableStateOf(cameraGranted(context)) }
@@ -109,7 +109,7 @@ private fun openAppSettings(context: Context) {
  * allow it, otherwise „Allow“ would look like a dead button.
  */
 @Composable
-fun CameraPermissionHint(
+public fun CameraPermissionHint(
     purpose: String,
     typeIn: String,
     typeInOn: () -> Unit,
@@ -144,7 +144,7 @@ fun CameraPermissionHint(
  * at 72% opacity, Shapes.tile, white text at 13 sp).
  */
 @Composable
-fun CameraOverlay(
+public fun CameraOverlay(
     hint: String,
     bottom: @Composable ColumnScope.() -> Unit = {},
     frame: @Composable ColumnScope.() -> Unit,

@@ -27,7 +27,7 @@ import ch.brickinventoryapp.uistate.Load
  * the reason and a retry, the rest of the page stays usable. Nothing while [fetch] is not a failure.
  */
 @Composable
-fun PartialLoadFailed(fetch: Load<*>, onAgain: () -> Unit, modifier: Modifier = Modifier) {
+public fun PartialLoadFailed(fetch: Load<*>, onAgain: () -> Unit, modifier: Modifier = Modifier) {
     val failure = fetch as? Load.Failure ?: return
     Row(
         modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.padding(horizontal = Spacing.medium),

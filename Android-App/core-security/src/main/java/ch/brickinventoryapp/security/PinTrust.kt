@@ -22,7 +22,7 @@ import javax.net.ssl.X509ExtendedTrustManager
 // The pinning needs it: it checks the chain via PKIX up to the pin or via
 // ChoiceTrust, and rejects whatever the user hasn't confirmed.
 @Suppress("CustomX509TrustManager")
-class PinTrust(
+public class PinTrust(
     /** For the app's own server: [ChoiceTrust], i.e. on request with user CAs. */
     private val userCaTrust: X509ExtendedTrustManager,
     private val pins: PinStore,
@@ -120,15 +120,15 @@ class PinTrust(
 
     private fun reported(f: CertificateUnresolved): CertificateUnresolved = f.also { question.report(it) }
 
-    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?) =
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?): Unit =
         check(chain, key((socket as? SSLSocket)?.handshakeSession)) {
             it.checkServerTrusted(chain, authType, socket)
         }
 
-    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?) =
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?): Unit =
         check(chain, key(engine?.handshakeSession)) { it.checkServerTrusted(chain, authType, engine) }
 
-    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) =
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String): Unit =
         withoutHost(chain) { foreignHosts.checkServerTrusted(chain, authType) }
 
     /**
@@ -149,13 +149,13 @@ class PinTrust(
         throw CertificateException("Ohne Host kein Abgleich mit dem Pin des eigenen Servers")
     }
 
-    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?) =
+    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?): Unit =
         userCaTrust.checkClientTrusted(chain, authType, socket)
 
-    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?) =
+    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?): Unit =
         userCaTrust.checkClientTrusted(chain, authType, engine)
 
-    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) =
+    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String): Unit =
         userCaTrust.checkClientTrusted(chain, authType)
 
     override fun getAcceptedIssuers(): Array<X509Certificate> = userCaTrust.acceptedIssuers
@@ -166,7 +166,7 @@ class PinTrust(
  * change. [pin] under [key] applies just as for the app's own server. A deviation asks no one (its own
  * [CertificateQuestion]) and remembers nothing — it only aborts the handshake.
  */
-fun trustJob(
+public fun trustJob(
     userCaTrust: X509ExtendedTrustManager,
     system: X509ExtendedTrustManager,
     key: String,
@@ -185,7 +185,7 @@ fun trustJob(
  * finding the pin somewhere in the chain would not suffice: the certificate of an internal CA is public, an
  * attacker could attach it to their own chain.
  */
-fun fitsToPin(chain: Array<X509Certificate>, pin: String): Boolean {
+public fun fitsToPin(chain: Array<X509Certificate>, pin: String): Boolean {
     val i = chain.indexOfFirst { spkiFingerprint(it) == pin }
     if (i < 0 || !forServer(chain[0])) return false
     if (i == 0) return runCatching { chain[0].checkValidity() }.isSuccess
@@ -211,7 +211,7 @@ internal fun forServer(sheet: X509Certificate): Boolean {
  * asking. Fixed rather than taken from the subject's O=: every CA writes into that whatever it
  * wants. Values computed with openssl from the roots (Mozilla store, 14.11.2026).
  */
-val CA_FAMILIES: Map<String, String> = mapOf(
+public val CA_FAMILIES: Map<String, String> = mapOf(
     "C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=" to "Let's Encrypt", // ISRG Root X1
     "diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=" to "Let's Encrypt", // ISRG Root X2
     "hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=" to "Google Trust Services", // GTS Root R1

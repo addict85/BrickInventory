@@ -3,7 +3,7 @@ package ch.brickinventoryapp.uistate
 // GENERATED from shared/category-words.json by Web-App/scripts/generate-word-lists.js — do NOT edit by hand.
 
 /** The part category vocabulary of the web app (public/category-words.js), from the same source. */
-object CategoryWords {
+internal object CategoryWords {
     /** English part category word → German, for the display only. */
     val words: Map<String, String> = mapOf(
         "bricks" to "Steine",

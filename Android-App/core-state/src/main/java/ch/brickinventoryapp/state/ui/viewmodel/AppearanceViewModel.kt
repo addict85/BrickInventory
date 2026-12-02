@@ -24,7 +24,7 @@ import javax.inject.Inject
  * the theme from it and settings change the same instance.
  */
 @HiltViewModel
-class AppearanceViewModel @Inject constructor(
+public class AppearanceViewModel @Inject constructor(
     private val prefs: AppearanceStore,
     session: Session,
     private val appLanguage: AppLanguage,
@@ -35,18 +35,18 @@ class AppearanceViewModel @Inject constructor(
      * Only the theme, so MainActivity doesn't recompose on every state change.
      * The first value comes from the store's synchronous mirror (AccountValues), before the first frame.
      */
-    val appTheme: StateFlow<Design> =
+    public val appTheme: StateFlow<Design> =
         session.state.map { it.appTheme }.stateIn(viewModelScope, SharingStarted.Eagerly, session.state.value.appTheme)
 
     private val _brightness = MutableStateFlow(prefs.brightness())
-    val brightness: StateFlow<String> = _brightness.asStateFlow()
+    public val brightness: StateFlow<String> = _brightness.asStateFlow()
     override fun setBrightness(choice: String) {
         prefs.applyBrightness(choice)
         _brightness.value = choice
     }
 
     private val _systemColors = MutableStateFlow(prefs.systemColors())
-    val systemColors: StateFlow<Boolean> = _systemColors.asStateFlow()
+    public val systemColors: StateFlow<Boolean> = _systemColors.asStateFlow()
     override fun setSystemColors(an: Boolean) {
         prefs.applySystemColors(an)
         _systemColors.value = an
@@ -54,7 +54,7 @@ class AppearanceViewModel @Inject constructor(
 
     /** FLAG_SECURE for the whole app, via the privacy-screen counter. */
     private val _hidePreview = MutableStateFlow(prefs.hidePreview())
-    val hidePreview: StateFlow<Boolean> = _hidePreview.asStateFlow()
+    public val hidePreview: StateFlow<Boolean> = _hidePreview.asStateFlow()
     override fun setPreviewHidden(an: Boolean) {
         prefs.applyPreviewHidden(an)
         _hidePreview.value = an
@@ -62,7 +62,7 @@ class AppearanceViewModel @Inject constructor(
 
     /** Monetary values in the home-screen widget; it sits exposed without unlocking. */
     private val _widgetValues = MutableStateFlow(prefs.showWidgetValues())
-    val widgetValues: StateFlow<Boolean> = _widgetValues.asStateFlow()
+    public val widgetValues: StateFlow<Boolean> = _widgetValues.asStateFlow()
     override fun setWidgetValues(an: Boolean) {
         prefs.showSetWidgetValues(an)
         _widgetValues.value = an

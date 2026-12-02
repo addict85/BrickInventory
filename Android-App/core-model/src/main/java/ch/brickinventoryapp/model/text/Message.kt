@@ -6,13 +6,13 @@ package ch.brickinventoryapp.model.text
  * in the state would stay in the old language after a language switch, and a test could only compare text.
  */
 
-sealed interface Message {
+public sealed interface Message {
     /** A finished sentence, e.g. the server's. */
-    data class Text(val text: String) : Message
+    public data class Text(val text: String) : Message
 
     /** A sentence from the resources and its values; a value may itself be a message. */
-    data class Resource(val id: Int, val values: List<Any> = emptyList()) : Message
+    public data class Resource(val id: Int, val values: List<Any> = emptyList()) : Message
 
     /** A quantity sentence (plurals): [count] chooses the form, [values] fill it. */
-    data class Quantity(val id: Int, val count: Int, val values: List<Any> = listOf(count)) : Message
+    public data class Quantity(val id: Int, val count: Int, val values: List<Any> = listOf(count)) : Message
 }

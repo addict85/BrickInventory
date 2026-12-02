@@ -13,23 +13,23 @@ import kotlinx.coroutines.flow.Flow
  * the narrower interfaces it joins. An interface so that ViewModels and tests do not depend
  * on the implementation with Retrofit and store (FinancesRepositoryImpl).
  */
-interface FinancesRepository : ValuationRepository, PriceHistoryRepository {
-    suspend fun getPnl(accounts: AccountSelection? = null): Outcome<ProfitView>
+public interface FinancesRepository : ValuationRepository, PriceHistoryRepository {
+    public suspend fun getPnl(accounts: AccountSelection? = null): Outcome<ProfitView>
 
     /** Cards, price range and chart for [period] from one server snapshot. */
-    suspend fun getOverview(period: String, accounts: AccountSelection? = null): Outcome<FinanceOverviewView>
+    public suspend fun getOverview(period: String, accounts: AccountSelection? = null): Outcome<FinanceOverviewView>
 
-    suspend fun getStats(accounts: AccountSelection? = null): Outcome<MetricsView?>
+    public suspend fun getStats(accounts: AccountSelection? = null): Outcome<MetricsView?>
 
     /*
      * One's own scope from the store, shown at once; each refresh… replaces its row on success
      * and leaves it on an error. The get… above ask the server alone (selected accounts).
      */
-    fun observeStats(): Flow<Local<MetricsView>>
-    fun observeProfit(): Flow<Local<ProfitView>>
-    fun observeOverview(period: String): Flow<Local<FinanceOverviewView>>
+    public fun observeStats(): Flow<Local<MetricsView>>
+    public fun observeProfit(): Flow<Local<ProfitView>>
+    public fun observeOverview(period: String): Flow<Local<FinanceOverviewView>>
 
-    suspend fun refreshStats(): Outcome<Unit>
-    suspend fun refreshProfit(): Outcome<Unit>
-    suspend fun refreshOverview(period: String): Outcome<Unit>
+    public suspend fun refreshStats(): Outcome<Unit>
+    public suspend fun refreshProfit(): Outcome<Unit>
+    public suspend fun refreshOverview(period: String): Outcome<Unit>
 }

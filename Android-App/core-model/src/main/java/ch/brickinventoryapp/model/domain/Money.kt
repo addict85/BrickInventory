@@ -10,37 +10,37 @@ import java.math.RoundingMode
  * account or response; a field next to it carries it where the server names it.
  */
 @JvmInline
-value class Money(val tenThousandths: Long) : Comparable<Money> {
-    val positive: Boolean get() = tenThousandths > 0
+public value class Money(public val tenThousandths: Long) : Comparable<Money> {
+    public val positive: Boolean get() = tenThousandths > 0
 
-    override fun compareTo(other: Money) = tenThousandths.compareTo(other.tenThousandths)
+    override fun compareTo(other: Money): Int = tenThousandths.compareTo(other.tenThousandths)
 
-    fun asBigDecimal(): BigDecimal = BigDecimal.valueOf(tenThousandths, PLACES)
+    public fun asBigDecimal(): BigDecimal = BigDecimal.valueOf(tenThousandths, PLACES)
 
     /** To cents, halves away from zero like the server's toCents(). */
-    fun toCents(): BigDecimal = asBigDecimal().setScale(2, RoundingMode.HALF_UP)
+    public fun toCents(): BigDecimal = asBigDecimal().setScale(2, RoundingMode.HALF_UP)
 
     /** For the wire format and for chart heights; calculation uses [tenThousandths]. */
-    fun asDouble(): Double = tenThousandths / FACTOR.toDouble()
+    public fun asDouble(): Double = tenThousandths / FACTOR.toDouble()
 
     override fun toString(): String = asBigDecimal().toPlainString()
 
-    companion object {
+    public companion object {
         private const val PLACES = 4
         private const val FACTOR = 10_000L
-        val NULL = Money(0)
+        public val NULL: Money = Money(0)
 
         /** Like the server's inTenThousandths(); what is not a finite number is not an amount. */
-        fun from(amount: Double): Money? = if (amount.isFinite()) Money(Math.round(amount * FACTOR)) else null
+        public fun from(amount: Double): Money? = if (amount.isFinite()) Money(Math.round(amount * FACTOR)) else null
 
-        fun from(amount: BigDecimal): Money = Money(amount.setScale(PLACES, RoundingMode.HALF_UP).unscaledValue().toLong())
+        public fun from(amount: BigDecimal): Money = Money(amount.setScale(PLACES, RoundingMode.HALF_UP).unscaledValue().toLong())
 
         /** An amount as the server's text („12.50“); unreadable means no amount. */
-        fun fromText(text: String?): Money? = text?.trim()?.toBigDecimalOrNull()?.let { from(it) }
+        public fun fromText(text: String?): Money? = text?.trim()?.toBigDecimalOrNull()?.let { from(it) }
     }
 }
 
-fun Double?.asMoney(): Money? = this?.let { Money.from(it) }
+public fun Double?.asMoney(): Money? = this?.let { Money.from(it) }
 
 /** For required fields: what is not a finite number counts as null instead of discarding the whole response. */
-fun Double.asMoneyRequired(): Money = Money.from(this) ?: Money.NULL
+public fun Double.asMoneyRequired(): Money = Money.from(this) ?: Money.NULL

@@ -81,7 +81,7 @@ function buildKotlin(list, data) {
     `// ${hint(list)}`,
     '',
     `/** The ${list.what} vocabulary of the web app (public/${list.name}-words.js), from the same source. */`,
-    `object ${list.ktObject} {`,
+    `internal object ${list.ktObject} {`,
     `    /** English ${list.what} word → German, for the display only. */`,
     '    val words: Map<String, String> = mapOf(',
     ...words,

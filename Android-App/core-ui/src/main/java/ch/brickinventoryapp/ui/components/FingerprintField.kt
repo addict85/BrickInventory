@@ -28,7 +28,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * gets the counted characters, so it can say how many are missing for „too short“.
  */
 @Composable
-fun FingerprintField(
+public fun FingerprintField(
     input: String,
     onInput: (String) -> Unit,
     needed: Int,

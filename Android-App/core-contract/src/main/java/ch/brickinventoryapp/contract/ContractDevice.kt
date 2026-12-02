@@ -11,37 +11,37 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class DeviceKeyRequest(
+public data class DeviceKeyRequest(
     @SerialName("public_key") @EncodeDefault(EncodeDefault.Mode.NEVER) val publicKey: String? = null,
     @SerialName("chain") val chain: List<String>,
 )
 
 @Serializable
-data class KeyNonceResponse(
+public data class KeyNonceResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("nonce") val nonce: String,
 )
 
 @Serializable
-data class StepApprovalRequest(
+public data class StepApprovalRequest(
     @SerialName("challenge") val challenge: String,
     @SerialName("signature") val signature: String,
 )
 
 @Serializable
-data class StepApprovalResponse(
+public data class StepApprovalResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("action") val action: String,
     @SerialName("valid_until") val validUntil: String,
 )
 
 @Serializable
-data class StepChallengeRequest(
+public data class StepChallengeRequest(
     @SerialName("action") val action: String,
 )
 
 @Serializable
-data class StepChallengeResponse(
+public data class StepChallengeResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("challenge") val challenge: String,
     @SerialName("message") val message: String,

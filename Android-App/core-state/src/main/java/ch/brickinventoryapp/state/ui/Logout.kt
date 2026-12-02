@@ -13,7 +13,7 @@ import javax.inject.Inject
  * server change that's still the old server), then the data layer cleans up the device,
  * and finally widget, session and scope clear their state.
  */
-class Logout @Inject constructor(
+public class Logout @Inject constructor(
     private val cleanup: SessionCleanup,
     private val logoutHook: LogoutHook,
     private val session: Session,

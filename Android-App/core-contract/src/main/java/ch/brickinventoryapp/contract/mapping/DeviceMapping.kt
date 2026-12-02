@@ -5,7 +5,7 @@ import ch.brickinventoryapp.model.domain.DeviceView
 import ch.brickinventoryapp.model.domain.TOKEN_SCOPE_FULL
 import ch.brickinventoryapp.model.util.parseInstant
 
-fun AppToken.asDevice(): DeviceView = DeviceView(
+public fun AppToken.asDevice(): DeviceView = DeviceView(
     tokenId = tokenId,
     name = label?.takeIf { it.isNotBlank() } ?: "—",
     current = current,

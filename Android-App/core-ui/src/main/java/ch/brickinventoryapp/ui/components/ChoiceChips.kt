@@ -66,7 +66,7 @@ import ch.brickinventoryapp.ui.theme.lockedColors
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T> SegmentChoice(
+public fun <T> SegmentChoice(
     options: List<Pair<T, String>>,
     chosen: T,
     onChoice: (T) -> Unit,
@@ -127,7 +127,7 @@ internal val CHECKMARK_AIR = 2.dp
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T> ViewToggle(
+public fun <T> ViewToggle(
     options: List<Pair<T, String>>,
     chosen: T,
     onChoice: (T) -> Unit,
@@ -226,7 +226,7 @@ private val COLUMN_ROUNDING = 24.dp
  * [SegmentChoice] or a [SelectionField]. The text wraps instead of being truncated.
  */
 @Composable
-fun ChoiceChip(text: String, an: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+public fun ChoiceChip(text: String, an: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val locked = lockedColors(MaterialTheme.colorScheme)
     // Surface with selected/onClick instead of Modifier.selectable: this keeps the ripple within the chip shape.
     Surface(
@@ -263,7 +263,7 @@ fun ChoiceChip(text: String, an: Boolean, onClick: () -> Unit, modifier: Modifie
  * filter chips; a dot on the icon says it deviates from [default].
  */
 @Composable
-fun <T> SortMenu(
+public fun <T> SortMenu(
     options: List<Pair<T, String>>,
     chosen: T,
     onChoice: (T) -> Unit,

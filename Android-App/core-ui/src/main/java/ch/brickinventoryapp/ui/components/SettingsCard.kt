@@ -14,7 +14,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * page, the bar above it already names it, and the same title twice read like an error.
  */
 @Composable
-fun SettingsCard(
+public fun SettingsCard(
     title: String?,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     content: @Composable ColumnScope.() -> Unit

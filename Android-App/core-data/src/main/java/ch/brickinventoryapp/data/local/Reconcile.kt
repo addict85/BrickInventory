@@ -30,20 +30,20 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** What the server said about an edit. */
-sealed class SendOutcome {
-    data object Accepted : SendOutcome()
+public sealed class SendOutcome {
+    public data object Accepted : SendOutcome()
     /** The server refuses (4xx): retrying changes nothing, the edit is discarded. */
-    data class Rejected(val message: String, val httpCode: Int?) : SendOutcome()
+    public data class Rejected(val message: String, val httpCode: Int?) : SendOutcome()
     /** Unreachable, timeout, 5xx, session expired: once more later. */
-    data object Later : SendOutcome()
+    public data object Later : SendOutcome()
 }
 
-fun interface EditingSender {
+public fun interface EditingSender {
     /** [key] goes along as Idempotency-Key; it is the same on every retry. */
-    suspend fun send(b: Editing, key: String): SendOutcome
+    public suspend fun send(b: Editing, key: String): SendOutcome
 
     /** After an accepted edit has left the outbox: bring what the server now knows into the store. */
-    suspend fun settled(b: Editing, key: String, area: String) = Unit
+    public suspend fun settled(b: Editing, key: String, area: String): Unit = Unit
 }
 
 /**
@@ -51,13 +51,13 @@ fun interface EditingSender {
  * edit — after signing in again or some waiting it succeeds. A 2xx
  * without a body has arrived.
  */
-fun classify(r: Outcome<*>): SendOutcome = when (r) {
+public fun classify(r: Outcome<*>): SendOutcome = when (r) {
     is Outcome.Success -> SendOutcome.Accepted
     is Outcome.Failure -> classifyError(r)
 }
 
 /** When deleting, „does not exist (any more)“ is the goal: a 404 has arrived, not been refused. */
-fun deleteClassify(r: Outcome<*>): SendOutcome =
+public fun deleteClassify(r: Outcome<*>): SendOutcome =
     if (r is Outcome.Failure.Server && r.status == 404) SendOutcome.Accepted else classify(r)
 
 // Without an HTTP status the server has not judged (network, break, exception): once more later.
@@ -71,14 +71,14 @@ private fun classifyError(r: Outcome.Failure): SendOutcome = when (r) {
     Outcome.Failure.Cancelled, Outcome.Failure.Plaintext, is Outcome.Failure.Unknown -> SendOutcome.Later
 }
 
-enum class ReconcileOutcome {
+public enum class ReconcileOutcome {
     DONE, LATER, NOT_SIGNED_IN;
 
     /**
      * Should the worker try again later? Not without sign-in, unless
      * the device is locked: then the token has merely not been read yet (readToken).
      */
-    fun again(deviceLocked: Boolean): Boolean = when (this) {
+    public fun again(deviceLocked: Boolean): Boolean = when (this) {
         LATER -> true
         DONE -> false
         NOT_SIGNED_IN -> deviceLocked
@@ -91,7 +91,7 @@ enum class ReconcileOutcome {
  * second run (worker and app at once) from sending the same item once more.
  */
 @Singleton
-class Reconcile @Inject constructor(
+public class Reconcile @Inject constructor(
     private val store: OfflineStore,
     private val outbox: Outbox,
     private val sender: EditingSender,
@@ -106,7 +106,7 @@ class Reconcile @Inject constructor(
         l.map { DiscardedChange(it.id, it.target, it.message, it.httpCode, it.unreadable) }
     }
 
-    override suspend fun acknowledge(v: DiscardedChange) = store.queue.acknowledgeDiscarded(v.id)
+    override suspend fun acknowledge(v: DiscardedChange): Unit = store.queue.acknowledgeDiscarded(v.id)
 
     override fun waiting(): Flow<List<WaitingChange>> = store.queue.items().map { l -> l.map { it.waiting() } }
 
@@ -126,7 +126,7 @@ class Reconcile @Inject constructor(
         if (store.queue.waiting()) store.queue.scheduleSend()
     }
 
-    suspend fun send(): ReconcileOutcome = lock.withLock {
+    public suspend fun send(): ReconcileOutcome = lock.withLock {
         val area = store.area() ?: return@withLock ReconcileOutcome.NOT_SIGNED_IN
         val affected = mutableSetOf<StockKind>()
         // Before sending: what can no longer be read is reported instead of skipped.
@@ -172,9 +172,9 @@ class Reconcile @Inject constructor(
         affected += p.editing.kind
     }
 
-    companion object {
+    public companion object {
         /** With WorkManager's backoff about 58 h; the server keeps keys longer (OutboxRetryWindowTest). */
-        const val MAX_ATTEMPTS = 20
+        public const val MAX_ATTEMPTS: Int = 20
     }
 }
 
@@ -195,7 +195,7 @@ private fun OutboxItem.waiting(): WaitingChange {
 }
 
 /** Sends an edit with the request that would have gone online (the same mapping), including its key. */
-class ServerSender @Inject constructor(
+public class ServerSender @Inject constructor(
     private val sets: SetsApi,
     private val parts: PartsApi,
     private val figures: MinifigsApi,

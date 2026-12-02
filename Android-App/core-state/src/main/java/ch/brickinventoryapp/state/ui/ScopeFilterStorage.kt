@@ -15,16 +15,16 @@ import javax.inject.Singleton
  * scroll position. Separate from [ScopeFilter] so that the rules there get by without Android.
  */
 @Singleton
-class ScopeFilterStorage @Inject constructor() {
+public class ScopeFilterStorage @Inject constructor() {
 
     private val values = MutableStateFlow<Map<String, String>>(emptyMap())
 
     private fun prefKey(view: ScopeFilter.View) = "scope_${view.key}"
 
-    fun flow(view: ScopeFilter.View): Flow<String> =
+    public fun flow(view: ScopeFilter.View): Flow<String> =
         values.map { it[prefKey(view)] ?: ScopeFilter.ALL }
 
-    fun set(view: ScopeFilter.View, value: String) {
+    public fun set(view: ScopeFilter.View, value: String) {
         values.update { it + (prefKey(view) to value) }
     }
 
@@ -33,7 +33,7 @@ class ScopeFilterStorage @Inject constructor() {
      * filter on a single account would look after login as if half the
      * collection had disappeared. The storage location filter along with it, for the same reason.
      */
-    fun resetAll() {
+    public fun resetAll() {
         values.value = emptyMap()
     }
 
@@ -42,10 +42,10 @@ class ScopeFilterStorage @Inject constructor() {
     private fun storageKey(view: ScopeFilter.View) = "lager_${view.key}"
 
     /** Empty text = not filtered. */
-    fun storageFlow(view: ScopeFilter.View): Flow<String> =
+    public fun storageFlow(view: ScopeFilter.View): Flow<String> =
         values.map { it[storageKey(view)] ?: "" }
 
-    fun setStorage(view: ScopeFilter.View, value: String) {
+    public fun setStorage(view: ScopeFilter.View, value: String) {
         values.update { if (value.isBlank()) it - storageKey(view) else it + (storageKey(view) to value) }
     }
 }

@@ -17,13 +17,13 @@ import kotlinx.serialization.encoding.Encoder
  * 'N'`): a new value shall not discard the whole list.
  */
 @Serializable(with = StateSerializer::class)
-enum class Condition(val identifier: String) {
+public enum class Condition(public val identifier: String) {
     NEW("N"),
     USED("U");
 
-    companion object {
+    public companion object {
         /** null for empty or unknown — the caller decides what applies then. */
-        fun from(identifier: String?): Condition? = entries.firstOrNull { it.identifier.equals(identifier?.trim(), ignoreCase = true) }
+        public fun from(identifier: String?): Condition? = entries.firstOrNull { it.identifier.equals(identifier?.trim(), ignoreCase = true) }
     }
 }
 
@@ -32,13 +32,13 @@ enum class Condition(val identifier: String) {
  * of the class, like the generated one: Navigation recognizes a route field as enum by it.
  */
 @OptIn(InternalSerializationApi::class, ExperimentalSerializationApi::class)
-object StateSerializer : KSerializer<Condition> {
+public object StateSerializer : KSerializer<Condition> {
     override val descriptor: SerialDescriptor =
         buildSerialDescriptor(Condition::class.java.name, SerialKind.ENUM) {
             Condition.entries.forEach { element(it.identifier, buildSerialDescriptor(it.identifier, StructureKind.OBJECT)) }
         }
 
-    override fun serialize(encoder: Encoder, value: Condition) = encoder.encodeString(value.identifier)
+    override fun serialize(encoder: Encoder, value: Condition): Unit = encoder.encodeString(value.identifier)
 
     override fun deserialize(decoder: Decoder): Condition = Condition.from(decoder.decodeString()) ?: Condition.NEW
 }

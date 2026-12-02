@@ -17,7 +17,7 @@ import javax.inject.Inject
  * language and the server's start-up. The steps only write into [Session];
  * SessionService decides when they run and in which scope.
  */
-class AccountSync @Inject constructor(
+public class AccountSync @Inject constructor(
     private val account: AccountRepository,
     private val admin: ManagementRepository,
     private val prefs: SessionStore,
@@ -25,31 +25,31 @@ class AccountSync @Inject constructor(
     private val secondFactorRequired: SecondFactorRequired,
 ) {
 
-    fun loginChanged(url: String, loggedIn: Boolean) = session.loginChanged(url, loggedIn)
+    public fun loginChanged(url: String, loggedIn: Boolean): Unit = session.loginChanged(url, loggedIn)
 
-    suspend fun followLanguage() {
+    public suspend fun followLanguage() {
         prefs.language.collect { session.languageChanged(it) }
     }
 
     /** Admin right and second-factor requirement from /auth/me; null without a response. */
-    suspend fun adopt(): AccountOwner? = session.adoptAccount(account, secondFactorRequired)
+    public suspend fun adopt(): AccountOwner? = session.adoptAccount(account, secondFactorRequired)
 
-    fun secondFactorDone() = secondFactorRequired.done()
+    public fun secondFactorDone(): Unit = secondFactorRequired.done()
 
-    fun settings(scope: CoroutineScope) {
+    public fun settings(scope: CoroutineScope) {
         scope.launch { session.loadSettings(account) }
         scope.launch { design() }
     }
 
     /** Signed in, the account's theme, otherwise the default; on error the remembered one stays. */
-    suspend fun design() {
+    public suspend fun design() {
         if (prefs.serverUrlNow().isBlank()) return
         val r = account.getAppTheme()
         if (r is Outcome.Success) r.data.effective?.let(session::setDesign)
     }
 
     /** No time limit: the server's first start can take many minutes. */
-    suspend fun trackServerStart() {
+    public suspend fun trackServerStart() {
         if (prefs.serverUrlNow().isBlank()) return
         while (true) {
             val r = admin.getStartupStatus()
@@ -72,13 +72,13 @@ class AccountSync @Inject constructor(
  * go into the store, and the image cache is warmed. The session triggers the steps,
  * the scopes display the result.
  */
-class LoginFollowUp @Inject constructor(
+public class LoginFollowUp @Inject constructor(
     private val viewport: FilterSource,
     private val sync: StockReconciliation,
     private val prewarm: WarmUp,
 ) {
 
-    fun start(scope: CoroutineScope) {
+    public fun start(scope: CoroutineScope) {
         scope.launch { viewport.loadFilter() }
         members(scope)
         storageLocations(scope)
@@ -86,13 +86,13 @@ class LoginFollowUp @Inject constructor(
         scope.launch { sync.sets() }
     }
 
-    fun members(scope: CoroutineScope) {
+    public fun members(scope: CoroutineScope) {
         scope.launch { viewport.loadMembers() }
     }
 
-    fun storageLocations(scope: CoroutineScope) {
+    public fun storageLocations(scope: CoroutineScope) {
         scope.launch { viewport.fetchStorageLocations() }
     }
 
-    fun warm() = prewarm.kick()
+    public fun warm(): Unit = prewarm.kick()
 }

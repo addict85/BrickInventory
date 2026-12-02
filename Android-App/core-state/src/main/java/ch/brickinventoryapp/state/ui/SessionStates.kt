@@ -13,7 +13,7 @@ import ch.brickinventoryapp.uistate.Load
  */
 
 /** Account filter and household accounts — held by [Scope]. */
-data class ScopeUiState(
+public data class ScopeUiState(
     /**
      * Account filter per view. It travels along as
      * `accounts=` and is only resolved on the server, so list, total count,
@@ -35,7 +35,7 @@ data class ScopeUiState(
  * change would drag them along; only gallery and parts read the storage locations. The
  * account filter stays in AppUiState, because more views and capture need it.
  */
-data class StorageUiState(
+public data class StorageUiState(
     /** Chosen storage location PER VIEW — empty means „not filtered“. */
     val modes: Map<ScopeFilter.View, String> = emptyMap(),
     /** The occupied storage locations in the scope — feeds the FILTER. */
@@ -67,6 +67,6 @@ data class StorageUiState(
  * NavHost touch it. null means „nothing open“; acknowledged right after navigating, otherwise the app would
  * jump back into the detail on the next recomposition.
  */
-data class MessageTargetUiState(
+public data class MessageTargetUiState(
     val setNumber: String? = null,
 )

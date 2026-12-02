@@ -9,24 +9,24 @@ import kotlinx.coroutines.flow.Flow
  * account that it mirrors. On the device the AccountStore; the interface
  * lets the AppViewModel run without DataStore and Context.
  */
-interface SessionStore {
-    val serverUrl: Flow<String>
-    val authToken: Flow<String>
-    val appTheme: Flow<Design>
-    val currency: Flow<CurrencyCode>
-    val language: Flow<String>
-    suspend fun serverUrlNow(): String
-    suspend fun tokenNow(): String
+public interface SessionStore {
+    public val serverUrl: Flow<String>
+    public val authToken: Flow<String>
+    public val appTheme: Flow<Design>
+    public val currency: Flow<CurrencyCode>
+    public val language: Flow<String>
+    public suspend fun serverUrlNow(): String
+    public suspend fun tokenNow(): String
 
     /** Older than the server lets a sign-in apply: then sign out instead of loading. */
-    suspend fun loginExpired(now: Long = System.currentTimeMillis()): Boolean
+    public suspend fun loginExpired(now: Long = System.currentTimeMillis()): Boolean
 
     /** The end is near (last week): ask for a new sign-in before requests start failing. */
-    suspend fun loginExpiresSoon(now: Long = System.currentTimeMillis()): Boolean = false
-    suspend fun saveAppTheme(theme: Design)
-    suspend fun saveCurrency(cur: CurrencyCode)
+    public suspend fun loginExpiresSoon(now: Long = System.currentTimeMillis()): Boolean = false
+    public suspend fun saveAppTheme(theme: Design)
+    public suspend fun saveCurrency(cur: CurrencyCode)
 
     /** Servers at which a deferred sign-out finally failed. */
-    fun failedRedemptions(): Set<String>
-    fun acknowledgeFailedRedemptions()
+    public fun failedRedemptions(): Set<String>
+    public fun acknowledgeFailedRedemptions()
 }

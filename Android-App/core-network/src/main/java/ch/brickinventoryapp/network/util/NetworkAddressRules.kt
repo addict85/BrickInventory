@@ -5,7 +5,7 @@ import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.address.AddressView
 
 /** The areas' address rules are the guard's: one parser decides what setup accepts and what the guard sends. */
-object NetworkAddressRules : AddressRules {
+public object NetworkAddressRules : AddressRules {
     override val development: Boolean get() = NetworkPolicy.development
     override fun normalize(input: String): String = NetworkPolicy.normalize(input)
     override fun addressError(serverUrl: String, development: Boolean): AddressError? =

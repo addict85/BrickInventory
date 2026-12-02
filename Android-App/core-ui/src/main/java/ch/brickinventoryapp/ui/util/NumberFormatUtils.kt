@@ -19,7 +19,7 @@ import java.util.Locale
  * Number locale for the configured APP language (AppCompat, the same source as
  * AppLanguage), country from the device. Without an app language, the device's applies.
  */
-fun appNumberLocale(): Locale {
+public fun appNumberLocale(): Locale {
     val device = Locale.getDefault()
     // There is no AppCompat state in the JVM test; then the device's applies.
     val app = try {
@@ -32,7 +32,7 @@ fun appNumberLocale(): Locale {
  * Amount with currency, the counterpart to fmtN() in `public/js/format.js`. An unknown [currencyCode] stands
  * before the amount instead of breaking the display, as in the web app.
  */
-fun fmtMoney(amount: Double, currencyCode: CurrencyCode?): String {
+public fun fmtMoney(amount: Double, currencyCode: CurrencyCode?): String {
     val loc = appNumberLocale()
     return try {
         val nf = NumberFormat.getCurrencyInstance(loc)
@@ -46,15 +46,15 @@ fun fmtMoney(amount: Double, currencyCode: CurrencyCode?): String {
 }
 
 /** An amount of money, first rounded to cents like on the server (halves away from zero). */
-fun fmtMoney(amount: Money, currencyCode: CurrencyCode?): String = fmtMoney(amount.toCents().toDouble(), currencyCode)
+public fun fmtMoney(amount: Money, currencyCode: CurrencyCode?): String = fmtMoney(amount.toCents().toDouble(), currencyCode)
 
 /** Like [fmtMoney], "—" without an amount. */
-fun fmtMoneyOrDash(amount: Money?, currencyCode: CurrencyCode?): String = amount?.let { fmtMoney(it, currencyCode) } ?: "—"
+public fun fmtMoneyOrDash(amount: Money?, currencyCode: CurrencyCode?): String = amount?.let { fmtMoney(it, currencyCode) } ?: "—"
 
-fun fmtMoneyWhole(amount: Money, currencyCode: CurrencyCode?): String = fmtMoneyWhole(amount.asDouble(), currencyCode)
+public fun fmtMoneyWhole(amount: Money, currencyCode: CurrencyCode?): String = fmtMoneyWhole(amount.asDouble(), currencyCode)
 
 /** Whole amount with currency ("CHF 1'720") — for chart axes, as the server delivers them. */
-fun fmtMoneyWhole(amount: Double, currencyCode: CurrencyCode?): String = try {
+public fun fmtMoneyWhole(amount: Double, currencyCode: CurrencyCode?): String = try {
     val nf = NumberFormat.getCurrencyInstance(appNumberLocale())
     nf.currency = Currency.getInstance((currencyCode ?: CurrencyCode.EUR).code)
     nf.minimumFractionDigits = 0
@@ -69,16 +69,16 @@ fun fmtMoneyWhole(amount: Double, currencyCode: CurrencyCode?): String = try {
  * the web writes "CHF 812.50". A fixed space in between, so both look the same
  * and the line doesn't break between code and number. Symbols like € stay as they are.
  */
-fun withCurrencyGap(text: String): String =
+public fun withCurrencyGap(text: String): String =
     text.replace(Regex("""(?<=\p{L})(?=[-−]?\d)|(?<=\d)(?=\p{L})"""), "\u00A0")
 
 /** Amount WITHOUT currency — for places where the currency already stands next to it. */
-fun fmtAmount(v: Double, minFractionDigits: Int = 2, maxFractionDigits: Int = 2): String {
+public fun fmtAmount(v: Double, minFractionDigits: Int = 2, maxFractionDigits: Int = 2): String {
     val nf = NumberFormat.getNumberInstance(appNumberLocale())
     nf.minimumFractionDigits = minFractionDigits
     nf.maximumFractionDigits = maxFractionDigits
     return webGrouping(nf.format(v))
 }
 
-fun fmtAmount(amount: Money, minFractionDigits: Int = 2, maxFractionDigits: Int = 2): String =
+public fun fmtAmount(amount: Money, minFractionDigits: Int = 2, maxFractionDigits: Int = 2): String =
     fmtAmount(amount.toCents().toDouble(), minFractionDigits, maxFractionDigits)

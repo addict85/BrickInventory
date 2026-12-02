@@ -16,7 +16,7 @@ import ch.brickinventoryapp.resources.R
  * left. Every snackbar answers only for its own entry.
  */
 @Composable
-fun <T : Any> UndoMessage(
+public fun <T : Any> UndoMessage(
     marked: T?,
     text: String,
     host: SnackbarHostState,

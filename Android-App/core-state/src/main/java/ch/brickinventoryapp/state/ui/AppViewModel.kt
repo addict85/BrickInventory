@@ -3,6 +3,7 @@ package ch.brickinventoryapp.state.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.dataapi.stock.Baseline
+import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.SessionRepository
@@ -10,8 +11,8 @@ import ch.brickinventoryapp.uistate.ScrollMemory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -23,58 +24,58 @@ import javax.inject.Inject
  * lives in the app's scope and starts with it (BrickInventoryApp), not with this ViewModel.
  */
 @HiltViewModel
-class AppViewModel @Inject constructor(
+public class AppViewModel @Inject constructor(
     private val sessionService: SessionRepository,
     session: Session,
     scopeService: Scope,
-    val scrollMemory: ScrollMemory,
+    public val scrollMemory: ScrollMemory,
     private val notices: ScaffoldNotices,
     private val mandatory: MandatorySteps,
 ) : ViewModel() {
 
-    val state: StateFlow<AppUiState> = session.state
+    public val state: StateFlow<AppUiState> = session.state
 
-    val snackbar = notices.snackbar
+    public val snackbar: StateFlow<Message?> = notices.snackbar
 
-    val pendingChanges: StateFlow<Int> = notices.pending
+    public val pendingChanges: StateFlow<Int> = notices.pending
 
     /** Behind the outbox bar: the waiting changes, and discarding one after its confirmation. */
-    val waitingChanges: StateFlow<List<Baseline.WaitingChange>> =
+    public val waitingChanges: StateFlow<List<Baseline.WaitingChange>> =
         notices.waiting.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun discardChange(id: Long) {
+    public fun discardChange(id: Long) {
         viewModelScope.launch { notices.discard(id) }
     }
-    fun clearSnackbar() = notices.acknowledge()
+    public fun clearSnackbar(): Unit = notices.acknowledge()
 
     /** With a starting password, MainActivity shows the replacement screen instead of the app. */
-    val startPasswordNeeded: StateFlow<Boolean> = mandatory.startPasswordNeeded
+    public val startPasswordNeeded: StateFlow<Boolean> = mandatory.startPasswordNeeded
 
     /** Admin rights without a second factor: MainActivity shows its setup. */
-    val secondFactorNeeded: StateFlow<Boolean> = mandatory.secondFactorNeeded
+    public val secondFactorNeeded: StateFlow<Boolean> = mandatory.secondFactorNeeded
 
-    val viewport = scopeService.accounts
-    val storageState = scopeService.storage
+    public val viewport: StateFlow<ScopeUiState> = scopeService.accounts
+    public val storageState: StateFlow<StorageUiState> = scopeService.storage
 
     private val _messageTarget = MutableStateFlow(MessageTargetUiState())
-    val messageTarget: StateFlow<MessageTargetUiState> = _messageTarget.asStateFlow()
+    public val messageTarget: StateFlow<MessageTargetUiState> = _messageTarget.asStateFlow()
 
-    fun secondFactorConfigured() = mandatory.secondFactorConfigured()
+    public fun secondFactorConfigured(): Unit = mandatory.secondFactorConfigured()
 
-    fun logout(): Job = sessionService.logout()
+    public fun logout(): Job = sessionService.logout()
 
-    fun loadHouseholdMembers() = sessionService.loadMembers()
+    public fun loadHouseholdMembers(): Unit = sessionService.loadMembers()
 
-    fun loadStorageLocations() = sessionService.fetchStorageLocations()
+    public fun loadStorageLocations(): Unit = sessionService.fetchStorageLocations()
 
-    fun loadSettings() = sessionService.loadSettings()
+    public fun loadSettings(): Unit = sessionService.loadSettings()
 
     /**
      * Back in the foreground: a default state changed in the web app then also takes
      * effect in a running session, and filter lists whose only fetch failed at
      * startup catch up. Signed out, nobody asks.
      */
-    fun inForeground() {
+    public fun inForeground() {
         if (!state.value.isLoggedIn) return
         loadSettings()
         loadHouseholdMembers()
@@ -84,14 +85,14 @@ class AppViewModel @Inject constructor(
     // ── Message tapped ─────────────────────────────────────────────────────────
 
     /** The intent arrives at the edge of the app, and that edge is the activity. */
-    fun setFromMessageRequest(setNumber: String?) {
+    public fun setFromMessageRequest(setNumber: String?) {
         // Also checked here: the number becomes part of a navigation route.
         val sn = setNumberFromMessage(setNumber) ?: return
         _messageTarget.value = MessageTargetUiState(sn)
     }
 
     /** Done — otherwise the app would jump again on the next recomposition. */
-    fun setFromMessageAcknowledge() {
+    public fun setFromMessageAcknowledge() {
         _messageTarget.value = MessageTargetUiState(null)
     }
 }

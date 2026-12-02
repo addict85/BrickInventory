@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
  * fill alone sat at only 1.2:1 against the surface in the dark themes.
  */
 @Composable
-fun SelectionChip(
+public fun SelectionChip(
     selected: Boolean,
     onClick: () -> Unit,
     label: @Composable () -> Unit,

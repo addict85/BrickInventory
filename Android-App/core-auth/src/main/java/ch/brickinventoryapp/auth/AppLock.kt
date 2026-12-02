@@ -10,40 +10,40 @@ import kotlinx.coroutines.flow.asStateFlow
  * process ended is counted correctly. After a device restart, though, it starts over; [devicesStart] (BOOT_COUNT)
  * detects this reliably, even when the new clock already stands past the old timestamp.
  */
-class AppLock(private val clock: () -> Long, private val store: Store, private val devicesStart: () -> Int? = { null }) {
+public class AppLock(private val clock: () -> Long, private val store: Store, private val devicesStart: () -> Int? = { null }) {
 
     /** Per device; [minutes] 0 means off. [locked] lives here, so rotating or ending the process doesn't unlock. */
-    interface Store {
-        fun minutes(): Int
-        fun setMinutes(minutes: Int)
-        fun backgroundSince(): Long?
-        fun rememberBackground(since: Long?)
-        fun backgroundStart(): Int?
-        fun rememberBackgroundStart(start: Int?)
-        fun locked(): Boolean
-        fun setLocked(on: Boolean)
+    public interface Store {
+        public fun minutes(): Int
+        public fun setMinutes(minutes: Int)
+        public fun backgroundSince(): Long?
+        public fun rememberBackground(since: Long?)
+        public fun backgroundStart(): Int?
+        public fun rememberBackgroundStart(start: Int?)
+        public fun locked(): Boolean
+        public fun setLocked(on: Boolean)
     }
 
     private val _minutes = MutableStateFlow(store.minutes())
-    val minutes: StateFlow<Int> = _minutes.asStateFlow()
+    public val minutes: StateFlow<Int> = _minutes.asStateFlow()
 
     private val _locked = MutableStateFlow(store.locked())
-    val locked: StateFlow<Boolean> = _locked.asStateFlow()
+    public val locked: StateFlow<Boolean> = _locked.asStateFlow()
 
-    fun setMinutes(minutes: Int) {
+    public fun setMinutes(minutes: Int) {
         store.setMinutes(minutes)
         _minutes.value = minutes
     }
 
     /** onStop: an already locked app doesn't keep its earlier timestamp, it stays locked. */
-    fun inBackground() {
+    public fun inBackground() {
         if (_locked.value) return
         store.rememberBackgroundStart(devicesStart())
         store.rememberBackground(clock())
     }
 
     /** onStart (also after a restart of the process). */
-    fun inForeground() {
+    public fun inForeground() {
         val since = store.backgroundSince() ?: return
         val start = store.backgroundStart()
         store.rememberBackground(null)
@@ -56,26 +56,26 @@ class AppLock(private val clock: () -> Long, private val store: Store, private v
         if (deadline > 0 && (restarted || now < since || now - since >= deadline)) set(true)
     }
 
-    fun unlocked() = set(false)
+    public fun unlocked(): Unit = set(false)
 
     private fun set(on: Boolean) {
         store.setLocked(on)
         _locked.value = on
     }
 
-    companion object {
-        const val MINUTE_MS = 60_000L
+    public companion object {
+        public const val MINUTE_MS: Long = 60_000L
         /** The choice in settings; 0 is off. */
-        val CHOICE = listOf(0, 1, 5, 15, 30)
+        public val CHOICE: List<Int> = listOf(0, 1, 5, 15, 30)
 
         /** The default for a fresh install with a screen lock. */
-        const val DEFAULT_MINUTES = 5
+        public const val DEFAULT_MINUTES: Int = 5
 
         /**
          * Freshly installed and with a screen lock: on. An update changes nothing the user
          * had before; without a screen lock there would be nothing to unlock with.
          */
-        fun default(newInstalled: Boolean, deviceSecured: Boolean): Int =
+        public fun default(newInstalled: Boolean, deviceSecured: Boolean): Int =
             if (newInstalled && deviceSecured) DEFAULT_MINUTES else 0
 
         /**
@@ -83,7 +83,7 @@ class AppLock(private val clock: () -> Long, private val store: Store, private v
          * background with the lock turned on. The widget isn't redrawn when the deadline expires; if it
          * waited for that, the amounts would sit exposed on the home screen until the next run.
          */
-        fun hiddenWidget(store: Store): Boolean =
+        public fun hiddenWidget(store: Store): Boolean =
             store.locked() || store.minutes() > 0 && store.backgroundSince() != null
     }
 }

@@ -11,7 +11,7 @@ import ch.brickinventoryapp.uistate.Load
  * Separated from the main state so acquisition updates (which happen
  * frequently while editing) don't recompose the whole app.
  */
-data class ManualItemDetailUiState(
+public data class ManualItemDetailUiState(
     val acquisitions: List<PurchaseView> = emptyList(),
     /** Total row from the server — see SetDetailUiState.acquisitionTotals. */
     val acquisitionTotals: PurchaseSumsView = PurchaseSumsView(),

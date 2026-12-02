@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.buildlogic
 
+import ch.brickinventoryapp.buildlogic.edges.ModuleEdges
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.LibraryExtension
-import ch.brickinventoryapp.buildlogic.edges.ModuleEdges
 import org.gradle.api.GradleException
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
@@ -20,11 +20,12 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 // (`project(":…")`) are added by the module's script so that a new edge stands in its
 // diff; whether it is allowed is checked by the task moduleEdgesCheck (edges/ModuleEdges.kt).
 
-/** com.android.library with the SDK levels, Java/Kotlin 17 and detekt. */
+/** com.android.library with the SDK levels, Java/Kotlin 17, detekt and explicit API mode. */
 class AndroidLibraryConvention : Plugin<Project> {
     override fun apply(target: Project) {
         target.pluginFromCatalog("android.library")
         target.pluginManager.apply(DetektConvention::class.java)
+        target.explicitApi()
         target.moduleEdgesCheck()
         val android = target.extensions.getByType(LibraryExtension::class.java)
         android.compileSdk { version = release(Sdk.compileSdk) { minorApiLevel = Sdk.compileSdkMinor } }
@@ -85,11 +86,12 @@ class AndroidUnittestConvention : Plugin<Project> {
     }
 }
 
-/** Pure Kotlin without Android (core-model): the same versions, the same test log, detekt. */
+/** Pure Kotlin without Android (core-model): the same versions, the same test log, detekt, explicit API mode. */
 class JvmLibraryConvention : Plugin<Project> {
     override fun apply(target: Project) {
         target.pluginFromCatalog("kotlin.jvm")
         target.pluginManager.apply(DetektConvention::class.java)
+        target.explicitApi()
         target.moduleEdgesCheck()
         val java = target.extensions.getByType(JavaPluginExtension::class.java)
         java.sourceCompatibility = JavaVersion.VERSION_17
@@ -100,6 +102,19 @@ class JvmLibraryConvention : Plugin<Project> {
         target.tasks.withType(Test::class.java).configureEach { testLog(it) }
         target.lockClasspaths()
         target.coverage()
+    }
+}
+
+/**
+ * What a module shows another is public, the rest internal (MODULES.md). Explicit API mode makes each
+ * public declaration a visible decision instead of the default; the core modules are shared most, so
+ * the library conventions switch it on, not only the areas.
+ */
+internal fun Project.explicitApi() {
+    extensions.getByType(KotlinBaseExtension::class.java).explicitApi()
+    // Test fixtures are test helpers other modules' tests use, not an API the app depends on.
+    tasks.withType(KotlinJvmCompile::class.java).configureEach { task ->
+        if (task.name.contains("TestFixtures")) task.compilerOptions.freeCompilerArgs.add("-Xexplicit-api=disable")
     }
 }
 
@@ -176,9 +191,6 @@ class AndroidFeatureConvention : Plugin<Project> {
             for (alias in listOf("robolectric", "androidx.test.ext.junit", "androidx.ui.test.junit4"))
                 target.library("testImplementation", alias)
             target.library("debugImplementation", "androidx.ui.test.manifest")
-            // An area shares only what the app needs; everything else is internal. Explicit API mode
-            // makes each public declaration a visible decision instead of the default.
-            target.extensions.getByType(KotlinBaseExtension::class.java).explicitApi()
         }
     }
 }

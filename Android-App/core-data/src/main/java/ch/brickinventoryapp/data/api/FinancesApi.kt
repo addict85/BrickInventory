@@ -18,21 +18,21 @@ import retrofit2.http.Query
 /**
  * Prices, valuations, profit and loss, history, key figures (FinancesRepository).
  */
-interface FinancesApi {
+public interface FinancesApi {
 
     // No currency parameter: the server determines the currency from the
     // user setting. An own default did not hit the cache of the set
     // currency, and the detail view showed no market price where finances and
     // tile had one.
     @GET("api/v2/sets/{setNumber}/price")
-    suspend fun getSetPrice(
+    public suspend fun getSetPrice(
         @Path("setNumber") setNumber: String,
     ): Response<SetPriceResponse>
 
     // Without a currency parameter: the server ignores it on this route and answers
     // in the account's currency.
     @GET("api/v2/sets/{setNumber}/price-history")
-    suspend fun getSetPriceHistory(
+    public suspend fun getSetPriceHistory(
         @Path("setNumber") setNumber: String,
     ): Response<PriceHistoryResponse>
 
@@ -41,45 +41,45 @@ interface FinancesApi {
      * for the set, hence the same model; the set fields stay at their defaults.
      */
     @GET("api/v2/parts/{partNumber}/{colorId}/price-history")
-    suspend fun getPartPriceHistory(
+    public suspend fun getPartPriceHistory(
         @Path("partNumber") partNumber: String,
         @Path("colorId") colorId: Int,
     ): Response<PriceHistoryResponse>
 
     @GET("api/v2/minifigs/{figNumber}/price-history")
-    suspend fun getFigPriceHistory(
+    public suspend fun getFigPriceHistory(
         @Path("figNumber") figNumber: String,
     ): Response<PriceHistoryResponse>
 
     @GET("api/v2/finance/parts-valuation")
-    suspend fun getPartsValuation(
+    public suspend fun getPartsValuation(
         @Query("accounts") accounts: String? = null,
     ): Response<PartsValuationResponse>
 
     @GET("api/v2/finance/minifigs-valuation")
-    suspend fun getMinifigsValuation(
+    public suspend fun getMinifigsValuation(
         @Query("accounts") accounts: String? = null,
     ): Response<FigsValuationResponse>
 
     @GET("api/v2/finance/pnl")
-    suspend fun getPnl(
+    public suspend fun getPnl(
         @Query("accounts") accounts: String? = null,
     ): Response<PnlResponse>
 
     @GET("api/v2/finance/valuation")
-    suspend fun getValuation(
+    public suspend fun getValuation(
         @Query("accounts") accounts: String? = null,
     ): Response<ValuationResponse>
 
     /** Cards, price range and chart of the finance page from one snapshot of the server. */
     @GET("api/v2/finance/overview")
-    suspend fun getFinanceOverview(
+    public suspend fun getFinanceOverview(
         @Query("period") period: String,
         @Query("accounts") accounts: String? = null,
     ): Response<FinanceOverviewResponse>
 
     @GET("api/v2/stats")
-    suspend fun getStats(
+    public suspend fun getStats(
         @Query("accounts") accounts: String? = null,
     ): Response<StatsResponse>
 }

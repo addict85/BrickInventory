@@ -15,19 +15,19 @@ import ch.brickinventoryapp.model.outcome.Outcome
  * the colour catalogue, the stock per part and the sets a part is in. None of them is
  * kept in the store.
  */
-interface PartsLookupRepository {
-    suspend fun getPartsStats(accounts: AccountSelection? = null): Outcome<PartsMetricsView?>
+public interface PartsLookupRepository {
+    public suspend fun getPartsStats(accounts: AccountSelection? = null): Outcome<PartsMetricsView?>
 
-    suspend fun getPartsFilterColors(accounts: AccountSelection? = null): Outcome<List<FilterColorView>>
+    public suspend fun getPartsFilterColors(accounts: AccountSelection? = null): Outcome<List<FilterColorView>>
 
-    suspend fun getPartsCategories(accounts: AccountSelection? = null): Outcome<List<CategoryView>>
+    public suspend fun getPartsCategories(accounts: AccountSelection? = null): Outcome<List<CategoryView>>
 
     /** The stock per requested part; what is missing has no entry. */
-    suspend fun getOwnedParts(parts: List<PartialKey>,
+    public suspend fun getOwnedParts(parts: List<PartialKey>,
                               accounts: AccountSelection? = null): Outcome<Map<PartialKey, PartInventory>>
 
-    suspend fun getSetsWithPart(partNumber: String, colorId: Int,
+    public suspend fun getSetsWithPart(partNumber: String, colorId: Int,
                                accounts: AccountSelection? = null): Outcome<UsageView>
 
-    suspend fun getBrickColors(): Outcome<List<ColorView>>
+    public suspend fun getBrickColors(): Outcome<List<ColorView>>
 }

@@ -9,11 +9,11 @@ import javax.net.ssl.SSLSocketFactory
  * validation; after turning off user CAs, the old context would otherwise resume a session trusted through them. OkHttp
  * holds on to the factory itself, so here it is the content that changes, not the client.
  */
-class RenewableTlsFactory(private val build: () -> SSLSocketFactory) : SSLSocketFactory() {
+public class RenewableTlsFactory(private val build: () -> SSLSocketFactory) : SSLSocketFactory() {
     @Volatile private var now: SSLSocketFactory = build()
 
     /** New context, empty session cache; connections already running keep the old one. */
-    fun renew() { now = build() }
+    public fun renew() { now = build() }
 
     override fun getDefaultCipherSuites(): Array<String> = now.defaultCipherSuites
     override fun getSupportedCipherSuites(): Array<String> = now.supportedCipherSuites

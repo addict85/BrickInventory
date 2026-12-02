@@ -26,12 +26,12 @@ import java.io.FileNotFoundException
  * a proxy descriptor reads from memory, the target app may seek in it.
  * Not exported; only whoever the chooser grants the right for this Uri may read.
  */
-class PartListsProvider : ContentProvider() {
+public class PartListsProvider : ContentProvider() {
 
     @EntryPoint
     @InstallIn(SingletonComponent::class)
-    interface Access {
-        fun partListVault(): PartListVault
+    public interface Access {
+        public fun partListVault(): PartListVault
     }
 
     private val reader by lazy { Handler(HandlerThread("teileliste").apply { start() }.looper) }

@@ -8,7 +8,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * open. Errors (OutOfMemory etc.) it deliberately does not catch.
  */
 @Suppress("TooGenericExceptionCaught") // The one place where catching is broad.
-inline fun <T> catchUnlessCancelled(block: () -> T): kotlin.Result<T> =
+public inline fun <T> catchUnlessCancelled(block: () -> T): kotlin.Result<T> =
     try {
         kotlin.Result.success(block())
     } catch (abort: CancellationException) {

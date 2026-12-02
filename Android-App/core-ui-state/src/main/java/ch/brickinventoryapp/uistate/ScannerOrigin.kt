@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
  * also still applied at the next scan from elsewhere.
  */
 @Serializable
-enum class ScannerOrigin {
+public enum class ScannerOrigin {
     /** Adding from the gallery: hits go into the confirmation dialog. */
     GALLERY,
 

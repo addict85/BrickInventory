@@ -7,7 +7,7 @@ import ch.brickinventoryapp.model.domain.ErrorCode
  * an event stream delivers only status and body for 429, no error with text.
  * Where the server sends a sentence, its sentence applies (AppTexts.message); null: no own one.
  */
-fun errorCodeText(code: ErrorCode?): Int? = when (code) {
+public fun errorCodeText(code: ErrorCode?): Int? = when (code) {
     ErrorCode.UPLOAD_RUNNING -> R.string.err_upload_running
     ErrorCode.TOO_MANY_CONNECTIONS -> R.string.err_too_many_connections
     ErrorCode.PDF_TOO_MANY_PAGES -> R.string.err_pdf_too_many_pages

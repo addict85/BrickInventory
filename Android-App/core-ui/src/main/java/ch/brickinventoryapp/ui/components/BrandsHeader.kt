@@ -37,7 +37,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * brick disappeared.
  */
 @Composable
-fun BrandsHeader(modifier: Modifier = Modifier, subtitle: String? = null) {
+public fun BrandsHeader(modifier: Modifier = Modifier, subtitle: String? = null) {
     // With large text, small on one line: tile and two-line name took up
     // a quarter of the page at 200%, and the first field sat below the fold.
     if (largeFont()) {
@@ -78,7 +78,7 @@ fun BrandsHeader(modifier: Modifier = Modifier, subtitle: String? = null) {
  * heading, the mandatory screens would look like a second app.
  */
 @Composable
-fun LoginCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+public fun LoginCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = Shapes.chip,
@@ -92,7 +92,7 @@ fun LoginCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
 
 /** The heading in a [LoginCard] — the same for each of the four screens. */
 @Composable
-fun LoginTitle(text: String) {
+public fun LoginTitle(text: String) {
     Text(text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.semantics { heading() })
 }

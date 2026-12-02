@@ -11,7 +11,7 @@ import ch.brickinventoryapp.model.text.Message
  * composition (AppNavigation, via AppLanguage).
  */
 @Composable
-fun Message.sentence(): String = when (this) {
+public fun Message.sentence(): String = when (this) {
     is Message.Text -> text
     is Message.Resource ->
         if (values.isEmpty()) stringResource(id) else stringResource(id, *values.map { w -> if (w is Message) w.sentence() else w }.toTypedArray())

@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
-data class BalanceReply(
+public data class BalanceReply(
     @SerialName("success") val success: Boolean,
     @SerialName("voucher") val voucher: Voucher?,
     @SerialName("displayed") val displayed: String?,
@@ -23,7 +23,7 @@ data class BalanceReply(
 )
 
 @Serializable
-data class ParsedVoucher(
+public data class ParsedVoucher(
     @SerialName("number") val number: String?,
     @SerialName("pin") val pin: String?,
     @SerialName("amount") val amount: Double? = null,
@@ -31,7 +31,7 @@ data class ParsedVoucher(
 )
 
 @Serializable
-data class Voucher(
+public data class Voucher(
     @SerialName("id") val id: Int,
     @SerialName("number") val number: String,
     @SerialName("pin") val pin: String?,
@@ -44,7 +44,7 @@ data class Voucher(
 )
 
 @Serializable
-data class VoucherBatch(
+public data class VoucherBatch(
     @SerialName("results") val results: List<JsonElement?>,
     @SerialName("added") val added: Int,
     @SerialName("updated") val updated: Int,
@@ -53,7 +53,7 @@ data class VoucherBatch(
 )
 
 @Serializable
-data class VoucherList(
+public data class VoucherList(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
@@ -62,14 +62,14 @@ data class VoucherList(
 )
 
 @Serializable
-data class VoucherPdfGrant(
+public data class VoucherPdfGrant(
     @SerialName("success") val success: Boolean,
     @SerialName("ticket") val ticket: String,
     @SerialName("valid_seconds") val validSeconds: Int,
 )
 
 @Serializable
-data class VoucherPlaintext(
+public data class VoucherPlaintext(
     @SerialName("success") val success: Boolean,
     @SerialName("id") val id: Int,
     @SerialName("number") val number: String,
@@ -77,7 +77,7 @@ data class VoucherPlaintext(
 )
 
 @Serializable
-data class VoucherReply(
+public data class VoucherReply(
     @SerialName("success") val success: Boolean,
     @SerialName("voucher") val voucher: Voucher? = null,
     @SerialName("multiple") val multiple: VoucherBatch? = null,
@@ -87,7 +87,7 @@ data class VoucherReply(
 )
 
 @Serializable
-data class VoucherRequest(
+public data class VoucherRequest(
     @SerialName("number") val number: String,
     @SerialName("pin") val pin: String? = null,
     @SerialName("amount") val amount: Double,

@@ -28,7 +28,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * different things. What a step writes is decided by the caller.
  */
 @Composable
-fun QuantityStepper(quantity: Int, onFewer: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier) {
+public fun QuantityStepper(quantity: Int, onFewer: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().padding(vertical = Spacing.tiny),
         horizontalArrangement = Arrangement.SpaceBetween,

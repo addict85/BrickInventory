@@ -13,18 +13,18 @@ import kotlinx.coroutines.flow.Flow
  * one's own scope from the store, shown at once and replaced on a successful refresh;
  * the get… ask the server alone (selected accounts).
  */
-interface ValuationRepository {
-    suspend fun getValuation(accounts: AccountSelection? = null): Outcome<ValuationView>
+public interface ValuationRepository {
+    public suspend fun getValuation(accounts: AccountSelection? = null): Outcome<ValuationView>
 
-    suspend fun getPartsValuation(accounts: AccountSelection? = null): Outcome<PartsValuationView>
+    public suspend fun getPartsValuation(accounts: AccountSelection? = null): Outcome<PartsValuationView>
 
-    suspend fun getMinifigsValuation(accounts: AccountSelection? = null): Outcome<FiguresValuationView>
+    public suspend fun getMinifigsValuation(accounts: AccountSelection? = null): Outcome<FiguresValuationView>
 
-    fun observeValuation(): Flow<Local<ValuationView>>
-    fun observePartsValuation(): Flow<Local<PartsValuationView>>
-    fun observeFiguresValuation(): Flow<Local<FiguresValuationView>>
+    public fun observeValuation(): Flow<Local<ValuationView>>
+    public fun observePartsValuation(): Flow<Local<PartsValuationView>>
+    public fun observeFiguresValuation(): Flow<Local<FiguresValuationView>>
 
-    suspend fun refreshValuation(): Outcome<Unit>
-    suspend fun refreshPartsValuation(): Outcome<Unit>
-    suspend fun refreshFiguresValuation(): Outcome<Unit>
+    public suspend fun refreshValuation(): Outcome<Unit>
+    public suspend fun refreshPartsValuation(): Outcome<Unit>
+    public suspend fun refreshFiguresValuation(): Outcome<Unit>
 }

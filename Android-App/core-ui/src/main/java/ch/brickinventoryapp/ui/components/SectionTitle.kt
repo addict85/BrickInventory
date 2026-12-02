@@ -27,7 +27,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * finances, so the same level looks the same everywhere.
  */
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier, symbol: ImageVector? = null) {
+public fun SectionTitle(text: String, modifier: Modifier = Modifier, symbol: ImageVector? = null) {
     val announced = AnnotatedString(text)
     Row(
         // The text is read out as written, not spelled out letter by letter in caps.
@@ -52,7 +52,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, symbol: ImageVecto
  * primary color made the same level look different than in settings and detail.
  */
 @Composable
-fun GroupTitle(text: String, modifier: Modifier = Modifier, separator: Boolean = true) {
+public fun GroupTitle(text: String, modifier: Modifier = Modifier, separator: Boolean = true) {
     if (separator) HorizontalDivider(Modifier.padding(top = Spacing.small))
     SectionTitle(text, modifier.padding(start = Spacing.large, end = Spacing.large, top = Spacing.large,
         bottom = Spacing.tiny))

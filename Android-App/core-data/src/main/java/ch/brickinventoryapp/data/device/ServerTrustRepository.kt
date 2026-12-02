@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonObject
 import javax.inject.Inject
 
 /** The pin store and the open certificate question behind [TrustRepository]. */
-class ServerTrustRepository @Inject constructor(
+internal class ServerTrustRepository @Inject constructor(
     private val store: TrustStore,
     private val certificates: CertificateQuestion,
 ) : TrustRepository {
@@ -25,7 +25,7 @@ class ServerTrustRepository @Inject constructor(
 }
 
 /** core-security's rpId rule behind [PasskeyOrigin]. */
-class SecurityPasskeyOrigin @Inject constructor() : PasskeyOrigin {
+internal class SecurityPasskeyOrigin @Inject constructor() : PasskeyOrigin {
     override fun check(options: JsonObject, serverUrl: String): RpIdFinding = checkRpId(options, serverUrl)
     override fun host(serverUrl: String): String = hostOf(serverUrl)
 }

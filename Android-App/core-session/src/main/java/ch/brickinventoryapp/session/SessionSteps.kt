@@ -3,14 +3,14 @@ package ch.brickinventoryapp.session
 import ch.brickinventoryapp.dataapi.session.LogoutPath
 
 /** Sign out, the way SessionService triggers it; this lets its test run without a context and image loader. */
-fun interface LogoutProcess {
+public fun interface LogoutProcess {
     /** Reports whether the server revokes the token only later; null without a sign-in. */
-    suspend fun execute(): LogoutPath?
+    public suspend fun execute(): LogoutPath?
 }
 
 /** The one step that SessionService knows from warming up. */
-fun interface WarmUp {
-    fun kick()
+public fun interface WarmUp {
+    public fun kick()
 }
 
 /**
@@ -18,9 +18,9 @@ fun interface WarmUp {
  * lists lives one layer up, in the state (core-state); the session only knows these
  * four steps, otherwise it would depend on the scopes' filters.
  */
-interface FilterSource {
-    suspend fun loadFilter()
-    suspend fun loadMembers()
-    suspend fun fetchStorageLocations()
-    suspend fun loadOwnLocations()
+public interface FilterSource {
+    public suspend fun loadFilter()
+    public suspend fun loadMembers()
+    public suspend fun fetchStorageLocations()
+    public suspend fun loadOwnLocations()
 }

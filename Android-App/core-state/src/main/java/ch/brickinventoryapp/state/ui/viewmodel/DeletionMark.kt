@@ -14,28 +14,28 @@ import kotlinx.coroutines.withContext
  * display immediately, the server only learns of it with [execute]. This way „undo“ needs no
  * path back on the server and also works offline.
  */
-class DeletionMark<T : Any>(
+public class DeletionMark<T : Any>(
     private val scope: CoroutineScope,
     private val delete: suspend (T) -> Unit,
 ) {
     private val _value = MutableStateFlow<T?>(null)
-    val value: StateFlow<T?> = _value.asStateFlow()
+    public val value: StateFlow<T?> = _value.asStateFlow()
 
     /** A still-open earlier deletion is carried out first: it no longer has a snackbar. */
-    fun reserve(entry: T) {
+    public fun reserve(entry: T) {
         execute()
         _value.value = entry
     }
 
     /** [only]: only this entry; the snackbar of a superseded deletion doesn't bring the next one back. */
-    fun undo(only: T? = null) {
+    public fun undo(only: T? = null) {
         val v = _value.value ?: return
         if (only != null && v != only) return
         _value.value = null
     }
 
     /** [only]: only this entry; otherwise the next one would be deleted without „undo“. */
-    fun execute(only: T? = null) {
+    public fun execute(only: T? = null) {
         val v = _value.value ?: return
         if (only != null && v != only) return
         _value.value = null

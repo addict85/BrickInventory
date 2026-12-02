@@ -5,6 +5,6 @@ package ch.brickinventoryapp.ui
  * so „tab tapped, start at the top“ discards exactly the position the destination remembered. The routes live
  * in the scopes; the app only knows the key via this interface.
  */
-interface TabTarget {
-    val rollKey: String
+public interface TabTarget {
+    public val rollKey: String
 }
