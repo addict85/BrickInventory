@@ -9,23 +9,23 @@ import ch.brickinventoryapp.resources.R
 import kotlinx.serialization.json.JsonObject
 
 /** What the system's passkey picker answered. */
-sealed interface PasskeyAnswer {
+public sealed interface PasskeyAnswer {
     /** The authenticator's assertion as WebAuthn JSON. */
-    data class Response(val json: String) : PasskeyAnswer
-    data object Cancelled : PasskeyAnswer
-    data object NoPasskey : PasskeyAnswer
-    data object Failure : PasskeyAnswer
+    public data class Response(val json: String) : PasskeyAnswer
+    public data object Cancelled : PasskeyAnswer
+    public data object NoPasskey : PasskeyAnswer
+    public data object Failure : PasskeyAnswer
 }
 
 /** The system's passkey picker; the options go through unchanged, user verification included. */
-fun interface PasskeyAsk {
-    suspend fun ask(optionsJson: String): PasskeyAnswer
+public fun interface PasskeyAsk {
+    public suspend fun ask(optionsJson: String): PasskeyAnswer
 }
 
 /** A passkey proof for a step-up, or why there is none (null message: the user cancelled). */
-sealed interface PasskeyProof {
-    data class Ready(val assertion: String) : PasskeyProof
-    data class Missing(val reason: Message?) : PasskeyProof
+public sealed interface PasskeyProof {
+    public data class Ready(val assertion: String) : PasskeyProof
+    public data class Missing(val reason: Message?) : PasskeyProof
 }
 
 /**
@@ -33,7 +33,7 @@ sealed interface PasskeyProof {
  * server as rpId: the Credential Manager signs for every domain that lists this app, and a foreign
  * server could otherwise pass the real one's options through (as at sign-in, PasskeyOrigin.kt).
  */
-suspend fun passkeyStepUp(
+public suspend fun passkeyStepUp(
     options: suspend (purpose: String) -> Outcome<JsonObject>,
     serverUrl: String,
     ask: PasskeyAsk,

@@ -17,7 +17,7 @@ internal data class ChartSummary(
 )
 
 /** Null without a history; days, values and change as the server sent them. */
-fun chartSummary(chart: OverviewChartView): ChartSummary? {
+public fun chartSummary(chart: OverviewChartView): ChartSummary? {
     if (!chart.enoughHistory || chart.points.size < 2) return null
     val first = chart.points.first()
     val last = chart.points.last()

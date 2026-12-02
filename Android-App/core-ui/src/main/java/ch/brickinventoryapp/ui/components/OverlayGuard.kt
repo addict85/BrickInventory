@@ -15,7 +15,7 @@ import ch.brickinventoryapp.resources.R
  * the system blocks this itself, Android 11 is affected).
  */
 @Composable
-fun OverlayGuard() {
+public fun OverlayGuard() {
     val view = LocalView.current
     DisposableEffect(view) {
         val ownWindow = (view.parent as? DialogWindowProvider)?.window

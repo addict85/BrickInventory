@@ -8,18 +8,18 @@ import ch.brickinventoryapp.model.domain.PricePointView
 import ch.brickinventoryapp.model.domain.PriceSeriesView
 import ch.brickinventoryapp.model.domain.asMoneyRequired
 
-fun PriceChartData.asView() = PriceChartView(
+public fun PriceChartData.asView(): PriceChartView = PriceChartView(
     values = values.map { it.asView() },
     x = x,
 )
 
-fun PriceChartSeries.asView() = PriceSeriesView(
+public fun PriceChartSeries.asView(): PriceSeriesView = PriceSeriesView(
     name = name,
     values = values.map { it.asView() },
     firstRealIndex = firstRealIndex,
 )
 
-fun PriceChartPoint.asView() = PricePointView(
+public fun PriceChartPoint.asView(): PricePointView = PricePointView(
     x = x,
     price = y.asMoneyRequired(),
 )

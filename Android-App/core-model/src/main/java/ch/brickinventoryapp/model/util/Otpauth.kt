@@ -7,7 +7,7 @@ import java.net.URI
  * from the server and goes out via ACTION_VIEW; another scheme (`intent:`,
  * `https:`, `content:`) would otherwise open an arbitrary target and give it the secret.
  */
-fun otpauthAddress(url: String?): String? {
+public fun otpauthAddress(url: String?): String? {
     val raw = url?.trim()?.takeIf { it.isNotEmpty() && it.none(Char::isWhitespace) } ?: return null
     val uri = runCatching { URI(raw) }.getOrNull() ?: return null
     if (!uri.scheme.equals("otpauth", ignoreCase = true) || uri.isOpaque) return null

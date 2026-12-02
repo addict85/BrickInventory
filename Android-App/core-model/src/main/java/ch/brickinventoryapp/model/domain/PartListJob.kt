@@ -4,11 +4,11 @@ package ch.brickinventoryapp.model.domain
  * What the parts list has printed as PDF: the sets for the header and the rows.
  * A domain value, so that area and service do not know the request to the server.
  */
-data class PartListJob(val sets: List<Set>, val rows: List<Row>) {
-    data class Set(val number: String, val name: String?)
+public data class PartListJob(val sets: List<Set>, val rows: List<Row>) {
+    public data class Set(val number: String, val name: String?)
 
     /** [image] is server-relative where possible; [blNumber] stands in the PDF, [number] is the Rebrickable number. */
-    data class Row(
+    public data class Row(
         val number: String,
         val blNumber: String,
         val name: String?,
@@ -23,4 +23,4 @@ data class PartListJob(val sets: List<Set>, val rows: List<Row>) {
 }
 
 /** A state of the PDF job at the server; [restSeconds] is its estimate, [error] its sentence. */
-data class PdfJobStatus(val status: RunStatus, val error: String? = null, val restSeconds: Double? = null)
+public data class PdfJobStatus(val status: RunStatus, val error: String? = null, val restSeconds: Double? = null)

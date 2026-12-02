@@ -26,7 +26,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * responses without the field fall back to `condition`.
  */
 @Composable
-fun ConditionBadges(conditions: List<Condition>, fallback: Condition? = null, exceptionOnly: Boolean = false) {
+public fun ConditionBadges(conditions: List<Condition>, fallback: Condition? = null, exceptionOnly: Boolean = false) {
     val list = if (conditions.isNotEmpty()) conditions else listOf(fallback ?: Condition.NEW)
     // On a tile, new is the rule: a badge on every card was noise. It is only read out there,
     // and the exception („Gebraucht“) stays visible — as on the web page.
@@ -74,7 +74,7 @@ internal fun ConditionBadge(condition: Condition) {
  * fill color: a replacement part is secondary information, not a condition.
  */
 @Composable
-fun SparePartBadge(modifier: Modifier = Modifier) {
+public fun SparePartBadge(modifier: Modifier = Modifier) {
     Surface(shape = Shapes.tag, color = MaterialTheme.colorScheme.surfaceVariant, modifier = modifier) {
         Text(
             stringResource(R.string.parts_spare_tag),
@@ -91,7 +91,7 @@ fun SparePartBadge(modifier: Modifier = Modifier) {
  * onClick looks like a button, is read out as one, and does nothing.
  */
 @Composable
-fun InfoBadge(text: String, modifier: Modifier = Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+public fun InfoBadge(text: String, modifier: Modifier = Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     Surface(shape = Shapes.chip, color = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer, modifier = modifier) {
         Row(Modifier.padding(horizontal = Spacing.small, vertical = Spacing.tiny),

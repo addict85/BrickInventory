@@ -14,7 +14,7 @@ import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.domain.asMoneyRequired
 import ch.brickinventoryapp.model.util.parseInstant
 
-fun SetItem.asView() = SetView(
+public fun SetItem.asView(): SetView = SetView(
     setNumber = setNumber,
     name = name,
     year = year,
@@ -37,7 +37,7 @@ fun SetItem.asView() = SetView(
     priceComparisonUrl = priceComparisonUrl,
 )
 
-fun Instruction.asView() = InstructionView(
+public fun Instruction.asView(): InstructionView = InstructionView(
     id = id,
     url = url,
     description = description,
@@ -45,7 +45,7 @@ fun Instruction.asView() = InstructionView(
     isManual = isManual,
 )
 
-fun BrickLinkRef.asView() = BrickLinkView(
+public fun BrickLinkRef.asView(): BrickLinkView = BrickLinkView(
     type = type,
     number = number,
     url = url,
@@ -53,7 +53,7 @@ fun BrickLinkRef.asView() = BrickLinkView(
     resolved = resolved,
 )
 
-fun WantedItem.asView() = WantedItemView(
+public fun WantedItem.asView(): WantedItemView = WantedItemView(
     setNumber = setNumber,
     condition = condition,
     createdAt = parseInstant(createdAt),
@@ -70,7 +70,7 @@ fun WantedItem.asView() = WantedItemView(
     priceComparisonUrl = priceComparisonUrl,
 )
 
-fun WantedItemAlert.asView() = WantedItemAlarmView(
+public fun WantedItemAlert.asView(): WantedItemAlarmView = WantedItemAlarmView(
     direction = direction,
     threshold = threshold.asMoneyRequired(),
     triggered = triggered,

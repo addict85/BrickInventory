@@ -36,7 +36,7 @@ internal fun interface RedemptionSource {
  * that retries until the server confirms. Otherwise a token without expiry would stay
  * valid as soon as someone signs out without network.
  */
-class LogoutState @Inject constructor(
+public class LogoutState @Inject constructor(
     private val account: DeviceAccessRepository,
     private val source: RedemptionSource,
     private val planner: RedemptionPlanner,

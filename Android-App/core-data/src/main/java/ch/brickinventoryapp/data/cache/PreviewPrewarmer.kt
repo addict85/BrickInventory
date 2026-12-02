@@ -29,13 +29,13 @@ internal object WarmUp
  * throttling and the limit. Without Coil: needed are bytes on disk, not bitmaps in the memory cache.
  */
 @Singleton
-class PreviewPrewarmer @Inject constructor(
+public class PreviewPrewarmer @Inject constructor(
     private val preview: PreviewMemory,
     private val network: NetworkState,
     private val prefs: DevicesSettings,
     @param:ImageClient private val imageClient: OkHttpClient,
 ) : PreviewWarming {
-    companion object {
+    public companion object {
         /**
          * Two at a time: the image client has six per host, four stay for what is
          * visible — warming should not slow down the app.

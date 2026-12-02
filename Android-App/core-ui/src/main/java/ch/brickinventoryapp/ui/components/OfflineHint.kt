@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -35,14 +36,14 @@ import ch.brickinventoryapp.ui.util.appNumberLocale
 import ch.brickinventoryapp.ui.util.twentyFourHours
 
 /** How many changes are waiting in the outbox — the scaffold sets it, the offline hint names it along. */
-val LocalOpenChanges = compositionLocalOf { 0 }
+public val LocalOpenChanges: ProvidableCompositionLocal<Int> = compositionLocalOf { 0 }
 
 /**
  * Counts the offline hints currently shown. If one is shown, it names the waiting
  * changes itself, and the scaffold's outbox bar steps back: two loose
  * rows stacked contradicted each other („sending" over „offline“).
  */
-val LocalOfflineHints = staticCompositionLocalOf<MutableIntState?> { null }
+public val LocalOfflineHints: ProvidableCompositionLocal<MutableIntState?> = staticCompositionLocalOf<MutableIntState?> { null }
 
 /**
  * A banner over a list that doesn't come from the server but from disk storage, together with the changes
@@ -50,7 +51,7 @@ val LocalOfflineHints = staticCompositionLocalOf<MutableIntState?> { null }
  * with `null`, nothing. [onAgain] fetches the list again: pull-to-refresh alone cannot be seen.
  */
 @Composable
-fun OfflineHint(state: Long?, modifier: Modifier = Modifier, onAgain: (() -> Unit)? = null) {
+public fun OfflineHint(state: Long?, modifier: Modifier = Modifier, onAgain: (() -> Unit)? = null) {
     if (state == null) return
     val counter = LocalOfflineHints.current
     if (counter != null) DisposableEffect(counter) {
@@ -74,7 +75,7 @@ fun OfflineHint(state: Long?, modifier: Modifier = Modifier, onAgain: (() -> Uni
  * the number when it changes.
  */
 @Composable
-fun OutboxBar(count: Int, modifier: Modifier = Modifier) {
+public fun OutboxBar(count: Int, modifier: Modifier = Modifier) {
     if (count <= 0) return
     NoticeBanner(
         symbol = Icons.Default.CloudUpload,

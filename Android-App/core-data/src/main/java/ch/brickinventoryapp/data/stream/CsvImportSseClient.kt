@@ -17,8 +17,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** The steps of a CSV import as long as someone collects; in the test a sequence from memory. */
-interface CsvImportStream {
-    fun stream(): Flow<CsvImportSseClient.Event>
+public interface CsvImportStream {
+    public fun stream(): Flow<CsvImportSseClient.Event>
 }
 
 /**
@@ -27,22 +27,22 @@ interface CsvImportStream {
  * device, the first event comes immediately instead of only at the next poll.
  */
 @Singleton
-class CsvImportSseClient @Inject constructor(
+public class CsvImportSseClient @Inject constructor(
     // @param: explicit — Kotlin 2.2+ changes the default target of annotations on
     // val constructor parameters (in future parameter AND property). For Dagger/Hilt
     // the parameter counts; the use-site target makes that unambiguous.
     @param:SseClient private val client: OkHttpClient,
     private val json: Json
 ) : CsvImportStream {
-    sealed class Event {
+    public sealed class Event {
         /** Status change from the server (incl. idle state when no import runs). */
-        data class Status(val status: CsvImportStatusView) : Event()
+        public data class Status(val status: CsvImportStatusView) : Event()
         /**
          * Connection error. [technical] is exclusively for the log: the caller (CsvImportWorker via
          * followStream) falls back to polling, the user is shown nothing — hence no translatable text but the
          * cause in technical form.
          */
-        data class Failed(val technical: String?) : Event()
+        public data class Failed(val technical: String?) : Event()
     }
 
     /**

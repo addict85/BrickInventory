@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.ui.components
 
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import ch.brickinventoryapp.model.address.AddressRules
 
@@ -8,4 +9,4 @@ import ch.brickinventoryapp.model.address.AddressRules
  * a screen without them must fail loudly, not let every address through or silently block
  * every link. MainActivity provides them, tests their own.
  */
-val LocalAddressRules = staticCompositionLocalOf<AddressRules> { error("LocalAddressRules not provided") }
+public val LocalAddressRules: ProvidableCompositionLocal<AddressRules> = staticCompositionLocalOf<AddressRules> { error("LocalAddressRules not provided") }

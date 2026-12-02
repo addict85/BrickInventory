@@ -16,16 +16,16 @@ internal fun setNumberFromMessage(raw: String?): String? = raw?.takeIf { SET_NUM
  * MessageEntryPoint stores it here, and no foreign app can start that.
  */
 @Singleton
-class MessageInbox @Inject constructor() {
+public class MessageInbox @Inject constructor() {
     private val target = AtomicReference<String?>(null)
 
     /** @return false if [raw] is not a set number; then nothing is left stored. */
-    fun put(raw: String?): Boolean {
+    public fun put(raw: String?): Boolean {
         val sn = setNumberFromMessage(raw) ?: return false
         target.set(sn)
         return true
     }
 
     /** Fetch once: a second start of the same activity doesn't open the set again. */
-    fun pickUp(): String? = target.getAndSet(null)
+    public fun pickUp(): String? = target.getAndSet(null)
 }

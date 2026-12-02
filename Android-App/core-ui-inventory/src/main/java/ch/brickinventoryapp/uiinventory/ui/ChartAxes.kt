@@ -21,7 +21,7 @@ import kotlin.math.abs
  */
 
 /** A time tick's label: the calendar day as the server sent it, without the device's zone. */
-fun tickDate(day: Instant, monthly: Boolean, locale: Locale): String =
+public fun tickDate(day: Instant, monthly: Boolean, locale: Locale): String =
     if (monthly) DateTimeFormatter.ofPattern("MMM yyyy", locale).format(day.calendarDay())
     else fmtDatum(day, locale, DateYear.WITHOUT).orEmpty()
 
@@ -30,7 +30,7 @@ fun tickDate(day: Instant, monthly: Boolean, locale: Locale): String =
  * [compact] for large text: „1,7k“ without a currency — written out, the axis took up a third
  * of the chart width at 200 %; the amount stands in the cards beside it.
  */
-fun axisAmount(value: Money, currencyCode: CurrencyCode, locale: Locale, compact: Boolean = false): String {
+public fun axisAmount(value: Money, currencyCode: CurrencyCode, locale: Locale, compact: Boolean = false): String {
     if (compact) return compactAmount(value.asDouble(), locale)
     val nf = runCatching {
         NumberFormat.getCurrencyInstance(locale).apply {

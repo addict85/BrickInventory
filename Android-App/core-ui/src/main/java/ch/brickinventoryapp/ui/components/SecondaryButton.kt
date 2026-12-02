@@ -22,7 +22,7 @@ import ch.brickinventoryapp.ui.theme.lockedColors
  * itself looked locked.
  */
 @Composable
-fun secondaryButtonColors(): ButtonColors = ButtonDefaults.outlinedButtonColors(
+public fun secondaryButtonColors(): ButtonColors = ButtonDefaults.outlinedButtonColors(
     contentColor = MaterialTheme.colorScheme.primary,
     disabledContentColor = lockedColors(MaterialTheme.colorScheme).font,
 )
@@ -32,7 +32,7 @@ fun secondaryButtonColors(): ButtonColors = ButtonDefaults.outlinedButtonColors(
  * barely stood out from the background; locked lighter, but still recognizable as a button at 3:1.
  */
 @Composable
-fun secondaryButtonRand(active: Boolean = true): BorderStroke =
+public fun secondaryButtonRand(active: Boolean = true): BorderStroke =
     BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.outline
                        else lockedColors(MaterialTheme.colorScheme).edge)
 
@@ -42,7 +42,7 @@ fun secondaryButtonRand(active: Boolean = true): BorderStroke =
  * takes `Modifier.fillMaxWidth()`.
  */
 @Composable
-fun ButtonStack(content: @Composable ColumnScope.() -> Unit) {
+public fun ButtonStack(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.small), content = content)
 }

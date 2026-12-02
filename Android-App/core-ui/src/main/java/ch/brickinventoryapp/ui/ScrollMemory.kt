@@ -16,7 +16,7 @@ import ch.brickinventoryapp.uistate.ScrollMemory
  * The order is the whole rule: jump back first, then report.
  */
 @Composable
-fun ScrollPositionKeeper(
+public fun ScrollPositionKeeper(
     key: String,
     gridState: LazyGridState,
     ready: Boolean,
@@ -73,7 +73,7 @@ fun ScrollPositionKeeper(
 
 /** The same for a LazyColumn. */
 @Composable
-fun ScrollPositionKeeper(
+public fun ScrollPositionKeeper(
     key: String,
     listState: LazyListState,
     ready: Boolean,
@@ -99,7 +99,7 @@ fun ScrollPositionKeeper(
  * the position lost. So it waits until the page is as tall as the position sits deep.
  */
 @Composable
-fun ScrollPositionKeeper(
+public fun ScrollPositionKeeper(
     key: String,
     scrollState: ScrollState,
     memory: ScrollMemory,
@@ -133,6 +133,6 @@ fun ScrollPositionKeeper(
  * position, „I'm going to this tab“ starts at the top, where the manually captured entries sit. The route
  * names double as the holder's keys, so there's no second mapping.
  */
-fun ScrollMemory.forgetTab(route: String) {
+public fun ScrollMemory.forgetTab(route: String) {
     forgetNow(route)
 }

@@ -6,7 +6,7 @@ package ch.brickinventoryapp.model.domain
  * tools/contract/contract-kotlin.test.js can check every identifier against components.schemas.ErrorCode.
  */
 
-enum class ErrorCode(val identifier: String) {
+public enum class ErrorCode(public val identifier: String) {
     CURRENT_PASSWORD_REQUIRED("current_password_required"),
     CURRENT_PASSWORD_WRONG("current_password_wrong"),
     BARCODE_NO_SET("barcode_not_a_set"),
@@ -26,10 +26,10 @@ enum class ErrorCode(val identifier: String) {
     SECOND_FACTOR_NEEDED("second_factor_required"),
     SECOND_FACTOR_REQUIRED("second_factor_mandatory");
 
-    companion object {
+    public companion object {
         private val afterId = entries.associateBy { it.identifier }
 
         /** A code the app does not know is null: it then does not branch on it. */
-        fun from(identifier: String?): ErrorCode? = identifier?.let { afterId[it] }
+        public fun from(identifier: String?): ErrorCode? = identifier?.let { afterId[it] }
     }
 }

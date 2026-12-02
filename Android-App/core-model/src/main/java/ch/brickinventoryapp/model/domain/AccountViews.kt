@@ -5,7 +5,7 @@ import java.time.Instant
 // Account, household, server log and CSV in the settings.
 
 /** The own profile; [emailConfirmed] instead of the server's 0/1. */
-data class ProfileView(
+public data class ProfileView(
     val id: Int,
     val username: String,
     val email: String?,
@@ -17,10 +17,10 @@ data class ProfileView(
 )
 
 /** A formerly linked account whose separation can still be confirmed. */
-data class SeparateAccountView(val id: Int, val username: String, val via: String?)
+public data class SeparateAccountView(val id: Int, val username: String, val via: String?)
 
 /** The household from this account's view; [parentAccounts] unites `parents` and `linked_to`. */
-data class HouseholdStatusView(
+public data class HouseholdStatusView(
     val isMain: Boolean,
     val isSub: Boolean,
     val currency: CurrencyCode,
@@ -31,20 +31,20 @@ data class HouseholdStatusView(
 )
 
 /** A row of the server log. */
-data class LogRowView(val id: Int?, val level: String?, val message: String?, val loggedAt: Instant?)
+public data class LogRowView(val id: Int?, val level: String?, val message: String?, val loggedAt: Instant?)
 
 /** What a CSV upload resulted in; [newCreated] applies to both response forms of the server. */
-data class CsvResultView(
+public data class CsvResultView(
     val total: Int, val newCreated: Int, val updated: Int, val errors: Int,
     /** The rows the server did not take over, so the user can fix exactly those. */
     val failed: List<CsvFailedRowView> = emptyList(),
 )
 
 /** A row of a CSV file the server refused: its number, what it named and why. */
-data class CsvFailedRowView(val row: Int, val item: String, val reason: String)
+public data class CsvFailedRowView(val row: Int, val item: String, val reason: String)
 
 /** A state of the running CSV import; missing numbers are 0. */
-data class CsvImportStatusView(
+public data class CsvImportStatusView(
     val status: RunStatus?,
     val total: Int = 0,
     val done: Int = 0,

@@ -28,7 +28,7 @@ internal fun secretClip(tag: String, text: String, identifier: String? = null): 
  * preview and keyboard history. Below that it sits there in plain text: copying then
  * only exists where there is no other way, and with a warning ([SecretCopyWarning]).
  */
-fun secretCopyable(sdk: Int): Boolean = sdk >= Build.VERSION_CODES.TIRAMISU
+public fun secretCopyable(sdk: Int): Boolean = sdk >= Build.VERSION_CODES.TIRAMISU
 
 /** The same value as ClipDescription.EXTRA_IS_SENSITIVE. */
 internal const val IS_SECRET = "android.content.extra.IS_SENSITIVE"
@@ -39,11 +39,11 @@ private const val SECRET_ID = "ch.brickinventoryapp.geheim_kennung"
  * the same clip is still there (secretStep). On the main looper instead of the
  * screen's scope: that ends when leaving the page, and the secret would remain.
  */
-object SecretClipboard {
+public object SecretClipboard {
     @Volatile private var identifier: String? = null
     @Volatile private var dueFrom = 0L
 
-    fun copy(ctx: Context, tag: String, text: String) {
+    public fun copy(ctx: Context, tag: String, text: String) {
         val app = ctx.applicationContext
         val newValue = UUID.randomUUID().toString()
         app.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(secretClip(tag, text, newValue)) ?: return
@@ -53,7 +53,7 @@ object SecretClipboard {
     }
 
     /** Also on returning to the app (MainActivity): the clipboard is not readable in the background. */
-    fun check(ctx: Context) {
+    public fun check(ctx: Context) {
         val cm = ctx.applicationContext.getSystemService(ClipboardManager::class.java) ?: return
         val clip = runCatching { cm.primaryClip }.getOrNull()
         val readable = clip != null

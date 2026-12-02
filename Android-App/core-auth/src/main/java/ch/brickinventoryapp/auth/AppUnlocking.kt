@@ -15,7 +15,7 @@ import java.security.Signature
  * lock ([AppUnlocking]), not the callback alone. Without a screen lock there is no such key and
  * nothing to ask; then it just continues.
  */
-fun unlockWithDevicesLock(activity: FragmentActivity, title: String, subtitle: String, next: () -> Unit) {
+public fun unlockWithDevicesLock(activity: FragmentActivity, title: String, subtitle: String, next: () -> Unit) {
     if (activity.getSystemService<KeyguardManager>()?.isDeviceSecure != true) return next()
     // Since minSdk 30 the key can authorize both (KeystoreKey).
     val info = BiometricPrompt.PromptInfo.Builder().setTitle(title).setSubtitle(subtitle)

@@ -35,7 +35,7 @@ import ch.brickinventoryapp.ui.theme.Shapes
  * it is the whole area, the ripple shows on the shape.
  */
 @Composable
-fun SmallerButton(
+public fun SmallerButton(
     onClick: () -> Unit,
     form: Shape,
     modifier: Modifier = Modifier,

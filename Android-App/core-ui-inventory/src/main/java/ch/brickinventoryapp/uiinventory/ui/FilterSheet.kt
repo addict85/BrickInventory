@@ -49,7 +49,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * whether and how many of them currently apply.
  */
 @Composable
-fun SearchWithFilter(
+public fun SearchWithFilter(
     value: String,
     onValue: (String) -> Unit,
     placeholder: String,
@@ -125,7 +125,7 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
 }
 
 /** An active filter: what it shows and how it's removed. */
-data class ActiveFilter(val text: String, val remove: () -> Unit)
+public data class ActiveFilter(val text: String, val remove: () -> Unit)
 
 /**
  * The active filters under the search field, each a chip with an X. The number on the filter button
@@ -155,7 +155,7 @@ internal fun ActiveFilterSeries(filter: List<ActiveFilter>) {
 
 /** The account filter as a chip, when active; the name as in the sheet. */
 @Composable
-fun accountFilter(members: List<MemberView>, value: String, removeOn: () -> Unit): ActiveFilter? {
+public fun accountFilter(members: List<MemberView>, value: String, removeOn: () -> Unit): ActiveFilter? {
     if (value == ScopeFilter.ALL) return null
     val text = accountOptions(
         members,
@@ -166,7 +166,7 @@ fun accountFilter(members: List<MemberView>, value: String, removeOn: () -> Unit
 }
 
 /** The storage-location filter as a chip, when active. */
-fun storageFilter(locations: List<LocationView>, value: String, removeOn: () -> Unit): ActiveFilter? =
+public fun storageFilter(locations: List<LocationView>, value: String, removeOn: () -> Unit): ActiveFilter? =
     value.takeIf { w -> w.isNotBlank() && locations.any { it.location == w } }?.let { ActiveFilter(it, removeOn) }
 
 @Composable

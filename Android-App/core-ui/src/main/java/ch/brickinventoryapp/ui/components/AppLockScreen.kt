@@ -12,6 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -26,11 +27,11 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.Spacing
 
 /** The activity's app lock; without a provider, settings shows no choice. */
-val LocalAppLock = staticCompositionLocalOf<AppLock?> { null }
+public val LocalAppLock: ProvidableCompositionLocal<AppLock?> = staticCompositionLocalOf<AppLock?> { null }
 
 /** Covers the app until unlocked; asks on its own when it appears. */
 @Composable
-fun AppLockScreen(unlockOn: () -> Unit) {
+public fun AppLockScreen(unlockOn: () -> Unit) {
     OverlayGuard()
     LaunchedEffect(Unit) { unlockOn() }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -45,7 +46,7 @@ fun AppLockScreen(unlockOn: () -> Unit) {
 
 /** The choice in settings; without a screen lock only turning it off. */
 @Composable
-fun AppLockChoice(lock: AppLock) {
+public fun AppLockChoice(lock: AppLock) {
     val minutes by lock.minutes.collectAsState()
     val context = LocalContext.current
     val possible = remember(context) { context.getSystemService<KeyguardManager>()?.isDeviceSecure == true }

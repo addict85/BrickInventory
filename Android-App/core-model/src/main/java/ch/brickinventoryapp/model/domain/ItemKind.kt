@@ -8,11 +8,11 @@ import kotlinx.serialization.Serializable
  * the server's text and goes over the wire only in the api layer.
  */
 @Serializable
-enum class ItemKind(val identifier: String) {
+public enum class ItemKind(public val identifier: String) {
     SET("set"), PART("part"), FIG("fig");
 
-    companion object {
+    public companion object {
         /** Throws on an unknown text: the identifiers come from the own code. */
-        fun from(identifier: String): ItemKind = entries.first { it.identifier == identifier }
+        public fun from(identifier: String): ItemKind = entries.first { it.identifier == identifier }
     }
 }

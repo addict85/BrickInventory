@@ -28,29 +28,29 @@ import javax.inject.Singleton
 /** Texts, file access and filter store of the shared presentation layer. */
 @Module
 @InstallIn(SingletonComponent::class)
-object StateModule {
+public object StateModule {
 
     // The extracted ViewModels only see texts via this interface
     // (files via FileReader from core-data) — this way they run in the JVM test without a context.
     @Provides
-    fun provideTexts(t: AppTexts): Texts = t
+    public fun provideTexts(t: AppTexts): Texts = t
 
     @Provides
-    fun provideLogoutProcess(a: Logout): LogoutProcess = a
+    public fun provideLogoutProcess(a: Logout): LogoutProcess = a
 
     @Provides
-    fun provideWarmUp(v: CollectionWarmUp): WarmUp = v
+    public fun provideWarmUp(v: CollectionWarmUp): WarmUp = v
 
     @Provides
-    fun provideFilterStore(a: ScopeFilterStore): FilterStore = a
+    public fun provideFilterStore(a: ScopeFilterStore): FilterStore = a
 
     // The ViewModels only see interfaces, so tests can swap them out without Hilt; the implementations are singletons.
-    @Provides fun provideScope(b: ScopeService): Scope = b
+    @Provides public fun provideScope(b: ScopeService): Scope = b
     // The session (core-session) loads after sign-in via these steps of the scope.
-    @Provides fun provideFilterSource(b: ScopeService): FilterSource = b
-    @Provides fun provideOutboxNotifier(a: InitialObserver): OutboxNotifier = a
+    @Provides public fun provideFilterSource(b: ScopeService): FilterSource = b
+    @Provides public fun provideOutboxNotifier(a: InitialObserver): OutboxNotifier = a
     // One holder for all tabs: a second one wouldn't have the first one's positions.
-    @Provides @Singleton fun provideScrollMemory(): ScrollMemory = ScrollStorage()
-    @Provides fun provideMessages(m: AppMessages): Messages = m
-    @Provides fun provideFilterChoice(f: AreaFilter): FilterChoice = f
+    @Provides @Singleton public fun provideScrollMemory(): ScrollMemory = ScrollStorage()
+    @Provides public fun provideMessages(m: AppMessages): Messages = m
+    @Provides public fun provideFilterChoice(f: AreaFilter): FilterChoice = f
 }

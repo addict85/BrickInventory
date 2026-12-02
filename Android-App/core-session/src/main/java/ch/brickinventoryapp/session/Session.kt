@@ -27,46 +27,46 @@ import javax.inject.Singleton
  * via these named steps; a generic „change“ would let every screen set
  * arbitrary fields, and nobody would know anymore who overwrote the currency.
  */
-interface Session {
-    val state: StateFlow<AppUiState>
+public interface Session {
+    public val state: StateFlow<AppUiState>
 
     /**
      * Counts the sign-outs. A state instead of an event: a collector that
      * wasn't running right then would miss an event; a counter it reads the next time around.
      */
-    val logouts: StateFlow<Long>
+    public val logouts: StateFlow<Long>
 
     /** Sign-in succeeded; the admin right holds until the next response from /auth/me. */
-    fun loggedIn(admin: Boolean)
+    public fun loggedIn(admin: Boolean)
 
     /** Address and token have changed (SessionService follows the store). */
-    fun loginChanged(serverUrl: String, loggedIn: Boolean)
+    public fun loginChanged(serverUrl: String, loggedIn: Boolean)
 
     /** /auth/me has named the admin right. */
-    fun adminChanged(admin: Boolean)
+    public fun adminChanged(admin: Boolean)
 
     /** The server has stored the account's currency and condition. */
-    fun settingsSaved(currency: CurrencyCode, priceCondition: Condition)
+    public fun settingsSaved(currency: CurrencyCode, priceCondition: Condition)
 
     /** The account's settings from the server; the condition is the resolved one (user → global → „N“). */
-    fun settingsLoaded(currency: CurrencyCode, priceCondition: Condition, defaultPriceCondition: Condition, userDefaultCondition: Condition?)
+    public fun settingsLoaded(currency: CurrencyCode, priceCondition: Condition, defaultPriceCondition: Condition, userDefaultCondition: Condition?)
 
     /** A server response names the account's currency (e.g. the valuation). */
-    fun currencyAdopted(currency: CurrencyCode)
+    public fun currencyAdopted(currency: CurrencyCode)
 
-    fun languageChanged(language: String)
+    public fun languageChanged(language: String)
 
     /** The effective theme, e.g. after a choice in the account; it goes into the store, the state follows it. */
-    fun setDesign(theme: Design)
+    public fun setDesign(theme: Design)
 
     /** The server's startup state, as long as it isn't ready; null means through or not reachable. */
-    fun serverStartChanged(state: StartStateView?)
+    public fun serverStartChanged(state: StartStateView?)
 
     /**
      * The server stays set up — signed out doesn't mean „different server“.
      * The theme stays until the server's default arrives; otherwise „classic“ would flash up.
      */
-    fun loggedOut()
+    public fun loggedOut()
 }
 
 /**
@@ -75,7 +75,7 @@ interface Session {
  * currency and theme from [AccountValues]; it holds no copy of its own.
  */
 @Singleton
-class SessionState @Inject constructor(
+public class SessionState @Inject constructor(
     private val values: AccountValues,
     @ApplicationScope scope: CoroutineScope,
 ) : Session {
@@ -138,7 +138,7 @@ class SessionState @Inject constructor(
  * /settings names the admin's default in app_theme, the account's own comes
  * from /settings/theme (SessionService).
  */
-suspend fun Session.loadSettings(account: AccountSettingsRepository) {
+public suspend fun Session.loadSettings(account: AccountSettingsRepository) {
     val r = account.getSettings()
     if (r is Outcome.Success) {
         val e = r.data
@@ -151,7 +151,7 @@ suspend fun Session.loadSettings(account: AccountSettingsRepository) {
  * from the admin state — repeated 403s (a polling screen) thereby
  * trigger at most one fetch. @return true if the right was lost
  */
-suspend fun Session.followUpRights(account: AccountRepository): Boolean {
+public suspend fun Session.followUpRights(account: AccountRepository): Boolean {
     if (!state.value.isAdmin) return false
     val me = account.getMe()
     // Without a response, the 403 stands: the server has just denied the right.
@@ -165,7 +165,7 @@ suspend fun Session.followUpRights(account: AccountRepository): Boolean {
  * /me also answers without a configured factor; this way the setup screen
  * appears before the other requests fail with 403. Without a response, everything stays as it is.
  */
-suspend fun Session.adoptAccount(
+public suspend fun Session.adoptAccount(
     account: AccountRepository,
     factorRequired: SecondFactorRequired,
 ): AccountOwner? {
@@ -181,7 +181,7 @@ suspend fun Session.adoptAccount(
  * Does the server's hard end of the token lie within [warnMs]? The server may set a shorter
  * maximum than the app's own 90 days; without a value (older server) it says nothing.
  */
-fun tokenEndsSoon(endsAt: Instant?, now: Long, warnMs: Long = LOGIN_WARNING_MS): Boolean =
+public fun tokenEndsSoon(endsAt: Instant?, now: Long, warnMs: Long = LOGIN_WARNING_MS): Boolean =
     endsAt != null && endsAt.toEpochMilli() - now <= warnMs
 
 /** A week: enough to sign in again at leisure before requests start failing. */
@@ -192,5 +192,5 @@ internal const val LOGIN_WARNING_MS = 7L * 24 * 60 * 60 * 1000
  * error: the scanner fired twice, the first run already consumed the one-time
  * token and signed in. Returns the message, or null.
  */
-fun <T : Any> qrError(alreadyLoggedIn: Boolean, message: T): T? =
+public fun <T : Any> qrError(alreadyLoggedIn: Boolean, message: T): T? =
     if (alreadyLoggedIn) null else message

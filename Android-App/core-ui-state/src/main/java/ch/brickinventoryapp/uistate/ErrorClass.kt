@@ -6,4 +6,4 @@ package ch.brickinventoryapp.uistate
  * „Serverfehler (500)“ alone said neither the one nor the other.
  */
 
-enum class ErrorClass { OFFLINE, SERVER, LOGIN, UNKNOWN }
+public enum class ErrorClass { OFFLINE, SERVER, LOGIN, UNKNOWN }

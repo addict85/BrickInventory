@@ -15,7 +15,7 @@ internal fun externalAddress(url: String?): String? =
  * same server and under its own subpath: `//foreign.example/x`, `../other-app/x` or a full address in
  * `local_path` would otherwise lead the token client to a foreign application.
  */
-fun ownAddress(serverUrl: String, path: String): String? {
+public fun ownAddress(serverUrl: String, path: String): String? {
     val basis = (serverUrl.trim().trimEnd('/') + "/").toHttpUrlOrNull() ?: return null
     val target = basis.resolve(path.trim().removePrefix("/")) ?: return null
     return target.takeIf { it.scheme == basis.scheme && it.host == basis.host && it.port == basis.port &&

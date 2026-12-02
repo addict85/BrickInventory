@@ -43,7 +43,7 @@ import coil3.request.crossfade
  * [onImageError] falls back to the full resolution; [onClickLabel] tells TalkBack what a tap does.
  */
 @Composable
-fun TableRow(
+public fun TableRow(
     imageUrl: String?,
     number: String,
     name: String?,
@@ -147,7 +147,7 @@ private fun TablesText(number: String, name: String?, color: Color?, secondRow: 
  *
  */
 @Composable
-fun ConditionRow(
+public fun ConditionRow(
     condition: Condition,
     onUiState: (Condition) -> Unit,
     modifier: Modifier = Modifier,
@@ -188,7 +188,7 @@ internal val STATE_NEW_USED: List<Pair<Condition, Int>> =
  * New/used as two surfaces, next to the row that embeds it.
  */
 @Composable
-fun ConditionToggle(
+public fun ConditionToggle(
     selected: Condition,
     onSelect: (Condition) -> Unit,
     modifier: Modifier = Modifier,

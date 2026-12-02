@@ -30,7 +30,7 @@ import ch.brickinventoryapp.uistate.ListView
  * dropdown menu would be one click too many, and the choice is visible without opening it.
  */
 @Composable
-fun ViewToggle(
+public fun ViewToggle(
     current: ListView,
     onSwitch: (ListView) -> Unit,
     modifier: Modifier = Modifier,
@@ -52,7 +52,7 @@ fun ViewToggle(
  * users the word for „destroy the inventory“.
  */
 @Composable
-fun SearchField(
+public fun SearchField(
     value: String,
     onValue: (String) -> Unit,
     placeholder: String,
@@ -91,5 +91,5 @@ private const val PLACEHOLDER_ROWS_LARGE = 3
  * whole tablet a short query sat lost at the left of a 1200 dp line; the row needs
  * `Arrangement.Center`, so field and buttons stay together in the middle.
  */
-fun Modifier.searchFieldWidth(row: RowScope): Modifier =
+public fun Modifier.searchFieldWidth(row: RowScope): Modifier =
     with(row) { this@searchFieldWidth.weight(1f, fill = false) }.widthIn(max = ReadingWidth.search).fillMaxWidth()

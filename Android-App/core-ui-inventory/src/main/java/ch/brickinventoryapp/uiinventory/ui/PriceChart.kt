@@ -41,7 +41,7 @@ import ch.brickinventoryapp.ui.util.fmtMoneyWhole
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PriceChart(chart: PriceChartView, currency: CurrencyCode) {
+public fun PriceChart(chart: PriceChartView, currency: CurrencyCode) {
     val lines  = remember(chart) { PriceChartMath.buildLines(chart) }
     val bounds = remember(lines) { PriceChartMath.bounds(lines) } ?: return
     if (lines.isEmpty()) return

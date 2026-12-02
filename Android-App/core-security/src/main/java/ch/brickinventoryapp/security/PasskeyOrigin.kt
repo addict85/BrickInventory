@@ -10,7 +10,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * server. A foreign server could pass through the options of the real one and sign in there with the response. That is
  * why the rpId must be exactly the host of the address (the server sets rpID = hostname).
  */
-fun checkRpId(options: JsonObject, serverUrl: String): RpIdFinding {
+public fun checkRpId(options: JsonObject, serverUrl: String): RpIdFinding {
     val field = options["rpId"] ?: (options["rp"] as? JsonObject)?.get("id")
     val rpId = (field as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
         ?: return RpIdFinding.MISSING
@@ -19,4 +19,4 @@ fun checkRpId(options: JsonObject, serverUrl: String): RpIdFinding {
 }
 
 /** The host of the address, for the message. */
-fun hostOf(serverUrl: String): String = serverUrl.trim().toHttpUrlOrNull()?.host ?: serverUrl
+public fun hostOf(serverUrl: String): String = serverUrl.trim().toHttpUrlOrNull()?.host ?: serverUrl

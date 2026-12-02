@@ -10,17 +10,17 @@ import kotlinx.coroutines.flow.asStateFlow
  * channel to it. With one channel per ViewModel every place that uses a ViewModel would need a forwarding
  * block; if it is missing, the messages disappear silently.
  */
-interface MessageChannel {
-    val message: StateFlow<Message?>
-    fun show(message: Message?)
+public interface MessageChannel {
+    public val message: StateFlow<Message?>
+    public fun show(message: Message?)
 
     /** A finished sentence; null shows nothing. */
-    fun show(text: String?) = show(text?.let(Message::Text))
-    fun acknowledge()
+    public fun show(text: String?): Unit = show(text?.let(Message::Text))
+    public fun acknowledge()
 
     /** The one way to build it, for Hilt and tests alike; the implementation stays internal. */
-    companion object {
-        operator fun invoke(): MessageChannel = MessageQueue()
+    public companion object {
+        public operator fun invoke(): MessageChannel = MessageQueue()
     }
 }
 

@@ -4,7 +4,7 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.resources.R
 
 /** The name of a theme; exhaustive, so a new theme stands out here. */
-fun Design.title(): Int = when (this) {
+public fun Design.title(): Int = when (this) {
     Design.CLASSIC -> R.string.monitoring_theme_classic
     Design.BRICK -> R.string.monitoring_theme_brick
     Design.WORKBENCH -> R.string.monitoring_theme_workbench
@@ -14,7 +14,7 @@ fun Design.title(): Int = when (this) {
 }
 
 /** One sentence per theme for the chooser: Werkbank and the dark Classic look alike. */
-fun Design.description(): Int = when (this) {
+public fun Design.description(): Int = when (this) {
     Design.CLASSIC -> R.string.design_text_classic
     Design.BRICK -> R.string.design_text_brick
     Design.WORKBENCH -> R.string.design_text_workbench

@@ -10,7 +10,7 @@ import javax.crypto.spec.SecretKeySpec
  * orders reveal where the account lives. Which is why there are three outcomes there ([openDetail]); without
  * its own (tests) the first applies there too. Both hand out a fresh array per call; it is zeroed after use.
  */
-class TrustCipher(
+public class TrustCipher(
     info: (() -> ByteArray)? = null,
     key: () -> ByteArray,
 ) {
@@ -18,11 +18,11 @@ class TrustCipher(
     private val trust = key
     private val info: () -> ByteArray = info ?: key
 
-    fun encrypt(value: String, binding: String): String? = runCatching {
+    public fun encrypt(value: String, binding: String): String? = runCatching {
         Base64.getEncoder().encodeToString(cipher.encrypt(value.toByteArray(Charsets.UTF_8), PURPOSE + binding))
     }.getOrNull()
 
-    fun decrypt(saved: String, binding: String): String? = runCatching {
+    public fun decrypt(saved: String, binding: String): String? = runCatching {
         cipher.decrypt(Base64.getDecoder().decode(saved), PURPOSE + binding)?.toString(Charsets.UTF_8)
     }.getOrNull()
 
@@ -30,7 +30,7 @@ class TrustCipher(
      * A name for an entry that reveals nothing about [binding] (e.g. host and port of a
      * pin). HMAC under a dedicated, derived key; null if the Keystore can't do it.
      */
-    fun name(binding: String): String? = runCatching {
+    public fun name(binding: String): String? = runCatching {
         val base = trust()
         val nameKey = try { hmac(base, NAMES) } finally { base.fill(0) }
         try {
@@ -41,13 +41,13 @@ class TrustCipher(
     }.getOrNull()
 
     /** null if the key isn't working right now (locked): then nothing is stored. */
-    fun encryptDetail(value: String, binding: String): String? = runCatching {
+    public fun encryptDetail(value: String, binding: String): String? = runCatching {
         val k = info()
         Base64.getEncoder().encodeToString(StoreCipher { k }.encrypt(value.toByteArray(Charsets.UTF_8), INFO + binding))
     }.getOrNull()
 
     /** Readable, gone (altered, bound to something else, different key), or locked (try again later). */
-    fun openDetail(saved: String, binding: String): VaultFinding {
+    public fun openDetail(saved: String, binding: String): VaultFinding {
         // The key outside the check: if it just can't work right now, the value isn't gone.
         val k = runCatching { info() }.getOrElse { return VaultFinding.LockedState }
         val raw = runCatching { Base64.getDecoder().decode(saved) }.getOrElse { return VaultFinding.Gone }

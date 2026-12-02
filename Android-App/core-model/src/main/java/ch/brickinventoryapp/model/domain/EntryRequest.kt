@@ -8,7 +8,7 @@ import java.time.LocalDate
  * position and nobody notices two swapped `Int?`.
  */
 
-data class EntryRequest(
+public data class EntryRequest(
     val setNumber: String,
     val quantity: Int = 1,
     val purchasePrice: Money? = null,
@@ -32,7 +32,7 @@ data class EntryRequest(
  * view, nothing was written. [supplementPending]: name, image and prices
  * are still fetched by a job; whoever reloads the gallery earlier does not see them.
  */
-data class SetRecorded(
+public data class SetRecorded(
     val number: String?,
     val name: String? = null,
     val created: Boolean = false,

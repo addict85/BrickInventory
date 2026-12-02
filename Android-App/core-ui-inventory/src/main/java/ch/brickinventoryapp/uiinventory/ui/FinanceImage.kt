@@ -19,7 +19,7 @@ import coil3.ImageLoader
  * both sit in the same table and any deviation would stand out immediately.
  */
 @Composable
-fun FinanceImage(imageUrl: String?, imageLoader: ImageLoader, description: String?) {
+public fun FinanceImage(imageUrl: String?, imageLoader: ImageLoader, description: String?) {
     Surface(
         shape = Shapes.tile,
         color = MaterialTheme.colorScheme.surfaceVariant,

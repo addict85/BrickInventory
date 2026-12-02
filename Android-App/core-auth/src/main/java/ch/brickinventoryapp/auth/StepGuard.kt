@@ -24,15 +24,15 @@ import kotlin.coroutines.resume
  * whoever briefly holds the unlocked phone shouldn't get further there. [next] only runs after
  * confirmation.
  */
-fun interface StepGuard {
-    fun confirm(reason: String, next: () -> Unit)
+public fun interface StepGuard {
+    public fun confirm(reason: String, next: () -> Unit)
 
     /** For a step the server checks: the confirmation only applies there to [action]. */
-    fun confirm(reason: String, action: StepAction, next: () -> Unit) = confirm(reason, next)
+    public fun confirm(reason: String, action: StepAction, next: () -> Unit): Unit = confirm(reason, next)
 }
 
 /** The same protection, always for [action]: this keeps calls with two arguments bound to the server. */
-fun StepGuard.forTarget(action: StepAction): StepGuard {
+public fun StepGuard.forTarget(action: StepAction): StepGuard {
     val basis = this
     return StepGuard { reason, next -> basis.confirm(reason, action, next) }
 }
@@ -43,7 +43,7 @@ fun StepGuard.forTarget(action: StepAction): StepGuard {
  * challenge ([StepFlow]). Without a lock [withoutLock] warns instead of letting it through silently.
  * [subtitle] comes from outside: below Android 13 the activity carries the system language, not the app's.
  */
-class DevicesStepProtection(
+public class DevicesStepProtection(
     private val activity: FragmentActivity,
     private val noKey: () -> Unit = {},
     private val binding: StepBinding = StepBinding.WITHOUT,
@@ -58,13 +58,13 @@ class DevicesStepProtection(
     private val flow = StepFlow(binding, StepApproval(DevicesKey::public))
 
     /** The follow-up question without a screen lock; the activity shows it as a dialog. */
-    val withoutLock = WithoutLock()
+    public val withoutLock: WithoutLock = WithoutLock()
 
     /** On leaving the app (MainActivity.onStop): asked again afterwards. */
-    fun forgetNow() = deadlines.values.forEach(ConfirmationDeadline::forgetNow)
+    public fun forgetNow(): Unit = deadlines.values.forEach(ConfirmationDeadline::forgetNow)
 
     /** After signing in: only then does the server accept the key ([KeyBinding]). */
-    fun bindAnServer() {
+    public fun bindAnServer() {
         if (activity.getSystemService<KeyguardManager>()?.isDeviceSecure != true) return
         activity.lifecycleScope.launch {
             when (val a = KeyBinding(binding, DevicesKey).bind()) {
@@ -126,23 +126,23 @@ class DevicesStepProtection(
  * PIN, codes and management are open to anyone who briefly has the phone. A yes counts as a
  * confirmation until the deadline.
  */
-class WithoutLock {
-    class Waiting(val reason: String, val next: () -> Unit)
+public class WithoutLock {
+    public class Waiting(public val reason: String, public val next: () -> Unit)
 
     private val _waiting = MutableStateFlow<Waiting?>(null)
-    val waiting: StateFlow<Waiting?> = _waiting.asStateFlow()
+    public val waiting: StateFlow<Waiting?> = _waiting.asStateFlow()
 
-    fun question(reason: String, next: () -> Unit) {
+    public fun question(reason: String, next: () -> Unit) {
         _waiting.value = Waiting(reason, next)
     }
 
-    fun proceed() {
+    public fun proceed() {
         val w = _waiting.value ?: return
         _waiting.value = null
         w.next()
     }
 
-    fun cancel() {
+    public fun cancel() {
         _waiting.value = null
     }
 }

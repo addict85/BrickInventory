@@ -23,7 +23,7 @@ import ch.brickinventoryapp.model.util.parseInstant
 // The finance overview: cards, sections and chart as the server computed them.
 // A day the app cannot read drops the point instead of placing it at an invented time.
 
-fun FinanceOverviewResponse.asView() = FinanceOverviewView(
+public fun FinanceOverviewResponse.asView(): FinanceOverviewView = FinanceOverviewView(
     asOf = parseInstant(asOf),
     currency = currency,
     pricesOldestAt = parseInstant(pricesOldestAt),
@@ -43,9 +43,9 @@ fun FinanceOverviewResponse.asView() = FinanceOverviewView(
     dayChange = dayChange?.let { DayChangeView(it.amount.asMoneyRequired(), it.percent) },
 )
 
-fun OverviewSection.asView() = SectionSumView(purchase.asMoneyRequired(), value.asMoneyRequired())
+public fun OverviewSection.asView(): SectionSumView = SectionSumView(purchase.asMoneyRequired(), value.asMoneyRequired())
 
-fun OverviewChart.asView() = OverviewChartView(
+public fun OverviewChart.asView(): OverviewChartView = OverviewChartView(
     period = period,
     monthly = resolution == "month",
     enoughHistory = enoughHistory,

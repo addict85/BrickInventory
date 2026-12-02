@@ -7,7 +7,7 @@ import java.time.Instant
  * come back until [purgeAt] (null without a readable date). [kind] is null for a kind this app
  * does not know yet; the row still shows, only without its icon.
  */
-data class TrashItemView(
+public data class TrashItemView(
     val id: Int,
     val kind: ItemKind?,
     val number: String,

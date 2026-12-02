@@ -23,7 +23,7 @@ import javax.net.ssl.X509ExtendedTrustManager
 // Own TrustManager on purpose: it delegates to the system check and
 // only chooses whether user CAs count too.
 @Suppress("CustomX509TrustManager")
-class ChoiceTrust(
+public class ChoiceTrust(
     private val system: X509ExtendedTrustManager,
     /** Only on first need: the CA store reads hundreds of certificates from disk. */
     private val withUser: Lazy<X509ExtendedTrustManager>,
@@ -55,11 +55,11 @@ class ChoiceTrust(
 }
 
 /** SHA-256 over the SubjectPublicKeyInfo, Base64 — the form of the QR field `fp`. */
-fun spkiFingerprint(certificate: X509Certificate): String =
+public fun spkiFingerprint(certificate: X509Certificate): String =
     Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(certificate.publicKey.encoded))
 
 /** A fingerprint in the format of `fp`: Base64 of exactly 32 bytes. */
-fun isFingerprint(text: String?): Boolean =
+public fun isFingerprint(text: String?): Boolean =
     text != null && runCatching { Base64.getDecoder().decode(text.trim()).size == 32 }.getOrDefault(false)
 
 /**
@@ -67,19 +67,19 @@ fun isFingerprint(text: String?): Boolean =
  * the web app is meant. The last 32 are typed in ([Transcript.confirmed]); if they stood here too, one would
  * copy them from the attacker's screen instead of from the second source.
  */
-fun fingerprintStart(fp: String): String = fingerprintReadable(fp).take(11) + " …"
+public fun fingerprintStart(fp: String): String = fingerprintReadable(fp).take(11) + " …"
 
 /**
  * For display: hex in pairs with colons, exactly as the web app shows it under
  * „Server-Zertifikat“ (`fp_hex`). Same notation means: comparable character for
  * character, without converting.
  */
-fun fingerprintReadable(fp: String): String =
+public fun fingerprintReadable(fp: String): String =
     runCatching { Base64.getDecoder().decode(fp) }.getOrNull()
         ?.joinToString(":") { "%02X".format(it) } ?: fp
 
 /** Under this key a pin applies: host and port, without scheme and path. */
-fun pinKey(serverUrl: String): String? {
+public fun pinKey(serverUrl: String): String? {
     val url = serverUrl.trim().trimEnd('/').toHttpUrlOrNull() ?: return null
     return if (url.isHttps) "${url.host.lowercase()}:${url.port}" else null
 }
@@ -89,54 +89,54 @@ fun pinKey(serverUrl: String): String? {
  * requires a publicly valid, CT-checked chain anyway; any other one from a
  * foreign source (QR code) only counts once typed in.
  */
-fun interface SystemRoots {
-    fun contains(fingerprint: String): Boolean
+public fun interface SystemRoots {
+    public fun contains(fingerprint: String): Boolean
 }
 
 /** The remembered pins: on the device SharedPreferences (DevicesStore), in the test a map. */
-interface PinStore {
-    fun pin(key: String): String?
-    fun rememberPin(key: String, fingerprint: String)
+public interface PinStore {
+    public fun pin(key: String): String?
+    public fun rememberPin(key: String, fingerprint: String)
 
     /**
      * Does the pin come from a code just scanned (held, not yet remembered)?
      * Then the server must show exactly that one, even via a public CA.
      */
-    fun fromCode(key: String): Boolean = false
+    public fun fromCode(key: String): Boolean = false
 
     /**
      * The server certificate's key a just-scanned code names (QR field `leaf`), held like
      * [fromCode]. Null without a code or from an older web app: then nothing more is compared.
      */
-    fun codeLeaf(key: String): String? = null
+    public fun codeLeaf(key: String): String? = null
 }
 
 /**
  * What is currently waiting for a decision. The handshake runs on an
  * OkHttp thread; the UI reads this and shows a dialog.
  */
-interface CertificateQuestion {
-    val open: StateFlow<CertificateUnresolved?>
-    fun report(question: CertificateUnresolved)
-    fun confirm(pins: PinStore, input: String? = null): Boolean
+public interface CertificateQuestion {
+    public val open: StateFlow<CertificateUnresolved?>
+    public fun report(question: CertificateUnresolved)
+    public fun confirm(pins: PinStore, input: String? = null): Boolean
 
     /**
      * Yes by a code from the web app ([CertificateCode]): the certificate code or the sign-in code
      * with the server's key. The whole fingerprint from a second source, so it counts wherever a
      * transcript would — never for [CertificateUnresolved.Kind.CODE_MISMATCH].
      */
-    fun confirmByCode(pins: PinStore, payload: String?): CodeCheck
+    public fun confirmByCode(pins: PinStore, payload: String?): CodeCheck
 
     /**
      * Yes by the server key of a sign-in code scanned before the connection (QR field `leaf`): the
      * same comparison as a scan in the dialog, so the user is not asked to scan the same code twice.
      */
-    fun confirmByLeaf(pins: PinStore, leaf: String): CodeCheck
-    fun discard()
+    public fun confirmByLeaf(pins: PinStore, leaf: String): CodeCheck
+    public fun discard()
 
     /** The one way to build it, for Hilt and tests alike; the implementation stays internal. */
-    companion object {
-        operator fun invoke(): CertificateQuestion = CertificatePrompt()
+    public companion object {
+        public operator fun invoke(): CertificateQuestion = CertificatePrompt()
     }
 }
 
@@ -197,16 +197,16 @@ internal const val FINGERPRINT_TYPE_IN = 32
  * What a transcript is good for. „Too short“ is a different answer from „doesn't match“:
  * whoever copied `AB:CD:…` with its colons has typed fewer hex digits than it looks.
  */
-enum class Transcript {
+public enum class Transcript {
     EMPTY, TO_SHORT, FITS_NOT, MATCHES;
 
-    companion object {
+    public companion object {
         /** That many hex characters from the end of the fingerprint; colons and spaces don't count. */
-        const val NEEDED = FINGERPRINT_TYPE_IN
+        public const val NEEDED: Int = FINGERPRINT_TYPE_IN
 
-        fun confirmed(input: String?, fp: String): Boolean = of(input, fp) == MATCHES
+        public fun confirmed(input: String?, fp: String): Boolean = of(input, fp) == MATCHES
 
-        fun of(input: String?, fp: String): Transcript {
+        public fun of(input: String?, fp: String): Transcript {
             val raw = input?.trim().orEmpty()
             if (raw.isNotEmpty() && raw == fp) return MATCHES
             val typed = raw.uppercase().filter { it.isLetterOrDigit() }

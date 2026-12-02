@@ -10,4 +10,4 @@ import androidx.compose.ui.Modifier
  * status and gesture bars, and the keyboard doesn't shrink the window. The keyboard last, so it only
  * subtracts what sticks out past the gesture bar.
  */
-fun Modifier.outsideTheSystemBars(): Modifier = systemBarsPadding().displayCutoutPadding().imePadding()
+public fun Modifier.outsideTheSystemBars(): Modifier = systemBarsPadding().displayCutoutPadding().imePadding()

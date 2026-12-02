@@ -2,11 +2,11 @@ package ch.brickinventoryapp.model.domain
 
 /** State of a job; whatever the server newly introduces lands at UNKNOWN instead of breaking. */
 
-enum class JobStatus {
+public enum class JobStatus {
     OPEN, RUNNING, ERROR, CANCELLED, DONE, UNKNOWN;
 
-    companion object {
-        fun from(s: String) = when (s) {
+    public companion object {
+        public fun from(s: String): JobStatus = when (s) {
             "pending" -> OPEN; "running" -> RUNNING; "error" -> ERROR
             "cancelled" -> CANCELLED; "done" -> DONE; else -> UNKNOWN
         }
@@ -18,7 +18,7 @@ enum class JobStatus {
  * decided — the same rule as the server (cancel only open/running,
  * retry only error/cancelled), so that no button surely leads into a 409.
  */
-data class JobView(
+public data class JobView(
     val id: String,
     val kind: String,
     val status: JobStatus,
@@ -32,13 +32,13 @@ data class JobView(
     val error: String?,
     val setNumber: String?,
 ) {
-    val cancellable: Boolean get() = status == JobStatus.OPEN || status == JobStatus.RUNNING
-    val retryable: Boolean get() = status == JobStatus.ERROR || status == JobStatus.CANCELLED
+    public val cancellable: Boolean get() = status == JobStatus.OPEN || status == JobStatus.RUNNING
+    public val retryable: Boolean get() = status == JobStatus.ERROR || status == JobStatus.CANCELLED
 }
 
-data class JobPauseView(val kind: String, val until: String?, val reason: String)
+public data class JobPauseView(val kind: String, val until: String?, val reason: String)
 
-data class BackgroundView(
+public data class BackgroundView(
     val jobs: List<JobView>,
     val pauses: List<JobPauseView>,
     val imageDemand: Int,

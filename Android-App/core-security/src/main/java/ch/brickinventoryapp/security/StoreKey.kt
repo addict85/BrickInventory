@@ -16,18 +16,18 @@ import javax.crypto.spec.SecretKeySpec
  * Keystore ([vault], its own alias). One Keystore call per process instead of one per file; encryption itself happens
  * in software with a key that is only readable in the app's memory. One derived key per purpose ([forTarget]).
  */
-class StoreKey(private val file: File, private val vault: TokenEncryption) {
+public class StoreKey(private val file: File, private val vault: TokenEncryption) {
     @Volatile private var known: ByteArray? = null
 
     /** Just newly created: whatever was encrypted with an earlier key is no longer readable. */
-    @Volatile var newCreated: Boolean = false
+    @Volatile public var newCreated: Boolean = false
         private set
 
     // Callers get a copy: forgetInMemory() overwrites the cached bytes, and an encryption
     // running at that moment must not end up under an all-zero key. Whoever takes it
     // zeroes it after use, or the master key lingers on the heap until GC.
     @Synchronized
-    fun fetch(): ByteArray = (known ?: load()).copyOf()
+    public fun fetch(): ByteArray = (known ?: load()).copyOf()
 
     private fun load(): ByteArray {
         if (file.isFile) {
@@ -77,19 +77,19 @@ class StoreKey(private val file: File, private val vault: TokenEncryption) {
      * like any locked access. An open database keeps its own copy until it is closed.
      */
     @Synchronized
-    fun forgetInMemory() {
+    public fun forgetInMemory() {
         known?.fill(0)
         known = null
     }
 
     /** Counts the renewals; whoever holds a derived key notices this way that it has gone stale. */
-    @Volatile var state: Long = 0
+    @Volatile public var state: Long = 0
         private set
 
     private val beforeRenewal = CopyOnWriteArrayList<() -> Unit>()
 
     /** For stores that hold the key longer than one access (the database): close it and drop it. */
-    fun beforeRenewal(listener: () -> Unit) { beforeRenewal += listener }
+    public fun beforeRenewal(listener: () -> Unit) { beforeRenewal += listener }
 
     /**
      * Crypto-shredding on sign-out: a new key makes everything unreadable that was
@@ -97,7 +97,7 @@ class StoreKey(private val file: File, private val vault: TokenEncryption) {
      * nobody reopens with the old key in between.
      */
     @Synchronized
-    fun renew() {
+    public fun renew() {
         beforeRenewal.forEach { it() }
         file.delete()
         runCatching { vault.forgetNow() }
@@ -110,7 +110,7 @@ class StoreKey(private val file: File, private val vault: TokenEncryption) {
     }
 
     /** Derived with HMAC-SHA256: database and files don't share a key. */
-    fun forTarget(purpose: String): ByteArray = derive(fetch(), purpose)
+    public fun forTarget(purpose: String): ByteArray = derive(fetch(), purpose)
 
     private companion object {
         const val LENGTH = 32
@@ -136,12 +136,12 @@ internal fun derive(key: ByteArray, purpose: String): ByteArray = try {
  * file name) goes in as AAD: a file under a foreign name fails the check instead of being read as the other
  * one. Without a marker a file counts as legacy plaintext; the caller discards it.
  */
-class StoreCipher(
+public class StoreCipher(
     /** Hands out a fresh array per call: it is zeroed once the cipher holds its own copy. */
     private val key: () -> ByteArray,
 ) {
 
-    fun encrypt(plaintext: ByteArray, binding: String): ByteArray {
+    public fun encrypt(plaintext: ByteArray, binding: String): ByteArray {
         val iv = ByteArray(IV_LENGTH).also(SecureRandom()::nextBytes)
         val c = Cipher.getInstance(PROCEDURE)
         c.init(Cipher.ENCRYPT_MODE, spec(), GCMParameterSpec(TAG_BITS, iv))
@@ -150,13 +150,13 @@ class StoreCipher(
     }
 
     /** null if the data doesn't originate from here, has been altered, bound differently, or is under a different key. */
-    fun decrypt(data: ByteArray, binding: String): ByteArray? = open(data, ID, binding)
+    public fun decrypt(data: ByteArray, binding: String): ByteArray? = open(data, ID, binding)
 
     /**
      * Only for a one-time takeover: the version without binding (marker 1). Whoever
      * reads it this way immediately stores the data newly bound, so no legacy data remains.
      */
-    fun decryptUnbound(data: ByteArray): ByteArray? = open(data, ID_UNBOUND, null)
+    public fun decryptUnbound(data: ByteArray): ByteArray? = open(data, ID_UNBOUND, null)
 
     // The key outside of runCatching: a locked Keystore (IOException) is not an
     // unreadable ciphertext; read as null, callers would delete the file.

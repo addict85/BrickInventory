@@ -35,21 +35,21 @@ internal fun lockedColors(s: ColorScheme): LockedColors {
 }
 
 /** Surface of a dialog: in light mode surface, so it clearly stands out from the darkened background. */
-fun windowSurface(s: ColorScheme): Color = if (s.surface.luminance() > 0.5f) s.surface else s.surfaceContainerHigh
+public fun windowSurface(s: ColorScheme): Color = if (s.surface.luminance() > 0.5f) s.surface else s.surfaceContainerHigh
 
 @Composable
-fun windowSurface(): Color = windowSurface(MaterialTheme.colorScheme)
+public fun windowSurface(): Color = windowSurface(MaterialTheme.colorScheme)
 
 /** The filled main button with a readable lock state. */
 @Composable
-fun mainButtonColors(): ButtonColors {
+public fun mainButtonColors(): ButtonColors {
     val g = lockedColors(MaterialTheme.colorScheme)
     return ButtonDefaults.buttonColors(disabledContainerColor = g.surface, disabledContentColor = g.onSurface)
 }
 
 /** The tonal button with a readable lock state. */
 @Composable
-fun toneButtonColors(): ButtonColors {
+public fun toneButtonColors(): ButtonColors {
     val g = lockedColors(MaterialTheme.colorScheme)
     return ButtonDefaults.filledTonalButtonColors(disabledContainerColor = g.surface, disabledContentColor = g.onSurface)
 }

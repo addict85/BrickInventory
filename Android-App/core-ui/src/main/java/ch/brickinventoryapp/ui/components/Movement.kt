@@ -18,7 +18,7 @@ import androidx.compose.ui.platform.LocalContext
  * observed, because it's changed in system settings while the app is open.
  */
 @Composable
-fun movementReduced(): Boolean {
+public fun movementReduced(): Boolean {
     val context = LocalContext.current
     val resolution = context.contentResolver
     fun read() = Settings.Global.getFloat(resolution, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f

@@ -15,7 +15,7 @@ import ch.brickinventoryapp.ui.util.LocalSdkLevel
  * warning sits next to it; from Android 13 onward, nothing.
  */
 @Composable
-fun SecretCopyWarning(modifier: Modifier = Modifier) {
+public fun SecretCopyWarning(modifier: Modifier = Modifier) {
     if (secretCopyable(LocalSdkLevel.current)) return
     Text(stringResource(R.string.secret_copy_warning), modifier,
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

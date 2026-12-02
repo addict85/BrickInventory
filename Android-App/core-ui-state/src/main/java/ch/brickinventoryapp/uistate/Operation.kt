@@ -7,18 +7,18 @@ import ch.brickinventoryapp.model.text.Message
  * pair `running`/`error`: it runs, is finished or failed with a reason, never
  * two of them at once. What delivers data is carried by [Load].
  */
-sealed interface Operation {
-    data object Done : Operation
-    data object Running : Operation
-    data class Failed(val message: Message) : Operation
+public sealed interface Operation {
+    public data object Done : Operation
+    public data object Running : Operation
+    public data class Failed(val message: Message) : Operation
 }
 
-val Operation.running: Boolean get() = this is Operation.Running
+public val Operation.running: Boolean get() = this is Operation.Running
 
-val Operation.errorMessage: Message? get() = (this as? Operation.Failed)?.message
+public val Operation.errorMessage: Message? get() = (this as? Operation.Failed)?.message
 
 /** Take away the reason when nobody shall see it any more; a running operation keeps running. */
-fun Operation.withoutError(): Operation = if (this is Operation.Failed) Operation.Done else this
+public fun Operation.withoutError(): Operation = if (this is Operation.Failed) Operation.Done else this
 
 /** A finished operation: failed with a reason, without finished. */
-fun ended(error: Message?): Operation = error?.let(Operation::Failed) ?: Operation.Done
+public fun ended(error: Message?): Operation = error?.let(Operation::Failed) ?: Operation.Done

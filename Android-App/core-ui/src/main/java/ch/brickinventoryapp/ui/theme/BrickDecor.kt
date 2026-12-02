@@ -38,7 +38,7 @@ internal val StudsForm = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
  * `themes/brick.css`. Weaker than LacquerHistory, because the brick theme is matte
  * plastic; without it the edge would be flat.
  */
-val BrickEdgesHistory = Brush.verticalGradient(
+public val BrickEdgesHistory: Brush = Brush.verticalGradient(
     0.00f to Color.White.copy(alpha = 0.20f),
     0.40f to Color.White.copy(alpha = 0.05f),
     1.00f to Color.Black.copy(alpha = 0.12f),
@@ -49,7 +49,7 @@ val BrickEdgesHistory = Brush.verticalGradient(
  * themes differ exactly there, and spread across several call sites, a
  * fix wouldn't carry over to all of them.
  */
-data class StudsMass(
+public data class StudsMass(
     /** Height of the edge as a whole — `height` of the ::before rule in the CSS. */
     val edgeHeight: Dp,
     /** Distance from stud center to stud center — `mask-size` in the CSS. */
@@ -69,15 +69,15 @@ data class StudsMass(
     val count: Int = 4,
 ) {
     /** Does the row stick out past the edge? Then it doesn't belong inside the card. */
-    val overhanging: Boolean get() = top < 0.dp
+    public val overhanging: Boolean get() = top < 0.dp
 
-    companion object {
+    public companion object {
         /** `themes/brick.css`: one row across the whole edge, beat 17. */
-        val Brick = StudsMass(edgeHeight = 22.dp, tick = 17.dp, width = 10.dp,
+        public val Brick: StudsMass = StudsMass(edgeHeight = 22.dp, tick = 17.dp, width = 10.dp,
                                height = 6.dp, edge = 10.dp, top = (-6).dp, filling = true)
 
         /** `themes/noppe.css`: four studs on the lid, beat 22. */
-        val Lid = StudsMass(edgeHeight = 16.dp, tick = 22.dp, width = 14.dp,
+        public val Lid: StudsMass = StudsMass(edgeHeight = 16.dp, tick = 22.dp, width = 14.dp,
                                 height = 7.dp, edge = 12.dp, top = 6.dp, filling = false, count = 4)
     }
 }
@@ -88,7 +88,7 @@ data class StudsMass(
  * parameter instead of a second building block, because it's the same lid in a different material.
  */
 @Composable
-fun BrickStudCap(
+public fun BrickStudCap(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
     /** Without one given, the height from `mass` — then no number sits at the call site. */
@@ -127,7 +127,7 @@ fun BrickStudCap(
  * pushed over it with an offset.
  */
 @Composable
-fun StudsSeries(
+public fun StudsSeries(
     mass: StudsMass,
     modifier: Modifier = Modifier,
     color: Color? = null,
@@ -174,7 +174,7 @@ fun StudsSeries(
  * on colored surfaces: over white text, a white overlay would be gray instead of
  * gloss.
  */
-val LightStrip = Brush.linearGradient(
+public val LightStrip: Brush = Brush.linearGradient(
     0.20f to Color.White.copy(alpha = 0.00f),
     0.36f to Color.White.copy(alpha = 0.55f),
     0.44f to Color.White.copy(alpha = 0.15f),
@@ -194,5 +194,5 @@ private val LightStripDark = Brush.linearGradient(
 
 /** The light streak matched to the brightness of the surface. */
 @Composable
-fun lightStrip(): Brush =
+public fun lightStrip(): Brush =
     if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) LightStripDark else LightStrip

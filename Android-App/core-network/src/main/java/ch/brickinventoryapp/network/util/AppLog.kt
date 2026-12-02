@@ -7,14 +7,14 @@ import ch.brickinventoryapp.core.network.BuildConfig
  * exception texts carry addresses including the query string, and anyone with
  * adb or a bug report reads Logcat along with it. LogTest forbids raw android.util.Log.
  */
-object AppLog {
-    enum class Level { NOTE, WARNING }
+public object AppLog {
+    public enum class Level { NOTE, WARNING }
 
     /** Whether anything is written; the debug switch on the device. Public because the tests in core-data flip it. */
-    @Volatile var active: Boolean = BuildConfig.DEBUG
+    @Volatile public var active: Boolean = BuildConfig.DEBUG
 
     /** Where to; in a test a list instead of Logcat. */
-    @Volatile var target: (level: Level, tag: String, text: String, error: Throwable?) -> Unit = default()
+    @Volatile public var target: (level: Level, tag: String, text: String, error: Throwable?) -> Unit = default()
 
     /**
      * Logcat only exists on the device (java.vm.name is "Dalvik" there, as OkHttp checks). In a
@@ -28,11 +28,11 @@ object AppLog {
             System.err.println("$level $tag: $text" + error?.let { " ($it)" }.orEmpty())
         }
 
-    fun note(tag: String, text: String) {
+    public fun note(tag: String, text: String) {
         if (active) target(Level.NOTE, tag, text, null)
     }
 
-    fun warning(tag: String, text: String, error: Throwable? = null) {
+    public fun warning(tag: String, text: String, error: Throwable? = null) {
         if (active) target(Level.WARNING, tag, text, error)
     }
 }

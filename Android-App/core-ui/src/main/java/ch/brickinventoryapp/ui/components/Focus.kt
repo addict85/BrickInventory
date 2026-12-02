@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
  * keyboard or switch focus: Material's state layer sat at only 1.2:1 against the surface (WCAG 2.4.7). Sits in front of
  * the `clickable` whose focus it observes; in touch mode there is no focus.
  */
-fun Modifier.focusFrame(form: Shape): Modifier = composed {
+public fun Modifier.focusFrame(form: Shape): Modifier = composed {
     var focus by remember { mutableStateOf(false) }
     val color = MaterialTheme.colorScheme.primary
     onFocusChanged { focus = it.hasFocus }

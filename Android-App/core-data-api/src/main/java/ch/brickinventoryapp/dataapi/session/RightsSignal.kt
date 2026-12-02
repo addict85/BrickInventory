@@ -9,14 +9,14 @@ import kotlinx.coroutines.flow.asStateFlow
  * right. A state until acknowledgement: several 403s shortly in a row count once — a polling management page
  * should not trigger a series of /auth/me fetches —, and without a collector none gets lost.
  */
-interface RightsSignal {
-    val revoked: StateFlow<Boolean>
-    fun report()
-    fun acknowledge()
+public interface RightsSignal {
+    public val revoked: StateFlow<Boolean>
+    public fun report()
+    public fun acknowledge()
 
     /** The one way to build it, for Hilt and tests alike; the implementation stays internal. */
-    companion object {
-        operator fun invoke(): RightsSignal = RightsState()
+    public companion object {
+        public operator fun invoke(): RightsSignal = RightsState()
     }
 }
 

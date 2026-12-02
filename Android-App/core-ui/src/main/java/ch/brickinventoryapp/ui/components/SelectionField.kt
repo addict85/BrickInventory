@@ -32,7 +32,7 @@ import ch.brickinventoryapp.ui.theme.Shapes
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T> SelectionField(
+public fun <T> SelectionField(
     label: String,
     options: List<Pair<T, String>>,
     chosen: T,

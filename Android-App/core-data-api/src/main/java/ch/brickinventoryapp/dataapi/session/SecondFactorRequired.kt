@@ -9,14 +9,14 @@ import kotlinx.coroutines.flow.asStateFlow
  * rejects almost every fetch with 403 `second_factor_required`. Set by the
  * ServerGuard and from /auth/me; the app then shows only the setup form.
  */
-interface SecondFactorRequired {
-    val needed: StateFlow<Boolean>
-    fun report()
-    fun done()
+public interface SecondFactorRequired {
+    public val needed: StateFlow<Boolean>
+    public fun report()
+    public fun done()
 
     /** The one way to build it, for Hilt and tests alike; the implementation stays internal. */
-    companion object {
-        operator fun invoke(): SecondFactorRequired = SecondFactorState()
+    public companion object {
+        public operator fun invoke(): SecondFactorRequired = SecondFactorState()
     }
 }
 

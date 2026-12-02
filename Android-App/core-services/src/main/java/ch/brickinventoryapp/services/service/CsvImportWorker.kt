@@ -31,9 +31,9 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 /** Background follow-up of a running CSV import; a counter in the test. */
-interface CsvImportRunner {
-    fun start()
-    fun stop()
+public interface CsvImportRunner {
+    public fun start()
+    public fun stop()
 }
 
 /**

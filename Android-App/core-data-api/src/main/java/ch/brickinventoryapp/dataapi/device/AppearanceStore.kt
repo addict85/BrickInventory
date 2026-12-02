@@ -6,15 +6,15 @@ import ch.brickinventoryapp.model.appearance.Design
  * How the app looks on this device. Synchronous because already the first frame
  * depends on it; on the device the DevicesStore, in the test an in-memory version.
  */
-interface AppearanceStore {
-    fun rememberedDesign(): Design
-    fun brightness(): String
-    fun applyBrightness(choice: String)
-    fun systemColors(): Boolean
-    fun applySystemColors(an: Boolean)
-    fun hidePreview(): Boolean
-    fun applyPreviewHidden(an: Boolean)
-    fun showWidgetValues(): Boolean
-    fun showSetWidgetValues(an: Boolean)
-    suspend fun saveLanguage(lang: String)
+public interface AppearanceStore {
+    public fun rememberedDesign(): Design
+    public fun brightness(): String
+    public fun applyBrightness(choice: String)
+    public fun systemColors(): Boolean
+    public fun applySystemColors(an: Boolean)
+    public fun hidePreview(): Boolean
+    public fun applyPreviewHidden(an: Boolean)
+    public fun showWidgetValues(): Boolean
+    public fun showSetWidgetValues(an: Boolean)
+    public suspend fun saveLanguage(lang: String)
 }

@@ -32,29 +32,29 @@ internal fun passwordSwitchError(current: String?, newValue: String, retried: St
  * field, the cursor goes into the first of them (as in the set dialog). A locked button left
  * you guessing what's missing.
  */
-class PasswordSwitchCheck {
-    var checked by mutableStateOf(false)
+public class PasswordSwitchCheck {
+    public var checked: Boolean by mutableStateOf(false)
         private set
     internal val focus = PasswordFieldError.entries.associateWith { FocusRequester() }
 
-    fun submit(current: String?, newValue: String, retried: String, next: () -> Unit) {
+    public fun submit(current: String?, newValue: String, retried: String, next: () -> Unit) {
         checked = true
         val first = passwordSwitchError(current, newValue, retried).firstOrNull() ?: return next()
         try { focus.getValue(first).requestFocus() } catch (_: IllegalStateException) { /* not arranged */ }
     }
 
-    fun reset() { checked = false }
+    public fun reset() { checked = false }
 }
 
 @Composable
-fun rememberPasswordSwitchCheck(): PasswordSwitchCheck = remember { PasswordSwitchCheck() }
+public fun rememberPasswordSwitchCheck(): PasswordSwitchCheck = remember { PasswordSwitchCheck() }
 
 /**
  * Current, new and repeated password, with the errors from [check]. Without [current]
  * (settings: the login is enough) only new and repeated; the start-password mask asks it.
  */
 @Composable
-fun PasswordSwitchFields(
+public fun PasswordSwitchFields(
     current: String?,
     onCurrent: (String) -> Unit,
     newValue: String,

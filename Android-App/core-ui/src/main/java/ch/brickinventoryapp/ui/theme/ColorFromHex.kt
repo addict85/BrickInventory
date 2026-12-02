@@ -18,4 +18,4 @@ internal fun argbFromHex(hex: String?): Long? {
 }
 
 /** [argbFromHex] as a Compose color. */
-fun colorFromHex(hex: String?): Color? = argbFromHex(hex)?.let { Color(it) }
+public fun colorFromHex(hex: String?): Color? = argbFromHex(hex)?.let { Color(it) }

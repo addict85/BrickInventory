@@ -45,7 +45,7 @@ import ch.brickinventoryapp.uistate.ListView
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FilterSheetFrame(
+public fun FilterSheetFrame(
     onClose: () -> Unit,
     resetOn: (() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
@@ -78,7 +78,7 @@ fun FilterSheetFrame(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FilterSection(title: String, chips: @Composable () -> Unit) {
+public fun FilterSection(title: String, chips: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         FlowRow(
@@ -94,13 +94,13 @@ fun FilterSection(title: String, chips: @Composable () -> Unit) {
  * being truncated; only with normal text size is the chip width-constrained.
  */
 @Composable
-fun FilterChoice(text: String, chosen: Boolean, onClick: () -> Unit) {
+public fun FilterChoice(text: String, chosen: Boolean, onClick: () -> Unit) {
     ChoiceChip(text, chosen, onClick, if (largeFont()) Modifier else Modifier.widthIn(max = 220.dp))
 }
 
 /** Account filter as a section — only when there is something to choose in the household. */
 @Composable
-fun AccountFilterSection(members: List<MemberView>, current: String, onSelect: (String) -> Unit) {
+public fun AccountFilterSection(members: List<MemberView>, current: String, onSelect: (String) -> Unit) {
     val options = accountOptions(
         members,
         labelAll = stringResource(R.string.household_scope_all),
@@ -119,7 +119,7 @@ fun AccountFilterSection(members: List<MemberView>, current: String, onSelect: (
  * like an error.
  */
 @Composable
-fun LocationFilterSection(locations: List<LocationView>, current: String, onSelect: (String) -> Unit,
+public fun LocationFilterSection(locations: List<LocationView>, current: String, onSelect: (String) -> Unit,
                             afterShare: Boolean = false) {
     if (locations.isEmpty()) return
     val value = if (locations.any { it.location == current }) current else ""
@@ -136,6 +136,6 @@ fun LocationFilterSection(locations: List<LocationView>, current: String, onSele
 
 /** Cards or table — not a filter choice, but the same spot as the filters. */
 @Composable
-fun ViewSection(current: ListView, onSwitch: (ListView) -> Unit) {
+public fun ViewSection(current: ListView, onSwitch: (ListView) -> Unit) {
     FilterSection(stringResource(R.string.filter_section_view)) { ViewToggle(current, onSwitch) }
 }

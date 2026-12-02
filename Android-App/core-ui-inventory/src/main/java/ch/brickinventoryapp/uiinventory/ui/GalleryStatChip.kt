@@ -23,7 +23,7 @@ import ch.brickinventoryapp.ui.util.fmtInt
  * plural, otherwise it read „1 Exemplare“; read out together as one finding.
  */
 @Composable
-fun GalleryStatChip(count: Int, plural: Int, detail: String? = null) {
+public fun GalleryStatChip(count: Int, plural: Int, detail: String? = null) {
     val number = fmtInt(count)
     val text = pluralStringResource(plural, count, number)
     // With large text, the breakdown goes on its own row: in the row it broke
@@ -62,7 +62,7 @@ private const val DIVIDER = " · "
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MetricsSeries(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+public fun MetricsSeries(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Surface(modifier.fillMaxWidth(), shape = Shapes.bar, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         FlowRow(
             Modifier.padding(horizontal = Spacing.edge, vertical = Spacing.small),
@@ -77,7 +77,7 @@ fun MetricsSeries(modifier: Modifier = Modifier, content: @Composable () -> Unit
  * there are individually captured parts; otherwise the row would just be the number above it again.
  */
 @Composable
-fun partsBreakdown(fromSets: Int?, single: Int?): String? =
+public fun partsBreakdown(fromSets: Int?, single: Int?): String? =
     if (fromSets != null && single != null && single > 0)
         stringResource(R.string.parts_breakdown, fmtInt(fromSets), fmtInt(single))
     else null

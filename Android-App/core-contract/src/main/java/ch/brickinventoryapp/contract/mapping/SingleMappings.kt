@@ -14,7 +14,7 @@ import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.domain.asMoneyRequired
 import ch.brickinventoryapp.model.util.parseInstant
 
-fun CsvImportKind.asData(): CsvKind = when (this) {
+public fun CsvImportKind.asData(): CsvKind = when (this) {
     CsvImportKind.SETS -> CsvKind.SETS
     CsvImportKind.PARTS -> CsvKind.PARTS
     CsvImportKind.MINIFIGS -> CsvKind.MINIFIGS
@@ -22,15 +22,15 @@ fun CsvImportKind.asData(): CsvKind = when (this) {
     CsvImportKind.PRICE_ALARMS -> CsvKind.PRICE_ALARMS
 }
 
-fun CsvKind.asView(): CsvImportKind = CsvImportKind.valueOf(name)
+public fun CsvKind.asView(): CsvImportKind = CsvImportKind.valueOf(name)
 
-fun StartupStatus.asView() = StartStateView(ready = ready, step = step, undercut = sub,
+public fun StartupStatus.asView(): StartStateView = StartStateView(ready = ready, step = step, undercut = sub,
     progress = progress, total = total)
 
-fun BrickColor.asView() = ColorView(id, name, hex)
+public fun BrickColor.asView(): ColorView = ColorView(id, name, hex)
 
-fun Voucher.asView() = VoucherView(id, number, pin, amount.asMoneyRequired(), currency, hasPdf,
+public fun Voucher.asView(): VoucherView = VoucherView(id, number, pin, amount.asMoneyRequired(), currency, hasPdf,
     parseInstant(createdAt), parseInstant(balanceCheckedAt))
 
-fun PriceAlert.asView() = PriceAlertView(setNumber, condition, direction, threshold.asMoneyRequired(), currencyCode,
+public fun PriceAlert.asView(): PriceAlertView = PriceAlertView(setNumber, condition, direction, threshold.asMoneyRequired(), currencyCode,
     triggered, parseInstant(lastTriggeredAt), lastPrice.asMoney(), name, imageLocal, imageUrl, setImgUrl, owns)

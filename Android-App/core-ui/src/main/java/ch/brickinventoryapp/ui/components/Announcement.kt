@@ -19,7 +19,7 @@ import kotlinx.coroutines.delay
  * region as a whole and announce every change.
  */
 @Composable
-fun Announcement(text: String?, modifier: Modifier = Modifier) {
+public fun Announcement(text: String?, modifier: Modifier = Modifier) {
     Box(modifier.announce().semantics { if (text != null) contentDescription = text })
 }
 
@@ -28,7 +28,7 @@ fun Announcement(text: String?, modifier: Modifier = Modifier) {
  * announced every second would drown out everything else.
  */
 @Composable
-fun ThrottledAnnouncement(text: String, gapMs: Long = ANNOUNCEMENT_GAP_MS) {
+public fun ThrottledAnnouncement(text: String, gapMs: Long = ANNOUNCEMENT_GAP_MS) {
     val current by rememberUpdatedState(text)
     var announcementProgress by remember { mutableStateOf(text) }
     LaunchedEffect(gapMs) {

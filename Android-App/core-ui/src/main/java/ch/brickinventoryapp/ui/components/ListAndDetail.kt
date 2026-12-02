@@ -20,6 +20,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -40,7 +41,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * The key of the entry whose detail currently sits next to it — the list marks
  * its tile. As a Local instead of a parameter, because the list only needs it in the two-pane view.
  */
-val LocalOpenDetail = staticCompositionLocalOf<String?> { null }
+public val LocalOpenDetail: ProvidableCompositionLocal<String?> = staticCompositionLocalOf<String?> { null }
 
 /**
  * List on the left, detail on the right — on wide windows ([ch.brickinventoryapp.ui.listAndDetail]). The list keeps a
@@ -48,7 +49,7 @@ val LocalOpenDetail = staticCompositionLocalOf<String?> { null }
  * side by side is decided by the caller based on the window, because the scaffold (side rail) depends on it too.
  */
 @Composable
-fun ListAndDetail(
+public fun ListAndDetail(
     modifier: Modifier = Modifier,
     list: @Composable () -> Unit,
     detail: @Composable () -> Unit,
@@ -73,14 +74,14 @@ internal val LocalInDetailArea = staticCompositionLocalOf { false }
  * The key under which a list recognizes its open detail ([LocalOpenDetail]).
  * Parts carry the color along, because the same number in several colors has its own tile.
  */
-fun detailKey(kind: String, number: String, color: Int? = null) = "$kind|$number|${color ?: ""}"
+public fun detailKey(kind: String, number: String, color: Int? = null): String = "$kind|$number|${color ?: ""}"
 
 /**
  * The button at the top left of a detail page: back on its own page, close next to the
  * list or in the sheet ([close]). Always on the left, so nobody has to hunt for it in any scope.
  */
 @Composable
-fun BackButton(onClick: () -> Unit, close: Boolean = LocalInDetailArea.current) {
+public fun BackButton(onClick: () -> Unit, close: Boolean = LocalInDetailArea.current) {
     val text = stringResource(if (close) R.string.detail_close else R.string.common_back)
     WithTooltip(text) {
         IconButton(onClick = onClick) {
@@ -96,7 +97,7 @@ fun BackButton(onClick: () -> Unit, close: Boolean = LocalInDetailArea.current) 
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetailTopAppBar(
+public fun DetailTopAppBar(
     title: String,
     onBack: () -> Unit,
     subtitle: String? = null,

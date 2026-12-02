@@ -25,21 +25,21 @@ import javax.inject.Singleton
  * state ends as [Event.Gone]; then the caller queries itself.
  */
 @Singleton
-class PdfJobStream @Inject internal constructor(
+public class PdfJobStream @Inject internal constructor(
     @param:SseClient private val client: OkHttpClient,
     private val json: Json,
 ) {
-    sealed interface Event {
-        data class State(val state: PdfJobStatus) : Event
+    public sealed interface Event {
+        public data class State(val state: PdfJobStatus) : Event
 
         /** No stream: old server (404), break, end or an unreadable event. */
-        data object Gone : Event
+        public data object Gone : Event
 
         /** The server rejects the stream; [error] as for every fetch, with its sentence and code. */
-        data class Rejected(val error: Outcome.Failure) : Event
+        public data class Rejected(val error: Outcome.Failure) : Event
     }
 
-    fun observe(jobId: String): Flow<Event> {
+    public fun observe(jobId: String): Flow<Event> {
         val request = Request.Builder()
             .url("${PLACEHOLDER_BASE}${ApiAddresses.PARTS_LIST_PDF_STREAM}$jobId")
             .header("Accept", "text/event-stream")

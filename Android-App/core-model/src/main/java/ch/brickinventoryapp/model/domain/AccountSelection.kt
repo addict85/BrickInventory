@@ -6,25 +6,25 @@ package ch.brickinventoryapp.model.domain
  * as text; translation happens only on the server (scopeIds).
  */
 
-sealed interface AccountSelection {
+public sealed interface AccountSelection {
     /** The value for `accounts=`. */
-    val request: String
+    public val request: String
 
-    data object Own : AccountSelection {
+    public data object Own : AccountSelection {
         override val request get() = "own"
     }
 
-    data object SubAccounts : AccountSelection {
+    public data object SubAccounts : AccountSelection {
         override val request get() = "subs"
     }
 
-    data class Account(val id: Int) : AccountSelection {
+    public data class Account(val id: Int) : AccountSelection {
         override val request get() = id.toString()
     }
 
-    companion object {
+    public companion object {
         /** The saved filter value; null for „all“, empty or unreadable — then nothing filters. */
-        fun from(value: String?): AccountSelection? = when (val w = value?.trim().orEmpty()) {
+        public fun from(value: String?): AccountSelection? = when (val w = value?.trim().orEmpty()) {
             Own.request -> Own
             SubAccounts.request -> SubAccounts
             else -> w.toIntOrNull()?.let(::Account)

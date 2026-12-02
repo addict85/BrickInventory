@@ -22,9 +22,9 @@ import java.util.Locale
 import javax.inject.Inject
 
 /** One fetch of triggered price alerts; the worker hourly, the app on opening. */
-interface PriceAlertRepository {
+public interface PriceAlertRepository {
     /** @return false only when the server was not reachable. */
-    suspend fun pass(): Boolean
+    public suspend fun pass(): Boolean
 }
 
 /** Query, display, set marker — with the stores from the constructor instead of from an EntryPoint. */

@@ -14,7 +14,7 @@ import ch.brickinventoryapp.ui.sentence
  * only for errors inside a list, where every row would otherwise speak at once; the page's own error is announced.
  */
 @Composable
-fun ErrorMessage(
+public fun ErrorMessage(
     text: String,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
@@ -24,9 +24,9 @@ fun ErrorMessage(
 }
 
 @Composable
-fun ErrorMessage(
+public fun ErrorMessage(
     message: Message,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     announce: Boolean = true,
-) = ErrorMessage(message.sentence(), modifier, style, announce)
+): Unit = ErrorMessage(message.sentence(), modifier, style, announce)

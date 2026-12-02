@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
  * hourly price run anyway. NetworkType.CONNECTED, Doze and the JobScheduler's batching save battery.
  */
 @HiltWorker
-class PriceAlarmWorker @AssistedInject constructor(
+public class PriceAlarmWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val pickup: PriceAlertRepository,
@@ -38,13 +38,13 @@ class PriceAlarmWorker @AssistedInject constructor(
         if (pickup.pass()) androidx.work.ListenableWorker.Result.success()
         else androidx.work.ListenableWorker.Result.retry()
 
-    companion object {
+    public companion object {
         /**
          * The set number that a tapped notification should open — here, because whoever
          * builds the intent determines its contents. Only the app's own, non-exported
          * MessageEntryPoint may read it.
          */
-        const val EXTRA_SET = "preisalarm_set"
+        public const val EXTRA_SET: String = "preisalarm_set"
 
         private const val NAME = "preisalarm-abruf"
         internal const val CHANNEL = PRICE_ALERT_CHANNEL
@@ -54,7 +54,7 @@ class PriceAlarmWorker @AssistedInject constructor(
          * throws: WorkManager can fail on its first access and once crashed the switch; the error is returned so a
          * switch left „on“ without notifications does not go unnoticed.
          */
-        fun schedule(context: Context, an: Boolean): Throwable? = runCatching {
+        public fun schedule(context: Context, an: Boolean): Throwable? = runCatching {
             val wm = WorkManager.getInstance(context)
             if (!an) { wm.cancelUniqueWork(NAME); return@runCatching }
             val job = PeriodicWorkRequestBuilder<PriceAlarmWorker>(1, TimeUnit.HOURS)
@@ -71,7 +71,7 @@ class PriceAlarmWorker @AssistedInject constructor(
          * On the locked screen only „Preisalarm“: set and price would reveal to anyone
          * who sees the phone what's in the shelf and what it's worth.
          */
-        fun message(context: Context, text: String, tap: PendingIntent?): android.app.Notification {
+        public fun message(context: Context, text: String, tap: PendingIntent?): android.app.Notification {
             val public = NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(context.getString(R.string.detail_alert))

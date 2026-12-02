@@ -47,7 +47,7 @@ import ch.brickinventoryapp.ui.theme.skeletonTone
  * tile, on request the key-figures row above it —, so nothing jumps when it arrives.
  */
 @Composable
-fun SkeletonRaster(
+public fun SkeletonRaster(
     columns: GridCells,
     tileHeight: Dp,
     modifier: Modifier = Modifier,
@@ -112,12 +112,12 @@ private val SKELETON_HEADER = 88.dp
  * also used outside lists, where animateItem() doesn't apply.
  */
 @Composable
-fun LazyGridItemScope.Moved(content: @Composable () -> Unit) {
+public fun LazyGridItemScope.Moved(content: @Composable () -> Unit) {
     Box(if (movementReduced()) Modifier else Modifier.animateItem(), propagateMinConstraints = true) { content() }
 }
 
 /** The same for entries of a LazyColumn. */
 @Composable
-fun LazyItemScope.Moved(content: @Composable () -> Unit) {
+public fun LazyItemScope.Moved(content: @Composable () -> Unit) {
     Box(if (movementReduced()) Modifier else Modifier.animateItem(), propagateMinConstraints = true) { content() }
 }

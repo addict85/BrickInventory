@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
  * Unknown fields are allowed, so that the server may send new things and an older store stays readable.
  * Defaults are written: what is stored thus does not hang on the default values of the version that reads it.
  */
-val BrickJson: Json = Json {
+public val BrickJson: Json = Json {
     ignoreUnknownKeys = true
     encodeDefaults = true
 }

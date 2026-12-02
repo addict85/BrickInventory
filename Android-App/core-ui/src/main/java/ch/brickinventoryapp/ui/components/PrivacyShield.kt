@@ -22,7 +22,7 @@ import ch.brickinventoryapp.ui.util.LocalSdkLevel
  * this screen is up — for voucher number and PIN.
  */
 @Composable
-fun PrivacyShield(coverage: Boolean = true) {
+public fun PrivacyShield(coverage: Boolean = true) {
     if (coverage) OverlayGuard()
     val view = LocalView.current
     val activity = LocalContext.current.findActivity()
@@ -41,7 +41,7 @@ fun PrivacyShield(coverage: Boolean = true) {
  * screenshots stay allowed; below that it only works with FLAG_SECURE via the counter of [PrivacyShield].
  */
 @Composable
-fun AppOverviewProtection(lock: AppLock) {
+public fun AppOverviewProtection(lock: AppLock) {
     val minutes by lock.minutes.collectAsState()
     if (minutes <= 0) return
     if (LocalSdkLevel.current < Build.VERSION_CODES.TIRAMISU) {

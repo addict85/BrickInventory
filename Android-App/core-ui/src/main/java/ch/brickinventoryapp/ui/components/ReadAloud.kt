@@ -10,13 +10,13 @@ import ch.brickinventoryapp.ui.util.fmtInt
 
 /** „12 Stück“ for a quantity badge „×12“: TalkBack read the symbol as „times“. */
 @Composable
-fun quantity(quantity: Int): String = pluralStringResource(R.plurals.cd_piece, quantity, fmtInt(quantity))
+public fun quantity(quantity: Int): String = pluralStringResource(R.plurals.cd_piece, quantity, fmtInt(quantity))
 
 /**
  * Replaces what TalkBack reads for this text: abbreviations like „×12“, „✓“ or a
  * bare year number mean nothing when read out loud.
  */
-fun Modifier.readAloudAs(text: String): Modifier = clearAndSetSemantics { contentDescription = text }
+public fun Modifier.readAloudAs(text: String): Modifier = clearAndSetSemantics { contentDescription = text }
 
 /** „a 1 b 2 - c 3 d 4“: read out codes character by character, not as a word („i9j0“). */
-fun charByChar(code: String): String = code.toList().joinToString(" ")
+public fun charByChar(code: String): String = code.toList().joinToString(" ")

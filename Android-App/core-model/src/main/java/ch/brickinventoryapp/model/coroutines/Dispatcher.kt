@@ -6,7 +6,7 @@ import javax.inject.Qualifier
 // data layer and its Hilt modules for it. Bound in core-data (CoroutinesModule).
 
 /** Which place of execution is meant. */
-enum class BrickDispatchers { IO, Default, Main }
+public enum class BrickDispatchers { IO, Default, Main }
 
 /**
  * Whoever needs a dispatcher gets it through this instead of hard-wired: a
@@ -14,7 +14,7 @@ enum class BrickDispatchers { IO, Default, Main }
  */
 @Qualifier
 @Retention(AnnotationRetention.RUNTIME)
-annotation class Dispatcher(val value: BrickDispatchers)
+public annotation class Dispatcher(val value: BrickDispatchers)
 
 /**
  * Work that shall outlive the screen (startup cleanup, token swap,
@@ -22,4 +22,4 @@ annotation class Dispatcher(val value: BrickDispatchers)
  */
 @Qualifier
 @Retention(AnnotationRetention.RUNTIME)
-annotation class ApplicationScope
+public annotation class ApplicationScope

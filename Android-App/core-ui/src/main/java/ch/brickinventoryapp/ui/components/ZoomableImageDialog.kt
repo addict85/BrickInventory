@@ -48,7 +48,7 @@ import kotlin.math.roundToInt
  * fingers (WCAG 2.5.1): double-tap and the bar with minus, factor and plus, as in the PDF viewer.
  */
 @Composable
-fun ZoomableImageDialog(
+public fun ZoomableImageDialog(
     imageUrl: String,
     contentDescription: String?,
     imageLoader: ImageLoader,

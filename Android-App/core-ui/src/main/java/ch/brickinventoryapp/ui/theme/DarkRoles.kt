@@ -8,7 +8,7 @@ import ch.brickinventoryapp.model.appearance.Design
  */
 
 /** Werkbank is already dark and has no variant of its own. */
-fun hasDarkVersion(design: Design): Boolean = design.identifier in DarkTokens.designs
+public fun hasDarkVersion(design: Design): Boolean = design.identifier in DarkTokens.designs
 
 /** A token of the dark variant: first the theme (including `erbt`), then the base. */
 internal fun darkToken(design: Design, token: String): String? {

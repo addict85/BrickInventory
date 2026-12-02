@@ -10,18 +10,18 @@ import javax.inject.Singleton
  * after unlocking for holders that cannot reload lazily (the token mirror of the interceptor).
  */
 @Singleton
-class LockWipe @Inject constructor() {
+public class LockWipe @Inject constructor() {
     private class Holder(val wipe: () -> Unit, val restore: () -> Unit)
 
     private val holders = CopyOnWriteArrayList<Holder>()
 
-    fun register(wipe: () -> Unit, restore: () -> Unit = {}) {
+    public fun register(wipe: () -> Unit, restore: () -> Unit = {}) {
         holders += Holder(wipe, restore)
     }
 
     // One failing holder must not keep the others' secrets in memory; the failure itself only
     // means that holder reloads lazily, so there is nothing to report.
-    fun wipe() = holders.forEach { h -> catchUnlessCancelled { h.wipe() } }
+    public fun wipe(): Unit = holders.forEach { h -> catchUnlessCancelled { h.wipe() } }
 
-    fun restore() = holders.forEach { h -> catchUnlessCancelled { h.restore() } }
+    public fun restore(): Unit = holders.forEach { h -> catchUnlessCancelled { h.restore() } }
 }

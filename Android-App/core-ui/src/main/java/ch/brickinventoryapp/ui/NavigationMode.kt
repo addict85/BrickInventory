@@ -1,14 +1,14 @@
 package ch.brickinventoryapp.ui
 
 /** Where the tabs sit: at the bottom on the phone, as a side rail on wide windows. */
-enum class NavigationMode { BAR_BOTTOM, SIDEBAR }
+public enum class NavigationMode { BAR_BOTTOM, SIDEBAR }
 
 /**
  * From the Material width class „medium" (600 dp) onward, the tabs sit on the left:
  * a bottom bar across the whole tablet width pulls five destinations far
  * apart. Without Android classes, so the threshold is testable.
  */
-fun navigationMode(windowWidthDp: Float, fontScale: Float = 1f): NavigationMode =
+public fun navigationMode(windowWidthDp: Float, fontScale: Float = 1f): NavigationMode =
     if (windowWidthDp >= MIDDLE_WIDTH_DP || fontScale >= RAIL_FONT_SCALE) NavigationMode.SIDEBAR else NavigationMode.BAR_BOTTOM
 
 /**
@@ -18,7 +18,7 @@ fun navigationMode(windowWidthDp: Float, fontScale: Float = 1f): NavigationMode 
 internal const val RAIL_FONT_SCALE = 1.5f
 
 /** Lower bound of the width class „medium" per Material Design. */
-const val MIDDLE_WIDTH_DP = 600f
+public const val MIDDLE_WIDTH_DP: Float = 600f
 
 /** Lower bound of the width class „expanded" per Material Design. */
 internal const val LARGE_WIDTH_DP = 840f
@@ -28,7 +28,7 @@ internal const val LARGE_WIDTH_DP = 840f
  * the tablet, whoever compares three sets should not go back three times. The window is
  * measured, not the device.
  */
-fun listAndDetail(windowWidthDp: Float): Boolean = windowWidthDp >= LARGE_WIDTH_DP
+public fun listAndDetail(windowWidthDp: Float): Boolean = windowWidthDp >= LARGE_WIDTH_DP
 
 /** From „expanded" onward, a detail page spreads across two columns. */
-fun twoColumn(windowWidthDp: Float): Boolean = windowWidthDp >= LARGE_WIDTH_DP
+public fun twoColumn(windowWidthDp: Float): Boolean = windowWidthDp >= LARGE_WIDTH_DP

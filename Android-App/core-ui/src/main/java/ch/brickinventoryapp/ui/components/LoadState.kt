@@ -42,7 +42,7 @@ import ch.brickinventoryapp.uistate.ErrorClass
  * anymore. The error names the reason and offers „try again“.
  */
 @Composable
-fun LoadState(
+public fun LoadState(
     display: LoadingIndicator,
     error: String?,
     onAgain: () -> Unit,
@@ -64,7 +64,7 @@ fun LoadState(
 
 /** The spinner in the middle, for screens without their own skeleton. */
 @Composable
-fun LoadCircle(modifier: Modifier = Modifier) {
+public fun LoadCircle(modifier: Modifier = Modifier) {
     val text = stringResource(R.string.common_loading)
     Box(modifier.fillMaxSize().semantics { contentDescription = text; liveRegion = LiveRegionMode.Polite }, contentAlignment = Alignment.Center) {
         CircularProgressIndicator()
@@ -76,7 +76,7 @@ fun LoadCircle(modifier: Modifier = Modifier) {
  * buttons otherwise don't fit, and PullToRefresh needs something to pull.
  */
 @Composable
-fun StateHint(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+public fun StateHint(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.huge),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -87,7 +87,7 @@ fun StateHint(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
 
 /** Icon, heading and an explanatory sentence — the shape of every hint. */
 @Composable
-fun HintText(symbol: ImageVector, title: String, text: String? = null) {
+public fun HintText(symbol: ImageVector, title: String, text: String? = null) {
     EmptySymbol(symbol)
     Text(title, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
         modifier = Modifier.semantics { heading() })
@@ -102,7 +102,7 @@ fun HintText(symbol: ImageVector, title: String, text: String? = null) {
  * whoever left it out showed a server error without advice.
  */
 @Composable
-fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?) {
+public fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?) {
     val (symbol, title, advice) = when (kind) {
         ErrorClass.OFFLINE -> Triple(Icons.Default.CloudOff, R.string.error_offline_title, R.string.error_offline_text)
         ErrorClass.SERVER -> Triple(Icons.Default.Dns, R.string.error_server_title, R.string.error_server_text)
@@ -137,6 +137,6 @@ fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?) {
 private val STATUS_CODE = Regex("\\b[1-5]\\d\\d\\b")
 
 @Composable
-fun NoHitsHint(text: String = stringResource(R.string.common_no_results)) {
+public fun NoHitsHint(text: String = stringResource(R.string.common_no_results)) {
     HintText(Icons.Default.SearchOff, text, stringResource(R.string.common_no_results_hint))
 }

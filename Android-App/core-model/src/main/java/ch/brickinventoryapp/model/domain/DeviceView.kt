@@ -8,7 +8,7 @@ import java.time.Instant
  * which the device is locked out.
  */
 
-data class DeviceView(
+public data class DeviceView(
     val tokenId: String,
     val name: String,
     val current: Boolean,

@@ -2,7 +2,7 @@ package ch.brickinventoryapp.model.domain
 
 // Der Katalog aller Sets.
 
-data class CatalogSetView(
+public data class CatalogSetView(
     val setNumber: String,
     val name: String? = null,
     val year: Int? = null,
@@ -15,7 +15,7 @@ data class CatalogSetView(
     val ownedQuantity: Int = 0,
 )
 
-data class CatalogDetailView(
+public data class CatalogDetailView(
     val setNumber: String,
     val name: String? = null,
     val year: Int? = null,
@@ -31,19 +31,19 @@ data class CatalogDetailView(
     val priceComparisonUrl: String? = null,
 )
 
-data class YearCountView(
+public data class YearCountView(
     val year: Int? = null,
     val n: Int = 0,
 )
 
 /** Themes and year range for the catalog's filters. */
-data class CatalogMetaView(val themes: List<CatalogThemeView>, val yearMin: Int?, val yearMax: Int?)
+public data class CatalogMetaView(val themes: List<CatalogThemeView>, val yearMin: Int?, val yearMax: Int?)
 
 /** A page of the catalog; [total] counts all hits of the filter. */
-data class CatalogPageView(val sets: List<CatalogSetView>, val total: Int)
+public data class CatalogPageView(val sets: List<CatalogSetView>, val total: Int)
 
 /** What a barcode resulted in; [setNumber] empty means not found, [unsafe] a guessed match. */
-data class BarcodeView(
+public data class BarcodeView(
     val setNumber: String,
     val name: String? = null,
     val year: Int? = null,
@@ -55,7 +55,7 @@ data class BarcodeView(
     val unsafe: Boolean = false,
 )
 
-data class CatalogThemeView(
+public data class CatalogThemeView(
     val id: Int,
     val name: String,
     val setCount: Int = 0,

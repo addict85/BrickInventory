@@ -12,7 +12,7 @@ package ch.brickinventoryapp.network.util
  * Rejected with a header, the token is really invalid (which also rules out a loop); retrying a login or a
  * write request would count it twice.
  */
-fun followUpMay(
+public fun followUpMay(
     status: Int,
     ourServer: Boolean,
     hadAuthHeader: Boolean,

@@ -10,7 +10,7 @@ import ch.brickinventoryapp.state.ui.withTechnicalCause
 import javax.inject.Inject
 
 /** In the app's language, not the system's: the text source fetches it via AppLanguage. */
-class AppTexts @Inject constructor(
+public class AppTexts @Inject constructor(
     private val source: TextSource,
     private val prefs: LoginState,
 ) : Texts {

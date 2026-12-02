@@ -14,7 +14,7 @@ import kotlinx.serialization.encoding.Encoder
  * [UNKNOWN] and counts neither as running nor as finished.
  */
 @Serializable(with = RunStatusSerializer::class)
-enum class RunStatus(val identifier: String) {
+public enum class RunStatus(public val identifier: String) {
     IDLE("idle"),
     WAITING("pending"),
     RUNNING("running"),
@@ -24,10 +24,10 @@ enum class RunStatus(val identifier: String) {
     UNKNOWN("");
 
     /** `pending` counts too: the job is accepted, the display shall already stand. */
-    val running: Boolean get() = this == RUNNING || this == WAITING
+    public val running: Boolean get() = this == RUNNING || this == WAITING
 
-    companion object {
-        fun from(identifier: String?): RunStatus = entries.firstOrNull { it != UNKNOWN && it.identifier == identifier } ?: UNKNOWN
+    public companion object {
+        public fun from(identifier: String?): RunStatus = entries.firstOrNull { it != UNKNOWN && it.identifier == identifier } ?: UNKNOWN
     }
 }
 

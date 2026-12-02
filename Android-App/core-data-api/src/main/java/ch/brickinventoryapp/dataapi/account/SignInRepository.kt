@@ -15,23 +15,23 @@ import kotlinx.serialization.json.JsonObject
  * password. These routes run before there is a token, so the sign-in screen needs
  * nothing of the signed-in account.
  */
-interface SignInRepository {
-    suspend fun login(serverUrl: String, username: String, password: String, code: String? = null,
+public interface SignInRepository {
+    public suspend fun login(serverUrl: String, username: String, password: String, code: String? = null,
                       scope: String = TOKEN_SCOPE_APP, passkey: JsonObject? = null): Outcome<LoginReply>
 
-    suspend fun passkeyOptions(purpose: String): Outcome<JsonObject>
+    public suspend fun passkeyOptions(purpose: String): Outcome<JsonObject>
 
-    suspend fun loginPasskey(serverUrl: String, response: JsonObject, scope: String = TOKEN_SCOPE_APP): Outcome<Login>
+    public suspend fun loginPasskey(serverUrl: String, response: JsonObject, scope: String = TOKEN_SCOPE_APP): Outcome<Login>
 
-    suspend fun qrLogin(token: String, label: String): Outcome<QrPairing>
+    public suspend fun qrLogin(token: String, label: String): Outcome<QrPairing>
     /** [preview]: after confirmation in the browser only the account, no token yet. */
-    suspend fun pickUpQr(pickup: String, preview: Boolean = false): Outcome<QrPickupState>
+    public suspend fun pickUpQr(pickup: String, preview: Boolean = false): Outcome<QrPickupState>
     /** The no after the preview: the pairing is refused afterwards. */
-    suspend fun discardQr(pickup: String): Outcome<Unit>
+    public suspend fun discardQr(pickup: String): Outcome<Unit>
 
-    suspend fun getRegistrationStatus(): Outcome<RegistrationState>
+    public suspend fun getRegistrationStatus(): Outcome<RegistrationState>
 
-    suspend fun register(creation: AccountCreation): Outcome<Registration>
+    public suspend fun register(creation: AccountCreation): Outcome<Registration>
 
-    suspend fun forgotPassword(email: String): Outcome<String?>
+    public suspend fun forgotPassword(email: String): Outcome<String?>
 }

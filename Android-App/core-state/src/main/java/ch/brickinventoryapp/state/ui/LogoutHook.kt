@@ -5,6 +5,6 @@ package ch.brickinventoryapp.state.ui
  * widget. As an interface, because the widget lives in the app and this module
  * doesn't know it (di/AppModule.kt binds it).
  */
-fun interface LogoutHook {
-    suspend fun loggedOut()
+public fun interface LogoutHook {
+    public suspend fun loggedOut()
 }

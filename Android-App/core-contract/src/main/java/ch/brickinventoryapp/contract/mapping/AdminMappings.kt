@@ -18,26 +18,26 @@ import ch.brickinventoryapp.model.domain.ScheduleView
 import ch.brickinventoryapp.model.domain.TextPartView
 import kotlinx.serialization.json.JsonPrimitive
 
-fun JobStatus.asView() = JobStateView(
+public fun JobStatus.asView(): JobStateView = JobStateView(
     status = status,
     progress = progress,
     total = total,
     parts = subParts.map { it.asView() },
 )
 
-fun TextPart.asView() = TextPartView(
+public fun TextPart.asView(): TextPartView = TextPartView(
     code = code,
     values = values.mapValues { (_, v) -> (v as? JsonPrimitive)?.content.orEmpty() },
     holding = ago == "holding",
 )
 
-fun JobSchedule.asView() = ScheduleView(
+public fun JobSchedule.asView(): ScheduleView = ScheduleView(
     type = type,
     time = time,
     minutes = minutes,
 )
 
-fun BricksetQueueEntry.asView() = BricksetEntryView(
+public fun BricksetQueueEntry.asView(): BricksetEntryView = BricksetEntryView(
     setNumber = setNumber,
     name = name,
     attempts = attempts,
@@ -45,7 +45,7 @@ fun BricksetQueueEntry.asView() = BricksetEntryView(
     lastError = lastError,
 )
 
-fun CacheStatsResponse.asView() = CacheMetricsView(
+public fun CacheStatsResponse.asView(): CacheMetricsView = CacheMetricsView(
     prices = prices,
     subsets = subsets,
     catalog = catalog,
@@ -53,19 +53,19 @@ fun CacheStatsResponse.asView() = CacheMetricsView(
     rateLimits = rateLimits?.asView(),
 )
 
-fun RateLimits.asView() = QuotasView(
+public fun RateLimits.asView(): QuotasView = QuotasView(
     bricklink = bricklink.asView(),
     rebrickable = rebrickable.asView(),
     brickset = brickset.asView(),
 )
 
-fun RateLimit.asView() = QuotaView(
+public fun RateLimit.asView(): QuotaView = QuotaView(
     count = count,
     limit = limit,
     remaining = remaining,
 )
 
-fun ApiLimits.asView() = ApiLimitsView(
+public fun ApiLimits.asView(): ApiLimitsView = ApiLimitsView(
     rebrickable = rebrickable,
     bricklink = bricklink,
     brickset = brickset,

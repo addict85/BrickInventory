@@ -30,7 +30,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * stand out on a tab change.
  */
 @Composable
-fun ScopeFilterRow(
+public fun ScopeFilterRow(
     members: List<MemberView>,
     current: String,
     onSelect: (String) -> Unit,
@@ -122,7 +122,7 @@ internal fun LocationFilterChip(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScopeFilterChip(
+public fun ScopeFilterChip(
     members: List<MemberView>,
     current: String,
     onSelect: (String) -> Unit,
@@ -177,7 +177,7 @@ fun ScopeFilterChip(
 // result" and reported "Unresolved reference 'invoke'".
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun OwnerBadges(owners: List<AccountView>, modifier: Modifier = Modifier) {
+public fun OwnerBadges(owners: List<AccountView>, modifier: Modifier = Modifier) {
     if (owners.isEmpty()) return
     // FlowRow instead of Row: two owners with long names are wider than the tile,
     // in a Row the labels would overlap. FlowRow wraps, so
@@ -211,7 +211,7 @@ fun OwnerBadges(owners: List<AccountView>, modifier: Modifier = Modifier) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OwnerPicker(
+public fun OwnerPicker(
     members: List<MemberView>,
     selected: Int?,
     onSelect: (Int) -> Unit,

@@ -56,7 +56,7 @@ import coil3.request.crossfade
 // ── Compact read-only acquisition summary (as in the set detail) ─────────────────
 
 @Composable
-fun AcquisitionSummarySection(
+public fun AcquisitionSummarySection(
     acquisitions: List<PurchaseView>,
     currency: CurrencyCode,
     onEditPrices: () -> Unit
@@ -148,7 +148,7 @@ private fun PurchaseRow(acq: PurchaseView, currency: CurrencyCode) {
  * [price] it says „noch kein Preis“.
  */
 @Composable
-fun ManualTileFooter(price: Money?, currency: CurrencyCode) {
+public fun ManualTileFooter(price: Money?, currency: CurrencyCode) {
     Text(
         if (price != null) fmtMoney(price, currency) else stringResource(R.string.detail_price_none_yet),
         style = MaterialTheme.typography.bodySmall,
@@ -166,7 +166,7 @@ fun ManualTileFooter(price: Money?, currency: CurrencyCode) {
  * survives a rotation. The number stays outside: it's the real difference between the two dialogs.
  */
 @Composable
-fun EntryFields(
+public fun EntryFields(
     count: String,
     onCount: (String) -> Unit,
     /** What is being counted („quantity of identical parts“). */
@@ -215,7 +215,7 @@ internal fun CountField(value: String, onValue: (String) -> Unit, hint: String) 
  * euros — as a trailing text, because Material's `suffix` stays hidden while the empty field shows its label.
  */
 @Composable
-fun PurchasePriceField(
+public fun PurchasePriceField(
     value: String,
     onValue: (String) -> Unit,
     label: String,
@@ -323,7 +323,7 @@ private fun ManualTileImage(
 }
 
 /** What a manual tile shows of its part or figure: name, quantity, conditions, owners, price. */
-data class ManualTileItem(
+public data class ManualTileItem(
     val name: String,
     val quantity: Int,
     val states: List<Condition>,
@@ -338,7 +338,7 @@ data class ManualTileItem(
  * placeholder image and order belong to the tile.
  */
 @Composable
-fun ManualTile(
+public fun ManualTile(
     item: ManualTileItem,
     currency: CurrencyCode,
     imageUrl: String?,

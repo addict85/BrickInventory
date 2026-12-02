@@ -10,7 +10,7 @@ import ch.brickinventoryapp.model.domain.StartStateView
  * every screen. Sign-in form, account filter and household accounts belong with
  * whoever is responsible for them (LoginUiState, ScopeUiState).
  */
-data class AppUiState(
+public data class AppUiState(
     val serverUrl: String = "",
     val isLoggedIn: Boolean = false,
     val isAdmin: Boolean = false,

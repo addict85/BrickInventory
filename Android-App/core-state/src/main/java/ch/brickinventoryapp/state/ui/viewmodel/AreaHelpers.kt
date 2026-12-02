@@ -20,15 +20,15 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** Notifications into the app's one channel, along with the strings they're built from. */
-interface Messages : Texts {
+public interface Messages : Texts {
     /** Null shows nothing. */
-    fun show(text: String?)
+    public fun show(text: String?)
 
     /** Retract an outdated notification, e.g. after a successful second scan. */
-    fun acknowledge()
+    public fun acknowledge()
 }
 
-class AppMessages @Inject constructor(
+public class AppMessages @Inject constructor(
     private val channel: MessageChannel,
     texts: Texts,
 ) : Messages, Texts by texts {
@@ -41,32 +41,32 @@ class AppMessages @Inject constructor(
  * read `viewport` and `storageState` on the ViewModel; this passes the filter choice
  * through by delegation, instead of inheriting it from a base class.
  */
-interface FilterChoice : FilterRefresh {
-    val viewport: StateFlow<ScopeUiState>
-    val storageState: StateFlow<StorageUiState>
+public interface FilterChoice : FilterRefresh {
+    public val viewport: StateFlow<ScopeUiState>
+    public val storageState: StateFlow<StorageUiState>
 
     /** The value for `accounts=`, or null for „all accounts“. */
-    fun accountFor(view: ScopeFilter.View): AccountSelection?
+    public fun accountFor(view: ScopeFilter.View): AccountSelection?
 
     /** The value for `storage=`, or null for „all locations“. */
-    fun storageFor(view: ScopeFilter.View): String?
+    public fun storageFor(view: ScopeFilter.View): String?
 
     /** [accountFor] as an input: a screen's flows follow a filter change without being told. */
-    fun accountFlow(view: ScopeFilter.View): Flow<AccountSelection?> =
+    public fun accountFlow(view: ScopeFilter.View): Flow<AccountSelection?> =
         viewport.map { accountFor(view) }.distinctUntilChanged()
 
     /** [storageFor] as an input, empty counted as none. */
-    fun storageFlow(view: ScopeFilter.View): Flow<String?> =
+    public fun storageFlow(view: ScopeFilter.View): Flow<String?> =
         storageState.map { storageFor(view)?.ifBlank { null } }.distinctUntilChanged()
 
-    fun setScope(view: ScopeFilter.View, value: String)
-    fun setStorageFilter(view: ScopeFilter.View, value: String)
+    public fun setScope(view: ScopeFilter.View, value: String)
+    public fun setStorageFilter(view: ScopeFilter.View, value: String)
 
     /** Suggestions for the storage-location field: the locations of the owners of the shown entry. */
-    fun loadLocationStock(owner: List<Int>)
+    public fun loadLocationStock(owner: List<Int>)
 
     /** One's own locations including the default — for the capture dialogs. */
-    fun loadOwnLocations()
+    public fun loadOwnLocations()
 }
 
 /**
@@ -74,10 +74,10 @@ interface FilterChoice : FilterRefresh {
  * [filter] it shows, and the [messages] it reports to. One holder because every area
  * ViewModel needs the three together; each stays its own interface, so a test still fakes one.
  */
-class AreaContext @Inject constructor(
-    val session: Session,
-    val filter: FilterChoice,
-    val messages: Messages,
+public class AreaContext @Inject constructor(
+    public val session: Session,
+    public val filter: FilterChoice,
+    public val messages: Messages,
 )
 
 /** The filter steps a caller waits for, because it reloads its list after them. */
@@ -121,6 +121,6 @@ internal class AreaFilter @Inject constructor(
  * next user on the same device would otherwise see it. drop(1): the counter already
  * stands at its value when collecting starts, and that is not a new sign-out.
  */
-fun ViewModel.logoutSequence(session: Session, reset: () -> Unit) {
+public fun ViewModel.logoutSequence(session: Session, reset: () -> Unit) {
     viewModelScope.launch { session.logouts.drop(1).collect { reset() } }
 }

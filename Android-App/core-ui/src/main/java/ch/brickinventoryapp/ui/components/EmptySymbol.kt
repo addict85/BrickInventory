@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
  * icon, not an emoji: emoji differ per manufacturer, ignore the theme and TalkBack reads their name.
  */
 @Composable
-fun EmptySymbol(image: ImageVector, size: Dp = 40.dp) {
+public fun EmptySymbol(image: ImageVector, size: Dp = 40.dp) {
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
         Box(Modifier.size(size * 2), contentAlignment = Alignment.Center) {
