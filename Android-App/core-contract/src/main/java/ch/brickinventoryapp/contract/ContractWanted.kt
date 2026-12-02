@@ -126,11 +126,11 @@ data class WantedXmlResult(
     @SerialName("failed") val failed: Int,
     @SerialName("items") val items: List<WantedXmlResultItemsEntry>,
     @SerialName("open") val open: List<WantedXmlResultOpenEntry>,
-    @SerialName("foreignTypes") val foreignTypes: Map<String, Int> = emptyMap(),
-    @SerialName("withoutNumber") val withoutNumber: Int = 0,
+    @SerialName("foreign_types") val foreignTypes: Map<String, Int> = emptyMap(),
+    @SerialName("without_number") val withoutNumber: Int = 0,
     @SerialName("levels") val levels: Map<String, Int> = emptyMap(),
-    @SerialName("colorPending") val colorPending: Int = 0,
-    @SerialName("defaultCondition") val defaultCondition: String = "",
+    @SerialName("color_pending") val colorPending: Int = 0,
+    @SerialName("default_condition") val defaultCondition: String = "",
     @SerialName("aborted") val aborted: Boolean = false,
     @SerialName("corrections") val corrections: WantedXmlResultCorrections? = null,
     @SerialName("rebrickable") val rebrickable: WantedXmlResultRebrickable? = null,
@@ -145,35 +145,35 @@ data class WantedXmlResultCorrections(
 @Serializable
 data class WantedXmlResultItemsEntry(
     @SerialName("kind") val kind: String,
-    @SerialName("blId") val blId: String,
+    @SerialName("bl_id") val blId: String,
     @SerialName("quantity") val quantity: Int,
     @SerialName("outcome") val outcome: String,
-    @SerialName("blColor") val blColor: Int? = null,
-    @SerialName("rbId") val rbId: String? = null,
-    @SerialName("rbColor") val rbColor: Int? = null,
-    @SerialName("colorName") val colorName: String? = null,
-    @SerialName("colorHex") val colorHex: String? = null,
+    @SerialName("bl_color") val blColor: Int? = null,
+    @SerialName("rb_id") val rbId: String? = null,
+    @SerialName("rb_color") val rbColor: Int? = null,
+    @SerialName("color_name") val colorName: String? = null,
+    @SerialName("color_hex") val colorHex: String? = null,
     @SerialName("confidence") val confidence: String? = null,
     @SerialName("condition") val condition: String? = null,
-    @SerialName("maxPrice") val maxPrice: Double? = null,
+    @SerialName("max_price") val maxPrice: Double? = null,
     @SerialName("name") val name: String? = null,
-    @SerialName("nameGuessed") val nameGuessed: Boolean = false,
+    @SerialName("name_guessed") val nameGuessed: Boolean = false,
     @SerialName("image") val image: String? = null,
     @SerialName("reason") val reason: String? = null,
-    @SerialName("reasonCode") val reasonCode: String? = null,
+    @SerialName("reason_code") val reasonCode: String? = null,
 )
 
 @Serializable
 data class WantedXmlResultOpenEntry(
     @SerialName("kind") val kind: String,
-    @SerialName("blId") val blId: String,
-    @SerialName("blColor") val blColor: Int? = null,
+    @SerialName("bl_id") val blId: String,
+    @SerialName("bl_color") val blColor: Int? = null,
 )
 
 @Serializable
 data class WantedXmlResultRebrickable(
     @SerialName("asked") val asked: Int,
     @SerialName("found") val found: Int,
-    @SerialName("filterIneffective") val filterIneffective: Boolean,
+    @SerialName("filter_ineffective") val filterIneffective: Boolean,
     @SerialName("aborted") val aborted: String = "",
 )

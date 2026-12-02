@@ -62,7 +62,7 @@ test('no substitute value in a transaction', { concurrency: 1 }, async t => {
   await t.test('outside the database it throws in tests', async () => {
     await assert.rejects(
       db.transaction(async () => Promise.reject(new Error('Netz weg')).catch(reportAndDeliver('probe', 7))),
-      /Ersatzwert in einer Transaktion \(probe\): Netz weg/,
+      /fallback value inside a transaction \(probe\): Netz weg/,
     );
   });
 

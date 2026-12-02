@@ -51,10 +51,10 @@ export function buildAcquisitionsRouter(
     const uid = req.apiUser.user_id;
     // Scope: in a household the purchase prices of a set often belong to several accounts.
     // If reading fails, the app shows an empty list instead of an error page;
-    // `degradiert` tells it that it is not really empty.
+    // `degraded` tells it that it is not really empty.
     const ab = new Degradations();
     const rows = await ab.orElse(
-      'erfassungen',
+      'acquisitions',
       d.collection.setAcquisitionsForSet(viewOf(req), req.pathArgs.setNumber),
       null,
     );

@@ -13,6 +13,9 @@
  *      red: "src/sets/toRepository.ts reports exactly its rules"
  *   D  ui-generic-imports-no-component deleted from .dependency-cruiser.cjs → red: "public/js/dom.js
  *      reports exactly its rules"
+ *   E  (02.12.2026) ui-core-imports-only-core matching no file → red: "public/js/escaping.js reports
+ *      exactly its rules"
+ *   F  (02.12.2026) routes-no-file-system matching no file → red: "routes/toFs.ts reports exactly its rules"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

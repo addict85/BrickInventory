@@ -162,11 +162,11 @@ G('users-tbl')?.addEventListener(
   e => {
     const menu = e.target;
     if (!(menu instanceof HTMLDetailsElement) || !menu.open || !menu.classList.contains('v-more')) return;
-    menu.classList.remove('nach-top');
+    menu.classList.remove('open-up');
     const list = menu.querySelector('.more-list');
     const box = menu.closest('.tw');
     if (list && box && list.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom)
-      menu.classList.add('nach-top');
+      menu.classList.add('open-up');
   },
   true,
 );
@@ -323,7 +323,12 @@ async function delUser(uid, name) {
   } else showError(d);
 }
 
+function closePwModal() {
+  G('pw-modal')?.classList.remove('open');
+}
+
 registerActions({
+  closePwModal,
   delUser,
   unlockAccount,
   openRpw,

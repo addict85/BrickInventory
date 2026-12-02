@@ -23,7 +23,7 @@ export async function attempts<T>(context: string, work: Promise<T> | (() => Pro
 }
 
 /** Collects which parts of a response carry only substitute values. The response names
- * them in `degradiert`, otherwise a 0 after an error would look like a real 0. */
+ * them in `degraded`, otherwise a 0 after an error would look like a real 0. */
 export class Degradations {
   readonly parts: string[] = [];
   async orElse<T, E>(part: string, work: Promise<T> | (() => Promise<T>), spare: E): Promise<T | E> {

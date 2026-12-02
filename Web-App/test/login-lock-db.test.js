@@ -125,7 +125,7 @@ test('proxyTrust: whom X-Forwarded-For is believed', () => {
     '192.168.1.5/33',
     '172.28.73.10, docker',
   ])
-    assert.throws(() => proxyTrust(wrong), /TRUST_PROXY enthält/, `angenommen: ${wrong}`);
+    assert.throws(() => proxyTrust(wrong), /TRUST_PROXY contains/, `angenommen: ${wrong}`);
   assert.deepEqual(proxyTrust('172.28.73.10, 192.168.1.8/29 fd00::7 fd00::100/120'), [
     '172.28.73.10',
     '192.168.1.8/29',
@@ -138,7 +138,7 @@ test('proxyTrust: whom X-Forwarded-For is believed', () => {
     assert.deepEqual(proxyTrust(wide, true), [wide]);
   }
   for (const toWide of ['172.16.0.0/12', 'fd00::/48'])
-    assert.throws(() => proxyTrust(toWide, true), /TRUST_PROXY enthält/, `accepted with confirmation: ${toWide}`);
+    assert.throws(() => proxyTrust(toWide, true), /TRUST_PROXY contains/, `accepted with confirmation: ${toWide}`);
   for (const foreign of ['203.0.113.5', '8.8.8.8', '2001:db8::1'])
     assert.equal(trusted(undefined, foreign), false, `public address trusted: ${foreign}`);
   // Computers in the home network do not state their address themselves.

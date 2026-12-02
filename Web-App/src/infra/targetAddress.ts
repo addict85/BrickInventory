@@ -100,9 +100,9 @@ function inContainer(): boolean {
 }
 
 export class TargetLocked extends Error {
-  readonly code = 'EZIELGESPERRT';
+  readonly code = 'ETARGETLOCKED';
   constructor(host: string) {
-    super(`${host.slice(0, 80)} löst auf keine erlaubte Adresse auf`);
+    super(`${host.slice(0, 80)} resolves to no allowed address`);
   }
 }
 

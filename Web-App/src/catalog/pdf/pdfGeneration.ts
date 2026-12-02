@@ -67,7 +67,7 @@ async function minifigsOnTheDisk(k: CatalogContext, parts: PdfPart[]) {
 async function createPdf(k: CatalogContext, n: PdfPayload, run?: JobRun): Promise<void> {
   const { job_id: jobId, user_id: uid, sets = [], parts = [] } = n;
   const target = pdfFilePath(jobId);
-  if (!target) throw new Error(`ungültige Auftragskennung ${jobId}`);
+  if (!target) throw new Error(`invalid job id ${jobId}`);
   const setNumbers = [...new Set(sets.map(s => normalizeSetNumber(s?.set_number ?? '')).filter(possibleSetNumber))];
   // Wait in case another process is loading the same images — otherwise they would be missing from the PDF.
   for (const sn of setNumbers) {

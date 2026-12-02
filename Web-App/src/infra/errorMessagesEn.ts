@@ -155,7 +155,7 @@ export const EN: Record<keyof typeof DE, string> = {
   no_import_running: 'No import is running',
   pdf_not_ready: 'The PDF is not ready yet',
   pdf_not_available: 'The PDF is no longer available',
-  pdf_job_running: 'There {runVerb} already {count} PDF {jobWord}. Please wait until it is done.',
+  pdf_job_running: 'PDF jobs running: {count}. Please wait until one is done.',
   job_id_invalid: 'Invalid job ID',
   job_not_found: 'Job not found, or it has expired',
   access_ended: 'Access has ended (signed out or revoked).',

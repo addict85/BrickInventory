@@ -57,7 +57,7 @@ async function addManualMinifigInternal(k: MinifigsContext, uid: number, body: R
   const blNum = body?.bl_fig_number ? V.numberRequired(body.bl_fig_number, 'bl_fig_number') : null;
   const quantity = V.acquisitionQuantity(body?.quantity, 1);
   const condition = V.optionalCondition(body?.condition);
-  const unit_price = moneyInput(body?.unit_price, 'Stückpreis');
+  const unit_price = moneyInput(body?.unit_price, 'unit_price');
   // Allows several acquisitions of the same minifig at different times.
   const acquiredAt = String(body?.acquired_at || '').trim() || null;
   // Only looked-up data goes into the catalog as verified.
@@ -137,7 +137,7 @@ async function minifigDescription(
   // still proves there's nothing left to fetch.
   if (!fig_name || !(image_url || local?.hasImage)) {
     // Without Rebrickable, the minifig is entered with whatever the catalog already knows.
-    const fetch = await attempts('figuren:getMinifigInfo', k.externalSources.sources.getMinifigInfo(num));
+    const fetch = await attempts('figs:get-minifig-info', k.externalSources.sources.getMinifigInfo(num));
     found = fetch.ok ? fetch.value : null;
     // `||`: what the catalog already knew stays.
     if (found) fig_name = fig_name || found.fig_name;
@@ -157,7 +157,7 @@ export async function updateManualMinifig(
   if (!existing) failDomain('not_found', 'minifig_not_manual');
 
   const out: { quantity?: number } = {};
-  // If the market price for the new acquisition didn't arrive, `degradiert` says so.
+  // If the market price for the new acquisition didn't arrive, `degraded` says so.
   const ab = new Degradations();
   const wish = quantityRequest(body);
   if (wish) {

@@ -14,7 +14,7 @@
  *   D  in openModal again only toast('Fehler') → red: “unknown set”
  *   E  nutzerAktionen without the exception for the own account → red:
  *      “no actions against the own account”
- *   F  in the set dialog the classes v-more nach-top removed → red: “more
+ *   F  in the set dialog the classes v-more open-up removed → red: “more
  *      actions overlay the content” (the list stands in the footer)
  *   G  in zeigeDesignWahl the locking of the appearance removed → red:
  *      “werkbank locks the appearance”

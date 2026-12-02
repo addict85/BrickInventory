@@ -22,7 +22,7 @@ export type CsvTable = (typeof CSV_TABLES)[number];
 
 function onlyCsvTable(table: string): CsvTable {
   const t = CSV_TABLES.find(x => x === table);
-  if (!t) throw new Error(`keine CSV-Tabelle: ${table}`);
+  if (!t) throw new Error(`not a CSV table: ${table}`);
   return t;
 }
 

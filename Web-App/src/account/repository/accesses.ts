@@ -380,13 +380,23 @@ export async function accountToLogin(db: DbInterface, name: string) {
       registration_pending: boolean;
     }>
   >('SELECT * FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1) LIMIT 2', [name]);
-  if (hits.length > 1) log.warn('[login] Name passt auf zwei Konten (Benutzername und Adresse) — Anmeldung abgewiesen');
+  if (hits.length > 1) log.warn('[login] name matches two accounts (username and address) — login refused');
   return hits.length === 1 ? hits[0] : undefined;
 }
 
 /** Only if the old hash still applies: a password changed concurrently stays. */
 export async function replacePasswordHash(db: DbInterface, id: number, previous: string, fresh: string): Promise<void> {
   await db.run('UPDATE users SET password_hash = $3 WHERE id = $1 AND password_hash = $2', [id, previous, fresh]);
+}
+
+/** The highest bcrypt cost among hashes that are not argon2 yet, null when there are none.
+ * A non-argon2 hash of another form counts as the old default cost 12. */
+export async function legacyHashCost(db: DbInterface): Promise<number | null> {
+  const row = await db.get<{ cost: number | null }>(
+    `SELECT max(COALESCE(substring(password_hash from '^\\$2[abxy]?\\$(\\d\\d)\\$')::int, 12)) AS cost
+       FROM users WHERE password_hash NOT LIKE '$argon2%'`,
+  );
+  return row?.cost ?? null;
 }
 
 export function passwordHash(db: DbInterface, id: number) {

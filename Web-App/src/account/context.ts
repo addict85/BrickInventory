@@ -161,6 +161,7 @@ const sessionAccess = (db: Db) => ({
     deleteUnused: asSystem(db, ALL_ACCOUNTS, accesses.deleteUnused),
     accountToLogin: asSystem(db, SYSTEM_ROLE_ONLY, accesses.accountToLogin),
     passwordHash: asSystem(db, SYSTEM_ROLE_ONLY, accesses.passwordHash),
+    legacyHashCost: asSystem(db, SYSTEM_ROLE_ONLY, accesses.legacyHashCost),
     replacePasswordHash: asSystem(db, SYSTEM_ROLE_ONLY, accesses.replacePasswordHash),
   },
 });

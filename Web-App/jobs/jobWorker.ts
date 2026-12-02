@@ -118,8 +118,7 @@ async function runJobFrom(
   let result = 'ok';
   try {
     // More attempts than allowed: the earlier ones crashed, another one probably would too.
-    if (!b || a.attempts > a.max_attempts)
-      throw new Error(b ? 'ohne Rückmeldung abgebrochen' : `keine Bearbeitung für ${a.type}`);
+    if (!b || a.attempts > a.max_attempts) throw new Error(b ? 'aborted without a report' : `no handler for ${a.type}`);
     const checked = d.checkPayload(a.type, a.payload);
     payload = checked;
     await d.inNamesOfJob(a, () => b.run(checked, k, a));

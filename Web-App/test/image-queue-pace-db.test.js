@@ -402,7 +402,7 @@ test('ANOTHER process sees that the job has run', { concurrency: 1 }, async t =>
   try {
     const tile = (await (await fetch(`http://localhost:${portOf(srv)}/api/v2/admin/jobs`)).json()).jobs?.imgDl;
     assert.ok(
-      tile?.queueLastRun,
+      tile?.queue_last_run,
       'The tile does not know the pass of the other process. That is exactly how ' +
         'The owner’s „Job noch nicht gelaufen“ came about: the marker was in the ' +
         'memory of the process that runs the job — but the request ' +

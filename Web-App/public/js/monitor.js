@@ -217,7 +217,7 @@ const actions = (/** @type {string} */ k, /** @type {JobStatus} */ j) =>
     k === 'csvImport'
       ? html`<button class="btn bs btn-sm" type="button" data-click="triggerCsvSync" data-self="1">${tRaw('monitor.sync_now')}</button>`
       : '',
-    k === 'imgDl' && j.canRedownload
+    k === 'imgDl' && j.can_redownload
       ? html`<button class="btn bs btn-sm" type="button" data-click="redownloadMissingImages" data-self="1">${tRaw('monitor.redownload_missing')}</button>`
       : '',
     k === 'imgDl'
@@ -245,22 +245,22 @@ function serviceRow(k, j, schedules) {
           <td><span class="mon-state mon-${j.status || 'idle'}">${statusIcon(j.status, j)} ${jobState(j.status)}</span>
             ${sub ? html`<div class="mon-quiet">${sub}</div>` : ''}${j.status === 'running' && j.total > 0 ? bar(j.progress, j.total) : ''}</td>
           <td>${schedText(schedules, k)}</td>
-          <td>${j.lastRun ? fmtDate(/** @type {string} */ (j.lastRun), 'when') : ''}</td>
+          <td>${j.last_run ? fmtDate(/** @type {string} */ (j.last_run), 'when') : ''}</td>
           <td><div class="mon-buttons">${actions(k, j).length ? actions(k, j) : html`<span class="mon-quiet">–</span>`}</div></td>
         </tr>`;
 }
 
-/** @param {{ csvCache: { lastSync?: string, parts?: number, inventoryParts?: number }, blMapping: { mapped?: number, total?: number } }} dbStats */
+/** @param {import('../../frontend-types/contract').JobsDatabase} dbStats */
 function showDbStats(dbStats) {
   const number = (/** @type {number | null | undefined} */ n) => (n || 0).toLocaleString(locale());
   const set = (/** @type {string} */ id, /** @type {string} */ v) => {
     const e = G(id);
     if (e) e.textContent = v;
   };
-  set('mon-db-sync', dbStats.csvCache.lastSync ? fmtDate(dbStats.csvCache.lastSync) : '–');
-  set('mon-db-parts', number(dbStats.csvCache.parts));
-  set('mon-db-inventory', number(dbStats.csvCache.inventoryParts));
-  set('mon-db-bl', `${number(dbStats.blMapping.mapped)} / ${number(dbStats.blMapping.total)}`);
+  set('mon-db-sync', dbStats.csv_cache.last_sync ? fmtDate(dbStats.csv_cache.last_sync) : '–');
+  set('mon-db-parts', number(dbStats.csv_cache.parts));
+  set('mon-db-inventory', number(dbStats.csv_cache.inventory_parts));
+  set('mon-db-bl', `${number(dbStats.bl_mapping.mapped)} / ${number(dbStats.bl_mapping.total)}`);
 }
 
 /** An open Brickset panel stays open across the refresh. @param {HTMLElement} el @param {string} panelHTML */
@@ -291,14 +291,9 @@ export async function loadMonitor() {
     const d = await apiData('GET', '/v2/admin/jobs');
     if (!d?.success) return false;
     const { jobs, schedules } = d;
-    // The contract does not name db and lastRun (JobsResponse); the server sends them along.
-    const dbStats =
-      /** @type {{ csvCache: { lastSync?: string, parts?: number, inventoryParts?: number }, blMapping: { mapped?: number, total?: number } }} */ (
-        d.db
-      );
     const panel = G('brickset-queue-panel');
     const panelHTML = panel && panel.style.display !== 'none' ? panel.innerHTML : null;
-    showDbStats(dbStats);
+    showDbStats(d.db);
 
     setHtml(
       el,
@@ -331,4 +326,32 @@ export function stopMonitor() {
 }
 
 // ── Register handlers with the dispatcher (js/registry.js); it belongs to the module that implements it. ──
-registerActions({ openLogViewer });
+export function clickJobTrigger() {
+  document.getElementById('btn-job-trigger')?.click();
+}
+
+/**
+ * @param {string} k
+ * @this {HTMLInputElement}
+ */
+export function saveJobTime(k) {
+  const m = /^\s*(\d{1,2})\s*[:.]?\s*(\d{2})\s*$/.exec(this.value);
+  const valid = !!m && +m[1] < 24 && +m[2] < 60;
+  this.setAttribute('aria-invalid', String(!valid));
+  if (!valid) {
+    toast(tRaw('monitor.sched.invalid'), 'error');
+    return;
+  }
+  this.value = m[1].padStart(2, '0') + ':' + m[2];
+  saveJobSchedule(k, { time: this.value }, this);
+}
+
+/**
+ * @param {string} k
+ * @this {HTMLInputElement}
+ */
+export function saveJobMinutes(k) {
+  saveJobSchedule(k, { minutes: Number(this.value) }, this);
+}
+
+registerActions({ openLogViewer, clickJobTrigger, saveJobTime, saveJobMinutes });

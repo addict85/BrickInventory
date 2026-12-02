@@ -48,7 +48,7 @@ test('a deviating response becomes a 500', async t => {
   assert.equal(r.status, 500);
   const j = await r.json();
   assert.equal(j.code, 'contract_violated');
-  assert.match(j.deviations.join(), /Antwort enabled/);
+  assert.match(j.deviations.join(), /response enabled/);
 });
 
 test('a response matching the contract goes out unchanged', async t => {
@@ -80,7 +80,7 @@ test('an error response without a code becomes a 500', async t => {
   const basis = server(t, { status: 404, body: { success: false, error: 'Endpoint nicht gefunden' } });
   const r = await fetch(`${basis}/registration-status`);
   assert.equal(r.status, 500);
-  assert.match((await r.json()).deviations.join(), /Fehlerantwort code/);
+  assert.match((await r.json()).deviations.join(), /error response code/);
 });
 
 test('in production the response goes out unchecked', async t => {

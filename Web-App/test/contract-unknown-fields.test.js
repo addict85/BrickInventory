@@ -75,7 +75,7 @@ test('the route answers 500 if a field is missing in the contract', async () => 
   checker(req, res, () => {});
   res.json({ success: true, set_number: '1-1', name: 'x', in_catalog: true, secret: 1 });
   assert.equal(status, 500);
-  assert.match(String(sent.deviations), /nicht im Vertrag: secret/);
+  assert.match(String(sent.deviations), /not in the contract: secret/);
 
   const res2 = {
     ...res,

@@ -132,7 +132,7 @@ async function moveToOwner(
 
 /** The market-price fallback runs before the transaction, or a network call would
  * hold the lock and connection open. If the market price doesn't arrive, the price stays
- * empty; the response says so in `degradiert`. */
+ * empty; the response says so in `degraded`. */
 async function incomingPrice(
   k: CollectionContext,
   kind: AcquisitionKind,
@@ -141,7 +141,7 @@ async function incomingPrice(
   ab: Degradations,
 ): Promise<{ value: number | null; estimated: boolean }> {
   const { condition } = body;
-  const p = moneyInput(body[priceColumn(kind)], priceColumn(kind) === 'purchase_price' ? 'Kaufpreis' : 'Stückpreis');
+  const p = moneyInput(body[priceColumn(kind)], priceColumn(kind));
   if (p !== null) return { value: p, estimated: false };
   const previous = condition ? null : ((await beforehand(k, kind, at.uid, at.id, at.keys))?.condition ?? null);
   const market = kinds(k)[kind].resolvePrice(at.uid, at.keys, String(condition || previous || '') || null);

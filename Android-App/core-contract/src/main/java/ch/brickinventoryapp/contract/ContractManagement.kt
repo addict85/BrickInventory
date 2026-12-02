@@ -81,14 +81,6 @@ data class CsvImportStatus(
 class Diagnosis
 
 @Serializable
-data class Endpoints(
-    @SerialName("auth") val auth: JsonObject = JsonObject(emptyMap()),
-    @SerialName("api") val api: String,
-    @SerialName("version") val version: String,
-    @SerialName("endpoints") val endpoints: JsonObject,
-)
-
-@Serializable
 data class ImageDiagnosis(
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String,
@@ -235,10 +227,10 @@ data class JobSchedule(
 
 @Serializable
 data class JobStatus(
-    @SerialName("lastRun") val lastRun: JsonElement? = null,
-    @SerialName("canRedownload") val canRedownload: Boolean = false,
+    @SerialName("last_run") val lastRun: JsonElement? = null,
+    @SerialName("can_redownload") val canRedownload: Boolean = false,
     @SerialName("queue") val queue: Int? = null,
-    @SerialName("queueLastRun") val queueLastRun: JsonElement? = null,
+    @SerialName("queue_last_run") val queueLastRun: JsonElement? = null,
     @Deprecated("deprecated, dropped with API version 3; use the key in jobs instead", level = DeprecationLevel.ERROR)
     @SerialName("label") val label: String? = null,
     @SerialName("status") val status: RunStatus,
@@ -250,8 +242,35 @@ data class JobStatus(
 )
 
 @Serializable
+data class JobsDatabase(
+    @SerialName("instr_queue") val instrQueue: JobsDatabaseInstrQueue,
+    @SerialName("bl_mapping") val blMapping: JobsDatabaseBlMapping,
+    @SerialName("csv_cache") val csvCache: JobsDatabaseCsvCache,
+)
+
+@Serializable
+data class JobsDatabaseBlMapping(
+    @SerialName("mapped") val mapped: Int,
+    @SerialName("total") val total: Int,
+)
+
+@Serializable
+data class JobsDatabaseCsvCache(
+    @SerialName("parts") val parts: Int,
+    @SerialName("inventory_parts") val inventoryParts: Int,
+    @SerialName("last_sync") val lastSync: String?,
+)
+
+@Serializable
+data class JobsDatabaseInstrQueue(
+    @SerialName("pending") val pending: Int,
+    @SerialName("done") val done: Int,
+    @SerialName("failed") val failed: Int,
+)
+
+@Serializable
 data class JobsResponse(
-    @SerialName("db") val db: JsonObject,
+    @SerialName("db") val db: JobsDatabase,
     @SerialName("success") val success: Boolean,
     @SerialName("jobs") val jobs: Map<String, JobStatus>,
     @SerialName("schedules") val schedules: Map<String, JobSchedule>,
@@ -304,12 +323,12 @@ data class PriceJobState(
 @Serializable
 data class PriceJobStateJob(
     @SerialName("running") val running: Boolean,
-    @SerialName("lastRun") val lastRun: String?,
-    @SerialName("nextRun") val nextRun: String?,
-    @SerialName("lastErrors") val lastErrors: Int,
+    @SerialName("last_run") val lastRun: String?,
+    @SerialName("next_run") val nextRun: String?,
+    @SerialName("last_errors") val lastErrors: Int,
     @SerialName("log") val log: List<JsonElement?>,
-    @SerialName("lastDuration") val lastDuration: Double? = null,
-    @SerialName("lastUpdated") val lastUpdated: Double? = null,
+    @SerialName("last_duration") val lastDuration: Double? = null,
+    @SerialName("last_updated") val lastUpdated: Double? = null,
     @SerialName("progress") val progress: PriceJobStateJobProgress? = null,
 )
 

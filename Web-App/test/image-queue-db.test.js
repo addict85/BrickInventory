@@ -143,7 +143,7 @@ test('the tile "image download (CDN)" shows the catalog queue', { concurrency: 1
     await _req('src/images/imageDemandRun.js')._tickPass();
     const afterRun = await tile();
     assert.equal(afterRun.status, 'running', 'After a pass the tile must report activity');
-    assert.ok(afterRun.queueLastRun, 'The time of the last pass is missing');
+    assert.ok(afterRun.queue_last_run, 'The time of the last pass is missing');
     // And the bar must not stand at 100 % while something is still pending.
     assert.ok(full.total >= 137, `total=${full.total} does not contain the queue`);
 

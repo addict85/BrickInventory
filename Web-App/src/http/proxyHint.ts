@@ -48,13 +48,13 @@ export function proxyHint(
       state = { kind: isDockerGateway(fromValue) ? 'gateway' : 'docker_network', vars: { ip } };
       warn(
         isDockerGateway(fromValue)
-          ? `⚠️ [sicherheit] X-Forwarded-For kommt über das Docker-Gateway ${ip} und wird verworfen. Über das Gateway ` +
-              'erreichen auch Clients selbst den Server; ihm zu vertrauen hiesse, ihnen ihre Adresse zu glauben. Den ' +
-              'Reverse-Proxy mit fester Adresse ins Netz brickinventory-net stellen und genau diese in TRUST_PROXY ' +
-              'eintragen — siehe compose.yaml und README.md.'
-          : `⚠️ [sicherheit] Ein Reverse-Proxy erreicht den Server aus dem Docker-Netz unter ${ip}. Sein X-Forwarded-For ` +
-              'wird verworfen, und alle Clients teilen sich eine Adresse (Anmeldesperre, Drosseln). Ist das der eigene ' +
-              `Proxy, ihm eine feste Adresse geben und TRUST_PROXY=${ip} setzen — siehe README.md.`,
+          ? `⚠️ [security] X-Forwarded-For arrives via the Docker gateway ${ip} and is dropped. Clients reach the ` +
+              'server through the gateway themselves; trusting it would mean believing their own address. Put the ' +
+              'reverse proxy with a fixed address into the network brickinventory-net and enter exactly that address ' +
+              'in TRUST_PROXY — see compose.yaml and README.md.'
+          : `⚠️ [security] A reverse proxy reaches the server from the Docker network at ${ip}. Its X-Forwarded-For ` +
+              'is dropped, and all clients share one address (login lock, throttles). If it is your own proxy, ' +
+              `give it a fixed address and set TRUST_PROXY=${ip} — see README.md.`,
       );
     }
     next();
@@ -91,11 +91,11 @@ function onlyClientAddress(
     finished = true;
     remember({ kind: 'single_address', vars: { ip: withoutV4Shell(ip), minutes, count } });
     warn(
-      `⚠️ [sicherheit] Seit ${minutes} Minuten kommen alle ${count} Anfragen über den Proxy mit derselben ` +
-        `Client-Adresse ${withoutV4Shell(ip)}. Steht vor Caddy ein weiterer Proxy (z. B. Nginx Proxy Manager), ` +
-        'teilen sich alle Clients diese Adresse: Fehlversuche eines Fremden sperren alle aus, Registrierung und ' +
-        '„Passwort vergessen“ sind für alle zusammen gedrosselt. Die Adresse dieses Proxys in VORGELAGERTER_PROXY ' +
-        '(.env) eintragen — siehe README.md, Abschnitt „Proxy vor Caddy“.',
+      `⚠️ [security] For ${minutes} minutes all ${count} requests via the proxy have come with the same ` +
+        `client address ${withoutV4Shell(ip)}. If another proxy stands in front of Caddy (e.g. Nginx Proxy Manager), ` +
+        "all clients share this address: a stranger's failed attempts lock everyone out, and registration and " +
+        '"forgot password" are throttled for all together. Enter this proxy\'s address in VORGELAGERTER_PROXY ' +
+        '(.env) — see README.md, section „Proxy vor Caddy“.',
     );
   };
 }

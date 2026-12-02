@@ -228,7 +228,7 @@ function drawPdfInThread(sets: PdfSet[], parts: PdfPart[], target: string): Prom
     w.once('message', (m: { ok: boolean; error?: string }) => (m.ok ? resolve() : reject(new Error(m.error))));
     w.once('error', reject);
     w.once('exit', code => {
-      if (code !== 0) reject(new Error(`PDF-Faden endete mit ${code}`));
+      if (code !== 0) reject(new Error(`PDF thread ended with ${code}`));
     });
   });
 }

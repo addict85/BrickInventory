@@ -17,7 +17,7 @@ const HIGHEST_NUMBER = 2 ** 21;
 export function readTlv(b: Buffer, pos = 0): { tlv: Tlv; end: number } {
   let p = pos;
   const byte = () => {
-    if (p >= b.length) throw new TheError('DER: abgeschnitten');
+    if (p >= b.length) throw new TheError('DER: truncated');
     return b[p++] as number;
   };
   const first = byte();
@@ -26,19 +26,19 @@ export function readTlv(b: Buffer, pos = 0): { tlv: Tlv; end: number } {
     number = 0;
     for (let b7 = byte(); ; b7 = byte()) {
       number = number * 128 + (b7 & 0x7f);
-      if (number >= HIGHEST_NUMBER) throw new TheError('DER: Tag zu gross');
+      if (number >= HIGHEST_NUMBER) throw new TheError('DER: tag too large');
       if (!(b7 & 0x80)) break;
     }
   }
   let length = byte();
-  if (length === 0x80) throw new TheError('DER: unbestimmte Länge');
+  if (length === 0x80) throw new TheError('DER: indefinite length');
   if (length > 0x80) {
     const n = length & 0x7f;
-    if (n > 3) throw new TheError('DER: Länge zu gross');
+    if (n > 3) throw new TheError('DER: length too large');
     length = 0;
     for (let i = 0; i < n; i++) length = length * 256 + byte();
   }
-  if (p + length > b.length) throw new TheError('DER: Länge über das Ende');
+  if (p + length > b.length) throw new TheError('DER: length past the end');
   const tlv = { tagClass: first >> 6, number, constructed: !!(first & 0x20), content: b.subarray(p, p + length) };
   return { tlv, end: p + length };
 }
@@ -46,12 +46,12 @@ export function readTlv(b: Buffer, pos = 0): { tlv: Tlv; end: number } {
 /** Exactly one element, nothing behind it. */
 export function readWhole(b: Buffer): Tlv {
   const { tlv, end } = readTlv(b);
-  if (end !== b.length) throw new TheError('DER: Bytes hinter dem Element');
+  if (end !== b.length) throw new TheError('DER: bytes after the element');
   return tlv;
 }
 
 export function children(t: Tlv): Tlv[] {
-  if (!t.constructed) throw new TheError('DER: kein zusammengesetztes Element');
+  if (!t.constructed) throw new TheError('DER: not a constructed element');
   const list: Tlv[] = [];
   for (let p = 0; p < t.content.length; ) {
     const { tlv, end } = readTlv(t.content, p);
@@ -80,8 +80,8 @@ export function expect(t: Tlv | undefined, number: number, kind = 0): Tlv {
 /** INTEGER or ENUMERATED, not negative and small enough for a number. */
 export function theNumber(t: Tlv): number {
   if (t.tagClass !== 0 || (t.number !== UNIVERSAL.INTEGER && t.number !== UNIVERSAL.ENUMERATED))
-    throw new TheError('DER: keine Zahl');
-  if (!t.content.length || (t.content[0] as number) & 0x80) throw new TheError('DER: negative oder leere Zahl');
-  if (t.content.length > 7) throw new TheError('DER: Zahl zu gross');
+    throw new TheError('DER: not an integer');
+  if (!t.content.length || (t.content[0] as number) & 0x80) throw new TheError('DER: negative or empty integer');
+  if (t.content.length > 7) throw new TheError('DER: integer too large');
   return t.content.reduce((n, x) => n * 256 + x, 0);
 }

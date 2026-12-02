@@ -23,7 +23,7 @@ export function financesJobKinds(k: FinancesContext): JobKindRegistration[] {
       payload: EMPTY,
       run: (_n, l) => runPriceRefresh(k, l),
       exclusive: true,
-      crossAccount: 'Preise aller Sets',
+      crossAccount: 'prices of all sets',
       schedule: { minutes: { setting: 'price_job_interval_minutes', preset: 60, atLeast: 5 } },
     }),
     jobKind({

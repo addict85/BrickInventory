@@ -55,7 +55,7 @@ test('checksums of the migrations', { concurrency: 1 }, async t => {
     await assert.rejects(
       runMigrations(c),
       new RegExp(
-        `Schon angewandte Migration\\(en\\) nachträglich geändert: ${PROBE.replace('.', '\\.')}\\. Den alten Inhalt wiederherstellen`,
+        `migration\\(s\\) already applied were changed afterwards: ${PROBE.replace('.', '\\.')}\\. Restore the old content`,
       ),
     );
   });

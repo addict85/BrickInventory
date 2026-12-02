@@ -21,8 +21,7 @@ export interface CsvDownload {
 
 /** Loads `datei` (e.g. parts.csv.gz) unpacked into `ziel`. */
 export async function loadCatalogCsv(file: string, target: string, o: CsvDownload = {}): Promise<void> {
-  if (!/^[a-z_]+\.csv\.gz$/.test(file))
-    throw new FetchError('adresse', `Unbekannte Katalogdatei: ${file.slice(0, 60)}`);
+  if (!/^[a-z_]+\.csv\.gz$/.test(file)) throw new FetchError('address', `unknown catalog file: ${file.slice(0, 60)}`);
   const a = await openHttps(CSV_BASIS + file, {
     hosts: CSV_HOSTS,
     maxBytes: PACKED_AT_MOST,
@@ -31,7 +30,7 @@ export async function loadCatalogCsv(file: string, target: string, o: CsvDownloa
   });
   if (a.status !== 200) {
     a.discard();
-    throw new FetchError('netz', `HTTP ${a.status} für ${file}`);
+    throw new FetchError('network', `HTTP ${a.status} for ${file}`);
   }
   const total = Number(a.head['content-length']) || 0;
   let read = 0,
@@ -49,7 +48,7 @@ export async function loadCatalogCsv(file: string, target: string, o: CsvDownloa
       unpacked += piece.length;
       next(
         unpacked > UNPACKED_AT_MOST
-          ? new FetchError('zu-gross', `${file} entpackt über ${UNPACKED_AT_MOST} Byte`)
+          ? new FetchError('too-large', `${file} unpacks to over ${UNPACKED_AT_MOST} bytes`)
           : null,
         piece,
       );

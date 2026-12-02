@@ -49,7 +49,7 @@ test('missed signals are caught up when connecting', { concurrency: 1 }, async t
 
   assert.throws(
     () => pgNotify.listen('kein kanal', () => {}),
-    /Ungültiger Kanalname/,
+    /invalid channel name/,
     'a channel name with spaces is rejected',
   );
 

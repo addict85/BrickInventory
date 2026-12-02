@@ -2,18 +2,18 @@ import type { TxOptions, Access } from './access';
 import { inSystemContext, rowsContext } from './accountContext';
 
 /** Binds the access (database or context) to a function; the compiler checks that
- * it takes it as the first parameter. `mit(k)(f)` keeps the type parameters of a generic f. */
+ * it takes it as the first parameter. `bound(k)(f)` keeps the type parameters of a generic f. */
 export function bound<Z>(access: Z): <A extends unknown[], R>(f: (z: Z, ...a: A) => R) => (...a: A) => R;
 export function bound<Z, A extends unknown[], R>(access: Z, f: (z: Z, ...a: A) => R): (...a: A) => R;
 export function bound<Z>(access: Z, f?: (z: Z, ...a: unknown[]) => unknown): unknown {
-  const an =
+  const apply =
     <A extends unknown[], R>(g: (z: Z, ...a: A) => R) =>
     (...a: A) =>
       g(access, ...a);
-  return f ? an(f) : an;
+  return f ? apply(f) : apply;
 }
 
-/** Like mit(), plus the read contract as second parameter: what an area reads from tables of higher
+/** Like bound(), plus the read contract as second parameter: what an area reads from tables of higher
  * ones is handed to it (docs/architecture.md), its repository takes it after the access. */
 export function withContract<Z, L>(access: Z, l: L) {
   return <A extends unknown[], R>(f: (z: Z, l: L, ...a: A) => R) =>
@@ -25,7 +25,7 @@ export function withContract<Z, L>(access: Z, l: L) {
  * call would run under row security where it expects all accounts. Enter the frame beforehand. */
 export class SystemFrameInTransaction extends Error {
   constructor(reason: string) {
-    super(`Systemrahmen „${reason}“ in einer Transaktion ohne Systemrahmen: vor der Transaktion betreten.`);
+    super(`system frame “${reason}” inside a transaction without one: enter it before the transaction`);
   }
 }
 
@@ -35,7 +35,7 @@ export function inSystemFrame<R>(access: { inTransaction(): boolean }, reason: s
   throw new SystemFrameInTransaction(reason);
 }
 
-/** Like mit(), but in the system frame: the reason stands at the call, findable via `asSystem(`. */
+/** Like bound(), but in the system frame: the reason stands at the call, findable via `asSystem(`. */
 export function asSystem<Z extends { inTransaction(): boolean }, A extends unknown[], R>(
   access: Z,
   reason: string,
@@ -44,14 +44,14 @@ export function asSystem<Z extends { inTransaction(): boolean }, A extends unkno
   return (...a) => inSystemFrame(access, reason, () => f(access, ...a));
 }
 
-/** Bound repositories, services of lower areas and the unit of work. `transaktion` passes
+/** Bound repositories, services of lower areas and the unit of work. `transact` passes
  * `t`, built entirely on top of the transaction's connection: everything in it asks via that, without detour. */
 export type Context<A extends { db: object }, Z> = A &
   Z & {
     transact<T>(fn: (t: Context<A, Z>) => Promise<T>, o?: TxOptions): Promise<T>;
   };
 
-/** An area's context stays inside: erzeugeX only hands out services. Only the
+/** An area's context stays inside: createX only hands out services. Only the
  * test helpers look inside (test/helpers/sources.js), via this callback on the factory. */
 export type Inspect<K> = (k: K) => void;
 

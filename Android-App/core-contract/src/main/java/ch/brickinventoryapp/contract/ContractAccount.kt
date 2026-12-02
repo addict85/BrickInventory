@@ -287,8 +287,6 @@ data class QrPickup(
     @SerialName("token_info") val tokenInfo: TokenInfo? = null,
     @SerialName("waiting") val waiting: Boolean,
     @SerialName("username") val username: String? = null,
-    @SerialName("isAdmin") val isAdmin: Boolean = false,
-    @SerialName("userId") val userId: Int = 0,
     @SerialName("preview") val preview: Boolean = false,
     @SerialName("key_nonce") val keyNonce: String? = null,
 )

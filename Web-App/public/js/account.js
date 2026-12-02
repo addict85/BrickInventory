@@ -128,7 +128,18 @@ function jumpToAccount(id, ev) {
   target.focus({ preventScroll: true });
 }
 
+/** @this {HTMLSelectElement} */
+function setLangFromEl() {
+  setLang(this.value);
+}
+/** Appearance per device — the logic lives in theme-boot.js. @this {HTMLSelectElement} */
+function setDark() {
+  window.__bimDark?.(this.value);
+}
+
 registerActions({
+  setLangFromEl,
+  setDark,
   jumpToAccount,
   openRbHint,
   openBricklinkSettings,

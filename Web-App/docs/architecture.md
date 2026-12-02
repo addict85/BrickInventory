@@ -42,7 +42,8 @@ src/infra/        unterste Stufe: Fehler, Konfiguration, Protokoll, Abruf nach d
   ersten Parameter und holt alles daraus. `startup/wiring.ts` baut alle Bereiche
   in `buildServices`; Server und Tests rufen dieselbe Funktion.
 - Routen sind Fabriken (`buildXRouter(d)`), rufen Dienste nur über `d`, fangen
-  nichts (`biome/thin-routes.grit`); den Fehlerweg hängt nur `startup/app.ts` an.
+  nichts (`biome/thin-routes.grit`) und fassen keine Dateien an (`routes-no-file-system`); den
+  Fehlerweg hängt nur `startup/app.ts` an.
 - Mehrstufiges Schreiben ist ein Dienst mit `k.transact(async t => …)`; der Rumpf
   schreibt nur über `t` (`biome/transaction-body.grit`), Repositories nehmen den
   `tx` des Aufrufers. Eine Abfrage am ungebundenen Zugang mitten in einer
@@ -155,10 +156,16 @@ sich über ihren Schlüssel (`router.endpoint('GET /api/v2/sets/:setNumber', …
 der Router setzt `{ success: true, … }` davor. Unter `/api/v2` ist alles englisch;
 Server und App werden zusammen aktualisiert. Neue Pfade englisch im Plural mit
 Bindestrich, Pfadparameter `:setNumber`, `:partNumber`, `:figNumber`, `:id` (eigene Formate:
-`:tokenId`, `:jobId`), Felder `snake_case`. Offene Abweichungen, die bleiben, weil die
-veröffentlichte App (android-v2026.11.30) sie als Pflichtfelder liest oder ruft:
-`currency`/`currency_code`, `camelCase` in einigen Antworten (`isAdmin`, `jobId`),
-`total_value` neben `value_total`, `parts-list` neben `partslist-pdf`.
+`:tokenId`, `:jobId`), Felder `snake_case`. `npm run contract` prüft die Feldnamen
+(`scripts/contract-naming.js`) und bricht bei einem neuen `camelCase`-Feld ab; veraltete
+Felder (`outdated()`) gehen durch. Die Ausnahmeliste dort nennt je Feld den Grund und
+enthält nur Felder, die die veröffentlichte App (android-v2026.11.30, ihre erzeugten
+Kotlin-Typen) als Pflichtfeld dekodiert, liest oder sendet (`loggedIn`, `mustChangePassword`,
+`secondFactorRequired`, `emailChanged`, `emailSent`, `waitSeconds`, `firstRealIndex`, `jobId`,
+`etaSeconds`, `missingImages`, Eingabe `newPassword`), dazu das gespeicherte `isWarning` der
+Importergebnisse und die BrickLink-Zustände `N`/`U`. Ein Eintrag, der im Vertrag nicht mehr
+vorkommt, ist ebenfalls ein Fehler. Weitere Abweichungen, die bleiben:
+`currency`/`currency_code`, `total_value` neben `value_total`, `parts-list` neben `partslist-pdf`.
 Solche Felder markiert `outdated()` als `deprecated`: die Kotlin-Typen tragen dann
 `@Deprecated(level = ERROR)` und lesen sie optional, `contract.d.ts` trägt
 `@deprecated`, und `scripts/check-deprecated.js` (in `typecheck:frontend`) lässt die
@@ -174,7 +181,7 @@ bräche dort etwas:
 |---|---|---|
 | `X-Token-Rotation: faellig` | `markRotationDue()` | die veröffentlichte App vergleicht den Wert |
 | `/anmeldung-freigeben`, `/email-nicht-ich`, `/uebernahme-abbrechen`, `/konto-sperren` | Mail-Links (`src/mail/mailer.ts`), `public/js/mail-link.js` | Links in schon versandten Mails |
-| Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
+| Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `login-freigabe-benutzt`, `konto-sperren-benutzt`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `zweiter-faktor-code`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis`, `bestaetigung-erneut`, `email-vorschau`, `haushalt-pruefen`, `anleitung-neu` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
 | `einrichtung_erledigt` | `global_settings` | gespeicherte Einstellung |
 | `attestation_widerruf`, Auftragsarten `zweit`, `neu`, `csv`, `ergaenzen` | Auftragszustand, Auftragsdaten | in `jobs`/`run_state` gespeichert |
 | AAD-Kontext `gutschein-pdf` | `src/vouchers/voucherFiles.ts` | Teil der Verschlüsselung gespeicherter Gutschein-PDFs |
@@ -183,6 +190,11 @@ bräche dort etwas:
 | Kanal `token_widerrufen` | `src/account/tokenCache.ts` | beim Update laufen alte und neue Prozesse nebeneinander |
 | Sitzungsfelder `angemeldetAm`, `sitzungsVersion` | `establishSession()` | im Sitzungsspeicher |
 | Dateinamen der Migrationen | `db/migrations/` | in der Migrationstabelle verbucht |
+| Nachlaufschritte `geheimnisse`, `vorschauen`, `katalog`, `anleitungen`, `set_bilder`, `kaufpreise` (Feld `schritt`), Auftragsschlüssel `images:…:nur` | `src/management/startFollowUpRuns.ts`, `src/minifigs/service.ts` | in `jobs` gespeichert |
+| `vorschauen_eingepasst`, `preis_job_stand` samt seinen Feldern (`lastRun`, `lastDuration` …) | `src/images/fitPreviews.ts`, `src/finances/priceRun.ts` | in `run_state` gespeichert; `GET /api/v2/admin/job-status` nennt die Felder auf der Leitung `snake_case` |
+| Sperrgründe `konto`, `abstand`, `botschutz` der Guthabenabfrage | `src/vouchers/balanceThrottle.ts`, `routes/api/vouchers.ts` | die veröffentlichte App vergleicht `reason` |
+| Signierter Text `BrickInventory-Schritt/1` | `src/devices/deviceChallenge.ts` | die App signiert genau diesen Text |
+| `isWarning` in Importergebnissen | `src/jobQueue/importJob.ts` | in den Ergebnissen abgeschlossener Importe gespeichert |
 | `backup-empfaenger.txt`, `vars.ANDROID_SIGNIERWEG`, Artefakte `apk-unsigniert`, `signiert-<Tag>` | Betrieb, Release | vom Betreiber angelegt bzw. in `docs/ANDROID-RELEASE.md` beschrieben |
 
 ## Oberfläche
@@ -194,8 +206,8 @@ in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher 
 
 | Schicht | Dateien | Regel |
 |---|---|---|
-| Kern | `CORE` in `scripts/build-frontend.js` (`state.js`, `view-state.js`, `events.js` …), `public/i18n.js` | kennt keine Ansicht |
-| Allgemein | `GENERIC` (`api.js`, `dom.js`, `format.js`, `dialogs.js` …) | ohne Fachwissen; kennt keine Komponente (`ui-generic-imports-no-component`) und keine Ansicht; `api.js` ist der einzige Weg zum Server |
+| Kern | `CORE` in `scripts/build-frontend.js` (`state.js`, `view-state.js`, `events.js` …), `public/i18n.js` | importiert nur Kern (`ui-core-imports-only-core`), kennt also auch keine Ansicht |
+| Allgemein | `GENERIC` (`api.js`, `dom.js`, `format.js`, `dialogs.js` …) | ohne Fachwissen; kennt keine Komponente (`ui-generic-imports-no-component`) und keine Ansicht; `api.js` ist der einzige Weg zum Server; `actions.js` ist nur der Verteiler, Fach-Handler meldet ihr Modul an |
 | Komponenten | `COMPONENTS` (`set-cards.js`, `finance-rows.js`, `trash.js` …) | geteilte Fach-Bausteine ohne eigenen Tab; kennen keine Ansicht |
 | Ansichten | alle übrigen | Kern, Allgemein und Komponenten, keine andere Ansicht (`ui-view-to-view`) |
 

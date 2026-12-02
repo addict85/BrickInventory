@@ -37,7 +37,7 @@ export function reportAccountChange(
   kind: AccountNotice,
   details: Details = {},
 ): Promise<boolean> {
-  return inSystemContext('kontohinweis', () => reportAccountChangeFor(k, uid, kind, details));
+  return inSystemContext('account-notice', () => reportAccountChangeFor(k, uid, kind, details));
 }
 
 async function reportAccountChangeFor(
