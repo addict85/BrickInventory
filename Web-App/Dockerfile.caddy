@@ -13,6 +13,8 @@ RUN xcaddy build v2.11.9 \
 
 FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 COPY --from=bau /usr/bin/caddy /usr/bin/caddy
-# OpenSSL with the fix for CVE-2026-124709 until the base image ships it; the
+# OpenSSL and BusyBox with the fixes for CVE-2026-124709/-107494 and CVE-2026-140044 until
+# the base image ships them; the
 # version bound fails the build visibly instead of silently installing an older one.
-RUN apk add --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2'
+RUN apk add --no-cache 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' \
+      'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32'

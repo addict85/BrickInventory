@@ -59,9 +59,11 @@ WORKDIR /app
 # su-exec gibt die Rechte ab. Feste Fassung (Alpine 3.24 des Basis-Images): Ein
 # neues Basis-Image mit anderer Fassung scheitert hier sichtbar, statt still zu wechseln.
 RUN apk add --no-cache su-exec=0.3-r0
-# OpenSSL with the fix for CVE-2026-124709 until the base image ships it; the
+# OpenSSL and BusyBox with the fixes for CVE-2026-124709/-107494 and CVE-2026-140044 until
+# the base image ships them; the
 # version bound fails the build visibly instead of silently installing an older one.
-RUN apk add --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2'
+RUN apk add --no-cache 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' \
+      'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32'
 # Zur Laufzeit startet nur `node`; npm, corepack und yarn des Basis-Images
 # brächten fremde Pakete mit eigenen Lücken ins Image (Trivy).
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
