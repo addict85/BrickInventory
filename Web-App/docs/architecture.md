@@ -183,8 +183,9 @@ in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher 
 | Schicht | Dateien | Regel |
 |---|---|---|
 | Kern | `CORE` in `scripts/build-frontend.js` (`state.js`, `view-state.js`, `events.js` …), `public/i18n.js` | kennt keine Ansicht |
-| Bausteine | `BUILDING_BLOCKS` (`api.js`, `dom.js`, `format.js` …) | kennt keine Ansicht; `api.js` ist der einzige Weg zum Server |
-| Ansichten | alle übrigen | Kern und Bausteine, keine andere Ansicht (`ui-view-to-view`) |
+| Allgemein | `GENERIC` (`api.js`, `dom.js`, `format.js`, `dialogs.js` …) | ohne Fachwissen; kennt keine Komponente (`ui-generic-imports-no-component`) und keine Ansicht; `api.js` ist der einzige Weg zum Server |
+| Komponenten | `COMPONENTS` (`set-cards.js`, `finance-rows.js`, `trash.js` …) | geteilte Fach-Bausteine ohne eigenen Tab; kennen keine Ansicht |
+| Ansichten | alle übrigen | Kern, Allgemein und Komponenten, keine andere Ansicht (`ui-view-to-view`) |
 
 - **Zustand:** Geteilter Zustand steht in `state.js` (mit Settern), der eigene
   Zustand eines Moduls in einem `viewState()` (`view-state.js`); lose Modul-`let`

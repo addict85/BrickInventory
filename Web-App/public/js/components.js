@@ -2,7 +2,7 @@
 // same everywhere is built in one place.
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
-import { fmtBig, fmtPct, isGift } from './format.js';
+import { fmtBig, fmtPct, isGift, todayIso } from './format.js';
 import { toast, showError } from './messages.js';
 import { tRaw } from '../i18n.js';
 import { registerActions, resolveAction } from './registry.js';
@@ -279,12 +279,6 @@ export function openCapture(kind) {
   if (w && !(/** @type {HTMLInputElement | null} */ (dialog?.querySelector('#add-price'))?.value))
     w.value = accountCurrency;
   dialog?.classList.add('open');
-}
-
-/** Today as YYYY-MM-DD in the device's calendar. */
-export function todayIso() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 /**
