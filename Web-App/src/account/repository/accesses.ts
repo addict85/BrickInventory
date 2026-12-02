@@ -389,6 +389,16 @@ export async function replacePasswordHash(db: DbInterface, id: number, previous:
   await db.run('UPDATE users SET password_hash = $3 WHERE id = $1 AND password_hash = $2', [id, previous, fresh]);
 }
 
+/** The highest bcrypt cost among hashes that are not argon2 yet, null when there are none.
+ * A non-argon2 hash of another form counts as the old default cost 12. */
+export async function legacyHashCost(db: DbInterface): Promise<number | null> {
+  const row = await db.get<{ cost: number | null }>(
+    `SELECT max(COALESCE(substring(password_hash from '^\\$2[abxy]?\\$(\\d\\d)\\$')::int, 12)) AS cost
+       FROM users WHERE password_hash NOT LIKE '$argon2%'`,
+  );
+  return row?.cost ?? null;
+}
+
 export function passwordHash(db: DbInterface, id: number) {
   return db.get<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [id]);
 }

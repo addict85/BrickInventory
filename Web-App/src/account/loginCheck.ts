@@ -1,7 +1,7 @@
 /** Checking credentials: password, account state, second factor, brake. */
 import * as passwordRule from '../infra/passwordRule';
 import { BcryptOverload } from './bcryptLimit';
-import { needsNewHash, hashPassword, hashPasswordImmediately, passwordFits } from './passwordHash';
+import { needsNewHash, hashPassword, passwordFitsEvenly, DUMMY_HASH } from './passwordHash';
 import {
   loginAllowed,
   knownLogin,
@@ -76,8 +76,26 @@ export function assertLoginAllowed(
   return null;
 }
 
-/** For unknown names: the check then takes the same time as for an account with a current hash. */
-const DUMMY_HASH = hashPasswordImmediately('nonexistent-account-placeholder');
+/** The highest cost of old bcrypt hashes, asked once per interval: an argon2-only install then pays no
+ * extra compare, and the query is not on every login. An upgrade asks again at once. */
+const LEGACY_CHECK_MS = 600_000;
+let legacy: { cost: Promise<number | null>; at: number } | null = null;
+
+function legacyHashCost(k: AccountContext): Promise<number | null> {
+  if (!legacy || Date.now() - legacy.at > LEGACY_CHECK_MS) {
+    const cost = k.accesses.legacyHashCost();
+    legacy = { cost, at: Date.now() };
+    cost.catch(() => {
+      legacy = null;
+    });
+  }
+  return legacy.cost;
+}
+
+/** After a hash was replaced, or when the users table was changed outside the login. */
+export function legacyHashesChanged(): void {
+  legacy = null;
+}
 
 /** Domain, not HTTP: the HTTP layer chooses the status (src/http/errorKind.ts). */
 export interface LoginRejection {
@@ -151,8 +169,10 @@ export async function checkCredentials(
   if ('refused' in factor) return factor.refused;
   const method = factor.method;
   // Only now, after password and second factor: the plaintext only exists on a login.
-  if (needsNewHash(user.password_hash))
+  if (needsNewHash(user.password_hash)) {
     await k.accesses.replacePasswordHash(user.id, user.password_hash, await hashPassword(password));
+    legacyHashesChanged();
+  }
   await loginSucceeded(k, ip, name);
   reportLogin({ ip, account: Number(user.id), method });
   return { ok: true, user, method };
@@ -160,7 +180,7 @@ export async function checkCredentials(
 
 type LoginUser = Awaited<ReturnType<AccountContext['accesses']['accountToLogin']>>;
 
-/** Even without a hit, against DUMMY_HASH: the same time for unknown names. Whoever last logged in
+/** Even without a hit, against DUMMY_HASH: the same time for unknown names (passwordFitsEvenly). Whoever last logged in
  * from here waits at the front under load: a flood of foreign addresses does not lock them out.
  * @returns the refusal, or null when the password fits an account that may log in */
 async function checkPassword(
@@ -192,7 +212,7 @@ async function hashCompared(
 ): Promise<boolean | LoginResult> {
   const priority = await knownLogin(k, ip, name);
   try {
-    return await passwordFits(password, user?.password_hash || DUMMY_HASH, priority);
+    return await passwordFitsEvenly(password, user?.password_hash || DUMMY_HASH, await legacyHashCost(k), priority);
   } catch (e) {
     if (!(e instanceof BcryptOverload)) throw e;
     await giveLoginSpaceFree(k, ip, name);
@@ -302,7 +322,7 @@ async function lockedRefusal(
   reportLoginEvent('login_locked', { ip, account: (await k.accesses.accountToLogin(name))?.id ?? null });
   if (locked !== 'braked') return refusal('too_many', locked.code, locked.vars);
   try {
-    await passwordFits(a.password, DUMMY_HASH, false);
+    await passwordFitsEvenly(a.password, DUMMY_HASH, await legacyHashCost(k), false);
   } catch (e) {
     if (!(e instanceof BcryptOverload)) throw e;
     await giveBrakedSpaceFree(k, ip, name);
