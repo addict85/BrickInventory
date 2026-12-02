@@ -90,9 +90,9 @@ jobs:
           git diff --exit-code -- . ../shared ../Android-App/core-contract ../Android-App/core-data/src/main/java/ch/brickinventoryapp/data/api ../Android-App/core-model/src/main/java/ch/brickinventoryapp/model/api
           untracked=$(git ls-files --others --exclude-standard -- . ../shared ../Android-App/core-contract ../Android-App/core-data/src/main/java/ch/brickinventoryapp/data/api ../Android-App/core-model/src/main/java/ch/brickinventoryapp/model/api)
           [ -z "$untracked" ] || { echo "::error::generated but not checked in: $untracked"; exit 1; }
-      # The colour vocabulary of both UIs comes from shared/color-words.json.
-      - name: Erzeugte Farbwörter aktuell
-        run: node scripts/generate-color-words.js --check
+      # The colour and category vocabularies of both UIs come from shared/*-words.json.
+      - name: Erzeugte Farb- und Kategoriewörter aktuell
+        run: node scripts/generate-word-lists.js --check
       # The bundle comes from this build and is not checked in.
       - name: Bauen
         run: npm run build && test -s public/js/app.bundle.js && [ -z "$(git ls-files -- public/js/app.bundle.js)" ]

@@ -1,5 +1,5 @@
 {
-  "_note": "Rebrickable colour names word by word in German, for the display only: data and BrickLink queries keep the English names. A vocabulary instead of a list of colours, so new colours stay readable. Generated into Web-App/public/color-words.js and the app's ColorWords.kt by Web-App/scripts/generate-color-words.js.",
+  "_note": "Rebrickable colour names word by word in German, for the display only: data and BrickLink queries keep the English names. A vocabulary instead of a list of colours, so new colours stay readable. Generated into Web-App/public/color-words.js and the app's ColorWords.kt by Web-App/scripts/generate-word-lists.js.",
   "words": {
     "dark": "Dunkel",
     "light": "Hell",

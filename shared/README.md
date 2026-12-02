@@ -78,12 +78,12 @@ zwei führt; das Stein-Design hat im Web eine Grundplatte, die die App nicht hat
 Dieselbe Regel wie beim Korpus: Ein Fall, der nur auf einer Seite gelten kann,
 wäre der Beweis, dass die Apps unterschiedlich antworten.
 
-## `color-words.json` — die deutschen Farbwörter
+## `color-words.json` und `category-words.json` — die deutschen Farb- und Kategoriewörter
 
-Rebrickable-Farbnamen bleiben in den Daten englisch (BrickLink braucht sie); nur die Anzeige
-übersetzt Wort für Wort. Das Vokabular stand früher als Abschrift in `ColorGerman.kt`. Jetzt
-erzeugt `Web-App/scripts/generate-color-words.js` daraus `Web-App/public/color-words.js` und
-`Android-App/core-ui-state/.../uistate/ColorWords.kt`; beide CI-Läufe prüfen mit `--check`.
+Rebrickable-Farb- und Teilekategorienamen bleiben in den Daten englisch (BrickLink und die
+Filter brauchen sie); nur die Anzeige übersetzt Wort für Wort. `Web-App/scripts/generate-word-lists.js`
+erzeugt daraus `Web-App/public/{color,category}-words.js` und
+`Android-App/core-ui-state/.../uistate/{ColorWords,CategoryWords}.kt`; beide CI-Läufe prüfen mit `--check`.
 
 ## `app-interface.json` — die Kette des API-Vertrags
 

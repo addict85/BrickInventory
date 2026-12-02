@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.session
 
 import ch.brickinventoryapp.dataapi.session.SessionStore
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
-import ch.brickinventoryapp.network.util.NetworkPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -51,6 +51,7 @@ class SessionService @Inject constructor(
     private val accountSync: AccountSync,
     private val followUp: LoginFollowUp,
     private val logoutProcess: LogoutProcess,
+    private val addresses: AddressRules,
     @param:ApplicationScope private val area: CoroutineScope,
 ) : SessionRepository {
 
@@ -92,7 +93,7 @@ class SessionService @Inject constructor(
         // An old http address leads into setup (startTarget); requests
         // there would only fail and fill the bar with network errors.
         if (token.isNotBlank() && url.isNotBlank() &&
-            !NetworkPolicy.plaintextLegacyStock(url, NetworkPolicy.development)) {
+            !addresses.plaintextLegacyStock(url)) {
             login.launch {
                 val user = accountSync.adopt()
                 // The swap cannot extend the hard end (the app's 90 days or the server's); only a new sign-in can.

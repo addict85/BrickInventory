@@ -37,10 +37,10 @@ object ModuleEdges {
         "core-ui-inventory" to setOf("core-model", "core-ui-state", "core-resources", "core-ui"),
         // The session lies below the state: it knows neither filters nor ViewModels, and the data layer
         // only through core-data-api; Hilt in the app brings the implementation.
-        "core-session" to setOf("core-model", "core-resources", "core-network", "core-data-api"),
+        "core-session" to setOf("core-model", "core-resources", "core-data-api"),
         // The state lies below the UI: screens read it, it knows no Compose component.
         // Trust decisions come through core-data-api (TrustRepository), not from core-security.
-        "core-state" to setOf("core-model", "core-ui-state", "core-resources", "core-network", "core-data-api", "core-session"),
+        "core-state" to setOf("core-model", "core-ui-state", "core-resources", "core-data-api", "core-session"),
         // The environment of the areas (NavController, images, snackbar) above the state.
         "core-navigation" to setOf("core-model", "core-ui-state", "core-session", "core-state"),
     )

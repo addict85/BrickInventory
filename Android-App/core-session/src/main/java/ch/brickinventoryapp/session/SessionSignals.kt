@@ -6,8 +6,8 @@ import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.dataapi.session.RightsSignal
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.dataapi.session.SessionStore
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.text.Message
-import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.resources.R
 import kotlinx.coroutines.flow.filter
 import javax.inject.Inject
@@ -24,13 +24,14 @@ class SessionSignals @Inject constructor(
     private val messages: MessageChannel,
     private val session: Session,
     private val account: AccountRepository,
+    private val addresses: AddressRules,
 ) {
 
     /** RedemptionWorker's notification can be missing, so the failure is reported here once more. */
     fun reportFailedRedemption() {
         prefs.failedRedemptions().firstOrNull()?.let { server ->
             messages.show(Message.Resource(R.string.logout_failed_text,
-                listOf(NetworkPolicy.view(server)?.address ?: server)))
+                listOf(addresses.view(server)?.address ?: server)))
             prefs.acknowledgeFailedRedemptions()
         }
     }

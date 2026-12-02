@@ -1,7 +1,7 @@
 // The color and category filter of the parts tab: the choices (from the server), the chosen
 // values, whether a part fits them, and the tab's empty state. Both parts lists (from sets,
 // captured by hand) filter by it.
-import { colorName, t, tRaw } from '../i18n.js';
+import { categoryName, colorName, t, tRaw } from '../i18n.js';
 import { html } from './escaping.js';
 import { api } from './api.js';
 import { G, setHtml } from './dom.js';
@@ -18,9 +18,13 @@ const partsFilterState = viewState(() => ({
   partsCats: [],
 }));
 // Category ID (part_cat_id) -> plain name via the loaded partsCats mapping. Without a name a bare ID is
-// unknown; an entered name stays, as in the part detail.
+// unknown; an entered name stays, as in the part detail. The name is English data, shown translated.
 const katName = (/** @type {unknown} */ cn, /** @type {string | null | undefined} */ label) =>
-  label || (cn == null || cn === '' || /^\d+$/.test(String(cn)) ? tRaw('common.unknown') : String(cn));
+  label
+    ? categoryName(label)
+    : cn == null || cn === '' || /^\d+$/.test(String(cn))
+      ? tRaw('common.unknown')
+      : categoryName(String(cn));
 /** @param {unknown} cn */
 export function catLabel(cn) {
   const c = partsFilterState.partsCats.find(x => String(x.category_name) === String(cn));

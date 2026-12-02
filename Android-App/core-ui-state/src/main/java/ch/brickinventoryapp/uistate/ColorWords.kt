@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.uistate
 
-// GENERATED from shared/color-words.json by Web-App/scripts/generate-color-words.js — do NOT edit by hand.
+// GENERATED from shared/color-words.json by Web-App/scripts/generate-word-lists.js — do NOT edit by hand.
 
 /** The colour vocabulary of the web app (public/color-words.js), from the same source. */
 object ColorWords {

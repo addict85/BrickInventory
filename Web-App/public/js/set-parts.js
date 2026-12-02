@@ -1,5 +1,5 @@
 import { detailRow, loadDisplay, rowsButton } from './components.js';
-import { colorName, locale, t, tRaw } from '../i18n.js';
+import { categoryName, colorName, locale, t, tRaw } from '../i18n.js';
 import { escHex, escJs, esc, html, joinHtml } from './escaping.js';
 import { api } from './api.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl, setDialogImage } from './images.js';
@@ -57,7 +57,7 @@ function itemRows(type, id, color, item) {
       : '';
     rows.push(detailRow(t('parts.color_label'), `${dot}${esc(colorName(item.color_name))}`));
   }
-  if (item?.category_name) rows.push(detailRow(t('setitem.category'), esc(item.category_name)));
+  if (item?.category_name) rows.push(detailRow(t('setitem.category'), esc(categoryName(String(item.category_name)))));
   if (item?.is_spare) rows.push(detailRow(t('parts.spare_tag'), ico('ok')));
 
   // Storage location for parts only: a minifig sits in its set, whose location is in the set detail. The

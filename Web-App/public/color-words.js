@@ -1,4 +1,4 @@
-// GENERATED from shared/color-words.json by Web-App/scripts/generate-color-words.js — do NOT edit by hand.
+// GENERATED from shared/color-words.json by Web-App/scripts/generate-word-lists.js — do NOT edit by hand.
 
 /** English colour word → German, for the display only. @type {Record<string, string>} */
 export const COLOR_WORDS_DE = {
