@@ -27,13 +27,6 @@ import ch.brickinventoryapp.parts.ui.PartsSessionUiState
 import ch.brickinventoryapp.parts.ui.viewmodel.FiguresActions
 import ch.brickinventoryapp.parts.ui.viewmodel.MinifigsViewModel
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.AccountFilterSection
-import ch.brickinventoryapp.shared.ui.FilterSheetFrame
-import ch.brickinventoryapp.shared.ui.GalleryStatChip
-import ch.brickinventoryapp.shared.ui.MetricsSeries
-import ch.brickinventoryapp.shared.ui.SearchWithFilter
-import ch.brickinventoryapp.shared.ui.ViewSection
-import ch.brickinventoryapp.shared.ui.accountFilter
 import ch.brickinventoryapp.state.ui.FilterCount
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
@@ -58,6 +51,13 @@ import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.AccountFilterSection
+import ch.brickinventoryapp.uiinventory.ui.FilterSheetFrame
+import ch.brickinventoryapp.uiinventory.ui.GalleryStatChip
+import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
+import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
+import ch.brickinventoryapp.uiinventory.ui.ViewSection
+import ch.brickinventoryapp.uiinventory.ui.accountFilter
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading

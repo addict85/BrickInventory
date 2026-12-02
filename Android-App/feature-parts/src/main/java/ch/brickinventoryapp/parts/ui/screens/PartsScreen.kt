@@ -30,7 +30,6 @@ import ch.brickinventoryapp.parts.ui.PartsUiState
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsActions
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.SearchWithFilter
 import ch.brickinventoryapp.state.ui.FilterCount
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
@@ -57,6 +56,7 @@ import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.colorFromHex
+import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading

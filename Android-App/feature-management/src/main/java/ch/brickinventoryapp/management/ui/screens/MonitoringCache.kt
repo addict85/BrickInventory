@@ -17,13 +17,13 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CacheMetricsView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.ConditionToggle
 import ch.brickinventoryapp.ui.components.PartialLoadFailed
 import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
+import ch.brickinventoryapp.uiinventory.ui.ConditionToggle
 
 /** What the cache section triggers; MonitoringRoute wires up the ViewModels. */
 @Suppress("LongParameterList") // The parameter object that keeps the screen's signature short; splitting it would bring the loose values back.

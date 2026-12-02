@@ -32,7 +32,6 @@ import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.ScopeFilterRow
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.LoadingIndicator
@@ -56,6 +55,7 @@ import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.ScopeFilterRow
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading

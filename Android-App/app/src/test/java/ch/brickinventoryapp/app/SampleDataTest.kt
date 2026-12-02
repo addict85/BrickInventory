@@ -4,8 +4,8 @@ import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.finances.ui.setRows
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.util.calendarDay
-import ch.brickinventoryapp.shared.ui.axisAmount
-import ch.brickinventoryapp.shared.ui.tickDate
+import ch.brickinventoryapp.uiinventory.ui.axisAmount
+import ch.brickinventoryapp.uiinventory.ui.tickDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher

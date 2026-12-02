@@ -261,7 +261,24 @@ class LoginViewModelTest {
         vm.qr.loginWithQrToken("https://server/", "einmalig")
         assertTrue("Response", paths.requestsTo("qr-login").isNotEmpty() && !vm.loginState.value.login.running)
         assertNull(vm.loginState.value.login.errorMessage)
-        assertEquals("The same server: no sign-out", "url:https://server", store.log.first())
+        assertFalse("The same server: no sign-out: ${store.log}", store.log.contains("abmelden"))
+    }
+
+    /**
+     * Signed out, a failed or planted code must not leave its address behind: the next password
+     * sign-in on the normal form would go to that host.
+     * Counter-check (01.12.2026): loginWithQrToken() back to saveServerUrl(newValue) before qr-login
+     * for the non-switch case → red here (address B stayed), seen red.
+     */
+    @Test
+    fun `a failed QR code while signed out keeps the previous server address`() {
+        paths.responses["/api/v2/auth/qr-login"] = """{"success":false,"error":"Ungültiges oder abgelaufenes Token"}"""
+        store.url = "https://a.example"
+        val vm = vm()
+        vm.qr.loginWithQrToken("https://b.example", "bim:x")
+        assertTrue("Response", paths.requestsTo("qr-login").isNotEmpty() && !vm.loginState.value.login.running)
+        assertEquals("https://a.example", store.url)
+        assertEquals("Only the pairing target, ended: ${store.log}", listOf("ziel:https://b.example", "ziel:null"), store.log.toList())
     }
 
     private val fp = Base64.getEncoder().encodeToString(ByteArray(32) { 7 })
@@ -596,8 +613,8 @@ class LoginViewModelTest {
         assertEquals(1, paths.requestsTo("qr-login/discard").size)
         assertEquals("""{"pickup":"h"}""", paths.bodyBytes.last())
         assertEquals("Only the preview was fetched", 1, paths.requestsTo("qr-login/collect").size)
-        assertTrue("No token, no pin: ${store.log}",
-            store.log.none { it.startsWith("token:") || it.startsWith("pin:") })
+        assertTrue("No token, no pin, no address: ${store.log}",
+            store.log.none { it.startsWith("token:") || it.startsWith("pin:") || it.startsWith("url:") })
         assertEquals("vergiss:brick.example.org:443", store.log.last())
         assertFalse(t.session.state.value.isLoggedIn)
         assertNull(vm.loginState.value.qrAccount)

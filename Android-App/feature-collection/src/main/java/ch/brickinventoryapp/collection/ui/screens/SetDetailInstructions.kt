@@ -24,7 +24,6 @@ import ch.brickinventoryapp.collection.ui.SetDetailUiState
 import ch.brickinventoryapp.model.domain.InstructionView
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.SectionCard
 import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
@@ -33,6 +32,7 @@ import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.openExtern
+import ch.brickinventoryapp.uiinventory.ui.SectionCard
 import ch.brickinventoryapp.uistate.loading
 
 /**

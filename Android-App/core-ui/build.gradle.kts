@@ -25,7 +25,6 @@ dependencies {
     implementation(libs.bundles.camera)
     implementation(libs.androidx.appcompat)
 
-    testImplementation(project(":core-testing"))
     // Clipboard and dialog windows are checked under Robolectric.
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)

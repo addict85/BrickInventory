@@ -24,7 +24,9 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
 
 Die Schritte selbst stehen als Skripte unter `.github/scripts/android/` und
 `.github/scripts/release/`; Web-App/test/ci-scripts.test.js und
-`tools/release-paths.test.js` führen sie mit Stellvertretern aus.
+`tools/release-paths.test.js` führen sie mit Stellvertretern aus. Die Python-Prüfungen
+(`manifest-check.py`, `release-check.py`, `checksum-compare.py`) haben ihre Tests daneben
+(`tools/*.test.js`); sie laufen ohne Gradle im Job `contract`.
 
 Der Job `changes` (dorny/paths-filter) entscheidet mit einer Pfadliste für Push
 und Pull-Request, ob der Lauf etwas zu tun hat; Etiketten und Läufe
@@ -136,8 +138,10 @@ Verbindungsabriss. `ErrorTextsTest` ruft die Zuordnung Ursache → Text direkt
 auf. Solche Tests sind die wertvollen: Sie finden, ob eine Regel WIRKT.
 
 **Quelltextlesende Tests** suchen Muster im Code und finden nur, ob eine Regel im
-Code STEHT, nicht ob sie wirkt. Sie bleiben für Struktur (Dateien, Abhängigkeiten,
-Verbote). Compose-Bildschirme, Navigation und DataStore laufen mit Robolectric und
+Code STEHT, nicht ob sie wirkt. Es gibt nur noch einen: `NetworkSecurityTest`
+(`core-data/src/test`) liest die Netzwerk-Sicherheitskonfiguration, die kein Werkzeug
+prüft. Struktur (Dateien, Abhängigkeiten, Verbote) prüfen detekt, Lint und
+`moduleEdgesCheck`. Compose-Bildschirme, Navigation und DataStore laufen mit Robolectric und
 der Compose-Testregel auf der JVM und bekommen Verhaltenstests.
 
 Faustregel: Was sich aufrufen lässt, bekommt einen Verhaltenstest. Die Frage lohnt
@@ -145,10 +149,6 @@ sich auch, wo es schwer scheint: Was schwer prüfbar ist, ist
 meistens nicht zu kompliziert, sondern nur mit etwas verwoben, das es nicht
 braucht. `errorTextId()` und die Bereichsquelle des `OfflineStore` sind
 beides Beispiele dafür.
-
-Gemeinsame Helfer für die zweite Art stehen in `core-testing/…/Sources.kt` —
-insbesondere `window()` (misst ZEILEN, nicht Zeichen) und `withoutComments()`.
-`Sources.root` legt die Quellen aller Module zu einem Baum zusammen.
 
 ## Abhängigkeiten und Lieferkette
 

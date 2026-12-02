@@ -27,11 +27,6 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.ManualPartView
 import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.ManualTile
-import ch.brickinventoryapp.shared.ui.ManualTileItem
-import ch.brickinventoryapp.shared.ui.SparePartBadge
-import ch.brickinventoryapp.shared.ui.TableRow
-import ch.brickinventoryapp.shared.ui.quantityFromSet
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.components.catalogName
@@ -46,6 +41,11 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.colorFromHex
 import ch.brickinventoryapp.ui.util.rememberTileImageWithFallback
+import ch.brickinventoryapp.uiinventory.ui.ManualTile
+import ch.brickinventoryapp.uiinventory.ui.ManualTileItem
+import ch.brickinventoryapp.uiinventory.ui.SparePartBadge
+import ch.brickinventoryapp.uiinventory.ui.TableRow
+import ch.brickinventoryapp.uiinventory.ui.quantityFromSet
 import coil3.ImageLoader
 import coil3.request.ImageRequest
 import coil3.request.crossfade

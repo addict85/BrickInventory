@@ -192,7 +192,7 @@ class PriceHistorySerializationTest {
             "parts": [{
                 "part_number": "6251", "part_name": "Kitten", "color_id": 0,
                 "quantity": 3, "conditions": ["N", "U"], "condition": "U",
-                "avg_price": 0.8, "display_value": "3.20",
+                "avg_price": 0.8, "value_total": 3.2,
                 "acquisitions": [
                     {"id": 11, "condition": "N", "quantity": 2, "purchase_price": 0.6,
                      "avg_price": 1.0, "total_avg": "2.00", "pnl_pct": "66.7"},
@@ -208,7 +208,7 @@ class PriceHistorySerializationTest {
         // condition are merged by the server (`src/collection/acquisitions.ts`).
         assertEquals(2, part.acquisitions[0].quantity)
         val sum = part.acquisitions.sumOf { it.totalAvg!!.toDouble() }
-        assertEquals(part.displayValue!!.toDouble(), sum, 0.0001)
+        assertEquals(part.valueTotal!!, sum, 0.0001)
     }
 
     @Test
@@ -234,7 +234,7 @@ class PriceHistorySerializationTest {
         assertEquals(2, r.historyNew.size)
         assertEquals(1, r.chart.values.size)
         // Set fields stay empty, without the parsing failing.
-        assertNull(r.pnlPct)
+        assertNull(r.pnlPercent)
         assertNull(r.purchasePrice)
     }
 }

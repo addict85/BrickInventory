@@ -32,10 +32,6 @@ import ch.brickinventoryapp.model.util.fmtStatus
 import ch.brickinventoryapp.model.util.numbersLocale
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.ScopeFilterChip
-import ch.brickinventoryapp.shared.ui.axisAmount
-import ch.brickinventoryapp.shared.ui.chartSummary
-import ch.brickinventoryapp.shared.ui.tickDate
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.ui.components.CrossLink
 import ch.brickinventoryapp.ui.components.EmptySymbol
@@ -49,6 +45,10 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.twoColumn
 import ch.brickinventoryapp.ui.util.fmtMoneyOrDash
 import ch.brickinventoryapp.ui.util.fmtPercent
+import ch.brickinventoryapp.uiinventory.ui.ScopeFilterChip
+import ch.brickinventoryapp.uiinventory.ui.axisAmount
+import ch.brickinventoryapp.uiinventory.ui.chartSummary
+import ch.brickinventoryapp.uiinventory.ui.tickDate
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
@@ -108,7 +108,6 @@ internal fun FinanceScreen(
     val currencyCode = overview?.currency ?: valuation?.currency ?: CurrencyCode.EUR
     // Shared version (util/NumberFormatUtils.kt): the position of symbol and
     // amount is decided by the language, as in the web app.
-    fun fmtPrice(v: String?): String = fmtMoneyOrDash(v, currencyCode)
     fun fmtValue(v: Money?): String = fmtMoneyOrDash(v, currencyCode)
 
     // Without a valuation: loading, failed or genuinely no prices (FinanceWithoutValuation).
@@ -141,8 +140,8 @@ internal fun FinanceScreen(
                 onAll = { actions.resetFinanceCategories() },
             )
             financeSetRows(valuation, showSets, serverUrl, imageLoader, ::fmtValue, onSetClick)
-            financePartRows(partsValuation, showParts, serverUrl, imageLoader, ::fmtPrice, ::fmtValue, onManualClick)
-            financeFigRows(figsValuation, showFigs, serverUrl, imageLoader, ::fmtPrice, ::fmtValue, onManualClick)
+            financePartRows(partsValuation, showParts, serverUrl, imageLoader, ::fmtValue, onManualClick)
+            financeFigRows(figsValuation, showFigs, serverUrl, imageLoader, ::fmtValue, onManualClick)
         }
         FinanceColumns(maxWidth.value, listState, edge, spacing, overviewItems) {
             rows()

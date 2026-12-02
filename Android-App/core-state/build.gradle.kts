@@ -33,7 +33,6 @@ dependencies {
     testFixturesImplementation(project(":core-ui-state"))
     testFixturesImplementation(project(":core-session"))
     testFixturesImplementation(project(":core-offline"))
-    testImplementation(project(":core-testing"))
     // The tests assemble real repositories and the preview store; the main code sees only core-data-api.
     testImplementation(project(":core-data"))
     // Trust tests hand real pin stores and certificate questions to the repository.

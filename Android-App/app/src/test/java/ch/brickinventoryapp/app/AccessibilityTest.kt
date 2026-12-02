@@ -80,8 +80,6 @@ import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.screens.PartsListScreen
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.FilterChoice
-import ch.brickinventoryapp.shared.ui.FilterSection
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 import ch.brickinventoryapp.ui.components.ExplainText
@@ -96,6 +94,8 @@ import ch.brickinventoryapp.ui.screens.CameraOverlay
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uiinventory.ui.FilterChoice
+import ch.brickinventoryapp.uiinventory.ui.FilterSection
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

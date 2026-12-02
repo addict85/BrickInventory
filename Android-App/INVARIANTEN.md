@@ -189,7 +189,7 @@ Test: `PartListsStoreTest`
 
 **Kein Selbst-Update.** Die App kommt über Google Play und installiert nichts selbst:
 keine Berechtigung `REQUEST_INSTALL_PACKAGES`, kein Installer-Empfänger.
-Tests: `LibraryComponentsTest`, `ManifestCheckTest`
+Tests: `LibraryComponentsTest`, `tools/manifest-check.test.js`
 
 **Ein CSV-Statuspfad.** SSE zuerst, Polling nur als Rückfall, die Statuslogik in
 `applyStatus()` samt Anlaufschutz. Dateien: `services/service/CsvImportWorker.kt`,

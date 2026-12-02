@@ -24,7 +24,6 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
 
-    testImplementation(project(":core-testing"))
     // The tests build the repositories themselves (core-data testFixtures).
     testImplementation(project(":core-data"))
     // The real address rules (NetworkAddressRules) instead of a double.

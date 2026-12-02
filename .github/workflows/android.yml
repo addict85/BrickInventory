@@ -198,8 +198,8 @@ jobs:
       sha256_apk: ${{ needs.build.outputs.sha256_apk }}
       sha256_aab: ${{ needs.build.outputs.sha256_aab }}
 
-  # Without Gradle: the Android tools' own tests (contract types, release paths) and the generated
-  # design tokens.
+  # Without Gradle: the Android tools' own tests (contract types, release paths, the Python checks of
+  # manifest, release and checksums) and the generated design tokens.
   contract:
     needs: changes
     if: needs.changes.outputs.test == 'true'
@@ -214,8 +214,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - uses: ./.github/actions/web-setup
-      - name: Routen nehmen die erzeugten Typen, Schnittstelle und Release-Wege
-        run: node --test ../Android-App/tools/contract/contract-kotlin.test.js ../Android-App/tools/release-paths.test.js
+      - name: Routen nehmen die erzeugten Typen, Schnittstelle, Release-Wege und Python-Prüfungen
+        run: node --test ../Android-App/tools/contract/*.test.js ../Android-App/tools/*.test.js
       - name: Erzeugte Design-Tokens aktuell
         run: node scripts/generate-design-tokens.js --check
       - name: Erzeugte Farbwörter aktuell

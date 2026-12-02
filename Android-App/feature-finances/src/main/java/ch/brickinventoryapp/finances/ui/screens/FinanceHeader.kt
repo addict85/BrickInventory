@@ -21,10 +21,10 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.PnlBadge
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.PnlBadge
 import java.time.Instant
 
 /*

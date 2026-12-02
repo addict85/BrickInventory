@@ -34,8 +34,6 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.ConditionBadges
-import ch.brickinventoryapp.shared.ui.OwnerBadges
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.SharedImage
 import ch.brickinventoryapp.ui.components.TileBalance
@@ -56,6 +54,8 @@ import ch.brickinventoryapp.ui.theme.lightStrip
 import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtPercent
+import ch.brickinventoryapp.uiinventory.ui.ConditionBadges
+import ch.brickinventoryapp.uiinventory.ui.OwnerBadges
 import coil3.ImageLoader
 import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
