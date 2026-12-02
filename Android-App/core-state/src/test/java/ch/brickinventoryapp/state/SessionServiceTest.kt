@@ -16,12 +16,12 @@ import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.model.appearance.Design
-import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.model.domain.AccountSettings
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AccountSync
 import ch.brickinventoryapp.session.AccountValues

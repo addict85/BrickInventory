@@ -45,6 +45,7 @@ interface SessionRepository {
  * steps of [AccountSync], [LoginFollowUp] and [SessionSignals] run.
  */
 @Singleton
+@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
 class SessionService @Inject constructor(
     private val prefs: SessionStore,
     private val signals: SessionSignals,

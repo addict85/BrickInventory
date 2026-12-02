@@ -17,6 +17,7 @@ import javax.inject.Inject
  * sign-out) and the notices about the session as a whole. Kept together so that
  * every such message goes through the one channel the activity shows.
  */
+@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
 class SessionSignals @Inject constructor(
     private val prefs: SessionStore,
     private val sessionExpired: SessionExpiredSignal,
