@@ -330,7 +330,9 @@ class GalleryViewModelTest {
     @Test
     fun `a set added offline is marked as waiting and counted`() {
         val vm = vm()
+        assertTrue("List loaded", vm.galleryState.value.sets.size == 2)
         runBlocking { t.store.queue.buffer(Editing.RecordSet(EntryRequest(setNumber = "10276-1", quantity = 2))) }
+        assertTrue("tile there", vm.galleryState.value.sets.any { it.setNumber == "10276-1" })
         assertEquals("marked", setOf("10276-1"), vm.galleryState.value.waiting)
         assertEquals("counted", 3, vm.galleryState.value.stats?.totalSets)
         assertEquals("copies", 4, vm.galleryState.value.stats?.totalQuantity)

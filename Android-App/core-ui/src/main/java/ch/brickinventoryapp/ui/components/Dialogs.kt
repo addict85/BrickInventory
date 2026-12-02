@@ -176,7 +176,7 @@ public fun addClosable(changed: Boolean): DialogProperties =
  * window width: that depended on the device, and without it the dialog stood edge-to-edge over the
  * full width. It centers itself; it never gets wider than 560 dp.
  */
-internal fun Modifier.windowEdge(): Modifier = padding(horizontal = WINDOW_EDGE)
+public fun Modifier.windowEdge(): Modifier = padding(horizontal = WINDOW_EDGE)
 
 private val WINDOW_EDGE = 24.dp
 
