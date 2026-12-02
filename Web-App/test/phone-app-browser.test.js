@@ -203,7 +203,7 @@ test('phone', { concurrency: 1, timeout: 240_000 }, async t => {
       e.focus(); const r = e.getBoundingClientRect();
       return { cls: e.className, text: e.textContent.trim(), upper: r.top, height: r.height }; })()`);
     assert.equal(focused.cls, 'skip-link', `first tab stop: ${JSON.stringify(focused)}`);
-    assert.equal(focused.text, 'Zum Inhalt');
+    assert.equal(focused.text, 'Zum Inhalt springen');
     assert.ok(
       focused.upper >= 0 && focused.height >= 24,
       `The skip link is not visible with focus: ${JSON.stringify(focused)}`,

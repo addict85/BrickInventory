@@ -13,6 +13,12 @@
  *      amount and currency are shown”
  *   D  catalogRow() again only with the own account ID → red: “catalog:
  *      set of the sub-account is present”
+ *   E  (02.12.) catalogSet() again `minifigs: m?.n || 0` → red: “catalog: the
+ *      figure count is the one the set detail shows” (0 instead of 2)
+ *   F  (02.12.) entries() in repository/trash.ts returns t.label unchanged again → red:
+ *      “trash: the colour comes apart from the name” (label „Brick 2 x 4 · Black“)
+ *   G  (02.12.) LABEL.teil again with the colour (concat_ws with PART.colorName) → red: same
+ *      test (the new part's label carries „Black“)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -25,7 +31,7 @@ const _req = buildAndRequire();
 const db = testData();
 const { dataOrSkip } = require('./helpers/db');
 const { testServer } = require('./helpers/server');
-const { holdsSet } = require('./helpers/inventory');
+const { holdsSet, catalogSet } = require('./helpers/inventory');
 
 test('import, storage locations, foreign currency and catalog on the server', {
   concurrency: 1,
@@ -135,5 +141,44 @@ test('import, storage locations, foreign currency and catalog on the server', {
     const r = await hole('/catalog/sets/99161-1');
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.deepEqual([r.body.set.owned, r.body.set.owned_quantity], [true, 2]);
+  });
+
+  await t.test('catalog: the figure count is the one the set detail shows', async st => {
+    // Brickset's count, no Rebrickable inventory: the wanted detail read 0 next to a set detail with 2.
+    await catalogSet(db, '99162-1', { name: 'Figuren-Probe', minifigs: 2, provenance: 'csv' });
+    st.after(async () => {
+      await db.run("DELETE FROM set_catalog WHERE set_number = '99162-1'").catch(() => {});
+      await db.run("DELETE FROM rb_sets WHERE set_num = '99162-1'").catch(() => {});
+    });
+    const r = await hole('/catalog/sets/99162-1');
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.set.minifigs, 2);
+  });
+
+  await t.test('trash: the colour comes apart from the name', async st => {
+    // Older entries stored „name · English colour“; new ones store the name alone.
+    await db.run(
+      "INSERT INTO rb_colors (id, name, rgb, is_trans) VALUES (0, 'Black', '05131D', 'f') ON CONFLICT (id) DO NOTHING",
+    );
+    await db.run(
+      "INSERT INTO part_catalog (part_number, part_name) VALUES ('99163', 'Brick 2 x 4') ON CONFLICT DO NOTHING",
+    );
+    await db.run(
+      "INSERT INTO part_color_catalog (part_number, color_id, color_name) VALUES ('99163', 0, 'Black') ON CONFLICT DO NOTHING",
+    );
+    st.after(async () => {
+      await db.run("DELETE FROM part_color_catalog WHERE part_number = '99163'").catch(() => {});
+      await db.run("DELETE FROM part_catalog WHERE part_number = '99163'").catch(() => {});
+    });
+    await db.run(
+      `INSERT INTO trash (user_id, type, number, color_id, label, rows) VALUES ($1, 'teil', '99164', 0, 'Plate 1 x 2 · Black', '{}')`,
+      [uid],
+    );
+    const label = await _req('src/inventory/repository/trash.js').label(db, 'teil', uid, '99163', 0);
+    assert.equal(label, 'Brick 2 x 4', 'the stored label of a new entry');
+    const r = await hole('/trash');
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const old = r.body.entries.find(e => e.number === '99164');
+    assert.deepEqual([old?.label, old?.color_name], ['Plate 1 x 2', 'Black']);
   });
 });

@@ -12,7 +12,7 @@ import { addScopeParam } from './account-filter.js';
 import { accountCurrency } from './state.js';
 import { selectedOwner } from './account-locations.js';
 import { registerView } from './view-hooks.js';
-import { closeTakeover, confirmTakeover, deleteWantedItem, takeOverWantedItem } from './wanted-list.js';
+import { closeTakeover, conditionText, confirmTakeover, deleteWantedItem, takeOverWantedItem } from './wanted-list.js';
 import { wantedList } from './wanted-list.js';
 import { subscribe } from './events.js';
 import { attachSetSuggest } from './set-suggest.js';
@@ -61,7 +61,7 @@ function row(w) {
   // the detail, where quantity, price and condition are asked for anyway.
   const price =
     w.market_price != null
-      ? html`<span title="${tRaw('detail.market_price')}" class="price mk-price">${fmtN(w.market_price, w.currency || accountCurrency)}</span>`
+      ? html`<span class="mk-price-box"><span class="price-kind">${tRaw('wanted.market_price_of', { condition: conditionText(w.condition) })}</span><span class="price mk-price">${fmtN(w.market_price, w.currency || accountCurrency)}</span></span>`
       : html`<span class="mk-price text-mut mk-price-open" title="${tRaw('wanted.price_open_hint')}">${tRaw('wanted.price_open')}</span>`;
 
   const arg = `${w.set_number}|${w.condition}|${w.user_id}`;

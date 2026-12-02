@@ -52,7 +52,7 @@
   </style>
 </head>
 <body>
-<a class="skip-link" href="#content" data-i18n="a11y.skip_to_content">Zum Inhalt</a>
+<a class="skip-link" href="#content" data-i18n="a11y.skip_to_content">Zum Inhalt springen</a>
 <div id="start-skeleton" aria-hidden="true">
   <div class="sg-header"><svg width="28" height="28" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><rect x="18" y="38" width="84" height="68" rx="3" fill="#e63329"/><polygon points="18,38 30,20 102,20 102,38" fill="#cc2a21"/><polygon points="102,20 118,30 118,86 102,106" fill="#b5231c"/><rect x="24" y="54" width="72" height="40" rx="2" fill="#fff"/><rect x="29" y="58" width="46" height="15" rx="2" fill="#f5a800"/></svg>BrickInventory <span class="sg-extra">Manager</span></div>
   <div class="sg-bar"><i></i><i></i><i></i><i></i><i></i></div>
@@ -804,9 +804,12 @@
 
     <!-- ══ PARTS LIST ══ -->
     <div class="tab" id="tab-partslist">
-      <div class="ph col-05">
+      <div class="ph">
         <div><h1 class="ptitle" data-tab-title="partslist"><span class="ptitle-icon"></span><span data-i18n="nav.partslist">Bauliste</span></h1>
         <p class="ptitle-sub" data-i18n="pl.subtitle">Stellt die Teile eines oder mehrerer Sets zusammen — zum Nachbauen oder um Fehlendes zu bestellen.</p></div>
+      </div>
+      <!-- The same card as Preisvergleich and Lagerorte: the field no longer hangs right under the subtitle. -->
+      <div class="ssec full pl-card">
         <div class="pl-bar">
           <div class="pl-field">
             <label for="pl-setnr" data-i18n="pl.field_setnr">Setnummern (mehrere mit Komma trennen)</label>
@@ -1162,7 +1165,8 @@
           </div>
           <div class="fg" id="pw-pk-row" hidden><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="pw-pk" checked aria-describedby="pw-pk-hint" /> <span data-i18n="settings.password.revoke_passkeys">Auch alle Passkeys entfernen</span></label>
             <div class="text-small" id="pw-pk-hint" data-i18n="settings.password.revoke_passkeys_hint">Empfohlen: Ein Passkey, den jemand Fremdes angelegt hat, bliebe sonst gültig. Abwählen, wenn du nur dein Passwort erneuerst.</div></div>
-          <div class="account-footer"><button type="button" class="btn bp" id="btn-sav-pw" data-writing data-i18n="settings.password.change" data-ico="lock">Passwort ändern</button></div>
+          <p class="hint-warning" id="pw-signout-hint" data-i18n="settings.password.signs_out">Alle Geräte dieses Kontos werden abgemeldet – ausser diesem Browser.</p>
+          <div class="account-footer"><button type="button" class="btn bp" id="btn-sav-pw" data-writing aria-describedby="pw-signout-hint" data-i18n="settings.password.change" data-ico="lock">Passwort ändern</button></div>
         </form>
       </section>
 
@@ -1417,7 +1421,7 @@
                 <label for="household-invite-code" data-i18n="household.invite_code">Einladungscode</label>
                 <input class="mono-2 cursor-pointer" type="text" id="household-invite-code" readonly data-click="copyHouseholdInvite" />
               </div>
-              <button class="btn" data-click="copyHouseholdInvite"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span data-i18n="household.invite_copy">Kopieren</span></button>
+              <button type="button" class="btn bs" data-click="copyHouseholdInvite"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span data-i18n="household.invite_copy">Kopieren</span></button>
             </div>
           </div>
 
@@ -1762,7 +1766,7 @@
       <div class="fg"><label for="add-price" data-i18n="gallery.add.price">Kaufpreis (optional)</label>
         <span class="price-with-currency"><input inputmode="decimal" type="text" autocomplete="off" id="add-price" aria-describedby="add-price-hint" placeholder="z. B. 79,99" data-i18n="gallery.add.price_ph" data-i18n-attr="placeholder" data-i18n-amount="79.99" />
         <select id="add-currency" class="selection-compact" aria-label="Währung des Kaufpreises" data-i18n="capture.currency" data-i18n-attr="aria-label" data-currencies></select></span>
-        <div class="text-small space-top-3" id="add-price-hint" data-i18n="gallery.add.price_hint">Leer lassen: Es gilt der heutige Marktpreis, falls bekannt.</div></div>
+        <div class="text-small space-top-3" id="add-price-hint" data-i18n="gallery.add.price_hint">Leer lassen: Der heutige Marktpreis gilt als Kaufpreis, falls einer bekannt ist; sonst bleibt der Kaufpreis unbekannt.</div></div>
       <div class="fg"><label for="add-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="add-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
       <div class="fg"><label for="add-date" data-i18n="capture.bought_am">Gekauft am</label><input class="height-38" type="date" id="add-date" data-today /></div>
       <!-- Account choice: only visible in a household (see loadHouseholdMembers) -->
@@ -1817,25 +1821,23 @@
     <button type="button" class="zoom-button" aria-label="Bild vergrössern" data-i18n="common.zoom_image" data-i18n-attr="aria-label" data-zoom-click="openImageLightboxFromEl" aria-hidden="true" disabled><img id="mk-m-img" alt="" class="mimg zoombar" referrerpolicy="no-referrer" data-orig="/assets/set-placeholder.svg" /></button>
     <div id="mk-m-det"></div>
     <div id="mk-m-market-rows"></div>
+    <!-- Where to buy belongs to the prices; the footer keeps one row: more actions left, the one primary right. -->
+    <div class="wanted-detail-links">
+      <a id="mk-m-bricklink" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="catalog.buy_bricklink" data-ico="basket">Auf BrickLink kaufen</a>
+      <a id="mk-m-comparison" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="detail.compare" data-ico="monitoring">Preisvergleich</a>
+    </div>
     <div class="space-top-075" id="mk-m-price-chart">
       <h3 class="area-title space-bottom-4" data-i18n="detail.price_history">Preisverlauf</h3>
       <div class="sparkline-wrap" id="mk-m-sparkline-content"></div>
     </div>
-    <div class="mfooter spread flex-wrap gap-8">
-      <!-- The two purchase links SIDE BY SIDE, and below them … -->
-      <div class="wanted-detail-actions">
-        <div class="wanted-detail-buttons">
-          <a class="btn bs button-filled" id="mk-m-bricklink" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="catalog.buy_bricklink" data-ico="basket">Auf BrickLink kaufen</a>
-          <a class="btn bs button-filled" id="mk-m-comparison" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="detail.compare" data-ico="monitoring">Preisvergleich</a>
-        </div>
-        <button class="btn bp justify-center" id="mk-m-take" data-click="takeOverWantedDetail" data-i18n="wanted.take" data-ico="plus">Zur Sammlung hinzufügen</button>
-      </div>
+    <div class="mfooter spread gap-8 wanted-detail-footer">
       <details class="more-menu v-more open-up">
-        <summary class="btn bs" data-i18n="common.more_actions" data-ico="menu">Weitere Aktionen</summary>
+        <summary class="btn bs" aria-label="Weitere Aktionen" data-i18n="common.more_actions" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg><span class="more-word" data-i18n="common.more_actions">Weitere Aktionen</span></summary>
         <div class="more-list">
       <button class="btn bd" id="mk-m-del" data-click="deleteWantedDetail" aria-label="Von der Merkliste entfernen" data-i18n="wanted.remove" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="common.remove">Entfernen</span></button>
         </div>
       </details>
+      <button class="btn bp" id="mk-m-take" data-click="takeOverWantedDetail" data-i18n="wanted.take" data-ico="plus">Zur Sammlung hinzufügen</button>
     </div>
   </div>
 </div>
