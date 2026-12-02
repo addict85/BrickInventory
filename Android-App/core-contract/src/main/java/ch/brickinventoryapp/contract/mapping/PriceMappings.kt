@@ -50,6 +50,7 @@ fun SetPriceResponse.asView() = SetPriceView(
     avgPrice = avgPrice.asMoney(),
     qtyAvgPrice = qtyAvgPrice.asMoney(),
     noPrice = noPrice,
+    pnlAmount = pnlAmount.asMoney(),
 )
 
 fun CurrentPrice.asView() = CurrentPriceView(

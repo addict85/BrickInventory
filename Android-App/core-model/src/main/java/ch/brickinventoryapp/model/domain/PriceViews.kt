@@ -56,6 +56,8 @@ data class SetPriceView(
     val avgPrice: Money? = null,
     val qtyAvgPrice: Money? = null,
     val noPrice: Boolean = false,
+    /** Market minus the set's average purchase price, from the server; null without either. */
+    val pnlAmount: Money? = null,
 )
 
 data class CurrentPriceView(

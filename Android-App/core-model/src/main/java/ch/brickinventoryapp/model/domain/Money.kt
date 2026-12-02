@@ -11,9 +11,6 @@ import java.math.RoundingMode
  */
 @JvmInline
 value class Money(val tenThousandths: Long) : Comparable<Money> {
-    /** Only for the set detail's market-minus-purchase tile: the server sends both prices there, not the difference. */
-    operator fun minus(other: Money) = Money(tenThousandths - other.tenThousandths)
-
     val positive: Boolean get() = tenThousandths > 0
 
     override fun compareTo(other: Money) = tenThousandths.compareTo(other.tenThousandths)

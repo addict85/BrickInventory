@@ -253,6 +253,9 @@ export const SetPriceResponse = z.looseObject({
   min_price: z.number().nullable(),
   max_price: z.number().nullable(),
   qty_avg_price: z.number().nullable(),
+  /** Market price (avg_price, else qty_avg_price) minus the set's avg_purchase_price, in cents; null
+   * without either. Optional: older servers did not send it. */
+  pnl_amount: z.number().nullable().optional(),
   no_price: z.boolean(),
   /** Why no price came (setPrice); then no_price is set. */
   error: z.string().optional(),

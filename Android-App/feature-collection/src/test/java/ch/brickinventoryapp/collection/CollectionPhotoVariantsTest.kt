@@ -133,7 +133,7 @@ class CollectionPhotoVariantsTest {
     // All numbers of a set fit together: market price 1'249.90, purchase price 1'049.00, i.e. +19.2 %.
     private fun detailExpensivePhoto(name: String, font: Float) {
         world.paths.responses["/api/v2/sets/75192-1/price"] =
-            """{"success":true,"set_number":"75192-1","currency":"CHF","avg_price":1249.9,"min_price":1180.0,"max_price":1320.0,"qty_avg_price":1249.9}"""
+            """{"success":true,"set_number":"75192-1","currency":"CHF","avg_price":1249.9,"min_price":1180.0,"max_price":1320.0,"qty_avg_price":1249.9,"pnl_amount":200.9}"""
         world.paths.responses["/api/v2/sets/75192-1/acquisitions"] = """{"success":true,"acquisitions":[
             {"id":1,"quantity":1,"purchase_price":1049.0,"condition":"N","currency":"CHF","created_at":"2026-03-14T10:00:00Z"}]}"""
         world.paths.responses["/api/v2/sets/75192-1"] = """{"success":true,"quantity":1,"set":{"set_number":"75192-1",

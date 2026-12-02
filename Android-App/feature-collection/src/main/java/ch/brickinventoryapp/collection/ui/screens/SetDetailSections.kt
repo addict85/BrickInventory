@@ -223,7 +223,8 @@ internal fun LazyListScope.setDetailValueTiles(set: SetView, price: SetPriceView
         // avg_price first: the market price is the plain average, not the quantity-weighted one.
         val marketPrice = price?.takeUnless { it.noPrice }?.let { it.avgPrice ?: it.qtyAvgPrice }
         val purchasePrice = set.displayPurchasePrice
-        val difference = if (marketPrice != null && purchasePrice != null) marketPrice - purchasePrice else null
+        // The gain in money comes from the server (pnl_amount), like every other gain.
+        val difference = price?.pnlAmount
         ValueTiles(
             // The same words as finances and watchlist instead of a dash that looked like a value.
             market = marketPrice?.let(fmtPrice) ?: stringResource(R.string.gallery_card_no_market),

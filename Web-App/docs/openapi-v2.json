@@ -23928,6 +23928,12 @@
               "null"
             ]
           },
+          "pnl_amount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "no_price": {
             "type": "boolean"
           },

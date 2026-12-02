@@ -4,6 +4,8 @@ import { normalizeSetNumber } from '../infra/setNumber';
 import type { ConditionState } from '../infra/validate';
 import type { CsvImportReport } from '../infra/csvExport';
 import * as repo from './repository/setDetail';
+import { setEntryMetrics } from './repository/sets';
+import { inTenThousandths, toCents } from '../infra/money';
 import { attempts } from '../infra/result';
 import type { SetsContext } from './context';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
@@ -29,10 +31,14 @@ export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer
       avg_price: null,
       max_price: null,
       qty_avg_price: null,
+      pnl_amount: null,
       no_price: true,
       error: price.error.reason,
     };
   const pd = price.value;
+  const noPrice = !!(pd as { no_price?: boolean }).no_price;
+  const market = noPrice ? null : (pd.avg_price ?? pd.qty_avg_price);
+  const purchase = (await setEntryMetrics(sk.db, scope, sn))?.avg_purchase_price;
   return {
     set_number: sn,
     currency,
@@ -41,8 +47,17 @@ export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer
     max_price: pd.max_price,
     qty_avg_price: pd.qty_avg_price,
     from_cache: pd.from_cache,
-    no_price: !!(pd as { no_price?: boolean }).no_price,
+    pnl_amount: marketMinusPurchase(market, purchase),
+    no_price: noPrice,
   };
+}
+
+/** The set detail's gain tile: market price against the set's average purchase price, the same
+ * avg_purchase_price the set response carries. Computed here so that no client subtracts money. */
+function marketMinusPurchase(market: unknown, purchase: unknown): number | null {
+  const m = inTenThousandths(market);
+  const p = inTenThousandths(purchase);
+  return m === null || p === null ? null : toCents(m - p);
 }
 
 /** The currency from the settings, not from the request: two sources

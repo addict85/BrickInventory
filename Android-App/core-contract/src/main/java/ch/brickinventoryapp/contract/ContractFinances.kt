@@ -309,6 +309,7 @@ data class SetPriceResponse(
     @SerialName("min_price") val minPrice: Double?,
     @SerialName("max_price") val maxPrice: Double?,
     @SerialName("qty_avg_price") val qtyAvgPrice: Double?,
+    @SerialName("pnl_amount") val pnlAmount: Double? = null,
     @SerialName("no_price") val noPrice: Boolean,
     @SerialName("error") val error: String = "",
 )

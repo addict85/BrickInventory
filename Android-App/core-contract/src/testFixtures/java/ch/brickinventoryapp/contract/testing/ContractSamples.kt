@@ -3065,6 +3065,7 @@ fun testSetPriceResponse(
     minPrice: Double? = null,
     maxPrice: Double? = null,
     qtyAvgPrice: Double? = null,
+    pnlAmount: Double? = null,
     noPrice: Boolean = false,
     error: String = "",
 ): SetPriceResponse = SetPriceResponse(
@@ -3076,6 +3077,7 @@ fun testSetPriceResponse(
     minPrice = minPrice,
     maxPrice = maxPrice,
     qtyAvgPrice = qtyAvgPrice,
+    pnlAmount = pnlAmount,
     noPrice = noPrice,
     error = error,
 )
