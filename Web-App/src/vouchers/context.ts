@@ -8,7 +8,7 @@ import * as pdfTickets from './repository/pdfTickets';
 import type { SettingsServices } from '../settings';
 import type { AccountServices } from '../account';
 import type { JobsServices } from '../jobQueue';
-import type { ForeignSourcesServices } from '../externalSources';
+import type { ExternalSourcesServices } from '../externalSources';
 import type { Compartments } from '../infra/cache';
 import type { Clock } from '../infra/clock';
 
@@ -18,7 +18,7 @@ export interface VoucherDependencies {
   settings: SettingsServices;
   account: AccountServices;
   throttle: ThrottleServices;
-  externalSources: ForeignSourcesServices;
+  externalSources: ExternalSourcesServices;
   /** For the nightly run: each account's cards under that account's row security. */
   jobQueue: JobsServices;
   /** Sessions of balance lookups of this set of services. */

@@ -1,9 +1,9 @@
-import { jobKind, type Login } from '../jobQueue';
+import { jobKind, type JobKindRegistration } from '../jobQueue';
 import { CsvImportPayload, runImportFrom } from './importJobs';
 import type { CollectionContext } from './context';
 
 /** With `quelle` an import a request waits on; without it, the set CSV. */
-export function collectionJobKinds(k: CollectionContext): Login[] {
+export function collectionJobKinds(k: CollectionContext): JobKindRegistration[] {
   return [
     jobKind({
       kind: 'csv_import',

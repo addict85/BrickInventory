@@ -1349,4 +1349,67 @@
         <item quantity="one">%1$d Element in den Papierkorb gelegt</item>
         <item quantity="other">%1$d Elemente in den Papierkorb gelegt</item>
     </plurals>
+    <!-- Management texts sent as codes by the server (TextPart, Web-App/src/contract/management.ts). -->
+    <string name="mgmt_tile_csvImport">CSV-Import (Rebrickable)</string>
+    <string name="mgmt_tile_blIds">BrickLink-IDs nachladen</string>
+    <string name="mgmt_tile_instrQueue">Anleitungen herunterladen</string>
+    <string name="mgmt_tile_priceJob">Preise aktualisieren</string>
+    <string name="mgmt_tile_imgDl">Bild-Download (CDN)</string>
+    <string name="mgmt_tile_pdfJobs">PDF-Aufträge</string>
+    <string name="mgmt_tile_bricksetRetry">Brickset: erneute Versuche</string>
+    <string name="mgmt_part_part_mapped">%1$d / %2$d zugeordnet</string>
+    <string name="mgmt_part_nothing_to_map">Nichts zuzuordnen</string>
+    <string name="mgmt_part_pending">%1$d ausstehend</string>
+    <string name="mgmt_part_all_done">Alle erledigt</string>
+    <string name="mgmt_part_none_pending">Keine ausstehenden Einträge</string>
+    <string name="mgmt_part_none_images">Keine Bilder vorhanden</string>
+    <string name="mgmt_part_never_ran">Auftrag noch nicht gelaufen</string>
+    <string name="mgmt_part_no_run">seit %1$d min kein Durchgang</string>
+    <string name="mgmt_part_new_search">↻ suche fehlende Bilder …</string>
+    <string name="mgmt_part_reloaded">↻ %1$d/%2$d fehlende neu geladen</string>
+    <string name="mgmt_part_no_active">Gerade läuft nichts</string>
+    <string name="mgmt_part_holding">Bestand:</string>
+    <string name="mgmt_part_updated_errors">%1$d aktualisiert, %2$d Fehler — %3$ss</string>
+    <string name="mgmt_part_percent">%1$s %%</string>
+    <string name="mgmt_part_megabytes">%1$s MB</string>
+    <string name="mgmt_part_instruction_pending">%1$s · %2$d ausstehend</string>
+    <string name="mgmt_part_images_found">%1$d Set(s), %2$d Teil(e), %3$d Minifig(s)</string>
+    <string name="mgmt_part_loaded">%1$d / %2$d geladen</string>
+    <string name="mgmt_part_images_all_cached">Alle Bilder gespeichert</string>
+    <plurals name="mgmt_part_all_mapped">
+        <item quantity="one">%1$d zugeordnet</item>
+        <item quantity="other">Alle %1$d zugeordnet</item>
+    </plurals>
+    <plurals name="mgmt_part_retry_ready">
+        <item quantity="one">%1$d Set bereit für einen neuen Versuch, %2$d warten</item>
+        <item quantity="other">%1$d Sets bereit für einen neuen Versuch, %2$d warten</item>
+    </plurals>
+    <plurals name="mgmt_part_wait_tomorrow">
+        <item quantity="one">%1$d Set wartet auf morgen</item>
+        <item quantity="other">%1$d Sets warten auf morgen</item>
+    </plurals>
+    <plurals name="mgmt_part_images_loading">
+        <item quantity="one">%1$d Bild wird geladen</item>
+        <item quantity="other">%1$d Bilder werden geladen</item>
+    </plurals>
+    <plurals name="mgmt_part_images_open">
+        <item quantity="one">%1$d Bild noch nicht gespeichert</item>
+        <item quantity="other">%1$d Bilder noch nicht gespeichert</item>
+    </plurals>
+    <plurals name="mgmt_part_imgs_cached">
+        <item quantity="one">%1$d Bild gespeichert</item>
+        <item quantity="other">Alle %1$d Bilder gespeichert</item>
+    </plurals>
+    <plurals name="mgmt_part_catalog_queue">
+        <item quantity="one">%1$d Katalogbild in der Warteschlange</item>
+        <item quantity="other">%1$d Katalogbilder in der Warteschlange</item>
+    </plurals>
+    <plurals name="mgmt_part_pdf_running">
+        <item quantity="one">%1$d PDF wird erstellt</item>
+        <item quantity="other">%1$d PDFs werden erstellt</item>
+    </plurals>
+    <plurals name="mgmt_part_pdf_ready">
+        <item quantity="one">%1$d PDF bereit zum Herunterladen</item>
+        <item quantity="other">%1$d PDFs bereit zum Herunterladen</item>
+    </plurals>
 </resources>

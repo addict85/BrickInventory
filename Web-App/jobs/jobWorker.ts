@@ -39,7 +39,7 @@ function holdLease(d: JobsServices, a: JobRow, ac: AbortController, deadlineSec:
   const renew = async () => {
     if (ac.signal.aborted) return;
     const ok = await d.heartbeat(a, deadlineSec).catch((e: unknown) => {
-      logAndContinue(`auftraege:pacht ${a.type}`)(e);
+      logAndContinue(`jobs:lease ${a.type}`)(e);
       return true;
     });
     if (!ok) ac.abort(new JobLost());
@@ -70,12 +70,12 @@ function progressChain(d: JobsServices, a: JobRow, ac: AbortController, deadline
 
 /** What no longer runs would otherwise stay on 'running' until the deadline; the deadline also heals an error here. */
 async function backToTable(d: JobsServices, a: JobRow): Promise<void> {
-  await d.giveBack(a).catch(logAndContinue('auftraege:zurückgeben'));
+  await d.giveBack(a).catch(logAndContinue('jobs:give-back'));
 }
 
 /** Also after a final error, otherwise the schedule would end; without a schedule nothing. */
 async function followUpPlan(d: JobsServices, a: JobRow): Promise<void> {
-  await d.planNext(a.type).catch(logAndContinue(`auftraege:plan ${a.type}`));
+  await d.planNext(a.type).catch(logAndContinue(`jobs:plan ${a.type}`));
 }
 
 function contextFor(
@@ -208,7 +208,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
     running.set(a.id, current);
     // No frame around the run: the execution sets it per account (inNamesOfJob).
     current.done = runJobFrom(d, a, ac, editor[a.type], deadlineSec, () => ended)
-      .catch(logAndContinue(`auftraege:${a.type}`))
+      .catch(logAndContinue(`jobs:${a.type}`))
       .finally(() => running.delete(a.id));
     return current;
   }

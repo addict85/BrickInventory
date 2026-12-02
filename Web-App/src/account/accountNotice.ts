@@ -79,7 +79,7 @@ export function hintInBackground(
   // A trace in the log even without a mail address; without name and label, which are typed freely.
   // Keys as in the login events, which monitoring reads.
   log.info(`[account] ${kind}`, { event: kind, account: uid });
-  reportAccountChange(k, uid, kind, { ...details, name }).catch(logAndContinue(`konto:hinweismail ${kind}`));
+  reportAccountChange(k, uid, kind, { ...details, name }).catch(logAndContinue(`account:notice-mail ${kind}`));
 }
 
 /** To all administrators: nobody should appoint an administrator or dismantle protection unnoticed. */
@@ -87,7 +87,7 @@ export function adminHintInBackground(k: AccountContext, kind: AccountNotice, de
   k.accounts
     .activeAdmin()
     .then(ids => Promise.all(ids.map(id => reportAccountChange(k, id, kind, details))))
-    .catch(logAndContinue(`konto:verwalterhinweis ${kind}`));
+    .catch(logAndContinue(`account:admin-notice ${kind}`));
 }
 
 /** After joining, the owner learns by mail whom they joined; in the background,

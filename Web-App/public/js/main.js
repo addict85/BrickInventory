@@ -52,6 +52,7 @@ import './account.js';
 import './dialogs.js';
 import './progress.js';
 import './job-names.js';
+import './text-parts.js';
 import './monitor.js';
 import './components.js';
 import './confirm-prompt.js';

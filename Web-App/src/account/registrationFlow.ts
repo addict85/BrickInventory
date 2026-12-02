@@ -74,7 +74,7 @@ async function newAccount(k: AccountContext, r: Registration): Promise<boolean> 
   }).catch(asDuplicate('username_or_email_taken'));
   if (newId)
     await inSystemContext('registrierung', () => k.settings.setUserSetting(newId, 'language', r.lang)).catch(
-      logAndContinue(`registrierung:sprache ${newId}`),
+      logAndContinue(`registration:language ${newId}`),
     );
   const several = (await k.accounts.openRegistrations(r.email)) > 1;
   return sendOut(basis => k.mail.mailVerification(r.email, token, basis, r.lang, 'registrierung', several));

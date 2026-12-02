@@ -120,6 +120,7 @@ const COMPONENTS = [
   'progress.js',
   'job-names.js',
   'job-list.js',
+  'text-parts.js',
   'monitor.js',
   // The login mask (session.js) shows these; they have no screen of their own.
   'login-panels.js',

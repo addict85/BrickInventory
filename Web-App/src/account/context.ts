@@ -36,14 +36,14 @@ export interface AccountDependencies {
 
 /** Credentials are under row-level security (0112): only whoever works without an account
  * or across all accounts gets the system frame; what an account reads about itself runs without it. */
-const WITHOUT_ACCOUNT = 'Anmeldung oder Token-Prüfung: Es gibt noch kein Konto, für das der Zeilenschutz gälte';
-const ALL_ACCOUNTS = 'Aufräumen über alle Konten';
-const FOREIGN_ACCOUNT = 'Verwaltung oder Passwort vergessen: ändert ein Konto, das die Anfrage nicht trägt';
-const SYSTEM_ROLE_ONLY = 'Passwort-Hash oder Sitzungsspeicher: nur die Systemrolle darf sie lesen';
-const TAKEOVER = 'Verwalterübernahme: Verwalter und Ziel sind verschiedene Konten';
-const ACCESS = 'Passwort, Rechte, Adresse und Sitzungsversion schreibt nur die Systemrolle (0117)';
-const ADDRESS = 'Adressen und Links liest nur die Systemrolle (0121)';
-const ALL_NAMES = 'Fremde Konten: Die Laufzeitrolle sieht nur das eigene und den Haushalt (0121)';
+const WITHOUT_ACCOUNT = 'Sign-in or token check: there is no account yet for row security to apply to';
+const ALL_ACCOUNTS = 'Cleanup across all accounts';
+const FOREIGN_ACCOUNT = 'Administration or forgotten password: changes an account the request does not carry';
+const SYSTEM_ROLE_ONLY = 'Password hash or session store: only the system role may read them';
+const TAKEOVER = 'Admin takeover: admin and target are different accounts';
+const ACCESS = 'Only the system role writes password, rights, address and session version (0117)';
+const ADDRESS = 'Only the system role reads addresses and links (0121)';
+const ALL_NAMES = 'Other accounts: the runtime role sees only its own and the household (0121)';
 
 /** The setup state of the start page: accounts at all, and whether the start password still applies. */
 const setupAccess = (db: Db) => ({
@@ -70,7 +70,7 @@ const accountAccess = (db: Db) => ({
     openRegistrations: asSystem(db, ADDRESS, accounts.openRegistrations),
     switchRegistrationFree: asSystem(db, ACCESS, accounts.switchRegistrationFree),
     pendingWithoutLink: asSystem(db, ADDRESS, accounts.pendingWithoutLink),
-    allAccounts: asSystem(db, 'Verwaltung: liest alle Konten', accounts.allAccounts),
+    allAccounts: asSystem(db, 'Administration: reads all accounts', accounts.allAccounts),
     allAddresses: asSystem(db, ADDRESS, accounts.allAddresses),
     activeAdmin: asSystem(db, ADDRESS, accounts.activeAdmin),
     addAccountOne: asSystem(db, ACCESS, accounts.addAccountOne),
@@ -90,7 +90,7 @@ const accountAccess = (db: Db) => ({
     accountAfterResetToken: asSystem(db, ADDRESS, accounts.accountAfterResetToken),
     resetSetPasswordAfter: asSystem(db, ACCESS, accounts.resetSetPasswordAfter),
     accessesOfAccount: bound(db)(accounts.accessesOfAccount),
-    tokenState: asSystem(db, 'Token-Prüfung: sucht über den Hash, ohne Konto', accounts.tokenState),
+    tokenState: asSystem(db, 'Token check: looks up by hash, without an account', accounts.tokenState),
     deleteAccess: bound(db)(accounts.deleteAccess),
     deleteOtherAccesses: bound(db)(accounts.deleteOtherAccesses),
     deleteOtherSessions: asSystem(db, SYSTEM_ROLE_ONLY, accounts.deleteOtherSessions),
@@ -107,21 +107,21 @@ const accountAccess = (db: Db) => ({
 const sessionAccess = (db: Db) => ({
   qrPairing: {
     cleanQrPairingsOn: asSystem(db, ALL_ACCOUNTS, qrPairing.cleanQrPairingsOn),
-    createQrPairing: asSystem(db, 'Das Gerät ohne Konto legt die Kopplung an', qrPairing.createQrPairing),
+    createQrPairing: asSystem(db, 'The device without an account creates the pairing', qrPairing.createQrPairing),
     report: asSystem(db, WITHOUT_ACCOUNT, qrPairing.report),
     afterPickup: asSystem(db, WITHOUT_ACCOUNT, qrPairing.afterPickup),
     qrPairingOfAccount: bound(db)(qrPairing.qrPairingOfAccount),
     markPickedUp: asSystem(db, WITHOUT_ACCOUNT, qrPairing.markPickedUp),
-    markConfirmed: asSystem(db, 'Die Zeile trägt das Konto erst mit der Bestätigung', qrPairing.markConfirmed),
-    countQrFailedAttempt: asSystem(db, 'wie markiereBestaetigt', qrPairing.countQrFailedAttempt),
-    markRejected: asSystem(db, 'Auch das Gerät ohne Konto lehnt ab', qrPairing.markRejected),
+    markConfirmed: asSystem(db, 'The row carries the account only once confirmed', qrPairing.markConfirmed),
+    countQrFailedAttempt: asSystem(db, 'as markConfirmed', qrPairing.countQrFailedAttempt),
+    markRejected: asSystem(db, 'The device without an account may reject too', qrPairing.markRejected),
   },
   takeovers: {
     scheduleTermination: asSystem(db, TAKEOVER, takeovers.scheduleTermination),
     adminOrJustBeen: asSystem(db, TAKEOVER, takeovers.adminOrJustBeen),
     takeDue: asSystem(db, TAKEOVER, takeovers.takeDue),
     abortTakeovers: asSystem(db, TAKEOVER, takeovers.abortTakeovers),
-    targetToAbort: asSystem(db, 'Abbruch-Link: Die Anfrage trägt kein Konto', takeovers.targetToAbort),
+    targetToAbort: asSystem(db, 'Abort link: the request carries no account', takeovers.targetToAbort),
     announced: asSystem(db, TAKEOVER, takeovers.announced),
   },
   startAdmin: {
@@ -133,7 +133,7 @@ const sessionAccess = (db: Db) => ({
     validToken: asSystem(db, WITHOUT_ACCOUNT, accesses.validToken),
     endOverlap: asSystem(db, WITHOUT_ACCOUNT, accesses.endOverlap),
     touchToken: asSystem(db, WITHOUT_ACCOUNT, accesses.touchToken),
-    createToken: asSystem(db, 'Anmeldung: Die Sitzung des neuen Tokens trägt noch kein Konto', accesses.insertToken),
+    createToken: asSystem(db, 'Sign-in: the new token’s session carries no account yet', accesses.insertToken),
     lockSwapSource: bound(db)(accesses.lockSwapSource),
     unusedSuccessor: bound(db)(accesses.unusedSuccessor),
     deleteFamily: bound(db)(accesses.deleteFamily),
@@ -144,12 +144,12 @@ const sessionAccess = (db: Db) => ({
     deleteOrphanedConsumed: asSystem(db, ALL_ACCOUNTS, accesses.deleteOrphanedConsumed),
     deleteToken: asSystem(
       db,
-      'Abmelden mit einem Token, dessen Konto die Anfrage nicht mehr trägt',
+      'Sign-out with a token whose account the request no longer carries',
       accesses.deleteTokenRow,
     ),
     deleteTokensOfAccount: asSystem(db, FOREIGN_ACCOUNT, accesses.deleteTokensOfAccount),
     capSessions: asSystem(db, SYSTEM_ROLE_ONLY, accesses.capSessions),
-    capTokens: asSystem(db, 'Anmeldung: Die Sitzung des neuen Tokens trägt noch kein Konto', accesses.capTokens),
+    capTokens: asSystem(db, 'Sign-in: the new token’s session carries no account yet', accesses.capTokens),
     deleteSessionsOfAccount: asSystem(db, SYSTEM_ROLE_ONLY, accesses.deleteSessionsOfAccount),
     sessionsOfAccount: asSystem(db, SYSTEM_ROLE_ONLY, accesses.sessionsOfAccount),
     endSessionRow: asSystem(db, SYSTEM_ROLE_ONLY, accesses.endSessionRow),

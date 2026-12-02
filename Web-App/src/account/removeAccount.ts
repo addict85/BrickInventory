@@ -41,7 +41,7 @@ export async function removeAccountFiles(k: AccountContext, target: number): Pro
     await deleteAccountFiles(target);
     return 'entfernt';
   } catch (e) {
-    reportError(`konto:dateien ${target}`, e);
+    reportError(`account:files ${target}`, e);
     await k.jobQueue.placeJobOne(
       'account_files',
       { user_id: target },

@@ -130,7 +130,7 @@ export async function createVoucherWithPdf(
       return { ...z, pdf_path: relPath };
     });
   } catch (e) {
-    for (const file of written) await fs.promises.unlink(file).catch(withoutMissingFile('gutschein:pdf zurücknehmen'));
+    for (const file of written) await fs.promises.unlink(file).catch(withoutMissingFile('voucher:revert-pdf'));
     throw e;
   }
 }
@@ -236,7 +236,7 @@ export async function purgeDeletedVouchers(k: VoucherContext): Promise<number> {
   const rows = await repo(k).purgeDeleted(restoreWindowStart(k));
   for (const z of rows) {
     const file = z.pdf_path ? voucherFile(z.user_id, z.pdf_path) : null;
-    if (file) await fs.promises.unlink(file).catch(withoutMissingFile('gutschein:pdf löschen'));
+    if (file) await fs.promises.unlink(file).catch(withoutMissingFile('voucher:delete-pdf'));
   }
   return rows.length;
 }
@@ -265,7 +265,7 @@ export async function releasePdf(k: VoucherContext, uid: number, id: number | nu
 export async function voucherPdf(k: VoucherContext, uid: number, id: number): Promise<Buffer> {
   const z = await existing(k, uid, id);
   const file = z.pdf_path ? voucherFile(uid, z.pdf_path) : null;
-  const pdf = file ? await readVoucherPdf(file).catch(withoutMissingFile('gutschein:pdf lesen', null)) : null;
+  const pdf = file ? await readVoucherPdf(file).catch(withoutMissingFile('voucher:read-pdf', null)) : null;
   // Without an original (or with a lost one) the voucher is still downloadable, in LEGO's layout.
   return pdf ?? fillTemplate({ number: z.number, pin: z.pin, amount: Number(z.amount), currency: z.currency });
 }

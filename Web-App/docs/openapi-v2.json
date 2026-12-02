@@ -18364,10 +18364,10 @@
           "set_number": {
             "type": "string"
           },
-          "hints": {
+          "findings": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/TextPart"
             }
           },
           "database": {
@@ -18514,7 +18514,7 @@
         "required": [
           "success",
           "set_number",
-          "hints",
+          "findings",
           "database",
           "local",
           "proxy",
@@ -19062,10 +19062,18 @@
             ]
           },
           "text": {
+            "deprecated": true,
+            "description": "deprecated, dropped with API version 3; use parts instead",
             "type": [
               "string",
               "null"
             ]
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextPart"
+            }
           }
         },
         "additionalProperties": {}
@@ -19269,6 +19277,8 @@
             ]
           },
           "label": {
+            "deprecated": true,
+            "description": "deprecated, dropped with API version 3; use the key in jobs instead",
             "type": "string"
           },
           "status": {
@@ -19285,6 +19295,8 @@
             "maximum": 9007199254740991
           },
           "sub": {
+            "deprecated": true,
+            "description": "deprecated, dropped with API version 3; use sub_parts instead",
             "type": [
               "string",
               "null"
@@ -19293,40 +19305,15 @@
           "sub_parts": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "code": {
-                  "type": "string"
-                },
-                "values": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": [
-                      "string",
-                      "number"
-                    ]
-                  }
-                },
-                "ago": {
-                  "type": "string",
-                  "const": "holding"
-                }
-              },
-              "required": [
-                "code"
-              ],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/TextPart"
             }
           }
         },
         "required": [
-          "label",
           "status",
           "progress",
-          "total"
+          "total",
+          "sub_parts"
         ],
         "additionalProperties": {}
       },
@@ -24498,6 +24485,34 @@
           "preset"
         ],
         "additionalProperties": {}
+      },
+      "TextPart": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "values": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          },
+          "ago": {
+            "type": "string",
+            "const": "holding"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false
       },
       "TlsState": {
         "type": "object",

@@ -8,6 +8,7 @@ import { reportAtField, toast, showError } from './messages.js';
 import { LANG, locale, t, tRaw } from '../i18n.js';
 import { showJobs } from './job-list.js';
 import { viewState } from './view-state.js';
+import { textFromParts } from './text-parts.js';
 /** @typedef {import('../../frontend-types/contract').JobPause} QueuePause */
 /** @typedef {import('../../frontend-types/contract').Job} QueueJob */
 /** @typedef {import('../../frontend-types/contract').JobStatus} JobStatus */
@@ -120,67 +121,6 @@ function openLogViewer() {
   win.document.close();
 }
 
-/** One spelled-out key per server code, so every key can be found by searching. */
-/** @type {Record<string, (w?: Record<string, string | number>) => string>} */
-const SUB_TEXTS = {
-  part_mapped: w => tRaw('monitor.sub.part_mapped', w),
-  // At 0 the plural form said "all 0 …".
-  all_mapped: w => tRaw(Number(w?.n) === 0 ? 'monitor.sub.nichts_to_assign' : 'monitor.sub.all_mapped', w),
-  pending: w => tRaw('monitor.sub.pending', w),
-  all_done: w => tRaw('monitor.sub.all_done', w),
-  none_pending: w => tRaw('monitor.sub.none_pending', w),
-  retry_ready: w => tRaw('monitor.sub.retry_ready', w),
-  wait_tomorrow: w => tRaw('monitor.sub.wait_morgen', w),
-  images_loading: w => tRaw('monitor.sub.images_load', w),
-  images_open: w => tRaw('monitor.sub.images_open', w),
-  imgs_cached: w => tRaw(Number(w?.n) === 0 ? 'monitor.sub.none_images' : 'monitor.sub.imgs_cached', w),
-  catalog_queue: w => tRaw('monitor.sub.catalog_warteschlange', w),
-  never_ran: w => tRaw('monitor.sub.job_nie', w),
-  no_run: w => tRaw('monitor.sub.no_run', w),
-  new_search: w => tRaw('monitor.sub.new_search', w),
-  reloaded: w => tRaw('monitor.sub.new_loaded', w),
-  pdf_running: w => tRaw('monitor.sub.pdf_running', w),
-  pdf_ready: w => tRaw('monitor.sub.pdf_ready', w),
-  no_active: w => tRaw('monitor.sub.no_active', w),
-  holding: w => tRaw('monitor.sub.stock', w),
-};
-
-/**
- * Subtitle from the server's codes (src/management/service.ts); the sentences are only in the language files.
- * An unknown code (newer server) falls back to the server's text.
- * @param {{ code: string, values?: Record<string, string | number>, ago?: string }[]} parts @param {string} sub
- */
-function subFromCodes(parts, sub) {
-  const text = (/** @type {string} */ code, /** @type {Record<string, string | number> | undefined} */ values) => {
-    const f = Object.hasOwn(SUB_TEXTS, code) ? SUB_TEXTS[code] : null;
-    return f ? f(values) : null;
-  };
-  const pieces = parts.map(t => {
-    const s = text(t.code, t.values);
-    return s === null ? null : (t.ago ? (text(t.ago, undefined) ?? '') + ' ' : '') + s;
-  });
-  return pieces.includes(null) ? translateJobSub(sub) : pieces.join(' · ');
-}
-
-/** The server's job subtitle in the user's language: the jobs do not know it. @param {string} sub */
-function translateJobSub(sub) {
-  if (!sub) return '';
-  let m;
-  m = sub.match(/^Alle (\d+) gemappt$/);
-  if (m) return SUB_TEXTS.all_mapped({ n: Number(m[1]) });
-  if (sub === 'Alle erledigt') return tRaw('monitor.sub.all_done');
-  m = sub.match(/^Alle (\d+) Bilder gecacht$/);
-  if (m) return SUB_TEXTS.imgs_cached({ n: Number(m[1]) });
-  if (sub === 'Alle Bilder gecacht') return tRaw('monitor.sub.imgs_cached', { n: '' }).trim();
-  if (/^Keine aktiven/.test(sub)) return tRaw('monitor.sub.no_active');
-  m = sub.match(/^(\d+) Sets bereit zum Retry, (\d+) warten$/);
-  if (m) return tRaw('monitor.sub.retry_ready', { n: m[1], w: m[2] });
-  m = sub.match(/^(\d+) aktualisiert, (\d+) Fehler — ([\d.]+)s$/);
-  if (m) return tRaw('monitor.sub.updated_errors', { upd: m[1], err: m[2], sec: m[3] });
-  if (sub === 'Starte\u2026' || sub === 'Starte...') return tRaw('monitor.starting');
-  return sub; // unknown: unchanged
-}
-
 // Saves a service's schedule. payload = {time:"HH:MM"} or {minutes:n}; confirmed at the field.
 /**
  * @param {string} name
@@ -232,7 +172,7 @@ export async function loadSchedules() {
     el,
     html`<div class="tw"><table class="dt mon-table" aria-label="${tRaw('settings.schedules')}">
       <thead><tr><th>${tRaw('monitor.col.service')}</th><th>${tRaw('monitor.col.schedule')}</th></tr></thead>
-      <tbody>${rows.map(([k, j]) => html`<tr><td>${serviceName(k, j)}</td><td>${schedInput(d.schedules, k)}</td></tr>`)}</tbody>
+      <tbody>${rows.map(([k]) => html`<tr><td>${serviceName(k)}</td><td>${schedInput(d.schedules, k)}</td></tr>`)}</tbody>
     </table></div>`,
   );
 }
@@ -287,8 +227,8 @@ const actions = (/** @type {string} */ k, /** @type {JobStatus} */ j) =>
       ? html`<button class="btn bs btn-sm" type="button" data-click="toggleBricksetQueue" data-self="1"><span>${tRaw('monitor.show')}</span></button>`
       : '',
   ].filter(Boolean);
-const serviceName = (/** @type {string} */ k, /** @type {JobStatus} */ j) =>
-  tRaw('monitor.job.' + k) !== 'monitor.job.' + k ? tRaw('monitor.job.' + k) : j.label || k;
+const serviceName = (/** @type {string} */ k) =>
+  tRaw('monitor.job.' + k) !== 'monitor.job.' + k ? tRaw('monitor.job.' + k) : k;
 
 /** Fixed keys instead of composed ones; the text as in the log (src/http/proxyHint.ts). */
 const PROXY_HINT = {
@@ -299,11 +239,11 @@ const PROXY_HINT = {
 
 /** @param {string} k @param {JobStatus} j @param {Record<string, import('../../frontend-types/contract').JobSchedule> | null | undefined} schedules */
 function serviceRow(k, j, schedules) {
-  const sub = j.sub_parts?.length ? subFromCodes(j.sub_parts, j.sub ?? '') : translateJobSub(j.sub ?? '');
+  const sub = textFromParts(j.sub_parts);
   return html`<tr>
-          <td><span class="mon-name">${jobIconSvg(k === 'bricksetRetry' ? 'brickset' : k)}${serviceName(k, j)}</span></td>
+          <td><span class="mon-name">${jobIconSvg(k === 'bricksetRetry' ? 'brickset' : k)}${serviceName(k)}</span></td>
           <td><span class="mon-state mon-${j.status || 'idle'}">${statusIcon(j.status, j)} ${jobState(j.status)}</span>
-            ${j.sub_parts?.length || j.sub ? html`<div class="mon-quiet">${sub}</div>` : ''}${j.status === 'running' && j.total > 0 ? bar(j.progress, j.total) : ''}</td>
+            ${sub ? html`<div class="mon-quiet">${sub}</div>` : ''}${j.status === 'running' && j.total > 0 ? bar(j.progress, j.total) : ''}</td>
           <td>${schedText(schedules, k)}</td>
           <td>${j.lastRun ? fmtDate(/** @type {string} */ (j.lastRun), 'when') : ''}</td>
           <td><div class="mon-buttons">${actions(k, j).length ? actions(k, j) : html`<span class="mon-quiet">–</span>`}</div></td>

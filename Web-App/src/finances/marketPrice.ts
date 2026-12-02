@@ -22,7 +22,7 @@ export async function currentMarketPrice(
   const effectiveCond = condition || (await k.settings.userDefaultCondition(userId));
   // condition as a hint: when creating, there is no acquisition yet from which
   // the price run could read the condition.
-  await fetchPriceForSet(k, setNumber, userId, condition).catch(logAndContinue('marktpreis:preisFuerSetHolen'));
+  await fetchPriceForSet(k, setNumber, userId, condition).catch(logAndContinue('market-price:fetch-set-price'));
 
   // An explicitly requested condition applies exactly as is: when creating there is
   // no acquisition yet from which getSetValue() could derive it.
@@ -282,7 +282,7 @@ export async function estimateMinifigsPrice(
     return { price: total, abdeckung };
   } catch (e) {
     // Exception: the estimate is an addition to the market price; without it "no price" is shown.
-    reportError(`figurenpreis-schaetzung:${figNumber}`, e);
+    reportError(`fig-price-estimate:${figNumber}`, e);
     return null;
   }
 }

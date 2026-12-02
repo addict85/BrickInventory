@@ -7,6 +7,7 @@ import ch.brickinventoryapp.contract.JobSchedule
 import ch.brickinventoryapp.contract.JobStatus
 import ch.brickinventoryapp.contract.RateLimit
 import ch.brickinventoryapp.contract.RateLimits
+import ch.brickinventoryapp.contract.TextPart
 import ch.brickinventoryapp.model.domain.ApiLimitsView
 import ch.brickinventoryapp.model.domain.BricksetEntryView
 import ch.brickinventoryapp.model.domain.CacheMetricsView
@@ -14,13 +15,20 @@ import ch.brickinventoryapp.model.domain.JobStateView
 import ch.brickinventoryapp.model.domain.QuotaView
 import ch.brickinventoryapp.model.domain.QuotasView
 import ch.brickinventoryapp.model.domain.ScheduleView
+import ch.brickinventoryapp.model.domain.TextPartView
+import kotlinx.serialization.json.JsonPrimitive
 
 fun JobStatus.asView() = JobStateView(
-    label = label,
     status = status,
     progress = progress,
     total = total,
-    sub = sub,
+    parts = subParts.map { it.asView() },
+)
+
+fun TextPart.asView() = TextPartView(
+    code = code,
+    values = values.mapValues { (_, v) -> (v as? JsonPrimitive)?.content.orEmpty() },
+    holding = ago == "holding",
 )
 
 fun JobSchedule.asView() = ScheduleView(

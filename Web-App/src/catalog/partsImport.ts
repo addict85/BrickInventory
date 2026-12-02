@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { JobRun } from '../jobQueue';
+import { type JobRun, textPart } from '../jobQueue';
 import fs from 'node:fs';
 import { PART_IMAGES_DIR } from '../infra/appPaths';
 import { type RbSetPart, firstBlNumber, parseThrottleWait } from '../externalSources';
@@ -108,6 +108,9 @@ function parseBlPage(body: string): BlPage | null | undefined {
   }
 }
 
+/** Marks the CSV job's progress while it reloads BrickLink numbers: the monitor shows that as its own tile. */
+export const BL_IDS_STAGE = 'bl_ids';
+
 /** An empty bl_id means "looked up" and does not trigger a second reload. */
 export async function reloadBlNumbers(k: CatalogContext, run: JobRun = {}) {
   const rbKey = await k.settings.globalValue('rebrickable_api_key');
@@ -120,7 +123,9 @@ export async function reloadBlNumbers(k: CatalogContext, run: JobRun = {}) {
       done: n,
       total: missing.length,
       step: 'BrickLink IDs nachladen',
+      stage: BL_IDS_STAGE,
       text: `${Math.min(n, missing.length)} / ${missing.length}`,
+      parts: [textPart('part_mapped', { n: Math.min(n, missing.length), total: missing.length })],
     });
   await state(0);
   const BATCH = 500;

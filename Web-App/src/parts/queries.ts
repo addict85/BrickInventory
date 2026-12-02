@@ -44,7 +44,7 @@ async function partsFallbackSource(k: PartsContext, set_number: string, ab: Degr
   // Rebrickable knows some sets only without the version suffix.
   const n = withVersion(set_number),
     previous = withoutVersion(n);
-  const invId = await ab.orElse('katalog_inventar', k.catalog.newestInventory(set_number), null);
+  const invId = await ab.orElse('catalog-inventory', k.catalog.newestInventory(set_number), null);
   if (invId) {
     const csvParts = await k.partsList.inventoryAsParts(invId, set_number);
     if (csvParts.length > 0)
@@ -63,7 +63,7 @@ async function partsFallbackSource(k: PartsContext, set_number: string, ab: Degr
   const rbKey = await k.settings.globalValue('rebrickable_api_key');
   if (rbKey) {
     for (const sn of [n, previous]) {
-      const items = await ab.orElse('rebrickable_teile', k.catalog.allSetParts(sn), []);
+      const items = await ab.orElse('rebrickable-parts', k.catalog.allSetParts(sn), []);
       if (!items?.length) continue;
       const rbParts = items
         .filter((it: RbSetPart) => !it.is_spare && it.part?.part_num)
@@ -243,7 +243,7 @@ export async function blColorMapQuery(k: PartsContext) {
       const blId = blColorNumberFrom(c);
       if (blId != null) {
         map[c.id] = blId;
-        k.catalog.rememberBlColorNumber(c.id, blId).catch(logAndContinue('parts:merkeBlFarbnummer'));
+        k.catalog.rememberBlColorNumber(c.id, blId).catch(logAndContinue('parts:remember-bl-color-number'));
       }
     }
     hasNext = !!data.next;

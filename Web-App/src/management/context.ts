@@ -10,7 +10,7 @@ import type { AccountServices } from '../account';
 import type { FactorsServices } from '../factors';
 import type { IdempotencyServices } from '../idempotency';
 import type { CatalogServices } from '../catalog';
-import type { ForeignSourcesServices } from '../externalSources';
+import type { ExternalSourcesServices } from '../externalSources';
 import type { ImagesServices } from '../images';
 import type { FinancesServices } from '../finances';
 import type { InventoryServices } from '../inventory';
@@ -27,7 +27,7 @@ export interface ManagementDependencies {
   factors: FactorsServices;
   idempotency: IdempotencyServices;
   catalog: CatalogServices;
-  externalSources: ForeignSourcesServices;
+  externalSources: ExternalSourcesServices;
   images: ImagesServices;
   finances: FinancesServices;
   inventory: InventoryServices;

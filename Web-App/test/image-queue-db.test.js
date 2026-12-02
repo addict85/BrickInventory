@@ -106,22 +106,27 @@ test('the tile "image download (CDN)" shows the catalog queue', { concurrency: 1
   await adminWithFactor(_req, uid);
   const { base, srv } = testServer(_req, { session: { userId: uid, isAdmin: 1 }, t });
   const tile = async () => (await (await fetch(`${base}/api/v2/admin/jobs`)).json()).jobs?.imgDl;
+  const codes = (/** @type {{ sub_parts: { code: string }[] }} */ t) => t.sub_parts.map(p => p.code);
 
   try {
     await db.run(`DELETE FROM image_wanted`);
     const empty = await tile();
     assert.ok(empty, 'The tile is missing in the response');
     assert.equal(empty.queue, 0);
-    assert.doesNotMatch(empty.sub, /Katalog/, 'Without a queue the tile should not talk about catalog images');
+    assert.ok(!codes(empty).includes('catalog_queue'), 'Without a queue the tile should not talk about catalog images');
 
     await db.run(`INSERT INTO image_wanted (url,set_number)
                   SELECT 'https://x/'||g||'.jpg', 'KA'||g FROM generate_series(1,137) g`);
     const full = await tile();
     assert.equal(full.queue, 137, 'The queue is not counted');
-    assert.match(full.sub, /137 Katalog-Bilder in Warteschlange/, 'The number is not in the text of the tile');
+    assert.deepEqual(
+      full.sub_parts.find(p => p.code === 'catalog_queue'),
+      { code: 'catalog_queue', values: { n: 137 } },
+      'The number is not in the text of the tile',
+    );
     // “stock" must stand next to it — otherwise one does not know what the
     // OTHER number refers to.
-    assert.match(full.sub, /Bestand:/, 'Without this label the two numbers cannot be told apart');
+    assert.equal(full.sub_parts[0].ago, 'holding', 'Without this label the two numbers cannot be told apart');
     // “running" now means: has done something recently
     await db.run(`DELETE FROM run_state WHERE key='imgqueue_last_run'`);
     await db.run(`DELETE FROM run_state WHERE key='imgredl_status'`);
@@ -131,7 +136,7 @@ test('the tile "image download (CDN)" shows the catalog queue', { concurrency: 1
     _req('src/images/imageDemandRun.js').lastRun.zeit = null;
     const withoutRun = await tile();
     assert.equal(withoutRun.status, 'idle', 'Without a pass the tile must not report activity');
-    assert.match(withoutRun.sub, /Job noch nicht gelaufen/, 'The tile hides that the job has not run yet');
+    assert.ok(codes(withoutRun).includes('never_ran'), 'The tile hides that the job has not run yet');
 
     // And after a pass it reports operation. What is meant is the TICK —
     // there the state is stored for the other worker processes.

@@ -1,6 +1,6 @@
 /** The area's factory: services as a closure over k (buildArea, src/infra/area.ts). */
 import { bound, buildArea, type Inspect } from '../infra/area';
-import { managementJobTypes } from './jobTypes';
+import { managementJobKinds } from './jobKinds';
 import * as dataExport from './dataExport';
 import * as diagnostics from './diagnostics';
 import * as service from './service';
@@ -17,7 +17,7 @@ export function createManagement(a: ManagementDependencies, inspect?: Inspect<Ma
     a,
     access,
     (k: ManagementContext) => ({
-      jobTypes: () => managementJobTypes(k),
+      jobKinds: () => managementJobKinds(k),
       dataZip: bound(k)(dataExport.dataZip),
       importConfig: bound(k)(dataExport.importConfig),
       exportConfig: bound(k)(dataExport.exportConfig),

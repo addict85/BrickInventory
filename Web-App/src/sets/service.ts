@@ -166,7 +166,7 @@ async function changeSetQuantity(
   const upfront = await ownTargetOf(sk);
   const plan =
     upfront.ownTarget > upfront.ownBefore
-      ? await ab.orElse('kaufpreis', priceForNewEntry(sk, target, sn), { price: null, condition: 'N' })
+      ? await ab.orElse('purchase-price', priceForNewEntry(sk, target, sn), { price: null, condition: 'N' })
       : { price: null, condition: 'N' };
   await sk.transact(
     async t => {
@@ -230,7 +230,7 @@ export async function changeSet(sk: SetsContext, uid: number, sn: string, body: 
   }
   // Writing is already done; if only reading back fails, the response says "unknown" instead of 0.
   const after = await ab.orElse(
-    'menge',
+    'quantity',
     async () => (await repo.setQuantity(sk.db, 'blickfeld', await sk.household.scopeIds(uid), sn)) ?? 0,
     null,
   );

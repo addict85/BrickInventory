@@ -10,7 +10,7 @@ import {
 } from './instructions';
 import { errorMessage } from '../infra/error';
 import { asFetchError } from '../externalSources';
-import { type Payload, type JobRun, JobMove } from '../jobQueue';
+import { type Payload, type JobRun, JobMove, textPart } from '../jobQueue';
 import { LOCKS } from '../infra/lockNamespaces';
 import type { CatalogContext } from './context';
 import { log } from '../infra/log';
@@ -43,6 +43,7 @@ async function reportInstructions(k: CatalogContext, setNumber: string, run?: Jo
     done: total - open + 1,
     total,
     text: open > 1 ? `${setNumber} · ${open - 1} ausstehend` : 'Alle erledigt',
+    parts: [open > 1 ? textPart('instruction_pending', { set: setNumber, n: open - 1 }) : textPart('all_done')],
   });
 }
 
@@ -85,7 +86,7 @@ async function pauseOnThrottle(k: CatalogContext, e: unknown, run?: JobRun): Pro
       ? `Cloudflare-Sperre: ${Math.round(CF_PAUSES_MS[level]! / 60000)} min warten (Versuch ${level + 1})`
       : 'Cloudflare-Sperre: bis morgen pausiert';
     await k.jobQueue.pauseKind('instructions', pausedUntil, reason, stepped ? level + 1 : 0);
-    await run?.progress?.({ text: reason });
+    await run?.progress?.({ text: reason, parts: [textPart('text', { text: reason })] });
     log.info(`[instr-queue] ${reason}`);
     throw new JobMove(pausedUntil, reason);
   }

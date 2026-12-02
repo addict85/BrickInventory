@@ -9,6 +9,7 @@ import { toast, showError } from './messages.js';
 import { locale, t, tRaw } from '../i18n.js';
 import { kindName, statusName } from './job-names.js';
 import { viewState } from './view-state.js';
+import { textFromParts } from './text-parts.js';
 /** @typedef {import('../../frontend-types/contract').JobPause} QueuePause */
 /** @typedef {import('../../frontend-types/contract').Job} QueueJob */
 
@@ -58,7 +59,7 @@ function jobWhen(a, waiting, time) {
 function jobHint(a, waiting) {
   const status = a.progress?.total
     ? `${Math.round(a.progress.done ?? 0)} / ${a.progress.total}`
-    : a.progress?.text || '';
+    : textFromParts(a.progress?.parts);
   const shownError = a.error_message && (a.status === 'pending' || a.status === 'error');
   return joinHtml(
     [

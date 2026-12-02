@@ -1,6 +1,6 @@
 import { savePrice, cacheUsable, priceFromCache, parallelLimit } from './financeCalc';
 import { reportError, errorMessage, logAndContinue } from '../infra/error';
-import { JobMove, type JobContext } from '../jobQueue';
+import { JobMove, type JobContext, textPart } from '../jobQueue';
 import { withoutBricklinkPrice } from '../infra/setNumber';
 import { hasPrice } from '../catalog';
 import { BricklinkNotReachable } from '../externalSources';
@@ -210,6 +210,7 @@ async function reportResult(kx: FinancesContext, st: RunState, duration: number,
     done: st.total,
     total: st.total,
     text: `${st.updated} aktualisiert, ${st.errors} Fehler — ${(duration / 1000).toFixed(1)}s`,
+    parts: [textPart('updated_errors', { upd: st.updated, err: st.errors, sec: (duration / 1000).toFixed(1) })],
   });
 }
 
@@ -224,7 +225,7 @@ async function runPriceRefresh(kx: FinancesContext, k?: JobContext) {
   if (!releaseLock) throw new JobMove(new Date(kx.clock.now() + 60_000), 'Läuft bereits in einem anderen Prozess');
   const t0 = kx.clock.now();
   const st: RunState = { updated: 0, skipped: 0, errors: 0, omitted: 0, current: 0, total: 0 };
-  await k?.progress({ done: 0, total: 0, text: 'Starte…' });
+  await k?.progress({ done: 0, total: 0, text: 'Starte…', parts: [textPart('starting')] });
   try {
     const perAccount = await pricePlacesPerAccount(kx);
     st.total = [...perAccount.values()].reduce((n, l) => n + l.length, 0);

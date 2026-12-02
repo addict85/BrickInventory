@@ -13,7 +13,7 @@ export interface Handler<A extends JobKind = JobKind> {
   exclusive?: boolean;
 }
 
-export interface Login<A extends JobKind = JobKind> extends Handler<A> {
+export interface JobKindRegistration<A extends JobKind = JobKind> extends Handler<A> {
   kind: A;
   payload: PayloadSchema<A>;
   /** Without an account in the system frame, bypassing row security; the reason is here. */
@@ -23,35 +23,35 @@ export interface Login<A extends JobKind = JobKind> extends Handler<A> {
   discardPayload?: boolean;
 }
 
-export function jobKind<A extends JobKind>(a: Login<A>): Login {
-  return a as unknown as Login;
+export function jobKind<A extends JobKind>(a: JobKindRegistration<A>): JobKindRegistration {
+  return a as unknown as JobKindRegistration;
 }
 
 /** Throws already when queuing, not hours later in the worker. */
 export class PayloadInvalid extends Error {}
 
 export class Kinds {
-  private readonly byKind = new Map<string, Login>();
+  private readonly byKind = new Map<string, JobKindRegistration>();
 
-  report(a: Login): void {
+  register(a: JobKindRegistration): void {
     if (this.byKind.has(a.kind)) throw new Error(`job kind ${a.kind} is already registered`);
     this.byKind.set(a.kind, a);
   }
 
-  fromValue(kind: string): Login | undefined {
+  fromValue(kind: string): JobKindRegistration | undefined {
     return this.byKind.get(kind);
   }
 
-  all(): Login[] {
+  all(): JobKindRegistration[] {
     return [...this.byKind.values()];
   }
 
   check<A extends JobKind>(kind: A, raw: unknown): Payload<A> {
     const schema: z.ZodType | undefined = this.byKind.get(kind)?.payload;
-    if (!schema) throw new PayloadInvalid(`unbekannte Auftragsart ${kind}`);
+    if (!schema) throw new PayloadInvalid(`unknown job kind ${kind}`);
     const r = schema.safeParse(raw);
     if (r.success) return r.data as Payload<A>;
     const i = r.error.issues[0];
-    throw new PayloadInvalid(`Nutzlast für ${kind} ungültig: ${i?.path.join('.') || '$'}: ${i?.message ?? ''}`);
+    throw new PayloadInvalid(`payload for ${kind} invalid: ${i?.path.join('.') || '$'}: ${i?.message ?? ''}`);
   }
 }

@@ -24,6 +24,7 @@ import {
 import { accountThrottled } from './targetThrottle';
 import { duplicateAs, failDomain, type ErrorKind, type ErrorCode } from '../infra/errorTexts';
 import { hintInBackground } from './accountNotice';
+import { logAndContinue } from '../infra/error';
 import { tokenDigest } from './deviceToken';
 import { accessTransaction } from './accessEnd';
 import { loginNameValid } from './nameRules';
@@ -270,7 +271,8 @@ async function overDailyLimit(
 ): Promise<boolean> {
   if (factorProof || !(await dailyLimitReached(k, ip, name))) return false;
   reportLoginEvent('login_daily_limit', { ip, account: account ?? null });
-  if (account !== undefined) await offerRelease(k, ip, account);
+  // Not awaited: its queries run only for an existing account and would show in the answer's time.
+  if (account !== undefined) void offerRelease(k, ip, account).catch(logAndContinue('login:offer-release'));
   return true;
 }
 
@@ -332,6 +334,11 @@ async function failedAttempt(
   const { n, dailyLimit } = await loginFailed(k, ip, name);
   if (account === undefined) return;
   if (dailyLimit) hintInBackground(k, account, 'login_daily_limit');
-  else if (n === MAX_ATTEMPTS && !(await accountThrottled(k, 'sperr-hinweis', account, 1, TAG_MS)))
+  // Not awaited, as offerRelease: only an existing account reaches this query.
+  else if (n === MAX_ATTEMPTS) void throttledHint(k, account).catch(logAndContinue('login:throttled-hint'));
+}
+
+async function throttledHint(k: AccountContext, account: number): Promise<void> {
+  if (!(await accountThrottled(k, 'sperr-hinweis', account, 1, TAG_MS)))
     hintInBackground(k, account, 'login_throttled');
 }

@@ -77,7 +77,7 @@ export async function initSchemaOnce(
       'RESET lock_timeout',
       'RESET statement_timeout',
     ])
-      await client.query(sql).catch(logAndContinue(`db:aufräumen ${sql}`));
+      await client.query(sql).catch(logAndContinue(`db:cleanup ${sql}`));
     client.release();
   }
 }

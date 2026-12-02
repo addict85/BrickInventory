@@ -43,7 +43,7 @@ export async function partsOfMinifig(kx: MinifigsContext, figNumber: string) {
         { set_number: figNumber, only_images: true },
         { key: `images:${withVersion(figNumber)}:nur`, maxAttempts: 3 },
       )
-      .catch(logAndContinue('figuren:downloadSetImages'));
+      .catch(logAndContinue('figs:download-set-images'));
   });
   return { parts, source: kat.length ? 'enriched' : 'csv_cache' };
 }

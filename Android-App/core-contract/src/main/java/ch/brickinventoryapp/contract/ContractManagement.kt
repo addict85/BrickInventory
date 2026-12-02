@@ -92,7 +92,7 @@ data class Endpoints(
 data class ImageDiagnosis(
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String,
-    @SerialName("hints") val hints: List<String>,
+    @SerialName("findings") val findings: List<TextPart>,
     @SerialName("database") val database: ImageDiagnosisDatabase,
     @SerialName("local") val local: ImageDiagnosisLocal,
     @SerialName("proxy") val proxy: ImageDiagnosisProxy,
@@ -211,7 +211,9 @@ data class JobProcess(
 data class JobProgress(
     @SerialName("done") val done: Int? = null,
     @SerialName("total") val total: Int? = null,
+    @Deprecated("deprecated, dropped with API version 3; use parts instead", level = DeprecationLevel.ERROR)
     @SerialName("text") val text: String? = null,
+    @SerialName("parts") val parts: List<TextPart> = emptyList(),
 )
 
 @Serializable
@@ -237,19 +239,14 @@ data class JobStatus(
     @SerialName("canRedownload") val canRedownload: Boolean = false,
     @SerialName("queue") val queue: Int? = null,
     @SerialName("queueLastRun") val queueLastRun: JsonElement? = null,
-    @SerialName("label") val label: String,
+    @Deprecated("deprecated, dropped with API version 3; use the key in jobs instead", level = DeprecationLevel.ERROR)
+    @SerialName("label") val label: String? = null,
     @SerialName("status") val status: RunStatus,
     @SerialName("progress") val progress: Int,
     @SerialName("total") val total: Int,
+    @Deprecated("deprecated, dropped with API version 3; use sub_parts instead", level = DeprecationLevel.ERROR)
     @SerialName("sub") val sub: String? = null,
-    @SerialName("sub_parts") val subParts: List<JobStatusSubPartsEntry> = emptyList(),
-)
-
-@Serializable
-data class JobStatusSubPartsEntry(
-    @SerialName("code") val code: String,
-    @SerialName("values") val values: JsonObject = JsonObject(emptyMap()),
-    @SerialName("ago") val ago: String = "",
+    @SerialName("sub_parts") val subParts: List<TextPart>,
 )
 
 @Serializable
@@ -344,4 +341,11 @@ data class RateLimits(
     @SerialName("bricklink") val bricklink: RateLimit,
     @SerialName("rebrickable") val rebrickable: RateLimit,
     @SerialName("brickset") val brickset: RateLimit,
+)
+
+@Serializable
+data class TextPart(
+    @SerialName("code") val code: String,
+    @SerialName("values") val values: JsonObject = JsonObject(emptyMap()),
+    @SerialName("ago") val ago: String = "",
 )

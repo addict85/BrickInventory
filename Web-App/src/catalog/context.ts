@@ -4,7 +4,7 @@ import type { CatalogReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
 import type { ThrottleServices } from '../throttle';
 import type { Db } from '../../db/database';
-import type { ConcurrentRateLimiter, ForeignSourcesServices } from '../externalSources';
+import type { ConcurrentRateLimiter, ExternalSourcesServices } from '../externalSources';
 import type { JobsServices } from '../jobQueue';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
@@ -26,7 +26,7 @@ export interface CatalogDependencies {
   db: Db;
   compartments: Compartments;
   /** Clients, quota and throttles of this set of services (src/externalSources). */
-  externalSources: ForeignSourcesServices;
+  externalSources: ExternalSourcesServices;
   /** At most two image fetches from the CDN at a time, one per set of services. */
   cdnThrottle: ConcurrentRateLimiter;
   images: ImagesServices;

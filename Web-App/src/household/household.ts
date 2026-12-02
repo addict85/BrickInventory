@@ -194,7 +194,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
   reportHouseholdChange(k);
   // The link already exists; if only the name is missing, the response carries the ID and says so.
   const ab = new Degradations();
-  const name = await ab.orElse('kontoname', k.repository.accountName(mainId), null);
+  const name = await ab.orElse('account-name', k.repository.accountName(mainId), null);
   return { linked_to: { id: mainId, username: name || String(mainId) }, ...ab.detail() };
 }
 
@@ -239,7 +239,7 @@ export async function householdStatus(k: HouseholdContext, uid: number) {
   const ab = new Degradations();
   const [parents, openInvites, currency, separated] = await Promise.all([
     k.repository.accountNames(h.parentIds, 'username'),
-    ab.orElse('einladungen', k.repository.openInvitations(id), 0),
+    ab.orElse('invitations', k.repository.openInvitations(id), 0),
     k.settings.userValue(id, 'currency', DEFAULT_CURRENCY),
     k.repository.separateChains(id),
   ]);

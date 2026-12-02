@@ -37,7 +37,7 @@ function _fsPathFromLocal(imageLocal: string) {
 async function _redownloadSetStatus(k: CatalogContext, obj: Record<string, unknown>) {
   await k.jobQueue
     .setState('imgredl_status', JSON.stringify({ ...obj, at: k.clock.now() }))
-    .catch(logAndContinue('teile-enrich:setzeZustand'));
+    .catch(logAndContinue('parts-enrich:set-state'));
 }
 
 async function redownloadMissingImages(k: CatalogContext, run?: JobRun) {
@@ -64,7 +64,7 @@ async function redownloadMissingImages(k: CatalogContext, run?: JobRun) {
     return await _redownloadMissingImages(k, run);
   } finally {
     run_.running = false;
-    await repo.giveFollowUpLockFree(lockClient).catch(logAndContinue('teile-enrich:pg_advisory_unlock'));
+    await repo.giveFollowUpLockFree(lockClient).catch(logAndContinue('parts-enrich:pg_advisory_unlock'));
     lockClient.release();
   }
 }
@@ -184,7 +184,7 @@ async function reloadMissing(k: CatalogContext, missing: MissingImage[], run?: J
       else {
         // The list MUST match the tables that really have the column.
         for (const tbl of repo.CATALOGS_WITH_IMAGE) {
-          await k.partsEnrichment.forgetLocalImage(tbl, m.image_local).catch(logAndContinue(`img-redl:leeren ${tbl}`));
+          await k.partsEnrichment.forgetLocalImage(tbl, m.image_local).catch(logAndContinue(`img-redl:clear ${tbl}`));
         }
         cleared++;
       }
@@ -209,7 +209,7 @@ async function reloadImage(k: CatalogContext, m: MissingImage): Promise<boolean>
       k.cdnThrottle.release();
     }
   }
-  if (ok) await k.images.createPreview(m.image_local).catch(logAndContinue('teile-enrich:vorschauErzeugenAus'));
+  if (ok) await k.images.createPreview(m.image_local).catch(logAndContinue('parts-enrich:create-preview'));
   return ok;
 }
 

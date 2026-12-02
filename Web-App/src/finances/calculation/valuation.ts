@@ -55,7 +55,7 @@ export async function rememberPricesForAccountBefore(
 ): Promise<number> {
   if (!item.length) return 0;
   await rememberPricesBefore(k, { user_id: viewerId, currency, items: item.slice(0, PRICE_ITEM_AT_MOST) }).catch(
-    logAndContinue('bewertung:preise vormerken'),
+    logAndContinue('valuation:queue-prices'),
   );
   return item.length;
 }

@@ -105,13 +105,22 @@ für Reviews), `db/rows.ts` (Zeilentypen für die Repositories).
 ## Tabellen und Besitzer
 
 Jede Tabelle hat einen Besitzer; nur sein Bereich schreibt hinein, andere rufen
-dessen Dienst. Lesen über Bereiche hinweg geht über Lesebausteine in `db/`
-(`*View.ts`, `stockQuantity.ts`) oder den Dienst des Besitzers. Liegt der Leser
-unter dem Besitzer, nennt er in `src/<bereich>/readContract.ts` die Form, die er
-braucht, und `READ_CONTRACT` in `src/services.ts` füllt sie. Die Finanzen lesen
-Bestand und Wunschliste über ein Lesemodell (`src/finances/readModel.ts`), das die
-Besitzer in ihrem Repository umsetzen (`financeReadModel.ts` in `src/inventory` und
-`src/wanted`); dependency-cruiser verbietet den Finanzen die Bestands-Bausteine.
+dessen Dienst. Wer die Daten eines anderen Bereichs liest, wählt den Weg nach zwei
+Fragen: Steht der Leser über oder unter dem Besitzer (`LEVELS` in
+`scripts/layers.js`)? Und braucht er die fremde Tabelle *in* seiner eigenen Abfrage
+(Join, Filter, Zählung in einem Statement) oder nur fertige Zeilen?
+
+| Leser | braucht | Weg | Beispiel |
+|---|---|---|---|
+| über dem Besitzer | Zeilen oder eine Antwort | Dienst des Besitzers (`k.<bereich>.…`) | Sammlung fragt `k.sets` |
+| über dem Besitzer | die Tabelle in der eigenen Abfrage | SQL-Baustein `db/<besitzer>View.ts` bzw. `db/stockQuantity.ts` | `src/minifigs/repository/minifigsList.ts` mit `inventoryView` |
+| unter dem Besitzer | die Tabelle in der eigenen Abfrage | Form in `src/<leser>/readContract.ts`, gefüllt von `READ_CONTRACT` (`src/services.ts`) aus denselben `db/*View.ts` | Katalog: `CatalogReadContract` |
+| unter dem Besitzer | nur Zeilen, die Rechnung soll kein fremdes SQL kennen | Lesemodell `src/<leser>/readModel.ts`, umgesetzt im Repository des Besitzers (`financeReadModel.ts`) | Finanzen lesen Bestand und Wunschliste |
+
+Der Dienst ist der Normalfall; ein SQL-Baustein nur, wenn eine Abfrage sonst in
+zwei Schritte zerfiele. Ein neuer Leser unter dem Besitzer nimmt das Lesemodell,
+ausser er muss joinen. dependency-cruiser hält die Ränder: `read-model-implemented-by-owner`,
+`finances-read-no-holding-sql`, `foreign-repository`.
 
 | Besitzer | Tabellen |
 |---|---|
@@ -168,6 +177,9 @@ bräche dort etwas:
 | Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
 | `einrichtung_erledigt` | `global_settings` | gespeicherte Einstellung |
 | `attestation_widerruf`, Auftragsarten `zweit`, `neu`, `csv`, `ergaenzen` | Auftragszustand, Auftragsdaten | in `jobs`/`run_state` gespeichert |
+| AAD-Kontext `gutschein-pdf` | `src/vouchers/voucherFiles.ts` | Teil der Verschlüsselung gespeicherter Gutschein-PDFs |
+| `zeit`, `ergebnis` in `run_state.imgqueue_last_run` | `src/images/imageDemandRun.ts`, `src/management/jobMonitor.ts` | in `run_state` gespeichert |
+| Kacheltexte `label`, `sub` (`GET /api/v2/admin/jobs`) und `progress.text`, `progress.step` der Aufträge | `src/management/tiles.ts`, `jobMonitor.ts`, Aufträge mit Fortschritt | die veröffentlichte App (android-v2026.11.30) zeigt sie; im Vertrag veraltet, Clients lesen `sub_parts`/`parts` (Codes), fallen mit API-Version 3 |
 | Kanal `token_widerrufen` | `src/account/tokenCache.ts` | beim Update laufen alte und neue Prozesse nebeneinander |
 | Sitzungsfelder `angemeldetAm`, `sitzungsVersion` | `establishSession()` | im Sitzungsspeicher |
 | Dateinamen der Migrationen | `db/migrations/` | in der Migrationstabelle verbucht |

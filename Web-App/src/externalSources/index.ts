@@ -22,5 +22,5 @@ export type { Fetch, Rate, ClientsAccess, LegoFetch, Sources, RbSetPart } from '
 export { ConcurrentRateLimiter, REBRICKABLE_DEFAULT_DAILY } from './rateLimiter';
 export type { ApiName } from './apiQuota';
 export { createForeignSources } from './area';
-export type { ForeignSourcesDependencies, ForeignSourcesServices, ForeignSourcesContext } from './area';
-export { BRICKSET_AT_MOST, BRICKSET_TIME_OF_DAY, bricksetJobType } from './bricksetResubmission';
+export type { ForeignSourcesDependencies, ExternalSourcesServices, ForeignSourcesContext } from './area';
+export { BRICKSET_AT_MOST, BRICKSET_TIME_OF_DAY, bricksetJobKind } from './bricksetResubmission';
