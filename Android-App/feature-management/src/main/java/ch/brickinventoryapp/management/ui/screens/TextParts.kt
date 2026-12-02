@@ -34,12 +34,14 @@ internal fun partsText(parts: List<TextPartView>): String? {
 
 internal fun partText(res: Resources, p: TextPartView): String {
     fun n(key: String) = p.values[key]?.toDoubleOrNull()?.toInt() ?: 0
+    // Counts outside the plurals go in as text (%s): Lint reads "%d word" as a missing plural, and
+    // "3 / 5 loaded" reads the same for one and many.
     fun s(key: String) = p.values[key].orEmpty()
     fun plural(@PluralsRes id: Int, vararg more: Any) = res.getQuantityString(id, n("n"), n("n"), *more)
     return when (p.code) {
-        "part_mapped" -> res.getString(R.string.mgmt_part_part_mapped, n("n"), n("total"))
+        "part_mapped" -> res.getString(R.string.mgmt_part_part_mapped, s("n"), s("total"))
         "all_mapped" -> if (n("n") == 0) res.getString(R.string.mgmt_part_nothing_to_map) else plural(R.plurals.mgmt_part_all_mapped)
-        "pending" -> res.getString(R.string.mgmt_part_pending, n("n"))
+        "pending" -> res.getString(R.string.mgmt_part_pending, s("n"))
         "all_done" -> res.getString(R.string.mgmt_part_all_done)
         "none_pending" -> res.getString(R.string.mgmt_part_none_pending)
         "retry_ready" -> plural(R.plurals.mgmt_part_retry_ready, n("w"))
@@ -49,19 +51,19 @@ internal fun partText(res: Resources, p: TextPartView): String {
         "imgs_cached" -> if (n("n") == 0) res.getString(R.string.mgmt_part_none_images) else plural(R.plurals.mgmt_part_imgs_cached)
         "catalog_queue" -> plural(R.plurals.mgmt_part_catalog_queue)
         "never_ran" -> res.getString(R.string.mgmt_part_never_ran)
-        "no_run" -> res.getString(R.string.mgmt_part_no_run, n("min"))
+        "no_run" -> res.getString(R.string.mgmt_part_no_run, s("min"))
         "new_search" -> res.getString(R.string.mgmt_part_new_search)
-        "reloaded" -> res.getString(R.string.mgmt_part_reloaded, n("n"), n("total"))
+        "reloaded" -> res.getString(R.string.mgmt_part_reloaded, s("n"), s("total"))
         "pdf_running" -> plural(R.plurals.mgmt_part_pdf_running)
         "pdf_ready" -> plural(R.plurals.mgmt_part_pdf_ready)
         "no_active" -> res.getString(R.string.mgmt_part_no_active)
         "starting" -> res.getString(R.string.monitoring_starting)
-        "updated_errors" -> res.getString(R.string.mgmt_part_updated_errors, n("upd"), n("err"), s("sec"))
+        "updated_errors" -> res.getString(R.string.mgmt_part_updated_errors, s("upd"), s("err"), s("sec"))
         "percent" -> res.getString(R.string.mgmt_part_percent, s("pct"))
         "megabytes" -> res.getString(R.string.mgmt_part_megabytes, s("mb"))
-        "instruction_pending" -> res.getString(R.string.mgmt_part_instruction_pending, s("set"), n("n"))
-        "images_found" -> res.getString(R.string.mgmt_part_images_found, n("sets"), n("parts"), n("figs"))
-        "loaded" -> res.getString(R.string.mgmt_part_loaded, n("n"), n("total"))
+        "instruction_pending" -> res.getString(R.string.mgmt_part_instruction_pending, s("set"), s("n"))
+        "images_found" -> res.getString(R.string.mgmt_part_images_found, s("sets"), s("parts"), s("figs"))
+        "loaded" -> res.getString(R.string.mgmt_part_loaded, s("n"), s("total"))
         "images_all_cached" -> res.getString(R.string.mgmt_part_images_all_cached)
         "text" -> s("text")
         else -> p.code

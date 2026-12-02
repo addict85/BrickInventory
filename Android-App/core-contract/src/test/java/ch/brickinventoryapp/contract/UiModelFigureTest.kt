@@ -6,6 +6,7 @@ import ch.brickinventoryapp.contract.testing.testAcquisition
 import ch.brickinventoryapp.contract.testing.testComponentHeader
 import ch.brickinventoryapp.contract.testing.testCsvImportStatus
 import ch.brickinventoryapp.contract.testing.testHouseholdStatusResponse
+import ch.brickinventoryapp.contract.testing.testJobStatus
 import ch.brickinventoryapp.contract.testing.testMinifig
 import ch.brickinventoryapp.contract.testing.testOverviewChange
 import ch.brickinventoryapp.contract.testing.testOverviewChart
@@ -14,6 +15,7 @@ import ch.brickinventoryapp.contract.testing.testOverviewXTick
 import ch.brickinventoryapp.contract.testing.testPriceAlert
 import ch.brickinventoryapp.contract.testing.testProfile
 import ch.brickinventoryapp.contract.testing.testStartupStatus
+import ch.brickinventoryapp.contract.testing.testTextPart
 import ch.brickinventoryapp.contract.testing.testUsingSet
 import ch.brickinventoryapp.contract.testing.testUsingSetsResponse
 import ch.brickinventoryapp.contract.testing.testVoucher
@@ -25,7 +27,10 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.NO_COLOR
 import ch.brickinventoryapp.model.domain.Origin
 import ch.brickinventoryapp.model.domain.RunStatus
+import ch.brickinventoryapp.model.domain.TextPartView
 import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -58,6 +63,7 @@ import java.time.Instant
  *      static annotation holder” (WantedItem.getCurrency-…$annotations is listed)
  *   J  patch chart-day-unreadable-kept: an unreadable point day becomes Instant.EPOCH
  *      → red “the chart's days are points in time, an unreadable day drops its point”
+ *   K  in TextPart.asView `holding = false` → red “a tile's codes arrive as parts …” (holding=false)
  */
 class UiModelFigureTest {
 
@@ -147,6 +153,14 @@ class UiModelFigureTest {
      * Getters without counterpart stand in [WITHOUT_COUNTERPART] and are checked individually above.
      */
     @Test
+    fun `a tile's codes arrive as parts with their values as text`() {
+        val values = JsonObject(mapOf("n" to JsonPrimitive(3), "w" to JsonPrimitive("2")))
+        val tile = testJobStatus(subParts = listOf(testTextPart(code = "retry_ready", values = values, ago = "holding"))).asView()
+        assertEquals(listOf(TextPartView("retry_ready", mapOf("n" to "3", "w" to "2"), holding = true)), tile.parts)
+        assertFalse(testTextPart(code = "all_done").asView().holding)
+    }
+
+    @Test
     fun `every mapping carries every field of the same name unchanged`() {
         val figures = SampleFiller.figures().filter { it.parameterTypes[0].simpleName !in OWN_RULES }
         assertTrue("Only ${figures.size} mappings found — search outdated?", figures.size >= 50)
@@ -168,8 +182,9 @@ class UiModelFigureTest {
     }
 
     private companion object {
-        /** Mappings with their own rule (status as enumeration), checked in BackgroundWorkTest. */
-        val OWN_RULES = setOf("Job", "JobQueueResponse")
+        /** Mappings with their own rule (status as enumeration, checked in BackgroundWorkTest; a text part's
+         *  values as text, checked in “a tile's codes arrive …”). */
+        val OWN_RULES = setOf("Job", "JobQueueResponse", "TextPart")
         /** Deliberately renamed or derived; checked in the individual tests above. */
         val WITHOUT_COUNTERPART = sortedSetOf(
             // Parts total and breakdown, checked in PartsTotalCountTest.
@@ -186,6 +201,8 @@ class UiModelFigureTest {
             "TrashEntry.getKind",
             // The failed rows are picked from `results`; checked in CsvFailedRowsTest.
             "CsvImportResult.getFailed",
+            // sub_parts arrive as parts; checked in “a tile's codes arrive …”.
+            "JobStatus.getParts",
         )
     }
 }
