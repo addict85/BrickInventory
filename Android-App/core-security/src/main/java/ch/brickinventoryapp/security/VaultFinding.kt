@@ -144,7 +144,7 @@ suspend fun readPatient(
             VaultFinding.Gone -> return report(old ?: "")
             VaultFinding.LockedState -> {
                 if (attempt >= VAULT_ATTEMPT_MS.size && !emptyReported) {
-                    AppLog.warning("Tresor", "Keystore gesperrt; Token bleibt, neuer Versuch im Hintergrund")
+                    AppLog.warning("Vault", "Keystore locked; token kept, retrying in the background")
                     report(old ?: "")
                     emptyReported = true
                 }

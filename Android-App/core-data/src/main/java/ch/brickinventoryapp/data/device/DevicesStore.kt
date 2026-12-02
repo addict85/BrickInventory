@@ -284,7 +284,7 @@ class DevicesStore @Inject constructor(
     override fun rememberFailedRedemption(server: String) {
         val all = (failedRedemptions() + server).joinToString("\n")
         val secret = encryptDetail(all, REDEMPTION_FAILED_SECRET)
-            ?: return AppLog.warning("Abmelden", "Gescheiterte Entwertung bei gesperrtem Gerät nicht gemerkt")
+            ?: return AppLog.warning("Logout", "Failed revocation not recorded while the device is locked")
         designMirror.edit { putString(REDEMPTION_FAILED_SECRET, secret); remove(REDEMPTION_FAILED) }
     }
     fun failedRedemptions(): Set<String> {

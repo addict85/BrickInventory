@@ -68,7 +68,7 @@ class StoreKey(private val file: File, private val vault: TokenEncryption) {
     private fun wrapNew(hex: String) {
         catchUnlessCancelled { write(vault.encrypt(hex)) }
             .onSuccess { catchUnlessCancelled { vault.forgetLegacyStock() } }
-            .onFailure { AppLog.warning("Ablage", "Ablageschlüssel nicht umgeschlüsselt", it) }
+            .onFailure { AppLog.warning("Store", "Store key not re-wrapped", it) }
     }
 
     /**

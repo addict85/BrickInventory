@@ -127,7 +127,7 @@ class MainActivity : OnlyLauncherStart() {
         drawWidgetNew()
         lifecycleScope.launch {
             catchUnlessCancelled { priceAlarms.pass() }
-                .onFailure { AppLog.warning("Preisalarm", "Abruf beim Oeffnen fehlgeschlagen", it) }
+                .onFailure { AppLog.warning("PriceAlert", "Fetch on open failed", it) }
         }
     }
 
@@ -148,7 +148,7 @@ class MainActivity : OnlyLauncherStart() {
         val ctx = applicationContext
         lifecycleScope.launch {
             catchUnlessCancelled { CollectionWidget().updateAll(ctx) }
-                .onFailure { AppLog.warning("Widget", "Neuzeichnen fehlgeschlagen", it) }
+                .onFailure { AppLog.warning("Widget", "Redraw failed", it) }
         }
     }
 
