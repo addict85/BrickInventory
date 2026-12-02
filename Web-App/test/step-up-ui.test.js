@@ -12,6 +12,10 @@
  *   C  in askProof() the code field shown for `step_up: password` too → red: “… only the
  *      code field” (the password field is hidden)
  *   D  withStepUp() ignores a null proof (cancel) and sends anyway → red: “cancelling …”
+ *   E  in askProof() the error written into su-msg again instead of under the field → red:
+ *      “a wrong password: …” (no field error appears) and “with a factor: …”
+ *   F  in askProof() the focus moved to the confirm button after a refusal → red: “the focus
+ *      stays on the password field”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -87,13 +91,53 @@ test('with a factor: only the code field, a wrong code asks again with the reaso
     assert.ok(await waitFor(() => calls.length === 2));
     assert.ok(
       await waitFor(
-        () => modal.style.display === 'flex' && /stimmt nicht/.test(d.getElementById('su-msg').textContent),
+        () => modal.style.display === 'flex' && /stimmt nicht/.test(d.getElementById('su-code-error').textContent),
       ),
     );
     d.getElementById('su-code').value = 'aaaa-bbbb-cccc-eeee';
     d.getElementById('su-confirm').click();
     assert.ok(await waitFor(() => calls.length === 3));
     assert.deepEqual(calls, [{}, { code: '123456' }, { code: 'aaaa-bbbb-cccc-eeee' }]);
+  } finally {
+    w.close();
+  }
+});
+
+test('a wrong password: the explanation stays, the refusal stands under the field, the focus stays there', async () => {
+  const calls = [];
+  const { w, d } = await openUi({
+    '/v2/auth/account': server(
+      calls,
+      [
+        REFUSED('current_password_required', 'password'),
+        REFUSED('current_password_wrong', 'password', 'Aktuelles Passwort falsch'),
+      ],
+      { success: true },
+    ),
+  });
+  try {
+    d.getElementById('btn-account-delete').click();
+    assert.ok(await waitFor(() => d.getElementById('confirm-modal').style.display === 'flex'));
+    d.getElementById('cd-confirm').click();
+    const modal = await dialogOpen(d);
+    const explanation = d.getElementById('su-msg').textContent;
+    assert.equal(d.getElementById('su-pw-error').hidden, true, 'no error before the first attempt');
+    d.getElementById('su-pw').value = 'falsch';
+    d.getElementById('su-confirm').click();
+    assert.ok(await waitFor(() => calls.length === 2));
+    const error = d.getElementById('su-pw-error');
+    assert.ok(await waitFor(() => modal.style.display === 'flex' && !error.hidden));
+    assert.equal(d.getElementById('su-msg').textContent, explanation, 'the explanation stays …');
+    assert.equal(
+      error.textContent,
+      'Passwort stimmt nicht. Bitte nochmals eingeben.',
+      'the refusal stands under the password field',
+    );
+    const field = d.getElementById('su-pw');
+    assert.equal(field.getAttribute('aria-invalid'), 'true');
+    assert.equal(field.getAttribute('aria-describedby'), 'su-pw-error');
+    assert.ok(await waitFor(() => d.activeElement === field), 'the focus stays on the password field');
+    d.getElementById('su-cancel').click();
   } finally {
     w.close();
   }

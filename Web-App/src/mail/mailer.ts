@@ -55,6 +55,7 @@ export type AccountNotice =
   | 'confirmation_throttled'
   | 'settings_changed'
   | 'access_ended'
+  | 'session_ended'
   | 'accesses_ended'
   | 'takeover_announced'
   | 'admin_takeover_announced'
@@ -229,6 +230,9 @@ function securitySentences(o: NoticeDetails, en: boolean) {
     access_ended: en
       ? `the app token “${passkey}” of your account was signed out from another device.`
       : `der App-Zugang „${passkey}“ deines Kontos wurde von einem anderen Gerät aus abgemeldet.`,
+    session_ended: en
+      ? `the browser sign-in “${passkey || 'Browser'}” of your account was signed out from another device.`
+      : `die Browser-Anmeldung „${passkey || 'Browser'}“ deines Kontos wurde von einem anderen Gerät aus abgemeldet.`,
     accesses_ended: en
       ? 'all other sign-ins and app tokens of your account were ended.'
       : 'alle anderen Anmeldungen und App-Zugänge deines Kontos wurden beendet.',

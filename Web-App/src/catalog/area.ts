@@ -77,6 +77,7 @@ function catalogServices(k: CatalogContext) {
     colorList: bound(k)(colors.colorList),
     instructionCount: bound(k)(instructions.instructionCount),
     instructionsToSet: bound(k)(instructions.instructionsToSet),
+    instructionFetchState: bound(k)(instructions.instructionFetchState),
     instructionNewLoadAllowed: bound(k)(instructions.instructionNewLoadAllowed),
     deleteInstructions: bound(k)(instructions.deleteInstructions),
     loadSetInstructions: bound(k)(instructions.loadSetInstructions),

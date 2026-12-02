@@ -157,7 +157,7 @@ gh attestation verify oci://docker.io/addict85/brickinventory:latest -R addict85
 
 Kotlin und Jetpack Compose, `minSdk 30` (Android 11), `compileSdk`/`targetSdk` 37.
 Spricht ausschliesslich über `/api/v2/` mit Bearer-Token — die
-Geräteverwaltung liegt in der Weboberfläche unter *Einstellungen → Angemeldete Geräte*.
+Geräteverwaltung (Browser und Apps) liegt in der Weboberfläche unter *Mehr → Android-App → Angemeldete Geräte*.
 Anmeldung wahlweise über den QR-Code für die Android-App aus den Einstellungen.
 
 <br clear="left">

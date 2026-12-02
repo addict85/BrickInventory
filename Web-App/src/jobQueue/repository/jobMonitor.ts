@@ -121,6 +121,15 @@ export function ownRow(db: DbInterface, kind: string, key: string, uid: number) 
   );
 }
 
+/** The latest job of a key that belongs to no account (e.g. a set's instructions). */
+export function sharedRow(db: DbInterface, kind: string, key: string) {
+  return db.get<{ status: JobStatus; error_message: string | null }>(
+    `SELECT status, error_message FROM jobs
+      WHERE type = $2 AND dedupe_key = $1 AND user_id IS NULL ORDER BY id DESC LIMIT 1`,
+    [key, kind],
+  );
+}
+
 /** A stuck one no longer counts after `deadlineSec`. */
 export function countRunningRows(db: DbInterface, kind: string, uid: number, deadlineSec: number) {
   return db.get<{ n: number }>(

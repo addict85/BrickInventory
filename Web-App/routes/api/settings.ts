@@ -60,6 +60,8 @@ export function buildSettingsRouter(
     return { deleted: await d.account.sessions.endAccess(uid, req.pathArgs.tokenId, ownDevice) };
   });
 
+  browserSessionRoutes(router, d.account, requireToken);
+
   // `accesses` includes the app accesses, so one request ends everything else.
   router.endpoint('POST /api/v2/settings/sessions/end-others', requireToken, async req => {
     const uid = req.apiUser.user_id;
@@ -192,4 +194,24 @@ export function buildSettingsRouter(
 
   router.attachOne(buildSettingsGlobalRouter(d));
   return router;
+}
+
+/** Browser sessions beside the app accesses: a lost laptop is signed out on its own, like a phone. */
+function browserSessionRoutes(
+  router: ReturnType<typeof contractRouter>,
+  account: Services['account'],
+  requireToken: ReturnType<typeof guardFor>['requireToken'],
+) {
+  router.endpoint('GET /api/v2/settings/sessions', requireToken, async req => {
+    const own = perSession(req) ? req.sessionID : null;
+    return { sessions: await account.sessions.browserSessions(req.apiUser.user_id, own) };
+  });
+
+  /** Only a foreign session: the own one ends with "Abmelden". Login is enough, as for an app access. */
+  router.endpoint('DELETE /api/v2/settings/sessions/:sessionId', requireToken, async req => {
+    const own = perSession(req) ? req.sessionID : null;
+    const r = await account.sessions.endBrowserSession(req.apiUser.user_id, req.pathArgs.sessionId, own);
+    if (r.version !== null && perSession(req)) req.session.sitzungsVersion = r.version;
+    return { deleted: r.deleted };
+  });
 }

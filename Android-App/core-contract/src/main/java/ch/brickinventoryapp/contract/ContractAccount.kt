@@ -60,6 +60,16 @@ data class AppToken(
 )
 
 @Serializable
+data class BrowserSession(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("device") val device: String,
+    @SerialName("signed_in_at") val signedInAt: String,
+    @SerialName("last_used") val lastUsed: String,
+    @SerialName("expires_at") val expiresAt: String,
+    @SerialName("current") val current: Boolean,
+)
+
+@Serializable
 data class Deleted(
     @SerialName("success") val success: Boolean,
     @SerialName("deleted") val deleted: Int,
@@ -345,6 +355,12 @@ data class SecondFactorStateResponse(
     @SerialName("codes_left") val codesLeft: Int,
     @SerialName("old_codes_until") val oldCodesUntil: String?,
     @SerialName("error") val error: String? = null,
+)
+
+@Serializable
+data class SessionsResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("sessions") val sessions: List<BrowserSession>,
 )
 
 @Serializable

@@ -331,8 +331,18 @@ function applyOn(target, dlg) {
   const rejected = showView(target.view, target.sub ?? '');
   if (rejected) return true;
   setFilter(target.view, target.filter || {});
-  if (target.set && !G('set-modal')?.classList.contains('open')) withRouter(() => jumpTo('setDetail', target.set));
+  if (target.set && !showsSet(target.set)) withRouter(() => jumpTo('setDetail', target.set));
   return false;
+}
+
+/** An open detail of another set is replaced: the address names the set the user wants to see.
+ * "10497" and "10497-1" are the same set, so a link without the suffix does not reload it.
+ * @param {string} sn */
+function showsSet(sn) {
+  const modal = G('set-modal');
+  if (!modal?.classList.contains('open')) return false;
+  const open = modal.dataset.number || '';
+  return open === sn || open === `${sn}-1`;
 }
 
 window.addEventListener('popstate', ev => {

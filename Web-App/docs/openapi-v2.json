@@ -9367,6 +9367,47 @@
         }
       }
     },
+    "/api/v2/sets/{setNumber}/instructions/fetch": {
+      "get": {
+        "tags": [
+          "sets"
+        ],
+        "parameters": [
+          {
+            "name": "setNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstructionFetch"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true
+      }
+    },
     "/api/v2/sets/{setNumber}/instructions/upload": {
       "post": {
         "tags": [
@@ -11599,6 +11640,87 @@
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/settings/sessions": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true
+      }
+    },
+    "/api/v2/settings/sessions/{sessionId}": {
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenRevocation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
               }
             }
           }
@@ -15669,6 +15791,38 @@
         ],
         "additionalProperties": {}
       },
+      "BrowserSession": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "signed_in_at": {
+            "type": "string"
+          },
+          "last_used": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "session_id",
+          "device",
+          "signed_in_at",
+          "last_used",
+          "expires_at",
+          "current"
+        ],
+        "additionalProperties": {}
+      },
       "CacheStatsResponse": {
         "type": "object",
         "properties": {
@@ -18523,6 +18677,28 @@
           "description",
           "local_path",
           "is_manual"
+        ],
+        "additionalProperties": {}
+      },
+      "InstructionFetch": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "none",
+              "pending",
+              "unreachable"
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "state"
         ],
         "additionalProperties": {}
       },
@@ -23020,6 +23196,25 @@
           "id",
           "username",
           "via"
+        ],
+        "additionalProperties": {}
+      },
+      "SessionsResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowserSession"
+            }
+          }
+        },
+        "required": [
+          "success",
+          "sessions"
         ],
         "additionalProperties": {}
       },

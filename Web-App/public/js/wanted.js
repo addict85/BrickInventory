@@ -15,6 +15,7 @@ import { registerView } from './view-hooks.js';
 import { closeTakeover, confirmTakeover, deleteWantedItem, takeOverWantedItem } from './wanted-list.js';
 import { wantedList } from './wanted-list.js';
 import { subscribe } from './events.js';
+import { attachSetSuggest } from './set-suggest.js';
 /** @typedef {import('../../frontend-types/contract').WantedItem} WantedRow */
 
 /**
@@ -137,6 +138,11 @@ export async function loadWanted() {
 }
 
 /** "Nothing found", with the search text when there is one. */
+// The same name search as "Set hinzufügen": two entry points for a set should accept the same input.
+const wantedNumber = G('mk-num');
+const wantedSuggest = G('mk-num-list');
+if (wantedNumber && wantedSuggest) attachSetSuggest(wantedNumber, wantedSuggest);
+
 const noHitsText = (q = G('mks')?.value.trim()) =>
   q ? tRaw('common.no_hits', { query: q }) : tRaw('wanted.no_results');
 /** @param {boolean} filtered */

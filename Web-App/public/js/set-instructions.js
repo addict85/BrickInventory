@@ -11,8 +11,20 @@ import { deleteFinal } from './deletion.js';
 import { t, tRaw } from '../i18n.js';
 import { jumpTo } from './targets.js';
 
-/** @param {import('../../frontend-types/contract').Instruction[]} instr @param {string} sn */
-export function renderInstructions(instr, sn) {
+/** Without instructions the server says why: still searching, the source unreachable, or none exist.
+ * @param {'none' | 'pending' | 'unreachable' | undefined} fetch */
+const emptyText = fetch =>
+  tRaw(
+    fetch === 'unreachable'
+      ? 'instr.fetch_unreachable'
+      : fetch === 'pending'
+        ? 'instr.fetch_pending'
+        : 'instr.none_auto',
+  );
+
+/** @param {import('../../frontend-types/contract').Instruction[]} instr @param {string} sn
+ * @param {'none' | 'pending' | 'unreachable'} [fetch] */
+export function renderInstructions(instr, sn, fetch) {
   const items = instr
     .map(i => {
       const href = i.local_path || i.url;
@@ -60,9 +72,23 @@ export function renderInstructions(instr, sn) {
       <h3 class="area-title" data-style="margin:0">${tRaw('instr.section_title')} ${instr.length ? html`(${instr.length})` : ''}</h3>
       ${loggedInAccount?.isAdmin || !instr.some(i => !i.is_manual) ? html`<button data-click="redownloadInstr" data-arg="${sn}" class="btn bs btn-sm" data-style="margin-left:8px;font-size:var(--fs-0);padding:3px 8px">${tRaw('instr.reload')}</button>` : ''}
     </div>
-    ${items ? rawHtml(items) : html`<div data-style="color:var(--mut);font-size:var(--fs-2)">${tRaw('instr.none_auto')}</div>`}
+    ${items ? rawHtml(items) : html`<div data-style="color:var(--mut);font-size:var(--fs-2)" role="status">${emptyText(fetch)}</div>`}
     ${uploadForm}`,
   );
+}
+
+/**
+ * Draws the list; without automatic instructions it then asks why (still searching, source unreachable)
+ * and draws again, as long as the same detail is still open.
+ * @param {import('../../frontend-types/contract').Instruction[]} instr @param {string} sn
+ * @param {() => boolean} stillOpen
+ */
+export function showInstructions(instr, sn, stillOpen) {
+  renderInstructions(instr, sn);
+  if (instr.some(i => !i.is_manual)) return;
+  api('GET', `/v2/sets/${sn}/instructions/fetch`).then(f => {
+    if (f?.success && stillOpen() && G('set-modal')?.classList.contains('open')) renderInstructions(instr, sn, f.state);
+  });
 }
 
 /** @param {string} sn @param {string} instrId */

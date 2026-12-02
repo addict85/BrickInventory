@@ -9,6 +9,7 @@ import { userId, signedInUserId } from '../../http/userId';
 import { sendError } from '../../http/httpResponse';
 import { attempts } from '../../infra/result';
 import type { AccountServices } from '../area';
+import { deviceSummary } from '../deviceSummary';
 
 /** Until the factor is set up only this works (loginAtInbox); the rule lives in openFactorRequired. */
 export async function secondFactorRequired(account: AccountServices, req: Request): Promise<boolean> {
@@ -54,19 +55,18 @@ export async function establishSession(
     (await account.sessions
       .versionFromDb(data.userId)
       .catch(reportAndDeliver<number | null>('anmeldung:sitzungsVersion', 0))) ?? 0;
+  const device = deviceSummary(req.get?.('user-agent'));
+  const extra = { angemeldetAm: Date.now(), sitzungsVersion, ...(device ? { device } : {}) };
   return new Promise((resolve, reject) => {
     if (!req.session?.regenerate) {
       // Only in tests without express-session: in operation the middleware sits in front.
       if (!req.session) req.session = {} as typeof req.session;
-      Object.assign(req.session, data, {
-        angemeldetAm: Date.now(),
-        sitzungsVersion,
-      });
+      Object.assign(req.session, data, extra);
       return resolve(undefined);
     }
     req.session.regenerate((err?: Error) => {
       if (err) return reject(err);
-      Object.assign(req.session, data, { angemeldetAm: Date.now(), sitzungsVersion });
+      Object.assign(req.session, data, extra);
       req.session.save((e2?: Error) =>
         e2
           ? reject(e2)

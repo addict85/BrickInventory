@@ -161,6 +161,13 @@ export const SetResponse = z.looseObject({
   set: SetItem.nullable(),
 });
 
+/** Why a set has no automatic instructions: still searching, source unreachable, or none. A route of its
+ * own, so the set detail stays the same for the app. */
+export const InstructionFetch = z.looseObject({
+  success: z.literal(true),
+  state: z.enum(['none', 'pending', 'unreachable']),
+});
+
 export const SetsResponse = z.looseObject({
   success: z.boolean(),
   count: z.number().int(),
@@ -291,6 +298,7 @@ export const routes = {
     }),
   },
   'GET /api/v2/sets/:setNumber': { response: SetResponse, query: query({ accounts: Q.accounts }) },
+  'GET /api/v2/sets/:setNumber/instructions/fetch': { small: true, response: InstructionFetch },
   'GET /api/v2/alerts/pending': {
     small: true,
     response: PendingAlertsResponse,

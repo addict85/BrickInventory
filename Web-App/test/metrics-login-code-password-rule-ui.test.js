@@ -9,6 +9,8 @@
  *   C  (01.12.2026) lc back in the required check of loginFieldsFilled → red: “M2 …” (no second
  *      request: the code is optional since the server asks every account without one for it)
  *   D  lc-status not set → red: “M2 …” (sentence „Passwort falsch oder Code nötig …“ missing)
+ *   I  (01.12.2026) askSecondFactor() focuses lc again instead of lp → red: “… the focus stays on the
+ *      password field”
  *   H  (01.12.2026) the sets metric back to the number of copies → red: “M1 several sets …”
  *      (4 instead of 3, no „4 Exemplare“ below)
  *   E  btn-sav-pw again with return after the error at the first field → red: “N6 …” (repetition without message)
@@ -87,6 +89,10 @@ test('M2 empty code in the second step: optional, the request goes without it', 
     assert.match(text(status), /^Passwort falsch oder Code nötig/);
     assert.match(d.getElementById('lc').getAttribute('aria-describedby') || '', /\blc-status\b/);
     assert.equal(text(d.getElementById('lerr')), '', 'without a code, no combined message yet');
+    // Most accounts have no factor: retyping the password is the likelier fix.
+    assert.equal(d.activeElement?.id, 'lp', 'the focus stays on the password field');
+    assert.equal(d.getElementById('lp').getAttribute('aria-invalid'), 'true');
+    assert.match(d.getElementById('lp').getAttribute('aria-describedby') || '', /\blc-status\b/);
 
     d.getElementById('btn-login').click();
     await waitFor(() => logins().length === 2);

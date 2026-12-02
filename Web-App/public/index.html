@@ -565,14 +565,14 @@
       <!-- Collapsible: on the phone the list comes first as soon as it has entries (wanted.js). -->
       <details class="wanted-box" id="mk-box" open>
         <summary class="wanted-box-header"><h2 class="stit" data-ico="plus" data-i18n="wanted.add.title">Zur Merkliste hinzufügen</h2></summary>
-        <div class="row gap-8 items-end flex-wrap wanted-capture">
-          <div class="fg"><label for="mk-num" data-i18n="gallery.add.number">Setnummer *</label><input type="text" id="mk-num" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" /></div>
+        <form class="row gap-8 items-end flex-wrap wanted-capture" data-submit="mk-add" novalidate>
+          <div class="fg"><label for="mk-num" data-i18n="gallery.add.number">Set (Nummer oder Name) *</label><span class="suggest-anchor"><input type="text" id="mk-num" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-required="true" placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" /><ul class="suggest-list" id="mk-num-list" hidden></ul></span></div>
           <div class="fg max-110"><label for="mk-cond" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="mk-cond"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
           <div class="fg max-150" id="mk-owner-box" data-style="display:none"><label for="mk-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="mk-owner"></select></div>
-          <button class="btn bp" id="mk-add" data-click="addWantedItem" data-i18n="wanted.add.submit" data-ico="plus">Auf die Merkliste</button>
+          <button type="button" class="btn bp" id="mk-add" data-click="addWantedItem" data-i18n="wanted.add.submit" data-ico="plus">Auf die Merkliste</button>
           <!-- CSV import, the same shape as for parts and minifigs … -->
           <label class="btn bs cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="mk-csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv,.txt" class="file-hidden" data-change="importWantedCsv" /></label>
-        </div>
+        </form>
         <div class="space-top-8 text-2" id="mk-status" role="status"></div>
       </details>
 
@@ -1155,9 +1155,9 @@
         <h2 class="stit" id="account-t-password" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg> <span data-i18n="settings.password.change">Passwort ändern</span></h2>
         <form class="only-content sform" data-submit="btn-sav-pw">
           <div class="profile-grid">
-            <div class="fg"><label for="pw-n" data-i18n="settings.password.new">Neues Passwort</label><input type="password" id="pw-n" autocomplete="new-password" aria-describedby="pw-n-rule" />
+            <div class="fg"><label for="pw-n" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="pw-n" autocomplete="new-password" aria-describedby="pw-n-rule" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="pw-n" aria-pressed="false" aria-controls="pw-n" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
               <div class="text-small" id="pw-n-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
-            <div class="fg"><label for="pw-r" data-i18n="settings.password.repeat">Passwort wiederholen</label><input type="password" id="pw-r" autocomplete="new-password" /></div>
+            <div class="fg"><label for="pw-r" data-i18n="settings.password.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="pw-r" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="pw-r" aria-pressed="false" aria-controls="pw-r" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
           </div>
           <div class="fg" id="pw-pk-row" hidden><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="pw-pk" checked aria-describedby="pw-pk-hint" /> <span data-i18n="settings.password.revoke_passkeys">Auch alle Passkeys entfernen</span></label>
             <div class="text-small" id="pw-pk-hint" data-i18n="settings.password.revoke_passkeys_hint">Empfohlen: Ein Passkey, den jemand Fremdes angelegt hat, bliebe sonst gültig. Abwählen, wenn du nur dein Passwort erneuerst.</div></div>
@@ -1573,7 +1573,7 @@
       <!-- Signed-in devices: see and revoke the issued accesses -->
       <div class="ssec space-bottom-125">
         <h2 class="stit" data-i18n="tokens.title" data-ico="key">Angemeldete Geräte</h2>
-        <p class="text-medium space-bottom-1" data-i18n="tokens.hint">Jede Anmeldung — im Browser, in der App oder per QR-Code — stellt einen Zugang aus. Ein verlorenes oder verkauftes Gerät sperrst du hier aus, ohne dein Passwort zu ändern.</p>
+        <p class="text-medium space-bottom-1" data-i18n="tokens.hint">Hier stehen alle Browser und Apps, die mit deinem Konto angemeldet sind. Ein verlorenes oder verkauftes Gerät meldest du hier ab, ohne dein Passwort zu ändern.</p>
         <div id="tokens-tbl"></div>
         <div class="row gap-10 flex-wrap items-center space-top-075">
           <button class="btn bs" data-click="loadTokens" data-i18n="tokens.reload" data-ico="refresh">Aktualisieren</button>
@@ -1672,15 +1672,17 @@
   <div class="modal dialog-narrow-center">
     <div class="dialog-symbol neutral"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></div>
     <h2 class="dialog-title-center" id="su-title" data-i18n="stepup.title">Bitte bestätigen</h2>
-    <p class="dialog-text-center" id="su-msg" role="alert"></p>
+    <p class="dialog-text-center" id="su-msg"></p>
     <form class="without-border" data-submit="su-confirm">
     <div id="su-pw-wrap" class="step-up-field" hidden>
       <label for="su-pw" data-i18n="stepup.password">Aktuelles Passwort</label>
       <div class="secret-field"><input type="password" id="su-pw" autocomplete="current-password"><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="su-pw" aria-pressed="false" aria-controls="su-pw" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+      <div class="field-error" id="su-pw-error" role="alert" hidden></div>
     </div>
     <div id="su-code-wrap" class="step-up-field" hidden>
       <label for="su-code" data-i18n="stepup.code">Code aus der Authenticator-App oder Wiederherstellungscode</label>
       <input type="text" id="su-code" inputmode="numeric" autocomplete="one-time-code" maxlength="24">
+      <div class="field-error" id="su-code-error" role="alert" hidden></div>
       <button type="button" class="btn bs btn-sm space-top-075" id="su-passkey" hidden data-i18n="stepup.with_passkey">Stattdessen Passkey verwenden</button>
     </div>
     <div class="button-row-center button-row-wide">
@@ -1745,7 +1747,7 @@
     <div class="mhd"><h2 class="mtit" id="add-set-tit" data-i18n="gallery.add.title">Set hinzufügen</h2><button class="btn bs btn-sm" data-click="closeCapture" data-arg="set" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <!-- A two-column grid: labels and fields line up, the button closes at the bottom right. -->
     <form class="capture-grid" data-submit="btn-add" novalidate>
-      <div class="fg"><label for="add-num" data-i18n="gallery.add.number">Setnummer *</label><span class="suggest-anchor"><input type="text" id="add-num" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" aria-required="true" aria-describedby="add-num-hint" autocomplete="off" /><ul class="suggest-list" id="add-num-list" hidden></ul></span><span class="text-small text-mut" id="add-num-hint" data-i18n="gallery.add.number_hint">Nummer oder Name, z. B. „Falcon“</span><button type="button" class="btn bs btn-sm add-scan-btn" id="btn-add-scan" hidden><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg><span data-i18n="gallery.add.scan">Barcode scannen</span></button></div>
+      <div class="fg"><label for="add-num" data-i18n="gallery.add.number">Set (Nummer oder Name) *</label><span class="suggest-anchor"><input type="text" id="add-num" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" aria-required="true" aria-describedby="add-num-hint" autocomplete="off" /><ul class="suggest-list" id="add-num-list" hidden></ul></span><span class="text-small text-mut" id="add-num-hint" data-i18n="gallery.add.number_hint">Nummer oder Name, z. B. „Falcon“</span><button type="button" class="btn bs btn-sm add-scan-btn" id="btn-add-scan" hidden><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg><span data-i18n="gallery.add.scan">Barcode scannen</span></button></div>
       <!-- Camera preview for the barcode; only shown while a scan runs (barcode-scan.js). -->
       <div class="add-scan-box" id="add-scan-box" hidden><video id="add-scan-video" muted playsinline aria-label="Kamerabild für den Barcode" data-i18n="gallery.add.scan_video" data-i18n-attr="aria-label"></video><button type="button" class="btn bs btn-sm" id="btn-add-scan-stop" data-i18n="gallery.add.scan_stop">Scannen beenden</button></div>
       <div class="fg"><label for="add-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="add-qty" value="1" min="1" /></div>

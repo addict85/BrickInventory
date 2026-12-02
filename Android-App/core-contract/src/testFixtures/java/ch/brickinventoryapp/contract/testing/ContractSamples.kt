@@ -30,6 +30,7 @@ import ch.brickinventoryapp.contract.BrickLinkRef
 import ch.brickinventoryapp.contract.BricklinkLinks
 import ch.brickinventoryapp.contract.BricksetQueueEntry
 import ch.brickinventoryapp.contract.BricksetQueueResponse
+import ch.brickinventoryapp.contract.BrowserSession
 import ch.brickinventoryapp.contract.CacheStatsResponse
 import ch.brickinventoryapp.contract.CacheTtlResponse
 import ch.brickinventoryapp.contract.CatalogMetaResponse
@@ -81,6 +82,7 @@ import ch.brickinventoryapp.contract.ImageDiagnosisMarker
 import ch.brickinventoryapp.contract.ImageDiagnosisProxy
 import ch.brickinventoryapp.contract.ImageMarkerForgotten
 import ch.brickinventoryapp.contract.Instruction
+import ch.brickinventoryapp.contract.InstructionFetch
 import ch.brickinventoryapp.contract.InstructionUploadedInstruction
 import ch.brickinventoryapp.contract.InstructionsLoaded
 import ch.brickinventoryapp.contract.Job
@@ -185,6 +187,7 @@ import ch.brickinventoryapp.contract.SecondFactorCodes
 import ch.brickinventoryapp.contract.SecondFactorSetupResponse
 import ch.brickinventoryapp.contract.SecondFactorStateResponse
 import ch.brickinventoryapp.contract.SeparatedAccount
+import ch.brickinventoryapp.contract.SessionsResponse
 import ch.brickinventoryapp.contract.SetAggregate
 import ch.brickinventoryapp.contract.SetExistsResponse
 import ch.brickinventoryapp.contract.SetInfoResponse
@@ -625,6 +628,22 @@ fun testBricksetQueueResponse(
     pageSize = pageSize,
     count = count,
     entries = entries,
+)
+
+fun testBrowserSession(
+    sessionId: String = "",
+    device: String = "",
+    signedInAt: String = "",
+    lastUsed: String = "",
+    expiresAt: String = "",
+    current: Boolean = false,
+): BrowserSession = BrowserSession(
+    sessionId = sessionId,
+    device = device,
+    signedInAt = signedInAt,
+    lastUsed = lastUsed,
+    expiresAt = expiresAt,
+    current = current,
 )
 
 fun testCacheStatsResponse(
@@ -1399,6 +1418,14 @@ fun testInstruction(
     description = description,
     localPath = localPath,
     isManual = isManual,
+)
+
+fun testInstructionFetch(
+    success: Boolean = false,
+    state: String = "",
+): InstructionFetch = InstructionFetch(
+    success = success,
+    state = state,
 )
 
 fun testInstructionUploadedInstruction(
@@ -2891,6 +2918,14 @@ fun testSeparatedAccount(
     id = id,
     username = username,
     via = via,
+)
+
+fun testSessionsResponse(
+    success: Boolean = false,
+    sessions: List<BrowserSession> = emptyList(),
+): SessionsResponse = SessionsResponse(
+    success = success,
+    sessions = sessions,
 )
 
 fun testSetAggregate(

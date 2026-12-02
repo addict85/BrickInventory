@@ -100,6 +100,10 @@ type InstructionSource = {
   brickinstructions_first?: Buffer;
 };
 
+/** The primary source could not be asked and no other one found anything: "none found" would be a
+ * claim nobody checked. The job then retries, and the set detail says the sources were unreachable. */
+export class InstructionSourcesUnreachable extends Error {}
+
 /** @param ownTick The caller keeps the spacing between two sets itself;
  *   then the pauses at the end are dropped. */
 export async function loadSetInstructions(k: CatalogContext, setNumber: string, ownTick = false) {
@@ -115,7 +119,7 @@ export async function loadSetInstructions(k: CatalogContext, setNumber: string, 
   }
 
   fetchState(k).external = true; // from here on a real request is made
-  const { instrList, bricksetSucceededEmpty } = await instructionSources(k, n);
+  const { instrList, bricksetSucceededEmpty, primaryFailed } = await instructionSources(k, n);
 
   if (!instrList.length && bricksetSucceededEmpty && (await bdpFallback(k, n, ownTick))) return 1;
 
@@ -126,6 +130,7 @@ export async function loadSetInstructions(k: CatalogContext, setNumber: string, 
   }
 
   if (!instrList.length) {
+    if (primaryFailed) throw new InstructionSourcesUnreachable(`Anleitungsquelle für ${n} nicht erreichbar`);
     return 0;
   }
   return saveInstructions(k, n, instrList);
@@ -136,10 +141,12 @@ export async function loadSetInstructions(k: CatalogContext, setNumber: string, 
 async function instructionSources(k: CatalogContext, n: string) {
   let instrList: InstructionSource[] = [];
   let bricksetSucceededEmpty = false;
+  let primaryFailed = false;
   try {
     instrList = await k.externalSources.sources.scrapeInstructions(n);
   } catch (e) {
     reportError('instructions:read-out', e);
+    primaryFailed = true;
   }
   if (!instrList.length) {
     const bs = await attempts('instructions:brickset', k.externalSources.sources.brickset.getInstructions(n));
@@ -148,7 +155,20 @@ async function instructionSources(k: CatalogContext, n: string) {
     // both stay in the queue.
     bricksetSucceededEmpty = bs.ok && bs.value.usesFallback && instrList.length === 0;
   }
-  return { instrList, bricksetSucceededEmpty };
+  return { instrList, bricksetSucceededEmpty, primaryFailed };
+}
+
+/** What the set detail says while no instructions are there: still being looked for, or the last attempt
+ * could not reach the source. 'none': the sources answered and had none (or nobody asked yet). */
+export async function instructionFetchState(
+  k: CatalogContext,
+  setNumber: string,
+): Promise<'none' | 'pending' | 'unreachable'> {
+  const job = await k.jobQueue.sharedJob('instructions', `instructions:${withVersion(setNumber)}`);
+  if (!job) return 'none';
+  if (job.status === 'error' || ((job.status === 'pending' || job.status === 'running') && job.error_message))
+    return 'unreachable';
+  return job.status === 'pending' || job.status === 'running' ? 'pending' : 'none';
 }
 
 /** Straight to disk, no buffer for large PDFs; the pause also after a failure. */

@@ -107,6 +107,8 @@ function sessions(k: AccountContext) {
   return {
     accessesList: bound(k)(accessesService.accessesList),
     endAccess: bound(k)(accessesService.endAccess),
+    browserSessions: bound(k)(accessesService.browserSessions),
+    endBrowserSession: bound(k)(accessesService.endBrowserSession),
     endOther: bound(k)(accessEnd.endOther),
     limit: bound(k)(accessEnd.limitSessions),
     versionFromDb: bound(k)(sessionVersion.sessionVersionFromDb),

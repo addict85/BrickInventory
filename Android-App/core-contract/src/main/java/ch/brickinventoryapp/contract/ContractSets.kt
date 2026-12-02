@@ -68,6 +68,12 @@ data class Instruction(
 )
 
 @Serializable
+data class InstructionFetch(
+    @SerialName("success") val success: Boolean,
+    @SerialName("state") val state: String,
+)
+
+@Serializable
 data class InstructionUploadedInstruction(
     @SerialName("url") val url: String,
     @SerialName("description") val description: String?,

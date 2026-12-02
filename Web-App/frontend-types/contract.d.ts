@@ -261,6 +261,15 @@ export type BricksetQueueResponse = {
   entries: BricksetQueueEntry[];
   [feld: string]: unknown;
 };
+export type BrowserSession = {
+  session_id: string;
+  device: string;
+  signed_in_at: string;
+  last_used: string;
+  expires_at: string;
+  current: boolean;
+  [feld: string]: unknown;
+};
 export type CacheStatsResponse = {
   db_pool: Record<string, unknown>;
   success: boolean;
@@ -1016,6 +1025,11 @@ export type Instruction = {
   description: string | null;
   local_path: string | null;
   is_manual: boolean;
+  [feld: string]: unknown;
+};
+export type InstructionFetch = {
+  success: true;
+  state: 'none' | 'pending' | 'unreachable';
   [feld: string]: unknown;
 };
 export type InstructionsEnqueued = {
@@ -1966,6 +1980,11 @@ export type SeparatedAccount = {
   via: string | null;
   [feld: string]: unknown;
 };
+export type SessionsResponse = {
+  success: boolean;
+  sessions: BrowserSession[];
+  [feld: string]: unknown;
+};
 export type SetCsvImportStarted = {
   success: boolean;
   total: number;
@@ -2725,6 +2744,7 @@ export type Route =
   | { m: 'DELETE'; p: `/v2/sets/${string}/alert`; a: PriceAlertResponse }
   | { m: 'POST'; p: `/v2/sets/${string}/instructions`; a: InstructionsLoaded }
   | { m: 'DELETE'; p: `/v2/sets/${string}/instructions/${string}`; a: GenericResponse }
+  | { m: 'GET'; p: `/v2/sets/${string}/instructions/fetch`; a: InstructionFetch }
   | { m: 'POST'; p: `/v2/sets/${string}/instructions/upload`; a: InstructionUploaded }
   | { m: 'GET'; p: `/v2/sets/${string}/minifigs-list`; a: SetMinifigsResponse }
   | { m: 'POST'; p: `/v2/sets/${string}/move`; a: MoveSetResponse }
@@ -2756,6 +2776,8 @@ export type Route =
   | { m: 'POST'; p: '/v2/settings/household/unlink'; a: HouseholdUnlinked }
   | { m: 'POST'; p: '/v2/settings/import'; a: BackupRestored }
   | { m: 'GET'; p: '/v2/settings/raw'; a: RawSettings }
+  | { m: 'GET'; p: '/v2/settings/sessions'; a: SessionsResponse }
+  | { m: 'DELETE'; p: `/v2/settings/sessions/${string}`; a: TokenRevocation }
   | { m: 'POST'; p: '/v2/settings/sessions/end-others'; a: OthersEnded }
   | { m: 'GET'; p: '/v2/settings/setup'; a: Setup }
   | { m: 'POST'; p: '/v2/settings/setup/complete'; a: DELETE_api_v2_trash_id }

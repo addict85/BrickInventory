@@ -113,7 +113,7 @@ export async function withStepUp(call, passwordField = 'password', codeField = '
     const proof = await askProof(
       a.step_up === 'password',
       !!a.passkey && !!confirmPromptState.fetchPasskey,
-      attempt ? a.error : '',
+      attempt ? (a.code === 'current_password_wrong' ? tRaw('stepup.password_wrong') : a.error) : '',
       about,
     );
     if (!proof) return null;
@@ -122,6 +122,21 @@ export async function withStepUp(call, passwordField = 'password', codeField = '
     );
   }
   return d;
+}
+
+/** The refusal under its field, linked for screen readers; an empty text clears it.
+ * @param {HTMLInputElement} field @param {string} text */
+function proofError(field, text) {
+  const message = G(`${field.id}-error`);
+  message.textContent = text;
+  message.hidden = !text;
+  if (text) {
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', message.id);
+  } else {
+    field.removeAttribute('aria-invalid');
+    field.removeAttribute('aria-describedby');
+  }
 }
 
 /**
@@ -140,10 +155,12 @@ function askProof(password, passkey, error, about) {
     pw.value = code.value = '';
     const text = password ? 'stepup.password_text' : passkey ? 'stepup.code_or_passkey' : 'stepup.code_text';
     G('su-title').textContent = about?.title ?? tRaw('stepup.title');
-    G('su-msg').textContent = error || (about ? `${about.text} ${tRaw(text)}` : tRaw(text));
-    G('su-msg').classList.toggle('text-danger', !!error);
+    // The explanation stays; a refusal stands under the field it concerns, like any field error.
+    G('su-msg').textContent = about ? `${about.text} ${tRaw(text)}` : tRaw(text);
+    const field = password ? pw : code;
+    for (const f of [pw, code]) proofError(f, f === field ? error || '' : '');
     modal.style.display = 'flex';
-    setTimeout(() => (password ? pw : code).focus(), 0);
+    setTimeout(() => field.focus(), 0);
     /** @param {{ password: string } | { code: string } | { passkey: object } | null} result */
     const done = result => {
       pw.value = code.value = '';

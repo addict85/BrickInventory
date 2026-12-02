@@ -13,6 +13,8 @@ declare module 'express-session' {
     isAdmin?: boolean;
     /** Time of login (ms), basis of the maximum duration */
     angemeldetAm?: number;
+    /** "Firefox · Windows" at login, for the device list (src/account/deviceSummary.ts). */
+    device?: string;
     /** Last request of an admin session, to the minute (src/account/sessionDeadline.ts). */
     lastlyAt?: number;
     /** Start password not yet replaced; undefined for sessions from before the field. */
