@@ -68,6 +68,9 @@ test('voucher PDFs encrypted, account files go with the account', { concurrency:
     TARGET = 'kd-ziel',
     ADMIN_PW = 'verwalterPasswort1';
   await db.run('DELETE FROM users WHERE username IN ($1, $2)', [ADMIN, TARGET]);
+  // data/ is shared by all test files while each has its own database copy with the same ids;
+  // another file deleting its user 3 would remove data/vouchers/3 mid-test. Ids far apart avoid that.
+  await db.run(`SELECT setval(pg_get_serial_sequence('users', 'id'), $1)`, [700000 + (process.pid % 100000) * 2]);
   await db.run(
     `INSERT INTO users (username, password_hash, is_admin, is_active) VALUES ($1,$3,true,true), ($2,$3,false,true)`,
     [ADMIN, TARGET, await bcrypt.hash(ADMIN_PW, 4)],
