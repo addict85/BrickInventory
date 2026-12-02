@@ -6,28 +6,28 @@ import type { Resolution, Confidence } from './wantedResolution';
 
 /** Image and name travel along, because the preview shows them like the parts list. */
 export interface ItemResult {
-  blId: string;
+  bl_id: string;
   kind: WantedKind;
-  blColor: number | null;
+  bl_color: number | null;
   quantity: number;
   condition: string | null;
   /** Per piece; it is in the report because the preview shows it as editable. */
-  maxPrice: number | null;
-  rbId: string | null;
-  rbColor: number | null;
+  max_price: number | null;
+  rb_id: string | null;
+  rb_color: number | null;
   confidence: Confidence | null;
   outcome: 'created' | 'topped_up' | 'open' | 'error';
   reason?: string;
   /** Identifier instead of a sentence, so that the UI renders it in the viewer's language. */
-  reasonCode?: 'nummer_unbekannt' | 'farbe_unbekannt';
+  reason_code?: 'nummer_unbekannt' | 'farbe_unbekannt';
   /** Description from the catalog — empty if it does not know the number. */
   name?: string | null;
   image?: string | null;
   /** Name and image found under the BL number, not via a mapping — the
    * UI must mark that. */
-  nameGuessed?: boolean;
-  colorName?: string | null;
-  colorHex?: string | null;
+  name_guessed?: boolean;
+  color_name?: string | null;
+  color_hex?: string | null;
 }
 
 /** As an interface: the route plugs in the real functions, a test counters. */
@@ -64,23 +64,23 @@ export function reportRow(a: Resolution): ItemResult {
       : a.colorPending
         ? `BrickLink-Farbe ${a.items.blColor} ist im Katalog keiner Rebrickable-Farbe zugeordnet`
         : undefined;
-  const reasonCode: ItemResult['reasonCode'] =
+  const reasonCode: ItemResult['reason_code'] =
     a.rbId === null ? 'nummer_unbekannt' : a.colorPending ? 'farbe_unbekannt' : undefined;
   return {
-    blId: a.items.blId,
+    bl_id: a.items.blId,
     kind: a.items.kind,
-    blColor: a.items.blColor,
+    bl_color: a.items.blColor,
     quantity: a.items.quantity,
     condition: a.items.condition ?? null,
-    maxPrice: a.items.maxPrice ?? null,
-    rbId: a.rbId,
-    rbColor: a.rbColor,
+    max_price: a.items.maxPrice ?? null,
+    rb_id: a.rbId,
+    rb_color: a.rbColor,
     confidence: a.confidence,
     outcome: a.rbId === null ? 'open' : 'created',
     ...(reason ? { reason } : {}),
-    ...(reasonCode ? { reasonCode } : {}),
-    colorName: a.rbColorName,
-    colorHex: a.rbColorHex,
+    ...(reasonCode ? { reason_code: reasonCode } : {}),
+    color_name: a.rbColorName,
+    color_hex: a.rbColorHex,
   };
 }
 

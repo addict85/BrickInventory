@@ -87,7 +87,7 @@ export const WantedItemTakeoverResponse = z.looseObject({
   set_number: z.string().nullable(),
 });
 
-/** Reading in a BrickLink wanted list; with `vorschau` without saving. */
+/** Reading in a BrickLink wanted list; with `preview` without saving. */
 export const WantedXmlResult = z.looseObject({
   success: z.literal(true),
   preview: z.boolean(),
@@ -98,37 +98,37 @@ export const WantedXmlResult = z.looseObject({
   items: z.array(
     z.looseObject({
       kind: z.string(),
-      blId: z.string(),
+      bl_id: z.string(),
       quantity: whole,
       outcome: z.string(),
-      blColor: whole.nullable().optional(),
-      rbId: z.string().nullable().optional(),
-      rbColor: whole.nullable().optional(),
-      colorName: z.string().nullable().optional(),
-      colorHex: z.string().nullable().optional(),
+      bl_color: whole.nullable().optional(),
+      rb_id: z.string().nullable().optional(),
+      rb_color: whole.nullable().optional(),
+      color_name: z.string().nullable().optional(),
+      color_hex: z.string().nullable().optional(),
       confidence: z.string().nullable().optional(),
       condition: z.string().nullable().optional(),
-      maxPrice: z.number().nullable().optional(),
+      max_price: z.number().nullable().optional(),
       name: z.string().nullable().optional(),
-      nameGuessed: z.boolean().optional(),
+      name_guessed: z.boolean().optional(),
       image: z.string().nullable().optional(),
       reason: z.string().nullable().optional(),
-      reasonCode: z.string().nullable().optional(),
+      reason_code: z.string().nullable().optional(),
     }),
   ),
-  open: z.array(z.looseObject({ kind: z.string(), blId: z.string(), blColor: whole.nullable().optional() })),
-  foreignTypes: z.record(z.string(), whole).optional(),
-  withoutNumber: whole.optional(),
+  open: z.array(z.looseObject({ kind: z.string(), bl_id: z.string(), bl_color: whole.nullable().optional() })),
+  foreign_types: z.record(z.string(), whole).optional(),
+  without_number: whole.optional(),
   levels: z.record(z.string(), whole).optional(),
-  colorPending: whole.optional(),
-  defaultCondition: z.string().optional(),
+  color_pending: whole.optional(),
+  default_condition: z.string().optional(),
   aborted: z.boolean().optional(),
   corrections: z.looseObject({ applied: whole, rejected: z.array(z.unknown()) }).optional(),
   rebrickable: z
     .looseObject({
       asked: whole,
       found: whole,
-      filterIneffective: z.boolean(),
+      filter_ineffective: z.boolean(),
       aborted: z.enum(['quota', 'no_key', 'failure']).optional(),
     })
     .optional(),

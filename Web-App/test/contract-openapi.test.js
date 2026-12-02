@@ -177,7 +177,8 @@ test('response fields are required where the server always delivers them: option
     wanted: { free: 32, nullable: 33 },
     sets: { free: 39, nullable: 63 },
     parts: { free: 9, nullable: 20 },
-    management: { free: 42, nullable: 51 },
+    // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.
+    management: { free: 42, nullable: 52 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, z) => a + z.fields, 0);

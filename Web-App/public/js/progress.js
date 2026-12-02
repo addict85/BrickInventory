@@ -17,10 +17,8 @@ const progressState = viewState(() => ({
   /** @type {ReturnType<typeof setInterval> | null} */
   gibTimer: null, // Polling fallback timer (only if SSE fails)
   /**
-   * An entry in an import's result. The contract does not name `results` (CsvImportStatus is open); this is how
-   * src/sets/csvImportRun.ts writes it.
-   * @typedef {{ set_number?: string, row?: number, success?: boolean, action?: string, isWarning?: boolean, error?: string | null, quantity?: number, catalog_pending?: boolean }} ImportResult
-   * @typedef {import('../../frontend-types/contract').CsvImportStatus & { results?: ImportResult[] }} ImportStatus
+   * @typedef {import('../../frontend-types/contract').ImportRow} ImportResult
+   * @typedef {import('../../frontend-types/contract').CsvImportStatus} ImportStatus
    */
   /** @type {{ close: () => void } | null} */
   gibSse: null, // active stream (SSE), if available

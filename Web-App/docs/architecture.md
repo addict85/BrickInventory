@@ -155,10 +155,16 @@ sich über ihren Schlüssel (`router.endpoint('GET /api/v2/sets/:setNumber', …
 der Router setzt `{ success: true, … }` davor. Unter `/api/v2` ist alles englisch;
 Server und App werden zusammen aktualisiert. Neue Pfade englisch im Plural mit
 Bindestrich, Pfadparameter `:setNumber`, `:partNumber`, `:figNumber`, `:id` (eigene Formate:
-`:tokenId`, `:jobId`), Felder `snake_case`. Offene Abweichungen, die bleiben, weil die
-veröffentlichte App (android-v2026.11.30) sie als Pflichtfelder liest oder ruft:
-`currency`/`currency_code`, `camelCase` in einigen Antworten (`isAdmin`, `jobId`),
-`total_value` neben `value_total`, `parts-list` neben `partslist-pdf`.
+`:tokenId`, `:jobId`), Felder `snake_case`. `npm run contract` prüft die Feldnamen
+(`scripts/contract-naming.js`) und bricht bei einem neuen `camelCase`-Feld ab; veraltete
+Felder (`outdated()`) gehen durch. Die Ausnahmeliste dort nennt je Feld den Grund und
+enthält nur Felder, die die veröffentlichte App (android-v2026.11.30, ihre erzeugten
+Kotlin-Typen) als Pflichtfeld dekodiert, liest oder sendet (`loggedIn`, `mustChangePassword`,
+`secondFactorRequired`, `emailChanged`, `emailSent`, `waitSeconds`, `firstRealIndex`, `jobId`,
+`etaSeconds`, `missingImages`, Eingabe `newPassword`), dazu das gespeicherte `isWarning` der
+Importergebnisse und die BrickLink-Zustände `N`/`U`. Ein Eintrag, der im Vertrag nicht mehr
+vorkommt, ist ebenfalls ein Fehler. Weitere Abweichungen, die bleiben:
+`currency`/`currency_code`, `total_value` neben `value_total`, `parts-list` neben `partslist-pdf`.
 Solche Felder markiert `outdated()` als `deprecated`: die Kotlin-Typen tragen dann
 `@Deprecated(level = ERROR)` und lesen sie optional, `contract.d.ts` trägt
 `@deprecated`, und `scripts/check-deprecated.js` (in `typecheck:frontend`) lässt die

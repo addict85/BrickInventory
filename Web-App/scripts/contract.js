@@ -18,6 +18,8 @@ const APP_INTERFACE = path.join(ROOT, '..', 'shared', 'app-interface.json');
 const CHECK = process.argv.includes('--check');
 /** @type {string[]} */
 const stale = [];
+/** @type {string[]} */
+let misnamed = [];
 
 /** The file's text, or null when it does not exist: one read instead of exists-then-read. */
 function current(/** @type {string} */ file) {
@@ -56,6 +58,7 @@ function main() {
   if (CHECK) process.on('exit', () => fs.rmSync(out, { recursive: true, force: true }));
   write(OUT_FILE_V2, asText(openapi()));
   const doc = JSON.parse(fs.readFileSync(OUT_FILE_V2, 'utf8'));
+  misnamed = require('./contract-naming.js').namingViolations(doc);
   const types = require('./contract-frontend-types.js');
   write(types.TARGET_FILE, types.formatted(types.create(doc)));
   const kotlin = require('./contract-kotlin-dtos.js');
@@ -85,6 +88,10 @@ function main() {
 
 if (require.main === module) {
   main();
+  if (misnamed.length) {
+    console.error(`field names on the wire are snake_case (docs/architecture.md):\n  ${misnamed.join('\n  ')}`);
+    process.exitCode = 1;
+  }
   if (stale.length) {
     console.error(`outdated, run \`npm run contract\`:\n  ${stale.join('\n  ')}`);
     process.exit(1);

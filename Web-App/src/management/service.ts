@@ -105,7 +105,7 @@ export async function requeueInstructions(k: ManagementContext) {
   return absent.length;
 }
 
-/** In the old format, so that the UI stays unchanged. */
+/** `preis_job_stand` is stored with its own (camelCase) names; the answer renames them for the wire. */
 export async function priceJobStatus(k: ManagementContext) {
   const plan = await k.management.lastRunOfType();
   let last: {
@@ -123,11 +123,11 @@ export async function priceJobStatus(k: ManagementContext) {
   const running = plan?.status === 'running';
   const job = {
     running: running,
-    lastRun: last.lastRun ?? null,
-    lastDuration: last.lastDuration ?? null,
-    lastUpdated: last.lastUpdated ?? 0,
-    lastErrors: last.lastErrors ?? 0,
-    nextRun: plan && !running ? new Date(plan.due_at).toISOString() : null,
+    last_run: last.lastRun ?? null,
+    last_duration: last.lastDuration ?? null,
+    last_updated: last.lastUpdated ?? 0,
+    last_errors: last.lastErrors ?? 0,
+    next_run: plan && !running ? new Date(plan.due_at).toISOString() : null,
     progress:
       running && plan?.progress
         ? {

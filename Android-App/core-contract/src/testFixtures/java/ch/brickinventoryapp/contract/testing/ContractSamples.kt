@@ -96,6 +96,10 @@ import ch.brickinventoryapp.contract.JobProgress
 import ch.brickinventoryapp.contract.JobQueueResponse
 import ch.brickinventoryapp.contract.JobSchedule
 import ch.brickinventoryapp.contract.JobStatus
+import ch.brickinventoryapp.contract.JobsDatabase
+import ch.brickinventoryapp.contract.JobsDatabaseBlMapping
+import ch.brickinventoryapp.contract.JobsDatabaseCsvCache
+import ch.brickinventoryapp.contract.JobsDatabaseInstrQueue
 import ch.brickinventoryapp.contract.JobsResponse
 import ch.brickinventoryapp.contract.JobsResponseProxyHint
 import ch.brickinventoryapp.contract.JobsResponseProxyHintVars
@@ -1594,8 +1598,46 @@ fun testJobStatus(
     subParts = subParts,
 )
 
+fun testJobsDatabase(
+    instrQueue: JobsDatabaseInstrQueue = testJobsDatabaseInstrQueue(),
+    blMapping: JobsDatabaseBlMapping = testJobsDatabaseBlMapping(),
+    csvCache: JobsDatabaseCsvCache = testJobsDatabaseCsvCache(),
+): JobsDatabase = JobsDatabase(
+    instrQueue = instrQueue,
+    blMapping = blMapping,
+    csvCache = csvCache,
+)
+
+fun testJobsDatabaseBlMapping(
+    mapped: Int = 0,
+    total: Int = 0,
+): JobsDatabaseBlMapping = JobsDatabaseBlMapping(
+    mapped = mapped,
+    total = total,
+)
+
+fun testJobsDatabaseCsvCache(
+    parts: Int = 0,
+    inventoryParts: Int = 0,
+    lastSync: String? = null,
+): JobsDatabaseCsvCache = JobsDatabaseCsvCache(
+    parts = parts,
+    inventoryParts = inventoryParts,
+    lastSync = lastSync,
+)
+
+fun testJobsDatabaseInstrQueue(
+    pending: Int = 0,
+    done: Int = 0,
+    failed: Int = 0,
+): JobsDatabaseInstrQueue = JobsDatabaseInstrQueue(
+    pending = pending,
+    done = done,
+    failed = failed,
+)
+
 fun testJobsResponse(
-    db: JsonObject = JsonObject(emptyMap()),
+    db: JobsDatabase = testJobsDatabase(),
     success: Boolean = false,
     jobs: Map<String, JobStatus> = emptyMap(),
     schedules: Map<String, JobSchedule> = emptyMap(),
@@ -2722,8 +2764,6 @@ fun testQrPickup(
     tokenInfo: TokenInfo? = null,
     waiting: Boolean = false,
     username: String? = null,
-    isAdmin: Boolean = false,
-    userId: Int = 0,
     preview: Boolean = false,
     keyNonce: String? = null,
 ): QrPickup = QrPickup(
@@ -2736,8 +2776,6 @@ fun testQrPickup(
     tokenInfo = tokenInfo,
     waiting = waiting,
     username = username,
-    isAdmin = isAdmin,
-    userId = userId,
     preview = preview,
     keyNonce = keyNonce,
 )

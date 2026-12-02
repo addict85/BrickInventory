@@ -16,7 +16,7 @@ export interface Tile {
   total: number;
   sub?: string | null;
   sub_parts: TextPart[];
-  lastRun?: string | null;
+  last_run?: string | null;
   [k: string]: unknown;
 }
 
@@ -51,7 +51,7 @@ function subParts(z: LastStatus): TextPart[] {
 
 function asTile(k: { label: string; total: number }, z: LastStatus | undefined): Tile {
   if (!z)
-    return { label: k.label, status: 'idle', progress: 0, total: k.total, sub: null, sub_parts: [], lastRun: null };
+    return { label: k.label, status: 'idle', progress: 0, total: k.total, sub: null, sub_parts: [], last_run: null };
   const f = z.progress ?? {};
   return {
     label: typeof f.step === 'string' ? f.step : k.label,
@@ -60,7 +60,7 @@ function asTile(k: { label: string; total: number }, z: LastStatus | undefined):
     total: toInt(f.total) || k.total,
     sub: z.status === 'error' ? z.error_message : typeof f.text === 'string' ? f.text : null,
     sub_parts: subParts(z),
-    lastRun: z.updated_at ? new Date(z.updated_at).toISOString() : null,
+    last_run: z.updated_at ? new Date(z.updated_at).toISOString() : null,
   };
 }
 

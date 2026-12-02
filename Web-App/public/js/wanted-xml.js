@@ -185,7 +185,7 @@ function correctionsJson() {
   return JSON.stringify(
     [...xmlState.corrections.entries()].map(([index, k]) => ({
       index: Number(index),
-      blId: xmlState.report?.items?.[index]?.blId ?? '',
+      bl_id: xmlState.report?.items?.[index]?.bl_id ?? '',
       kind: xmlState.report?.items?.[index]?.kind ?? 'part',
       ...k,
     })),
@@ -271,10 +271,10 @@ function drawSummary(d) {
       ${stage('rebrickable', tRaw('settings.wanted_s4'))}
       ${stage('korrigiert', tRaw('wanted.s_corrected'))}
       ${d.open?.length ? html`<div>${ico('warning')} <strong>${d.open.length}</strong> ${tRaw('settings.wanted_open')}</div>` : ''}
-      ${d.colorPending ? html`<div>${ico('warning')} <strong>${d.colorPending}</strong> ${tRaw('settings.wanted_color_open')}</div>` : ''}
+      ${d.color_pending ? html`<div>${ico('warning')} <strong>${d.color_pending}</strong> ${tRaw('settings.wanted_color_open')}</div>` : ''}
       ${
-        Object.keys(d.foreignTypes || {}).length
-          ? html`<div>${ico('warning')} ${tRaw('settings.wanted_other_kinds')}: ${Object.entries(d.foreignTypes ?? {})
+        Object.keys(d.foreign_types || {}).length
+          ? html`<div>${ico('warning')} ${tRaw('settings.wanted_other_kinds')}: ${Object.entries(d.foreign_types ?? {})
               .map(([k, n]) => `${k}=${n}`)
               .join(', ')}</div>`
           : ''

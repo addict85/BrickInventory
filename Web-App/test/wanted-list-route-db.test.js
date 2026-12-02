@@ -157,7 +157,7 @@ test('wanted list: preview and writing via the real address', { concurrency: 1 }
     );
     assert.equal(body.open.length, 1, `${body.open.length} open instead of 1`);
     assert.equal(
-      body.open[0].blId,
+      body.open[0].bl_id,
       '99999',
       'The open item is not named with its BrickLink number — then ' + 'nobody can look it up',
     );
@@ -223,9 +223,9 @@ test('wanted list: preview and writing via the real address', { concurrency: 1 }
     const withIt = list(item('P', '3001', 5), item('B', '5002', null), item('G', '6001', null));
     const { body } = await uploadIt(srv.base, withIt);
     assert.deepEqual(
-      body.foreignTypes,
+      body.foreign_types,
       { B: 1, G: 1 },
-      `foreignTypes: ${JSON.stringify(body.foreignTypes)} — one book and one gear item`,
+      `foreign_types: ${JSON.stringify(body.foreign_types)} — one book and one gear item`,
     );
   });
 

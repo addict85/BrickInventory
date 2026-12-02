@@ -25,8 +25,6 @@ async function qrPickedUp(
     waiting: false,
     token,
     username: user.username,
-    isAdmin: false,
-    userId: user.id,
     user: { id: user.id, username: user.username },
     token_info: await d.account.tokenDetails(token),
     ...(nonce ? { key_nonce: nonce } : {}),
