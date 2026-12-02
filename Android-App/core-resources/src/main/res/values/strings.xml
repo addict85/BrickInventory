@@ -992,7 +992,7 @@
     <string name="zf_required_title">Set up two-factor authentication</string>
     <string name="zf_required_text">Besides the password, the server then asks for a code from an authenticator app. Until it is set up, the rest of the app stays locked.</string>
     <string name="zf_required_password">First confirm with your password; then the app shows the key for your authenticator app.</string>
-    <string name="zf_required_codes_title">Recovery codes</string>
+    <string name="zf_required_codes_title">Codes for emergencies</string>
     <string name="zf_required_next">Continue to the app</string>
     <plurals name="zf_active">
         <item quantity="one">Set up · %d recovery code left</item>

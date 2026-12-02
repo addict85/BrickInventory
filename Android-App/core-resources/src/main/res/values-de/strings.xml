@@ -969,7 +969,7 @@
     <string name="zf_required_title">Zweiten Faktor einrichten</string>
     <string name="zf_required_text">Neben dem Passwort verlangt der Server dann einen Code aus einer Authenticator-App. Bis er eingerichtet ist, bleibt der Rest der App gesperrt.</string>
     <string name="zf_required_password">Zuerst mit dem Passwort bestätigen; danach zeigt die App den Schlüssel für die Authenticator-App.</string>
-    <string name="zf_required_codes_title">Wiederherstellungscodes</string>
+    <string name="zf_required_codes_title">Codes für den Notfall</string>
     <string name="zf_required_next">Weiter zur App</string>
     <plurals name="zf_active">
         <item quantity="one">Eingerichtet · noch %d Wiederherstellungscode</item>
