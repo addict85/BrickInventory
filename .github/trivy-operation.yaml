@@ -315,3 +315,9 @@ vulnerabilities:
       - "pkg:apk/alpine/libssl3"
     expired_at: 2026-12-15
     statement: "Speicherleck nur im QUIC-Teil von OpenSSL; PostgreSQL spricht kein QUIC. Der neueste Digest von postgres:18-alpine (01.12.2026) enthält noch 3.5.9-r0, behoben ab 3.5.9-r2 mit dem nächsten Bau des Images."
+  - id: CVE-2026-107494
+    purls:
+      - "pkg:apk/alpine/libcrypto3"
+      - "pkg:apk/alpine/libssl3"
+    expired_at: 2026-12-15
+    statement: "Dienstverweigerung nur über QUIC-Frames; PostgreSQL spricht kein QUIC. Der neueste Digest von postgres:18-alpine (02.12.2026) enthält noch 3.5.9-r0, behoben ab 3.5.10-r0 mit dem nächsten Bau des Images."
