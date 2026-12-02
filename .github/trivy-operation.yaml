@@ -321,3 +321,10 @@ vulnerabilities:
       - "pkg:apk/alpine/libssl3"
     expired_at: 2026-12-15
     statement: "Dienstverweigerung nur über QUIC-Frames; PostgreSQL spricht kein QUIC. Der neueste Digest von postgres:18-alpine (02.12.2026) enthält noch 3.5.9-r0, behoben ab 3.5.10-r0 mit dem nächsten Bau des Images."
+  - id: CVE-2026-140044
+    purls:
+      - "pkg:apk/alpine/busybox"
+      - "pkg:apk/alpine/busybox-binsh"
+      - "pkg:apk/alpine/ssl_client"
+    expired_at: 2026-12-15
+    statement: "Betrifft nur den eingebauten HTTP-Server httpd von BusyBox, den im Postgres-Container niemand startet. Der neueste Digest von postgres:18-alpine (02.12.2026) enthält noch 1.37.0-r31, behoben ab 1.37.0-r32 mit dem nächsten Bau des Images."
