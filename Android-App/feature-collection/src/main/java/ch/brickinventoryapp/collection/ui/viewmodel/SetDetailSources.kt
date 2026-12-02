@@ -20,7 +20,7 @@ import javax.inject.Inject
  * and price alerts. Each section loads on its own and records its own state, so one failing
  * fetch leaves the others standing; the ViewModel decides when a section loads.
  */
-class SetDetailSources @Inject constructor(
+public class SetDetailSources @Inject constructor(
     private val catalog: SetCatalogRepository,
     private val prices: PriceHistoryRepository,
     private val purchases: AcquisitionsRepository,

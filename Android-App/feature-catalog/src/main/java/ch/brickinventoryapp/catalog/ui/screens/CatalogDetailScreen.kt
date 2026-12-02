@@ -65,17 +65,17 @@ import coil3.request.crossfade
 import kotlinx.coroutines.launch
 
 /** What the catalog detail can trigger; every action does nothing unless overridden (preview, test). */
-interface CatalogDetailActions {
-    fun load(setNumber: String) = Unit
-    fun addToGallery(request: EntryRequest) = Unit
+public interface CatalogDetailActions {
+    public fun load(setNumber: String): Unit = Unit
+    public fun addToGallery(request: EntryRequest): Unit = Unit
 
     /** Add to watchlist; the target account as in the entry dialog and the web app (cat-m-owner). */
-    fun wish(request: WantedRequest) = Unit
-    fun openInGallery(setNumber: String) = Unit
-    fun back() = Unit
+    public fun wish(request: WantedRequest): Unit = Unit
+    public fun openInGallery(setNumber: String): Unit = Unit
+    public fun back(): Unit = Unit
 
     /** Open the watchlist item — set number and condition. */
-    fun openWantedItem(setNumber: String, condition: Condition) = Unit
+    public fun openWantedItem(setNumber: String, condition: Condition): Unit = Unit
 }
 
 /**
@@ -84,7 +84,7 @@ interface CatalogDetailActions {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CatalogDetailScreen(
+public fun CatalogDetailScreen(
     setNumber: String,
     /** An error stands with "Try again" instead of the spinner. */
     loaded: Load<CatalogDetailView>,

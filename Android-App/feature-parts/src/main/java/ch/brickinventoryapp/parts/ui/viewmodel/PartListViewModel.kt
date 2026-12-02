@@ -45,7 +45,7 @@ import javax.inject.Inject
  * additionally live in the [SavedStateHandle], so the way to the scanner never costs them.
  */
 @HiltViewModel
-class PartListViewModel @Inject constructor(
+public class PartListViewModel @Inject constructor(
     private val session: Session,
     private val messages: Messages,
     private val source: PartListsSource,
@@ -53,7 +53,7 @@ class PartListViewModel @Inject constructor(
     private val wanted: SavedStateHandle,
 ) : ViewModel(), PartListActions, PartListPdfActions {
 
-    val state: StateFlow<AppUiState> = session.state
+    public val state: StateFlow<AppUiState> = session.state
 
     init {
         logoutSequence(session) { reset() }
@@ -62,9 +62,9 @@ class PartListViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(
         PartListUiState(sets = wanted.get<ArrayList<String>>(SETS).orEmpty().map { PlSet(it, it) }),
     )
-    val uiState: StateFlow<PartListUiState> = _uiState.asStateFlow()
+    public val uiState: StateFlow<PartListUiState> = _uiState.asStateFlow()
 
-    val pdfExportStatus: StateFlow<String?> =
+    public val pdfExportStatus: StateFlow<String?> =
         export.progress.map { it?.let(::progressText) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
@@ -82,7 +82,7 @@ class PartListViewModel @Inject constructor(
         }
     }
 
-    override fun remove(index: Int) = setList { z ->
+    override fun remove(index: Int): Unit = setList { z ->
         val set = z.sets.getOrNull(index) ?: return@setList z
         z.copy(sets = z.sets.filterIndexed { i, _ -> i != index }, generated = false,
             removed = RemovedSet(set, z.sets, z.generated))
@@ -92,7 +92,7 @@ class PartListViewModel @Inject constructor(
      * „Undo“ after removing. Unchanged since then: the old list comes back, generated or not.
      * Changed: the set returns to its place, and the list has to be created anew.
      */
-    override fun undoRemove(r: RemovedSet) = setList { z ->
+    override fun undoRemove(r: RemovedSet): Unit = setList { z ->
         when {
             z.sets == r.before.filter { it != r.set } -> z.copy(sets = r.before, generated = r.wasGenerated, removed = null)
             z.sets.any { it.setNumber == r.set.setNumber } -> z.copy(removed = null)
@@ -104,18 +104,18 @@ class PartListViewModel @Inject constructor(
     }
 
     /** The snackbar ended without „Undo“; a newer removal keeps its own. */
-    override fun removalSeen(r: RemovedSet) = _uiState.update { if (it.removed == r) it.copy(removed = null) else it }
+    override fun removalSeen(r: RemovedSet): Unit = _uiState.update { if (it.removed == r) it.copy(removed = null) else it }
 
     /** "Zurücksetzen" on the list: sets and parts gone, the switches' choice stays. */
-    override fun empty() = setList { it.copy(sets = emptyList(), parts = emptyList(), status = null, generated = false, removed = null) }
+    override fun empty(): Unit = setList { it.copy(sets = emptyList(), parts = emptyList(), status = null, generated = false, removed = null) }
 
     private fun reset() {
         _uiState.value = PartListUiState()
         wanted[SETS] = ArrayList<String>()
     }
 
-    override fun setOnlyLose(an: Boolean) = _uiState.update { it.copy(onlyLose = an) }
-    override fun setWithSubAccounts(an: Boolean) = _uiState.update { it.copy(withSubAccounts = an) }
+    override fun setOnlyLose(an: Boolean): Unit = _uiState.update { it.copy(onlyLose = an) }
+    override fun setWithSubAccounts(an: Boolean): Unit = _uiState.update { it.copy(withSubAccounts = an) }
 
     /**
      * One step instead of two: what stands in the field is added on creating. Identical
@@ -210,8 +210,8 @@ class PartListViewModel @Inject constructor(
             ?: Message.Resource(R.string.pdfexp_server_error)
     }
 
-    override fun pdfOpened() = _uiState.update { it.copy(pdfFile = null) }
-    override fun pdfErrorSeen() = _uiState.update { it.copy(pdf = it.pdf.withoutError()) }
+    override fun pdfOpened(): Unit = _uiState.update { it.copy(pdfFile = null) }
+    override fun pdfErrorSeen(): Unit = _uiState.update { it.copy(pdf = it.pdf.withoutError()) }
 
     private fun exportJob(sets: List<PlSet>, parts: List<PlPart>): PartListJob {
         val serverUrl = session.state.value.serverUrl.trimEnd('/')

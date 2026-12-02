@@ -36,16 +36,16 @@ import ch.brickinventoryapp.ui.listAndDetail
 import ch.brickinventoryapp.uistate.ScannerOrigin
 
 /** What the collection needs from the app; the entry flow hangs on the destination that scans. */
-interface CollectionNavigation : AreaEnvironment {
+public interface CollectionNavigation : AreaEnvironment {
     /** The finance page holds the PDF viewer. */
-    fun openPdf(url: String, title: String)
+    public fun openPdf(url: String, title: String)
 
     /** All price alerts live in the settings (account area). */
-    fun openPriceAlerts()
+    public fun openPriceAlerts()
 }
 
 /** Gallery, set detail, purchases, watchlist, scanner and price comparison. */
-fun NavGraphBuilder.collectionGraph(navigation: CollectionNavigation) {
+public fun NavGraphBuilder.collectionGraph(navigation: CollectionNavigation) {
     galleryTarget(navigation)
     setDetailTarget(navigation)
     wantedTargets(navigation)

@@ -40,7 +40,7 @@ internal fun PriceAlertToggleRoute(device: DevicesSettingsViewModel = hiltViewMo
  * one looks for it.
  */
 @Composable
-fun PriceAlarmsRoute(
+public fun PriceAlarmsRoute(
     vm: SettingsViewModel,
     imageLoader: ImageLoader,
     serverUrl: String,
@@ -60,7 +60,7 @@ fun PriceAlarmsRoute(
 
 /** Storage locations. */
 @Composable
-fun LocationsRoute(
+public fun LocationsRoute(
     vm: SettingsViewModel,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
@@ -76,7 +76,7 @@ fun LocationsRoute(
 
 /** Household: link accounts. */
 @Composable
-fun HouseholdRoute(
+public fun HouseholdRoute(
     vm: HouseholdViewModel,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
@@ -102,7 +102,7 @@ fun HouseholdRoute(
 
 /** Account and signed-in devices — both concern access. */
 @Composable
-fun AccountRoute(
+public fun AccountRoute(
     snackbarHostState: SnackbarHostState,
     // Tied to the destination: profile, devices and a half-set-up
     // second factor only live as long as the page is open.

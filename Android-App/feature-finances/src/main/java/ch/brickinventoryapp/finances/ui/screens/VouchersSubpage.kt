@@ -23,7 +23,7 @@ import ch.brickinventoryapp.ui.components.UndoMessage
  * something else.
  */
 @Composable
-fun VouchersRoute(
+internal fun VouchersRoute(
     gvm: VoucherViewModel,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
@@ -81,7 +81,7 @@ fun VouchersRoute(
  * cards out of view. [card] gets whether the create form is open.
  */
 @Composable
-fun VouchersPage(
+public fun VouchersPage(
     condition: VoucherUiState,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,

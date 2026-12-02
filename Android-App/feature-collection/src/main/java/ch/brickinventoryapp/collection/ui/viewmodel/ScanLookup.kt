@@ -16,7 +16,7 @@ import javax.inject.Inject
 /** As many as the web app offers under its field: enough to find a set, short enough at 200 %. */
 private const val SUGGESTIONS = 8
 
-class ScanLookup @Inject constructor(
+public class ScanLookup @Inject constructor(
     private val setCatalog: SetCatalogRepository,
     private val catalog: CatalogRepository,
 ) {

@@ -7,7 +7,7 @@ import ch.brickinventoryapp.uistate.ScannerOrigin
  * produces many intermediate states that would otherwise redraw every tab. The fields
  * carry no `barcode` prefix; at the access point it reads `barcodeState.setName`.
  */
-data class BarcodeUiState(
+public data class BarcodeUiState(
     val result: String? = null,
     /**
      * "Open this set's detail view": the scan or manual entry found a

@@ -40,33 +40,33 @@ import ch.brickinventoryapp.uistate.running
 
 /** What the vouchers card can trigger; every action does nothing unless overridden (preview, test). */
 @Suppress("TooManyFunctions") // What one screen triggers; the app's UI tests implement it, so a split would add public API to every area.
-interface VoucherCardActions {
-    fun setField(number: String?, pin: String?, amount: String?, currency: String?) = Unit
-    fun switchPin(id: Int) = Unit
-    fun edit(id: Int) = Unit
-    fun cancelEdit() = Unit
-    fun save(pdf: android.net.Uri?) = Unit
-    fun delete(id: Int) = Unit
-    fun openPdf(id: Int) = Unit
+public interface VoucherCardActions {
+    public fun setField(number: String?, pin: String?, amount: String?, currency: String?): Unit = Unit
+    public fun switchPin(id: Int): Unit = Unit
+    public fun edit(id: Int): Unit = Unit
+    public fun cancelEdit(): Unit = Unit
+    public fun save(pdf: android.net.Uri?): Unit = Unit
+    public fun delete(id: Int): Unit = Unit
+    public fun openPdf(id: Int): Unit = Unit
 
     /** Puts this voucher's number or PIN on the clipboard; needs the plain text. */
-    fun copy(id: Int, isNumber: Boolean) = Unit
+    public fun copy(id: Int, isNumber: Boolean): Unit = Unit
 
     /**
      * Query this card's balance at LEGO and save it. The server allows
      * one query every 30 seconds across all users; the run across all cards therefore
      * paces itself.
      */
-    fun queryBalance(id: Int) = Unit
+    public fun queryBalance(id: Int): Unit = Unit
 
     /** Stop the running pass. */
-    fun cancelBalanceRun() = Unit
+    public fun cancelBalanceRun(): Unit = Unit
 
     /** Fetch the list anew after a load error. */
-    fun reload() = Unit
+    public fun reload(): Unit = Unit
 
     /** The account's switch: the server removes cards at 0.00 after a balance query. */
-    fun setRemoveEmpty(on: Boolean) = Unit
+    public fun setRemoveEmpty(on: Boolean): Unit = Unit
 }
 
 /**
@@ -75,7 +75,7 @@ interface VoucherCardActions {
  * stays manageable.
  */
 @Composable
-fun VouchersCard(
+public fun VouchersCard(
     condition: VoucherUiState,
     actions: VoucherCardActions,
     /** Whether the create form is open; its button sits on the page (VouchersPage). */

@@ -19,7 +19,7 @@ import ch.brickinventoryapp.uistate.running
  * change. No field "signed out": a password change signs out, logout() resets all flows; the explanation goes
  * into the snackbar, which survives that.
  */
-data class AccountUiState(
+public data class AccountUiState(
     /** The profile fetch; the profile itself stays visible while it's being refetched. */
     val fetch: Load<Unit> = Load.Data(Unit),
     val profile: ProfileView? = null,
@@ -34,7 +34,7 @@ data class AccountUiState(
 )
 
 /** The account's design: effective, the admin's default, and the own choice (null = default). */
-data class DesignChoice(val effective: Design, val default: Design, val own: Design?)
+public data class DesignChoice(val effective: Design, val default: Design, val own: Design?)
 
 /** Which proof the step-up dialog asks for: the code with an active factor, otherwise the password. */
 internal enum class StepUpKind { PASSWORD, CODE }
@@ -46,7 +46,7 @@ internal enum class StepUpKind { PASSWORD, CODE }
 internal data class StepUpPrompt(val kind: StepUpKind, val error: Message? = null, val running: Boolean = false)
 
 /** Second factor on the account: state, ongoing setup, fresh codes. */
-data class SecondFactorUiState(
+public data class SecondFactorUiState(
     /** The last step: running, succeeded, or failed with a reason. */
     val fetch: Load<Unit> = Load.Data(Unit),
     /** null = not yet loaded. */
@@ -95,7 +95,7 @@ internal data class PasskeysUiState(
 )
 
 /** State of the household card in settings. */
-data class HouseholdUiState(
+public data class HouseholdUiState(
     /** Load, invite, redeem, remove: running, succeeded, or failed with the server's reason. */
     val fetch: Load<Unit> = Load.Data(Unit),
     val status: HouseholdStatusView? = null,
@@ -112,7 +112,7 @@ data class HouseholdUiState(
 )
 
 /** The invitation [code] and who sent it: the question names [inviter], who gets access. */
-data class PendingInvite(val code: String, val inviter: String)
+public data class PendingInvite(val code: String, val inviter: String)
 
 /**
  * Upload a CSV file — separate from the import progress (CsvImportUiState): the upload takes seconds and ends
@@ -131,7 +131,7 @@ internal data class CsvUploadUiState(
  * instead of just an empty list: otherwise the section would briefly claim on
  * building that there are no alerts.
  */
-data class AlarmOverviewUiState(
+public data class AlarmOverviewUiState(
     val alerts: List<PriceAlertView> = emptyList(),
     val loaded: Boolean = false,
 )

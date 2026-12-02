@@ -64,7 +64,7 @@ internal fun CatalogRoute(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CatalogScreen(
+public fun CatalogScreen(
     state: CatalogUiState,
     serverUrl: String,
     catalog: CatalogActions,

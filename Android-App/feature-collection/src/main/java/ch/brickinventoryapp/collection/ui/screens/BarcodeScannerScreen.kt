@@ -44,7 +44,7 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 
 @Composable
-fun BarcodeScannerScreen(
+public fun BarcodeScannerScreen(
     onResult: (String) -> Unit,
     /**
      * Text recognition in addition to the barcode, only when entering sets and in the

@@ -23,16 +23,16 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.ScrollPositionKeeper
 
 /** What finances need from the app: set and individual item belong to other areas. */
-interface FinancesNavigation : AreaEnvironment {
-    fun openSet(setNumber: String)
-    fun openSinglePiece(kind: ItemKind, id: String, colorId: Int, title: String)
+public interface FinancesNavigation : AreaEnvironment {
+    public fun openSet(setNumber: String)
+    public fun openSinglePiece(kind: ItemKind, id: String, colorId: Int, title: String)
 
     /** The PDF viewer; the route carries only one key (PdfSelection). */
-    fun showPdf(url: String, title: String) = navController.navigate(FinanceTarget.PdfViewer(PdfSelection.put(url, title)))
+    public fun showPdf(url: String, title: String): Unit = navController.navigate(FinanceTarget.PdfViewer(PdfSelection.put(url, title)))
 }
 
 /** Finances, vouchers and the PDF viewer. */
-fun NavGraphBuilder.financesGraph(navigation: FinancesNavigation) {
+public fun NavGraphBuilder.financesGraph(navigation: FinancesNavigation) {
     val navController = navigation.navController
     composable<FinanceTarget.Finance> {
         // One state per visit; only the ScrollMemory (Keeper below) holds the position.

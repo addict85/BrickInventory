@@ -36,7 +36,7 @@ import javax.inject.Inject
  * card that finished. Form, secret steps, plain text and balance queries are collaborators on one page state.
  */
 @HiltViewModel
-class VoucherViewModel @Inject constructor(
+public class VoucherViewModel @Inject constructor(
     private val repo: VouchersRepository,
     private val texts: Texts,
     reader: FileReader,
@@ -63,11 +63,11 @@ class VoucherViewModel @Inject constructor(
         .onEach { l -> form.prefillEdited(l.local.list) }
 
     /** The stored list shows at once; without network it stays as it is, without an offline mark (as before). */
-    val state: StateFlow<VoucherUiState> = combine(_state, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) }) { st, l ->
+    public val state: StateFlow<VoucherUiState> = combine(_state, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) }) { st, l ->
         st.copy(vouchers = l.local.list, fetch = if (l.fetch is Load.Data) Load.Data(Unit) else l.fetch)
     }.stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
-    fun loadVouchers() {
+    public fun loadVouchers() {
         again.request()
     }
 
@@ -81,7 +81,7 @@ class VoucherViewModel @Inject constructor(
     }
 
     /** The switch follows the server: until it answers, the old state stays. */
-    fun setRemoveEmpty(on: Boolean) {
+    public fun setRemoveEmpty(on: Boolean) {
         viewModelScope.launch {
             when (val r = account.setRemoveEmptyVouchers(on)) {
                 is Outcome.Success -> _state.update { it.copy(removeEmpty = on) }
@@ -91,17 +91,17 @@ class VoucherViewModel @Inject constructor(
     }
 
     /** On leaving the page: the secrets and a running step along with it. */
-    fun leaveVouchers() {
+    public fun leaveVouchers() {
         plaintext.forget()
         steps.cancel()
     }
 
     /** The UI does the copying (the clipboard is tied to the composition). */
-    fun reportVoucherCopied(isNumber: Boolean) =
+    public fun reportVoucherCopied(isNumber: Boolean): Unit =
         page.report(if (isNumber) R.string.vouchers_copied_number else R.string.vouchers_copied_pin)
 
     /** „Undo“ in the snackbar: the server still has the card, with PIN and PDF. */
-    fun restoreVoucher(id: Int) {
+    public fun restoreVoucher(id: Int) {
         deletedAcknowledge()
         viewModelScope.launch {
             when (val r = repo.restore(id)) {
@@ -112,7 +112,7 @@ class VoucherViewModel @Inject constructor(
     }
 
     /** The snackbar is gone without „undo“; the server's cleanup removes the card later. */
-    fun deletedAcknowledge() = _state.update { it.copy(deleted = null) }
+    public fun deletedAcknowledge(): Unit = _state.update { it.copy(deleted = null) }
 }
 
 /** Whole amounts without ".0": a voucher reads 400, not 400.0. */

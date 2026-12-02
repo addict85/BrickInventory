@@ -65,7 +65,7 @@ internal fun BarcodeResultRoute(vm: EntryViewModel, imageLoader: ImageLoader) {
 }
 
 /** What the barcode dialog shows. */
-data class BarcodeDialogState(
+public data class BarcodeDialogState(
     val state: AppUiState,
     val glance: ScopeUiState,
     val barcodeState: BarcodeUiState,
@@ -73,7 +73,7 @@ data class BarcodeDialogState(
 )
 
 @Composable
-fun BarcodeResultDialog(condition: BarcodeDialogState, actions: EntryActions, imageLoader: ImageLoader) {
+public fun BarcodeResultDialog(condition: BarcodeDialogState, actions: EntryActions, imageLoader: ImageLoader) {
     val state = condition.state
     val glance = condition.glance
     val barcodeState = condition.barcodeState

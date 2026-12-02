@@ -77,7 +77,7 @@ internal fun EntryFrame(
  * hangs on the asking destination, its check display sits above it.
  */
 @Composable
-fun setEntry(entry: NavBackStackEntry, images: ImageLoader, onPresent: (String) -> Unit): (EntryRequest) -> Unit {
+public fun setEntry(entry: NavBackStackEntry, images: ImageLoader, onPresent: (String) -> Unit): (EntryRequest) -> Unit {
     val entryVm: EntryViewModel = hiltViewModel(entry)
     EntryFrame(entry, entryVm, images, onPresent = onPresent)
     return entryVm::addSet
@@ -89,7 +89,7 @@ fun setEntry(entry: NavBackStackEntry, images: ImageLoader, onPresent: (String) 
  * two receipts — the shape is decided by the area that doesn't know the collection.
  */
 @Composable
-fun <T> partListsEntry(
+public fun <T> partListsEntry(
     entry: NavBackStackEntry,
     images: ImageLoader,
     onPresent: (String) -> Unit,

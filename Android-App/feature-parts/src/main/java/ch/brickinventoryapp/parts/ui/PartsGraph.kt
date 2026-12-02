@@ -43,30 +43,30 @@ import ch.brickinventoryapp.uistate.ScannerOrigin
 import coil3.ImageLoader
 
 /** What the scanner found for the parts list, along with the receipts. */
-class PartListsScan(
+public class PartListsScan(
     /** The scanned set number, until the parts list has taken it over. */
-    val setNumber: String?,
+    public val setNumber: String?,
     /** The scan came back without a number: the cursor should go into the set field. */
-    val manualRecord: Boolean,
-    val adopted: () -> Unit,
-    val manualAcknowledged: () -> Unit,
+    public val manualRecord: Boolean,
+    public val adopted: () -> Unit,
+    public val manualAcknowledged: () -> Unit,
 )
 
 /**
  * What parts and figures need from the app: the scan, which the collection resolves at
  * the [entry] destination, and the collection's destinations (set, purchases, scanner).
  */
-interface PartsNavigation : AreaEnvironment {
+public interface PartsNavigation : AreaEnvironment {
     @Composable
-    fun partListsScan(entry: NavBackStackEntry): PartListsScan
+    public fun partListsScan(entry: NavBackStackEntry): PartListsScan
 
-    fun openSet(setNumber: String)
-    fun openPurchases(kind: ItemKind, id: String, colorId: Int, title: String)
-    fun openScanner(origin: ScannerOrigin)
+    public fun openSet(setNumber: String)
+    public fun openPurchases(kind: ItemKind, id: String, colorId: Int, title: String)
+    public fun openScanner(origin: ScannerOrigin)
 }
 
 /** Parts, minifigures, their individual pages and the parts list. */
-fun NavGraphBuilder.partsGraph(navigation: PartsNavigation) {
+public fun NavGraphBuilder.partsGraph(navigation: PartsNavigation) {
     partsTarget(navigation)
     minifigsTarget(navigation)
     singlePieceTarget(navigation)
@@ -218,7 +218,7 @@ private fun NavGraphBuilder.partListsTarget(navigation: PartsNavigation) {
  * page (manually entered).
  */
 @Composable
-fun PartsListAndDetailRoute(
+public fun PartsListAndDetailRoute(
     partsVm: PartsViewModel,
     imageLoader: ImageLoader,
     serverUrl: String,
@@ -226,7 +226,7 @@ fun PartsListAndDetailRoute(
     openSet: (String) -> Unit,
     openPurchases: (ItemKind, String, Int, String) -> Unit,
     list: @Composable (openManual: (ItemKind, String, Int, String) -> Unit) -> Unit,
-) = ListAndDetailRoute(partsVm, imageLoader, serverUrl, openSinglePiece, openSet, openPurchases, list)
+): Unit = ListAndDetailRoute(partsVm, imageLoader, serverUrl, openSinglePiece, openSet, openPurchases, list)
 
 /** The same for parts and figures; the "which sets" detail comes from the tab's ViewModel. */
 @Composable

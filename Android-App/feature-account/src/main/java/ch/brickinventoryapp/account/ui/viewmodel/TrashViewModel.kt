@@ -32,7 +32,7 @@ import javax.inject.Inject
  * The page asks before the two irreversible actions; the ViewModel only sends.
  */
 @HiltViewModel
-class TrashViewModel @Inject constructor(
+public class TrashViewModel @Inject constructor(
     private val sets: SetsRepository.Trash,
     private val stock: StockReconciliation,
     private val messages: MessageChannel,
@@ -45,10 +45,10 @@ class TrashViewModel @Inject constructor(
         .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
     /** Only whether a bulk step runs: the account page's card must not load the whole trash for it. */
-    val clearing: StateFlow<Boolean> = _state.map { it.clear.running }
+    public val clearing: StateFlow<Boolean> = _state.map { it.clear.running }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    fun load() {
+    public fun load() {
         viewModelScope.launch {
             _state.update { it.copy(fetch = Load.Loads) }
             when (val r = sets.trash()) {
@@ -58,7 +58,7 @@ class TrashViewModel @Inject constructor(
         }
     }
 
-    fun restore(id: Int) {
+    public fun restore(id: Int) {
         if (_state.value.busy) return
         _state.update { it.copy(restoring = id) }
         viewModelScope.launch {
@@ -75,7 +75,7 @@ class TrashViewModel @Inject constructor(
         }
     }
 
-    fun deleteFinally(id: Int) {
+    public fun deleteFinally(id: Int) {
         if (_state.value.busy) return
         _state.update { it.copy(restoring = id) }
         viewModelScope.launch {
@@ -94,7 +94,7 @@ class TrashViewModel @Inject constructor(
      * Everything own into the trash, as the web's „Alle meine Daten löschen“: restorable for 30 days,
      * so the page asks once and no step-up follows. The local stock is fetched again at once.
      */
-    fun deleteOwnInventory() {
+    public fun deleteOwnInventory() {
         if (_state.value.busy) return
         _state.update { it.copy(clear = Operation.Running) }
         viewModelScope.launch {
@@ -110,7 +110,7 @@ class TrashViewModel @Inject constructor(
     }
 
     /** Reloads afterwards instead of clearing the list: it then shows what the server really kept. */
-    fun empty() {
+    public fun empty() {
         if (_state.value.busy) return
         _state.update { it.copy(clear = Operation.Running) }
         viewModelScope.launch {

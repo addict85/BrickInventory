@@ -71,7 +71,7 @@ internal fun ManualFigTile(fig: ManualMinifigView, serverUrl: String, imageLoade
 }
 
 @Composable
-fun MinifigCard(fig: FigureView, serverUrl: String, imageLoader: ImageLoader,
+public fun MinifigCard(fig: FigureView, serverUrl: String, imageLoader: ImageLoader,
                 onClick: (() -> Unit)? = null, picked: Boolean = false) {
     val qty = fig.totalQuantity ?: fig.quantity
 

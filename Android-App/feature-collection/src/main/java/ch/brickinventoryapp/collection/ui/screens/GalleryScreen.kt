@@ -112,7 +112,7 @@ internal fun GalleryUndoRoute(vm: GalleryViewModel, snackbarHostState: SnackbarH
 
 /** The gallery at the navigation destination: gathers the flows and passes state and events on. */
 @Composable
-fun GalleryRoute(
+public fun GalleryRoute(
     vm: GalleryViewModel,
     /** This destination's entry flow; the graph binds it to its entry. */
     entryVm: EntryViewModel,

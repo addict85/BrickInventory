@@ -23,11 +23,11 @@ import ch.brickinventoryapp.login.ui.viewmodel.LoginViewModel
 import ch.brickinventoryapp.model.domain.StartStateView
 
 /** What sign-in needs from the app: only the app knows where it goes after signing in. */
-interface LoginNavigation {
-    val navController: NavHostController
+public interface LoginNavigation {
+    public val navController: NavHostController
 
     /** Sign-in succeeded; the sign-in destinations leave the stack. */
-    fun loggedIn()
+    public fun loggedIn()
 }
 
 /**
@@ -35,7 +35,7 @@ interface LoginNavigation {
  * after switching to sign-in. The ViewModel is therefore tied to the subgraph's entry and ends with it.
  * [begin] is setup or sign-in.
  */
-fun NavGraphBuilder.loginGraph(navigation: LoginNavigation, begin: LoginTarget) {
+public fun NavGraphBuilder.loginGraph(navigation: LoginNavigation, begin: LoginTarget) {
     navigation<LoginTarget.Area>(startDestination = begin) {
         setupTarget(navigation.navController)
         loginTarget(navigation)

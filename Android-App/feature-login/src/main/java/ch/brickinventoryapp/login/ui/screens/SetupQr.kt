@@ -214,7 +214,7 @@ internal fun QrSetupScannerScreen(onResult: (String) -> Unit, onDismiss: () -> U
  * certificate section; without a camera, back to the dialog to compare by hand.
  */
 @Composable
-fun CertificateQrScanner(onResult: (String) -> Unit, onDismiss: () -> Unit) =
+public fun CertificateQrScanner(onResult: (String) -> Unit, onDismiss: () -> Unit): Unit =
     QrScannerScreen(
         scanHint = stringResource(R.string.cert_scan_hint),
         purpose = stringResource(R.string.scanner_camera_purpose_cert),

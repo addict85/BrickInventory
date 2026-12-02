@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun SetCard(
+public fun SetCard(
     set: SetView,
     serverUrl: String,
     imageLoader: ImageLoader,

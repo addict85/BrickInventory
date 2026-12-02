@@ -54,7 +54,7 @@ import java.time.Instant
 
 /** The set detail at the navigation destination: gathers the flows and passes them to [SetDetailScreen]. */
 @Composable
-fun SetDetailRoute(
+public fun SetDetailRoute(
     setNumber: String,
     vm: SetDetailViewModel,
     preview: SetView? = null,

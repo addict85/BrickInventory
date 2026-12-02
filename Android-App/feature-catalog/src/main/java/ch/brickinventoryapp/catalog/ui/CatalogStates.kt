@@ -12,7 +12,7 @@ import ch.brickinventoryapp.uistate.Load
  * paging update frequently; as part of AppUiState, every
  * catalog page would recompose the whole app.
  */
-data class CatalogUiState(
+public data class CatalogUiState(
     /** The last fetch of the first page; loaded pages stay visible while refetching. */
     val fetch: Load<Unit> = Load.Data(Unit),
     /**

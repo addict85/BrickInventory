@@ -8,9 +8,9 @@ import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
 /** "10294" means "10294-1" — as everywhere a set number is typed. */
 internal fun normalized(nr: String): String = if (nr.contains("-")) nr.trim() else "${nr.trim()}-1"
 
-data class PlSet(val setNumber: String, val name: String = "")
+public data class PlSet(val setNumber: String, val name: String = "")
 
-data class PlPart(
+public data class PlPart(
     val partNumber: String,
     val blPartNumber: String? = null,
     val partName: String,

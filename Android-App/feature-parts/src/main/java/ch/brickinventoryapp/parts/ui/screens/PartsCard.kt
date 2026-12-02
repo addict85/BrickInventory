@@ -84,7 +84,7 @@ internal fun ManualPartTile(part: ManualPartView, serverUrl: String, imageLoader
 private const val PART_IMAGE_RATIO = 4f / 3f
 
 @Composable
-fun PartCard(part: PartView, serverUrl: String, imageLoader: ImageLoader,
+public fun PartCard(part: PartView, serverUrl: String, imageLoader: ImageLoader,
              onClick: (() -> Unit)? = null, picked: Boolean = false) {
     val qty = part.totalQuantity.takeIf { it > 0 } ?: 1
     val colorObj = remember(part.colorHex) {

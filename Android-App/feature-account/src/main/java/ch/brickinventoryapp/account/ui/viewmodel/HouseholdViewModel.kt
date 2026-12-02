@@ -38,17 +38,17 @@ import javax.inject.Inject
  * [HouseholdUiState.fetch], not in the message channel: the card shows them as long as it's open.
  */
 @HiltViewModel
-class HouseholdViewModel @Inject constructor(
+public class HouseholdViewModel @Inject constructor(
     private val session: Session,
     private val filter: FilterChoice,
     private val sync: StockReconciliation,
     private val household: HouseholdRepository,
 ) : ViewModel(), FilterChoice by filter {
 
-    val state: StateFlow<AppUiState> = session.state
+    public val state: StateFlow<AppUiState> = session.state
 
     /** The time from which an invitation is valid; fixed in tests, otherwise the expiry date drifts in the image. */
-    var now: () -> Long = System::currentTimeMillis
+    public var now: () -> Long = System::currentTimeMillis
 
     init {
         logoutSequence(session) { reset() }
@@ -57,14 +57,14 @@ class HouseholdViewModel @Inject constructor(
     private val _householdState = MutableStateFlow(HouseholdUiState())
 
     /** Whoever opens the card gets the household fresh; a short absence keeps it. */
-    val householdState: StateFlow<HouseholdUiState> = _householdState.refreshingOn(flowOf(Unit)) { loadHousehold() }
+    public val householdState: StateFlow<HouseholdUiState> = _householdState.refreshingOn(flowOf(Unit)) { loadHousehold() }
         .stateIn(viewModelScope, WHILE_SHOWN, _householdState.value)
 
     /**
      * Without a connection the stored status stands in, with its time („Stand von …“); the
      * actions stay online-only and report the usual error.
      */
-    fun loadHousehold() {
+    public fun loadHousehold() {
         viewModelScope.launch {
             _householdState.update { it.copy(fetch = Load.Loads) }
             val r = household.refreshHousehold()
@@ -81,7 +81,7 @@ class HouseholdViewModel @Inject constructor(
         }
     }
 
-    fun createHouseholdInvite() {
+    public fun createHouseholdInvite() {
         viewModelScope.launch {
             _householdState.update { it.copy(fetch = Load.Loads) }
             when (val r = household.createHouseholdInvite()) {
@@ -102,7 +102,7 @@ class HouseholdViewModel @Inject constructor(
      * First step of joining: the server names the inviter, the card asks with that name. The
      * main account will see and change this collection, so nobody should agree blind.
      */
-    fun checkHouseholdInvite(code: String) {
+    public fun checkHouseholdInvite(code: String) {
         val trimmed = code.trim()
         viewModelScope.launch {
             _householdState.update { it.copy(fetch = Load.Loads) }
@@ -119,7 +119,7 @@ class HouseholdViewModel @Inject constructor(
      * The answer to the question. After a yes, a fresh step-up proof: the main account keeps
      * access to this collection for good, so a stolen token alone must not link it.
      */
-    fun answerHouseholdInvite(yes: Boolean) {
+    public fun answerHouseholdInvite(yes: Boolean) {
         val invite = _householdState.value.pendingInvite ?: return
         _householdState.update { it.copy(pendingInvite = null) }
         if (yes) gate.run(asked = false) { proof -> redeemWith(invite.code, proof) }
@@ -152,7 +152,7 @@ class HouseholdViewModel @Inject constructor(
     }
 
     /** [subUserId]: unlink a sub-account; [mainUserId]: unlink from this parent account. */
-    fun unlinkHousehold(subUserId: Int? = null, mainUserId: Int? = null) {
+    public fun unlinkHousehold(subUserId: Int? = null, mainUserId: Int? = null) {
         viewModelScope.launch {
             when (val r = household.unlinkHousehold(subUserId, mainUserId)) {
                 is Outcome.Success -> accountsChanged(inventoryChanged = true)
@@ -163,7 +163,7 @@ class HouseholdViewModel @Inject constructor(
     }
 
     /** Hide the hint about an account that's no longer visible. */
-    fun discardSeparateAccount(subUserId: Int) {
+    public fun discardSeparateAccount(subUserId: Int) {
         viewModelScope.launch {
             when (val r = household.discardSeparateAccount(subUserId)) {
                 is Outcome.Success -> loadHousehold()

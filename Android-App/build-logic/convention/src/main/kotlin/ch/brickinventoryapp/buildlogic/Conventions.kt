@@ -13,6 +13,7 @@ import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 // The conventions only set what was the same in several modules. Module edges
@@ -175,6 +176,9 @@ class AndroidFeatureConvention : Plugin<Project> {
             for (alias in listOf("robolectric", "androidx.test.ext.junit", "androidx.ui.test.junit4"))
                 target.library("testImplementation", alias)
             target.library("debugImplementation", "androidx.ui.test.manifest")
+            // An area shares only what the app needs; everything else is internal. Explicit API mode
+            // makes each public declaration a visible decision instead of the default.
+            target.extensions.getByType(KotlinBaseExtension::class.java).explicitApi()
         }
     }
 }

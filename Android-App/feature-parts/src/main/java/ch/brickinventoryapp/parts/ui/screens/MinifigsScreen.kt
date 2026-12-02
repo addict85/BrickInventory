@@ -73,7 +73,7 @@ internal data class FiguresState(
 
 /** The figures tab at the navigation destination: passes state and actions to [MinifigsScreen]. */
 @Composable
-fun MinifigsRoute(
+public fun MinifigsRoute(
     vm: MinifigsViewModel,
     imageLoader: ImageLoader,
     onOpenDetail: (figNumber: String) -> Unit = { _ -> },

@@ -64,7 +64,7 @@ internal data class FinanceState(
 
 /** The finances tab at the navigation destination: passes state and actions to [FinanceScreen]. */
 @Composable
-fun FinanceRoute(
+public fun FinanceRoute(
     vm: FinanceViewModel,
     imageLoader: ImageLoader,
     onSetClick: (String) -> Unit = {},

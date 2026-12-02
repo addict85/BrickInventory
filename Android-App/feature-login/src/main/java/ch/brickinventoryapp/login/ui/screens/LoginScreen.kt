@@ -41,7 +41,7 @@ import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.running
 
 /** What the sign-in screen shows; LoginGraph fills it from the session and LoginUiState. The screen forms the sentences. */
-data class LoginScreenState(
+public data class LoginScreenState(
     val serverUrl: String,
     val form: LoginForm = LoginForm.LOGIN,
     val login: Operation = Operation.Done,
@@ -58,19 +58,19 @@ data class LoginScreenState(
 )
 
 /** What the sign-in screen can trigger; every action does nothing unless overridden (preview, test). */
-interface LoginActions {
-    fun login(username: String, password: String, code: String?) = Unit
-    fun showForm(form: LoginForm) = Unit
-    fun register(username: String, email: String, firstName: String, lastName: String, password: String) = Unit
-    fun forgotPassword(email: String) = Unit
-    fun changeServer() = Unit
-    fun setFullAccess(on: Boolean) = Unit
+public interface LoginActions {
+    public fun login(username: String, password: String, code: String?): Unit = Unit
+    public fun showForm(form: LoginForm): Unit = Unit
+    public fun register(username: String, email: String, firstName: String, lastName: String, password: String): Unit = Unit
+    public fun forgotPassword(email: String): Unit = Unit
+    public fun changeServer(): Unit = Unit
+    public fun setFullAccess(on: Boolean): Unit = Unit
     /** false: no passkey button (for instance in preview and test). */
-    val offersPasskey: Boolean get() = false
-    fun loginPasskey() = Unit
-    fun passkeyInsteadOfCode(username: String, password: String) = Unit
+    public val offersPasskey: Boolean get() = false
+    public fun loginPasskey(): Unit = Unit
+    public fun passkeyInsteadOfCode(username: String, password: String): Unit = Unit
     /** Another name typed while the code field stands: the server asks unknown names for a code too. */
-    fun forgetCode() = Unit
+    public fun forgetCode(): Unit = Unit
 }
 
 /**
@@ -79,7 +79,7 @@ interface LoginActions {
  * intent filter on an address that everyone sets themselves.
  */
 @Composable
-fun LoginScreen(state: LoginScreenState, actions: LoginActions) {
+public fun LoginScreen(state: LoginScreenState, actions: LoginActions) {
     // A planted tap can sign in here or confirm a passkey. The
     // visual protection for a revealed password is brought along by the PasswordField itself.
     OverlayGuard()

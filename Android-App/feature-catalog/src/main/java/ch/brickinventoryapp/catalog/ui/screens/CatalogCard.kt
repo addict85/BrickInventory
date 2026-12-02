@@ -56,7 +56,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 
 @Composable
-fun CatalogSetCard(
+public fun CatalogSetCard(
     set: CatalogSetView,
     imageLoader: ImageLoader,
     serverUrl: String,

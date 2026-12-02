@@ -4,6 +4,6 @@ import kotlinx.serialization.Serializable
 
 /** Die Verwalterseite. */
 @Serializable
-sealed interface ManagementTarget {
-    @Serializable data object Monitoring : ManagementTarget
+public sealed interface ManagementTarget {
+    @Serializable public data object Monitoring : ManagementTarget
 }

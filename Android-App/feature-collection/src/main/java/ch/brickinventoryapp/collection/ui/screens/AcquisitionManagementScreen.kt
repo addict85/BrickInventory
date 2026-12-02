@@ -45,7 +45,7 @@ import java.time.Instant
  * minifigures. The editable rows live in this file (AcquisitionManagementRow further below).
  */
 @Composable
-fun AcquisitionManagementRoute(
+public fun AcquisitionManagementRoute(
     vm: PurchasesViewModel,
     type: ItemKind,
     id: String,

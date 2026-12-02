@@ -27,20 +27,20 @@ import ch.brickinventoryapp.uistate.Load
  * destinations to the collection's watchlist. The CatalogViewModel reads and creates the
  * watchlist item itself via the cache; a watchlist ViewModel doesn't need it for that.
  */
-interface CatalogNavigation : AreaEnvironment {
+public interface CatalogNavigation : AreaEnvironment {
     /** Add a set to the gallery; entering hangs on [entry], its check display above it. */
     @Composable
-    fun record(entry: NavBackStackEntry): (EntryRequest) -> Unit
+    public fun record(entry: NavBackStackEntry): (EntryRequest) -> Unit
 
     /** The set in the gallery. */
-    fun openSet(setNumber: String)
+    public fun openSet(setNumber: String)
 
     /** The watchlist item above the watchlist: the snackbar runs there when it's deleted. */
-    fun openWantedItem(setNumber: String, condition: Condition)
+    public fun openWantedItem(setNumber: String, condition: Condition)
 }
 
 /** The catalog's destinations. */
-fun NavGraphBuilder.catalogGraph(navigation: CatalogNavigation) {
+public fun NavGraphBuilder.catalogGraph(navigation: CatalogNavigation) {
     val navController = navigation.navController
     navigation<CatalogTarget.Area>(startDestination = CatalogTarget.Catalog) {
         composable<CatalogTarget.Catalog> { entry ->

@@ -78,7 +78,7 @@ internal data class WantedListState(
 
 /** Watchlist and detail at the navigation destination: one ViewModel for both halves. */
 @Composable
-fun WantedRoute(
+public fun WantedRoute(
     vm: WantedListViewModel,
     imageLoader: coil3.ImageLoader,
     onScan: () -> Unit,
@@ -101,7 +101,7 @@ fun WantedRoute(
  * without Undo — even if it disappears because you leave the watchlist.
  */
 @Composable
-fun WantedItemUndoRoute(vm: WantedListViewModel, snackbarHostState: SnackbarHostState) {
+public fun WantedItemUndoRoute(vm: WantedListViewModel, snackbarHostState: SnackbarHostState) {
     val marked by vm.marked.collectAsStateWithLifecycle()
     val text = marked?.let { stringResource(R.string.wanted_deleted, it.name) }
     val undo = stringResource(R.string.common_undo)

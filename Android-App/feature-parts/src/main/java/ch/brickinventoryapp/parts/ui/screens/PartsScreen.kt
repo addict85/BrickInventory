@@ -72,7 +72,7 @@ internal data class PartsState(
 
 /** The parts tab at the navigation destination: passes state and actions to [PartsScreen]. */
 @Composable
-fun PartsRoute(
+public fun PartsRoute(
     vm: PartsViewModel,
     imageLoader: ImageLoader,
     onOpenDetail: (partNumber: String, colorId: Int) -> Unit = { _, _ -> },

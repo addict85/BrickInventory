@@ -73,7 +73,7 @@ import ch.brickinventoryapp.uistate.loading
  * allows. After the emergency codes, it continues with the same token ([onNext]).
  */
 @Composable
-fun SecondFactorRequiredMask(
+public fun SecondFactorRequiredMask(
     condition: SecondFactorUiState,
     onSetUp: (password: String) -> Unit,
     onConfirm: (code: String) -> Unit,

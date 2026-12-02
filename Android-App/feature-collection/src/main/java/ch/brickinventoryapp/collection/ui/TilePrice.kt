@@ -7,7 +7,7 @@ import ch.brickinventoryapp.model.domain.Money
  * Amount and P&L of a set for the gallery tile. [source] is the server's
  * tile_source ("market"/"purchase"): without a market price it delivers the purchase price as the amount.
  */
-data class TilePrice(val amount: Money?, val pnlPct: Double?, val source: String? = null)
+public data class TilePrice(val amount: Money?, val pnlPct: Double?, val source: String? = null)
 
 /**
  * One value per set from /finance/pnl. The server calculates amount and P&L (tile_price,

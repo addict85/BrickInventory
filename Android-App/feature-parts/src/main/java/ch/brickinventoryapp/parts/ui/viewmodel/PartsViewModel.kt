@@ -69,7 +69,7 @@ import javax.inject.Inject
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class PartsViewModel @Inject constructor(
+public class PartsViewModel @Inject constructor(
     area: AreaContext,
     private val changes: StockReconciliation,
     private val scrollMemory: ScrollMemory,
@@ -144,9 +144,9 @@ class PartsViewModel @Inject constructor(
     }
 
     /** A manual part that is only deleted once the snackbar ends without „Rückgängig“. */
-    data class ReservedPart(val partNumber: String, val colorId: Int, val owner: Int?, val name: String)
+    public data class ReservedPart(val partNumber: String, val colorId: Int, val owner: Int?, val name: String)
 
-    val delete = DeletionMark<ReservedPart>(viewModelScope) { v ->
+    public val delete: DeletionMark<ReservedPart> = DeletionMark<ReservedPart>(viewModelScope) { v ->
         val r = repo.deletePart(v.partNumber, v.colorId, v.owner)
         if (r is Outcome.Failure) messages.show(messages.messageForSnackbar(r))
     }
@@ -155,7 +155,7 @@ class PartsViewModel @Inject constructor(
         if (v == null) st else st.copy(manualParts = st.manualParts?.filterNot {
             it.partNumber == v.partNumber && it.colorId == v.colorId && (v.owner == null || it.userId == v.owner) })
 
-    val partsState: StateFlow<PartsUiState> = combine(
+    public val partsState: StateFlow<PartsUiState> = combine(
         partsState(filterValue, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) },
             extras.onStart { emit(PartsExtras(none(), none(), none(), none())) }),
         delete.value, ::withoutReserved,
@@ -176,7 +176,7 @@ class PartsViewModel @Inject constructor(
     override fun loadParts(page: Int, debounce: Boolean) {
         if (page == 1) again.request()
     }
-    fun loadPartsFilters() = againExtras.request()
+    public fun loadPartsFilters(): Unit = againExtras.request()
     override fun loadPartsColors() { againExtras.request() }
     override fun retryExtras() { againExtras.request() }
 
@@ -191,12 +191,12 @@ class PartsViewModel @Inject constructor(
         if (newValue.copy(view = old.view, order = old.order) != old) scrollMemory.forgetNow("parts")
         wanted[F_FILTER] = newValue
     }
-    override fun setPartsQuery(q: String) = filter { it.copy(search = q) }
-    override fun setPartsSpare(value: SparePartChoice) = filter { it.copy(spare = value) }
-    override fun setPartsView(value: ListView) = filter { it.copy(view = value) }
-    override fun setPartsOrder(value: PartsFilter.Order) = filter { it.copy(order = value) }
-    override fun setPartsColorFilter(value: ColorPicker) = filter { it.copy(color = value) }
-    override fun setPartsCategoryFilter(value: CategoryChoice) = filter { it.copy(category = value) }
+    override fun setPartsQuery(q: String): Unit = filter { it.copy(search = q) }
+    override fun setPartsSpare(value: SparePartChoice): Unit = filter { it.copy(spare = value) }
+    override fun setPartsView(value: ListView): Unit = filter { it.copy(view = value) }
+    override fun setPartsOrder(value: PartsFilter.Order): Unit = filter { it.copy(order = value) }
+    override fun setPartsColorFilter(value: ColorPicker): Unit = filter { it.copy(color = value) }
+    override fun setPartsCategoryFilter(value: CategoryChoice): Unit = filter { it.copy(category = value) }
 
     // ── Entering and editing ──────────────────────────────────────────────────
 
@@ -213,15 +213,15 @@ class PartsViewModel @Inject constructor(
     }
 
     override fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Money?,
-                   condition: Condition?, owner: Int?) =
+                   condition: Condition?, owner: Int?): Unit =
         applyChangeTo(messages, messages.text(R.string.vm_saved)) {
             repo.updatePart(partNumber, colorId, quantity, unitPrice, condition, owner)
         }
 
-    override fun partDeleteReserve(partNumber: String, colorId: Int, owner: Int?, name: String) =
+    override fun partDeleteReserve(partNumber: String, colorId: Int, owner: Int?, name: String): Unit =
         delete.reserve(ReservedPart(partNumber, colorId, owner, name))
 
-    override fun deletePart(partNumber: String, colorId: Int, owner: Int?) =
+    override fun deletePart(partNumber: String, colorId: Int, owner: Int?): Unit =
         applyChangeTo(messages, messages.text(R.string.vm_part_deleted)) {
             repo.deletePart(partNumber, colorId, owner)
         }
@@ -241,9 +241,9 @@ class PartsViewModel @Inject constructor(
 
     // ── "Which sets is this in?" ────────────────────────────────────────
 
-    override fun openSetItem(number: String, colorId: Int) = inSets.open(number, colorId)
+    override fun openSetItem(number: String, colorId: Int): Unit = inSets.open(number, colorId)
 
-    override fun closeSetItem() = inSets.shutDown()
+    override fun closeSetItem(): Unit = inSets.shutDown()
 
     override fun setPartLocation(number: String, color: Int, location: String) {
         storageJob?.cancel()

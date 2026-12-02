@@ -46,7 +46,7 @@ import ch.brickinventoryapp.uistate.running
  * tokens, after which you sign in with the new password ([onReplace] signs out on success).
  */
 @Composable
-fun StartPasswordMask(
+public fun StartPasswordMask(
     accountUiState: AccountUiState,
     onReplace: (current: String, newValue: String, code: String?) -> Unit,
     onLogout: () -> Unit,

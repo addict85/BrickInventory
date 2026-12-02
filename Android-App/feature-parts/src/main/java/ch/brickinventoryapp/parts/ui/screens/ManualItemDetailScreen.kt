@@ -59,7 +59,7 @@ import coil3.ImageLoader
  * condition, price history, delete) is too long for an AlertDialog.
  */
 @Composable
-fun ManualItemDetailRoute(
+public fun ManualItemDetailRoute(
     vm: PurchasesViewModel,
     parts: PartsViewModel,
     figures: MinifigsViewModel,

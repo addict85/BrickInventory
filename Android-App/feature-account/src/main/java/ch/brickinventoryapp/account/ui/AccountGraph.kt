@@ -32,18 +32,18 @@ import ch.brickinventoryapp.ui.ScrollPositionKeeper
  * Activity, because their notice sits above every screen, or because they
  * decide the whole app's theme.
  */
-interface AccountNavigation : AreaEnvironment {
-    val appearance: AppearanceViewModel
-    val trust: TrustViewModel
+public interface AccountNavigation : AreaEnvironment {
+    public val appearance: AppearanceViewModel
+    public val trust: TrustViewModel
 
     /** Entering a different server; that belongs to sign-in. */
-    fun openSetup()
+    public fun openSetup()
 
-    fun openSet(setNumber: String)
+    public fun openSet(setNumber: String)
 }
 
 /** Settings and its subpages. */
-fun NavGraphBuilder.accountGraph(navigation: AccountNavigation) {
+public fun NavGraphBuilder.accountGraph(navigation: AccountNavigation) {
     settingsTarget(navigation)
     subpages(navigation)
 }

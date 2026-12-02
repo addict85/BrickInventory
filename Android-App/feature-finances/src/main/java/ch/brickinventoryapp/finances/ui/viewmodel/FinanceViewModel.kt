@@ -50,7 +50,7 @@ import javax.inject.Inject
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class FinanceViewModel @Inject constructor(
+public class FinanceViewModel @Inject constructor(
     area: AreaContext,
     private val changes: StockReconciliation,
     private val finances: FinancesRepository,
@@ -60,7 +60,7 @@ class FinanceViewModel @Inject constructor(
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
 
-    val state: StateFlow<AppUiState> = session.state
+    public val state: StateFlow<AppUiState> = session.state
 
     init {
         logoutSequence(session) { reset() }
@@ -151,7 +151,7 @@ class FinanceViewModel @Inject constructor(
         combine(values, load) { v, (l, fresh) -> Overview(v, l, fresh) }.collect { send(it) }
     }
 
-    val financeState: StateFlow<FinanceUiState> = combine(
+    public val financeState: StateFlow<FinanceUiState> = combine(
         account.flatMapLatest { valuations(it) }.onStart { emit(Valuations()) },
         combine(account, period) { a, p -> a to p }.flatMapLatest { (a, p) -> overview(a, p) }.onStart { emit(Overview()) },
         period, categories,

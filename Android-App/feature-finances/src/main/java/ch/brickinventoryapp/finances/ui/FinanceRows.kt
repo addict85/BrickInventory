@@ -12,7 +12,7 @@ import ch.brickinventoryapp.model.domain.ValuationSetView
  * pnl_percent): the app only formats. Purchase and value both stand for the whole row; a unit
  * price beside a row total read like a profit of 125 %.
  */
-data class FinanceRow(
+public data class FinanceRow(
     val key: String,
     val quantity: Int,
     /** Market value of the row; null = no market price. */
@@ -36,7 +36,7 @@ private fun <T> perPurchasePrice(items: List<T>, entries: (T) -> List<ValuationP
         if (a.size > 1) a.map { e to it } else listOf(e to a.firstOrNull())
     }
 
-fun setRows(sets: List<ValuationSetView>): List<Pair<ValuationSetView, FinanceRow>> =
+public fun setRows(sets: List<ValuationSetView>): List<Pair<ValuationSetView, FinanceRow>> =
     perPurchasePrice(sets) { it.acquisitions }.map { (s, acq) ->
         s to FinanceRow(
             key = "${s.setNumber}#${acq?.id ?: 0}",

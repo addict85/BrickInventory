@@ -15,7 +15,7 @@ import ch.brickinventoryapp.uistate.Load
  * the gallery changes most often and only a few screens read it; in
  * AppUiState, everything else would redraw on every page.
  */
-data class GalleryUiState(
+public data class GalleryUiState(
     val sets: List<SetView> = emptyList(),
     /** Gallery filter, as configured; the source (cache or account view) evaluates it. */
     val galleryQuery: String = "",
@@ -38,7 +38,7 @@ data class GalleryUiState(
  * Set detail — its own flow: price and history fetches would otherwise redraw
  * everything AppUiState reads, even though only SetDetailScreen needs them.
  */
-data class SetDetailUiState(
+public data class SetDetailUiState(
     val setDetail: SetView? = null,
     /** Without a detail and without a preview from the gallery, the spinner would stay otherwise. */
     val detailFetch: Load<Unit> = Load.Data(Unit),

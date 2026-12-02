@@ -76,7 +76,7 @@ internal fun numberError(number: String, checked: Boolean, byName: Boolean = fal
 }
 
 @Composable
-fun AddSetDialog(
+public fun AddSetDialog(
     onDismiss: () -> Unit,
     onAdd: (EntryRequest) -> Unit,
     defaultCondition: Condition = Condition.NEW,

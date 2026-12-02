@@ -39,7 +39,7 @@ import javax.inject.Inject
  * currently being edited (expanded, a half-typed number) stays in the composable, in
  * `rememberSaveable`.
  */
-data class MonitoringUiState(
+public data class MonitoringUiState(
     val jobs: Map<String, JobStateView> = emptyMap(),
     /**
      * Schedule per job, with the same answer as `jobs` (`schedules`): so that the app
@@ -65,7 +65,7 @@ data class MonitoringUiState(
 private const val LOG_MINUTES = "monitoring.logMinutes"
 
 /** The background work (job table); the view stays up while it is being fetched anew. */
-data class BackgroundUiState(
+public data class BackgroundUiState(
     val view: BackgroundView? = null,
     val fetch: Load<Unit> = Load.Data(Unit),
 )
@@ -76,7 +76,7 @@ data class BackgroundUiState(
  * background work and the Brickset queue are collaborators on the same page state.
  */
 @HiltViewModel
-class MonitoringViewModel @Inject constructor(
+public class MonitoringViewModel @Inject constructor(
     private val admin: ManagementRepository,
     account: AccountRepository,
     private val messages: MessageChannel,
@@ -95,14 +95,14 @@ class MonitoringViewModel @Inject constructor(
     internal val current: StateFlow<MonitoringUiState> = _state.asStateFlow()
 
     /** Whoever opens monitoring gets cache, limits and the design default fresh. */
-    val state: StateFlow<MonitoringUiState> = _state.refreshingOn(flowOf(Unit)) { settings.load(); defaults.loadDesignDefault() }
+    public val state: StateFlow<MonitoringUiState> = _state.refreshingOn(flowOf(Unit)) { settings.load(); defaults.loadDesignDefault() }
         .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
     /** The server log — its own flow, it only loads on request. */
     private val _managementState = MutableStateFlow(ManagementUiState(logMinutes = saved[LOG_MINUTES] ?: ManagementUiState().logMinutes))
-    val managementState = _managementState.asStateFlow()
+    public val managementState: StateFlow<ManagementUiState> = _managementState.asStateFlow()
 
-    val background = jobs.background
+    public val background: StateFlow<BackgroundUiState> = jobs.background
 
     internal suspend fun loadLog(minutes: Int) {
         _managementState.update { it.copy(fetch = Load.Loads, logMinutes = minutes) }
@@ -123,7 +123,7 @@ class MonitoringViewModel @Inject constructor(
      * is no longer visible) or the server denies admin rights; otherwise
      * every further tick would just fetch another 403.
      */
-    suspend fun holdCurrent() {
+    public suspend fun holdCurrent() {
         while (!_state.value.accessRevoked) {
             loadJobs()
             loadBackground()
@@ -131,21 +131,21 @@ class MonitoringViewModel @Inject constructor(
         }
     }
 
-    suspend fun loadBackground() = jobs.load()
+    public suspend fun loadBackground(): Unit = jobs.load()
 
     // In the viewModelScope, not the screen's scope: leaving the page
     // does not abort the action, and the sentence does not bypass the state.
-    override fun cancelJob(id: String) = report { jobs.requestJobCancel(id) }
-    override fun retryJob(id: String) = report { jobs.repeatJob(id) }
-    override fun jobKindStart(kind: String, name: String) = report { jobs.startJobKind(kind, name) }
-    override fun clearJobKind(kind: String) = report { jobs.emptyJobKind(kind) }
+    override fun cancelJob(id: String): Unit = report { jobs.requestJobCancel(id) }
+    override fun retryJob(id: String): Unit = report { jobs.repeatJob(id) }
+    override fun jobKindStart(kind: String, name: String): Unit = report { jobs.startJobKind(kind, name) }
+    override fun clearJobKind(kind: String): Unit = report { jobs.emptyJobKind(kind) }
 
     private fun report(action: suspend () -> Message) {
         viewModelScope.launch { messages.show(action()) }
     }
 
     /** All settings of the page again, after one of them failed. */
-    fun reloadSettings() {
+    public fun reloadSettings() {
         viewModelScope.launch { settings.load(); defaults.loadDesignDefault() }
     }
 
@@ -167,8 +167,8 @@ class MonitoringViewModel @Inject constructor(
         viewModelScope.launch { queue.load() }
     }
 
-    override fun retry(setNumber: String) = queue.retry(setNumber)
-    override fun remove(setNumber: String) = queue.remove(setNumber)
+    override fun retry(setNumber: String): Unit = queue.retry(setNumber)
+    override fun remove(setNumber: String): Unit = queue.remove(setNumber)
 
     /**
      * A start button shows "starting…", then for four seconds after success what happened, then

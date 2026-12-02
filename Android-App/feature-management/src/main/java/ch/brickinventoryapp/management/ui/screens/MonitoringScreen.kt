@@ -46,7 +46,7 @@ import ch.brickinventoryapp.ui.theme.centeredUntil
 import ch.brickinventoryapp.uistate.Load
 
 /** What the management page shows; the route collects it from the flows. */
-data class MonitoringState(
+public data class MonitoringState(
     val monState: MonitoringUiState,
     val background: BackgroundUiState,
     val admin: ManagementUiState,
@@ -110,7 +110,7 @@ internal fun MonitoringRoute(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MonitoringScreen(condition: MonitoringState, actions: MonitoringActions, cacheEvents: CacheEvents) {
+public fun MonitoringScreen(condition: MonitoringState, actions: MonitoringActions, cacheEvents: CacheEvents) {
     val monState = condition.monState
     // Expanded belongs to the person: rememberSaveable survives a process death too.
     var queueOpen by rememberSaveable { mutableStateOf(false) }

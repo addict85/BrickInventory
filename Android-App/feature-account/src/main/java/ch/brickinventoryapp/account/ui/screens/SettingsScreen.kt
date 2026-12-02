@@ -53,7 +53,7 @@ import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.uistate.errorMessage
 
 /** What settings shows; the route gathers it from the flows of three ViewModels. */
-data class SettingsState(
+public data class SettingsState(
     val appState: AppUiState,
     val brightness: String,
     val design: Design,
@@ -68,18 +68,18 @@ data class SettingsState(
 )
 
 /** Where settings lead out of the page; only the graph knows the NavController and the trust dialog. */
-interface SettingsExits {
+public interface SettingsExits {
     /** Switch to server setup. No default, so a forgotten pass-through fails to compile. */
-    fun switchServer()
+    public fun switchServer()
 
     /** User CAs on or off; turning on asks first (UserCaDialog in MainActivity). */
-    fun setUserCa(on: Boolean)
+    public fun setUserCa(on: Boolean)
 
     /** Profile, password, second factor and devices: the account page. */
-    fun openAccount()
+    public fun openAccount()
 
     /** One's own design; null means the admin's default. */
-    fun chooseDesign(own: Design?)
+    public fun chooseDesign(own: Design?)
 }
 
 /** Settings at the navigation destination; display and trust live on the Activity. */
@@ -120,7 +120,7 @@ internal fun SettingsRoute(
  * their own page sit on "More" (MoreScreen.kt); signing out too, so it is not offered twice.
  */
 @Composable
-fun SettingsScreen(
+public fun SettingsScreen(
     condition: SettingsState,
     actions: SettingsActions,
     appearance: AppearanceActions,

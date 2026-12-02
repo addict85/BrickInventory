@@ -10,7 +10,7 @@ import ch.brickinventoryapp.security.isFingerprint
  * on first contact. `leaf` is optional too, in the same form, for the server's own certificate: the first
  * contact must show exactly that key. Other fields are ignored, so a newer web app's code still reads.
  */
-data class QrLoginPayload(val url: String, val token: String, val fingerprint: String? = null, val leaf: String? = null)
+public data class QrLoginPayload(val url: String, val token: String, val fingerprint: String? = null, val leaf: String? = null)
 
 /** http is rejected only by the dialog, with an explanation; these errors make the code invalid. */
 private val QR_REJECTED = setOf(AddressError.UNREADABLE, AddressError.USER_INPUT,

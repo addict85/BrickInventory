@@ -43,7 +43,7 @@ internal fun ComparisonRoute(vm: ComparisonViewModel = hiltViewModel()) {
 }
 
 @Composable
-fun ComparisonScreen(state: ComparisonUiState, actions: ComparisonActions) {
+internal fun ComparisonScreen(state: ComparisonUiState, actions: ComparisonActions) {
     val context = LocalContext.current
     val addresses = LocalAddressRules.current
     val noAppText = stringResource(R.string.common_no_app_to_open)

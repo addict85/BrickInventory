@@ -54,7 +54,7 @@ import javax.inject.Inject
  * secret only live as long as the page is open, and no sign-out needs to clean them up separately.
  */
 @HiltViewModel
-class AccountViewModel @Inject constructor(
+public class AccountViewModel @Inject constructor(
     private val account: AccountRepository,
     private val messages: MessageChannel,
     private val session: Session,
@@ -63,7 +63,7 @@ class AccountViewModel @Inject constructor(
 ) : ViewModel(), DevicesActions, SecondFactorActions, StepUpActions, PasskeysActions {
 
     private val _accountState = MutableStateFlow(AccountUiState())
-    val accountState = _accountState.asStateFlow()
+    public val accountState: StateFlow<AccountUiState> = _accountState.asStateFlow()
     private val _devicesState = MutableStateFlow(DevicesUiState())
     internal val devicesState: StateFlow<DevicesUiState> = _devicesState.refreshingOn(flowOf(Unit)) { loadDevices() }
         .stateIn(viewModelScope, WHILE_SHOWN, _devicesState.value)
@@ -71,7 +71,7 @@ class AccountViewModel @Inject constructor(
     internal val devices: StateFlow<DevicesUiState> = _devicesState.asStateFlow()
     private val _secondFactorState = MutableStateFlow(SecondFactorUiState())
     internal val secondFactor: StateFlow<SecondFactorUiState> = _secondFactorState.asStateFlow()
-    val secondFactorState: StateFlow<SecondFactorUiState> = _secondFactorState.refreshingOn(flowOf(Unit)) { loadSecondFactor() }
+    public val secondFactorState: StateFlow<SecondFactorUiState> = _secondFactorState.refreshingOn(flowOf(Unit)) { loadSecondFactor() }
         .stateIn(viewModelScope, WHILE_SHOWN, _secondFactorState.value)
 
     private val _passkeysState = MutableStateFlow(PasskeysUiState())
@@ -84,7 +84,7 @@ class AccountViewModel @Inject constructor(
      * The account state, as the account page reads it: only whoever opens it loads the profile.
      * The start-password mask reads [accountState] and loads nothing.
      */
-    val accountPage: StateFlow<AccountUiState> = accountState.refreshingOn(flowOf(Unit)) { loadProfile() }
+    public val accountPage: StateFlow<AccountUiState> = accountState.refreshingOn(flowOf(Unit)) { loadProfile() }
         .stateIn(viewModelScope, WHILE_SHOWN, accountState.value)
 
     private val gate = StepUpGate(viewModelScope) {
@@ -99,12 +99,12 @@ class AccountViewModel @Inject constructor(
     internal val stepUp: StateFlow<StepUpPrompt?> = gate.prompt
 
     /** Only the design, for the settings page: profile and devices stay with the account page. */
-    val designPage: StateFlow<AccountUiState> = accountState.refreshingOn(flowOf(Unit)) { loadDesign() }
+    public val designPage: StateFlow<AccountUiState> = accountState.refreshingOn(flowOf(Unit)) { loadDesign() }
         .stateIn(viewModelScope, WHILE_SHOWN, accountState.value)
 
     // ── Profile and password ──────────────────────────────────────────────────
 
-    fun loadProfile() {
+    public fun loadProfile() {
         viewModelScope.launch {
             _accountState.update { it.copy(fetch = Load.Loads, save = it.save.withoutError()) }
             fetchProfile()
@@ -122,7 +122,7 @@ class AccountViewModel @Inject constructor(
     }
 
     /** A new address takes over "forgot password": only then the step-up proof comes first. */
-    fun saveProfile(username: String, email: String, firstName: String, lastName: String) {
+    public fun saveProfile(username: String, email: String, firstName: String, lastName: String) {
         val change = ProfileChange(
             user = username.trim(),
             email = email.trim(),
@@ -164,11 +164,11 @@ class AccountViewModel @Inject constructor(
      * through the app's full sign-out path afterward. The explanation goes into the snackbar — the account card is gone
      * by then. The start-password mask brings its own proof ([current], [code]); settings ask in the step-up dialog.
      */
-    fun changePassword(current: String, newValue: String, code: String? = null) {
+    public fun changePassword(current: String, newValue: String, code: String? = null) {
         viewModelScope.launch { changePasswordWith(newValue, StepUpProof(current, code?.trim()?.ifBlank { null })) }
     }
 
-    override fun changePasswordStepped(newValue: String, revokePasskeys: Boolean) =
+    override fun changePasswordStepped(newValue: String, revokePasskeys: Boolean): Unit =
         gate.run(asked = true) { proof -> changePasswordWith(newValue, proof, revokePasskeys) }
 
     private suspend fun changePasswordWith(newValue: String, proof: StepUpProof, revokePasskeys: Boolean = false): Outcome.Failure? {
@@ -193,18 +193,18 @@ class AccountViewModel @Inject constructor(
         }
     }
 
-    override fun stepUpConfirm(value: String) = gate.confirm(value)
+    override fun stepUpConfirm(value: String): Unit = gate.confirm(value)
 
-    override fun stepUpCancel() = gate.cancel()
+    override fun stepUpCancel(): Unit = gate.cancel()
 
-    override fun stepUpPasskey(ask: PasskeyAsk) =
+    override fun stepUpPasskey(ask: PasskeyAsk): Unit =
         gate.confirmWithPasskey { passkeyStepUp(account::passkeyOptions, session.state.value.serverUrl, ask, passkeyOrigin) }
 
     /**
      * The own account, for good: always with a fresh proof first. Afterwards this device is signed
      * out like after a password change; the server has already ended every access.
      */
-    override fun deleteAccount() = gate.run(asked = true) { proof ->
+    override fun deleteAccount(): Unit = gate.run(asked = true) { proof ->
         when (val r = account.deleteAccount(proof)) {
             is Outcome.Success -> {
                 sessionService.logout()
@@ -222,7 +222,7 @@ class AccountViewModel @Inject constructor(
     // ── Account design ────────────────────────────────────────────────────
 
     /** With a token, /settings/theme delivers THIS account's design plus the default. */
-    fun loadDesign() {
+    public fun loadDesign() {
         viewModelScope.launch {
             val r = account.getAppTheme()
             if (r is Outcome.Success) _accountState.update { it.copy(design = designChoice(r.data)) }
@@ -233,7 +233,7 @@ class AccountViewModel @Inject constructor(
      * Choose your own design; null means the admin's default. The response names
      * the effective design, and it applies right away across the whole app.
      */
-    fun chooseDesign(own: Design?) {
+    public fun chooseDesign(own: Design?) {
         viewModelScope.launch {
             when (val r = account.setOwnDesign(own)) {
                 is Outcome.Success -> {
@@ -250,7 +250,7 @@ class AccountViewModel @Inject constructor(
         a.default?.let { DesignChoice(a.effective ?: it, it, a.own) }
 
     /** Clear the account card's message/error once the user types on. */
-    fun accountMessageRoute() = _accountState.update { it.copy(message = null, save = it.save.withoutError()) }
+    public fun accountMessageRoute(): Unit = _accountState.update { it.copy(message = null, save = it.save.withoutError()) }
 
     // ── Signed-in devices ───────────────────────────────────────────────────
 
@@ -281,7 +281,7 @@ class AccountViewModel @Inject constructor(
         _devicesState.update { it.copy(prompt = DevicesPrompt(tokenId), fetch = Load.Data(Unit)) }
     }
 
-    override fun cancelRedeem() = _devicesState.update { it.copy(prompt = null) }
+    override fun cancelRedeem(): Unit = _devicesState.update { it.copy(prompt = null) }
 
     /** „Sign out“ in the follow-up question; a refusal closes it and goes to the snackbar. */
     override fun redeemConfirm() {
@@ -332,7 +332,7 @@ class AccountViewModel @Inject constructor(
         _passkeysState.update { it.copy(removing = passkey) }
     }
 
-    override fun cancelPasskeyRemoval() = _passkeysState.update { it.copy(removing = null) }
+    override fun cancelPasskeyRemoval(): Unit = _passkeysState.update { it.copy(removing = null) }
 
     /**
      * A passkey is a login of its own: removing one always takes a fresh proof (owner rule,
@@ -386,17 +386,17 @@ class AccountViewModel @Inject constructor(
         }
     }
 
-    override fun renewSecondFactorCodes() = gate.run(asked = true) { proof ->
+    override fun renewSecondFactorCodes(): Unit = gate.run(asked = true) { proof ->
         secondFactorStep({ account.secondFactorNewCodes(proof) }) { s, d -> s.copy(codesRemaining = d.size, codes = d) }
     }
 
-    override fun disableSecondFactor() = gate.run(asked = true) { proof ->
+    override fun disableSecondFactor(): Unit = gate.run(asked = true) { proof ->
         secondFactorStep({ account.disableSecondFactor(proof) }, R.string.zf_disabled) { _, _ ->
             SecondFactorUiState(active = false)
         }
     }
 
-    override fun secondFactorBack() =
+    override fun secondFactorBack(): Unit =
         _secondFactorState.update { it.copy(secret = null, otpauth = null, codes = emptyList(), fetch = Load.Data(Unit)) }
 
     /** A step: loading, ask, record the result or the error; a refused proof stays in the step-up dialog. */

@@ -42,7 +42,7 @@ import javax.inject.Inject
  * the scanner hands its result back there, and no other destination reads it.
  */
 @HiltViewModel
-class EntryViewModel @Inject constructor(
+public class EntryViewModel @Inject constructor(
     area: AreaContext,
     private val sets: SetsRepository,
     private val lookup: ScanLookup,
@@ -54,14 +54,14 @@ class EntryViewModel @Inject constructor(
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
 
-    val state: StateFlow<AppUiState> = session.state
+    public val state: StateFlow<AppUiState> = session.state
 
     init {
         logoutSequence(session) { reset() }
     }
 
     private val _barcodeState = MutableStateFlow(saved.pendingScan() ?: BarcodeUiState())
-    val barcodeState: StateFlow<BarcodeUiState> = _barcodeState.asStateFlow()
+    public val barcodeState: StateFlow<BarcodeUiState> = _barcodeState.asStateFlow()
 
     init {
         // A scanned set waiting for "add" survives a process death: scanning again in a shop
@@ -83,7 +83,7 @@ class EntryViewModel @Inject constructor(
      * a new scan cancels the old one, otherwise the display would answer
      * a question nobody is asking anymore.
      */
-    fun resolveBarcode(value: String, origin: ScannerOrigin = ScannerOrigin.GALLERY) {
+    public fun resolveBarcode(value: String, origin: ScannerOrigin = ScannerOrigin.GALLERY) {
         entryJob?.cancel()
         _barcodeState.update { it.copy(source = origin) }
         entryJob = viewModelScope.launch {
@@ -141,7 +141,7 @@ class EntryViewModel @Inject constructor(
      * server is asked whether the set is already in view — not the loaded list,
      * which only knows one page and not the sub-accounts.
      */
-    fun useScannedSetNumber(raw: String, origin: ScannerOrigin = ScannerOrigin.GALLERY) {
+    public fun useScannedSetNumber(raw: String, origin: ScannerOrigin = ScannerOrigin.GALLERY) {
         entryJob?.cancel()
         _barcodeState.update { it.copy(source = origin) }
         entryJob = viewModelScope.launch {
@@ -274,9 +274,9 @@ class EntryViewModel @Inject constructor(
      * check display follows the event stream and closes with the answer, not after a reload.
      */
     /** Sets from the catalog for what is typed in the add dialog: most people know the name, not the number. */
-    suspend fun suggestSets(text: String): List<CatalogSetView> = lookup.suggestions(text)
+    public suspend fun suggestSets(text: String): List<CatalogSetView> = lookup.suggestions(text)
 
-    fun addSet(wish: EntryRequest) {
+    public fun addSet(wish: EntryRequest) {
         viewModelScope.launch {
             val input = wish.setNumber.trim()
             val sent = wish.copy(setNumber = input, storageLocation = wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() })
