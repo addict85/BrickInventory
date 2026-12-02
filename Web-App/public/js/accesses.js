@@ -261,7 +261,8 @@ export async function loadTokens() {
     target,
     html`${
       rows.length
-        ? html`<div class="tw"><table class="dt" aria-label="${tRaw('tokens.title')}"><thead><tr>
+        ? // In the narrower account column the table scrolls sideways: keyboard users need a stop on it.
+          html`<div class="tw" tabindex="0" role="region" aria-label="${tRaw('tokens.title')}"><table class="dt" aria-label="${tRaw('tokens.title')}"><thead><tr>
       <th>${tRaw('tokens.col.label')}</th><th>${tRaw('tokens.col.created')}</th>
       <th>${tRaw('tokens.col.last_used')}</th><th>${tRaw('tokens.col.scope')}</th>${withNetwork ? html`<th>${tRaw('tokens.col.ip')}</th>` : ''}
       <th>${tRaw('tokens.col.expires')}</th><th>${tRaw('users.col.actions')}</th></tr></thead><tbody>${rows}</tbody></table></div>`

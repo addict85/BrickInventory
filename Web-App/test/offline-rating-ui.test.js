@@ -208,7 +208,7 @@ test('index.html and templates: exactly the writing ones locked offline', async 
     for (const [name, chars] of [
       ['household', '[data-click="unlinkFromParent"]'],
       ['trash', '[data-click="deleteFromTrashPermanently"]'],
-      ['app', '[data-click="revokeToken"]'],
+      ['profile', '[data-click="revokeToken"]'],
       ['vouchers', '[data-click="deleteVoucher"]'],
       ['locations', '[data-click="deleteLocation"]'],
     ]) {
