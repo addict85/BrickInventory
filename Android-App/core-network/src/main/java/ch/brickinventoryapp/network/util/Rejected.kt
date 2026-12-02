@@ -2,8 +2,8 @@ package ch.brickinventoryapp.network.util
 
 /*
  * What the app does with a 401. The server answers a missing, invalid and
- * expired token the same way; both questions here — retry? sign out? — are
- * decided by the same distinction: did a token go out with the request?
+ * expired token the same way; whether to retry is decided by one distinction:
+ * did a token go out with the request?
  */
 
 /**
@@ -22,11 +22,3 @@ fun followUpMay(
         ourServer &&
         !hadAuthHeader &&
         (method == "GET" || method == "HEAD")
-
-/**
- * A 401 that reaches the UI while the app is signed in is already handled: on a real expiry the interceptor
- * signs out, in the sign-in race followUpMay() already retried. The request then stays silent. Not signed in
- * means a sign-in attempt — there the server's own sentence is the right one.
- */
-fun reportsTheSessionLayer(unauthorized: Boolean, loggedIn: Boolean): Boolean =
-    unauthorized && loggedIn

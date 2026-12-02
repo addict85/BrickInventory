@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.state.ui.viewmodel
 
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.network.util.reportsTheSessionLayer
 
 /**
  * Texts and error messages for the extracted ViewModels.
@@ -20,3 +19,11 @@ interface Texts {
     /** Is there a token? The same source the interceptor reads. */
     fun loggedIn(): Boolean
 }
+
+/**
+ * A 401 that reaches the UI while signed in is already handled by the session layer (sign-out on expiry,
+ * retry in the sign-in race), so the screen stays silent. Not signed in means a sign-in attempt, where the
+ * server's own sentence is the right one. A UI rule, so it lives with the texts, not in the network layer.
+ */
+internal fun reportsTheSessionLayer(unauthorized: Boolean, loggedIn: Boolean): Boolean =
+    unauthorized && loggedIn

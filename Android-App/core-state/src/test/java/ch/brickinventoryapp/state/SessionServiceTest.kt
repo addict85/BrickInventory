@@ -16,6 +16,7 @@ import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.model.appearance.Design
+import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.model.domain.AccountSettings
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
@@ -129,7 +130,7 @@ class SessionServiceTest {
         val service = SessionService(
             prefs = prefs,
             signals = SessionSignals(prefs = prefs, sessionExpired = expiredSignal, rights = rights,
-                messages = t.messages, session = session, account = account),
+                messages = t.messages, session = session, account = account, addresses = NetworkAddressRules),
             accountSync = AccountSync(account = account, admin = testManagementRepository(fake.api), prefs = prefs,
                 session = session, secondFactorRequired = SecondFactorRequired()),
             followUp = LoginFollowUp(viewport = t.viewport, sync = t.sync, prewarm = WarmUp { prewarmed++ }),
@@ -139,6 +140,7 @@ class SessionServiceTest {
                 session.loggedOut()
                 null
             },
+            addresses = NetworkAddressRules,
             area = area,
         )
         try {
