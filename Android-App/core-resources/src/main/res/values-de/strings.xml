@@ -131,7 +131,7 @@
     <string name="gallery_search_placeholder">Suchen…</string>
     <string name="gallery_no_sets">Noch keine Sets</string>
     <string name="gallery_empty_hint">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der Rebrickable-Schlüssel. Den trägt die Person ein, die den Server verwaltet.</string>
-    <string name="gallery_empty_hint_admin">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der kostenlose Rebrickable-Schlüssel: Trage ihn in der Web-App ein.</string>
+    <string name="gallery_empty_hint_admin">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der kostenlose Rebrickable-Schlüssel. Prüfen unter Mehr → Server-Verwaltung → Rebrickable.</string>
     <string name="gallery_add_first">Erstes Set hinzufügen</string>
     <string name="gallery_no_results">Keine Treffer für „%1$s“</string>
     <string name="gallery_quantity_badge">×%1$d</string>

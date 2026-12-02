@@ -147,7 +147,7 @@
     <string name="gallery_search_placeholder">Search…</string>
     <string name="gallery_no_sets">No sets yet</string>
     <string name="gallery_empty_hint">Add your first set by its number or scan the barcode on the box. If no details show up, the server may still be missing the Rebrickable key. Whoever runs the server enters it.</string>
-    <string name="gallery_empty_hint_admin">Add your first set by its number or scan the barcode on the box. If no details show up, the server may still be missing the free Rebrickable key: enter it in the web app.</string>
+    <string name="gallery_empty_hint_admin">Add your first set by its number or scan the barcode on the box. If no details show up, the server may still be missing the free Rebrickable key. Check under More → Server administration → Rebrickable.</string>
     <string name="gallery_add_first">Add your first set</string>
     <string name="gallery_no_results">No results for “%1$s”</string>
     <string name="gallery_quantity_badge">×%1$d</string>
