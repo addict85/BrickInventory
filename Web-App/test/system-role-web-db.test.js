@@ -214,7 +214,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
     assert.ok(await db.get(`SELECT 1 FROM jobs WHERE type = 'catalog_followup' AND status = 'pending'`));
     const followUp = sources
       .testServices()
-      .jobQueue.signedInKinds()
+      .jobQueue.registeredKinds()
       .find(a => a.kind === 'catalog_followup');
     await inSystemContext('Test', () => followUp.run({}, {}));
     assert.equal(await open(), 0, 'the job empties it');

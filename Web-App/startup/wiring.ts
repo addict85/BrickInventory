@@ -2,7 +2,7 @@
  * (via src/externalSources) arise from one database access. The entry point (server.ts, scripts,
  * test helpers) holds the result and passes it on; there is no process store. */
 import path from 'node:path';
-import { createJobs, type Login, type JobKind } from '../src/jobQueue';
+import { createJobs, type JobKindRegistration, type JobKind } from '../src/jobQueue';
 import { dbConfigFromEnvironment, createDb, type Db, type DbInterface } from '../db/database';
 import { createSets } from '../src/sets';
 import { createHousehold } from '../src/household';
@@ -57,7 +57,7 @@ export function buildServices(db: Db, components: Components = {}): Services {
     config: components.config ?? config(),
     clock: components.clock ?? systemClock,
   });
-  registerJobTypes(d);
+  registerJobKinds(d);
   return d;
 }
 
@@ -85,11 +85,11 @@ export const DECLARED_KINDS: Record<JobKind, true> = {
   voucher_balances: true,
 };
 
-export class KindNotSignedIn extends Error {}
+export class JobKindNotRegistered extends Error {}
 
 /** Every area registers its job kinds with payload and executor; the queue knows none. */
-function registerJobTypes(d: Services): void {
-  const kinds: Login[] = [
+function registerJobKinds(d: Services): void {
+  const kinds: JobKindRegistration[] = [
     ...d.images.jobKinds(),
     ...d.account.jobKinds(),
     ...d.catalog.jobKinds(IMPORT_PROCESS),
@@ -98,12 +98,12 @@ function registerJobTypes(d: Services): void {
     ...d.collection.jobKinds(),
     ...d.parts.jobKinds(),
     ...d.vouchers.jobKinds(),
-    ...d.management.jobTypes(),
+    ...d.management.jobKinds(),
   ];
   for (const a of kinds) d.jobQueue.registerKind(a);
-  const signedIn = new Set(d.jobQueue.signedInKinds().map(a => a.kind));
-  const isMissing = Object.keys(DECLARED_KINDS).filter(a => !signedIn.has(a as JobKind));
-  if (isMissing.length) throw new KindNotSignedIn(`Auftragsart ohne Anmeldung: ${isMissing.join(', ')}`);
+  const registered = new Set(d.jobQueue.registeredKinds().map(a => a.kind));
+  const isMissing = Object.keys(DECLARED_KINDS).filter(a => !registered.has(a as JobKind));
+  if (isMissing.length) throw new JobKindNotRegistered(`job kinds not registered: ${isMissing.join(', ')}`);
 }
 
 type Show = ReturnType<typeof inspectIn>;
@@ -247,7 +247,7 @@ export function wireProcess(): { db: Db; services: Services } {
   const finished: { d: Services | null } = { d: null };
   const db = createDb(dbConfigFromEnvironment(), {
     firstStart: async () => {
-      if (!finished.d) throw new Error('Erststart vor der Verdrahtung');
+      if (!finished.d) throw new Error('first start before the wiring');
       await finished.d.account.createStartAdmin();
     },
   });

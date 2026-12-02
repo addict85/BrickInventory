@@ -10,7 +10,7 @@ import type { JobsServices } from '../jobQueue';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
 import type { CatalogServices } from '../catalog';
-import type { ForeignSourcesServices } from '../externalSources';
+import type { ExternalSourcesServices } from '../externalSources';
 import type { FinancesServices } from '../finances';
 import type { InventoryServices } from '../inventory';
 import type { Clock } from '../infra/clock';
@@ -24,7 +24,7 @@ export interface PartsDependencies {
   jobQueue: JobsServices;
   household: HouseholdServices;
   catalog: CatalogServices;
-  externalSources: ForeignSourcesServices;
+  externalSources: ExternalSourcesServices;
   finances: FinancesServices;
   inventory: InventoryServices;
 }

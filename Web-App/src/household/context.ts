@@ -17,7 +17,7 @@ export interface HouseholdDependencies {
 }
 
 // Invitations are only visible to their account (0115); whoever redeems is not part of it, cleanup applies to all.
-const FOREIGN_INVITATION = 'Einlösen: Die Einladung gehört dem einladenden Konto';
+const FOREIGN_INVITATION = 'Redeeming: the invitation belongs to the inviting account';
 export const access = (db: Db, l: HouseholdReadContract) => ({
   repository: {
     subAccounts: bound(db)(repository.subAccounts),
@@ -27,7 +27,7 @@ export const access = (db: Db, l: HouseholdReadContract) => ({
     accountName: withContract(db, l)(repository.accountName),
     // Before joining, the invitee does not see the inviting account (0121).
     inviterName: bound(l)(asSystem(db, FOREIGN_INVITATION, repository.accountName)),
-    cleanInvitationsOn: asSystem(db, 'Abgelaufene Einladungen aller Konten', repository.cleanInvitationsOn),
+    cleanInvitationsOn: asSystem(db, 'Expired invitations of all accounts', repository.cleanInvitationsOn),
     createInvitation: bound(db)(repository.insertInvitation),
     receiptsInvitation: asSystem(db, FOREIGN_INVITATION, repository.receiptsInvitation),
     inviterToCode: asSystem(db, FOREIGN_INVITATION, repository.inviterToCode),

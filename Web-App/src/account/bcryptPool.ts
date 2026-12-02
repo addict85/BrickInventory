@@ -19,7 +19,7 @@ export interface Pool {
 
 const inMainThread = (a: Job) =>
   a.kind === 'hash' ? bcrypt.hash(a.password, Number(a.value)) : bcrypt.compare(a.password, String(a.value));
-const NO_WORKER = '[bcrypt] Worker-Thread startet nicht, Prüfungen laufen im Hauptthread:';
+const NO_WORKER = '[bcrypt] worker thread does not start, checks run on the main thread:';
 
 /** The free workers with their idle timer: one that waits longer than idleMs ends and frees its memory. */
 function idleWorkers(idleMs: number) {

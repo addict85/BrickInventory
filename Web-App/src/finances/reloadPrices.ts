@@ -24,7 +24,7 @@ async function reloadPrices(kx: FinancesContext, n: Payload<'price_refresh'>, k:
     if (!(await kx.externalSources.quotaFree('bricklink')).allowed)
       throw new JobMove(new Date(kx.clock.now() + 6 * 3600_000), 'BrickLink-Tageskontingent erschöpft');
     await fetchOne(kx, p, n.user_id, n.currency, ttl).catch((e: unknown) =>
-      reportError(`preise-nachladen:${p.kind} ${p.number}`, e),
+      reportError(`price-reload:${p.kind} ${p.number}`, e),
     );
     if (i % 10 === 9) await k.progress({ done: i + 1, total: n.items.length });
   }

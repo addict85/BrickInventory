@@ -19,7 +19,7 @@ export interface SignalPath {
 
 async function call<A extends unknown[]>(name: string, listener: Iterable<Listener<A>>, a: A): Promise<boolean> {
   const r = await Promise.allSettled([...listener].map(async f => f(...a)));
-  for (const x of r) if (x.status === 'rejected') reportError(`ereignis:${name}`, x.reason);
+  for (const x of r) if (x.status === 'rejected') reportError(`event:${name}`, x.reason);
   return r.every(x => x.status === 'fulfilled');
 }
 

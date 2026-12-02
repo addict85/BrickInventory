@@ -205,7 +205,7 @@ function drawPart(doc: Doc, p: Row, images: Map<string, Buffer | null>, newPage:
       imgOffset = 36;
     } catch (e) {
       // Exception: an image pdfkit cannot read is dropped; the row stays.
-      reportError(`pdf:teilbild ${p.part_number}`, e);
+      reportError(`pdf:part-image ${p.part_number}`, e);
     }
   }
   doc.fontSize(8).font('Helvetica').fillColor('#1e293b');

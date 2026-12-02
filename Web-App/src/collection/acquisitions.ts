@@ -145,7 +145,7 @@ async function incomingPrice(
   if (p !== null) return { value: p, estimated: false };
   const previous = condition ? null : ((await beforehand(k, kind, at.uid, at.id, at.keys))?.condition ?? null);
   const market = kinds(k)[kind].resolvePrice(at.uid, at.keys, String(condition || previous || '') || null);
-  return { value: await ab.orElse('marktpreis', market, null), estimated: true };
+  return { value: await ab.orElse('market-price', market, null), estimated: true };
 }
 
 function newDateOf({ date }: Change): string | null {

@@ -94,7 +94,7 @@ export function withCommitCompanion<T>(companion: CommitCompanion, work: () => T
  * a stranger's transaction there. */
 export class TransactionEnded extends Error {
   constructor() {
-    super('Abfrage nach dem Ende ihrer Transaktion (Nachzügler aus Promise.all?)');
+    super('query after the end of its transaction (a straggler from Promise.all?)');
   }
 }
 function openStill(state: TxState): void {
@@ -105,9 +105,9 @@ export class BesideTheTransaction extends Error {
   constructor(transactionInSystemFrame: boolean) {
     super(
       transactionInSystemFrame
-        ? 'Abfrage ohne Systemrahmen in einer Transaktion des Systemrahmens: Sie liefe über eine zweite Verbindung neben ihr.'
-        : 'Systemrahmen (imSystemkontext) mitten in einer Transaktion: Die Abfrage liefe über eine zweite ' +
-            'Verbindung neben ihr. Den Rahmen vor der Transaktion betreten.',
+        ? 'query without the system frame inside a system-frame transaction: it would run on a second connection beside it.'
+        : 'system frame (inSystemContext) in the middle of a transaction: the query would run on a second ' +
+            'connection beside it. Enter the frame before the transaction.',
     );
   }
 }
@@ -118,8 +118,8 @@ export class BesideTheTransaction extends Error {
 export class UnboundQuery extends Error {
   constructor() {
     super(
-      'Abfrage über den ungebundenen Zugang (k/db) mitten in einer Transaktion: über den Kontext ' +
-        'der Transaktion (t) fragen oder ausserhalb von ihr.',
+      'query through the unbound access (k/db) in the middle of a transaction: ask through the ' +
+        'transaction’s context (t) or outside it.',
     );
   }
 }
@@ -127,8 +127,8 @@ export class UnboundQuery extends Error {
 export class ConcurrentSavepoint extends Error {
   constructor(open: string) {
     super(
-      `Innere Transaktion, während ${open} derselben Transaktion noch läuft (Promise.all über ` +
-        'db.transaction?): Sicherungspunkte einer Verbindung sind ein Stapel, nacheinander ausführen.',
+      `inner transaction while ${open} of the same transaction is still running (Promise.all over ` +
+        'db.transaction?): savepoints of a connection are a stack, run them one after another.',
     );
   }
 }

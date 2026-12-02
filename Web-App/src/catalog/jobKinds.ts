@@ -1,7 +1,7 @@
 /** Not strict: the payload survives deploys, a legacy field should not make an open job fail. */
 import { z } from 'zod';
-import { jobKind, type Login } from '../jobQueue';
-import { bricksetJobType } from '../externalSources';
+import { jobKind, type JobKindRegistration } from '../jobQueue';
+import { bricksetJobKind } from '../externalSources';
 import * as loadInstruction from './loadInstruction';
 import * as imageFollowUp from './imageFollowUp';
 import * as reloadImages from './reloadImages';
@@ -33,7 +33,7 @@ export const PdfPayload = z.object({
   sets: z.array(z.object({ set_number: z.string(), name: z.string().nullish() })),
   parts: z.array(PdfPart),
 });
-/** Queued by the catalog and by the sets; executed by the sets (src/sets/jobTypes.ts). */
+/** Queued by the catalog and by the sets; executed by the sets (src/sets/jobKinds.ts). */
 export const ImagesPayload = z.object({ set_number: SET_NUMBER, only_images: z.boolean().optional() });
 const InstructionPayload = z.object({ set_number: SET_NUMBER, nur_ausweichquelle: z.boolean().optional() });
 const CatalogSyncPayload = z.object({ onStart: z.boolean().optional() });
@@ -53,7 +53,7 @@ declare module '../jobQueue/jobs' {
 export const CATALOG_SYNC_TIME_OF_DAY = { setting: 'job_time_csv_sync', preset: '03:00' } as const;
 
 /** Exclusive are kinds that spare a remote side or swap tables. */
-export function catalogJobTypes(k: CatalogContext, importProcess: string): Login[] {
+export function catalogJobKinds(k: CatalogContext, importProcess: string): JobKindRegistration[] {
   return [
     jobKind({
       kind: 'pdf',
@@ -68,7 +68,7 @@ export function catalogJobTypes(k: CatalogContext, importProcess: string): Login
       run: (n, l) => loadInstruction.loadInstruction(k, n, l),
       exclusive: true,
     }),
-    bricksetJobType((n, l) => bricksetFollowUp.bricksetFollowUp(k, n, l)),
+    bricksetJobKind((n, l) => bricksetFollowUp.bricksetFollowUp(k, n, l)),
     jobKind({
       kind: 'images_reload',
       payload: EMPTY,

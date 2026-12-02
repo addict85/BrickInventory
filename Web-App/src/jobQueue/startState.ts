@@ -19,7 +19,7 @@ const remembered = (k: JobsContext) =>
 
 export async function reportStartState(k: JobsContext, s: StartState): Promise<void> {
   remembered(k).state = s;
-  await k.runState.setState('startup_status', JSON.stringify(s)).catch(logAndContinue('start:zustand schreiben'));
+  await k.runState.setState('startup_status', JSON.stringify(s)).catch(logAndContinue('start:write-state'));
 }
 
 /** Shortened; step and sub-state only when logged in, otherwise everyone sees what startup is stuck on. */
@@ -42,7 +42,7 @@ export async function currentStartState(k: JobsContext): Promise<StartState> {
     if (raw) g.state = JSON.parse(raw) as StartState;
   } catch (e) {
     // Exception: the health path then shows the last known state instead of an error.
-    reportError('start:zustand lesen', e);
+    reportError('start:read-state', e);
   }
   return g.state;
 }

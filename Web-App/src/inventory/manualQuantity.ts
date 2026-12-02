@@ -43,7 +43,7 @@ export async function adjustManualQuantity(
   ab = new Degradations(),
 ): Promise<number> {
   const upfront = await k.manualQuantities.sumTheEntries(kind, uid, key);
-  const mp = target(wish, upfront) > upfront ? await ab.orElse('kaufpreis', marketPrice, null) : null;
+  const mp = target(wish, upfront) > upfront ? await ab.orElse('purchase-price', marketPrice, null) : null;
   const locks = [{ account: uid, key: inventoryKey(kind, key) }];
   return k.transact(
     async t => {

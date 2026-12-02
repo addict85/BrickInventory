@@ -29,7 +29,7 @@ async function bricksetFollowUp(k: CatalogContext, n: Payload<'brickset'>, run?:
   if (await imageState.fillFromBrickset(k, sn)) log.info(`[brickset] Retry OK: ${sn}`);
   checkAbort(run);
   if ((await instructionCount(k, sn)) === 0) {
-    await loadSetInstructions(k, sn).catch(logAndContinue('brickset-retry:setAnleitungenLaden'));
+    await loadSetInstructions(k, sn).catch(logAndContinue('brickset-retry:load-set-instructions'));
   }
   await k.jobQueue.pauseKind('brickset', new Date(k.clock.now() + 1000), 'Abstand zwischen zwei Abrufen');
 }

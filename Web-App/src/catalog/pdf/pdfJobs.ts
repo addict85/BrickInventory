@@ -74,17 +74,17 @@ export function newJobId(now: number): string {
 export async function cleanOldPdfJobs(k: CatalogContext) {
   for (const key of await k.jobQueue.deleteEnded('pdf', PDF_JOB_TTL / 1000)) {
     const file = pdfFilePath(key.slice('pdf:'.length));
-    if (file) await fsp.unlink(file).catch(withoutMissingFile('pdf:datei loeschen'));
+    if (file) await fsp.unlink(file).catch(withoutMissingFile('pdf:delete-file'));
   }
   const files = await fsp.readdir(PDF_JOB_DIR).catch((e: unknown) => {
-    withoutMissingFile('pdf:ordner lesen')(e);
+    withoutMissingFile('pdf:read-folder')(e);
     return [] as string[];
   });
   for (const f of files) {
     const fp = path.join(PDF_JOB_DIR, f);
-    const st = await fsp.stat(fp).catch(withoutMissingFile('pdf:datei pruefen'));
+    const st = await fsp.stat(fp).catch(withoutMissingFile('pdf:check-file'));
     if (st && k.clock.now() - st.mtimeMs > PDF_JOB_TTL)
-      await fsp.unlink(fp).catch(withoutMissingFile('pdf:datei loeschen'));
+      await fsp.unlink(fp).catch(withoutMissingFile('pdf:delete-file'));
   }
 }
 
@@ -107,7 +107,7 @@ async function countMissingImages(
     const c = Number(r?.c);
     if (Number.isFinite(c)) absent = c;
   } catch (e) {
-    reportError('pdf:wartezeit schaetzen', e);
+    reportError('pdf:estimate-wait', e);
   }
   return absent;
 }

@@ -28,7 +28,7 @@ export async function setUpImageGaps(k: ImagesContext): Promise<void> {
       refresh(k).catch(e => reportError('image-miss:refresh', e));
     }, REFRESH_MS),
     setInterval(() => {
-      writeBuffer(k).catch(e => reportError('bild-fehlanzeige:schreibePuffer', e));
+      writeBuffer(k).catch(e => reportError('image-miss:write-buffer', e));
     }, 10_000),
   );
   for (const t of _ticks) t.unref();

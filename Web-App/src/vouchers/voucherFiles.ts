@@ -44,7 +44,7 @@ export async function readVoucherPdf(file: string): Promise<Buffer | null> {
 /** If the file is missing, the page is regenerated without aborting the export. */
 export async function readVoucherPdfOrNothing(file: string | null): Promise<Buffer | null> {
   if (!file) return null;
-  return readVoucherPdf(file).catch(withoutMissingFile('gutschein:pdf lesen', null));
+  return readVoucherPdf(file).catch(withoutMissingFile('voucher:read-pdf', null));
 }
 
 /** Unencrypted and BIENC1 files to BIENC2, on every start; BIENC2 stays, unless

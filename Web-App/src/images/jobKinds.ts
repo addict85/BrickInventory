@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { jobKind, type Login } from '../jobQueue';
+import { jobKind, type JobKindRegistration } from '../jobQueue';
 import { processImageDemand } from './imageDemandRun';
 import type { ImagesContext } from './context';
 
@@ -11,7 +11,7 @@ declare module '../jobQueue/jobs' {
   }
 }
 
-export function imagesJobTypes(k: ImagesContext): Login[] {
+export function imagesJobKinds(k: ImagesContext): JobKindRegistration[] {
   return [
     jobKind({
       kind: 'image_demand',

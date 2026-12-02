@@ -26,7 +26,9 @@ data class JobView(
     val maxAttempts: Int,
     val scheduled: Boolean,
     val dueFrom: String?,
-    val progressText: String?,
+    /** "done/total" while the job counts. */
+    val progressCount: String?,
+    val progressParts: List<TextPartView> = emptyList(),
     val error: String?,
     val setNumber: String?,
 ) {

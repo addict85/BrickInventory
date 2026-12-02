@@ -1,7 +1,7 @@
 import type { AppConfig } from '../infra/config';
 import type { Db } from '../../db/database';
 import type { JobsServices } from '../jobQueue';
-import type { ForeignSourcesServices } from '../externalSources';
+import type { ExternalSourcesServices } from '../externalSources';
 import type { ImagesServices } from '../images';
 import type { InventoryServices } from '../inventory';
 import type { FinancesServices } from '../finances';
@@ -18,7 +18,7 @@ export interface SetsDependencies {
   clock: Clock;
   config: Readonly<AppConfig>;
   db: Db;
-  externalSources: ForeignSourcesServices;
+  externalSources: ExternalSourcesServices;
   images: ImagesServices;
   catalog: CatalogServices;
   finances: FinancesServices;

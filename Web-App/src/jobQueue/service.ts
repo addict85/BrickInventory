@@ -183,7 +183,7 @@ export function checkMembership(
       yes => {
         if (!yes && !ac.signal.aborted) ac.abort(new JobLost());
       },
-      logAndContinue(`auftraege:stand ${a.type}`),
+      logAndContinue(`jobs:state ${a.type}`),
     );
   }
 }

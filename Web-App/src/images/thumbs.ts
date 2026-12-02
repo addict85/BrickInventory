@@ -61,7 +61,7 @@ async function shrink(source: string, target: string): Promise<void> {
     sharp = require('sharp');
   } catch (e) {
     // Exception: without the native library Jimp computes; the image is created anyway.
-    reportError('vorschau:sharp nicht verfügbar, nutze Jimp', e);
+    reportError('preview:sharp unavailable, using Jimp', e);
   }
 
   if (sharp) {

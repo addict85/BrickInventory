@@ -152,7 +152,7 @@ async function fetchCached(q: PriceSource, condition: string): Promise<CacheRow 
     return await q.remember(condition, await q.ask(condition));
   } catch (e) {
     // Exception: fetchPriceWithFallback turns null into the fallback or a domain error.
-    reportError(`preisabruf:${q.name} ${condition}`, e);
+    reportError(`price-fetch:${q.name} ${condition}`, e);
     return null;
   }
 }

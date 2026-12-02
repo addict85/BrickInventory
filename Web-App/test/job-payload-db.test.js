@@ -90,6 +90,6 @@ test('payloads of the jobs', { concurrency: 1 }, async t => {
     assert.equal(abandoned, 0);
     assert.equal(z.status, 'error');
     assert.equal(z.attempts, 1);
-    assert.match(z.error_message, /Nutzlast für brickset ungültig: set_number/);
+    assert.match(z.error_message, /payload for brickset invalid: set_number/);
   });
 });

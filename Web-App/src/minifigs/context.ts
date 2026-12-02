@@ -10,7 +10,7 @@ import type { CatalogServices } from '../catalog';
 import type { FinancesServices } from '../finances';
 import type { InventoryServices } from '../inventory';
 import type { JobsServices } from '../jobQueue';
-import type { ForeignSourcesServices } from '../externalSources';
+import type { ExternalSourcesServices } from '../externalSources';
 import type { Clock } from '../infra/clock';
 
 export interface MinifigsDependencies {
@@ -21,7 +21,7 @@ export interface MinifigsDependencies {
   catalog: CatalogServices;
   finances: FinancesServices;
   inventory: InventoryServices;
-  externalSources: ForeignSourcesServices;
+  externalSources: ExternalSourcesServices;
   jobQueue: JobsServices;
 }
 

@@ -21,7 +21,7 @@ import { ConcurrentRateLimiter } from '../externalSources';
 import * as pdfJobs from './pdf/pdfJobs';
 import * as instructionJob from './instructionJob';
 import * as setMaster from './setMaster';
-import { catalogJobTypes } from './jobTypes';
+import { catalogJobKinds } from './jobKinds';
 import { access, type CatalogDependencies, type CatalogContext } from './context';
 
 export type { CatalogDependencies, CatalogContext } from './context';
@@ -115,7 +115,7 @@ function catalogServices(k: CatalogContext) {
     catalogStatus: bound(k.db, setMaster.catalogStatus),
     rememberCatalogPlaceholder: bound(k.db, setMaster.rememberCatalogPlaceholder),
     rememberSetCatalog: bound(k.db, setMaster.rememberSetCatalog),
-    jobKinds: (importProcess: string) => catalogJobTypes(k, importProcess),
+    jobKinds: (importProcess: string) => catalogJobKinds(k, importProcess),
   };
 }
 

@@ -96,7 +96,6 @@ import ch.brickinventoryapp.contract.JobProgress
 import ch.brickinventoryapp.contract.JobQueueResponse
 import ch.brickinventoryapp.contract.JobSchedule
 import ch.brickinventoryapp.contract.JobStatus
-import ch.brickinventoryapp.contract.JobStatusSubPartsEntry
 import ch.brickinventoryapp.contract.JobsResponse
 import ch.brickinventoryapp.contract.JobsResponseProxyHint
 import ch.brickinventoryapp.contract.JobsResponseProxyHintVars
@@ -213,6 +212,7 @@ import ch.brickinventoryapp.contract.StorageEntryResponse
 import ch.brickinventoryapp.contract.StorageResponse
 import ch.brickinventoryapp.contract.StorageStockResponse
 import ch.brickinventoryapp.contract.StoragesResponse
+import ch.brickinventoryapp.contract.TextPart
 import ch.brickinventoryapp.contract.TlsState
 import ch.brickinventoryapp.contract.TokenCreated
 import ch.brickinventoryapp.contract.TokenInfo
@@ -1317,7 +1317,7 @@ fun testHouseholdStatusResponse(
 fun testImageDiagnosis(
     success: Boolean = false,
     setNumber: String = "",
-    hints: List<String> = emptyList(),
+    findings: List<TextPart> = emptyList(),
     database: ImageDiagnosisDatabase = testImageDiagnosisDatabase(),
     local: ImageDiagnosisLocal = testImageDiagnosisLocal(),
     proxy: ImageDiagnosisProxy = testImageDiagnosisProxy(),
@@ -1325,7 +1325,7 @@ fun testImageDiagnosis(
 ): ImageDiagnosis = ImageDiagnosis(
     success = success,
     setNumber = setNumber,
-    hints = hints,
+    findings = findings,
     database = database,
     local = local,
     proxy = proxy,
@@ -1575,12 +1575,12 @@ fun testJobStatus(
     canRedownload: Boolean = false,
     queue: Int? = null,
     queueLastRun: JsonElement? = null,
-    label: String = "",
+    label: String? = null,
     status: RunStatus = RunStatus.UNKNOWN,
     progress: Int = 0,
     total: Int = 0,
     sub: String? = null,
-    subParts: List<JobStatusSubPartsEntry> = emptyList(),
+    subParts: List<TextPart> = emptyList(),
 ): JobStatus = JobStatus(
     lastRun = lastRun,
     canRedownload = canRedownload,
@@ -1592,16 +1592,6 @@ fun testJobStatus(
     total = total,
     sub = sub,
     subParts = subParts,
-)
-
-fun testJobStatusSubPartsEntry(
-    code: String = "",
-    values: JsonObject = JsonObject(emptyMap()),
-    ago: String = "",
-): JobStatusSubPartsEntry = JobStatusSubPartsEntry(
-    code = code,
-    values = values,
-    ago = ago,
 )
 
 fun testJobsResponse(
@@ -3298,6 +3288,16 @@ fun testStoragesResponse(
 ): StoragesResponse = StoragesResponse(
     success = success,
     locations = locations,
+)
+
+fun testTextPart(
+    code: String = "",
+    values: JsonObject = JsonObject(emptyMap()),
+    ago: String = "",
+): TextPart = TextPart(
+    code = code,
+    values = values,
+    ago = ago,
 )
 
 fun testTlsState(

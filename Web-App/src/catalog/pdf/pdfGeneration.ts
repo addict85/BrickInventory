@@ -33,9 +33,11 @@ async function minifigsWithoutAddress(k: CatalogContext, parts: PdfPart[]) {
       const info = await k.externalSources.sources.getMinifigInfo(p.part_number);
       if (!info?.image_url) continue;
       p.image_url = info.image_url;
-      await rememberMinifigImageAddress(k, p.part_number, info.image_url).catch(logAndContinue('pdf:figurbild merken'));
+      await rememberMinifigImageAddress(k, p.part_number, info.image_url).catch(
+        logAndContinue('pdf:remember-fig-image'),
+      );
     } catch (e) {
-      reportError('pdf:figurbild holen', e);
+      reportError('pdf:fetch-fig-image', e);
     }
   }
 }
@@ -56,7 +58,7 @@ async function minifigsOnTheDisk(k: CatalogContext, parts: PdfPart[]) {
       );
       if (!found) continue;
       p.image_local = `/images/minifigs/${name}`;
-      await setMinifigImageLocal(k, p.part_number, p.image_local).catch(logAndContinue('pdf:figurbild pfad merken'));
+      await setMinifigImageLocal(k, p.part_number, p.image_local).catch(logAndContinue('pdf:remember-fig-image-path'));
       break;
     }
   }
@@ -70,7 +72,7 @@ async function createPdf(k: CatalogContext, n: PdfPayload, run?: JobRun): Promis
   // Wait in case another process is loading the same images — otherwise they would be missing from the PDF.
   for (const sn of setNumbers) {
     checkAbort(run);
-    await downloadSetImages(k, sn, true).catch(logAndContinue(`pdf:bilder ${sn}`));
+    await downloadSetImages(k, sn, true).catch(logAndContinue(`pdf:images ${sn}`));
   }
   await imagesFromCatalog(k, parts);
   await minifigsWithoutAddress(k, parts);
@@ -85,13 +87,13 @@ async function createPdf(k: CatalogContext, n: PdfPayload, run?: JobRun): Promis
       p.part_number,
       minifig ? 0 : (p.color_id ?? NO_COLOR),
       minifig ? 'minifig' : 'part',
-    ).catch(logAndContinue(`pdf:bild ${p.part_number}`));
+    ).catch(logAndContinue(`pdf:image ${p.part_number}`));
     if (!local) continue;
     p.image_local = local;
     await (minifig
       ? setMinifigImageLocal(k, p.part_number, local)
       : setPartImageLocal(k, p.part_number, p.color_id ?? NO_COLOR, local)
-    ).catch(logAndContinue(`pdf:bildpfad ${p.part_number}`));
+    ).catch(logAndContinue(`pdf:image-path ${p.part_number}`));
   }
   const withImage = parts.filter(p => p.image_local).length;
   if (withImage < parts.length) log.info(`[PDF job] ${jobId}: ${withImage}/${parts.length} images present`);

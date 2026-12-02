@@ -17,7 +17,7 @@ export interface DevicesDependencies {
 }
 
 /** Keys and approvals are under row security; checking happens before the request carries an account. */
-const WITHOUT_ACCOUNT = 'Anmeldung oder Token-Prüfung: Es gibt noch kein Konto, für das der Zeilenschutz gälte';
+const WITHOUT_ACCOUNT = 'Sign-in or token check: there is no account yet for row security to apply to';
 
 export const access = (db: Db, l: DevicesReadContract) => ({
   deviceKeys: {

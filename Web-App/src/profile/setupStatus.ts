@@ -73,12 +73,12 @@ async function compute(kx: ProfileContext, isAdmin: boolean): Promise<SetupStatu
   // What couldn't be read reads "missing" and goes into `degradiert`; only the
   // database row is itself the probe.
   const ab = new Degradations();
-  const done = !!(await ab.orElse('erledigt', kx.settings.globalValue('einrichtung_erledigt'), null));
+  const done = !!(await ab.orElse('setup-done', kx.settings.globalValue('einrichtung_erledigt'), null));
   // Once setup is done, decrypting the keys is no longer needed.
   if (done) return { ...base, done: true, configured: true, steps: [] };
 
   // BrickLink only counts with all four values, as in /settings/einrichtung.
-  const has = async (key: string) => !!(await ab.orElse('quelle', kx.settings.globalValue(key), null));
+  const has = async (key: string) => !!(await ab.orElse('source', kx.settings.globalValue(key), null));
   const rebrickable = await has('rebrickable_api_key');
   const bricklink = (
     await Promise.all(
@@ -92,7 +92,7 @@ async function compute(kx: ProfileContext, isAdmin: boolean): Promise<SetupStatu
   steps.push({ id: 'base_url', ok: !!k.appBaseUrl, required: true });
   steps.push({ id: 'https', ok: k.behindTls, required: false });
   steps.push({ id: 'ca', ok: !!ca, required: !!k.behindTls });
-  const account = await ab.orElse('konten', kx.account.accountConfigured(isAdmin), false);
+  const account = await ab.orElse('accounts', kx.account.accountConfigured(isAdmin), false);
   steps.push({ id: 'account', ok: account, required: true });
   steps.push({ id: 'source', ok: rebrickable, required: true });
 

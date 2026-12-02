@@ -19,7 +19,7 @@ import { log } from '../infra/log';
 export const IMAGE_LOAD_COUNTER = 'imgdl_pending_count';
 async function imageLoadCounter(k: CatalogContext, delta: number): Promise<void> {
   const d = Math.round(Number(delta) || 0);
-  if (d) await k.jobQueue.countState(IMAGE_LOAD_COUNTER, d).catch(logAndContinue('teile-enrich:imgDlAdd'));
+  if (d) await k.jobQueue.countState(IMAGE_LOAD_COUNTER, d).catch(logAndContinue('parts-enrich:image-count-add'));
 }
 
 /** @param kind Determines target directory and web path. */
@@ -46,7 +46,7 @@ async function downloadImage(
   fs.mkdirSync(IMG_DIR, { recursive: true });
   if (!(await k.images.loadImage(imgUrl, dest, ALLOWED_IMAGE_HOSTS, IMAGE_HEADERS))) return null;
   try {
-    await k.images.createPreview(rel).catch(logAndContinue('teile-enrich:vorschauErzeugenAus'));
+    await k.images.createPreview(rel).catch(logAndContinue('parts-enrich:create-preview'));
   } catch (e) {
     reportError('parts-enrich:preview', e);
   }
