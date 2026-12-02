@@ -30,7 +30,6 @@ import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.model.util.resolveFullUrl
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.uiinventory.ui.LocalColumnMap
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.ErrorHint
@@ -47,6 +46,7 @@ import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.twoColumn
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.uiinventory.ui.LocalColumnMap
 import ch.brickinventoryapp.uistate.Load
 import coil3.ImageLoader
 import kotlinx.coroutines.launch

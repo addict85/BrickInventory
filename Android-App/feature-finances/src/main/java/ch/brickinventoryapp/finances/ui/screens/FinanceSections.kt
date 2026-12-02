@@ -28,10 +28,6 @@ import ch.brickinventoryapp.model.domain.ValuationView
 import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
 import ch.brickinventoryapp.model.util.resolveThumbUrl
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.uiinventory.ui.ConditionBadges
-import ch.brickinventoryapp.uiinventory.ui.FinanceImage
-import ch.brickinventoryapp.uiinventory.ui.PnlBadge
-import ch.brickinventoryapp.uiinventory.ui.quantityManual
 import ch.brickinventoryapp.ui.components.LabelAndValue
 import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.components.SelectionChip
@@ -39,6 +35,10 @@ import ch.brickinventoryapp.ui.components.quantity
 import ch.brickinventoryapp.ui.components.readAloudAs
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.ConditionBadges
+import ch.brickinventoryapp.uiinventory.ui.FinanceImage
+import ch.brickinventoryapp.uiinventory.ui.PnlBadge
+import ch.brickinventoryapp.uiinventory.ui.quantityManual
 import coil3.ImageLoader
 
 // The sections of the finances page: portfolio chart, key-figure cards,

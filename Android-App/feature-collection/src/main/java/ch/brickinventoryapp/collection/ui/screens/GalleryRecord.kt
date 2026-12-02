@@ -17,10 +17,6 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.uiinventory.ui.ConditionRow
-import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
-import ch.brickinventoryapp.uiinventory.ui.PurchasePriceField
-import ch.brickinventoryapp.uiinventory.ui.StorageLocationEntry
 import ch.brickinventoryapp.ui.components.AddDialog
 import ch.brickinventoryapp.ui.components.QuantityStepper
 import ch.brickinventoryapp.ui.components.ScanButton
@@ -28,6 +24,10 @@ import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput
+import ch.brickinventoryapp.uiinventory.ui.ConditionRow
+import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
+import ch.brickinventoryapp.uiinventory.ui.PurchasePriceField
+import ch.brickinventoryapp.uiinventory.ui.StorageLocationEntry
 
 /**
  * Enter a set. The STOCK of storage locations is on offer, not the occupied ones:

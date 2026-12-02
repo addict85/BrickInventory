@@ -24,11 +24,11 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.util.resolveThumbUrl
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.uiinventory.ui.InfoBadge
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtMoney
+import ch.brickinventoryapp.uiinventory.ui.InfoBadge
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

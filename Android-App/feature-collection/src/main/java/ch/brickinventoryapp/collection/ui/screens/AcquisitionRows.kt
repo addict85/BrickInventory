@@ -24,12 +24,12 @@ import ch.brickinventoryapp.model.domain.PurchaseView
 import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.util.calendarDay
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.uiinventory.ui.ConditionToggle
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtInput
+import ch.brickinventoryapp.uiinventory.ui.ConditionToggle
 import java.time.Instant
 import java.time.ZoneOffset
 

@@ -12,15 +12,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.uiinventory.ui.ConditionBadges
-import ch.brickinventoryapp.uiinventory.ui.FinanceImage
-import ch.brickinventoryapp.uiinventory.ui.PnlBadge
-import ch.brickinventoryapp.uiinventory.ui.quantityManual
 import ch.brickinventoryapp.ui.components.LabelAndValue
 import ch.brickinventoryapp.ui.components.quantity
 import ch.brickinventoryapp.ui.components.readAloudAs
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.ConditionBadges
+import ch.brickinventoryapp.uiinventory.ui.FinanceImage
+import ch.brickinventoryapp.uiinventory.ui.PnlBadge
+import ch.brickinventoryapp.uiinventory.ui.quantityManual
 import coil3.ImageLoader
 
 @Composable

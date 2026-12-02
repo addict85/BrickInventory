@@ -1,5 +1,5 @@
 // A route reads the checked request, calls a service and returns its result; errors go to the
-// router's error path and the household rules are applied by the services, not by the route.
+// router's error path (status by kind, request_id) and the household rules are applied by the services.
 language js
 
 or {
@@ -8,6 +8,13 @@ or {
   },
   JsTryFinallyStatement() as $hit where {
     register_diagnostic(span=$hit, message="Routes catch no errors: the router's error path answers.", severity="error")
+  },
+  `$res.status($code).json($...)` as $hit where {
+    register_diagnostic(span=$hit, message="Throw (failDomain, DomainError) instead: the error path sets the status by kind and adds request_id.", severity="error")
+  },
+  JsPropertyObjectMember() as $hit where {
+    $hit <: r"success\s*:\s*false",
+    register_diagnostic(span=$hit, message="Throw (failDomain, DomainError) instead of writing a refusal; a stream ends with failedRow().", severity="error")
   },
   `sendError($...)` as $hit where {
     register_diagnostic(span=$hit, message="Throw (failDomain, notFound) instead of answering in the route.", severity="error")

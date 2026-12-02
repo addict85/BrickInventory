@@ -21,7 +21,6 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.PricePerStateView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.*
 import ch.brickinventoryapp.ui.components.LabelAndValue
 import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.components.announce
@@ -35,7 +34,6 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.centeredUntil
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtPercent
-import ch.brickinventoryapp.uistate.*
 
 // Shared detail composables, price chart and purchase-price capture row: set,
 // wishlist, parts and finance views all show them the same way, hence in core-ui.

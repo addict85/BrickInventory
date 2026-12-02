@@ -13,6 +13,8 @@ import ch.brickinventoryapp.model.domain.ColorPicker
 import ch.brickinventoryapp.model.domain.PartsMetricsView
 import ch.brickinventoryapp.parts.ui.PartsFilter
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.ui.FilterCount
+import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.uiinventory.ui.AccountFilterSection
 import ch.brickinventoryapp.uiinventory.ui.ActiveFilter
 import ch.brickinventoryapp.uiinventory.ui.FilterChoice
@@ -25,8 +27,6 @@ import ch.brickinventoryapp.uiinventory.ui.ViewSection
 import ch.brickinventoryapp.uiinventory.ui.accountFilter
 import ch.brickinventoryapp.uiinventory.ui.partsBreakdown
 import ch.brickinventoryapp.uiinventory.ui.storageFilter
-import ch.brickinventoryapp.state.ui.FilterCount
-import ch.brickinventoryapp.ui.components.SortMenu
 
 /** The parts' filter sheet: account, storage location, spare parts, color and category, view. */
 @Composable

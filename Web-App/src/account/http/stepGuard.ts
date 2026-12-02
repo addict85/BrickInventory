@@ -37,9 +37,9 @@ export async function released(
   const f = familyFrom(req.apiUser);
   try {
     // Without a family (no created_at) there is no key: closed, not open.
-    const p = f ? await account.checkApproval(f, action) : 'kein_schluessel';
-    if (p === 'frei') return true;
-    sendError(req, res, 'forbidden', p === 'kein_schluessel' ? 'device_key_missing' : 'step_approval_required');
+    const p = f ? await account.checkApproval(f, action) : 'no_key';
+    if (p === 'released') return true;
+    sendError(req, res, 'forbidden', p === 'no_key' ? 'device_key_missing' : 'step_approval_required');
   } catch (e) {
     reportError('step-protection', e);
     sendError(req, res, 'unavailable', 'server_busy');
@@ -53,12 +53,12 @@ export async function asAdmin(account: AccountServices, req: Request): Promise<b
   if (!isAdmin(req)) return false;
   if (!isAppToken(req)) return true;
   const f = familyFrom(req.apiUser);
-  return !!f && (await account.checkApproval(f, 'admin')) === 'frei';
+  return !!f && (await account.checkApproval(f, 'admin')) === 'released';
 }
 
 /** Behind loginAtInbox, before reading the body. Which steps are protected is said by
- * the marker `schritt` on the contract; res.locals.step records what was released here,
- * so vertragsRouter checks at the route itself (a second line, in case the mapping here goes wrong). */
+ * the marker `step` on the contract; res.locals.step records what was released here,
+ * so contractRouter checks at the route itself (a second line, in case the mapping here goes wrong). */
 export function stepProtectionAtInbox(account: AccountServices) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const action = routeForRequest(req.method, req.baseUrl + req.path)?.step;

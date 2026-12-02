@@ -186,7 +186,6 @@ jobs:
 
   # Probe signature on the same route as the release, with throwaway keys (android-signing.yml).
   signing:
-    name: signieren
     needs: build
     permissions:
       actions: read
@@ -202,7 +201,6 @@ jobs:
   # Without Gradle: the Android tools' own tests (contract types, release paths, the Python checks of
   # manifest, release and checksums) and the generated design tokens.
   contract:
-    name: vertrag
     needs: changes
     if: needs.changes.outputs.test == 'true'
     runs-on: ubuntu-24.04
@@ -225,7 +223,6 @@ jobs:
 
   # Hilt, Room with SQLCipher and the Keystore run only on Android: an emulator Gradle creates.
   device-tests:
-    name: geraetetests
     needs: changes
     if: needs.changes.outputs.test == 'true'
     runs-on: ubuntu-24.04
@@ -249,13 +246,12 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ failure() }}
         with:
-          name: geraetetests-berichte
+          name: device-test-reports
           path: Android-App/*/build/outputs/androidTest-results
 
   # verification-metadata.xml pins the SHA-256 of every dependency; generating it needs
   # dl.google.com, so by hand after a version jump, reviewed as a pull request (below).
   checksums:
-    name: pruefsummen
     if: github.event_name == 'workflow_dispatch' && inputs.checksums
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -294,7 +290,6 @@ jobs:
 
   # The summary the review relies on is made without Gradle and without write access.
   checksums-summary:
-    name: pruefsummen-zusammenfassen
     needs: checksums
     runs-on: ubuntu-24.04
     permissions:
@@ -308,16 +303,15 @@ jobs:
         run: bash .github/scripts/android/checksums-summary.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: pruefsummen-zusammenfassung
+          name: checksums-summary
           path: |
-            ${{ runner.temp }}/pruefsummen-zusammenfassung.md
+            ${{ runner.temp }}/checksums-summary.md
             ${{ runner.temp }}/new/verification-metadata.xml
           if-no-files-found: error
 
   # New checksums come as a pull request, never as a push: they decide which bytes the build
   # accepts, and a human sees a new group key in the review.
   checksums-propose:
-    name: pruefsummen-vorschlagen
     needs: [checksums, checksums-summary]
     if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -331,7 +325,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: verification-metadata, path: '${{ runner.temp }}/checksums' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with: { name: pruefsummen-zusammenfassung, path: '${{ runner.temp }}/summary' }
+        with: { name: checksums-summary, path: '${{ runner.temp }}/summary' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: gradle-lockfiles, path: '${{ runner.temp }}/locks' }
       - name: Zweig und Pull-Request anlegen

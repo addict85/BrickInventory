@@ -5,8 +5,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.uiinventory.ui.TableRow
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uiinventory.ui.TableRow
 import coil3.ImageLoader
 import org.junit.Assert.assertEquals
 import org.junit.Rule

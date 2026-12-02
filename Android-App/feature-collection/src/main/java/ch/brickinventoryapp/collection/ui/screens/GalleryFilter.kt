@@ -15,6 +15,8 @@ import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.ui.FilterCount
+import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uiinventory.ui.AccountFilterSection
 import ch.brickinventoryapp.uiinventory.ui.FilterChoice
 import ch.brickinventoryapp.uiinventory.ui.FilterSection
@@ -23,8 +25,6 @@ import ch.brickinventoryapp.uiinventory.ui.GalleryStatChip
 import ch.brickinventoryapp.uiinventory.ui.LocationFilterSection
 import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
 import ch.brickinventoryapp.uiinventory.ui.partsBreakdown
-import ch.brickinventoryapp.state.ui.FilterCount
-import ch.brickinventoryapp.ui.theme.Spacing
 
 /**
  * Account, storage location and theme of the gallery. Every choice applies right away on the

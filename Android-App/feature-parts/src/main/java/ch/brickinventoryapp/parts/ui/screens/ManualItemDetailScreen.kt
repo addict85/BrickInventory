@@ -30,13 +30,6 @@ import ch.brickinventoryapp.parts.ui.viewmodel.PartsActions
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.uiinventory.ui.AcquisitionSummarySection
-import ch.brickinventoryapp.uiinventory.ui.LocationField
-import ch.brickinventoryapp.uiinventory.ui.MarketPriceByCondition
-import ch.brickinventoryapp.uiinventory.ui.PriceChart
-import ch.brickinventoryapp.uiinventory.ui.PriceLoadsRow
-import ch.brickinventoryapp.uiinventory.ui.SectionCard
-import ch.brickinventoryapp.uiinventory.ui.ValueTiles
 import ch.brickinventoryapp.state.ui.ManualItemDetailUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesActions
@@ -50,6 +43,13 @@ import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtMoney
+import ch.brickinventoryapp.uiinventory.ui.AcquisitionSummarySection
+import ch.brickinventoryapp.uiinventory.ui.LocationField
+import ch.brickinventoryapp.uiinventory.ui.MarketPriceByCondition
+import ch.brickinventoryapp.uiinventory.ui.PriceChart
+import ch.brickinventoryapp.uiinventory.ui.PriceLoadsRow
+import ch.brickinventoryapp.uiinventory.ui.SectionCard
+import ch.brickinventoryapp.uiinventory.ui.ValueTiles
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
 

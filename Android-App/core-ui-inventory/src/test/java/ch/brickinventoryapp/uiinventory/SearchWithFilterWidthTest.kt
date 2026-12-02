@@ -7,8 +7,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
-import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test

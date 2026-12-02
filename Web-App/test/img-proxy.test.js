@@ -1,7 +1,7 @@
 /**
  * Image proxy: delivery, caching, diagnosis.
  *
- * Type check, placeholder, failure counters and the probe: image-proxy-deckel.test.js. The streamed path (temp files, completeness, unpacking,
+ * Type check, placeholder, failure counters and the probe: image-proxy-cap.test.js. The streamed path (temp files, completeness, unpacking,
  * abort, Cache-Control): img-proxy-stream.test.js; the probes over the server: admin-probes-db.test.js;
  * minifigure images of the holding: image-follow-up-preview-db.test.js.
  */

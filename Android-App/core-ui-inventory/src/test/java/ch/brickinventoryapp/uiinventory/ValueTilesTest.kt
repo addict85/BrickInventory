@@ -24,11 +24,11 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PurchaseView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.uiinventory.ui.AcquisitionSummarySection
-import ch.brickinventoryapp.uiinventory.ui.ValueTiles
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtPercent
+import ch.brickinventoryapp.uiinventory.ui.AcquisitionSummarySection
+import ch.brickinventoryapp.uiinventory.ui.ValueTiles
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

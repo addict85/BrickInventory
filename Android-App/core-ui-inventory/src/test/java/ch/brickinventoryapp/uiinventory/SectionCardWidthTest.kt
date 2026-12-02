@@ -10,10 +10,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
-import ch.brickinventoryapp.uiinventory.ui.LocalColumnMap
-import ch.brickinventoryapp.uiinventory.ui.SectionCard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.LocalColumnMap
+import ch.brickinventoryapp.uiinventory.ui.SectionCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

@@ -60,6 +60,8 @@ const SIGNED_IN = {
     cache_ttl_hours: 24,
     sets: [],
     totals: { min: '0', avg: '0', max: '0', qty_avg: '0' },
+    // The server still sends total_value for the released app; the UI reads value_total.
+    total_value: '0',
     value_total: 0,
     total: 0,
     page: 1,
@@ -72,6 +74,8 @@ const SIGNED_IN = {
     foreign_currency_purchases: 0,
     converted_purchase_prices: 0,
     prices_pending: 0,
+    // The server still sends total_value for the released app; the UI reads value_total.
+    total_value: '0',
     value_total: 0,
     total: 0,
     page: 1,
@@ -84,6 +88,8 @@ const SIGNED_IN = {
     foreign_currency_purchases: 0,
     converted_purchase_prices: 0,
     prices_pending: 0,
+    // The server still sends total_value for the released app; the UI reads value_total.
+    total_value: '0',
     value_total: 0,
     total: 0,
     page: 1,
