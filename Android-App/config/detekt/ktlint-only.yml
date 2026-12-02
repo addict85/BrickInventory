@@ -1,5 +1,7 @@
 # Read after detekt.yml by `ktlintCheck`/`ktlintFormat`: only the ktlint rules
 # (formatting) stay active, with the settings from detekt.yml.
+brickinventory:
+  active: false
 comments:
   active: false
 complexity:

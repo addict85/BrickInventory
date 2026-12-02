@@ -16,12 +16,13 @@ plugins {
 
 val COVERAGE_MIN = 82
 
-// The graph rule's table tests live in the included build build-logic, which `check` does not reach;
-// `./gradlew moduleEdgesCheck` runs them with the modules' checks, so a slip in the rule cannot
-// silently allow an edge.
+// The table tests of the graph rule and of the own detekt rules live in the included build build-logic,
+// which `check` does not reach; `./gradlew moduleEdgesCheck` runs them with the modules' checks, so a
+// slip in a rule cannot silently allow what it should refuse.
 tasks.register("moduleEdgesCheck") {
     group = "verification"
     dependsOn(gradle.includedBuild("build-logic").task(":convention:test"))
+    dependsOn(gradle.includedBuild("build-logic").task(":detekt-rules:test"))
 }
 
 // One coverage report over every module the app ships (koverXmlReportApp, koverHtmlReportApp);

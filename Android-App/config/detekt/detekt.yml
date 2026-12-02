@@ -127,6 +127,27 @@ style:
   ThrowsCount:
     max: 3
 
+# The project's own rules (build-logic/detekt-rules, table tests there): structure the compiler does not check.
+brickinventory:
+  active: true
+  StateWidth:
+    # Every screen collects AppUiState: a field only some read recomposes all of them.
+    active: true
+    className: 'AppUiState'
+    maxProperties: 10
+    forbiddenNames: '(?i)token'
+  MoneyAsDouble:
+    # What the areas hand the data layer as a price or amount.
+    active: true
+    includes: ['**/core-data-api/src/main/**']
+  RepositoryArea:
+    # Each repository sees one area of the server interface (XRepositoryImpl: XApi). The sets area
+    # also serves the wanted list, alarms, set files and the catalog view of a set; DeviceApi the step binding.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**']
+    areas: ['StepBindingImpl:DeviceApi', 'SetCatalogRepositoryImpl:SetsApi', 'WantedRepositoryImpl:SetsApi',
+      'SetFilesRepositoryImpl:SetsApi', 'AlarmRepositoryImpl:SetsApi']
+
 formatting:
   # Alignment with spaces (`val a   = …`) and long argument lists are project style;
   # ktlint's wrapping and indentation rules would rewrite almost every file.

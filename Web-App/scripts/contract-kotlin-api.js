@@ -137,6 +137,18 @@ function functionText(/** @type {any} */ fn, /** @type {any} */ doc, /** @type {
 function files(doc, spec = JSON.parse(fs.readFileSync(SPEC, 'utf8'))) {
   /** @type {Map<string, { uses: Set<string>, parts: string[] }>} */
   const byFile = new Map();
+  // One function name in two areas would be two paths to the same address; each repository sees one area.
+  /** @type {Map<string, string>} */
+  const declaredIn = new Map();
+  for (const iface of spec.interfaces)
+    for (const fn of iface.functions) {
+      const first = declaredIn.get(fn.name);
+      if (first)
+        throw new Error(
+          `app-api.json: ${fn.name} is declared in ${first} and ${iface.name}; an address belongs to one area`,
+        );
+      declaredIn.set(fn.name, iface.name);
+    }
   for (const iface of spec.interfaces) {
     const f = byFile.get(iface.file) ?? { uses: new Set(), parts: [] };
     byFile.set(iface.file, f);

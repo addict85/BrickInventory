@@ -15,6 +15,7 @@
  *      marks deprecated”
  *   F  in ErrorCode.kt BARCODE_NO_SET("barcode_no_set") → red: “every error code
  *      of the app is in the contract” names barcode_no_set
+ *   H  (02.12.2026) the declaredIn check in files() removed → red: “… a function name in two areas”
  */
 // Runs in the Android run (android.yml, contract job); the web suite reads no Kotlin source.
 const test = require('node:test');
@@ -46,6 +47,13 @@ test('the generator refuses an address that starts no path of the contract', () 
   const s = spec();
   s.addresses.VOUCHERS.path = 'api/v2/nowhere/';
   assert.throws(() => api.addresses(doc, s), /VOUCHERS/);
+});
+
+test('the generator refuses a function name in two areas', () => {
+  const s = spec();
+  const [a, b] = s.interfaces;
+  b.functions.push({ ...a.functions[0] });
+  assert.throws(() => api.files(doc, s), new RegExp(`${a.functions[0].name} is declared in ${a.name} and ${b.name}`));
 });
 
 test('the generator refuses a query parameter the contract does not have', () => {
