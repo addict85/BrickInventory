@@ -415,6 +415,9 @@ window.I18N_DE = {
   'settings.export_rb': 'Sets für Rebrickable exportieren',
   // ── Logged-in devices (token management) ─────────────────────────────────
   'tokens.title': 'Angemeldete Geräte',
+  'tokens.tab': 'Geräte',
+  'tokens.moved': 'Angemeldete Geräte findest du unter Konto & Einstellungen → Geräte.',
+  'tokens.moved_link': 'Zu den Geräten',
   'tokens.hint':
     'Hier stehen alle Browser und Apps, die mit deinem Konto angemeldet sind. Ein verlorenes oder verkauftes Gerät meldest du hier ab, ohne dein Passwort zu ändern.',
   'tokens.none': 'Keine weiteren Geräte angemeldet.',
@@ -437,10 +440,10 @@ window.I18N_DE = {
   'tokens.revoke_others.text_one': '{n} anderes Gerät wird abgemeldet. Dieses Gerät bleibt angemeldet.',
   'tokens.revoked_n': '{n} Geräte abgemeldet',
   'tokens.revoked_n_one': '{n} Gerät abgemeldet',
-  'tokens.col.scope': 'Rechte',
+  'tokens.col.scope': 'Zugriff',
   'tokens.col.ip': 'Netz',
   'tokens.scope.app': 'App (ohne Administratorrechte)',
-  'tokens.scope.full': 'voll',
+  'tokens.scope.full': 'alles',
   'tls.title': 'Server-Zertifikat',
   'tls.hint':
     'Dieser Server benutzt eine eigene Zertifizierungsstelle. Installiere ihr Wurzelzertifikat auf deinen Geräten. Über http:// kann die Datei unterwegs ausgetauscht werden: Vergleiche vor dem Installieren den SHA-256-Fingerabdruck, den das Gerät zeigt, Zeichen für Zeichen mit dem Wert hier (UPGRADE.md#wurzelzertifikat). Stimmt er nicht, nicht installieren. Die Android-App bekommt ihn über den QR-Code.',
@@ -549,7 +552,7 @@ window.I18N_DE = {
   'users.admin_confirm_text': 'Diese Änderung betrifft ein fremdes Konto.',
   'users.pw_reset_title': 'Passwort zurücksetzen',
   'users.pw_reset_title_name': 'Passwort von „{name}“ zurücksetzen',
-  'settings.password.fill_all': 'Bitte aktuelles und neues Passwort ausfüllen',
+  'settings.password.fill_all': 'Bitte ein neues Passwort eingeben.',
 
   'gallery.adding_set': 'Set {num} hinzufügen',
   'gallery.delete.accounts':
@@ -1306,9 +1309,9 @@ window.I18N_DE = {
   'qr.access_days': 'Der Zugang gilt danach {n} Tage.',
   'qr.access_days_one': 'Der Zugang gilt danach {n} Tag.',
   'qr.access_default': 'Der Zugang gilt, solange das Gerät benutzt wird (90 Tage ungenutzt).',
-  'qr.access_unlimited': 'Der Zugang läuft nie ab. Entziehen kannst du ihn unter „Angemeldete Geräte“.',
+  'qr.access_unlimited': 'Der Zugang läuft nie ab. Entziehen kannst du ihn unter Konto & Einstellungen → Geräte.',
   'qr.validity_label': 'Zugang gültig für',
-  'qr.validity_default': 'Standard (bis zur Höchstdauer des Servers)',
+  'qr.validity_default': 'Standard (Höchstdauer des Servers)',
   'qr.validity_1m': '1 Monat',
   'qr.validity_2m': '2 Monate',
   'qr.pairing_question':
@@ -1317,7 +1320,7 @@ window.I18N_DE = {
   'qr.pairing_confirm': 'Gerät koppeln',
   'qr.pairing_reject': 'Ablehnen',
   'qr.pairing_confirmed': 'Bestätigt. „{device}“ holt seinen Zugang ab …',
-  'qr.pairing_done': '„{device}“ ist gekoppelt und steht unter „Angemeldete Geräte“.',
+  'qr.pairing_done': '„{device}“ ist gekoppelt und steht unter Konto & Einstellungen → Geräte.',
   'qr.pairing_rejected':
     'Die Kopplung wurde abgelehnt oder ist abgelaufen. Für ein neues Gerät einen neuen QR-Code erzeugen.',
   'qr.ca_fp':
@@ -1628,7 +1631,8 @@ window.I18N_DE = {
   'gallery.add.scan_uncertain': 'Set {num} ist nur eine Vermutung zum Barcode — bitte prüfen.',
   'gallery.add.scan_no_camera': 'Die Kamera ist nicht verfügbar oder der Zugriff wurde verweigert.',
   'gallery.add.catalog_missing':
-    'Set {num} lässt sich gerade nicht prüfen: Der Set-Katalog ist noch nicht geladen, weil Rebrickable bisher nicht erreichbar war oder der Schlüssel fehlt (Einstellungen → Rebrickable). Du kannst es trotzdem anlegen — Name und Bild kommen nach, sobald der Katalog da ist.',
+    'Set {num} lässt sich gerade nicht prüfen, weil Rebrickable nicht erreichbar ist. Du kannst es trotzdem anlegen — Name und Bild kommen nach.',
+  'gallery.add.catalog_missing_admin': 'Fehlt der Schlüssel? Prüfen unter Mehr → Server-Verwaltung → Rebrickable.',
   'detail.alert_price_ph': 'Grenzpreis',
   'finance.price_status_short': 'Stand',
   'finance.per': 'je {price}',

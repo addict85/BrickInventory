@@ -109,7 +109,8 @@ async function getAssertion(purpose) {
 
 // ── Login page ─────────────────────────────────────────────────────────────
 
-/** No password: the browser offers this site's passkeys. */
+/** No password: the browser offers this site's passkeys. A passkey is a factor of its own, so this also
+ * serves as "Passkey statt Code" after a refused login, even when the password above was the wrong part. */
 export async function passkeyLogin() {
   const answer = await getAssertion('login');
   if (!answer) return;
@@ -121,25 +122,6 @@ export async function passkeyLogin() {
   }
   if (cookieMissing(d)) return;
   // Startup re-reads the session (GET /auth/me) — same path as after a reload.
-  location.reload();
-}
-
-/** Second factor: passkey instead of a code, together with the name and password entered above. */
-export async function passkeySecondFactor() {
-  const passkey = await getAssertion('second_factor');
-  if (!passkey) return;
-  const d = await api('POST', '/v2/auth/login', {
-    username: G('lu').value,
-    password: G('lp').value,
-    without_token: true,
-    passkey,
-  });
-  if (!d?.success) {
-    G('lerr').textContent = d?.error || tRaw('settings.error');
-    G('lerr').style.display = 'block';
-    return;
-  }
-  if (cookieMissing(d)) return;
   location.reload();
 }
 
@@ -238,6 +220,6 @@ export async function deletePasskey(id, name) {
 }
 
 // Names below are registry-exposed (index.html/connection.js) — kept unchanged.
-registerActions({ passkeyLogin, passkeySecondFactor, loadPasskeys, addPasskey, deletePasskey });
+registerActions({ passkeyLogin, loadPasskeys, addPasskey, deletePasskey });
 
 registerView('profile', { open: loadPasskeys });

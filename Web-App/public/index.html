@@ -207,7 +207,7 @@
         <div class="fg"><label for="lp" data-i18n="login.password">Passwort</label><div class="secret-field"><input type="password" id="lp" autocomplete="current-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="lp" aria-pressed="false" aria-controls="lp" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <!-- Only visible once the server asks for a second factor. -->
         <div class="fg" id="lc-row" data-style="display:none"><p class="lc-status" id="lc-status" role="status"></p><label for="lc" data-i18n="login.code">Code (falls eingerichtet)</label><input type="text" id="lc" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="lc-status lc-hint" /><div class="text-small space-top-3" id="lc-hint" data-i18n="login.code_hint">Oder einer deiner Wiederherstellungscodes.</div>
-          <button type="button" class="btn bs btn-sm space-top-075" id="lc-passkey" data-click="passkeySecondFactor" data-i18n="pk.instead_of_code" hidden>Passkey statt Code verwenden</button></div>
+          <button type="button" class="btn bs btn-sm space-top-075" id="lc-passkey" data-click="passkeyLogin" data-i18n="pk.instead_of_code" hidden>Passkey statt Code verwenden</button></div>
         <button type="button" class="btn bp button-wide" id="btn-login" data-i18n="login.submit">Anmelden</button>
         <button type="button" class="btn bs button-wide space-top-075" id="btn-passkey" data-click="passkeyLogin" data-i18n="pk.login" hidden>Mit Passkey anmelden</button>
       </form>
@@ -568,7 +568,7 @@
         <form class="row gap-8 items-end flex-wrap wanted-capture" data-submit="mk-add" novalidate>
           <div class="fg"><label for="mk-num" data-i18n="gallery.add.number">Set (Nummer oder Name) *</label><span class="suggest-anchor"><input type="text" id="mk-num" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-required="true" placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" /><ul class="suggest-list" id="mk-num-list" hidden></ul></span></div>
           <div class="fg max-110"><label for="mk-cond" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="mk-cond"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
-          <div class="fg max-150" id="mk-owner-box" data-style="display:none"><label for="mk-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="mk-owner"></select></div>
+          <div class="fg min-180" id="mk-owner-box" data-style="display:none"><label for="mk-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="mk-owner"></select></div>
           <button type="button" class="btn bp" id="mk-add" data-click="addWantedItem" data-i18n="wanted.add.submit" data-ico="plus">Auf die Merkliste</button>
           <!-- CSV import, the same shape as for parts and minifigs … -->
           <label class="btn bs cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="mk-csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv,.txt" class="file-hidden" data-change="importWantedCsv" /></label>
@@ -1088,6 +1088,7 @@
         <a class="settings-link" href="#account-t-password" data-click="jumpToAccount" data-arg="account-t-password" data-i18n="login.password">Passwort</a>
         <a class="settings-link" href="#account-t-sf" data-click="jumpToAccount" data-arg="account-t-sf" data-i18n="sf.title">Zweiter Faktor</a>
         <a class="settings-link" href="#account-t-pk" data-click="jumpToAccount" data-arg="account-t-pk" data-i18n="pk.title">Passkeys</a>
+        <a class="settings-link" href="#account-t-devices" data-click="jumpToAccount" data-arg="account-t-devices" data-i18n="tokens.tab">Geräte</a>
         <a class="settings-link" href="#account-t-danger" data-click="jumpToAccount" data-arg="account-t-danger" data-i18n="settings.danger_zone">Gefahrenzone</a>
       </div>
 
@@ -1178,6 +1179,17 @@
         <h2 class="stit" id="account-t-pk" tabindex="-1" data-i18n="pk.title" data-ico="key">Passkeys</h2>
         <p class="hint-paragraph space-bottom-075" data-i18n="pk.hint">Anmelden ohne Passwort mit Fingerabdruck, Gesicht oder Geräte-PIN. Mit eingeschaltetem zweitem Faktor ersetzt ein Passkey auch den Code.</p>
         <div id="pk-surface"></div>
+      </div>
+
+      <!-- Signed-in devices: see and revoke the issued accesses -->
+      <div class="ssec space-bottom-125">
+        <h2 class="stit" id="account-t-devices" tabindex="-1" data-i18n="tokens.title" data-ico="key">Angemeldete Geräte</h2>
+        <p class="text-medium space-bottom-1" data-i18n="tokens.hint">Hier stehen alle Browser und Apps, die mit deinem Konto angemeldet sind. Ein verlorenes oder verkauftes Gerät meldest du hier ab, ohne dein Passwort zu ändern.</p>
+        <div id="tokens-tbl"></div>
+        <div class="row gap-10 flex-wrap items-center space-top-075">
+          <button class="btn bs" data-click="loadTokens" data-i18n="tokens.reload" data-ico="refresh">Aktualisieren</button>
+          <button class="btn bd" data-click="revokeOtherTokens" data-i18n="tokens.revoke_others" data-ico="logout">Alle anderen abmelden</button>
+        </div>
       </div>
 
       <!-- Danger zone — visible to all users -->
@@ -1537,7 +1549,7 @@
           <div class="fg">
             <label for="qr-validity" data-i18n="qr.validity_label">Zugang gültig für</label>
             <select id="qr-validity">
-              <option value="" data-i18n="qr.validity_default">Standard (bis zur Höchstdauer des Servers)</option>
+              <option value="" data-i18n="qr.validity_default">Standard (Höchstdauer des Servers)</option>
               <option value="1m" data-i18n="qr.validity_1m">1 Monat</option>
               <option value="2m" data-i18n="qr.validity_2m">2 Monate</option>
             </select>
@@ -1570,15 +1582,11 @@
         <div id="tls-surface"></div>
       </div>
 
-      <!-- Signed-in devices: see and revoke the issued accesses -->
+      <!-- The devices list lives under Konto & Einstellungen → Geräte (js/accesses.js). -->
       <div class="ssec space-bottom-125">
         <h2 class="stit" data-i18n="tokens.title" data-ico="key">Angemeldete Geräte</h2>
-        <p class="text-medium space-bottom-1" data-i18n="tokens.hint">Hier stehen alle Browser und Apps, die mit deinem Konto angemeldet sind. Ein verlorenes oder verkauftes Gerät meldest du hier ab, ohne dein Passwort zu ändern.</p>
-        <div id="tokens-tbl"></div>
-        <div class="row gap-10 flex-wrap items-center space-top-075">
-          <button class="btn bs" data-click="loadTokens" data-i18n="tokens.reload" data-ico="refresh">Aktualisieren</button>
-          <button class="btn bd" data-click="revokeOtherTokens" data-i18n="tokens.revoke_others" data-ico="logout">Alle anderen abmelden</button>
-        </div>
+        <p class="text-medium space-bottom-075" data-i18n="tokens.moved">Angemeldete Geräte findest du unter Konto &amp; Einstellungen → Geräte.</p>
+        <a href="#/konto" class="btn bs btn-sm" data-click="openDevices" data-i18n="tokens.moved_link">Zu den Geräten</a>
       </div>
     </div>
 

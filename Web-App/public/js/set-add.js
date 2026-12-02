@@ -11,7 +11,7 @@ import { toast } from './messages.js';
 import { hideProgress, showProgress } from './progress.js';
 import { handleSseEvent } from './progress-steps.js';
 import { streamDone, streamRequest } from './import-stream.js';
-import { setLastImportAt } from './state.js';
+import { setLastImportAt, loggedInAccount } from './state.js';
 import { jumpTo } from './targets.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
 import { attachSetSuggest } from './set-suggest.js';
@@ -62,7 +62,9 @@ async function checkUnknown(num) {
         : null;
   if (!reason) return false;
   G('add-num').dataset.confirmed = nr;
-  box.textContent = tRaw(reason, { num: nr });
+  // Only an admin can enter the key; to everyone else that page answers "Kein Zugriff".
+  const keyHint = reason === 'gallery.add.catalog_missing' && loggedInAccount?.isAdmin;
+  box.textContent = tRaw(reason, { num: nr }) + (keyHint ? ' ' + tRaw('gallery.add.catalog_missing_admin') : '');
   box.hidden = false;
   G('btn-add-text').textContent = tRaw('gallery.add.anyway');
   return true;
