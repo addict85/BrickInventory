@@ -21,6 +21,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.util.resolveThumbUrl
 import ch.brickinventoryapp.resources.R
@@ -105,16 +107,22 @@ internal fun WantedItemRow(
                 if (w.owned) InfoBadge(stringResource(R.string.wanted_owned), icon = Icons.Default.Check)
                 Spacer(Modifier.weight(1f))
                 // Market price instead of a button: taking it into the collection happens in the watchlist-item detail.
-                if (price != null) {
-                    Text(fmtMoney(price, w.currency), fontWeight = FontWeight.Bold,
-                         maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.CenterVertically))
-                } else {
-                    Text(stringResource(R.string.gallery_card_no_market), style = MaterialTheme.typography.bodySmall,
-                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                         maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.CenterVertically))
-                }
+                PriceSlot(price, w.currency)
             }
         }
+    }
+}
+
+/** The market price, or muted „Kein Marktpreis“ in its place. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FlowRowScope.PriceSlot(price: Money?, currency: CurrencyCode) {
+    val centered = Modifier.align(Alignment.CenterVertically)
+    if (price != null) {
+        Text(fmtMoney(price, currency), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = centered)
+    } else {
+        Text(stringResource(R.string.gallery_card_no_market), style = MaterialTheme.typography.bodySmall,
+             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false, modifier = centered)
     }
 }
 
