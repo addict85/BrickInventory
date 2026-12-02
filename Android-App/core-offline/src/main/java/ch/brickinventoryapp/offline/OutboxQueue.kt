@@ -6,6 +6,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.withLock
 
 /**
@@ -35,6 +36,12 @@ class OutboxQueue internal constructor(
     /** How many edits are still waiting for the server. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun pending(): Flow<Int> = current.flatMapLatest { areaId -> if (areaId == null) flowOf(0) else outbox.count(areaId) }
+
+    /** The waiting edits themselves, read anew whenever their number changes. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun items(): Flow<List<OutboxItem>> = current.flatMapLatest { areaId ->
+        if (areaId == null) flowOf(emptyList()) else outbox.count(areaId).map { outbox.all(areaId) }
+    }
 
     /**
      * Is something still waiting for the current area (for [kind] or at all)?

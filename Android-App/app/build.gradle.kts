@@ -272,6 +272,8 @@ dependencies {
     // The test servers respond in wire format.
     testImplementation(project(":core-contract"))
     testImplementation(testFixtures(project(":core-contract")))
+    // The offline photo puts a real waiting change into the store.
+    testImplementation(project(":core-offline"))
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     // The device tests drive the screens through Compose's test rule (SetupOnTheDeviceTest, CoreFlowsOnTheDeviceTest).

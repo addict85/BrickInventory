@@ -35,6 +35,7 @@ import ch.brickinventoryapp.offline.FilterColumns
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
+import ch.brickinventoryapp.model.local.StockKind
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -86,6 +87,10 @@ internal class SetsRepositoryImpl @Inject constructor(
         store.caughtUp({ r -> FollowUp.SetRemoved(setNumber).takeIf { r.success } }) { safeCall { api.deleteSet(setNumber) } }.done()
 
     /** The gallery from the store, by the display's filters; also changes through things edited offline. */
+    override fun observeWaiting(): Flow<Set<String>> = store.queue.items().map { l ->
+        l.map { it.editing }.filter { it.kind == StockKind.SETS }.map { it.target }.toSet()
+    }
+
     override fun observeSets(search: String?, theme: String?, storageLocation: String?, sort: SetSort?): Flow<Local<SetView>> =
         store.observe(Slots.SETS, FilterColumns(searchText = search?.ifBlank { null }, theme = theme?.ifBlank { null },
             storageLocation = storageLocation?.ifBlank { null })).map { l -> l.copy(list = l.list.sorted(setOrder(sort))) }

@@ -207,7 +207,11 @@ fun tileArrangement(width: Dp, demand: Dp, spacing: Dp): TileArrangement = when 
  * market value moves above the other two, then everything stacks. Tiles of a row are equally high.
  */
 @Composable
-fun ValueTiles(market: String, purchase: String, pnl: Double?, modifier: Modifier = Modifier, pnlAmount: String? = null) {
+fun ValueTiles(
+    market: String, purchase: String, pnl: Double?, modifier: Modifier = Modifier, pnlAmount: String? = null,
+    /** Names the condition the price is for („Marktpreis · Neuware“), as the web does. */
+    marketLabel: String = stringResource(R.string.detail_section_market),
+) {
     val colors = MaterialTheme.colorScheme
     val accent = LocalAccentSurfaces.current
     val status = LocalStatusColors.current
@@ -215,7 +219,7 @@ fun ValueTiles(market: String, purchase: String, pnl: Double?, modifier: Modifie
     val pnlParts = pnl?.let { listOfNotNull(pnlAmount, fmtPercent(it)) } ?: listOf("—")
     val pnlSingleLine = pnlParts.joinToString(" · ")
     val marketTile: @Composable (Modifier) -> Unit = { m ->
-        ValueTile(stringResource(R.string.detail_section_market), market, accent.market, accent.onMarket, m)
+        ValueTile(marketLabel, market, accent.market, accent.onMarket, m)
     }
     // Purchase price and P&L built the same way (surface with border), the market value highlighted alone:
     // three card styles side by side looked arbitrary. The status colors only hold 4.5:1 on surface.

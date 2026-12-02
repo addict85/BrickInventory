@@ -1,6 +1,8 @@
 package ch.brickinventoryapp.state.ui
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.SessionRepository
@@ -9,7 +11,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -32,6 +37,14 @@ class AppViewModel @Inject constructor(
     val snackbar = notices.snackbar
 
     val pendingChanges: StateFlow<Int> = notices.pending
+
+    /** Behind the outbox bar: the waiting changes, and discarding one after its confirmation. */
+    val waitingChanges: StateFlow<List<Baseline.WaitingChange>> =
+        notices.waiting.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun discardChange(id: Long) {
+        viewModelScope.launch { notices.discard(id) }
+    }
     fun clearSnackbar() = notices.acknowledge()
 
     /** With a starting password, MainActivity shows the replacement screen instead of the app. */

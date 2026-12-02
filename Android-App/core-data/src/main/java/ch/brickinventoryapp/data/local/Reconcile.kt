@@ -9,6 +9,7 @@ import ch.brickinventoryapp.data.collection.galleryRow
 import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.dataapi.stock.Baseline.DiscardedChange
+import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -107,6 +108,20 @@ class Reconcile @Inject constructor(
 
     override suspend fun acknowledge(v: DiscardedChange) = store.queue.acknowledgeDiscarded(v.id)
 
+    override fun waiting(): Flow<List<WaitingChange>> = store.queue.items().map { l -> l.map { it.waiting() } }
+
+    /**
+     * Under the send lock: an item that is going out right now is either sent or gone, never both.
+     * The local list still carries the edit; the reload (as after a refusal) restores the server state.
+     */
+    override suspend fun discard(id: Long): Boolean = lock.withLock {
+        val area = store.area() ?: return@withLock false
+        val item = outbox.all(area).firstOrNull { it.id == id } ?: return@withLock false
+        outbox.remove(id)
+        _events.tryEmit(ReconcileEvent.Sent(setOf(item.editing.kind)))
+        true
+    }
+
     override suspend fun scheduleLeftover() {
         if (store.queue.waiting()) store.queue.scheduleSend()
     }
@@ -161,6 +176,22 @@ class Reconcile @Inject constructor(
         /** With WorkManager's backoff about 58 h; the server keeps keys longer (OutboxRetryWindowTest). */
         const val MAX_ATTEMPTS = 20
     }
+}
+
+private fun OutboxItem.waiting(): WaitingChange {
+    val (what, amount) = when (val e = editing) {
+        is Editing.RecordSet -> WaitingChange.Kind.SET_ADDED to e.wish.quantity
+        is Editing.SetQuantity -> WaitingChange.Kind.SET_QUANTITY to e.step
+        is Editing.CreateWantedItem -> WaitingChange.Kind.WANTED_ADDED to null
+        is Editing.DeleteWantedItem -> WaitingChange.Kind.WANTED_REMOVED to null
+        is Editing.RecordPart -> WaitingChange.Kind.PART_ADDED to e.entry.quantity
+        is Editing.EditPart -> WaitingChange.Kind.PART_CHANGED to null
+        is Editing.DeletePart -> WaitingChange.Kind.PART_DELETED to null
+        is Editing.RecordFigure -> WaitingChange.Kind.FIGURE_ADDED to e.entry.quantity
+        is Editing.EditFigure -> WaitingChange.Kind.FIGURE_CHANGED to null
+        is Editing.DeleteFigure -> WaitingChange.Kind.FIGURE_DELETED to null
+    }
+    return WaitingChange(id, what, editing.target, created, amount)
 }
 
 /** Sends an edit with the request that would have gone online (the same mapping), including its key. */

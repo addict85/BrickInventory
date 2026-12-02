@@ -7,6 +7,7 @@ import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testFinancesRepository
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.SetSort
@@ -320,5 +321,13 @@ class GalleryViewModelTest {
         assertTrue(vm.galleryState.value.sets.isEmpty())
         assertEquals("", vm.galleryState.value.galleryTheme)
         assertEquals("", vm(wanted).galleryState.value.galleryTheme)
+    }
+
+    /** Counter-check (measured 02.12.2026): GalleryViewModel without observeWaiting → red here. */
+    @Test
+    fun `a set added offline is marked as waiting`() {
+        val vm = vm()
+        runBlocking { t.store.queue.buffer(Editing.RecordSet(EntryRequest(setNumber = "10276-1"))) }
+        assertEquals(setOf("10276-1"), vm.galleryState.value.waiting)
     }
 }

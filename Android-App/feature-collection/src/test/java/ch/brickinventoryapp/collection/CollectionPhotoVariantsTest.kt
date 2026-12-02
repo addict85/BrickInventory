@@ -209,7 +209,7 @@ class CollectionPhotoVariantsTest {
         world.paths.responses["/api/v2/wanted/10294-1/prices"] = """{"success":true,"currency":"CHF",
             "current":{"N":{"condition":"N","avg_price":449.95,"min_price":420.0,"max_price":480.0}}}"""
         world.paths.responses["/api/v2/catalog/sets/10294-1"] = """{"success":true,"set":{"set_number":"10294-1",
-            "name":"Titanic","year":2021,"theme_name":"Icons","num_parts":9090,"image_local":"/beispiel/set2.png","minifigs":0}}"""
+            "name":"Titanic","year":2021,"theme_name":"Icons","num_parts":9090,"image_local":"/beispiel/set2.png","minifigs":4}}"""
         world.paths.responses["/api/v2/sets/10294-1/price-history"] = """{"success":true,"set_number":"10294-1","currency":"CHF",
             "by_condition":{"N":{"market_price":449.95}},
             "chart":{"values":[{"name":"N","values":[{"x":"2026-08-01","y":431.0},{"x":"2026-09-01","y":440.0},{"x":"2026-10-01","y":449.95}],"firstRealIndex":0}],

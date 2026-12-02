@@ -32,6 +32,8 @@ public data class GalleryUiState(
     /** List from disk storage instead of the server: the cache's timestamp, else null. */
     val offlineStatus: Long? = null,
     val stats: MetricsView? = null,
+    /** Set numbers with a change that has not reached the server yet. */
+    val waiting: Set<String> = emptySet(),
 )
 
 /**

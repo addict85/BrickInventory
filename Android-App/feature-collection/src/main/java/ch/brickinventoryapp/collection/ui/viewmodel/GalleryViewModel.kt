@@ -123,7 +123,7 @@ public class GalleryViewModel @Inject constructor(
      */
     public val galleryState: StateFlow<GalleryUiState> =
         combine(galleryState(filters, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) }, stats.onStart { emit(null) }),
-            _reserved, ::withoutReserved)
+            _reserved, sets.observeWaiting().onStart { emit(emptySet()) }) { st, v, w -> withoutReserved(st, v).copy(waiting = w) }
             .stateIn(viewModelScope, WHILE_SHOWN, GalleryUiState(galleryQuery = search.value, galleryTheme = theme.value,
                 gallerySort = SetSort.from(sorting.value)))
 
