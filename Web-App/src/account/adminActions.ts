@@ -175,7 +175,7 @@ export async function runDueTakeoversFrom(k: AccountContext): Promise<number> {
   const error: unknown[] = [];
   for (const u of teardown.sort((a, b) => Number(a.type === 'delete') - Number(b.type === 'delete')))
     await executeTeardown(k, u).catch((e: unknown) => error.push(e));
-  if (error.length) throw new AggregateError(error, `${error.length} angekündigte Verwalteraktion(en) gescheitert`);
+  if (error.length) throw new AggregateError(error, `${error.length} announced admin action(s) failed`);
   return done.length + teardown.length;
 }
 

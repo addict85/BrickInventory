@@ -30,7 +30,7 @@ function sourceRejection(e: unknown): ErrorCode {
   if (/nicht konfiguriert|nicht vollständig|not configured/i.test(text)) return 'source_without_key';
   if (
     f.isTransient ||
-    (e instanceof FetchError && (e.reason === 'netz' || e.reason === 'time_limit')) ||
+    (e instanceof FetchError && (e.reason === 'network' || e.reason === 'time_limit')) ||
     /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|socket hang up/i.test(text)
   )
     return 'source_unreachable';
@@ -88,7 +88,7 @@ export async function clearCaches(k: ManagementContext, all: boolean) {
 export async function bricksetLimitSet(k: ManagementContext, previous: number, fresh: number) {
   if (!(fresh > previous)) return;
   // The new limit is saved; without a counter state the queue waits for the next run.
-  const rl = await attempts('management:kontingentUebersicht', k.externalSources.quotaStatus('brickset'));
+  const rl = await attempts('management:quota-overview', k.externalSources.quotaStatus('brickset'));
   if (!rl.ok) return;
   const rest = Math.max(0, fresh - (rl.value.count || 0));
   if (rest <= 0) return;
@@ -244,7 +244,7 @@ export async function queueCatalogImages(kx: ManagementContext, allAgain: boolea
   };
 }
 /** Without a set list not the whole table: the preview notes have a
- * different purpose and only disappear on request (`vorschauen`). */
+ * different purpose and only disappear on request (`thumbs`). */
 export async function forgetImageMisses(
   k: ManagementContext,
   sets: string[] | null,

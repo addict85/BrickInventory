@@ -252,14 +252,14 @@ async function showConfirmationTarget(loggedIn) {
     if (u) {
       el.textContent = u.new_email
         ? tRaw('verify.pending', { email: u.new_email, account: u.username })
-        : tRaw('verify.nichts_pending', { account: u.username });
+        : tRaw('verify.nothing_pending', { account: u.username });
       confirmationSignedIn(u.new_email);
     }
     return;
   }
   el.textContent =
     u && u.username !== v.username
-      ? tRaw('verify.fremdes_account', { account: v.username, ich: u.username })
+      ? tRaw('verify.foreign_account', { account: v.username, me: u.username })
       : u?.new_email
         ? tRaw('verify.pending', { email: u.new_email, account: u.username })
         : tRaw('verify.account', { account: v.username });

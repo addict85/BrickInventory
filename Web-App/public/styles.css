@@ -1336,8 +1336,8 @@ p.mon-quiet{margin:0 0 .35rem}
   min-width:min(14rem, calc(100vw - 1rem));max-width:calc(100vw - 1rem);padding:6px;background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad);box-shadow:var(--sh2)}
 .v-more > .more-list .btn{justify-content:flex-start;text-align:left}
 .v-more:not([open]) > .more-list{display:none}
-.v-more.nach-top > .more-list{top:auto;bottom:calc(100% + 4px);left:0;right:auto}
-.user-actions .v-more.nach-top > .more-list{left:auto;right:0}
+.v-more.open-up > .more-list{top:auto;bottom:calc(100% + 4px);left:0;right:auto}
+.user-actions .v-more.open-up > .more-list{left:auto;right:0}
 
 /* Views from the account menu: on a wide screen two columns of cards instead of one narrow column next to empty space. */
 .fg[hidden]{display:none}

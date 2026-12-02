@@ -23,7 +23,7 @@ export function namedSchemas(): Map<string, z.ZodType> {
   for (const [area, mod] of Object.entries(AREAS)) {
     for (const [name, value] of Object.entries(mod)) {
       if (!(value instanceof z.ZodType) || from.get(name) === value) continue;
-      if (from.has(name)) throw new Error(`Schema ${name} gibt es zweimal (zuletzt in ${area})`);
+      if (from.has(name)) throw new Error(`schema ${name} exists twice (last in ${area})`);
       from.set(name, value);
     }
   }

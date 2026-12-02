@@ -58,7 +58,7 @@ export function buildQrRouter(d: Pick<Services, 'account'>) {
   });
 
   // The app asks every few seconds until the web session confirms or rejects.
-  // With `vorschau` only the account is in the response afterwards; the token comes with the app's yes.
+  // With `preview` only the account is in the response afterwards; the token comes with the app's yes.
   router.endpoint(
     'POST /api/v2/auth/qr-login/collect',
     ipThrottle(d.account, 'qr-abholen', 600, 60 * 60 * 1000),
@@ -73,7 +73,7 @@ export function buildQrRouter(d: Pick<Services, 'account'>) {
       if (a.state === 'waiting') return { waiting: true } as const;
       const user = await d.account.accountShortOf(a.uid);
       if (!user) failDomain('not_signed_in', 'token_invalid');
-      if (a.state === 'bereit') return { waiting: false, preview: true, username: user.username } as const;
+      if (a.state === 'ready') return { waiting: false, preview: true, username: user.username } as const;
       reportLogin({ ip: req.ip, account: user.id, method: 'qr' });
       // A login like with password or passkey: the QR code was only available to a signed-in session.
       await d.account.admin.cancelTakeovers(user.id);

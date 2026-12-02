@@ -21,14 +21,14 @@ export function managementJobKinds(k: ManagementContext): JobKindRegistration[] 
       kind: 'followup',
       payload: FollowUpPayload,
       run: (n, l) => runFollowUp(k, n, l),
-      crossAccount: 'Altbestand und Katalog aller Konten',
+      crossAccount: 'legacy data and catalog of all accounts',
     }),
     jobKind({
       kind: 'cleanup',
       payload: EMPTY,
       run: (_n, l) => cleanup(k, l),
       exclusive: true,
-      crossAccount: 'Reste aller Konten',
+      crossAccount: 'leftovers of all accounts',
       schedule: { minutes: { preset: 60 } },
     }),
     jobKind({
@@ -36,7 +36,7 @@ export function managementJobKinds(k: ManagementContext): JobKindRegistration[] 
       payload: EMPTY,
       run: (_n, l) => cleanupDaily(k, l),
       exclusive: true,
-      crossAccount: 'Reste aller Konten',
+      crossAccount: 'leftovers of all accounts',
       schedule: { minutes: { preset: 24 * 60 } },
     }),
   ];

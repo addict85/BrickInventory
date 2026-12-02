@@ -91,7 +91,7 @@ export async function writeItem(
   rbId: string,
   opt: WriteOptions,
 ): Promise<'created' | 'topped_up'> {
-  if (!opt.creator) throw new Error('Kein Anleger übergeben — siehe Anleger');
+  if (!opt.creator) throw new Error('no creator passed — see Creator');
   let feedback: unknown;
   if (a.items.kind === 'part') {
     // The color name travels along: the parts list reads it from the row; without it

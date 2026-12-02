@@ -110,7 +110,7 @@ export async function createProxyPreview(k: ImagesContext, srcFile: string, thum
       return true;
     } catch (e) {
       // No silent false: a permanently failing generator would stay invisible.
-      log.error(`[img-proxy] Vorschau fehlgeschlagen für ${srcFile}: ${errorMessage(e)}`);
+      log.error(`[img-proxy] preview failed for ${srcFile}: ${errorMessage(e)}`);
       rememberMissing(k, 'thumb:' + thumbFile);
       imgProxyFailures.other++;
       imgProxyFailures.lastError = `Vorschau fehlgeschlagen: ${errorMessage(e)}`;

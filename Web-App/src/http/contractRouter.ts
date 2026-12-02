@@ -120,14 +120,14 @@ function contractErrors(req: Request, status: number, key: string, body: unknown
   if (route) {
     // What goes out is checked: a Date only becomes ISO text in res.json.
     const sent = JSON.parse(JSON.stringify(body ?? null));
-    check('Antwort', route.response, sent);
+    check('response', route.response, sent);
     // Strict only here: a field outside the contract would be missing in OpenAPI and the UI's types.
     const extra = !error.length && route.response ? unknownFields(route.response, sent) : [];
-    if (extra.length) error.push(`Antwort: nicht im Vertrag: ${extra.join(', ')}`);
-    if (!route.form) check('Anfrage', route.input, req.body ?? {});
+    if (extra.length) error.push(`response: not in the contract: ${extra.join(', ')}`);
+    if (!route.form) check('request', route.input, req.body ?? {});
   }
   // The error path has a shape too; without a check a 404 without a code went unnoticed.
-  if (status >= 400) check('Fehlerantwort', ErrorBody, JSON.parse(JSON.stringify(body ?? null)));
+  if (status >= 400) check('error response', ErrorBody, JSON.parse(JSON.stringify(body ?? null)));
   return error;
 }
 
@@ -148,7 +148,7 @@ function responseAgainstContract(req: Request, res: Response, next: NextFunction
     res.status(500);
     return send({
       success: false,
-      error: `API-Vertrag verletzt: ${key}`,
+      error: `API contract violated: ${key}`,
       code: 'contract_violated',
       deviations: error,
     });
@@ -226,7 +226,7 @@ export type ContractRouter<P extends string> = Omit<
  * reachable under a path the contract does not know. */
 export class WrongMounted extends Error {
   constructor(prefix: string, basis: string) {
-    super(`Vertragsrouter für ${prefix} ist unter ${basis || '/'} eingehängt`);
+    super(`contract router for ${prefix} is mounted under ${basis || '/'}`);
   }
 }
 
@@ -266,7 +266,7 @@ export function contractRouter<P extends string>(prefix: P, o: { largeIds?: bool
       const route = routeFor(key);
       const [method = '', path = ''] = key.split(' ');
       if (!route || !(path === prefix || path.startsWith(`${prefix}/`)))
-        throw new Error(`${key} steht nicht im Vertrag unter ${prefix}`);
+        throw new Error(`${key} is not in the contract under ${prefix}`);
       const handler = steps.pop() as (req: Request, res: Response) => unknown;
       // As the last step before the route: responses from login and throttle (401, 429) stay.
       login(method, path.slice(prefix.length) || '/', [

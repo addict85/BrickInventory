@@ -43,7 +43,7 @@ async function lookup(k: VoucherContext, uid: number, id: number) {
   try {
     return await checkBalance(k, uid, id);
   } catch (e) {
-    return { kind: 'fehler' as const, error: errorMessage(e) };
+    return { kind: 'error' as const, error: errorMessage(e) };
   }
 }
 
@@ -57,8 +57,8 @@ async function oneCard(
   for (let waits = 0; waits <= MAX_WAITS; waits++) {
     checkAbort(run);
     const r = await lookup(k, uid, id);
-    if (r.kind === 'fehler') return { error: r.error };
-    if (r.kind === 'guthaben') return r.removed ? 'removed' : 'checked';
+    if (r.kind === 'error') return { error: r.error };
+    if (r.kind === 'balance') return r.removed ? 'removed' : 'checked';
     // Bot protection: every further card would hit the same wall and prolong the block.
     if (r.reason === 'botschutz') return 'stop';
     await pause(r.waitSeconds, run?.signal);

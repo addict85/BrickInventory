@@ -274,7 +274,7 @@ async function checkSecondFactor(
 /** Whoever logs in with an old-style code learns the deadline. Before login the request
  * carries no account for row-level security yet, hence the system frame. */
 async function oldCodesReport(k: AccountContext, uid: number): Promise<void> {
-  const until = (await inSystemContext('anmeldung: alte Codes', () => k.factors.status(uid))).old_codes_until;
+  const until = (await inSystemContext('login: old codes', () => k.factors.status(uid))).old_codes_until;
   if (until) hintInBackground(k, uid, 'old_codes_expiry', undefined, { until });
 }
 

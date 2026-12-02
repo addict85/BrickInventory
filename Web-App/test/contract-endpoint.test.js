@@ -42,15 +42,18 @@ test('a foreign prefix is a 500, no response under a wrong path', async t => {
   const basis = server(t, '/api/v2', r);
   const a = await fetch(`${basis}/api/v2/registration-status`);
   assert.equal(a.status, 500);
-  assert.match((await a.json()).error, /eingehängt/);
+  assert.match((await a.json()).error, /is mounted under/);
 });
 
 test('a key outside the contract or the prefix throws at build time', () => {
   assert.throws(
     () => contractRouterFn('/api/v2').endpoint('GET /api/v2/gibt-es-nicht', () => ({})),
-    /nicht im Vertrag/,
+    /is not in the contract/,
   );
-  assert.throws(() => contractRouterFn('/api/v2/auth').endpoint('GET /api/v2/sets', () => ({})), /nicht im Vertrag/);
+  assert.throws(
+    () => contractRouterFn('/api/v2/auth').endpoint('GET /api/v2/sets', () => ({})),
+    /is not in the contract/,
+  );
 });
 
 test('a route with a step brand only answers if the entrance checked exactly its step', async t => {

@@ -71,7 +71,7 @@ test('a redirect means maintenance and is not followed', async t => {
     .bricklinkRequest('GET', PRICE)
     .catch(x => x);
   assert.ok(e instanceof BricklinkNotReachable, String(e));
-  assert.match(e.message, /Umleitung 302 nach www\.bricklink\.com/);
+  assert.match(e.message, /redirect 302 to www\.bricklink\.com/);
   assert.equal(e.code, 'bricklink_nicht_erreichbar');
   assert.equal(stub.calls.length, 1);
 });
@@ -115,5 +115,5 @@ test('a hanging BrickLink ends at the deadline', async t => {
   const call = await stub.nextCall();
   assert.equal(call.path, '/api/store/v1/colors/1');
   mock.timers.tick(20_000);
-  await assert.rejects(run, /Zeitlimit 20000 ms/);
+  await assert.rejects(run, /time limit 20000 ms/);
 });

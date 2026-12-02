@@ -224,7 +224,7 @@ export async function setSupplement(
   let name = state && !state.placeholder ? state.name : null;
   if (!state || state.placeholder || !state.image_local) {
     const k = await fetchCatalog(sk, sn, withBrickset, sendProgress);
-    if (k.disrupted && !k.name) throw new Error(`Katalog für ${sn} nicht erreichbar`);
+    if (k.disrupted && !k.name) throw new Error(`catalog unreachable for ${sn}`);
     name = k.name ?? name;
   }
   for (const z of await repo.entriesWithoutPriceOfSets(sk.db, account, sn)) {

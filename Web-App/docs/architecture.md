@@ -180,7 +180,7 @@ bräche dort etwas:
 |---|---|---|
 | `X-Token-Rotation: faellig` | `markRotationDue()` | die veröffentlichte App vergleicht den Wert |
 | `/anmeldung-freigeben`, `/email-nicht-ich`, `/uebernahme-abbrechen`, `/konto-sperren` | Mail-Links (`src/mail/mailer.ts`), `public/js/mail-link.js` | Links in schon versandten Mails |
-| Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
+| Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `login-freigabe-benutzt`, `konto-sperren-benutzt`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `zweiter-faktor-code`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis`, `bestaetigung-erneut`, `email-vorschau`, `haushalt-pruefen`, `anleitung-neu` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
 | `einrichtung_erledigt` | `global_settings` | gespeicherte Einstellung |
 | `attestation_widerruf`, Auftragsarten `zweit`, `neu`, `csv`, `ergaenzen` | Auftragszustand, Auftragsdaten | in `jobs`/`run_state` gespeichert |
 | AAD-Kontext `gutschein-pdf` | `src/vouchers/voucherFiles.ts` | Teil der Verschlüsselung gespeicherter Gutschein-PDFs |
@@ -189,6 +189,11 @@ bräche dort etwas:
 | Kanal `token_widerrufen` | `src/account/tokenCache.ts` | beim Update laufen alte und neue Prozesse nebeneinander |
 | Sitzungsfelder `angemeldetAm`, `sitzungsVersion` | `establishSession()` | im Sitzungsspeicher |
 | Dateinamen der Migrationen | `db/migrations/` | in der Migrationstabelle verbucht |
+| Nachlaufschritte `geheimnisse`, `vorschauen`, `katalog`, `anleitungen`, `set_bilder`, `kaufpreise` (Feld `schritt`), Auftragsschlüssel `images:…:nur` | `src/management/startFollowUpRuns.ts`, `src/minifigs/service.ts` | in `jobs` gespeichert |
+| `vorschauen_eingepasst`, `preis_job_stand` samt seinen Feldern (`lastRun`, `lastDuration` …) | `src/images/fitPreviews.ts`, `src/finances/priceRun.ts` | in `run_state` gespeichert; `GET /api/v2/admin/job-status` nennt die Felder auf der Leitung `snake_case` |
+| Sperrgründe `konto`, `abstand`, `botschutz` der Guthabenabfrage | `src/vouchers/balanceThrottle.ts`, `routes/api/vouchers.ts` | die veröffentlichte App vergleicht `reason` |
+| Signierter Text `BrickInventory-Schritt/1` | `src/devices/deviceChallenge.ts` | die App signiert genau diesen Text |
+| `isWarning` in Importergebnissen | `src/jobQueue/importJob.ts` | in den Ergebnissen abgeschlossener Importe gespeichert |
 | `backup-empfaenger.txt`, `vars.ANDROID_SIGNIERWEG`, Artefakte `apk-unsigniert`, `signiert-<Tag>` | Betrieb, Release | vom Betreiber angelegt bzw. in `docs/ANDROID-RELEASE.md` beschrieben |
 
 ## Oberfläche

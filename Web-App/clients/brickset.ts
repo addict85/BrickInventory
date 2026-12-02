@@ -260,7 +260,7 @@ async function findSetByQuery(kl: ClientsAccess, query: string, origin: string) 
 /** Check the stored key with Brickset (checkKey does not count against the quota). */
 async function checkBricksetAccess(kl: ClientsAccess): Promise<void> {
   const key = await getApiKey(kl);
-  if (!key) throw new Error('Brickset API Key nicht konfiguriert.');
+  if (!key) throw new Error('Brickset API key not configured.');
   const { status, body } = await httpsGet(`${BASE}/checkKey?apiKey=${encodeURIComponent(key)}`);
   if (status !== 200) throw new Error(`Brickset HTTP ${status}`);
   parseResponse(body, BsResponse);

@@ -16,7 +16,7 @@ type Entry = { raw: Handler; run: Handler };
 
 /** Channel names are identifiers and cannot be bound as parameters. */
 function quoteIdent(name: string) {
-  if (!/^[a-z_][a-z0-9_]*$/i.test(name)) throw new Error(`Ungültiger Kanalname: ${name}`);
+  if (!/^[a-z_][a-z0-9_]*$/i.test(name)) throw new Error(`invalid channel name: ${name}`);
   return `"${name}"`;
 }
 

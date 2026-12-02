@@ -375,12 +375,12 @@ window.I18N_DE = {
   'log.none_found': 'Keine Einträge gefunden',
   'verify.success': 'E-Mail erfolgreich bestätigt. Du kannst dich jetzt anmelden.',
   'verify.pending': 'Für dein Konto „{account}“ wartet die neue Adresse {email} auf Bestätigung.',
-  'verify.nichts_pending':
+  'verify.nothing_pending':
     'Angemeldet als „{account}“. Für dieses Konto wartet keine neue Adresse – der Link gehört wohl zu einem anderen Konto oder ist veraltet.',
   'verify.account':
     'Dieser Link gehört zum Konto „{account}“. Bestätige nur, wenn das dein Benutzername ist – sonst schliesse diese Seite.',
-  'verify.fremdes_account':
-    'Angemeldet bist du als „{ich}“, dieser Link gehört aber zum Konto „{account}“. Bestätige nur, wenn auch das dein Konto ist.',
+  'verify.foreign_account':
+    'Angemeldet bist du als „{me}“, dieser Link gehört aber zum Konto „{account}“. Bestätige nur, wenn auch das dein Konto ist.',
   'verify.button_account': 'Ja, „{account}“ ist mein Konto – bestätigen',
   'verify.title': 'E-Mail-Adresse bestätigen',
   'verify.button': 'Adresse bestätigen',
@@ -829,7 +829,7 @@ window.I18N_DE = {
   'monitor.jobs.scheduled': 'geplant für {time}',
   'monitor.jobs.due': 'fällig ab {time}',
   'monitor.jobs.attempt': 'Versuch {n} von {max}',
-  'monitor.jobs.of_which_nach_error': 'davon {n} nach Fehler',
+  'monitor.jobs.of_which_after_error': 'davon {n} nach Fehler',
   'monitor.jobs.regular': 'regulärer Lauf',
   'monitor.jobs.retry': 'Wiederholung nach Fehler',
   'monitor.jobs.now': 'Jetzt starten',
@@ -1219,7 +1219,7 @@ window.I18N_DE = {
   'users.pw_modal.new_password': 'Neues Passwort',
   'users.pw_modal.cancel': 'Abbrechen',
   'household.for_account': 'Konto',
-  'household.ich': '(ich)',
+  'household.me': '(ich)',
   'household.move_ok': 'Set verschoben — {parts} Teile und {figs} Minifiguren mitgenommen.',
   'household.owner': 'Konto',
   'household.owner_moved': 'Kaufpreis verschoben — {parts} Teile und {figs} Minifiguren mitgenommen.',

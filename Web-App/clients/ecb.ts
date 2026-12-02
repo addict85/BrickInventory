@@ -25,7 +25,7 @@ export type Fetch = (url: string, signal?: AbortSignal) => Promise<Buffer>;
 /** The real fetch: rejects everything except HTTPS to the ECB host. */
 export const ecbFetch: Fetch = async (url, signal) => {
   if (!url.startsWith('https://') || !hostAllowed(url, ALLOWED_RATE_HOSTS))
-    throw new Error(`Kursabruf nur von https://${ALLOWED_RATE_HOSTS.join(', ')}: ${url.slice(0, 120)}`);
+    throw new Error(`rates only from https://${ALLOWED_RATE_HOSTS.join(', ')}: ${url.slice(0, 120)}`);
   const r = await holeHttps(url, {
     hosts: ALLOWED_RATE_HOSTS,
     maxBytes: 16 * 1024 * 1024,
@@ -33,7 +33,7 @@ export const ecbFetch: Fetch = async (url, signal) => {
     redirects: 0,
     ...(signal ? { signal } : {}),
   });
-  if (r.status !== 200) throw new Error(`EZB ${r.status} für ${url}`);
+  if (r.status !== 200) throw new Error(`ECB ${r.status} for ${url}`);
   return r.body;
 };
 
@@ -79,7 +79,7 @@ export function readHistory(csv: string): Rate[] {
  */
 export function firstZipFile(zip: Buffer): Buffer {
   const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  if (end < 0) throw new Error('kein ZIP-Archiv');
+  if (end < 0) throw new Error('not a ZIP archive');
   const directory = zip.readUInt32LE(end + 16);
   if (zip.readUInt32LE(directory) !== 0x02014b50) throw new Error('ZIP: zentrales Verzeichnis fehlt');
   const method = zip.readUInt16LE(directory + 10);

@@ -37,7 +37,7 @@ export function checkFallbackInTransaction(context: string, e: unknown): void {
   const tx = transactionOfPath();
   if (!tx?.spoils(e)) return;
   if (isDatabaseError(e)) throw e;
-  if (tx.strict) throw new Error(`Ersatzwert in einer Transaktion (${context}): ${errorMessage(e)}`, { cause: e });
+  if (tx.strict) throw new Error(`fallback value inside a transaction (${context}): ${errorMessage(e)}`, { cause: e });
   log.error(`[fallback-in-transaction] ${context}: ${errorMessage(e)}`);
 }
 

@@ -64,14 +64,15 @@ async function backfillMinifigsEntries(k: InventoryContext) {
 async function run(k: InventoryContext) {
   report('Starting the migration of existing items without a purchase price…');
   const steps: [string, () => Promise<unknown>][] = [
-    ['set-erfassungen', () => backfillAcquisitions(k)],
-    ['figuren-erfassungen', () => backfillMinifigsEntries(k)],
-    ['teile-erfassungen', () => backfillPartsEntries(k)],
+    ['set-acquisitions', () => backfillAcquisitions(k)],
+    ['minifig-acquisitions', () => backfillMinifigsEntries(k)],
+    ['part-acquisitions', () => backfillPartsEntries(k)],
     ['teilfarbenbilder', () => k.catalog.backfillPartColorsImages()],
   ];
   const without: string[] = [];
-  for (const [name, step] of steps) if (!(await attempts(`kaufpreis-nachtrag:${name}`, step)).ok) without.push(name);
-  if (without.length) throw new Error(`Kaufpreis-Nachtrag gescheitert: ${without.join(', ')}`);
+  for (const [name, step] of steps)
+    if (!(await attempts(`purchase-price-backfill:${name}`, step)).ok) without.push(name);
+  if (without.length) throw new Error(`purchase price backfill failed: ${without.join(', ')}`);
   report('Migration finished.');
 }
 

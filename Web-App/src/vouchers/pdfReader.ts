@@ -12,7 +12,7 @@ const TIMEOUT_MS = 30_000;
 export type PdfReadResult =
   | { kind: 'zu_viele_seiten'; pages: number }
   | { kind: 'unlesbar' }
-  | { kind: 'gelesen'; pages: number; batch: ParsedVoucher[]; single: ParsedVoucher | 'too_large' | 'fehler' };
+  | { kind: 'read'; pages: number; batch: ParsedVoucher[]; single: ParsedVoucher | 'too_large' | 'error' };
 
 export async function readUploadedPdf(data: Buffer): Promise<PdfReadResult> {
   let pages: number;
@@ -23,13 +23,13 @@ export async function readUploadedPdf(data: Buffer): Promise<PdfReadResult> {
   } // What pdf-lib cannot load, valuesFromPdf still reads as text.
   if (pages > MAX_PAGES) return { kind: 'zu_viele_seiten', pages: pages };
   const batch = await pagesOrNone(data);
-  let single: ParsedVoucher | 'too_large' | 'fehler';
+  let single: ParsedVoucher | 'too_large' | 'error';
   try {
     single = valuesFromPdf(data);
   } catch (e) {
-    single = e instanceof PdfTooLarge ? 'too_large' : 'fehler';
+    single = e instanceof PdfTooLarge ? 'too_large' : 'error';
   }
-  return { kind: 'gelesen', pages: pages, batch, single };
+  return { kind: 'read', pages: pages, batch, single };
 }
 
 /** In a worker; when the server runs from sources (tsx) there is no .js and it stays in-process. */

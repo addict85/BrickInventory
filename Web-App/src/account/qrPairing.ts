@@ -48,7 +48,7 @@ export async function reportDevice(
 
 export type Pickup =
   | { state: 'waiting' }
-  | { state: 'bereit'; uid: number }
+  | { state: 'ready'; uid: number }
   | { state: 'fertig'; token: string; uid: number; keyNonce: string | null };
 
 const rowTo = (k: AccountContext, pickup: string | null | undefined) =>
@@ -67,7 +67,7 @@ export async function fetchQrToken(
   if (z?.state === 'waiting') return { state: 'waiting' };
   if (z?.state === 'rejected') failDomain('forbidden', 'qr_rejected');
   if (z?.state !== 'confirmed' || !(await may(z.user_id))) failDomain('not_signed_in', 'token_invalid');
-  if (preview) return { state: 'bereit', uid: z.user_id };
+  if (preview) return { state: 'ready', uid: z.user_id };
   if (!(await k.qrPairing.markPickedUp(z.id))) failDomain('not_signed_in', 'token_invalid');
   const token = await createToken(k, z.user_id, z.device ?? 'qr-login', true, z.token_days ?? null, {
     scope: 'app',

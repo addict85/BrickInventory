@@ -149,7 +149,7 @@ export function buildVouchersRouter(d: Pick<Services, 'account' | 'vouchers'>) {
   router.endpoint('POST /api/v2/vouchers/:id/balance', requireToken, async req => {
     const id = req.pathArgs.id;
     const r = await d.vouchers.checkBalance(req.apiUser.user_id, id);
-    if (r.kind === 'gesperrt') locked(r.reason, r.waitSeconds);
+    if (r.kind === 'locked') locked(r.reason, r.waitSeconds);
     return {
       voucher: forOuter(r.row),
       displayed: r.displayed,

@@ -119,7 +119,7 @@ function inspectIn(contexts: Record<string, unknown> | undefined) {
 }
 
 /** The areas up to the catalog: they only need each other and the access. */
-function buildRationale(db: Db, { imageWorker, sources, config, clock }: Assigned, show: Show) {
+function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assigned, show: Show) {
   const throttle = createThrottle({ db, clock }, show('throttle'));
   const settings = createSettings({ db, clock, throttle, readContract: READ_CONTRACT }, show('settings'));
   const mail = createMail({ clock, settings, config }, show('mail'));
@@ -166,9 +166,9 @@ function buildRationale(db: Db, { imageWorker, sources, config, clock }: Assigne
 
 function buildAreas(db: Db, components: Assigned): Services {
   const show = inspectIn(components.contexts);
-  const reason = buildRationale(db, components, show);
-  const { throttle, settings, mail, jobQueue, household, factors } = reason;
-  const { account, idempotency, externalSources, images, catalog } = reason;
+  const foundation = buildFoundation(db, components, show);
+  const { throttle, settings, mail, jobQueue, household, factors } = foundation;
+  const { account, idempotency, externalSources, images, catalog } = foundation;
   const { config, clock } = components;
   // The finances read the inventory and the wanted list through the owners' own repositories.
   const financeReadModel = (d: DbInterface) => ({ ...inventoryFinanceReadModel(d), ...wantedFinanceReadModel(d) });
@@ -238,7 +238,7 @@ function buildAreas(db: Db, components: Assigned): Services {
     },
     show('management'),
   );
-  return { ...reason, finances, inventory, sets, parts, minifigs, wanted, vouchers, collection, management };
+  return { ...foundation, finances, inventory, sets, parts, minifigs, wanted, vouchers, collection, management };
 }
 
 /** The process's access including the first start, wired. The first start creates the first

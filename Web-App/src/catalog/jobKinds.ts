@@ -76,14 +76,14 @@ export function catalogJobKinds(k: CatalogContext, importProcess: string): JobKi
         await reloadImages.redownloadMissingImages(k, l);
       },
       exclusive: true,
-      crossAccount: 'fehlende Bilder aller Bestände',
+      crossAccount: 'missing images of all inventories',
     }),
     jobKind({
       kind: 'csv_sync',
       payload: CatalogSyncPayload,
       run: (n, l) => csvReconcile.csvReconcile(k, n, l, importProcess),
       exclusive: true,
-      crossAccount: 'BrickLink-Nummern der Teile aller Konten',
+      crossAccount: 'BrickLink numbers of the parts of all accounts',
       schedule: { daily: CATALOG_SYNC_TIME_OF_DAY },
     }),
     jobKind({
@@ -91,7 +91,7 @@ export function catalogJobKinds(k: CatalogContext, importProcess: string): JobKi
       payload: EMPTY,
       run: (_n, l) => imageFollowUp.imageFollowUp(k, l),
       exclusive: true,
-      crossAccount: 'Bilder aller Bestände',
+      crossAccount: 'images of all inventories',
       schedule: { minutes: { preset: 60 } },
     }),
     jobKind({

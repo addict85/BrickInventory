@@ -122,8 +122,8 @@ async function checkApplied(client: ClientBase, dir: string, rows: Applied[]): P
   }
   if (changed.length)
     throw new Error(
-      `Schon angewandte Migration(en) nachträglich geändert: ${changed.join(', ')}. ` +
-        'Den alten Inhalt wiederherstellen und die Änderung als neue Migration anlegen.',
+      `migration(s) already applied were changed afterwards: ${changed.join(', ')}. ` +
+        'Restore the old content and add the change as a new migration.',
     );
 }
 

@@ -39,7 +39,7 @@ export async function withAccessEnd<T>(
   account: number | ((r: T) => number | null),
   fn: (t: AccountContext) => Promise<T>,
 ): Promise<T> {
-  const r = await inSystemContext('zugangsende', () => k.transact(fn, { repeatAtConflict: true }));
+  const r = await inSystemContext('access-end', () => k.transact(fn, { repeatAtConflict: true }));
   emptyTokenCache(k);
   const uid = typeof account === 'function' ? account(r) : account;
   if (uid) forgetSessionVersion(k, uid);

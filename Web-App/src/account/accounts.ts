@@ -20,8 +20,8 @@ export async function reportInvalidAddresses(k: AccountContext): Promise<number[
   const ids = (await k.accounts.allAddresses()).filter(z => !emailValid(z.email)).map(z => z.id);
   if (ids.length)
     log.warn(
-      `⚠️  [account] ${ids.length} Konto/Konten mit einer E-Mail-Adresse, die keine einzelne reine Adresse ist ` +
-        `(IDs ${ids.join(', ')}). An sie geht keine Mail; Adresse im Konto neu eintragen oder das Konto löschen (UPGRADE.md).`,
+      `⚠️  [account] ${ids.length} account(s) with an email address that is not a single plain address ` +
+        `(IDs ${ids.join(', ')}). No mail goes to them; enter the address again in the account or delete it (UPGRADE.md).`,
     );
   return ids;
 }
@@ -31,8 +31,8 @@ export async function reportPendingAddresses(k: AccountContext): Promise<number[
   const ids = await k.accounts.pendingWithoutLink();
   if (ids.length)
     log.warn(
-      `⚠️  [account] ${ids.length} Konto/Konten mit einer nie bestätigten Adresse (IDs ${ids.join(', ')}). ` +
-        'Sie gilt erst nach Bestätigung; im Profil neu eintragen, dann kommt der Link (UPGRADE.md).',
+      `⚠️  [account] ${ids.length} account(s) with a never confirmed address (IDs ${ids.join(', ')}). ` +
+        'It counts only once confirmed; enter it again in the profile to receive the link (UPGRADE.md).',
     );
   return ids;
 }

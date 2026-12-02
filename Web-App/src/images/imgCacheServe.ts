@@ -46,7 +46,7 @@ export async function cacheHit(
       // run): fall back to the original and resize again.
       if (!tst || tst.size < 200) {
         await fs.promises.unlink(thumbFile).catch(withoutMissingFile('image-cache:unlink'));
-        throw new Error('unbrauchbare Vorschau verworfen');
+        throw new Error('unusable preview discarded');
       }
       return {
         file: thumbFile,

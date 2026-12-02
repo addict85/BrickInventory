@@ -380,7 +380,7 @@ export async function accountToLogin(db: DbInterface, name: string) {
       registration_pending: boolean;
     }>
   >('SELECT * FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1) LIMIT 2', [name]);
-  if (hits.length > 1) log.warn('[login] Name passt auf zwei Konten (Benutzername und Adresse) — Anmeldung abgewiesen');
+  if (hits.length > 1) log.warn('[login] name matches two accounts (username and address) — login refused');
   return hits.length === 1 ? hits[0] : undefined;
 }
 

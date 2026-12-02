@@ -90,7 +90,7 @@ export async function marketPricesFromCacheForMinifigs(
   const key = [...new Set(minifigs.flatMap(spellings))];
   if (!key.length) return hits;
 
-  // No catch: the list treats the error as `degradiert` (reduced) and shows them without a price.
+  // No catch: the list treats the error as `degraded` and shows them without a price.
   const rows = await kx.marketPrices.minifigsPricesFromCache(key, currency, ttl);
 
   const cache = new Map<string, number>();

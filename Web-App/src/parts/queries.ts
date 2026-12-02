@@ -221,7 +221,7 @@ export async function blColorMapQuery(k: PartsContext) {
   }
   const key = await k.externalSources.sources.getRbKey();
   if (!key) return { map: {}, source: 'empty' };
-  // If the fetch breaks off, the table is incomplete; `degradiert` says so.
+  // If the fetch breaks off, the table is incomplete; `degraded` says so.
   const ab = new Degradations();
   // Typed, otherwise TypeScript would see `{}` as empty and `map[c.id] = …` as an error.
   let page = 1,
@@ -273,7 +273,7 @@ export async function manualPartsList(
   const rows = await k.partsList.manualParts(uids, { search, storage }, pageNo);
   const withState = await k.inventory.setManualCondition(uids, rows, 'part');
   // One query for the whole list; the app reads `avg_price` in the detail view. Without
-  // prices the list stays usable; `ab` collects why for `degradiert`.
+  // prices the list stays usable; `ab` collects why for `degraded`.
   const prices = await ab.orElse(
     'marktpreise',
     k.finances.marketPricesFromCacheForParts(withState, viewerId),

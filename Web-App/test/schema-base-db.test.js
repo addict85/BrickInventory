@@ -123,7 +123,7 @@ test('first start via db/base.sql', { concurrency: 1, timeout: 180_000 }, async 
     await db.run(`DELETE FROM schema_migrations WHERE name >= '0050'`);
     const prior = (await db.get('SELECT COUNT(*)::int AS n FROM schema_migrations')).n;
     assert.ok(prior > 0, 'the probe needs migrations before 0050');
-    await assert.rejects(db.initSchemaOnce(), /älter als Migration 0050.*UPGRADE\.md/s);
+    await assert.rejects(db.initSchemaOnce(), /older than migration 0050.*UPGRADE\.md/s);
     assert.equal(
       (await db.get('SELECT COUNT(*)::int AS n FROM schema_migrations')).n,
       prior,
@@ -132,7 +132,7 @@ test('first start via db/base.sql', { concurrency: 1, timeout: 180_000 }, async 
     await db.run('DROP TABLE schema_migrations');
     await assert.rejects(
       db.initSchemaOnce(),
-      /älter als Migration 0050/,
+      /older than migration 0050/,
       'without a migrations table the database counts as too old',
     );
   });

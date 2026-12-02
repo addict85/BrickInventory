@@ -62,7 +62,7 @@ export async function readableImage(filePath: string) {
     // An empty or truncated file is not an image: otherwise the fallback
     // "unknown format" would let it through.
     if (bytesRead < 10) {
-      log.warn(`[image-guard] ${bytesRead} Byte gelesen — keine Bilddatei: ${filePath}`);
+      log.warn(`[image-guard] ${bytesRead} bytes read — not an image file: ${filePath}`);
       return false;
     }
     const dim = imageSize(buf.subarray(0, bytesRead));
