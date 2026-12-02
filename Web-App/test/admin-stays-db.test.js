@@ -86,7 +86,7 @@ test('admins: at the same time one always stays active', { concurrency: 1 }, asy
     assert.equal(await remove(x, y), LAST);
     await assert.rejects(
       K.deleteAccount(x, y),
-      /nur in einer Transaktion/,
+      /only holds inside a transaction/,
       'without a transaction the lock protected nothing',
     );
     assert.equal(await activeAdmin(), 1);

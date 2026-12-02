@@ -223,7 +223,7 @@ export async function fulfillWantedItem(
   const wantedCondition = await conditionOrDefault(k, wantedKey, ownerId);
   const condition = body.condition == null ? wantedCondition : await conditionOrDefault(k, body.condition, ownerId);
   const quantity = V.acquisitionQuantity(body.quantity ?? 1);
-  const purchasePrice = moneyInput(body.purchase_price, 'Kaufpreis');
+  const purchasePrice = moneyInput(body.purchase_price, 'purchase_price');
 
   // Record and remove together: otherwise the set would sit in holdings AND
   // still on the wanted list at the same time.

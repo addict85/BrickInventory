@@ -89,7 +89,7 @@ import './fig-add.js';
 import './admin.js';
 import './set-detail.js';
 import './error-capture.js';
-import './init.js';
+import './build-list.js';
 import './build-list-export.js';
 import './catalog.js';
 import './catalog-detail.js';

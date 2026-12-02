@@ -98,8 +98,8 @@ test('exchange rates: fetch, conversion, fallback', { concurrency: 1 }, async t 
 
   await t.test("only HTTPS to the ECB's host", async () => {
     const { ecbFetch } = _req('clients/ecb.js');
-    await assert.rejects(ecbFetch('http://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml'), /nur von https/);
-    await assert.rejects(ecbFetch('https://ecb.example.org/stats/eurofxref/eurofxref-daily.xml'), /nur von https/);
+    await assert.rejects(ecbFetch('http://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml'), /only from https/);
+    await assert.rejects(ecbFetch('https://ecb.example.org/stats/eurofxref/eurofxref-daily.xml'), /only from https/);
   });
 
   // Display currency CHF; bought in EUR, USD and JPY.

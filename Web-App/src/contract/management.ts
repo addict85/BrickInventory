@@ -253,12 +253,6 @@ export const ImageMarkerForgotten = z.looseObject({ success: z.literal(true), re
 
 /** Diagnostics for the admin: the UI shows their fields raw. */
 export const Diagnose = z.record(z.string(), z.unknown());
-export const Endpoints = z.looseObject({
-  auth: z.record(z.string(), z.unknown()).optional(),
-  api: z.string(),
-  version: z.string(),
-  endpoints: z.record(z.string(), z.unknown()),
-});
 
 /** The admin's bulk responses with what the individual route says about it. */
 export const AdminMessage = GenericAdminResponse.extend({ message: z.string() });
@@ -351,5 +345,4 @@ export const routes = {
     response: Diagnose,
     input: z.strictObject({ set: TEXT(64).optional(), live: z.boolean().optional() }),
   },
-  'GET /api/v2/': { response: Endpoints },
 } satisfies Record<string, Route>;

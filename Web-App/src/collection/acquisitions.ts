@@ -141,7 +141,7 @@ async function incomingPrice(
   ab: Degradations,
 ): Promise<{ value: number | null; estimated: boolean }> {
   const { condition } = body;
-  const p = moneyInput(body[priceColumn(kind)], priceColumn(kind) === 'purchase_price' ? 'Kaufpreis' : 'Stückpreis');
+  const p = moneyInput(body[priceColumn(kind)], priceColumn(kind));
   if (p !== null) return { value: p, estimated: false };
   const previous = condition ? null : ((await beforehand(k, kind, at.uid, at.id, at.keys))?.condition ?? null);
   const market = kinds(k)[kind].resolvePrice(at.uid, at.keys, String(condition || previous || '') || null);

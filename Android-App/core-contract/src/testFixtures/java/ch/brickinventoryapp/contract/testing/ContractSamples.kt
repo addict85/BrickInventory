@@ -54,7 +54,6 @@ import ch.brickinventoryapp.contract.DeleteWithQuantityResponse
 import ch.brickinventoryapp.contract.Deleted
 import ch.brickinventoryapp.contract.Done
 import ch.brickinventoryapp.contract.EmailPreview
-import ch.brickinventoryapp.contract.Endpoints
 import ch.brickinventoryapp.contract.ErrorResponse
 import ch.brickinventoryapp.contract.FigValuationItem
 import ch.brickinventoryapp.contract.FigsValuationResponse
@@ -968,18 +967,6 @@ fun testEmailPreview(
 ): EmailPreview = EmailPreview(
     success = success,
     username = username,
-)
-
-fun testEndpoints(
-    auth: JsonObject = JsonObject(emptyMap()),
-    api: String = "",
-    version: String = "",
-    endpoints: JsonObject = JsonObject(emptyMap()),
-): Endpoints = Endpoints(
-    auth = auth,
-    api = api,
-    version = version,
-    endpoints = endpoints,
 )
 
 fun testErrorResponse(
