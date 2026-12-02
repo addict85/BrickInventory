@@ -203,12 +203,12 @@ class LoginEdgeTest {
         val button = compose.onNode(hasText(text(R.string.login_button)) and hasClickAction())
         button.performScrollTo()
         button.assertIsEnabled()
-        assertTrue("No error before the tap", compose.onAllNodes(hasText(text(R.string.login_username_missing)))
+        assertTrue("No error before the tap", compose.onAllNodes(hasText(text(R.string.login_username_or_email_missing)))
             .fetchSemanticsNodes().isEmpty())
         button.performClick()
         compose.waitForIdle()
         assertEquals("With empty fields nothing goes out", 0, logins)
-        for (id in listOf(R.string.login_username_missing, R.string.login_password_missing)) {
+        for (id in listOf(R.string.login_username_or_email_missing, R.string.login_password_missing)) {
             assertEquals(text(id), 1, compose.onAllNodes(hasText(text(id))).fetchSemanticsNodes().size)
         }
     }

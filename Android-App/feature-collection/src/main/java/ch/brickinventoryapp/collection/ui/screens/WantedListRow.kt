@@ -54,9 +54,8 @@ internal fun WantedItemRow(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevation),
     ) {
-        // Without a price in the cache, the price job hasn't run since it was entered. "Price
-        // coming" then sits in the row with number and year: alone at the bottom right it left
-        // an empty line in the card.
+        // A missing price sits in the price slot, muted, as on the web: in the metadata line it read
+        // as a fourth attribute of the set and the slot stood empty.
         val price = w.marketPrice
         Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small),
@@ -83,7 +82,6 @@ internal fun WantedItemRow(
                             w.year?.toString(),
                             stringResource(if (w.condition == Condition.USED) R.string.condition_used
                                            else R.string.condition_new),
-                            if (price == null) stringResource(R.string.gallery_card_no_market) else null,
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -109,6 +107,10 @@ internal fun WantedItemRow(
                 // Market price instead of a button: taking it into the collection happens in the watchlist-item detail.
                 if (price != null) {
                     Text(fmtMoney(price, w.currency), fontWeight = FontWeight.Bold,
+                         maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.CenterVertically))
+                } else {
+                    Text(stringResource(R.string.gallery_card_no_market), style = MaterialTheme.typography.bodySmall,
+                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                          maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.CenterVertically))
                 }
             }

@@ -168,11 +168,12 @@ class AccountViewModel @Inject constructor(
         viewModelScope.launch { changePasswordWith(newValue, StepUpProof(current, code?.trim()?.ifBlank { null })) }
     }
 
-    override fun changePasswordStepped(newValue: String) = gate.run(asked = true) { proof -> changePasswordWith(newValue, proof) }
+    override fun changePasswordStepped(newValue: String, revokePasskeys: Boolean) =
+        gate.run(asked = true) { proof -> changePasswordWith(newValue, proof, revokePasskeys) }
 
-    private suspend fun changePasswordWith(newValue: String, proof: StepUpProof): Outcome.Failure? {
+    private suspend fun changePasswordWith(newValue: String, proof: StepUpProof, revokePasskeys: Boolean = false): Outcome.Failure? {
         _accountState.update { it.copy(save = Operation.Running, message = null) }
-        return when (val r = account.changePassword(proof.password.orEmpty(), newValue, proof.code, proof.passkey)) {
+        return when (val r = account.changePassword(proof.password.orEmpty(), newValue, proof.code, proof.passkey, revokePasskeys)) {
             is Outcome.Success -> {
                 sessionService.logout()
                 messages.show(Message.Resource(R.string.account_password_changed))

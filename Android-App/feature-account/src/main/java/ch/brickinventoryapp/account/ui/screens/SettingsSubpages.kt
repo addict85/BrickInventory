@@ -125,7 +125,8 @@ fun AccountRoute(
         AccountCard(
             accountUiState = accountUiState,
             onSave = { b, e, v, n -> account.saveProfile(b, e, v, n) },
-            onPassword = { newValue -> account.changePasswordStepped(newValue) },
+            passkeyCount = passkeysUiState.passkeys.size,
+            onPassword = { newValue, revokePasskeys -> account.changePasswordStepped(newValue, revokePasskeys) },
             onMessageRoute = { account.accountMessageRoute() },
         )
         SecondFactorCard(

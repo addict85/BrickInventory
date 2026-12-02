@@ -3,11 +3,14 @@ package ch.brickinventoryapp.account
 import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -17,14 +20,18 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
 import ch.brickinventoryapp.account.ui.screens.DeleteAllDataRoute
+import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.data.testing.testTrashRepository
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.ui.util.fmtTag
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +47,9 @@ import org.robolectric.annotation.Config
  *     proof" (DELETE before the step-up dialog, without a password)
  *   the passkeys hint shown only when `available == false` → red "the card says where new passkeys are set up"
  *   DeleteAllDataCard's button calling onDelete directly → red "emptying the collection asks once …"
+ *   PasskeyRow / DeviceRow gluing „noch nie“ / „nie“ into the dated template again → red "rows say never used …"
+ *   PasswordCard sending `false` instead of the ticked box → red "with passkeys the password change removes them …";
+ *     the row shown without passkeys → red "without passkeys the password change offers no removal"
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w411dp-h891dp-port-xxhdpi")
@@ -54,16 +64,19 @@ class AccountAccessCardsTest {
     @After
     fun tearDown() = world.close()
 
-    private fun show() {
+    private val onePasskey = """{"id":3,"name":"Pixel 8","transports":"internal","created_at":"2026-09-01T10:00:00Z","last_used":null}"""
+
+    private fun show(passkeys: String = onePasskey) {
         world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
             "email":"brickfan@example.org","email_verified":true}}"""
         world.paths.responses["/api/v2/auth/second-factor"] = """{"success":true,"active":false,"codes_left":0}"""
-        world.paths.responses["/api/v2/settings/tokens"] = """{"success":true,"tokens":[]}"""
-        world.paths.responses["/api/v2/auth/passkeys"] = """{"success":true,"available":true,"passkeys":[
-            {"id":3,"name":"Pixel 8","transports":"internal","created_at":"2026-09-01T10:00:00Z","last_used":null}]}"""
+        world.paths.responses["/api/v2/settings/tokens"] = """{"success":true,"tokens":[
+            {"token_id":"b2","label":"Galaxy Tab","created_at":"2026-06-12T10:00:00Z","last_used":null,"scope":"app"}]}"""
+        world.paths.responses["/api/v2/auth/passkeys"] = """{"success":true,"available":true,"passkeys":[$passkeys]}"""
+        world.paths.responses["/api/v2/auth/change-password"] = """{"success":true}"""
         world.paths.responses["/api/v2/auth/passkeys/3"] = """{"success":true,"deleted":1}"""
         world.paths.responses["/api/v2/inventory"] = """{"success":true,"sets":3,"parts":1,"minifigs":0,"trash":[11,12,13,14]}"""
-        val account = world.account()
+        account = world.account()
         val trash = world.t.track(TrashViewModel(testTrashRepository(world.t.api), world.t.sync, world.t.messages))
         compose.setContent {
             BrickInventoryManagerTheme {
@@ -71,14 +84,57 @@ class AccountAccessCardsTest {
                     dataDeletion = { DeleteAllDataRoute(trash) }, onBack = {})
             }
         }
-        world.settle("account page", { account.passkeys.value.passkeys.isNotEmpty() }, { account.passkeys.value })
+        world.settle("account page", { account.passkeys.value.available != null }, { account.passkeys.value })
     }
+
+    private lateinit var account: AccountViewModel
 
     private fun sent(request: String) = world.paths.requestsTo(request).size
 
     private fun tapInDialog(text: Int) {
         compose.onNode(hasText(ctx.getString(text)) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
         compose.waitForIdle()
+    }
+
+    /** New password twice, „Passwort ändern“, proof in the step-up dialog; returns the request body. */
+    private fun changePassword(): JSONObject {
+        fun field(label: Int) = compose.onAllNodes(hasSetTextAction() and hasText(ctx.getString(label)))[0]
+        field(R.string.account_password_new).performScrollTo().performTextInput("neues-passwort-12")
+        field(R.string.register_password_repeat).performScrollTo().performTextInput("neues-passwort-12")
+        compose.onNode(hasText(ctx.getString(R.string.account_password_button)) and hasClickAction()).performScrollTo().performClick()
+        world.settle("step-up dialog", { true }, { null })
+        compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.account_password_current)))
+            .performTextInput("Mein-Passwort-1")
+        tapInDialog(R.string.stepup_confirm)
+        val request = "POST /api/v2/auth/change-password"
+        world.settle("password changed", { sent(request) == 1 }, { world.paths.requests.toList() })
+        return JSONObject(world.paths.bodyBytes[world.paths.requests.indexOf(request)])
+    }
+
+    @Test
+    fun `with passkeys the password change removes them too unless unticked`() {
+        show()
+        compose.onNode(hasText(ctx.getString(R.string.account_password_revoke_passkeys)) and isToggleable())
+            .performScrollTo().assertIsOn()
+        assertTrue("passkeys go along by default", changePassword().getBoolean("passkeys_revoked"))
+    }
+
+    @Test
+    fun `without passkeys the password change offers no removal`() {
+        show(passkeys = "")
+        compose.onAllNodes(hasText(ctx.getString(R.string.account_password_revoke_passkeys))).assertCountEquals(0)
+        assertFalse(changePassword().optBoolean("passkeys_revoked", false))
+    }
+
+    /** Each row part is a whole phrase; glued together they read „zuletzt benutzt noch nie“, „läuft ab nie“. */
+    @Test
+    fun `rows say never used and no expiry in whole phrases`() {
+        show()
+        world.settle("devices", { account.devices.value.devices.isNotEmpty() }, { account.devices.value })
+        compose.onNodeWithText(ctx.getString(R.string.passkeys_row_hint_unused, fmtTag("2026-09-01T10:00:00Z")))
+            .performScrollTo()
+        compose.onNodeWithText(ctx.getString(R.string.tokens_row_hint, fmtTag("2026-06-12T10:00:00Z"),
+            ctx.getString(R.string.tokens_unused), ctx.getString(R.string.tokens_never))).performScrollTo()
     }
 
     @Test

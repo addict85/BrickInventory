@@ -40,8 +40,8 @@ internal interface PasskeysActions {
 
 /** The step-up dialog of the takeover steps (StepUpGate) and the password change that uses it. */
 internal interface StepUpActions {
-    /** From the settings: the dialog asks for the proof first. */
-    fun changePasswordStepped(newValue: String)
+    /** From the settings: the dialog asks for the proof first. [revokePasskeys]: remove all passkeys too. */
+    fun changePasswordStepped(newValue: String, revokePasskeys: Boolean)
     fun stepUpConfirm(value: String)
     fun stepUpCancel()
 

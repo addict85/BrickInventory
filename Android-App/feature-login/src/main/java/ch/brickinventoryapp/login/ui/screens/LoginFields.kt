@@ -69,7 +69,11 @@ internal fun LoginFields(
     }
     CredentialFields(input, typed, codeNeeded, tried, focusMgr, logIn)
 
-    state.login.errorMessage?.let { FormMessage(it.sentence(), error = true) }
+    // The server cannot tell "wrong password" from "code needed", so after such a refusal the form says
+    // both in error style: grey text under the code field was easy to miss after a typo.
+    val error = state.login.errorMessage?.sentence()
+        ?: if (codeNeeded && !state.login.running) stringResource(R.string.login_code_or_password) else null
+    error?.let { FormMessage(it, error = true) }
 
     FullAccessSection(state.fullAccess, actions::setFullAccess)
 
@@ -97,9 +101,9 @@ private fun CredentialFields(
     val passwordMissing = tried && input.password.isBlank()
     OutlinedTextField(
         value = input.username, onValueChange = { onInput(input.copy(username = it)) },
-        label = { Text(stringResource(R.string.login_username)) },
+        label = { Text(stringResource(R.string.login_username_or_email)) },
         isError = nameMissing,
-        supportingText = if (nameMissing) ({ Text(stringResource(R.string.login_username_missing)) }) else null,
+        supportingText = if (nameMissing) ({ Text(stringResource(R.string.login_username_or_email_missing)) }) else null,
         leadingIcon = { Icon(Icons.Default.Person, null) },
         // For the password manager: it only fills what it recognizes as a sign-in field.
         modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Username }, singleLine = true,
@@ -123,13 +127,13 @@ private fun CredentialFields(
             }),
     )
 
-    // Only visible once the server asks; it cannot tell "wrong password" from "code needed", so the
-    // hint names both. Text instead of number: a recovery code (letters) fits in it too.
+    // Only visible once the server asks; the message above the button says why.
+    // Text instead of number: a recovery code (letters) fits in it too.
     if (codeNeeded) {
         OutlinedTextField(
             value = input.code, onValueChange = { onInput(input.copy(code = it.take(24))) },
             label = { Text(stringResource(R.string.login_code_optional)) },
-            supportingText = { Text(stringResource(R.string.login_code_or_password)) },
+            supportingText = { Text(stringResource(R.string.login_code_only_if_set_up)) },
             leadingIcon = { Icon(Icons.Default.Key, null) },
             // No SmsOtpCode: the code comes from an authenticator app, not by SMS, and
             // Compose has no autofill type for TOTP. The system otherwise offered SMS codes.

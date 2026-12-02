@@ -1,6 +1,8 @@
 package ch.brickinventoryapp.login
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -26,6 +28,8 @@ import org.robolectric.RobolectricTestRunner
  *
  * Counter-check (Robolectric, measured red 01.12.2026): the login button requiring a non-blank code
  * again once the field is shown → red “an empty code field does not block the sign-in” (no call).
+ * Counter-check (seen red 02.12.2026): the refusal back as grey supporting text under the code field
+ * instead of the announced form message → red “a refused sign-in is announced as an error …”.
  */
 @RunWith(RobolectricTestRunner::class)
 class LoginOptionalCodeTest {
@@ -57,5 +61,20 @@ class LoginOptionalCodeTest {
         compose.onNode(hasText(ctx.getString(R.string.login_button)) and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(listOf(Triple("anna", "richtig-richtig-1", null)), calls)
+    }
+
+    @Test
+    fun `a refused sign-in is announced as an error above the button, the code field only hints`() {
+        compose.setContent {
+            BrickInventoryManagerTheme {
+                LoginScreen(
+                    LoginScreenState(serverUrl = "https://brick.example.org", codeNeeded = true, registrationOpen = false),
+                    object : LoginActions {},
+                )
+            }
+        }
+        compose.onNode(hasText(ctx.getString(R.string.login_code_or_password)) and
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion), useUnmergedTree = true).assertExists()
+        compose.onNodeWithText(ctx.getString(R.string.login_code_only_if_set_up), useUnmergedTree = true).assertExists()
     }
 }

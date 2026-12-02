@@ -78,7 +78,7 @@ class CoreFlowsOnTheDeviceTest {
                 },
             )
         }
-        compose.onNodeWithText(ctx.getString(R.string.login_username)).performTextInput("brickfan")
+        compose.onNodeWithText(ctx.getString(R.string.login_username_or_email)).performTextInput("brickfan")
         compose.onNodeWithText(ctx.getString(R.string.login_password)).performTextInput("secret-1")
         compose.onNode(hasText(ctx.getString(R.string.login_button)) and hasClickAction())
             .performScrollTo().performClick()

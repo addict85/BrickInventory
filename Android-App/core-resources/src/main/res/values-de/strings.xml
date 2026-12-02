@@ -28,15 +28,18 @@
     <!-- ══════════════ Login screen ══════════════ -->
     <string name="login_title">Bei deinem Server anmelden</string>
     <string name="login_username">Benutzername</string>
+    <string name="login_username_or_email">Benutzername oder E-Mail</string>
     <string name="login_password">Passwort</string>
     <string name="login_button">Anmelden</string>
     <string name="login_username_missing">Benutzername eingeben</string>
+    <string name="login_username_or_email_missing">Benutzername oder E-Mail eingeben</string>
     <string name="login_password_missing">Passwort eingeben</string>
     <string name="login_code_missing">Den Code aus der Authenticator-App eingeben</string>
     <string name="login_code">Code aus der Authenticator-App</string>
     <string name="login_code_hint">Oder einer deiner Wiederherstellungscodes</string>
     <string name="login_code_optional">Code (falls eingerichtet)</string>
-    <string name="login_code_or_password">Passwort falsch oder Code nötig. Ohne zweiten Faktor das Feld leer lassen.</string>
+    <string name="login_code_or_password">Passwort falsch oder Code nötig. Ohne zweiten Faktor das Codefeld leer lassen.</string>
+    <string name="login_code_only_if_set_up">Nur nötig, wenn ein zweiter Faktor eingerichtet ist.</string>
     <string name="login_passkey">Mit Passkey anmelden</string>
     <string name="login_passkey_instead_of_code">Passkey statt Code verwenden</string>
     <string name="login_passkey_none">Auf diesem Gerät ist kein Passkey für diesen Server gespeichert.</string>
@@ -127,7 +130,8 @@
     <!-- ══════════════ Gallery screen ══════════════ -->
     <string name="gallery_search_placeholder">Suchen…</string>
     <string name="gallery_no_sets">Noch keine Sets</string>
-    <string name="gallery_empty_hint">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der kostenlose Rebrickable-Schlüssel: Trage ihn in der Web-App ein.</string>
+    <string name="gallery_empty_hint">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der Rebrickable-Schlüssel. Den trägt die Person ein, die den Server verwaltet.</string>
+    <string name="gallery_empty_hint_admin">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der kostenlose Rebrickable-Schlüssel: Trage ihn in der Web-App ein.</string>
     <string name="gallery_add_first">Erstes Set hinzufügen</string>
     <string name="gallery_no_results">Keine Treffer für „%1$s“</string>
     <string name="gallery_quantity_badge">×%1$d</string>
@@ -707,9 +711,11 @@
     <string name="login_full_access_hint">Nur nötig, um auf diesem Gerät Konten, Designs oder den Server zu verwalten. Zum Sammeln braucht es das nicht.</string>
     <string name="tokens_full_access">Vollzugriff</string>
     <string name="tokens_already_gone">Dieses Gerät war schon abgemeldet.</string>
-    <string name="tokens_never">nie</string>
-    <string name="tokens_unused">noch nie</string>
-    <string name="tokens_row_hint">Angemeldet am %1$s · zuletzt aktiv %2$s · läuft ab %3$s</string>
+    <string name="tokens_never">läuft nicht ab</string>
+    <string name="tokens_unused">noch nie benutzt</string>
+    <string name="tokens_row_hint">Angemeldet am %1$s · %2$s · %3$s</string>
+    <string name="tokens_last_active">zuletzt aktiv %1$s</string>
+    <string name="tokens_expires">läuft ab %1$s</string>
     <string name="tokens_revoke_title">Gerät abmelden?</string>
     <string name="tokens_revoke_text">„%1$s“ wird abgemeldet. Wer dieses Gerät benutzt, muss sich neu anmelden.</string>
     <string name="tokens_revoke_confirm">Abmelden</string>
@@ -764,6 +770,8 @@
     <string name="account_password_hint">Alle Geräte dieses Kontos werden abgemeldet – auch diese App. Du musst dich danach neu anmelden.</string>
     <string name="account_password_changed">Passwort geändert. Bitte melde dich neu an.</string>
     <string name="account_password_button">Passwort ändern</string>
+    <string name="account_password_revoke_passkeys">Auch alle Passkeys entfernen</string>
+    <string name="account_password_revoke_passkeys_hint">Empfohlen: Ein Passkey, den jemand Fremdes angelegt hat, bliebe sonst gültig. Abwählen, wenn du nur dein Passwort erneuerst.</string>
     <string name="start_password_title">Startpasswort ersetzen</string>
     <string name="start_password_text">Dieses Konto meldet sich noch mit dem Startpasswort an, mit dem es angelegt wurde. Wähle zuerst ein eigenes Passwort. Danach meldest du dich mit dem neuen an.</string>
     <string name="start_password_different">Die beiden Eingaben unterscheiden sich.</string>
@@ -961,7 +969,7 @@
     <string name="zf_required_title">Zweiten Faktor einrichten</string>
     <string name="zf_required_text">Neben dem Passwort verlangt der Server dann einen Code aus einer Authenticator-App. Bis er eingerichtet ist, bleibt der Rest der App gesperrt.</string>
     <string name="zf_required_password">Zuerst mit dem Passwort bestätigen; danach zeigt die App den Schlüssel für die Authenticator-App.</string>
-    <string name="zf_required_codes_title">Codes für den Notfall</string>
+    <string name="zf_required_codes_title">Wiederherstellungscodes</string>
     <string name="zf_required_next">Weiter zur App</string>
     <plurals name="zf_active">
         <item quantity="one">Eingerichtet · noch %d Wiederherstellungscode</item>
@@ -1156,7 +1164,7 @@
     <string name="zf_codes_saved">Ich habe die Codes sicher abgelegt</string>
     <string name="zf_step_password">Passwort</string>
     <string name="zf_step_app_title">Authenticator-App</string>
-    <string name="zf_step_codes">Notfallcodes</string>
+    <string name="zf_step_codes">Wiederherstellungscodes</string>
     <string name="account_profile_title">Profil</string>
     <string name="alerts_list_title">Deine Alarme</string>
     <string name="alerts_delete_for">Preisalarm für %1$s löschen</string>
@@ -1331,6 +1339,7 @@
     <string name="passkeys_hint">Anmelden ohne Passwort mit Fingerabdruck, Gesicht oder Geräte-PIN. Mit eingeschaltetem zweitem Faktor ersetzt ein Passkey auch den Code.</string>
     <string name="passkeys_none">Noch kein Passkey eingerichtet.</string>
     <string name="passkeys_row_hint">Eingerichtet am %1$s · zuletzt benutzt %2$s</string>
+    <string name="passkeys_row_hint_unused">Eingerichtet am %1$s · noch nie benutzt</string>
     <string name="passkeys_remove_for">Passkey „%1$s“ entfernen</string>
     <string name="passkeys_remove_title">Passkey entfernen?</string>
     <string name="passkeys_remove_text">„%1$s“ kann danach nicht mehr anmelden. Im nächsten Schritt bestätigst du mit deinem Passwort, deinem Code oder einem Passkey.</string>

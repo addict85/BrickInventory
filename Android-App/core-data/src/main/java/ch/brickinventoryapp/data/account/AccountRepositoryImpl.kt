@@ -177,9 +177,11 @@ internal class AccountRepositoryImpl @Inject constructor(
                 lastName = change.lastName, passwordCurrent = proof.password, code = proof.code, passkey = passkeyJson(proof.passkey)))
         }.promised({ it.success }) { ProfileSaved(newAddress = it.emailChanged == true, mailSent = it.emailSent == true) }
 
-    override suspend fun changePassword(current: String, newValue: String, code: String?, passkey: String?): Outcome<Unit> =
+    override suspend fun changePassword(current: String, newValue: String, code: String?, passkey: String?,
+                                        revokePasskeys: Boolean): Outcome<Unit> =
         safeCall {
-            api.changePassword(PasswordChange(current = current, newPassword = newValue, code = code, passkey = passkeyJson(passkey)))
+            api.changePassword(PasswordChange(current = current, newPassword = newValue, code = code,
+                passkey = passkeyJson(passkey), passkeysRevoked = revokePasskeys))
         }.done()
 
     override suspend fun deleteAccount(proof: StepUpProof): Outcome<Unit> =
