@@ -1,6 +1,7 @@
 import { emit } from './js/events.js';
 import { SafeHtml } from './js/escaping.js';
 import { COLOR_WORDS_DE, COLOR_PREFIX_DE } from './color-words.js';
+import { CATEGORY_WORDS_DE, CATEGORY_PREFIX_DE } from './category-words.js';
 
 // Minimal translation system: t('key', {name}) delivers the text. The language is remembered in localStorage
 // so that nothing is delayed on the next load. Only the active language is delivered.
@@ -202,6 +203,33 @@ export function colorName(en) {
     joinNext = COLOR_PREFIX_DE.has(cur);
   }
   return res.replace(/\s{2,}/g, ' ').trim();
+}
+
+/**
+ * Part category name in the UI language, word by word like the app's CategoryGerman: „Bricks Sloped“ →
+ * „Steine schräg“. Commas and dashes stay as separators; unknown words stay English. The vocabulary is
+ * generated from shared/category-words.json, the same source as the app's.
+ * @param {string | null | undefined} en
+ * @returns {string}
+ */
+export function categoryName(en) {
+  if (!en) return '';
+  if (LANG !== 'de') return en;
+  const text = String(en).trim();
+  const words = text.split(/\s+|,|-/).filter(w => w.trim());
+  const separators = [...text.matchAll(/\s*(,|-)\s*|\s+/g)].map(m => m[0].trim());
+  const german = (/** @type {string} */ w) =>
+    Object.hasOwn(CATEGORY_WORDS_DE, w.toLowerCase()) ? CATEGORY_WORDS_DE[w.toLowerCase()] : undefined;
+  let res = '';
+  words.forEach((word, i) => {
+    const before = i > 0 ? german(words[i - 1]) : undefined;
+    if (i > 0 && !(before && CATEGORY_PREFIX_DE.has(before))) {
+      const sep = separators[i - 1] ?? '';
+      res += sep === '' ? ' ' : sep === ',' ? ', ' : ` ${sep} `;
+    }
+    res += german(word) ?? word;
+  });
+  return res;
 }
 
 /** Rewrite an element with data-i18n. @param {HTMLElement} el */

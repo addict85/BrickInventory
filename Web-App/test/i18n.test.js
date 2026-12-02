@@ -18,6 +18,9 @@
  *      CDN address via the proxy itself (bilder-proxy-oberflaeche D).
  *   E  (30.11.2026) de.js reset.invalid_token back to “Ungültiger Token.” → red: “the German texts
  *      … plain language”
+ *   G  (02.12.2026) katName() returns `label` instead of categoryName(label) → red: “category names: …”
+ *      (de); categoryName() without `if (LANG !== 'de') return en;` → red: the same check (en);
+ *      `', '` for a comma replaced by `' , '` → red: the same check (de, „Stangen, Leitern …“)
  *   F  (16.11.2026) users.role.user (de) back to “Benutzer” → red: “the roles are called …”; maillink.cancel.ok back to “übrigen Verwalter”, FEHLER.admins_only (de)
  *      back to “Nur für Admins”, settings.admins_only (en) back to “Admins only” → each red: “the roles are called …”
  */
@@ -93,6 +96,8 @@ test('catalog keys present', () => {
 });
 
 const GRAY = 'Dark Bluish Gray';
+const SLOPED = 'Bricks Sloped';
+const BARS = 'Bars, Ladders and Fences';
 const COLORS = {
   '/v2/parts': {
     success: true,
@@ -106,6 +111,7 @@ const COLORS = {
         color_id: 72,
         color_name: GRAY,
         color_hex: '6C6E68',
+        category_name: SLOPED,
         total_quantity: 2,
       },
     ],
@@ -115,6 +121,13 @@ const COLORS = {
     colors: [{ color_name: GRAY, color_hex: '6C6E68', unique_parts: 1, total_quantity: 2 }],
   },
   '/v2/parts/brick-colors': { success: true, colors: [{ id: 72, name: GRAY, hex: '6C6E68' }] },
+  '/v2/parts/categories': {
+    success: true,
+    categories: [
+      { category_name: SLOPED, label: SLOPED, unique_parts: 1, total_quantity: 2 },
+      { category_name: BARS, label: BARS, unique_parts: 0, total_quantity: 0 },
+    ],
+  },
 };
 
 test('color names: displayed in German, stored and filtered in English', async () => {
@@ -142,6 +155,31 @@ test('color names: displayed in German, stored and filtered in English', async (
       const filter = [...d.querySelectorAll('#parts-color option')].find(o => o.value === GRAY);
       assert.ok(filter, 'The filter value stays English');
       assert.match(filter.textContent, new RegExp(`^${visible} `), `${language}: Filterbeschriftung`);
+    } finally {
+      w.close();
+    }
+  }
+});
+
+test('category names: displayed in German, filtered in English', async () => {
+  for (const [language, visible] of /** @type {[string, string[]][]} */ ([
+    ['de', ['Steine schräg', 'Stangen, Leitern und Zäune']],
+    ['en', [SLOPED, BARS]],
+  ])) {
+    const { w, d } = await openUi(COLORS, { language });
+    try {
+      await switchTab(w, 'parts');
+      assert.ok(await waitFor(() => d.querySelectorAll('#parts-cat option').length > 2));
+      const options = [...d.querySelectorAll('#parts-cat option')].filter(o => o.value);
+      // The filter value goes to the comparison with the English data.
+      assert.deepEqual(
+        options.map(o => [o.value, o.textContent.trim()]),
+        [
+          [SLOPED, visible[0]],
+          [BARS, visible[1]],
+        ],
+        language,
+      );
     } finally {
       w.close();
     }
