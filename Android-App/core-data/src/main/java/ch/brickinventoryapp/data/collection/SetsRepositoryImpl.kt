@@ -29,13 +29,13 @@ import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.model.local.Local
+import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.FilterColumns
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
-import ch.brickinventoryapp.model.local.StockKind
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
