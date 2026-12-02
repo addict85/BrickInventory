@@ -10,7 +10,9 @@ kennt einen anderen, ohne Ausnahme; was mehrere Bereiche zeigen, liegt im Kernmo
 `build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/edges/ModuleEdges.kt`:
 Die Aufgabe `moduleEdgesCheck` (an `check`, in der CI für alle Module) prüft die
 Kanten aus den Build-Dateien gegen diese Regel; `ModuleEdges.withoutUi` verbietet Compose
-in den Modulen unter dem Zustand schon beim Anwenden des Plugins.
+in den Modulen unter dem Zustand schon beim Anwenden des Plugins. Die Regel selbst prüfen
+Tabellentests (`build-logic/convention/src/test/.../ModuleEdgesTest.kt`); `./gradlew moduleEdgesCheck`
+führt sie vor den Modulen aus.
 
 Den gemeinsamen Android-Block setzen Konventions-Plugins aus `build-logic/`
 (ein eigener Gradle-Bau, eingebunden in `settings.gradle.kts`, Plugin-IDs im
