@@ -14,7 +14,7 @@ fun TrashEntry.asView() = TrashItemView(
     number = number,
     // The server sends a part's colour apart from its name (English, for translating); joined
     // here, the list reads as it did before the split.
-    label = listOfNotNull(label, colorName).joinToString(" · ").ifEmpty { null },
+    label = listOfNotNull(label, colorName.ifEmpty { null }).joinToString(" · ").ifEmpty { null },
     count = count,
     purgeAt = parseInstant(purgeAt),
 )

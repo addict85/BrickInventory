@@ -93,7 +93,7 @@ export interface TrashRow {
   number: string;
   color_id: number | null;
   label: string | null;
-  color_name: string | null;
+  color_name: string;
   rows: Record<string, { quantity?: unknown }[]> | null;
   deleted_at: string;
   purge_at: string;
@@ -102,7 +102,7 @@ export interface TrashRow {
 export function entries(db: DbInterface, uids: number[], retentionDays: number) {
   return db.all<TrashRow>(
     // Older part labels end in " · <English colour>"; cut it off so the colour shows once, translated.
-    `SELECT t.id, t.user_id, t.type, t.number, t.color_id, c.name AS color_name, t.rows, t.deleted_at,
+    `SELECT t.id, t.user_id, t.type, t.number, t.color_id, COALESCE(c.name, '') AS color_name, t.rows, t.deleted_at,
             CASE WHEN t.type = 'teil' AND c.name IS NOT NULL AND right(t.label, length(c.name) + 3) = ' · ' || c.name
                  THEN left(t.label, -(length(c.name) + 3)) ELSE t.label END AS label,
             t.deleted_at + make_interval(days => $2) AS purge_at

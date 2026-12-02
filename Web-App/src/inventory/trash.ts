@@ -86,7 +86,7 @@ export interface TrashEntry {
   type: Kind;
   number: string;
   color_id: number | null;
-  color_name: string | null;
+  color_name: string;
   label: string | null;
   count: number;
   deleted_at: string;

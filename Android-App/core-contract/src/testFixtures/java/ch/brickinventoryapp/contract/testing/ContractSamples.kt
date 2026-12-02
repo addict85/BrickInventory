@@ -3453,7 +3453,7 @@ fun testTrashEntry(
     type: String = "",
     number: String = "",
     colorId: Int? = null,
-    colorName: String? = null,
+    colorName: String = "",
     label: String? = null,
     count: Int = 0,
     userId: Int = 0,

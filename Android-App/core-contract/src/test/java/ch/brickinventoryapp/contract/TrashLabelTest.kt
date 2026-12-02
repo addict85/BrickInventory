@@ -29,7 +29,7 @@ class TrashLabelTest {
 
     @Test
     fun `a set has no colour and no label stays empty`() {
-        assertEquals("Colosseum", entry(""""label":"Colosseum","color_id":null,"color_name":null""").label)
-        assertNull(entry(""""label":null,"color_id":null,"color_name":null""").label)
+        assertEquals("Colosseum", entry(""""label":"Colosseum","color_id":null,"color_name":""""").label)
+        assertNull(entry(""""label":null,"color_id":null,"color_name":""""").label)
     }
 }

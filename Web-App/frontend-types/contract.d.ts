@@ -2352,7 +2352,7 @@ export type TrashEntry = {
   type: 'set' | 'teil' | 'figur';
   number: string;
   color_id: number | null;
-  color_name: string | null;
+  color_name: string;
   label: string | null;
   count: number;
   user_id: number;

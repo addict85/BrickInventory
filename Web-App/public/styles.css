@@ -722,8 +722,6 @@
     .rb{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:var(--fs-0);font-weight:600}
     .ra{background:var(--a100);color:var(--a-text)}.rv{background:var(--p100);color:var(--p600)}.ru{background:var(--s100);color:var(--s600)}
     .roles-cell{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-    /* At 320 px and 200 % "Administrator" is wider than the card: then the word breaks instead of sticking out. */
-    .roles-cell .rb{max-width:100%;overflow-wrap:break-word}
     .cond-badge{font-size:var(--fs-0);padding:1px 5px;border-radius:10px;font-weight:600;display:inline-block;white-space:nowrap}
     .cond-new{background:var(--b100);color:var(--b700)}
     /* clip instead of hidden: with hidden the bottom edge counts as baseline and the badge sat lower next to "New". */
@@ -952,6 +950,8 @@ input.search-field{width:220px}
 .color-mut{color:var(--mut)}
 .color-primary{color:var(--b600)}
 .value-primary{font-weight:700;color:var(--price,var(--txt))}
+/* The chart's current value doubles as the legend of the value line, so it takes the line's colour. */
+#portfolio-current{color:var(--chart-value)}
 /* Amounts in the text colour: blue is for links, and a blue figure invited a click that did nothing.
    The highlighted finance tile keeps the accent; a theme may still set --price. */
 .price{font-weight:600;color:var(--price,var(--txt))}
@@ -1634,7 +1634,8 @@ html:has(#tab-profile.active,#tab-monitor.active){scroll-padding-top:calc(var(--
 #ap-color-select{height:max(38px,2.6em);padding:.45rem .7rem;flex:1}
 .wanted-detail-links{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin-top:.5rem}
 .wanted-detail-links a{font-weight:600;display:inline-flex;align-items:center;gap:4px;min-height:24px}
-.wanted-detail-footer{flex-wrap:nowrap;align-items:center}
+/* One row where it fits; with large text the primary button moves below instead of breaking its words. */
+.wanted-detail-footer{flex-wrap:wrap;align-items:center}
 .skeleton-value{display:inline-block;width:4.5rem;height:.9em;margin:0;vertical-align:middle}
 .wanted-take-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:12px}
 .catalog-detail-buttons{display:flex;width:100%}

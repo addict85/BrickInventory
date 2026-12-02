@@ -293,12 +293,13 @@
   .dt td[data-label=""] { justify-content: flex-end; }
   /* Wanted detail: the menu shrinks to its icon so the primary action keeps one line next to it. */
   .wanted-detail-footer .more-word { display: none; }
+  .wanted-detail-links a { min-height: 44px; }
   .wanted-detail-footer > .btn.bp { flex: 1 1 auto; justify-content: center; }
   /* Devices: two lines per device (name, last use) and the logout button; the rest behind "Details". */
   .dt-devices tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; align-items: center; }
   .dt-devices td.device-name { grid-column: 1; justify-content: flex-start; text-align: left; flex-wrap: wrap; gap: .25rem .4rem; border: none; padding-bottom: 0; }
-  .dt-devices td.device-summary { display: flex; grid-column: 1; justify-content: flex-start; gap: .75rem; text-align: left; color: var(--mut); font-size: var(--fs-1); border: none; padding-top: .1rem; flex-wrap: nowrap; white-space: nowrap; }
-  .dt-devices td.device-summary .close-view { min-height: 32px; }
+  .dt-devices td.device-summary { display: flex; grid-column: 1; justify-content: flex-start; gap: .75rem; text-align: left; color: var(--mut); font-size: var(--fs-1); border: none; padding-top: .1rem; }
+  .dt-devices td.device-summary .close-view { min-width: 44px; }
   .dt-devices td.device-action { grid-column: 2; grid-row: 1 / span 2; border: none; }
   .dt-devices :is(td.device-name, td.device-summary, td.device-action)::before { content: none; }
   .dt-devices td.device-detail { grid-column: 1 / -1; display: none; }

@@ -24929,10 +24929,7 @@
             ]
           },
           "color_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           },
           "label": {
             "type": [
