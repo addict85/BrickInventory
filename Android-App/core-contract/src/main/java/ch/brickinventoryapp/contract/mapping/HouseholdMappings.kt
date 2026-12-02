@@ -48,6 +48,7 @@ fun Storage.asView() = LocationView(
     location = location,
     sets = sets,
     parts = parts,
+    minifigs = minifigs ?: 0,
 )
 
 fun StorageEntry.asView() = LocationEntryView(

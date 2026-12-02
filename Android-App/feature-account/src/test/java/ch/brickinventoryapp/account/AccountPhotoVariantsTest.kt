@@ -91,9 +91,11 @@ class AccountPhotoVariantsTest {
     private fun locationsPhoto(name: String, font: Float, dark: Boolean = false) {
         world.paths.responses["/api/v2/storage/locations"] = """{"success":true,"locations":[
             {"id":3,"name":"Keller"},{"id":4,"name":"Estrich"},{"id":5,"name":"Regal Wohnzimmer"}]}"""
+        world.paths.responses["/api/v2/storage"] = """{"success":true,"locations":[
+            {"location":"Keller","sets":3,"parts":12,"minifigs":2},{"location":"Regal Wohnzimmer","sets":1,"parts":0,"minifigs":0}]}"""
         // Load before showing: show() waits for the data before setContent.
         val vm = world.settings().also { it.loadOwnLocations() }
-        studio.show(name, dark = dark, font = font, ready = { vm.storageState.value.own.size == 3 }, condition = { vm.storageState.value }) {
+        studio.show(name, dark = dark, font = font, ready = { vm.storageState.value.own.size == 3 && vm.storageState.value.occupancy != null }, condition = { vm.storageState.value }) {
             LocationsRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }
         studio.pause()

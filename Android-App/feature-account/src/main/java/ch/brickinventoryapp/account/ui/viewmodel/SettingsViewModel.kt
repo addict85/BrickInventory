@@ -8,10 +8,12 @@ import ch.brickinventoryapp.dataapi.alarm.AlarmInput
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.parts.StorageLocationsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
+import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.LocationEntryView
+import ch.brickinventoryapp.model.domain.LocationView
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
@@ -65,9 +67,18 @@ public class SettingsViewModel @Inject constructor(
     /** The storage-locations page reads it; whoever opens it gets their own locations fresh. */
     private fun withoutGone(st: StorageUiState, gone: LocationEntryView?): StorageUiState =
         if (gone == null) st else st.copy(own = st.own.filterNot { it.id == gone.id })
-    override val storageState: StateFlow<StorageUiState> = combine(filter.storageState, locationRoute.value, ::withoutGone)
-        .refreshingOn(flowOf(Unit)) { loadOwnLocations() }
-        .stateIn(viewModelScope, WHILE_SHOWN, withoutGone(filter.storageState.value, locationRoute.value.value))
+    /** Own scope only, as on the web: the page manages one's own locations, not the household's. */
+    private val occupancy = MutableStateFlow<Map<String, LocationView>?>(null)
+
+    private suspend fun loadOccupancy() {
+        val r = parts.getLocations(AccountSelection.Own)
+        if (r is Outcome.Success) occupancy.value = r.data.associateBy { it.location }
+    }
+
+    override val storageState: StateFlow<StorageUiState> =
+        combine(filter.storageState, locationRoute.value, occupancy) { st, gone, occ -> withoutGone(st, gone).copy(occupancy = occ) }
+            .refreshingOn(flowOf(Unit)) { loadOwnLocations(); viewModelScope.launch { loadOccupancy() } }
+            .stateIn(viewModelScope, WHILE_SHOWN, withoutGone(filter.storageState.value, locationRoute.value.value))
 
     init {
         logoutSequence(session) { reset() }
@@ -193,6 +204,8 @@ public class SettingsViewModel @Inject constructor(
             val (succeeded, error) = perform()
             if (!succeeded) { messages.show(error); return@launch }
             filter.ownLocationsNew()
+            // A rename moves the occupancy to the new name.
+            loadOccupancy()
         }
     }
 
@@ -204,5 +217,6 @@ public class SettingsViewModel @Inject constructor(
 
     private fun reset() {
         _alarmOverview.value = AlarmOverviewUiState()
+        occupancy.value = null
     }
 }
