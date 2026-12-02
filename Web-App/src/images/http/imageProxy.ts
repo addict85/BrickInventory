@@ -399,7 +399,7 @@ function forward(
     r.discard();
     imgProxyFailures.other++;
     imgProxyFailures.lastError = `Kein Bild (${mime}) — ${url}`;
-    log.warn(`[img-proxy] Antwort ist kein Bild (${mime}): ${url}`);
+    log.warn(`[img-proxy] response is not an image (${mime}): ${url}`);
     return res.status(415).end();
   }
 

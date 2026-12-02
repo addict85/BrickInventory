@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { jobKind, type Login } from '../jobQueue';
+import { jobKind, type JobKindRegistration } from '../jobQueue';
 import { PricesReload } from './priceItems';
 import { reloadPrices } from './reloadPrices';
 import { runPriceRefresh } from './priceRun';
@@ -15,7 +15,7 @@ declare module '../jobQueue/jobs' {
   }
 }
 
-export function financesJobTypes(k: FinancesContext): Login[] {
+export function financesJobKinds(k: FinancesContext): JobKindRegistration[] {
   return [
     jobKind({ kind: 'exchange_rates', payload: EMPTY, run: (_n, l) => rateJob(k, undefined, l) }),
     jobKind({

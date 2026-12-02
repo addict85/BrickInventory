@@ -12,7 +12,7 @@ import * as gainLossService from './calculation/profitLoss';
 import * as prices from './calculation/prices';
 import * as priceRunService from './priceRun';
 import * as priceRule from './priceRule';
-import { financesJobTypes } from './jobTypes';
+import { financesJobKinds } from './jobKinds';
 import * as exchangeRatesService from './exchangeRates';
 import * as priceAlert from './priceAlert';
 import { access, type FinancesDependencies, type FinancesContext } from './context';
@@ -65,7 +65,7 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
       purchasePriceFromInput: bound(k)(priceRule.purchasePriceFromInput),
       manualPurchasePrice: bound(k)(priceRule.manualPurchasePrice),
       scheduleRateFetch: bound(k)(exchangeRatesService.scheduleRateFetch),
-      jobKinds: () => financesJobTypes(k),
+      jobKinds: () => financesJobKinds(k),
     }),
     inspect,
   );

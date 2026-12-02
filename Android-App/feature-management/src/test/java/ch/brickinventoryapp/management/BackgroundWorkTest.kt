@@ -11,6 +11,7 @@ import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.management.ui.screens.jobKindText
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringViewModel
 import ch.brickinventoryapp.model.domain.JobStatus
+import ch.brickinventoryapp.model.domain.TextPartView
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +56,7 @@ class BackgroundWorkTest {
         "jobs":[
           {"id":"17","type":"images","status":"running","attempts":1,"max_attempts":5,"due_at":"2026-10-30T10:00:00Z",
            "deadline_at":null,"started_at":"2026-10-30T10:00:05Z","created_at":"2026-10-30T09:59:00Z","updated_at":null,
-           "progress":{"done":3,"total":12,"text":"Bilder"},"error_message":null,"user_id":4,"scheduled":false,"set_number":"75192-1"},
+           "progress":{"done":3,"total":12,"text":"Bilder","parts":[{"code":"loaded","values":{"n":3,"total":12}}]},"error_message":null,"user_id":4,"scheduled":false,"set_number":"75192-1"},
           {"id":"18","type":"prices","status":"error","attempts":3,"max_attempts":3,"due_at":"2026-10-30T11:00:00Z",
            "deadline_at":null,"started_at":null,"created_at":"2026-10-30T09:00:00Z","updated_at":null,
            "progress":null,"error_message":"BrickLink antwortet nicht","user_id":null,"scheduled":true,"set_number":null}],
@@ -83,7 +84,8 @@ class BackgroundWorkTest {
         val a = vm.background.value.view!!
         val (running, error) = a.jobs
         assertEquals(JobStatus.RUNNING, running.status)
-        assertEquals("3/12 · Bilder", running.progressText)
+        assertEquals("3/12", running.progressCount)
+        assertEquals(listOf(TextPartView("loaded", mapOf("n" to "3", "total" to "12"))), running.progressParts)
         assertEquals(R.string.kind_images, jobKindText(running.kind))
         assertTrue(running.cancellable); assertFalse(running.retryable)
         assertFalse(error.cancellable); assertTrue(error.retryable)

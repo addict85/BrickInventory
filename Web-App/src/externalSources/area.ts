@@ -61,4 +61,4 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
   return Object.assign(services, { over: (_db: Db) => services });
 }
 
-export type ForeignSourcesServices = ReturnType<typeof createForeignSources>;
+export type ExternalSourcesServices = ReturnType<typeof createForeignSources>;

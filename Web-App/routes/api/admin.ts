@@ -59,7 +59,7 @@ export function buildAdminRouter(
     const sets = Array.isArray(req.input.set_numbers) ? req.input.set_numbers.map(String) : null;
     const removed = await d.management.forgetImageMisses(sets, req.input.thumbs === true);
     // The other processes refresh the marker from the table every five minutes.
-    return { removed, hint: 'Greift in allen Arbeitsprozessen binnen fünf Minuten.' };
+    return { removed, hint: 'Takes effect in every worker process within five minutes.' };
   });
 
   // Global (price_cache applies to all accounts), hence only for administrators.

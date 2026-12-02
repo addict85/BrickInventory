@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Route, time, whole, WITHOUT_BODY, TEXT, YES_NO, query, Q, PAGE, PAGES_DETAIL } from './base';
+import { type Route, time, whole, WITHOUT_BODY, TEXT, YES_NO, query, Q, PAGE, PAGES_DETAIL, outdated } from './base';
 import { GenericAdminResponse, ImportRow } from './shared';
 
 export { ImportRow };
@@ -16,10 +16,19 @@ export const ApiLimitsResponse = z.looseObject({
   limits: ApiLimits,
 });
 
+/** A sentence as a code with values; the clients hold the words (web locales, strings.xml). With
+ * `ago: 'holding'` the part is prefixed with the `holding` word. Code `text` carries data verbatim. */
+export const TextPart = z.object({
+  code: z.string(),
+  values: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+  ago: z.literal('holding').optional(),
+});
+
 export const JobProgress = z.looseObject({
   done: z.number().int().nullable().optional(),
   total: z.number().int().nullable().optional(),
-  text: z.string().nullable().optional(),
+  text: outdated(z.string().nullable().optional(), 'parts'),
+  parts: z.array(TextPart).optional(),
 });
 
 export const Job = z.looseObject({
@@ -158,20 +167,13 @@ export const JobStatus = z.looseObject({
   canRedownload: z.boolean().optional(),
   queue: z.number().int().nullable().optional(),
   queueLastRun: z.union([z.string(), z.number()]).nullable().optional(),
-  label: z.string(),
+  /** The tile's name is its key in `jobs`. */
+  label: outdated(z.string(), 'the key in jobs'),
   status: z.string(),
   progress: z.number().int(),
   total: z.number().int(),
-  sub: z.string().nullable().optional(),
-  sub_parts: z
-    .array(
-      z.object({
-        code: z.string(),
-        values: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
-        ago: z.literal('holding').optional(),
-      }),
-    )
-    .optional(),
+  sub: outdated(z.string().nullable().optional(), 'sub_parts'),
+  sub_parts: z.array(TextPart),
 });
 
 export const JobsResponse = z.looseObject({
@@ -225,7 +227,8 @@ export const LogEntries = z.looseObject({
 export const ImageDiagnosis = z.looseObject({
   success: z.literal(true),
   set_number: z.string(),
-  hints: z.array(z.string()),
+  /** Codes with values, for an admin reading the response raw; no client renders them. */
+  findings: z.array(TextPart),
   database: z.looseObject({
     account_count: whole,
     image_local: z.string().nullable(),

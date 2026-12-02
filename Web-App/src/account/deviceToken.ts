@@ -174,7 +174,7 @@ function _touchLastUsed(k: AccountContext, entry: CacheEntry, ip?: string | null
       u.last_used = new Date(now);
       if (deadlineLags || (u.sliding === true && u.expires_at)) u.expires_at = new Date(target);
     })
-    .catch((e: unknown) => reportError('token:last_used schreiben', e))
+    .catch((e: unknown) => reportError('token:write-last-used', e))
     .finally(() => {
       entry.writing = false;
     });

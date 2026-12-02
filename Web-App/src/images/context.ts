@@ -6,7 +6,7 @@ import type { ImagesReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
 import type { Db } from '../../db/database';
 import type { JobsServices } from '../jobQueue';
-import type { ForeignSourcesServices } from '../externalSources';
+import type { ExternalSourcesServices } from '../externalSources';
 import type { HouseholdServices } from '../household';
 import * as imageScope from './repository/imageScope';
 import * as imageFailures from './repository/imageFailures';
@@ -29,7 +29,7 @@ export interface ImagesDependencies {
   db: Db;
   compartments: Compartments;
   imageWorker: ImageWorker;
-  externalSources: ForeignSourcesServices;
+  externalSources: ExternalSourcesServices;
   jobQueue: JobsServices;
   household: HouseholdServices;
   readContract: ImagesReadContract;

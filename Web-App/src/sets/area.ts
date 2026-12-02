@@ -11,7 +11,7 @@ import * as barcode from './barcode';
 import * as prices from './prices';
 import * as instructions from './instructions';
 import * as csvImport from './csvImport';
-import { setsJobTypes } from './jobTypes';
+import { setsJobKinds } from './jobKinds';
 import * as setsRepo from './repository/sets';
 import * as csvImportRun from './csvImportRun';
 
@@ -59,7 +59,7 @@ export function createSets(a: SetsDependencies, inspect?: Inspect<SetsContext>) 
       setBelongsAccount: bound(sk)(service.setBelongsAccount),
       setLocationOfSets: bound(sk)(service.setLocationOfSets),
       locationsWithDefault: bound(sk)(service.locationsWithDefault),
-      jobKinds: () => setsJobTypes(sk),
+      jobKinds: () => setsJobKinds(sk),
       runCsvImportFrom: bound(sk)(csvImportRun.runCsvImportFrom),
       csvImportGivenUp: bound(sk)(csvImportRun.csvImportGivenUp),
     }),

@@ -80,7 +80,7 @@ export async function setUpImageDemand(k: ImagesContext): Promise<void> {
   if (_ticks.length) return;
   _ticks.push(
     setInterval(() => {
-      writeBuffer(k).catch(e => reportError('bild-job:schreibePuffer', e));
+      writeBuffer(k).catch(e => reportError('image-job:write-buffer', e));
     }, 10_000),
   );
   _ticks[0]?.unref();

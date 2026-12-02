@@ -1376,4 +1376,67 @@
         <item quantity="one">%1$d item moved to the trash</item>
         <item quantity="other">%1$d items moved to the trash</item>
     </plurals>
+    <!-- Management texts sent as codes by the server (TextPart, Web-App/src/contract/management.ts). -->
+    <string name="mgmt_tile_csvImport">CSV import (Rebrickable)</string>
+    <string name="mgmt_tile_blIds">Load BrickLink IDs</string>
+    <string name="mgmt_tile_instrQueue">Download instructions</string>
+    <string name="mgmt_tile_priceJob">Update prices</string>
+    <string name="mgmt_tile_imgDl">Image download (CDN)</string>
+    <string name="mgmt_tile_pdfJobs">PDF jobs</string>
+    <string name="mgmt_tile_bricksetRetry">Brickset retry queue</string>
+    <string name="mgmt_part_part_mapped">%1$s / %2$s mapped</string>
+    <string name="mgmt_part_nothing_to_map">Nothing to map</string>
+    <string name="mgmt_part_pending">%1$s pending</string>
+    <string name="mgmt_part_all_done">All done</string>
+    <string name="mgmt_part_none_pending">No pending entries</string>
+    <string name="mgmt_part_none_images">No images yet</string>
+    <string name="mgmt_part_never_ran">job has not run yet</string>
+    <string name="mgmt_part_no_run">no pass for %1$s min</string>
+    <string name="mgmt_part_new_search">↻ looking for missing images …</string>
+    <string name="mgmt_part_reloaded">↻ %1$s/%2$s missing reloaded</string>
+    <string name="mgmt_part_no_active">No active jobs</string>
+    <string name="mgmt_part_holding">Collection:</string>
+    <string name="mgmt_part_updated_errors">%1$s updated, %2$s errors — %3$ss</string>
+    <string name="mgmt_part_percent">%1$s %%</string>
+    <string name="mgmt_part_megabytes">%1$s MB</string>
+    <string name="mgmt_part_instruction_pending">%1$s · %2$s pending</string>
+    <string name="mgmt_part_images_found">%1$s set(s), %2$s part(s), %3$s minifig(s)</string>
+    <string name="mgmt_part_loaded">%1$s / %2$s loaded</string>
+    <string name="mgmt_part_images_all_cached">All images cached</string>
+    <plurals name="mgmt_part_all_mapped">
+        <item quantity="one">%1$d mapped</item>
+        <item quantity="other">All %1$d mapped</item>
+    </plurals>
+    <plurals name="mgmt_part_retry_ready">
+        <item quantity="one">%1$d set ready to retry, %2$d waiting</item>
+        <item quantity="other">%1$d sets ready to retry, %2$d waiting</item>
+    </plurals>
+    <plurals name="mgmt_part_wait_tomorrow">
+        <item quantity="one">%1$d set waiting for tomorrow</item>
+        <item quantity="other">%1$d sets waiting for tomorrow</item>
+    </plurals>
+    <plurals name="mgmt_part_images_loading">
+        <item quantity="one">%1$d image loading</item>
+        <item quantity="other">%1$d images loading</item>
+    </plurals>
+    <plurals name="mgmt_part_images_open">
+        <item quantity="one">%1$d image not cached yet</item>
+        <item quantity="other">%1$d images not cached yet</item>
+    </plurals>
+    <plurals name="mgmt_part_imgs_cached">
+        <item quantity="one">%1$d image cached</item>
+        <item quantity="other">All %1$d images cached</item>
+    </plurals>
+    <plurals name="mgmt_part_catalog_queue">
+        <item quantity="one">%1$d catalogue image queued</item>
+        <item quantity="other">%1$d catalogue images queued</item>
+    </plurals>
+    <plurals name="mgmt_part_pdf_running">
+        <item quantity="one">%1$d PDF being created</item>
+        <item quantity="other">%1$d PDFs being created</item>
+    </plurals>
+    <plurals name="mgmt_part_pdf_ready">
+        <item quantity="one">%1$d PDF ready to download</item>
+        <item quantity="other">%1$d PDFs ready to download</item>
+    </plurals>
 </resources>

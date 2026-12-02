@@ -28,9 +28,9 @@ async function partImageFile(
   const rel = `/images/parts/${imgFile}`;
   if (fs.existsSync(dest)) return rel;
   await k.externalSources.throttle.background.waitForSlot();
-  await k.externalSources.sources.downloadFile(p.image_url, dest).catch(logAndContinue('katalog-sync:downloadFile'));
+  await k.externalSources.sources.downloadFile(p.image_url, dest).catch(logAndContinue('catalog-sync:download-file'));
   if (!fs.existsSync(dest)) return null;
-  await k.images.createPreview(rel).catch(logAndContinue('katalog-sync:vorschauErzeugenAus'));
+  await k.images.createPreview(rel).catch(logAndContinue('catalog-sync:create-preview'));
   return rel;
 }
 

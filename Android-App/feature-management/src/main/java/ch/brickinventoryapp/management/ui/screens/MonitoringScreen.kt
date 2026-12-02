@@ -231,7 +231,7 @@ private fun JobHeader(jobKey: String, job: JobStateView) {
     val pct = if (job.total > 0) (job.progress.toFloat() / job.total).coerceIn(0f, 1f) else 0f
 
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Text(job.label.ifBlank { jobKey }, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
+        Text(tileName(jobKey)?.let { stringResource(it) } ?: jobKey, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
@@ -252,7 +252,7 @@ private fun JobHeader(jobKey: String, job: JobStateView) {
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
-    job.sub?.let {
+    partsText(job.parts)?.let {
         Text(it, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

@@ -39,9 +39,9 @@ const STANDALONE = new Set([
 ]);
 
 /**
- * Layers of the UI. The file name says what a module does, not where it
- * lives; the layer is therefore listed here, and .dependency-cruiser.cjs
- * checks that core and building blocks import no view. Everything else is a view.
+ * Layers of the UI. The file name says what a module does, not where it lives; the layer is
+ * therefore listed here, and .dependency-cruiser.cjs checks the direction: core < generic <
+ * components < views. Everything not listed is a view.
  */
 const CORE = [
   'styles.js',
@@ -55,84 +55,85 @@ const CORE = [
   'registry.js',
   'theme-boot.js',
 ];
-const BUILDING_BLOCKS = [
+/** Tools without knowledge of sets, parts or money: page, server, forms, dialogs, navigation, chart axes. */
+const GENERIC = [
   'dom.js',
   'format.js',
   'currencies.js',
-  'set-suggest.js',
-  'manual-items.js',
-  'brick-colors.js',
-  'set-commands.js',
-  'voucher-list.js',
-  'build-list-state.js',
-  'login-panels.js',
-  'app-shell.js',
-  'catalog-card.js',
-  'parts-filter.js',
-  'parts-cards.js',
-  'finance-rows.js',
-  'lightbox.js',
-  'set-instructions.js',
-  'manual-acquisitions.js',
-  'wanted-list.js',
-  'import-stream.js',
-  'progress-steps.js',
-  'job-list.js',
-  'wanted-xml-table.js',
-  'fig-cards.js',
-  'menus.js',
-  'set-cards.js',
-  'set-quantity.js',
-  'price-alert-field.js',
-  'zoom-gestures.js',
   'messages.js',
   'connection.js',
   'api.js',
   'images.js',
   'form.js',
-  'account.js',
   'dialogs.js',
-  'progress.js',
-  'job-names.js',
-  'monitor.js',
-  'components.js',
   'confirm-prompt.js',
+  'router.js',
+  'error-capture.js',
+  'menus.js',
+  'scrollbar.js',
+  'zoom-gestures.js',
+  'lightbox.js',
+  'pdfviewer.js',
+  'import-stream.js',
+  'progress-steps.js',
   'crosshair.js',
   'time-axis.js',
   'chart-axes.js',
-  'charts.js',
-  'portfolio-chart.js',
-  // Shared by several views without being a view itself (no tab, no screen of its own).
+];
+/** Domain widgets that several views share (cards, rows, dialogs, filters); no tab of their own. */
+const COMPONENTS = [
+  'components.js',
+  'account.js',
   'account-filter.js',
-  'purchase-price-display.js',
-  'scrollbar.js',
-  'entry-state.js',
-  'router.js',
-  'detail-fields.js',
   'account-locations.js',
-  'trash.js',
-  'deletion.js',
-  'metrics.js',
-  // The panel for links from mails before login; the login mask (session.js) shows it.
-  'mail-link.js',
-  // Parts of the login mask and the start: shown by session.js, no screen of their own.
-  'start-box.js',
-  'setup-status.js',
-  'error-capture.js',
-  // Pieces of one view that have no tab of their own (finances, collection, build list).
+  'detail-fields.js',
+  'entry-state.js',
+  'purchase-price-display.js',
+  'purchase-dialogs.js',
+  'manual-items.js',
+  'manual-acquisitions.js',
+  'set-suggest.js',
+  'set-commands.js',
+  'set-cards.js',
+  'set-quantity.js',
+  'set-instructions.js',
+  'sets-table.js',
+  'catalog-card.js',
+  'brick-colors.js',
+  'parts-filter.js',
+  'parts-cards.js',
+  'fig-cards.js',
+  'wanted-list.js',
+  'wanted-xml-table.js',
+  'bricklink-xml.js',
+  'build-list-state.js',
+  'voucher-list.js',
+  'price-alert-field.js',
+  'finance-rows.js',
   'finance-metrics.js',
   'value-curve.js',
-  'sets-table.js',
-  'bricklink-xml.js',
-  // Dialogs opened from several views.
-  'pdfviewer.js',
-  'purchase-dialogs.js',
+  'charts.js',
+  'portfolio-chart.js',
+  'metrics.js',
+  'trash.js',
+  'deletion.js',
+  'progress.js',
+  'job-names.js',
+  'job-list.js',
+  'text-parts.js',
+  'monitor.js',
+  // The login mask (session.js) shows these; they have no screen of their own.
+  'login-panels.js',
+  'mail-link.js',
+  'start-box.js',
+  'setup-status.js',
+  'app-shell.js',
 ];
 
 /** Outside the app modules: entry point, bundle and the standalone scripts without relation to the bundle. */
 const NO_APP_MODULE = new Set(['main.js', path.basename(OUT_REL), 'logviewer.js', 'pdfjs-boot.js']);
 
-/** Whether a file name under public/js is a module of the UI (core, building blocks, views). */
+/** Whether a file name under public/js is a module of the UI (core, generic, components, views). */
 const isAppModule = (/** @type {string} */ f) => f.endsWith('.js') && !NO_APP_MODULE.has(f);
 
 /** The UI modules under public/js, sorted. */
@@ -146,9 +147,9 @@ function appModule() {
  * A newly created .js that nobody imports would otherwise silently be missing.
  */
 function checkComplete() {
-  const missing = [...CORE, ...BUILDING_BLOCKS].filter(f => !fs.existsSync(path.join(PUBLIC, 'js', f)));
+  const missing = [...CORE, ...GENERIC, ...COMPONENTS].filter(f => !fs.existsSync(path.join(PUBLIC, 'js', f)));
   if (missing.length) {
-    console.error(`[build-frontend] CORE/BUILDING_BLOCKS name missing files: ${missing.join(', ')}`);
+    console.error(`[build-frontend] CORE/GENERIC/COMPONENTS name missing files: ${missing.join(', ')}`);
     process.exit(1);
   }
   const entry = fs.readFileSync(path.join(PUBLIC, ENTRY), 'utf8');
@@ -327,7 +328,8 @@ module.exports = {
   OUT_REL,
   STANDALONE,
   CORE,
-  BUILDING_BLOCKS,
+  GENERIC,
+  COMPONENTS,
   isAppModule,
   appModule,
   allowedStyles,

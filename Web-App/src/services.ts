@@ -9,7 +9,7 @@ import type { MinifigsServices } from './minifigs';
 import type { DevicesServices } from './devices';
 import type { FactorsServices } from './factors';
 import type { FinancesServices } from './finances';
-import type { ForeignSourcesServices } from './externalSources';
+import type { ExternalSourcesServices } from './externalSources';
 import type { VoucherServices } from './vouchers';
 import type { HouseholdServices } from './household';
 import type { IdempotencyServices } from './idempotency';
@@ -43,7 +43,7 @@ export interface Services {
   account: AccountServices;
   profile: ProfileServices;
   idempotency: IdempotencyServices;
-  externalSources: ForeignSourcesServices;
+  externalSources: ExternalSourcesServices;
   images: ImagesServices;
   catalog: CatalogServices;
   finances: FinancesServices;

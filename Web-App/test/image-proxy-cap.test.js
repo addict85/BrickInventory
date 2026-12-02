@@ -345,9 +345,9 @@ test('the probe shows WHAT is delivered', async () => {
     assert.deepEqual(
       jpeg.probes.map(p => [p.variant, p.status]),
       [
-        ['mit Referer', 200],
-        ['ohne Referer', 200],
-        ['nackt', 200],
+        ['with_referer', 200],
+        ['without_referer', 200],
+        ['bare', 200],
       ],
     );
     // The same request as the proxy: uncompressed.
@@ -357,7 +357,7 @@ test('the probe shows WHAT is delivered', async () => {
     cdnBody = Buffer.from([0x1f, 0x8b, 8, 0, 0, 0, 0, 0]);
     cdnHeader = { 'content-encoding': 'gzip' };
     const gz = await imageCheck(address);
-    assert.deepEqual([gz.body_check.looks_like, gz.probes[0].content_encoding], ['gzip (komprimiert!)', 'gzip']);
+    assert.deepEqual([gz.body_check.looks_like, gz.probes[0].content_encoding], ['gzip (compressed!)', 'gzip']);
   } finally {
     cdnBody = Buffer.alloc(300, 7);
     cdnHeader = {};

@@ -20,7 +20,7 @@ import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
 import type { CatalogServices } from '../catalog';
 import type { JobsServices } from '../jobQueue';
-import type { ForeignSourcesServices } from '../externalSources';
+import type { ExternalSourcesServices } from '../externalSources';
 import type { Clock } from '../infra/clock';
 
 /** Bound per connection, so that a transaction's reads see its own writes. */
@@ -34,7 +34,7 @@ export interface FinancesDependencies {
   jobQueue: JobsServices;
   household: HouseholdServices;
   catalog: CatalogServices;
-  externalSources: ForeignSourcesServices;
+  externalSources: ExternalSourcesServices;
   compartments: Compartments;
   mail: MailServices;
   /** The inventory's and the wanted list's data, implemented by those areas (readModel.ts). */

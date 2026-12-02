@@ -203,3 +203,9 @@ export function fmtDate(v, kind = 'tag') {
   if (kind === 'when') return whenText(d);
   return new Intl.DateTimeFormat(locale(), dateOptions(kind)).format(d);
 }
+
+/** Today as YYYY-MM-DD in the device's calendar. */
+export function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}

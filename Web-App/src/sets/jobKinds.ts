@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { jobKind, type Login } from '../jobQueue';
+import { jobKind, type JobKindRegistration } from '../jobQueue';
 import { ImagesPayload } from '../catalog';
 import * as afterAcquisition from './afterAdd';
 import type { SetsContext } from './context';
@@ -19,7 +19,7 @@ declare module '../jobQueue/jobs' {
   }
 }
 
-export function setsJobTypes(sk: SetsContext): Login[] {
+export function setsJobKinds(sk: SetsContext): JobKindRegistration[] {
   return [
     jobKind({
       kind: 'rework',

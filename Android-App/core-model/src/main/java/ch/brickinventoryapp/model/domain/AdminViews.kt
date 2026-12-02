@@ -2,12 +2,15 @@ package ch.brickinventoryapp.model.domain
 
 // Jobs, Brickset queue, caches and quotas in the monitoring.
 
+/** A server sentence as code and values: the display holds the words, in the reader's language. */
+data class TextPartView(val code: String, val values: Map<String, String> = emptyMap(), val holding: Boolean = false)
+
+/** A tile; its name comes from its key in [JobsView.jobs]. */
 data class JobStateView(
-    val label: String = "",
     val status: RunStatus = RunStatus.IDLE,
     val progress: Int = 0,
     val total: Int = 0,
-    val sub: String? = null,
+    val parts: List<TextPartView> = emptyList(),
 )
 
 /** The server's jobs and their schedule, from one response. */

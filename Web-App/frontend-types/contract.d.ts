@@ -954,7 +954,7 @@ export type HouseholdUnlinked = {
 export type ImageDiagnosis = {
   success: true;
   set_number: string;
-  hints: string[];
+  findings: TextPart[];
   database: {
     account_count: number;
     image_local: string | null;
@@ -1112,7 +1112,9 @@ export type JobProcess = {
 export type JobProgress = {
   done?: number | null;
   total?: number | null;
+  /** @deprecated deprecated, dropped with API version 3; use parts instead */
   text?: string | null;
+  parts?: TextPart[];
   [feld: string]: unknown;
 };
 export type JobQueueResponse = {
@@ -1151,16 +1153,14 @@ export type JobStatus = {
   canRedownload?: boolean;
   queue?: number | null;
   queueLastRun?: string | number | null;
+  /** @deprecated deprecated, dropped with API version 3; use the key in jobs instead */
   label: string;
   status: string;
   progress: number;
   total: number;
+  /** @deprecated deprecated, dropped with API version 3; use sub_parts instead */
   sub?: string | null;
-  sub_parts?: Array<{
-    code: string;
-    values?: Record<string, string | number>;
-    ago?: 'holding';
-  }>;
+  sub_parts: TextPart[];
   [feld: string]: unknown;
 };
 export type KeyNonce = {
@@ -2250,6 +2250,11 @@ export type StorageStockResponse = {
   locations: StorageEntry[];
   preset: StorageEntry | null;
   [feld: string]: unknown;
+};
+export type TextPart = {
+  code: string;
+  values?: Record<string, string | number>;
+  ago?: 'holding';
 };
 export type TlsState = {
   success: true;

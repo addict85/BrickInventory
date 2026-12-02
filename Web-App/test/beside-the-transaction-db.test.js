@@ -49,7 +49,7 @@ test('queries next to a transaction', { concurrency: 1 }, async t => {
         const owned = (await tx.get(PID)).p;
         await assert.rejects(
           inSystemContext('probe', () => db.get(PID)),
-          e => e instanceof mod.BesideTheTransaction && /vor der Transaktion/.test(String(e)),
+          e => e instanceof mod.BesideTheTransaction && /before the transaction/.test(String(e)),
         );
         await assert.rejects(
           inSystemContext('probe', () => db.transaction(inner => inner.get(PID))),

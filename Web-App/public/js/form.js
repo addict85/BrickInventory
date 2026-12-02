@@ -1,8 +1,7 @@
 import { tRaw, locale } from '../i18n.js';
 import { G } from './dom.js';
 import { toast } from './messages.js';
-import { readAmount, amountExample } from './format.js';
-import { todayIso } from './components.js';
+import { readAmount, amountExample, todayIso } from './format.js';
 
 // Forms: messages at the field, password rules, amounts from inputs. One version for all dialogs, so that
 // screen readers and highlighting react the same everywhere.

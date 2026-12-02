@@ -62,7 +62,7 @@ async function withSessionLock<T>(
     } finally {
       await client.query('SELECT pg_advisory_unlock($1, 0)', [key]).catch((e: unknown) => {
         broken = e instanceof Error ? e : new Error(String(e));
-        reportError('txLock:freigabe', e);
+        reportError('tx-lock:release', e);
       });
     }
   } finally {
@@ -90,7 +90,7 @@ async function receiptsSessionLock(access: { pool: Pool }, key: number): Promise
     let broken: Error | undefined;
     await client.query('SELECT pg_advisory_unlock($1, 0)', [key]).catch((e: unknown) => {
       broken = e instanceof Error ? e : new Error(String(e));
-      reportError('txLock:freigabe', e);
+      reportError('tx-lock:release', e);
     });
     client.release(broken);
   };

@@ -62,10 +62,10 @@ export async function cacheStats(k: ManagementContext) {
       Promise.all([k.catalog.cacheState(), k.management.pricesInCache()]).then(([c, prices]) => ({ ...c, prices })),
       { prices: 0, subsets: 0, catalog: 0 },
     ),
-    ab.orElse('veraltete_preise', k.management.stalePrices(), 0),
-    ab.orElse('kontingent_bricklink', k.externalSources.quotaStatus('bricklink'), noQuota),
-    ab.orElse('kontingent_rebrickable', k.externalSources.quotaStatus('rebrickable'), noQuota),
-    ab.orElse('kontingent_brickset', k.externalSources.quotaStatus('brickset'), noQuota),
+    ab.orElse('stale-prices', k.management.stalePrices(), 0),
+    ab.orElse('quota-bricklink', k.externalSources.quotaStatus('bricklink'), noQuota),
+    ab.orElse('quota-rebrickable', k.externalSources.quotaStatus('rebrickable'), noQuota),
+    ab.orElse('quota-brickset', k.externalSources.quotaStatus('brickset'), noQuota),
   ]);
   return {
     ...stats,
@@ -211,7 +211,7 @@ export async function queueCatalogImages(kx: ManagementContext, allAgain: boolea
     }
   } catch (e) {
     // Without a folder nothing is finished yet; every other read error goes into the log.
-    withoutMissingFile('management:vorschauen lesen')(e);
+    withoutMissingFile('management:read-previews')(e);
   }
 
   const candidates = await kx.management.catalogImageCandidates();

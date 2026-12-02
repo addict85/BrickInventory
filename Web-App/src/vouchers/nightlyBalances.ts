@@ -3,7 +3,7 @@
  * never asks LEGO more often than a user could. */
 import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
-import { checkAbort, jobKind, type JobRun, type Login } from '../jobQueue';
+import { checkAbort, jobKind, type JobRun, type JobKindRegistration } from '../jobQueue';
 import { errorMessage } from '../infra/error';
 import { checkBalance, voucherList } from './service';
 import type { VoucherContext } from './context';
@@ -100,7 +100,7 @@ export async function nightlyBalances(k: VoucherContext, run?: JobRun, pause: Pa
   return report;
 }
 
-export function voucherJobKinds(k: VoucherContext): Login[] {
+export function voucherJobKinds(k: VoucherContext): JobKindRegistration[] {
   return [
     jobKind({
       kind: 'voucher_balances',

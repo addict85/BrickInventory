@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { jobKind, type Login } from '../jobQueue';
+import { jobKind, type JobKindRegistration } from '../jobQueue';
 import { cleanup, cleanupDaily } from './cleanup';
 import { FOLLOW_UP_STEPS, runFollowUp } from './startFollowUpRuns';
 import type { ManagementContext } from './context';
@@ -15,7 +15,7 @@ declare module '../jobQueue/jobs' {
   }
 }
 
-export function managementJobTypes(k: ManagementContext): Login[] {
+export function managementJobKinds(k: ManagementContext): JobKindRegistration[] {
   return [
     jobKind({
       kind: 'followup',

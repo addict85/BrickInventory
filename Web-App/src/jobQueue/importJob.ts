@@ -118,7 +118,7 @@ export async function startJob(
   // If reading fails, nothing is started: overwriting a foreign import when in doubt
   // is the more expensive mistake.
   const running = await jobGet(k, userId).catch(e => {
-    reportError('import-auftrag:stand lesen', e);
+    reportError('import-job:read-state', e);
     return { status: 'running' };
   });
   if (running && (running.status === 'running' || running.status === 'pending')) return false;
@@ -181,7 +181,7 @@ export async function finishJob(
 // Without this question the bar would have a cross that lies; a missing row also means aborted.
 export async function isAborted(k: JobsContext, userId: number): Promise<boolean> {
   const state = await jobGet(k, userId).catch(e => {
-    reportError('import-auftrag:abbruch pruefen', e);
+    reportError('import-job:check-abort', e);
     return null;
   });
   return state?.status !== 'running';

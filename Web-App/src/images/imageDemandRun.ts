@@ -133,7 +133,7 @@ async function saveRun(k: ImagesContext, result: StackResult): Promise<void> {
   await k.jobQueue
     // The keys are what run_state already holds; the job monitor reads `zeit` from there.
     .setState(RUN_KEY, JSON.stringify({ zeit: k.clock.now(), ergebnis: result }))
-    .catch(e => reportError('bild-job:setzeZustand', e));
+    .catch(e => reportError('image-job:set-state', e));
 }
 
 /** A 404 from the CDN needs no attention, everything else does (somethingToDo). */

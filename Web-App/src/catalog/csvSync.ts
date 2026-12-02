@@ -1,6 +1,6 @@
 /** Load the Rebrickable CSVs daily: the local catalog saves one API call
  * per display and the daily quota. */
-import type { Payload, JobRun as CsvRun } from '../jobQueue';
+import { type Payload, type JobRun as CsvRun, type TextPart, textPart } from '../jobQueue';
 import { reloadBlNumbers } from './partsImport';
 import { errorMessage, logAndContinue, withoutMissingFile } from '../infra/error';
 import { rememberBlColorNumber, blColorNumberFrom } from './blMapping';
@@ -35,12 +35,18 @@ function fileOverall(stepNum: number, phase: 'download' | 'import', pct: number)
 }
 
 function reporter(kx: CatalogContext, csvRun: CsvRun) {
-  return (step: string, progress: number, sub: string | null = null) => {
+  return (step: string, progress: number, sub: string | null = null, subPart?: TextPart) => {
     void kx.jobQueue
       .reportStartState({ ready: false, step, progress, total: TOTAL_STEPS, sub })
       .catch(logAndContinue('rb-csv:start'));
     void csvRun
-      .progress?.({ done: progress, total: TOTAL_STEPS, text: sub, step: `CSV-Import: ${step}` })
+      .progress?.({
+        done: progress,
+        total: TOTAL_STEPS,
+        text: sub,
+        step: `CSV-Import: ${step}`,
+        ...(subPart ? { parts: [subPart] } : {}),
+      })
       .catch(logAndContinue('rb-csv:progress'));
     if (!sub && !step.includes('k)')) report(step);
   };
@@ -70,6 +76,7 @@ async function runWorker(
           `${stepLabel} (Download…)`,
           fileOverall(stepNum, 'download', pct),
           total > 0 ? `${pct}%` : `${(bytes / 1048576).toFixed(1)} MB`,
+          total > 0 ? textPart('percent', { pct }) : textPart('megabytes', { mb: (bytes / 1048576).toFixed(1) }),
         );
       },
     });
@@ -79,6 +86,22 @@ async function runWorker(
     // Clean up — also on abort: inventory_parts.csv.tmp is about one gigabyte.
     await fs.promises.unlink(tmpFile).catch(withoutMissingFile('rb-csv:unlink'));
   }
+}
+
+function reportImport(
+  report: ReturnType<typeof reporter>,
+  stepLabel: string,
+  stepNum: number,
+  msg: { pct?: number | null; total?: number },
+) {
+  const rowInfo = (msg.total ?? 0) > 0 ? ` (${((msg.total ?? 0) / 1000).toFixed(0)}k)` : '';
+  const pct = msg.pct ?? null;
+  report(
+    `${stepLabel}${rowInfo}`,
+    fileOverall(stepNum, 'import', pct ?? 0),
+    pct === null ? null : `${pct}%`,
+    pct === null ? undefined : textPart('percent', { pct }),
+  );
 }
 
 function importInWorker(
@@ -102,14 +125,8 @@ function importInWorker(
     };
     csvRun.signal?.addEventListener('abort', cancellation, { once: true });
     worker.on('message', (msg: { type?: string; pct?: number | null; total?: number; error?: string }) => {
-      if (msg.type === 'progress') {
-        const rowInfo = (msg.total ?? 0) > 0 ? ` (${((msg.total ?? 0) / 1000).toFixed(0)}k)` : '';
-        report(
-          `${stepLabel}${rowInfo}`,
-          fileOverall(stepNum, 'import', msg.pct ?? 0),
-          msg.pct != null ? `${msg.pct}%` : null,
-        );
-      } else if (msg.type === 'error') reject(new Error(msg.error));
+      if (msg.type === 'progress') reportImport(report, stepLabel, stepNum, msg);
+      else if (msg.type === 'error') reject(new Error(msg.error));
       else if (msg.type === 'complete') resolve(undefined);
     });
     worker.on('error', reject);
