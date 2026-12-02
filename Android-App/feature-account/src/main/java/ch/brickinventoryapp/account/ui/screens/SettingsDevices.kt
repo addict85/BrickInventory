@@ -2,6 +2,7 @@ package ch.brickinventoryapp.account.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -94,7 +95,7 @@ internal fun DevicesCard(
             confirm = stringResource(R.string.tokens_revoke_confirm),
             onConfirm = onConfirm,
             onCancel = onCancel,
-            symbol = Icons.Default.Delete,
+            symbol = Icons.AutoMirrored.Outlined.Logout,
         )
     }
 }
@@ -140,10 +141,11 @@ private fun DeviceRow(g: DeviceView, redeemOn: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (!g.current) WithTooltip(stringResource(R.string.tokens_revoke_title)) {
+        // The sign-out symbol as on the web: a trash can read as deleting the device itself.
+        if (!g.current) WithTooltip(stringResource(R.string.tokens_revoke)) {
             IconButton(onClick = redeemOn) {
-                Icon(Icons.Default.Delete,
-                    stringResource(R.string.tokens_revoke_title),
+                Icon(Icons.AutoMirrored.Outlined.Logout,
+                    stringResource(R.string.tokens_revoke),
                     tint = MaterialTheme.colorScheme.error)
             }
         }

@@ -717,6 +717,7 @@
     <string name="tokens_last_active">zuletzt aktiv %1$s</string>
     <string name="tokens_expires">läuft ab %1$s</string>
     <string name="tokens_revoke_title">Gerät abmelden?</string>
+    <string name="tokens_revoke">Gerät abmelden</string>
     <string name="tokens_revoke_text">„%1$s“ wird abgemeldet. Wer dieses Gerät benutzt, muss sich neu anmelden.</string>
     <string name="tokens_revoke_confirm">Abmelden</string>
     <string name="tokens_revoked">Gerät abgemeldet</string>

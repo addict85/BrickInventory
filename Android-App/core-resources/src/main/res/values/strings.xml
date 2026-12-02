@@ -730,6 +730,7 @@
     <string name="tokens_last_active">last active %1$s</string>
     <string name="tokens_expires">expires %1$s</string>
     <string name="tokens_revoke_title">Sign out device?</string>
+    <string name="tokens_revoke">Sign out device</string>
     <string name="tokens_revoke_text">“%1$s” is signed out. Whoever uses that device has to sign in again.</string>
     <string name="tokens_revoke_confirm">Sign out</string>
     <string name="tokens_revoked">Device signed out</string>
