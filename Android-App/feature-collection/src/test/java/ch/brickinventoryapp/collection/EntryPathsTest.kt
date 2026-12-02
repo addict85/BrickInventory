@@ -136,7 +136,7 @@ class EntryPathsTest {
                 listOf(CatalogSetView("75192-1", "Millennium Falcon", 2017))
             })
         }
-        compose.onNodeWithText(ctx.getString(R.string.gallery_set_number)).performTextInput("Falcon")
+        compose.onNodeWithText(ctx.getString(R.string.gallery_set_by_number_or_name)).performTextInput("Falcon")
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
         assertEquals(listOf("Falcon"), asked)

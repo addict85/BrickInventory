@@ -270,7 +270,7 @@ class CollectionPhotoVariantsTest {
                 return checkNotNull(search(root.semanticsOwner.rootSemanticsNode)) { "no field “$searched”" }.boundsInRoot.width
             }
             Assert.assertEquals("storage location as wide as the set number",
-                width(R.string.gallery_set_number), width(R.string.detail_storage), 1f)
+                width(R.string.gallery_set_by_number_or_name), width(R.string.detail_storage), 1f)
         }
     }
 

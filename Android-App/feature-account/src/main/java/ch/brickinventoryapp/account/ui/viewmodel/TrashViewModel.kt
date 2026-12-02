@@ -32,7 +32,7 @@ import javax.inject.Inject
  * The page asks before the two irreversible actions; the ViewModel only sends.
  */
 @HiltViewModel
-internal class TrashViewModel @Inject constructor(
+class TrashViewModel @Inject constructor(
     private val sets: SetsRepository.Trash,
     private val stock: StockReconciliation,
     private val messages: MessageChannel,
@@ -41,7 +41,7 @@ internal class TrashViewModel @Inject constructor(
     private val _state = MutableStateFlow(TrashUiState())
 
     /** Fresh on every visit: something deleted elsewhere in the meantime belongs on the list. */
-    val state: StateFlow<TrashUiState> = _state.refreshingOn(flowOf(Unit)) { load() }
+    internal val state: StateFlow<TrashUiState> = _state.refreshingOn(flowOf(Unit)) { load() }
         .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
     /** Only whether a bulk step runs: the account page's card must not load the whole trash for it. */

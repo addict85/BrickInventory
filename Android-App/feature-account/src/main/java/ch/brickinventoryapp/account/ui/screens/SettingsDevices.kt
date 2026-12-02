@@ -63,7 +63,9 @@ internal fun DevicesCard(
             }
         }
 
-        Row(Modifier.padding(top = Spacing.medium), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        // Wrapping: at 200 % one Row squeezed „Alle anderen abmelden“ to a column of word pieces.
+        FlowRow(Modifier.padding(top = Spacing.medium), horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             OutlinedButton(onClick = onReload, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
                 Text(stringResource(R.string.tokens_reload))
             }

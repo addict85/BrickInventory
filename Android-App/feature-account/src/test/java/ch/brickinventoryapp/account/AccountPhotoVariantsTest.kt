@@ -306,17 +306,17 @@ class AccountPhotoVariantsTest {
         studio.photo(full, dark = dark)
     }
 
-    @Test fun accountDevicesLight() = accountSectionPhoto("account-devices", R.string.tokens_title, false, 1f)
-    @Test fun accountDevicesDark() = accountSectionPhoto("account-devices", R.string.tokens_title, true, 1f)
-    @Test fun accountDevicesFont200() = accountSectionPhoto("account-devices", R.string.tokens_title, false, 2f)
+    @Test fun accountDevicesLight() = accountSectionPhoto("account-devices", R.string.tokens_reload, false, 1f)
+    @Test fun accountDevicesDark() = accountSectionPhoto("account-devices", R.string.tokens_reload, true, 1f)
+    @Test fun accountDevicesFont200() = accountSectionPhoto("account-devices", R.string.tokens_reload, false, 2f)
     @Test fun accountSecondFactorLight() = accountSectionPhoto("account-second-factor", R.string.zf_title, false, 1f)
     @Test fun accountSecondFactorDark() = accountSectionPhoto("account-second-factor", R.string.zf_title, true, 1f)
     @Test fun accountSecondFactorFont200() = accountSectionPhoto("account-second-factor", R.string.zf_title, false, 2f)
-    @Test fun accountPasskeysLight() = accountSectionPhoto("account-passkeys", R.string.passkeys_title, false, 1f)
-    @Test fun accountPasskeysDark() = accountSectionPhoto("account-passkeys", R.string.passkeys_title, true, 1f)
-    @Test fun accountPasskeysFont200() = accountSectionPhoto("account-passkeys", R.string.passkeys_title, false, 2f)
-    @Test fun accountDangerZoneLight() = accountSectionPhoto("account-danger-zone", R.string.data_delete_title, false, 1f)
-    @Test fun accountDangerZoneFont200() = accountSectionPhoto("account-danger-zone", R.string.data_delete_title, false, 2f)
+    @Test fun accountPasskeysLight() = accountSectionPhoto("account-passkeys", R.string.passkeys_add_in_web, false, 1f)
+    @Test fun accountPasskeysDark() = accountSectionPhoto("account-passkeys", R.string.passkeys_add_in_web, true, 1f)
+    @Test fun accountPasskeysFont200() = accountSectionPhoto("account-passkeys", R.string.passkeys_add_in_web, false, 2f)
+    @Test fun accountDangerZoneLight() = accountSectionPhoto("account-danger-zone", R.string.data_delete_button, false, 1f)
+    @Test fun accountDangerZoneFont200() = accountSectionPhoto("account-danger-zone", R.string.data_delete_button, false, 2f)
 
     private fun locationsEmptyPhoto(dark: Boolean, font: Float) {
         val name = level("storage-locations-empty", font)
