@@ -75,7 +75,7 @@ async function getPriceGuideRaw(
     }
   }
   await k.catalogCache.rememberBricklinkKind(n, 'NONE');
-  throw new Error(`${n} nicht auf BrickLink gefunden (Set/Gear/Book) — kein Preis`);
+  throw new Error(`${n} not found on BrickLink (set/gear/book) — no price`);
 }
 
 // Sales first, otherwise offers: rarely traded items would otherwise never have a price.

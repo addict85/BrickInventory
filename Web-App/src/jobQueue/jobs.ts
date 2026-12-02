@@ -99,7 +99,7 @@ export class JobInterrupted extends Error {
 
 export class JobLost extends Error {
   constructor() {
-    super('Auftrag gehört nicht mehr diesem Lauf');
+    super('the job no longer belongs to this run');
   }
 }
 

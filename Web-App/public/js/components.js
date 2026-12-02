@@ -227,7 +227,7 @@ export function pnlBadge(pct, purchase) {
  * @param {{ id: number, username: string }} o
  */
 export function accountDisplay(o) {
-  return loggedInAccount && o.id === loggedInAccount.id ? `${o.username} ${tRaw('household.ich')}` : o.username;
+  return loggedInAccount && o.id === loggedInAccount.id ? `${o.username} ${tRaw('household.me')}` : o.username;
 }
 
 /**

@@ -18,7 +18,7 @@ const jobs = proxy_hint => ({
     success: true,
     jobs: { csvImport: { status: 'done', label: 'CSV' } },
     schedules: {},
-    db: { csvCache: {}, blMapping: {} },
+    db: { csv_cache: {}, bl_mapping: {} },
     proxy_hint,
   },
   '/v2/admin/job-queue': {

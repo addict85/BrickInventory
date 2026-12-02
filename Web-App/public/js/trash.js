@@ -42,7 +42,7 @@ async function accountsNames() {
   const d = await api('GET', '/v2/sets/household-members');
   const m = d?.success ? d.members : [];
   return new Map(
-    m.length > 1 ? m.map(k => [k.id, k.is_self ? `${k.username} ${tRaw('household.ich')}` : k.username]) : [],
+    m.length > 1 ? m.map(k => [k.id, k.is_self ? `${k.username} ${tRaw('household.me')}` : k.username]) : [],
   );
 }
 

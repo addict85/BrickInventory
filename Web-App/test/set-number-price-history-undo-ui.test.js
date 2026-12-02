@@ -207,7 +207,7 @@ test('background jobs: labeled columns, error in the row, time in 24 h', async (
       success: true,
       jobs: { csvImport: { status: 'done', label: 'CSV' } },
       schedules: { csvImport: { type: 'daily', time: '03:00' } },
-      db: { csvCache: { parts: 5 }, blMapping: {} },
+      db: { csv_cache: { parts: 5 }, bl_mapping: {} },
     },
     '/v2/admin/job-queue': {
       success: true,

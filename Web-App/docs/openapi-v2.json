@@ -19151,15 +19151,95 @@
         ],
         "additionalProperties": {}
       },
+      "JobsDatabase": {
+        "type": "object",
+        "properties": {
+          "instr_queue": {
+            "type": "object",
+            "properties": {
+              "pending": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "done": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "pending",
+              "done",
+              "failed"
+            ],
+            "additionalProperties": {}
+          },
+          "bl_mapping": {
+            "type": "object",
+            "properties": {
+              "mapped": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mapped",
+              "total"
+            ],
+            "additionalProperties": {}
+          },
+          "csv_cache": {
+            "type": "object",
+            "properties": {
+              "parts": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "inventory_parts": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "last_sync": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "parts",
+              "inventory_parts",
+              "last_sync"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "instr_queue",
+          "bl_mapping",
+          "csv_cache"
+        ],
+        "additionalProperties": {}
+      },
       "JobsResponse": {
         "type": "object",
         "properties": {
           "db": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
+            "$ref": "#/components/schemas/JobsDatabase"
           },
           "success": {
             "type": "boolean"
@@ -19247,14 +19327,14 @@
       "JobStatus": {
         "type": "object",
         "properties": {
-          "lastRun": {
+          "last_run": {
             "type": [
               "string",
               "number",
               "null"
             ]
           },
-          "canRedownload": {
+          "can_redownload": {
             "type": "boolean"
           },
           "queue": {
@@ -19269,7 +19349,7 @@
               }
             ]
           },
-          "queueLastRun": {
+          "queue_last_run": {
             "type": [
               "string",
               "number",
@@ -22431,19 +22511,19 @@
               "running": {
                 "type": "boolean"
               },
-              "lastRun": {
+              "last_run": {
                 "type": [
                   "string",
                   "null"
                 ]
               },
-              "nextRun": {
+              "next_run": {
                 "type": [
                   "string",
                   "null"
                 ]
               },
-              "lastErrors": {
+              "last_errors": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
@@ -22452,13 +22532,13 @@
                 "type": "array",
                 "items": {}
               },
-              "lastDuration": {
+              "last_duration": {
                 "type": [
                   "number",
                   "null"
                 ]
               },
-              "lastUpdated": {
+              "last_updated": {
                 "type": [
                   "number",
                   "null"
@@ -22488,9 +22568,9 @@
             },
             "required": [
               "running",
-              "lastRun",
-              "nextRun",
-              "lastErrors",
+              "last_run",
+              "next_run",
+              "last_errors",
               "log"
             ],
             "additionalProperties": {}
@@ -22745,15 +22825,6 @@
           },
           "username": {
             "type": "string"
-          },
-          "isAdmin": {
-            "type": "boolean",
-            "const": false
-          },
-          "userId": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
           },
           "preview": {
             "type": "boolean",
@@ -25934,7 +26005,7 @@
                 "kind": {
                   "type": "string"
                 },
-                "blId": {
+                "bl_id": {
                   "type": "string"
                 },
                 "quantity": {
@@ -25945,7 +26016,7 @@
                 "outcome": {
                   "type": "string"
                 },
-                "blColor": {
+                "bl_color": {
                   "anyOf": [
                     {
                       "type": "integer",
@@ -25957,13 +26028,13 @@
                     }
                   ]
                 },
-                "rbId": {
+                "rb_id": {
                   "type": [
                     "string",
                     "null"
                   ]
                 },
-                "rbColor": {
+                "rb_color": {
                   "anyOf": [
                     {
                       "type": "integer",
@@ -25975,13 +26046,13 @@
                     }
                   ]
                 },
-                "colorName": {
+                "color_name": {
                   "type": [
                     "string",
                     "null"
                   ]
                 },
-                "colorHex": {
+                "color_hex": {
                   "type": [
                     "string",
                     "null"
@@ -25999,7 +26070,7 @@
                     "null"
                   ]
                 },
-                "maxPrice": {
+                "max_price": {
                   "type": [
                     "number",
                     "null"
@@ -26011,7 +26082,7 @@
                     "null"
                   ]
                 },
-                "nameGuessed": {
+                "name_guessed": {
                   "type": "boolean"
                 },
                 "image": {
@@ -26026,7 +26097,7 @@
                     "null"
                   ]
                 },
-                "reasonCode": {
+                "reason_code": {
                   "type": [
                     "string",
                     "null"
@@ -26035,7 +26106,7 @@
               },
               "required": [
                 "kind",
-                "blId",
+                "bl_id",
                 "quantity",
                 "outcome"
               ],
@@ -26050,10 +26121,10 @@
                 "kind": {
                   "type": "string"
                 },
-                "blId": {
+                "bl_id": {
                   "type": "string"
                 },
-                "blColor": {
+                "bl_color": {
                   "anyOf": [
                     {
                       "type": "integer",
@@ -26068,12 +26139,12 @@
               },
               "required": [
                 "kind",
-                "blId"
+                "bl_id"
               ],
               "additionalProperties": {}
             }
           },
-          "foreignTypes": {
+          "foreign_types": {
             "type": "object",
             "propertyNames": {
               "type": "string"
@@ -26084,7 +26155,7 @@
               "maximum": 9007199254740991
             }
           },
-          "withoutNumber": {
+          "without_number": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
@@ -26100,12 +26171,12 @@
               "maximum": 9007199254740991
             }
           },
-          "colorPending": {
+          "color_pending": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "defaultCondition": {
+          "default_condition": {
             "type": "string"
           },
           "aborted": {
@@ -26143,7 +26214,7 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
-              "filterIneffective": {
+              "filter_ineffective": {
                 "type": "boolean"
               },
               "aborted": {
@@ -26158,7 +26229,7 @@
             "required": [
               "asked",
               "found",
-              "filterIneffective"
+              "filter_ineffective"
             ],
             "additionalProperties": {}
           }

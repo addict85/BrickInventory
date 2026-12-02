@@ -14,10 +14,10 @@ const text = z.string();
 /** A correction to the wanted-list preview; the import matches `blId` against the entry. */
 export const WantedCorrection = z.object({
   index: z.number().int().min(0),
-  blId: z.string().max(64),
+  bl_id: z.string().max(64),
   kind: z.enum(['part', 'fig', 'set']),
-  rbId: z.string().max(64).nullish(),
-  rbColor: z.number().int().nullish(),
+  rb_id: z.string().max(64).nullish(),
+  rb_color: z.number().int().nullish(),
   quantity: z.number().optional(),
   condition: z.string().max(16).nullish(),
   purchase_price: z.number().nullish(),

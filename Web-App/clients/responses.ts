@@ -72,5 +72,5 @@ export function checkResponse<T extends z.ZodType>(service: string, schema: T, d
   const r = schema.safeParse(data);
   if (r.success) return r.data;
   const i = r.error.issues[0];
-  throw new Error(`${service}: unerwartete Antwort (${i?.path.join('.') || '$'}: ${i?.message ?? ''})`);
+  throw new Error(`${service}: unexpected response (${i?.path.join('.') || '$'}: ${i?.message ?? ''})`);
 }

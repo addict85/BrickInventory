@@ -16,7 +16,7 @@
  *   D  showConfirmationTarget() without preview (text from the profile as before)
  *      → red: both subcases (“timeout: own account named” and
  *      “… link's account named”)
- *   E  the branch `verify.fremdes_account` deleted → red: “a foreign link …”
+ *   E  the branch `verify.foreign_account` deleted → red: “a foreign link …”
  *   F  the preview route redeems the link (verifyEmailToken) → red: “opening
  *      the link confirms nothing”
  *

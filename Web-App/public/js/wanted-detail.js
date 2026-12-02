@@ -166,7 +166,7 @@ function detailRows(w) {
 function ownerSelect(w) {
   const accounts = householdAccounts();
   return html`${html`<select id="mk-m-owner" class="alert-field" aria-label="${tRaw('household.for_account')}"
-                  data-change="wantedOwnerSelected" data-arg="${`${w.set_number}|${w.condition}|${w.user_id}`}">`}${accounts.map(k => html`${html`<option value="${k.id}"${k.id === w.user_id ? ' selected' : ''}>`}${html`${k.username}${k.is_self ? html`${' '}${tRaw('household.ich')}` : ''}</option>`}`)}${html`</select>`}`;
+                  data-change="wantedOwnerSelected" data-arg="${`${w.set_number}|${w.condition}|${w.user_id}`}">`}${accounts.map(k => html`${html`<option value="${k.id}"${k.id === w.user_id ? ' selected' : ''}>`}${html`${k.username}${k.is_self ? html`${' '}${tRaw('household.me')}` : ''}</option>`}`)}${html`</select>`}`;
 }
 
 /**

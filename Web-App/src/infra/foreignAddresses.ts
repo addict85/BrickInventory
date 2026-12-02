@@ -94,7 +94,7 @@ export function nextRedirect(
  * S3; dot segments stay dot segments even when encoded, that is why they throw. */
 export function pathSegment(value: string | number): string {
   const s = String(value);
-  if (!s || /^\.+$/.test(s)) throw new Error(`Ungültiges Pfadsegment: „${s.slice(0, 40)}"`);
+  if (!s || /^\.+$/.test(s)) throw new Error(`invalid path segment: "${s.slice(0, 40)}"`);
   return encodeURIComponent(s);
 }
 

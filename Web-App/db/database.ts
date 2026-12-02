@@ -47,7 +47,7 @@ export type { FirstStart } from './schemaStart';
 export function numericAsNumber(v: string | null): number | null {
   if (v === null) return null;
   const n = Number(v);
-  if (Math.abs(n) >= EXACT_UNTIL) throw new RangeError(`NUMERIC ${v} ist in Zehntausendsteln nicht mehr genau`);
+  if (Math.abs(n) >= EXACT_UNTIL) throw new RangeError(`NUMERIC ${v} is no longer exact in ten-thousandths`);
   return n;
 }
 const EXACT_UNTIL = Number.MAX_SAFE_INTEGER / 10_000;
@@ -223,7 +223,7 @@ async function query(r: Frame, sql: string, params?: unknown[]): Promise<QueryRe
       client.query(contextCheckSql(context)),
       client.query('COMMIT'),
     ]);
-    if (client.getTransactionStatus() !== 'I') broken ??= new Error('Verbindung nach COMMIT nicht im Leerlauf');
+    if (client.getTransactionStatus() !== 'I') broken ??= new Error('connection not idle after COMMIT');
     for (const x of [start, result, check, end]) if (x.status === 'rejected') throw x.reason;
     return (result as PromiseFulfilledResult<QueryResult>).value;
   } finally {
@@ -313,7 +313,7 @@ function handle(r: Frame, access: Db, counter: { savepoints: number }, state: Tx
 }
 
 /** Per connection one persistent access for the outermost level of its transaction: the areas
- * on top of it (Bereich.ueber) are built once per connection instead of per transaction (measured a good 1 ms
+ * on top of it (Area.over) are built once per connection instead of per transaction (measured a good 1 ms
  * per transaction). It queries over the transaction currently running on the connection, and only from
  * its call path; a straggler of an earlier one gets TransactionEnded. */
 interface ConnectionSlot {

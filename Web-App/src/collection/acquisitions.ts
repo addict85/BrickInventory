@@ -132,7 +132,7 @@ async function moveToOwner(
 
 /** The market-price fallback runs before the transaction, or a network call would
  * hold the lock and connection open. If the market price doesn't arrive, the price stays
- * empty; the response says so in `degradiert`. */
+ * empty; the response says so in `degraded`. */
 async function incomingPrice(
   k: CollectionContext,
   kind: AcquisitionKind,

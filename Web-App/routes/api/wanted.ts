@@ -144,8 +144,8 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
     },
   );
 
-  /** The preview is the DEFAULT: without `schreiben=1` nothing is created, because the third confidence level of the
-   * mapping is only a guess. The computation happens in the job (src/collection/wantedXmlImport.ts); with `strom=1` its
+  /** The preview is the DEFAULT: without `write=1` nothing is created, because the third confidence level of the
+   * mapping is only a guess. The computation happens in the job (src/collection/wantedXmlImport.ts); with `stream=1` its
    * intermediate states go out as NDJSON lines instead of one JSON response (app). */
   router.endpoint(
     'POST /api/v2/wanted-list/import/xml',

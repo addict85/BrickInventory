@@ -71,7 +71,7 @@ async function bricksetTile(k: ManagementContext, ab: Degradations): Promise<Til
     status: waiting === 0 ? 'done' : 'idle',
     progress: 0,
     total: waiting,
-    lastRun: null,
+    last_run: null,
     sub:
       waiting === 0
         ? 'Keine ausstehenden Einträge'
@@ -197,9 +197,9 @@ async function imageTile(k: ManagementContext, ab: Degradations): Promise<Tile> 
     progress: finished,
     total: finished + open + openCatalog,
     queue: openCatalog,
-    queueLastRun: lastRun?.zeit || null,
-    lastRun: job?.lastRun || null,
-    canRedownload: true,
+    queue_last_run: lastRun?.zeit || null,
+    last_run: job?.last_run || null,
+    can_redownload: true,
   };
 }
 
@@ -224,7 +224,7 @@ function pdfTile(): Tile {
     status: inProgress > 0 ? 'running' : finished > 0 ? 'idle' : 'done',
     progress: 0,
     total: 0,
-    lastRun: null,
+    last_run: null,
     sub:
       inProgress > 0
         ? `${inProgress} PDF(s) werden erstellt`
@@ -279,9 +279,9 @@ export async function jobMonitor(k: ManagementContext) {
     jobs,
     schedules: await schedules(k),
     db: {
-      instrQueue: { pending: instructions.open, done: instructions.done, failed: instructions.error },
-      blMapping: { mapped: mapped, total: blTotal },
-      csvCache: { parts: rbParts, inventoryParts: rbInventory, lastSync: lastSync || null },
+      instr_queue: { pending: instructions.open, done: instructions.done, failed: instructions.error },
+      bl_mapping: { mapped: mapped, total: blTotal },
+      csv_cache: { parts: rbParts, inventory_parts: rbInventory, last_sync: lastSync || null },
     },
     ...ab.detail(),
   };

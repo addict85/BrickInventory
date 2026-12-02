@@ -33,7 +33,7 @@ export async function deleteInstruction(sk: SetsContext, uid: number, id: number
   const rest = valueOr(
     await attempts(
       'sets:instruction-still-used',
-      inSystemContext('geteilte Anleitungsdatei', () => repo.instructionFileUsed(sk.db, filePath)),
+      inSystemContext('shared instruction file', () => repo.instructionFileUsed(sk.db, filePath)),
     ),
     { ok: 1 },
   );

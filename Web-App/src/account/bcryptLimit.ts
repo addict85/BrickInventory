@@ -11,7 +11,7 @@ export class BcryptOverload extends Error {
   status = 503;
   code = 'server_busy' as const;
   constructor() {
-    super('bcrypt: zu viele gleichzeitige Prüfungen');
+    super('bcrypt: too many concurrent checks');
   }
 }
 

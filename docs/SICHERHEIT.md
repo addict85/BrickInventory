@@ -118,6 +118,10 @@ handelte der Prozess für jede gerade aktive Sitzung.
   Anmeldung ihn ersetzt — `password-argon2-db`. bcrypt rechnet dafür in
   höchstens 4 Worker-Threads (weniger bei kleinerem cgroup-Kontingent, mehr
   mit `BCRYPT_WORKERS`); untätige enden nach 60 s — `bcrypt-pool`.
+  Solange noch ein bcrypt-Hash in der Tabelle steht, rechnet jede Prüfung
+  einmal argon2 und einmal bcrypt (zum höchsten alten Kostenfaktor, gegen den
+  echten Hash und einen Platzhalter der anderen Art): Sonst verriete die
+  Antwortzeit ruhende Konten mit altem Hash — `login-time-equal-db`.
 - Langsame Clients erreichen die App nicht: Caddy liest den Rumpf der
   Anmeldewege ganz (`request_buffers 32KB`, grösser als `max_size`), bevor er
   ihn weiterreicht; Köpfe müssen in 10 s da sein. Die App

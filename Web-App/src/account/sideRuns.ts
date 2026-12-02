@@ -7,16 +7,16 @@ import type { AccountContext } from './context';
 
 type Step = [name: string, run: () => Promise<unknown>];
 
-export function onCleanupSteps(k: AccountContext, tick: 'stuendlich' | 'taeglich'): Step[] {
-  if (tick === 'stuendlich')
+export function onCleanupSteps(k: AccountContext, tick: 'hourly' | 'daily'): Step[] {
+  if (tick === 'hourly')
     return [
-      ['abgelaufene Tokens', () => tokensCleanup(k)],
-      ['Anmeldezähler', () => cleanLoginCounterOn(k)],
-      ['Verwalterübernahmen', () => runDueTakeoversFrom(k)],
+      ['expired tokens', () => tokensCleanup(k)],
+      ['login counters', () => cleanLoginCounterOn(k)],
+      ['admin takeovers', () => runDueTakeoversFrom(k)],
     ];
   return [
-    ['unbestätigte Registrierungen', () => cleanOpenRegistrationsOn(k)],
-    ['Verwaltungsprotokoll', () => k.log.cleanLogOn()],
+    ['unconfirmed registrations', () => cleanOpenRegistrationsOn(k)],
+    ['admin log', () => k.log.cleanLogOn()],
   ];
 }
 

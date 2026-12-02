@@ -7,6 +7,6 @@ const FORM = /^= (?:\$\d+|ANY\(\$\d+\))$/;
 
 /** `column accounts`, e.g. `user_id = ANY($1)`; everything else throws. */
 export function onAccounts(column: string, accounts: AccountFilter): string {
-  if (!FORM.test(accounts)) throw new Error(`Kontobedingung „${accounts}“: erlaubt sind = $n und = ANY($n)`);
+  if (!FORM.test(accounts)) throw new Error(`account condition “${accounts}”: allowed are = $n and = ANY($n)`);
   return `${column} ${accounts}`;
 }

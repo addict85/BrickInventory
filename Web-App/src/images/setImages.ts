@@ -73,18 +73,18 @@ export async function downloadSetImage(
         return null;
       },
       (e: unknown) => {
-        if (e instanceof FetchError && e.reason === 'zu-gross')
+        if (e instanceof FetchError && e.reason === 'too-large')
           log.error(
-            `[set-img] ${setNumber}: Bild grösser als ${Math.round(SET_IMG_MAX_BYTES / 1024 / 1024)} MB — nicht lokal gespeichert: ${url}`,
+            `[set-img] ${setNumber}: image larger than ${Math.round(SET_IMG_MAX_BYTES / 1024 / 1024)} MB — not stored locally: ${url}`,
           );
-        else log.error(`[set-img] ${setNumber}: Abruf fehlgeschlagen (${e instanceof Error ? e.message : e}): ${url}`);
+        else log.error(`[set-img] ${setNumber}: fetch failed (${e instanceof Error ? e.message : e}): ${url}`);
         return null;
       },
     );
   if (!buf) return null; // reason was already named above
   if (buf.length < 100) {
     // Too small for an image — almost always an error page.
-    log.error(`[set-img] ${setNumber}: Antwort zu klein (${buf.length} Bytes) — kein Bild: ${url}`);
+    log.error(`[set-img] ${setNumber}: response too small (${buf.length} bytes) — not an image: ${url}`);
     return null;
   }
   // Finished first, then visible: the image proxy would otherwise deliver half a file.

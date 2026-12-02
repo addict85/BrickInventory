@@ -8,17 +8,8 @@ import { G, setHtml } from './dom.js';
 import { loadBrickColors } from './brick-colors.js';
 import { background } from './error-capture.js';
 /**
- * The server's report (WantedXmlResult). The contract does not yet name the per-item fields the table
- * shows, so src/wanted writes them here.
- * @typedef {import('../../frontend-types/contract').WantedXmlResult['items'][number] & {
- *   image?: string | null, blColor?: number | null, colorHex?: string | null, colorName?: string | null,
- *   reason?: string | null, reasonCode?: string | null, maxPrice?: number | null, name?: string | null,
- *   nameGuessed?: boolean, rbId?: string | null, set?: string | null, condition?: string | null }} Item
- * @typedef {import('../../frontend-types/contract').WantedXmlResult & { items: Item[],
- *   aborted?: boolean, colorPending?: number, foreignTypes?: Record<string, number>,
- *   corrections?: { rejected?: unknown[] },
- *   rebrickable?: { asked: number, found: number, aborted?: 'quota' | 'no_key' | 'failure' } | null,
- *   levels?: Record<string, number>, defaultCondition?: string | null }} Report
+ * @typedef {import('../../frontend-types/contract').WantedXmlResult['items'][number]} Item
+ * @typedef {import('../../frontend-types/contract').WantedXmlResult} Report
  */
 
 /** @param {Item} p a report row */
@@ -32,8 +23,8 @@ function outcomeTexts(p) {
   // The reason in the viewer's language. `reason` from the server is a German sentence — right for the log,
   // wrong in an English table (seen exactly that way on the running server). If the code is missing (for
   // outcome 'error' the exception message is there instead), the sentence stays as is.
-  const reason = p.reasonCode
-    ? t(`wanted.reason_${p.reasonCode}`, { blColor: p.blColor })
+  const reason = p.reason_code
+    ? t(`wanted.reason_${p.reason_code}`, { blColor: p.bl_color })
     : p.reason
       ? esc(p.reason)
       : '';
@@ -45,7 +36,7 @@ function defaultConditionCell(p) {
   // The condition that gets created: from the file, else the account's default — with a note that it came
   // from there. Without the note, "Used" would read like a value from the file.
   const conditionValue =
-    p.condition === 'N' || p.condition === 'U' ? p.condition : xmlState.report?.defaultCondition || null;
+    p.condition === 'N' || p.condition === 'U' ? p.condition : xmlState.report?.default_condition || null;
   const fromDefault = p.condition !== 'N' && p.condition !== 'U';
   return conditionValue
     ? html`<span class="cond-badge ${conditionValue === 'U' ? 'cond-used' : 'cond-new'}">${tRaw(conditionValue === 'U' ? 'common.condition_used' : 'common.condition_new')}</span>${fromDefault ? html`<div data-style="color:var(--mut);font-size:var(--fs-1)">${tRaw('wanted.cond_default')}</div>` : ''}`
@@ -60,7 +51,7 @@ function correctionCells(p, i) {
   // as a correction — unlike the empty correction fields to the right, where empty means "left alone".
   // Every field names its column and item: a screen reader would otherwise hear "spinner 1" with no tie to
   // the row.
-  const id = p.blId;
+  const id = p.bl_id;
   const field = (
     /** @type {string} */ name,
     /** @type {unknown} */ value,
@@ -75,7 +66,7 @@ function correctionCells(p, i) {
   const quantityCell = field('quantity', correction.quantity ?? p.quantity, 'type="number" min="1" step="1"');
   // The price per unit. Empty means "none" — then import fetches the market price, like MAXPRICE=-1 in
   // the file.
-  const priceValue = correction.purchase_price !== undefined ? (correction.purchase_price ?? '') : (p.maxPrice ?? '');
+  const priceValue = correction.purchase_price !== undefined ? (correction.purchase_price ?? '') : (p.max_price ?? '');
   const priceCell = field(
     'purchase-price',
     priceValue,
@@ -103,26 +94,26 @@ function row(p, i) {
   const image = p.image
     ? imageTag({ src: imgUrl(fullUrl(p.image), true), alt: '', class: 'image-40', ph: 'teil' })
     : html`<span class="image-ph image-40" aria-hidden="true">${placeholderContent('teil')}</span>`;
-  const dot = p.colorHex
+  const dot = p.color_hex
     ? html`<span data-style="display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.15);margin-right:4px"
-        data-color-hex="${escHex(p.colorHex, 'var(--s300)')}"></span>`
+        data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></span>`
     : '';
   const { outcome, reason } = outcomeTexts(p);
   const conditionCell = defaultConditionCell(p);
   const { quantityCell, priceCell, conditionSelect, conditionNow } = correctionCells(p, i);
   const correction = xmlState.corrections.get(i) || {};
-  const id = p.blId;
+  const id = p.bl_id;
 
   return html`<tr${p.outcome === 'open' ? html` data-style="background:var(--s50)"` : ''}>
     <td>${image}</td>
-    <td data-style="font-family:monospace;font-size:var(--fs-1)">${p.blId}${p.rbId && p.rbId !== p.blId ? html`<div data-style="color:var(--mut)">→ ${p.rbId}</div>` : ''}</td>
-    <td data-style="font-size:var(--fs-2)">${p.name || ''}${p.nameGuessed ? html`<div data-style="color:var(--mut);font-size:var(--fs-1)">${tRaw('wanted.name_guessed')}</div>` : ''}</td>
-    <td data-style="font-size:var(--fs-2);white-space:nowrap">${dot}${p.colorName || ''}${p.blColor !== null && !p.colorName ? html`<span data-style="color:var(--mut)">BL ${p.blColor}</span>` : ''}</td>
+    <td data-style="font-family:monospace;font-size:var(--fs-1)">${p.bl_id}${p.rb_id && p.rb_id !== p.bl_id ? html`<div data-style="color:var(--mut)">→ ${p.rb_id}</div>` : ''}</td>
+    <td data-style="font-size:var(--fs-2)">${p.name || ''}${p.name_guessed ? html`<div data-style="color:var(--mut);font-size:var(--fs-1)">${tRaw('wanted.name_guessed')}</div>` : ''}</td>
+    <td data-style="font-size:var(--fs-2);white-space:nowrap">${dot}${p.color_name || ''}${p.bl_color !== null && !p.color_name ? html`<span data-style="color:var(--mut)">BL ${p.bl_color}</span>` : ''}</td>
     <td data-style="text-align:right">${quantityCell}</td>
     <td data-style="font-size:var(--fs-1);white-space:nowrap">${conditionSelect}${conditionNow === '' && conditionCell ? html`<div data-style="margin-top:2px">${conditionCell}</div>` : ''}</td>
     <td data-style="text-align:right">${priceCell}</td>
     <td data-style="font-size:var(--fs-1)">${rawHtml(outcome)}${reason ? html`<div data-style="color:var(--mut);font-size:var(--fs-1)">${rawHtml(reason)}</div>` : ''}</td>
-    <td><input type="text" value="${correction.rbId ?? ''}" placeholder="${tRaw('wanted.rb_id_ph')}" aria-label="${tRaw('wanted.field_rb', { id })}" data-style="width:8em;max-width:100%;font-size:var(--fs-1);padding:2px 4px;
+    <td><input type="text" value="${correction.rb_id ?? ''}" placeholder="${tRaw('wanted.rb_id_ph')}" aria-label="${tRaw('wanted.field_rb', { id })}" data-style="width:8em;max-width:100%;font-size:var(--fs-1);padding:2px 4px;
       border:1px solid var(--field-border);border-radius:5px"
       data-change="wantedCorrectionNumber" data-i="${i}" /></td>
     <td><select data-change="wantedCorrectionColor" data-i="${i}" aria-label="${tRaw('wanted.field_color', { id })}"
@@ -174,7 +165,7 @@ async function fillColorChoices() {
     G('wanted-xml-table').querySelectorAll('select[data-change="wantedCorrectionColor"]')
   )) {
     const i = Number(sel.dataset.i);
-    const chosen = xmlState.corrections.get(i)?.rbColor;
+    const chosen = xmlState.corrections.get(i)?.rb_color;
     setHtml(sel, html`<option value="">${tRaw('wanted.keep')}</option>${rawHtml(opts)}`);
     if (chosen !== undefined && chosen !== null) sel.value = String(chosen);
   }
@@ -189,8 +180,8 @@ function wantedCorrectionNumber() {
   const k = { ...xmlState.corrections.get(i) };
   // An empty field means "enter nothing", not "delete the number": the server distinguishes `undefined`
   // (left alone) from `null` (explicitly cleared), and the first is meant here.
-  if (value === '') delete k.rbId;
-  else k.rbId = value;
+  if (value === '') delete k.rb_id;
+  else k.rb_id = value;
   setCorrection(i, k);
 }
 
@@ -200,8 +191,8 @@ function wantedCorrectionColor() {
   if (!el) return;
   const i = Number(el.dataset.i);
   const k = { ...xmlState.corrections.get(i) };
-  if (el.value === '') delete k.rbColor;
-  else k.rbColor = parseInt(el.value, 10);
+  if (el.value === '') delete k.rb_color;
+  else k.rb_color = parseInt(el.value, 10);
   setCorrection(i, k);
 }
 
@@ -225,7 +216,7 @@ const CORRECTION_FIELDS = {
     return undefined;
   },
   'purchase-price': (k, p, raw) => {
-    const old = p.maxPrice ?? null;
+    const old = p.max_price ?? null;
     // 0 means "none", like MAXPRICE=-1 in the file.
     const z = raw === '' ? 0 : Number(raw);
     if (!Number.isFinite(z) || z < 0) return String(k.purchase_price ?? old ?? '');
@@ -278,7 +269,7 @@ function setCorrection(i, k) {
 
 registerActions({ wantedCorrectionColor, wantedCorrectionValue, wantedCorrectionNumber });
 
-/** The open file, the corrections (index → { rbId?, rbColor? }) and the last report. The file stays
+/** The open file, the corrections (index → { rb_id?, rb_color? }) and the last report. The file stays
  * in memory until the import: the second step sends it again with the corrections, so the server
  * never has to keep someone else's file until they confirm. */
 export const xmlState = {

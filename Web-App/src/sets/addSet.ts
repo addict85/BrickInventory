@@ -226,7 +226,7 @@ export async function setSupplement(
   if (!state || state.placeholder || !state.image_local) {
     try {
       const k = await fetchCatalog(sk, sn, withBrickset, sendProgress);
-      if (k.disrupted && !k.name) throw new Error(`Katalog für ${sn} nicht erreichbar`);
+      if (k.disrupted && !k.name) throw new Error(`catalog unreachable for ${sn}`);
       name = k.name ?? name;
     } catch (e) {
       catalogFailure = e;

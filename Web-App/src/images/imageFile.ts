@@ -93,7 +93,7 @@ export async function loadImage(
     await fs.promises.rename(between, target);
     return true;
   } catch (e) {
-    if (e instanceof FetchError && e.reason === 'zu-gross') reportWarning(`image too large: ${address.slice(0, 80)}`);
+    if (e instanceof FetchError && e.reason === 'too-large') reportWarning(`image too large: ${address.slice(0, 80)}`);
     await fs.promises.rm(between, { force: true });
     return false;
   }

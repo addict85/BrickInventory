@@ -23,7 +23,7 @@ for (const language of ['de', 'en']) {
     const { w, d, waitFor, settle } = await openUi(
       {
         '/v2/admin/job-status': { success: true, job: { running: false } },
-        '/v2/admin/jobs': { success: true, jobs: {}, schedules: {}, db: { csvCache: {}, blMapping: {} } },
+        '/v2/admin/jobs': { success: true, jobs: {}, schedules: {}, db: { csv_cache: {}, bl_mapping: {} } },
         '/v2/admin/job-queue': {
           success: true,
           jobs: [],

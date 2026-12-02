@@ -45,7 +45,7 @@ async function getRbKey(kl: Rb): Promise<string | null> {
 /** When in doubt let it through: an exceeded daily quota only costs
  * calls — the opposite of the login counter, where the fallback locks. */
 async function dailyQuotaFree(kl: Rb): Promise<boolean> {
-  const r = await attempts('takt:kontingentPruefenUndZaehlen', kl.method.count('rebrickable'));
+  const r = await attempts('pace:check-and-count-quota', kl.method.count('rebrickable'));
   return r.ok ? r.value.allowed : true;
 }
 
@@ -160,7 +160,7 @@ async function rbGet<T extends z.ZodType>(
   params: Record<string, string | number> = {},
 ): Promise<z.output<T> | null> {
   const key = await getRbKey(kl);
-  if (!key) throw new RebrickableLocked('no_key', 'Rebrickable API Key nicht konfiguriert.');
+  if (!key) throw new RebrickableLocked('no_key', 'Rebrickable API key not configured.');
   await kl.method.throttle.foreground.waitForSlot();
   if (!(await dailyQuotaFree(kl))) {
     // The number from the shared counter, so the text follows the limit.
@@ -192,7 +192,7 @@ async function holeSet(kl: Rb, number: string) {
  * access) — the caller should notice that. */
 async function fetchSetParts(kl: Rb, n: string): Promise<{ parts: RbSetPart[]; refused: boolean }> {
   const key = await getRbKey(kl);
-  if (!key) throw new Error('Rebrickable API Key nicht konfiguriert.');
+  if (!key) throw new Error('Rebrickable API key not configured.');
   const allParts: RbSetPart[] = [];
   let url: string | null = `${BASE}/lego/sets/${pathSegment(n)}/parts/?page_size=500&inc_part_details=1`;
   let pages = 0;

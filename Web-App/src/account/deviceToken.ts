@@ -93,7 +93,7 @@ export async function tokenValid(k: AccountContext, plaintext: string): Promise<
 export async function checkToken(
   k: AccountContext,
   token: string | null | undefined,
-  o: { ip?: string | null | undefined; purpose?: 'nutzung' | 'rotation' } = {},
+  o: { ip?: string | null | undefined; purpose?: 'use' | 'rotation' } = {},
 ): Promise<TokenCheck> {
   if (!token) return { user: null };
   const now = k.clock.now();
@@ -143,7 +143,7 @@ async function reportReuse(k: AccountContext, hash: string): Promise<boolean> {
   const z = await k.accesses.lockFamily(hash, REUSE_GRACE_PERIOD_S);
   if (!z) return false;
   emptyTokenCache(k);
-  log.warn(`[tokens] ersetzter Token erneut benutzt — Familie von Konto ${z.user_id} gesperrt`);
+  log.warn(`[tokens] replaced token used again — family of account ${z.user_id} locked`);
   hintInBackground(k, z.user_id, 'token_reused', z.label ?? undefined);
   return true;
 }
@@ -151,7 +151,7 @@ async function reportReuse(k: AccountContext, hash: string): Promise<boolean> {
 export async function userForToken(
   k: AccountContext,
   token: string | null | undefined,
-  o: { ip?: string | null | undefined; purpose?: 'nutzung' | 'rotation' } = {},
+  o: { ip?: string | null | undefined; purpose?: 'use' | 'rotation' } = {},
 ): Promise<TokenUser | null> {
   return (await checkToken(k, token, o)).user;
 }
@@ -301,7 +301,7 @@ export async function rotateToken(kx: AccountContext, previous: string, ip?: str
   if (result || copy) emptyTokenCache(kx);
   if (copy) {
     const k: { user_id: number; label: string | null } = copy;
-    log.warn(`[tokens] zweiter Tausch aus einem anderen Netz — Familie von Konto ${k.user_id} gesperrt`);
+    log.warn(`[tokens] second swap from another network — family of account ${k.user_id} locked`);
     hintInBackground(kx, k.user_id, 'token_reused', k.label ?? undefined);
   }
   if (result === 'running') failDomain('conflict', 'token_swap_running');
@@ -331,15 +331,14 @@ export async function tokensCleanup(k: AccountContext) {
     return r.ok ? r.value : 0;
   };
   // Safety net beside migration 0126: a row without a fixed end gets one.
-  const g = await step('ohne Ende', () => k.accesses.boundUnlimited(k.config.tokenMaxDays));
-  if (g) log.info(`[tokens] ${g} Token ohne festes Ende auf ${k.config.tokenMaxDays} Tage begrenzt`);
-  const m = await step('Altzeilen nachziehen', () => k.accesses.pullOldRowsAfter(k.config.tokenIdleDays));
-  if (m)
-    log.info(`[tokens] ${m} Token ohne Ablaufdatum auf die Gleitfrist von ${k.config.tokenIdleDays} Tagen gesetzt`);
-  const expired = await step('abgelaufene', () => k.accesses.deleteExpired());
-  const n = await step('ungenutzte', () => k.accesses.deleteUnused(k.config.tokenIdleDays));
-  await step('verbrauchte', () => k.accesses.deleteOrphanedConsumed());
-  if (n) log.info(`[tokens] ${n} Token seit über ${k.config.tokenIdleDays} Tagen ungenutzt — entfernt`);
-  if (without.length) throw new Error(`Token-Aufräumen ohne: ${without.join(', ')}`);
+  const g = await step('without-end', () => k.accesses.boundUnlimited(k.config.tokenMaxDays));
+  if (g) log.info(`[tokens] ${g} tokens without a fixed end capped at ${k.config.tokenMaxDays} days`);
+  const m = await step('old-rows', () => k.accesses.pullOldRowsAfter(k.config.tokenIdleDays));
+  if (m) log.info(`[tokens] ${m} tokens without expiry set to the sliding period of ${k.config.tokenIdleDays} days`);
+  const expired = await step('expired', () => k.accesses.deleteExpired());
+  const n = await step('unused', () => k.accesses.deleteUnused(k.config.tokenIdleDays));
+  await step('consumed', () => k.accesses.deleteOrphanedConsumed());
+  if (n) log.info(`[tokens] ${n} tokens unused for over ${k.config.tokenIdleDays} days — removed`);
+  if (without.length) throw new Error(`token cleanup without: ${without.join(', ')}`);
   return expired + n;
 }

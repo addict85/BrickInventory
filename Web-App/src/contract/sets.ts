@@ -244,7 +244,7 @@ export const InstructionUploaded = GenericResponse.extend({
 
 /** What a reduction removed; the UI names the purchase and offers undo via `papierkorb`. */
 export const QuantityChanged = GenericResponse.extend({
-  /** null: written but not read back (see degradiert). */
+  /** null: written but not read back (see degraded). */
   quantity: whole.nullable(),
   trash: z.number().int().optional(),
   degraded: DEGRADED,

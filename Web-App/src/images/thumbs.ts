@@ -110,7 +110,7 @@ export async function previewFrom(localPath: string) {
     return thumbWeb;
   } catch (e) {
     // Do NOT fail silently.
-    log.error(`[thumb] Vorschau fehlgeschlagen für ${localPath}: ${errorMessage(e)}`);
+    log.error(`[thumb] preview failed for ${localPath}: ${errorMessage(e)}`);
     try {
       const rest = fs
         .readdirSync(path.dirname(fsPath))

@@ -97,7 +97,7 @@ export async function reloadSetImages(k: CatalogContext): Promise<void> {
   for (const { set_number, image_url } of missing) {
     // Only 404/410 means "does not exist"; throttling ends the run, everything else is tried by the next one.
     const info: { status?: number } = {};
-    const r = await attempts('followup:setBildHerunterladen', k.images.loadSetImage(image_url, set_number, info));
+    const r = await attempts('followup:download-set-image', k.images.loadSetImage(image_url, set_number, info));
     const local = r.ok ? r.value : null;
     if (!local && (info.status === 404 || info.status === 410))
       k.images.rememberMissing('set:' + set_number, `HTTP ${info.status} vom CDN`);
@@ -111,7 +111,7 @@ export async function reloadSetImages(k: CatalogContext): Promise<void> {
       !(await attempts(`images:set ${set_number}`, k.imageState.rememberSetImageLocal(set_number, local))).ok
     )
       failed++;
-    if (local && !(await attempts('followup:vorschauErzeugenAus', k.images.createPreview(local))).ok) failed++;
+    if (local && !(await attempts('followup:create-preview', k.images.createPreview(local))).ok) failed++;
     await new Promise(r => setTimeout(r, 300));
   }
   log.info(`[set-img-bg] Done${failed ? `, ${failed} steps failed` : ''}`);
@@ -137,11 +137,11 @@ export async function backfillThumbnails(k: CatalogContext): Promise<void> {
     const d = file(web);
     return d ? [{ web, file: d }] : [];
   });
-  await attempts('followup:vorschauen einpassen', k.images.fitTailoredPreviews(local));
+  await attempts('followup:fit-previews', k.images.fitTailoredPreviews(local));
   for (const { web: localPath, file: fsPath } of local) {
     const thumbPath = fsPath.replace(path.extname(fsPath), '_thumb.jpg');
     if ((await exists(thumbPath)) || !(await exists(fsPath))) continue;
-    if ((await attempts('followup:vorschauErzeugenAus', k.images.createPreview(localPath))).ok) generated++;
+    if ((await attempts('followup:create-preview', k.images.createPreview(localPath))).ok) generated++;
     else failed++;
     if (generated % 10 === 0) await new Promise(r => setTimeout(r, 10));
   }

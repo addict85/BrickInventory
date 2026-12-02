@@ -40,7 +40,7 @@ export function forgetSetupStatus(k: ProfileContext): void {
 }
 
 /** An error while checking is itself information: the row then reads "missing",
- * `degradiert` names the part and the log the reason.
+ * `degraded` names the part and the log the reason.
  * Without admin (`isAdmin: false`) the base URL and initial password are left out: a visitor
  * who only reaches the page should not learn that an account still carries the initial password.
  * Both responses are cached separately, or the public page would see the admin's. */
@@ -70,7 +70,7 @@ async function compute(kx: ProfileContext, isAdmin: boolean): Promise<SetupStatu
     https: k.behindTls,
   };
 
-  // What couldn't be read reads "missing" and goes into `degradiert`; only the
+  // What couldn't be read reads "missing" and goes into `degraded`; only the
   // database row is itself the probe.
   const ab = new Degradations();
   const done = !!(await ab.orElse('setup-done', kx.settings.globalValue('einrichtung_erledigt'), null));

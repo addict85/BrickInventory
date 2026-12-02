@@ -104,10 +104,10 @@ export function newPool(size: number, file = path.join(__dirname, 'bcryptWorker.
       // If a worker does not start at all, the next one will not start either.
       if (!answered) {
         mainThread = true;
-        log.warn(NO_WORKER, reason?.message ?? 'beendet');
+        log.warn(NO_WORKER, reason?.message ?? 'ended');
       }
       if (l)
-        void (mainThread ? inMainThread(l.o.job) : Promise.reject(reason ?? new Error('bcrypt-Arbeiter beendet'))).then(
+        void (mainThread ? inMainThread(l.o.job) : Promise.reject(reason ?? new Error('bcrypt worker ended'))).then(
           l.o.ok,
           l.o.error,
         );

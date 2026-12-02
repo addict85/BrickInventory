@@ -89,7 +89,7 @@ test('two different keys stop the startup', t => {
   fs.writeFileSync(path.join(root, 'schluessel', 'datenschluessel'), randomValue());
   const r = load(root);
   assert.equal(r.key, null);
-  assert.match(r.error, /Zwei verschiedene Datenschlüssel/);
+  assert.match(r.error, /two different data keys/);
 });
 
 test('a missing Docker secret stops the start instead of creating a key', t => {

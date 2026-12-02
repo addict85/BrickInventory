@@ -115,13 +115,13 @@ function importInWorker(
   const report = reporter(kx, csvRun);
   return new Promise((resolve, reject) => {
     if (!_workerPath) {
-      reject(new Error('Kein Importprozess eingesetzt (jobs/startJobs.ts)'));
+      reject(new Error('no import process set (jobs/startJobs.ts)'));
       return;
     }
     const worker = _fork(_workerPath, [], { silent: false });
     const cancellation = () => {
       worker.kill();
-      reject(csvRun.signal?.reason ?? new Error('abgebrochen'));
+      reject(csvRun.signal?.reason ?? new Error('cancelled'));
     };
     csvRun.signal?.addEventListener('abort', cancellation, { once: true });
     worker.on('message', (msg: { type?: string; pct?: number | null; total?: number; error?: string }) => {
