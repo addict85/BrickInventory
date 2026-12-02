@@ -19277,9 +19277,9 @@
             ]
           },
           "label": {
+            "type": "string",
             "deprecated": true,
-            "description": "deprecated, dropped with API version 3; use the key in jobs instead",
-            "type": "string"
+            "description": "deprecated, dropped with API version 3; use the key in jobs instead"
           },
           "status": {
             "type": "string"
@@ -19310,6 +19310,7 @@
           }
         },
         "required": [
+          "label",
           "status",
           "progress",
           "total",

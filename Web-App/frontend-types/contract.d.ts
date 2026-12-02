@@ -1154,7 +1154,7 @@ export type JobStatus = {
   queue?: number | null;
   queueLastRun?: string | number | null;
   /** @deprecated deprecated, dropped with API version 3; use the key in jobs instead */
-  label?: string;
+  label: string;
   status: string;
   progress: number;
   total: number;

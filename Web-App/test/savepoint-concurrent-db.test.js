@@ -72,7 +72,7 @@ test('savepoints of a transaction', { concurrency: 1 }, async t => {
     assert.equal(results[0].status, 'rejected');
     assert.equal(results[1].status, 'rejected', 'the second is rejected instead of reporting success');
     assert.ok(results[1].reason instanceof mod.ConcurrentSavepoint, String(results[1].reason));
-    assert.match(results[1].reason.message, /sp_\d+ derselben Transaktion noch läuft.*nacheinander ausführen/);
+    assert.match(results[1].reason.message, /sp_\d+ of the same transaction is still running.*one after another/);
     assert.deepEqual(await values(), ['aussen'], 'what was reported holds');
   });
 

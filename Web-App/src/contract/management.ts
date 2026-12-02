@@ -168,7 +168,7 @@ export const JobStatus = z.looseObject({
   queue: z.number().int().nullable().optional(),
   queueLastRun: z.union([z.string(), z.number()]).nullable().optional(),
   /** The tile's name is its key in `jobs`. */
-  label: outdated(z.string().optional(), 'the key in jobs'),
+  label: outdated(z.string(), 'the key in jobs'),
   status: z.string(),
   progress: z.number().int(),
   total: z.number().int(),
