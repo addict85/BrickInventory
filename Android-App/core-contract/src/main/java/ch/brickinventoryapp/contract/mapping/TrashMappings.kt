@@ -15,4 +15,5 @@ fun TrashEntry.asView() = TrashItemView(
     label = label,
     count = count,
     purgeAt = parseInstant(purgeAt),
+    colorName = colorName.ifEmpty { null },
 )

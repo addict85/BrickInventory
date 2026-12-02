@@ -63,7 +63,7 @@ test('browsers and apps in one list, another browser is signed out', async () =>
     assert.ok(await waitFor(() => rows(d).length === 3), 'browsers and apps in one list …');
     const text = rows(d).map(r => r.cells[0].textContent.replace(/\s+/g, ' ').trim());
     assert.deepEqual(text, ['Firefox · Windows Browser Dieses Gerät', 'Safari · iPhone Browser', 'Pixel 8 App']);
-    assert.equal(rows(d)[0].querySelector('button'), null, 'no button for this device');
+    assert.equal(rows(d)[0].querySelector('.btn.bd'), null, 'no sign-out button for this device');
     rows(d)[1].querySelector('[data-click="revokeSession"]').click();
     assert.ok(await waitFor(() => d.getElementById('confirm-modal').style.display === 'flex'));
     d.getElementById('cd-confirm').click();
@@ -71,8 +71,9 @@ test('browsers and apps in one list, another browser is signed out', async () =>
     assert.deepEqual(deleted, ['DELETE']);
     const head = [...d.querySelectorAll('#tokens-tbl thead th')].map(th => th.textContent);
     assert.equal(head.includes('Netz'), false, 'no network anywhere: no „Netz“ column');
-    assert.equal(head[3], 'Zugriff');
-    assert.equal(rows(d)[0].cells[3].textContent, 'alles');
+    // Column 1 is the phone's summary line, hidden in the wide table.
+    assert.equal(head[4], 'Zugriff');
+    assert.equal(rows(d)[0].cells[4].textContent, 'alles');
     assert.equal(rows(d)[0].cells.length, head.length);
   } finally {
     w.close();

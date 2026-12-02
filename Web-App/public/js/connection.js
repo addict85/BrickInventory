@@ -205,6 +205,7 @@ export const READING_ACTIONS = new Set([
   'finSort',
   'finSearch',
   'toggleSecret',
+  'toggleDeviceDetails',
   'gibToggle',
   'cancelVoucher',
   'voucherFileSelected',

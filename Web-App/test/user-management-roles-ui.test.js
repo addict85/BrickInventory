@@ -1,8 +1,8 @@
 /**
- * Account management: the role stands as a chip. On the administrator chip an
- * X revokes the rights after a confirmation, the default chip has no X, „Zum Administrator
- * machen“ under „Weitere“ appoints after a confirmation; against the own account (and thus the
- * last administrator) there is no button. On the real bundle in jsdom.
+ * Account management: the role stands as a plain chip. „Administratorrechte entziehen“ and
+ * „Zum Administrator machen“ sit under „Weitere“ and act after a confirmation; against the own
+ * account (and thus the last administrator) there is no button. The table has no ID column.
+ * On the real bundle in jsdom.
  *
  * Counter-checks (measured 16.11.2026, each on its own, bundle rebuilt):
  *   A  in rolle() the X also for the own account (`self` ignored) → red:
@@ -19,6 +19,11 @@
  *      administrator chip …” (the body; a login is enough, docs/SICHERHEIT.md)
  *   G  (01.12.2026) the appoint button back next to the chip → red: “default chip without X,
  *      „Zum Administrator machen“ …” (not in the menu)
+ * Since 02.12.2026 revoking moved from the chip's X into the menu (UX review 6, W11); A–C and F
+ * now refer to that menu entry:
+ *   H  the revoke entry labelled 'users.action.make_admin' again → red: “„Administratorrechte
+ *      entziehen“ in the menu …” (the wording)
+ *   I  the „ID“ heading back in the table → red: “the table shows no internal ID”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -40,7 +45,7 @@ async function confirm(d) {
   return title;
 }
 
-test('X on the administrator chip revokes after confirmation', async () => {
+test('„Administratorrechte entziehen“ in the menu revokes after confirmation', async () => {
   let announced = false;
   const { w, d, calls } = await openUi({
     '/v2/auth/users': () => ({
@@ -55,11 +60,12 @@ test('X on the administrator chip revokes after confirmation', async () => {
   try {
     await switchTab(w, 'settings');
     await waitFor(() => row(d, 'carla'));
-    const chip = row(d, 'carla').querySelector('.role-chip');
-    assert.equal(chip?.textContent.trim(), 'Administrator', 'chip with the word');
-    const x = chip.querySelector('button.chip-remove');
-    assert.ok(x, 'X in the chip');
-    assert.equal(x.getAttribute('aria-label'), 'Administratorrechte von carla entziehen');
+    assert.equal(row(d, 'carla').querySelector('.roles-cell .rb')?.textContent.trim(), 'Administrator');
+    assert.equal(row(d, 'carla').querySelector('.roles-cell button'), null, 'a button on the role chip');
+    const x = row(d, 'carla').querySelector('.more-list button[data-click="toggleAdmin"][data-arg2="1"]');
+    assert.ok(x, 'revoking in the menu');
+    assert.equal(x.textContent.trim(), 'Administratorrechte entziehen');
+    assert.equal(x.getAttribute('aria-label'), 'Administratorrechte entziehen: carla');
     assert.equal(x.getAttribute('type'), 'button');
     assert.equal(
       row(d, 'carla').querySelector('[data-click="toggleAdmin"][data-arg2="0"]'),
@@ -93,7 +99,6 @@ test('default chip without X, „Zum Administrator machen“ in the menu appoint
     await waitFor(() => row(d, 'ben'));
     const z = row(d, 'ben');
     assert.equal(z.querySelector('.rb.ru')?.textContent.trim(), 'Standard');
-    assert.equal(z.querySelector('.chip-remove'), null, 'standard chip without X');
     assert.equal(z.querySelector('.roles-cell button'), null, 'a button next to the role chip');
     const k = z.querySelector('.more-list button[data-click="toggleAdmin"][data-arg2="0"]');
     assert.ok(k, 'promoting in the menu');
@@ -112,28 +117,53 @@ test('default chip without X, „Zum Administrator machen“ in the menu appoint
   }
 });
 
-test('own account: chip without X', async () => {
+test('own account: no action', async () => {
   const { w, d } = await openUi({ '/v2/auth/users': { success: true, users: [ANNA, BEN, CARLA] } });
   try {
     await switchTab(w, 'settings');
     await waitFor(() => row(d, 'anna'));
     const z = row(d, 'anna');
-    assert.equal(z.querySelector('.role-chip')?.textContent.trim(), 'Administrator');
+    assert.equal(z.querySelector('.roles-cell .rb')?.textContent.trim(), 'Administrator');
     assert.equal(z.querySelectorAll('button').length, 0, 'no button against the own account');
-    assert.ok(row(d, 'carla').querySelector('.chip-remove'), 'test data: a foreign administrator has the X');
+    assert.ok(
+      row(d, 'carla').querySelector('[data-click="toggleAdmin"][data-arg2="1"]'),
+      'test data: a foreign administrator can be revoked',
+    );
   } finally {
     w.close();
   }
 });
 
-test('a single administrator: no X', async () => {
+test('a single administrator: nothing revokes', async () => {
   const { w, d } = await openUi({ '/v2/auth/users': { success: true, users: [ANNA, BEN] } });
   try {
     await switchTab(w, 'settings');
     await waitFor(() => row(d, 'ben'));
-    assert.equal(d.querySelectorAll('#users-tbl .role-chip').length, 1, 'test data: an administrator chip');
-    assert.equal(d.querySelectorAll('#users-tbl .chip-remove').length, 0, 'no X revokes the last administrator');
+    assert.equal(
+      [...d.querySelectorAll('#users-tbl .roles-cell .rb')].filter(c => c.textContent.trim() === 'Administrator')
+        .length,
+      1,
+      'test data: one administrator',
+    );
+    assert.equal(
+      d.querySelectorAll('#users-tbl [data-click="toggleAdmin"][data-arg2="1"]').length,
+      0,
+      'nothing revokes the last administrator',
+    );
     assert.ok(row(d, 'ben').querySelector('[data-click="toggleAdmin"][data-arg2="0"]'), 'promoting stays possible');
+  } finally {
+    w.close();
+  }
+});
+
+test('the table shows no internal ID', async () => {
+  const { w, d } = await openUi({ '/v2/auth/users': { success: true, users: [ANNA, BEN, CARLA] } });
+  try {
+    await switchTab(w, 'settings');
+    await waitFor(() => row(d, 'ben'));
+    const heads = [...d.querySelectorAll('#users-tbl thead th')].map(h => h.textContent.trim());
+    assert.deepEqual(heads, ['Benutzername', 'Rolle', 'Erstellt', 'Aktionen']);
+    assert.ok(![...row(d, 'ben').querySelectorAll('td')].some(c => c.textContent.trim() === '2'), 'the ID in a cell');
   } finally {
     w.close();
   }

@@ -41,6 +41,7 @@ import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.Section
 import ch.brickinventoryapp.ui.components.Subpage
+import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.util.fmtTag
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.errorMessage
@@ -81,7 +82,7 @@ internal fun TrashCard(
     state.entries.firstOrNull { it.id == deleteAsks }?.let { entry ->
         Prompt(
             title = stringResource(R.string.trash_delete_final_question),
-            text = stringResource(R.string.trash_delete_final_text, entryName(entry)),
+            text = stringResource(R.string.trash_delete_final_text, entryName(entry, colorTranslator())),
             confirm = stringResource(R.string.trash_delete_final),
             onConfirm = { deleteAsks = null; onDelete(entry.id) },
             onCancel = { deleteAsks = null },
@@ -116,19 +117,22 @@ internal fun TrashCard(
     }
 }
 
-private fun entryName(entry: TrashItemView) = listOfNotNull(entry.number, entry.label).joinToString(" · ")
+/** The colour comes apart from the name (in English) and is shown in the app's language, as on the web. */
+private fun entryName(entry: TrashItemView, color: (String) -> String) =
+    listOfNotNull(entry.number, entry.label, entry.colorName?.let(color)).joinToString(" · ")
 
 /** Number and name, quantity and deadline; the button names what comes back, as on the web. */
 @Suppress("DEPRECATION")
 @Composable
 private fun TrashRow(entry: TrashItemView, waiting: Boolean, onRestore: () -> Unit, onDelete: () -> Unit) {
     val quantity = stringResource(R.string.trash_quantity, entry.count)
-    val what = listOfNotNull(entry.number, entry.label, quantity).joinToString(" · ")
+    val name = entryName(entry, colorTranslator())
+    val what = "$name · $quantity"
     val restoreWhat = stringResource(R.string.trash_restore_was, what)
     val deleteWhat = stringResource(R.string.trash_delete_final_was, what)
     ListItem(
         leadingContent = { Icon(kindIcon(entry.kind), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-        headlineContent = { Text(entryName(entry)) },
+        headlineContent = { Text(name) },
         // The actions under the text, not beside it: two buttons on the right left the name
         // a column a few letters wide.
         supportingContent = {

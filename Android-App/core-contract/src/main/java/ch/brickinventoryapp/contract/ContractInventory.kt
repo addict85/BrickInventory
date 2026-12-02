@@ -162,6 +162,7 @@ data class TrashEntry(
     @SerialName("type") val type: String,
     @SerialName("number") val number: String,
     @SerialName("color_id") val colorId: Int?,
+    @SerialName("color_name") val colorName: String,
     @SerialName("label") val label: String?,
     @SerialName("count") val count: Int,
     @SerialName("user_id") val userId: Int,

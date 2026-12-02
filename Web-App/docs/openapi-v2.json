@@ -24868,6 +24868,9 @@
               }
             ]
           },
+          "color_name": {
+            "type": "string"
+          },
           "label": {
             "type": [
               "string",
@@ -24896,6 +24899,7 @@
           "type",
           "number",
           "color_id",
+          "color_name",
           "label",
           "count",
           "user_id",

@@ -101,7 +101,7 @@ export function setPasskeyFetch(fn) {
  * @param {(proof: Record<string, unknown>) => Promise<T>} call
  * @param {string} [passwordField] the route's name for the password
  * @param {string} [codeField] the route's name for the factor's code
- * @param {{ title: string, text: string }} [about] what is being confirmed: the proof's dialog then is
+ * @param {{ title: string, text: string, confirm?: string }} [about] what is being confirmed: the proof's dialog then is
  *   the only question, instead of a yes/no dialog followed by a second one for the proof
  * @returns {Promise<T | null>} the response, or null when cancelled
  */
@@ -141,7 +141,7 @@ function proofError(field, text) {
 
 /**
  * @param {boolean} password @param {boolean} passkey @param {string | undefined} error
- * @param {{ title: string, text: string }} [about]
+ * @param {{ title: string, text: string, confirm?: string }} [about]
  * @returns {Promise<{ password: string } | { code: string } | { passkey: object } | null>}
  */
 function askProof(password, passkey, error, about) {
@@ -155,6 +155,8 @@ function askProof(password, passkey, error, about) {
     pw.value = code.value = '';
     const text = password ? 'stepup.password_text' : passkey ? 'stepup.code_or_passkey' : 'stepup.code_text';
     G('su-title').textContent = about?.title ?? tRaw('stepup.title');
+    // A consent names its action on the button; a bare "Bestätigen" left open what is agreed to.
+    G('su-confirm').textContent = about?.confirm ?? tRaw('stepup.confirm');
     // The explanation stays; a refusal stands under the field it concerns, like any field error.
     G('su-msg').textContent = about ? `${about.text} ${tRaw(text)}` : tRaw(text);
     const field = password ? pw : code;

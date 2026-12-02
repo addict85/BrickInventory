@@ -477,7 +477,9 @@ async function buildList(_t, a) {
       await size(b, width, phone);
       await go(a, '#/bauliste', `document.getElementById('tab-partslist').classList.contains('active')`, 'Bauliste');
       const m = await b.evaluate(`({ field: document.getElementById('pl-setnr').getBoundingClientRect().width,
-        card: document.querySelector('#tab-partslist .ph').getBoundingClientRect().width })`);
+        // The inner width of the card around the field (since 02.12. a card like Preisvergleich's).
+        card: (() => { const c = document.querySelector('#tab-partslist .pl-card'), st = getComputedStyle(c);
+          return c.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight); })() })`);
       if (phone)
         assert.ok(m.field >= m.card - 1, `${width} px: field does not span the full width: ${JSON.stringify(m)}`);
       else assert.ok(m.field >= 480, `${width} px: field too narrow for several set numbers: ${JSON.stringify(m)}`);

@@ -115,7 +115,8 @@ window.I18N_EN = {
   'acq.price_unknown': 'Purchase price unknown',
   'gallery.add.number_hint': 'Number or name, e.g. “Falcon”',
   'gallery.add.suggestions': 'Sets from the catalog',
-  'gallery.add.price_hint': "Leave empty to use today's market price, if known.",
+  'gallery.add.price_hint':
+    "Leave empty: today's market price becomes the purchase price if one is known; otherwise the purchase price stays unknown.",
   'gallery.add.submit': 'Add',
 
   // Set detail
@@ -221,6 +222,7 @@ window.I18N_EN = {
   'settings.password.revoke_passkeys': 'Also remove all passkeys',
   'settings.password.revoke_passkeys_hint':
     'Recommended: a passkey someone else registered would otherwise stay valid. Untick if you are only renewing your password.',
+  'settings.password.signs_out': 'Every device of this account is signed out – except this browser.',
   'settings.password.change': 'Change password',
   'settings.password.mismatch': 'Passwords do not match',
   'settings.password.too_short': 'The password must be at least {n} characters long',
@@ -248,7 +250,6 @@ window.I18N_EN = {
 
   // Users
   'users.action.password': 'Password',
-  'users.role.revoke': 'Revoke administrator rights from {name}',
   'users.action.2fa': 'Second factor',
   'users.action.delete_title': 'Delete account',
   'users.action.deactivate': 'Deactivate',
@@ -423,6 +424,8 @@ window.I18N_EN = {
   'tokens.col.created': 'Signed in',
   'tokens.col.last_used': 'Last used',
   'tokens.col.expires': 'Expires',
+  'tokens.last_used_short': 'last used {when}',
+  'tokens.details': 'Details',
   'tokens.current': 'This device',
   'tokens.kind.browser': 'Browser',
   'tokens.kind.app': 'App',
@@ -455,6 +458,7 @@ window.I18N_EN = {
     'The server runs over HTTPS with a certificate that does not come from its own certificate authority. Nothing to install.',
   'tls.without_https':
     'The server runs without HTTPS. Password and session travel unencrypted over the network, and the Android app only connects over HTTPS. Please set up HTTPS, for example with Caddy and your own certificate authority.',
+  'tls.without_https_user': 'The app connects only over HTTPS. Ask the administrator to set up HTTPS.',
   'pk.title': 'Passkeys',
   'pk.hint':
     'Sign in without a password using fingerprint, face or device PIN. With two-factor authentication on, a passkey also replaces the code.',
@@ -734,10 +738,10 @@ window.I18N_EN = {
   'storage.used.minifigs': '{n} minifigures',
   'storage.used.minifigs_one': '{n} minifigure',
   'storage.unused': 'not in use',
-  'storage.default_hint':
-    'The star marks the storage location that is preselected when adding items. Choose the star again to switch it off.',
-  'storage.default_set': 'Set as default when adding',
-  'storage.default_is': 'Default when adding — tap to switch off',
+  'storage.default_hint': 'The star preselects a storage location when adding.',
+  'storage.default_set': 'Set as preselection',
+  'storage.default_is': 'Preselected when adding – choose again to switch off',
+  'storage.preset': 'Preselected',
   'storage.delete_title': 'Delete storage location?',
   'storage.delete_text':
     'It disappears from the list. Sets and parts stored there would lose their place — so this only works for an empty location.',
@@ -1618,6 +1622,7 @@ window.I18N_EN = {
   'finance.price_status_short': 'Status',
   'finance.per': '{price} each',
   'finance.pnl_short': 'P/L',
+  'wanted.market_price_of': 'Market price ({condition})',
   'wanted.price_open': 'No market price',
   'wanted.price_open_hint':
     'No market price is known for this condition. The daily price run asks again if BrickLink is reachable.',
@@ -1825,6 +1830,8 @@ window.I18N_EN = {
   'gallery.stat.copies': '{n} copies',
   'gallery.stat.copies_one': '{n} copy',
   'gallery.card.each': 'each',
+  'users.action.revoke_admin': 'Revoke administrator rights',
+  'users.action.revoke_admin_title': 'Take administrator rights away from this account',
   'users.action.make_admin': 'Make administrator',
   'users.action.make_admin_title': 'Give this account administrator rights',
 };

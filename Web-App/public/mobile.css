@@ -179,7 +179,6 @@
   details > summary, .import-menu > summary, #tab-profile .btn, .acq-delete { min-height: 44px; }
   .vb, .v-btn, .btn-sm, .ubadge-button, .acq-delete { min-width: 44px; }
   .location-icon { min-width: 44px; }
-  .chip-remove { min-width: 44px; min-height: 44px; margin: 0; }
   .user-tbl .roles-cell { justify-content: flex-end; }
   .mon-plan, .mon-plan input { min-height: 44px; }
   #monitor-content a.close-view { min-height: 44px; min-width: 44px; justify-content: center; }
@@ -292,8 +291,21 @@
   .dt td[data-label=""]::before,
   .dt td:not([data-label])::before { content: none; }
   .dt td[data-label=""] { justify-content: flex-end; }
+  /* Wanted detail: the menu shrinks to its icon so the primary action keeps one line next to it. */
+  .wanted-detail-footer .more-word { display: none; }
+  .wanted-detail-links a { min-height: 44px; }
+  .wanted-detail-footer > .btn.bp { flex: 1 1 auto; justify-content: center; }
+  /* Devices: two lines per device (name, last use) and the logout button; the rest behind "Details". */
+  .dt-devices tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; align-items: center; }
+  .dt-devices td.device-name { grid-column: 1; justify-content: flex-start; text-align: left; flex-wrap: wrap; gap: .25rem .4rem; border: none; padding-bottom: 0; }
+  .dt-devices td.device-summary { display: flex; grid-column: 1; justify-content: flex-start; gap: .75rem; text-align: left; color: var(--mut); font-size: var(--fs-1); border: none; padding-top: .1rem; }
+  .dt-devices td.device-summary .close-view { min-width: 44px; }
+  .dt-devices td.device-action { grid-column: 2; grid-row: 1 / span 2; border: none; }
+  .dt-devices :is(td.device-name, td.device-summary, td.device-action)::before { content: none; }
+  .dt-devices td.device-detail { grid-column: 1 / -1; display: none; }
+  .dt-devices tr.device-open td.device-detail { display: flex; }
+  .dt-devices tr.device-open td.device-summary { border-bottom: 1px dashed var(--bdr); }
   .user-tbl td.user-name { justify-content: flex-start; font-size: var(--fs-4); text-align: left; }
-  .user-tbl .user-id { display: none; }
   /* Purchase price cards: when it gets tight (large text), the field stands below its label. */
   .acq-table td { flex-wrap: wrap; gap: .25rem 1rem; }
   .acq-table td > * { margin-left: auto; }
