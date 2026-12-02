@@ -84,7 +84,7 @@ test('example database password: startup refused', { timeout: 30_000 }, async ()
 test('TRUST_PROXY=docker: startup refused', { timeout: 30_000 }, async () => {
   const { code, log } = await launch({ DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x', TRUST_PROXY: 'docker' });
   assert.equal(code, 1, log.slice(-400));
-  assert.match(log, /TRUST_PROXY enthält „docker/);
+  assert.match(log, /TRUST_PROXY contains „docker/);
 });
 
 test('without NODE_ENV no public session secret', { timeout: 30_000 }, async () => {

@@ -1,12 +1,5 @@
 import { isTrusted, registerActions, resolveAction } from './registry.js';
 import { imagePlaceholder, imageProvisional, imageLoaded, zoomStatus, PLACEHOLDER_SET } from './images.js';
-import { G } from './dom.js';
-import { setLang } from './account.js';
-import { toast } from './messages.js';
-import { tRaw } from '../i18n.js';
-import { saveJobSchedule } from './monitor.js';
-import { deleteManualFig, deleteManualPart, updateManualFig } from './manual-items.js';
-import { hideProgress } from './progress.js';
 
 // A delegated dispatcher for data-click & co. instead of onclick in markup: that way the CSP needs no
 // script-src 'unsafe-inline', and an overlooked XSS hole still runs into this line of defense.
@@ -327,29 +320,8 @@ import { hideProgress } from './progress.js';
     );
 })();
 
-// Small helpers for the markup: the dispatcher calls with `this` = the triggering element and the event
-// as the last argument.
-
-function closePwModal() {
-  G('pw-modal')?.classList.remove('open');
-}
-
-function closeImportProgress() {
-  hideProgress();
-  const b = G('btn-close-import');
-  if (b) b.style.display = 'none';
-}
-
-/** @this {HTMLSelectElement} */
-function setLangFromEl() {
-  setLang(this.value);
-}
-/** Appearance per device — the logic lives in theme-boot.js. @this {HTMLSelectElement} */
-function setDark() {
-  window.__bimDark?.(this.value);
-}
-
-// Wrappers for the markup; like above, `this` is the triggering element and the event comes last.
+// Generic helpers for the markup: the dispatcher calls with `this` = the triggering element and the event
+// as the last argument. Handlers of a domain register in the module that implements them.
 
 /**
  * @param {Event | undefined} ev
@@ -366,81 +338,4 @@ export function blurOnEnter(ev) {
   if (ev?.key === 'Enter') this.blur();
 }
 
-export function clickJobTrigger() {
-  document.getElementById('btn-job-trigger')?.click();
-}
-
-/**
- * @param {string} k
- * @this {HTMLInputElement}
- */
-export function saveJobTime(k) {
-  const m = /^\s*(\d{1,2})\s*[:.]?\s*(\d{2})\s*$/.exec(this.value);
-  const valid = !!m && +m[1] < 24 && +m[2] < 60;
-  this.setAttribute('aria-invalid', String(!valid));
-  if (!valid) {
-    toast(tRaw('monitor.sched.invalid'), 'error');
-    return;
-  }
-  this.value = m[1].padStart(2, '0') + ':' + m[2];
-  saveJobSchedule(k, { time: this.value }, this);
-}
-
-/**
- * @param {string} k
- * @this {HTMLInputElement}
- */
-export function saveJobMinutes(k) {
-  saveJobSchedule(k, { minutes: Number(this.value) }, this);
-}
-
-// owner: the card's owner. Without it the server would write into the caller's row instead of the one
-// shown — see openManDetail.
-/**
- * @param {string} id
- * @param {string} owner
- * @this {HTMLInputElement}
- */
-export function saveManualFigBl(id, owner) {
-  updateManualFig(id, { bl_fig_number: this.value.trim() || null }, owner);
-}
-
-/**
- * Deletion from a tile, with stopPropagation: the tile itself has a data-click, and without stopping it
- * the trash would also open the dialog behind the delete confirmation.
- * @param {string} n
- * @param {string} owner
- * @param {Event | undefined} ev
- */
-export function deleteManualFigStop(n, owner, ev) {
-  ev?.stopPropagation();
-  deleteManualFig(n, owner);
-}
-
-/**
- * @param {string} partNumber
- * @param {string} colorId Arrives as a string from data-arg2
- * @param {Event} ev
- * @param {string} owner
- */
-export function deleteManualPartStop(partNumber, colorId, owner, ev) {
-  ev?.stopPropagation();
-  deleteManualPart(partNumber, parseInt(colorId, 10) || 0, owner);
-}
-
-// ── Register handlers with the dispatcher (see js/registry.js) ──────────────
-// Names below are registry-exposed (data-click/data-change in index.html) — kept unchanged.
-registerActions({
-  blurOnEnter,
-  clickJobTrigger,
-  closeImportProgress,
-  closePwModal,
-  deleteManualFigStop,
-  deleteManualPartStop,
-  saveJobMinutes,
-  saveJobTime,
-  saveManualFigBl,
-  setLangFromEl,
-  setDark,
-  stopEvent,
-});
+registerActions({ blurOnEnter, stopEvent });

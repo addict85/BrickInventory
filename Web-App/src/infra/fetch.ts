@@ -48,7 +48,7 @@ export class FetchError extends Error {
   readonly isTransient: boolean;
   constructor(reason: FetchReason, text: string, cause?: unknown) {
     super(text, cause === undefined ? undefined : { cause: cause });
-    this.name = 'AbrufFehler';
+    this.name = 'FetchError';
     this.reason = reason;
     this.isTransient = reason === 'time_limit' || reason === 'network';
   }
@@ -83,7 +83,7 @@ export interface FetchResponse extends FetchHeader {
 }
 
 export interface FetchStream extends FetchHeader {
-  /** The body, limited to maxBytes; beyond that it ends with AbrufFehler. */
+  /** The body, limited to maxBytes; beyond that it ends with FetchError. */
   stream(): Readable;
   discard(): void;
 }

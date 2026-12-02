@@ -58,8 +58,12 @@ export async function finishedFile(k: CatalogContext, id: string, uid: number): 
   return file;
 }
 
+/** After delivery the job and its file go together. The file only once the row was the account's own:
+ * the identifier comes from the request. */
 export async function deleteJob(k: CatalogContext, id: string, uid: number): Promise<void> {
-  await k.jobQueue.deleteOwn('pdf', pdfKey(id), uid);
+  const file = pdfFilePath(id);
+  if ((await k.jobQueue.deleteOwn('pdf', pdfKey(id), uid)) && file)
+    await fsp.unlink(file).catch(withoutMissingFile('pdf:delete-file'));
 }
 
 export const PDF_JOB_TTL = 10 * 60 * 1000;

@@ -1,5 +1,5 @@
 // The build list (Bauliste) of this page visit: chosen sets, the generated parts list and the
-// Rebrickable → BrickLink color map. Shared by the list view (init.js) and its exports
+// Rebrickable → BrickLink color map. Shared by the list view (build-list.js) and its exports
 // (build-list-export.js); it lives only until the page is left.
 
 /**

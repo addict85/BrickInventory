@@ -17,7 +17,7 @@ const HIGHEST_NUMBER = 2 ** 21;
 export function readTlv(b: Buffer, pos = 0): { tlv: Tlv; end: number } {
   let p = pos;
   const byte = () => {
-    if (p >= b.length) throw new TheError('DER: abgeschnitten');
+    if (p >= b.length) throw new TheError('DER: truncated');
     return b[p++] as number;
   };
   const first = byte();

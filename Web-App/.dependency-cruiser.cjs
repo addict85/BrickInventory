@@ -122,6 +122,13 @@ const config = {
       to: { path: EXPRESS },
     },
     {
+      name: 'routes-no-file-system',
+      comment: 'Files belong to the service that owns them (e.g. a PDF job and its file); a route only answers.',
+      severity: 'error',
+      from: { path: '^routes/' },
+      to: { dependencyTypes: ['core'], path: '^(node:)?fs(/promises)?$' },
+    },
+    {
       name: 'outer-layers-not-to-repositories',
       comment: 'Routes, jobs, clients and the startup take services, never the SQL of an area.',
       severity: 'error',
@@ -210,6 +217,13 @@ const config = {
       severity: 'error',
       from: { path: `^public/(i18n\\.js|js/(${[...LOWER].map(esc).join('|')}))$` },
       to: { path: views() },
+    },
+    {
+      name: 'ui-core-imports-only-core',
+      comment: 'Core modules are the base of every other tier; they import no generic module or component.',
+      severity: 'error',
+      from: { path: `^public/(i18n\\.js|js/(${CORE.map(esc).join('|')}))$` },
+      to: { path: uiFiles([...GENERIC, ...COMPONENTS]) },
     },
     {
       name: 'ui-generic-imports-no-component',

@@ -156,7 +156,7 @@ export const DE = {
   no_import_running: 'Kein Import läuft',
   pdf_not_ready: 'PDF noch nicht fertig',
   pdf_not_available: 'PDF nicht mehr verfügbar',
-  pdf_job_running: 'Es {runVerb} bereits {count} PDF-{jobWord}. Bitte warten, bis er fertig ist.',
+  pdf_job_running: 'Laufende PDF-Aufträge: {count}. Bitte warten, bis einer fertig ist.',
   job_id_invalid: 'Ungültige Job-ID',
   job_not_found: 'Job nicht gefunden oder abgelaufen',
   access_ended: 'Der Zugang wurde beendet (abgemeldet oder widerrufen).',

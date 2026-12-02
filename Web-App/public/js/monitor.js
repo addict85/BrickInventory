@@ -326,4 +326,32 @@ export function stopMonitor() {
 }
 
 // ── Register handlers with the dispatcher (js/registry.js); it belongs to the module that implements it. ──
-registerActions({ openLogViewer });
+export function clickJobTrigger() {
+  document.getElementById('btn-job-trigger')?.click();
+}
+
+/**
+ * @param {string} k
+ * @this {HTMLInputElement}
+ */
+export function saveJobTime(k) {
+  const m = /^\s*(\d{1,2})\s*[:.]?\s*(\d{2})\s*$/.exec(this.value);
+  const valid = !!m && +m[1] < 24 && +m[2] < 60;
+  this.setAttribute('aria-invalid', String(!valid));
+  if (!valid) {
+    toast(tRaw('monitor.sched.invalid'), 'error');
+    return;
+  }
+  this.value = m[1].padStart(2, '0') + ':' + m[2];
+  saveJobSchedule(k, { time: this.value }, this);
+}
+
+/**
+ * @param {string} k
+ * @this {HTMLInputElement}
+ */
+export function saveJobMinutes(k) {
+  saveJobSchedule(k, { minutes: Number(this.value) }, this);
+}
+
+registerActions({ openLogViewer, clickJobTrigger, saveJobTime, saveJobMinutes });

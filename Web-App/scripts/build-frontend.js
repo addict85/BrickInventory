@@ -57,6 +57,7 @@ const CORE = [
 ];
 /** Tools without knowledge of sets, parts or money: page, server, forms, dialogs, navigation, chart axes. */
 const GENERIC = [
+  'actions.js',
   'dom.js',
   'format.js',
   'currencies.js',

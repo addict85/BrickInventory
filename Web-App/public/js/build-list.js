@@ -14,7 +14,7 @@ import { viewState } from './view-state.js';
 /** @typedef {import('./build-list-state.js').PlSet} PlSet */
 /** @typedef {import('./build-list-state.js').PlPart} PlPart */
 /** @typedef {import('./build-list-state.js').MissingPart} MissingPart */
-const initState = viewState(() => ({
+const buildListView = viewState(() => ({
   // The build list (Bauliste): sets in, parts list out, compared with the own stock. Its state is
   // in build-list-state.js, the PDF and BrickLink exports in build-list-export.js.
   /** Counts the runs of plGenerate: a fast second addition overtakes the first, and only the last one
@@ -87,7 +87,7 @@ export function plRenderSets() {
     ),
   );
 }
-// Call moved to startApp() (js/init.js), which js/main.js calls AFTER all modules have been evaluated.
+// The first render runs on 'appStart' (startApp() in js/session.js, called by js/main.js AFTER all modules are evaluated).
 // In the module body it ran too early: with mutual imports the translation object from i18n.js is then not
 // initialized yet, and t() throws.
 
@@ -192,7 +192,7 @@ async function plGenerate() {
     fieldError('pl-setnr', tRaw('pl.first_set'));
     return;
   }
-  const run = ++initState.plRun;
+  const run = ++buildListView.plRun;
   G('pl-status').textContent = tRaw('pl.loading_lists');
   G('btn-pl-gen').disabled = true;
   G('pl-result').replaceChildren();
@@ -223,7 +223,7 @@ async function plGenerate() {
     }
   }
 
-  if (run !== initState.plRun) return;
+  if (run !== buildListView.plRun) return;
   buildList.parts = Object.values(combined);
   G('pl-status').textContent = plSummary(errors, known, unknown);
   G('btn-pl-gen').disabled = false;

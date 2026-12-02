@@ -452,13 +452,6 @@ export type DeleteWithQuantityResponse = {
   [feld: string]: unknown;
 };
 export type Diagnose = Record<string, unknown>;
-export type Endpoints = {
-  auth?: Record<string, unknown>;
-  api: string;
-  version: string;
-  endpoints: Record<string, unknown>;
-  [feld: string]: unknown;
-};
 export type ErrorBody = {
   success: false;
   error: string;
@@ -2626,7 +2619,6 @@ export type YearCount = {
 
 /** Per route: method, path (placeholders as ${string}) and response on success. */
 export type Route =
-  | { m: 'GET'; p: '/v2/'; a: Endpoints }
   | { m: 'GET'; p: '/v2/admin/api-limits'; a: ApiLimitsResponse }
   | { m: 'PUT'; p: '/v2/admin/api-limits'; a: POST_api_v2_sets_import_csv_cancel }
   | { m: 'GET'; p: '/v2/admin/audit-log'; a: LogEntries }

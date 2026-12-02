@@ -327,7 +327,12 @@ async function delUser(uid, name) {
   } else showError(d);
 }
 
+function closePwModal() {
+  G('pw-modal')?.classList.remove('open');
+}
+
 registerActions({
+  closePwModal,
   delUser,
   unlockAccount,
   openRpw,

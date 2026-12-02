@@ -272,7 +272,7 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     });
     assert.deepEqual(asked, ['mail.fake.test']);
     assert.equal(r.code, 'smtp_error');
-    assert.match(r.vars.reason, /keine erlaubte Adresse/);
+    assert.match(r.vars.reason, /no allowed address/);
     assert.equal(without.recording.length, beforeRows, 'no connection attempt');
   });
 

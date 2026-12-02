@@ -6,35 +6,6 @@
     "description": "API v2, generated from src/contract/ (npm run contract). Do not edit by hand."
   },
   "paths": {
-    "/api/v2/": {
-      "get": {
-        "tags": [
-          "management"
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Endpoints"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v2/admin/api-limits": {
       "get": {
         "tags": [
@@ -16733,37 +16704,6 @@
         "propertyNames": {
           "type": "string"
         },
-        "additionalProperties": {}
-      },
-      "Endpoints": {
-        "type": "object",
-        "properties": {
-          "auth": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
-          },
-          "api": {
-            "type": "string"
-          },
-          "version": {
-            "type": "string"
-          },
-          "endpoints": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
-          }
-        },
-        "required": [
-          "api",
-          "version",
-          "endpoints"
-        ],
         "additionalProperties": {}
       },
       "ErrorBody": {
