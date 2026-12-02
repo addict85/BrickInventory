@@ -242,16 +242,16 @@
     <string name="storage_default_label">Preselected when adding</string>
     <string name="storage_unused">not in use</string>
     <plurals name="storage_used_sets">
-        <item quantity="one">%1$d set</item>
-        <item quantity="other">%1$d sets</item>
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
     </plurals>
     <plurals name="storage_used_parts">
-        <item quantity="one">%1$d part type</item>
-        <item quantity="other">%1$d part types</item>
+        <item quantity="one">%1$d part type</item>
+        <item quantity="other">%1$d part types</item>
     </plurals>
     <plurals name="storage_used_minifigs">
-        <item quantity="one">%1$d minifigure</item>
-        <item quantity="other">%1$d minifigures</item>
+        <item quantity="one">%1$d minifigure</item>
+        <item quantity="other">%1$d minifigures</item>
     </plurals>
     <string name="storage_add_button">Add storage location</string>
     <string name="storage_name">Location name</string>

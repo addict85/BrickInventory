@@ -226,16 +226,16 @@
     <string name="storage_default_label">Vorgabe beim Erfassen</string>
     <string name="storage_unused">nicht belegt</string>
     <plurals name="storage_used_sets">
-        <item quantity="one">%1$d Set</item>
-        <item quantity="other">%1$d Sets</item>
+        <item quantity="one">%1$d Set</item>
+        <item quantity="other">%1$d Sets</item>
     </plurals>
     <plurals name="storage_used_parts">
-        <item quantity="one">%1$d Teilesorte</item>
-        <item quantity="other">%1$d Teilesorten</item>
+        <item quantity="one">%1$d Teilesorte</item>
+        <item quantity="other">%1$d Teilesorten</item>
     </plurals>
     <plurals name="storage_used_minifigs">
-        <item quantity="one">%1$d Minifigur</item>
-        <item quantity="other">%1$d Minifiguren</item>
+        <item quantity="one">%1$d Minifigur</item>
+        <item quantity="other">%1$d Minifiguren</item>
     </plurals>
     <string name="storage_add_button">Lagerort hinzufügen</string>
     <string name="storage_name">Name des Lagerorts</string>

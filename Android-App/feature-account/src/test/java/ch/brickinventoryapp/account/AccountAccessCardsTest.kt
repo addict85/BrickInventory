@@ -176,7 +176,7 @@ class AccountAccessCardsTest {
     @Test
     fun `another device is signed out with its own button after one question`() {
         show()
-        world.settle("devices", { account.devices.value.devices.isNotEmpty() }, { account.devices.value })
+        world.settle("devices", { account.devices.devicesState.value.devices.isNotEmpty() }, { account.devices.devicesState.value })
         compose.onNode(hasContentDescription(ctx.getString(R.string.tokens_revoke)) and hasClickAction())
             .performScrollTo().performClick()
         compose.waitForIdle()

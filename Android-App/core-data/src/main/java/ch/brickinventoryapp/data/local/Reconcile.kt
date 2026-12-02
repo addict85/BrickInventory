@@ -118,7 +118,6 @@ class Reconcile @Inject constructor(
         val area = store.area() ?: return@withLock false
         val item = outbox.all(area).firstOrNull { it.id == id } ?: return@withLock false
         outbox.remove(id)
-        _events.tryEmit(ReconcileEvent.Sent(setOf(item.editing.kind)))
         true
     }
 

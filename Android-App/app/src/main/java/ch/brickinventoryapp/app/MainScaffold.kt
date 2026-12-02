@@ -166,6 +166,7 @@ fun MainScaffold(
         }
         }
     }
+    if (showWaiting && waiting != null) WaitingChangesDialog(waiting) { showWaiting = false }
 }
 
 /**

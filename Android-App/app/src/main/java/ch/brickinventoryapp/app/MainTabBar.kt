@@ -122,7 +122,7 @@ internal fun TabSidebar(
 ) {
     val colors = tabColors(MaterialTheme.colorScheme)
     val size = MaterialTheme.typography.labelMedium.fontSize
-    val compact = if (iconsOnly) compactRail(targets, widthCap) else null
+    val compact = if (iconsOnly) compactRail(targets.firstOrNull { chosen(it.target) } ?: targets.maxBy { it.label.length }, widthCap) else null
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column(
             Modifier.fillMaxHeight()
@@ -144,19 +144,19 @@ internal fun TabSidebar(
 private class CompactRail(val width: Dp, val size: TextUnit)
 
 /**
- * Measured over every label, not only the selected one: the bar keeps its width when the
- * selection moves, so the content does not reflow on every tab change.
+ * As wide as the selected label needs, not the widest: measured over all five, „Sammlung“ made the bar a
+ * quarter of the phone on every tab. A tab change replaces the content anyway, so its width may follow.
  */
 @Composable
-private fun compactRail(targets: List<Tab>, cap: Dp): CompactRail {
+private fun compactRail(selected: Tab, cap: Dp): CompactRail {
     val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
     val meter = rememberTextMeasurer()
-    val widest = targets.maxOf { meter.measure(it.label, style, softWrap = false, maxLines = 1).size.width }.toFloat()
+    val label = meter.measure(selected.label, style, softWrap = false, maxLines = 1).size.width.toFloat()
     return with(LocalDensity.current) {
         val inner = Spacing.tiny * 2 + LABEL_SLACK
         val floor = minOf(fontScale, TAB_MIN_SCALE) / fontScale
-        val factor = if (widest <= 0f) 1f else ((cap - inner).toPx() / widest).coerceIn(floor, 1f)
-        CompactRail(maxOf(SIDEBAR_WIDTH, (widest * factor).toDp() + inner), style.fontSize * factor)
+        val factor = if (label <= 0f) 1f else ((cap - inner).toPx() / label).coerceIn(floor, 1f)
+        CompactRail(maxOf(SIDEBAR_WIDTH, (label * factor).toDp() + inner), style.fontSize * factor)
     }
 }
 

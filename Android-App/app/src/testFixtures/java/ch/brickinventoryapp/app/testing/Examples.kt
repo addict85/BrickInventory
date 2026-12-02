@@ -54,7 +54,7 @@ object Examples {
 
     /** One server per test; [close] tears it down again. */
     class World(texts: Texts = NumbersTexts) : SampleWorld(texts) {
-        fun gallery(handle: SavedStateHandle = SavedStateHandle()) = t.track(GalleryViewModel(t.area(), t.scrollMemory, testSetsRepository(t.api),
+        fun gallery(handle: SavedStateHandle = SavedStateHandle()) = t.track(GalleryViewModel(t.area(), t.scrollMemory, t.sets(),
             t.accountView, GalleryFigures(testFinancesRepository(t.api), t.changes), handle)).shown { it.galleryState }.shown { it.prices }
         fun parts(handle: SavedStateHandle = SavedStateHandle()) = t.track(PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, handle)).shown { it.partsState }
         fun figures(handle: SavedStateHandle = SavedStateHandle()) = t.track(MinifigsViewModel(t.area(), t.changes, testMinifigsRepository(t.api), t.accountView, handle)).shown { it.minifigsState }

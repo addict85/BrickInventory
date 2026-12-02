@@ -323,11 +323,16 @@ class GalleryViewModelTest {
         assertEquals("", vm(wanted).galleryState.value.galleryTheme)
     }
 
-    /** Counter-check (measured 02.12.2026): GalleryViewModel without observeWaiting → red here. */
+    /**
+     * Counter-checks (measured 02.12.2026): GalleryViewModel without observeWaiting → red “marked”;
+     * withWaiting leaving the key figures alone → red “counted” (2 instead of 3).
+     */
     @Test
-    fun `a set added offline is marked as waiting`() {
+    fun `a set added offline is marked as waiting and counted`() {
         val vm = vm()
-        runBlocking { t.store.queue.buffer(Editing.RecordSet(EntryRequest(setNumber = "10276-1"))) }
-        assertEquals(setOf("10276-1"), vm.galleryState.value.waiting)
+        runBlocking { t.store.queue.buffer(Editing.RecordSet(EntryRequest(setNumber = "10276-1", quantity = 2))) }
+        assertEquals("marked", setOf("10276-1"), vm.galleryState.value.waiting)
+        assertEquals("counted", 3, vm.galleryState.value.stats?.totalSets)
+        assertEquals("copies", 4, vm.galleryState.value.stats?.totalQuantity)
     }
 }

@@ -225,7 +225,6 @@ internal fun TileTexts(
                 ) {
                     badges.pnl?.invoke()
                     badges.quantity?.invoke()
-                    badges.waiting?.invoke()
                     ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
                 } else ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
                 // Who owns this copy? Without that information, you'd

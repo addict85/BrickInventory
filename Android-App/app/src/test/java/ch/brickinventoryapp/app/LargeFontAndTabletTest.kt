@@ -178,7 +178,7 @@ class LargeFontAndTabletTest {
         assertEquals("labelled destinations", listOf(ctx.getString(R.string.nav_finance)), visibleLabels(targets))
         wholeOneRow(ctx.getString(R.string.nav_finance), "side bar")
         val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
-        val bar = compose.onNode(androidx.compose.ui.test.hasContentDescription(ctx.getString(R.string.nav_finance)))
+        val bar = compose.onNode(androidx.compose.ui.test.hasContentDescription(ctx.getString(R.string.nav_more)))
             .fetchSemanticsNode().boundsInRoot
         assertTrue("the side bar takes ${bar.right / width} of the width", bar.right <= width / 4)
     }
