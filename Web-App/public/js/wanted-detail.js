@@ -81,7 +81,12 @@ export async function openWantedDetail(arg) {
         // number) — but only when one really came back.
         showLink('mk-m-comparison', d.set?.price_comparison_url || w.price_comparison_url);
       })
-      .catch(reportTo('wanted-detail'));
+      .catch(reportTo('wanted-detail'))
+      // A failed request leaves no shimmer behind: the row then says "unknown" like any missing value.
+      .finally(() => {
+        if (wantedDetailState.detail === arg)
+          for (const el of document.querySelectorAll('#mk-m-det .pending-value')) el.replaceWith(DASH);
+      });
 
   // The HISTORY — the rows above it are already there. It comes from price_history, which the hourly
   // price job fills; since this change, for a wanted item too (src/finances/priceRun.ts). A fresh wanted
@@ -117,6 +122,8 @@ function showLink(id, url) {
 }
 
 const DASH = '—';
+// A dash reads as "no value"; while the catalog is still coming the row shimmers instead.
+const PENDING = html`<span class="pending-value"><span class="skeleton-row skeleton-value" aria-hidden="true"></span><span class="vh">${tRaw('common.loading')}</span></span>`;
 const formatNumber = (/** @type {unknown} */ n) => (n == null ? DASH : Number(n).toLocaleString(locale()));
 
 /**
@@ -130,16 +137,19 @@ function detailRows(w) {
   const catalog = w.name
     ? [
         ['detail.year', w.year != null ? String(w.year) : DASH, null],
-        ['detail.theme', DASH, 'mk-m-theme'],
+        ['detail.theme', PENDING, 'mk-m-theme'],
         ['detail.pieces', formatNumber(w.num_parts), 'mk-m-pieces'],
-        ['detail.minifigs', DASH, 'mk-m-minifigs'],
+        ['detail.minifigs', PENDING, 'mk-m-minifigs'],
       ]
     : [['nav.catalog', esc(tRaw('wanted.unknown')), null]];
+  // One account: nothing to choose, and an empty labelled row looked like missing data.
+  /** @type {[string, string | import('./escaping.js').SafeHtml, string | null][]} */
+  const owner = householdAccounts().length > 1 ? [['household.for_account', ownerSelect(w), null]] : [];
   /** @type {[string, string | import('./escaping.js').SafeHtml, string | null][]} */
   const z = [
     ...catalog,
     ['common.condition', esc(conditionText(w.condition)), null],
-    ['household.for_account', ownerSelect(w), null],
+    ...owner,
     ['wanted.since', w.created_at ? `${ico('calendar')} ${esc(fmtDate(w.created_at))}` : DASH, null],
     // The same block as in the set dialog, not a second one: it's the same entry in price_alerts, under the
     // same key (account, set, condition). Filled in by loadAlert() on open.
@@ -150,12 +160,11 @@ function detailRows(w) {
 
 /**
  * The owner as a select field: anyone who got it wrong when adding the item had to delete it and lost the
- * alert and the date. With a single account the row stays empty — as in the recording forms.
+ * alert and the date. Only in a household; detailRows() leaves the row out otherwise.
  */
 /** @param {WantedRow} w */
 function ownerSelect(w) {
   const accounts = householdAccounts();
-  if (accounts.length < 2) return '';
   return html`${html`<select id="mk-m-owner" class="alert-field" aria-label="${tRaw('household.for_account')}"
                   data-change="wantedOwnerSelected" data-arg="${`${w.set_number}|${w.condition}|${w.user_id}`}">`}${accounts.map(k => html`${html`<option value="${k.id}"${k.id === w.user_id ? ' selected' : ''}>`}${html`${k.username}${k.is_self ? html`${' '}${tRaw('household.ich')}` : ''}</option>`}`)}${html`</select>`}`;
 }

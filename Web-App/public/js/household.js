@@ -132,6 +132,7 @@ export async function redeemHouseholdInvite() {
     {
       title: tRaw('household.redeem_question', { name }),
       text: tRaw('household.redeem_confirm_text', { name }),
+      confirm: tRaw('household.redeem_submit'),
     },
   );
   if (!d) return;

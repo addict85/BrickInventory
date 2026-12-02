@@ -11,7 +11,7 @@ window.I18N_DE = {
 
   // Navigation tabs
   'nav.collection': 'Sammlung',
-  'a11y.skip_to_content': 'Zum Inhalt',
+  'a11y.skip_to_content': 'Zum Inhalt springen',
   'nav.main': 'Hauptnavigation',
   'nav.gallery': 'Sammlung',
   'nav.catalog': 'Katalog',
@@ -225,6 +225,7 @@ window.I18N_DE = {
   'settings.password.revoke_passkeys': 'Auch alle Passkeys entfernen',
   'settings.password.revoke_passkeys_hint':
     'Empfohlen: Ein Passkey, den jemand Fremdes angelegt hat, bliebe sonst gültig. Abwählen, wenn du nur dein Passwort erneuerst.',
+  'settings.password.signs_out': 'Alle Geräte dieses Kontos werden abgemeldet – ausser diesem Browser.',
   'settings.password.change': 'Passwort ändern',
   'settings.password.mismatch': 'Passwörter stimmen nicht überein',
   'settings.password.too_short': 'Passwort muss mindestens {n} Zeichen lang sein',
@@ -252,7 +253,6 @@ window.I18N_DE = {
 
   // Users
   'users.action.password': 'Passwort',
-  'users.role.revoke': 'Administratorrechte von {name} entziehen',
   'users.action.2fa': 'Zweiter Faktor',
   'users.action.delete_title': 'Konto löschen',
   'users.action.deactivate': 'Deaktivieren',
@@ -428,6 +428,8 @@ window.I18N_DE = {
   'tokens.col.created': 'Angemeldet',
   'tokens.col.last_used': 'Zuletzt benutzt',
   'tokens.col.expires': 'Läuft ab',
+  'tokens.last_used_short': 'zuletzt {when}',
+  'tokens.details': 'Details',
   'tokens.current': 'Dieses Gerät',
   'tokens.kind.browser': 'Browser',
   'tokens.kind.app': 'App',
@@ -460,6 +462,7 @@ window.I18N_DE = {
     'Der Server läuft über HTTPS mit einem Zertifikat, das nicht von der eigenen Zertifizierungsstelle stammt. Nichts zu installieren.',
   'tls.without_https':
     'Der Server läuft ohne HTTPS. Passwort und Sitzung gehen unverschlüsselt durchs Netz, und die Android-App verbindet sich nur über HTTPS. Siehe README, „HTTPS mit eigener CA“.',
+  'tls.without_https_user': 'Die App verbindet sich nur über HTTPS. Bitte den Administrator, HTTPS einzurichten.',
   'pk.title': 'Passkeys',
   'pk.hint':
     'Anmelden ohne Passwort mit Fingerabdruck, Gesicht oder Geräte-PIN. Mit eingeschaltetem zweitem Faktor ersetzt ein Passkey auch den Code.',
@@ -742,10 +745,10 @@ window.I18N_DE = {
   'storage.used.minifigs': '{n} Minifiguren',
   'storage.used.minifigs_one': '{n} Minifigur',
   'storage.unused': 'nicht belegt',
-  'storage.default_hint':
-    'Der Stern markiert den Lagerort, der beim Erfassen schon vorausgewählt ist. Den Stern erneut wählen schaltet ihn ab.',
-  'storage.default_set': 'Als Vorgabe beim Erfassen setzen',
-  'storage.default_is': 'Vorgabe beim Erfassen — tippen schaltet sie ab',
+  'storage.default_hint': 'Der Stern setzt einen Lagerort als Vorauswahl beim Erfassen.',
+  'storage.default_set': 'Als Vorauswahl setzen',
+  'storage.default_is': 'Vorauswahl beim Erfassen – erneut wählen schaltet sie ab',
+  'storage.preset': 'Vorauswahl',
   'storage.delete_title': 'Lagerort löschen?',
   'storage.delete_text':
     'Der Ort verschwindet aus der Auswahl. Sets und Teile, die darin liegen, behalten ihre Zuordnung nicht — deshalb geht es nur bei einem leeren Ort.',
@@ -1638,6 +1641,7 @@ window.I18N_DE = {
   'finance.price_status_short': 'Stand',
   'finance.per': 'je {price}',
   'finance.pnl_short': 'G/V',
+  'wanted.market_price_of': 'Marktpreis ({condition})',
   'wanted.price_open': 'Kein Marktpreis',
   'wanted.price_open_hint':
     'Für diesen Zustand ist kein Marktpreis bekannt. Der tägliche Preislauf fragt erneut nach, sofern BrickLink erreichbar ist.',
@@ -1846,6 +1850,8 @@ window.I18N_DE = {
   'gallery.stat.copies': '{n} Exemplare',
   'gallery.stat.copies_one': '{n} Exemplar',
   'gallery.card.each': 'je Stück',
+  'users.action.revoke_admin': 'Administratorrechte entziehen',
+  'users.action.revoke_admin_title': 'Diesem Konto die Administratorrechte entziehen',
   'users.action.make_admin': 'Zum Administrator machen',
   'users.action.make_admin_title': 'Diesem Konto Administratorrechte geben',
 };

@@ -461,7 +461,7 @@
     .fstat.hi{border-color:var(--b300);background:var(--b50)}
     .flbl{font-size:var(--fs-2);font-weight:600;color:var(--mut);margin-bottom:5px}
     /* Money in the price colour: in "noppe" and "hochglanz" the brand is red. */
-    .fval{font-variant-numeric:tabular-nums;font-size:var(--fs-6);font-weight:600;color:var(--price,var(--b700))}
+    .fval{font-variant-numeric:tabular-nums;font-size:var(--fs-6);font-weight:600;color:var(--price,var(--txt))}
     .fstat.hi .fval{color:var(--price,var(--b600))}
     .fstat.hi .fsub{color:var(--s600)}
     /* Save buttons of the settings: one shape, left below their fields. */
@@ -498,7 +498,7 @@
     .fin-range-col{display:flex;flex-direction:column;align-items:center;min-width:0}
     .fin-range-lbl{font-size:var(--fs-1);color:var(--mut)}
     .fin-range-age{margin:.5rem 0 0;font-size:var(--fs-1);color:var(--mut);text-align:center}
-    .fin-range-val{font-variant-numeric:tabular-nums;font-weight:600;color:var(--price,var(--b700))}
+    .fin-range-val{font-variant-numeric:tabular-nums;font-weight:600;color:var(--price,var(--txt))}
     .fin-footnote{margin:8px 13px 0;font-size:var(--fs-1);color:var(--mut);text-align:right}
     .fval-hint{display:block;font-size:var(--fs-4);font-weight:600;color:var(--a-text);line-height:1.35}
     /* Sum rows of the finance tables: cost basis and market value. */
@@ -645,7 +645,9 @@
     }
     .mimg{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem}
     /* Without an image a flat placeholder is enough; at 4:3 it took half the dialog. */
-    #mk-detail-modal .mimg[src$="set-placeholder.svg"]{aspect-ratio:auto;height:7rem;padding:1.5rem}
+    /* One fixed height for photo and placeholder: the box no longer jumps when the image fails or arrives. */
+    #mk-detail-modal .mimg{aspect-ratio:auto;height:13rem}
+    #mk-detail-modal .mimg[src$="set-placeholder.svg"]{padding:3rem}
     .dr{display:flex;justify-content:space-between;gap:.25rem .75rem;padding:7px 0;border-bottom:1px solid var(--bdr);font-size:var(--fs-3)}
     .dr:last-child{border-bottom:none}
     .dl{color:var(--mut);font-weight:500}.dv{font-weight:600;min-width:0;text-align:right}
@@ -707,7 +709,7 @@
     tfoot td{background:var(--b50)!important;font-weight:600}
     /* Amounts neutral: green made a purchase price look like a profit; the P&L column shows profit and loss. */
     .price-cell{font-variant-numeric:tabular-nums;color:var(--txt);font-size:var(--fs-2)}
-    .price-total{font-variant-numeric:tabular-nums;color:var(--price,var(--b700));font-weight:600}
+    .price-total{font-variant-numeric:tabular-nums;color:var(--price,var(--txt));font-weight:600}
     /* Price status in the finance table: check mark = price present, warning triangle = none.
        cursor:help shows that a tooltip is attached. */
     .pst{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;font-size:var(--fs-1);font-weight:700;cursor:help}
@@ -719,19 +721,9 @@
     .user-tbl td,.user-tbl th{vertical-align:middle}
     .rb{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:var(--fs-0);font-weight:600}
     .ra{background:var(--a100);color:var(--a-text)}.rv{background:var(--p100);color:var(--p600)}.ru{background:var(--s100);color:var(--s600)}
-    /* Role as a chip: the X inherits the chip's text colour, so it is as readable as the word in every theme;
-       negative margins keep the chip flat despite its 24 px target. */
     .roles-cell{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-    .role-chip{align-items:center;gap:4px;max-width:100%}
     /* At 320 px and 200 % "Administrator" is wider than the card: then the word breaks instead of sticking out. */
-    /* break-word and no hyphenation: in the desktop table the column keeps the whole word (it scrolls in .tw);
-       only where nothing scrolls, in the card, does the word break. */
-    .role-word{min-width:0;overflow-wrap:break-word}
-    .role-chip:has(> .chip-remove){padding-right:2px}
-    .chip-remove{background:none;border:none;cursor:pointer;color:inherit;padding:0;margin:-4px 0;display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;border-radius:999px}
-    @media (hover:hover){.chip-remove:hover{background:color-mix(in srgb,currentColor 15%,transparent)}}
-    .chip-remove:focus-visible{outline-offset:0}
-    .chip-remove .ico{width:1rem;height:1rem}
+    .roles-cell .rb{max-width:100%;overflow-wrap:break-word}
     .cond-badge{font-size:var(--fs-0);padding:1px 5px;border-radius:10px;font-weight:600;display:inline-block;white-space:nowrap}
     .cond-new{background:var(--b100);color:var(--b700)}
     /* clip instead of hidden: with hidden the bottom edge counts as baseline and the badge sat lower next to "New". */
@@ -959,9 +951,10 @@ input.search-field{width:220px}
 .text-3-mut{font-size:var(--fs-3);color:var(--mut)}
 .color-mut{color:var(--mut)}
 .color-primary{color:var(--b600)}
-.value-primary{font-weight:700;color:var(--price,var(--b600))}
-/* Prices in the brand colour — except where the brand is red (--price in the theme). */
-.price{font-weight:600;color:var(--price,var(--b600))}
+.value-primary{font-weight:700;color:var(--price,var(--txt))}
+/* Amounts in the text colour: blue is for links, and a blue figure invited a click that did nothing.
+   The highlighted finance tile keeps the accent; a theme may still set --price. */
+.price{font-weight:600;color:var(--price,var(--txt))}
 .price-strong{font-weight:700}
 .more-menu{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .more-menu > summary{list-style:none}
@@ -1130,6 +1123,9 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 /* ── Amounts ── */
 .man-price{font-size:var(--fs-2);margin-top:3px}
 .mk-price{white-space:nowrap}
+/* A bare amount said neither what it is nor for which condition; the caption sits above it. */
+.mk-price-box{display:inline-flex;flex-direction:column;line-height:1.25}
+.mk-price-box .price-kind{font-size:var(--fs-0);color:var(--mut);font-weight:500}
 .mk-price.price{font-weight:700}
 
 /* ── Diagramme ───────────────────────────────────────────────────────── */
@@ -1417,6 +1413,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 #btn-pl-reset:disabled,#btn-pl-gen[hidden]{display:none}
 /* Build list in three steps: choose sets, create, export. */
 .pl-bar{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start;align-self:stretch}
+.pl-card{margin-bottom:var(--sp-4)}
 /* Several numbers with commas need room: the field takes up to 40rem, on the phone the whole row. */
 .pl-field{display:flex;flex-direction:column;gap:.3rem;width:min(100%,40rem)}
 .pl-field label,.pl-state label{font-size:var(--fs-2);font-weight:600}
@@ -1635,8 +1632,10 @@ html:has(#tab-profile.active,#tab-monitor.active){scroll-padding-top:calc(var(--
 #confirm-modal{z-index:400}
 #ap-color-dot{width:20px;height:20px;border-radius:50%;background:var(--s200);border:1px solid var(--bdr);flex-shrink:0}
 #ap-color-select{height:max(38px,2.6em);padding:.45rem .7rem;flex:1}
-.wanted-detail-actions{display:flex;flex-direction:column;gap:16px;align-items:stretch}
-.wanted-detail-buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.wanted-detail-links{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin-top:.5rem}
+.wanted-detail-links a{font-weight:600;display:inline-flex;align-items:center;gap:4px;min-height:24px}
+.wanted-detail-footer{flex-wrap:nowrap;align-items:center}
+.skeleton-value{display:inline-block;width:4.5rem;height:.9em;margin:0;vertical-align:middle}
 .wanted-take-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:12px}
 .catalog-detail-buttons{display:flex;width:100%}
 .catalog-detail-row{display:flex;gap:8px;align-items:stretch;width:100%}
@@ -1650,3 +1649,7 @@ html:has(#tab-profile.active,#tab-monitor.active){scroll-padding-top:calc(var(--
 #man-detail-img{width:100%;max-height:160px;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem}
 #setitem-img{width:100%;max-height:160px;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem;cursor:zoom-in}
 #pdf-viewer-modal{z-index:500}
+/* Devices: the wide table shows every column, so the phone's summary line is not needed there. */
+.dt-devices .device-summary{display:none}
+.dt-devices .rb{white-space:nowrap}
+.location-preset{margin-left:6px}

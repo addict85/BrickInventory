@@ -134,8 +134,9 @@ export function catalogRows(
 }
 
 export function catalogRow(db: DbInterface, l: CatalogReadContract, accounts: number[], setNumber: string) {
-  return db.get<CatalogSet>(
-    `SELECT ${SET_COLUMNS}
+  // c.minifigs: Brickset's count, the first source the set detail reads too (SET.minifigs).
+  return db.get<CatalogSet & { catalog_minifigs: number | null }>(
+    `SELECT ${SET_COLUMNS}, c.minifigs AS catalog_minifigs
        FROM rb_sets rb
        ${IMAGE_JOIN}
        ${ownershipJoin(l)}

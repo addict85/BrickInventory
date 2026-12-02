@@ -160,11 +160,14 @@ export async function catalogSet(k: CatalogContext, userId: number, raw: string)
     image_local = r.ok ? r.value : null;
     if (image_local) k.images.rememberUsed(String(set.image_url || ''), set.set_number);
   }
+  const { catalog_minifigs, ...row } = set;
   return {
-    ...set,
+    ...row,
     image_local,
     theme_name: tree.pathName.get(set.theme_id) || null,
-    minifigs: m?.n || 0,
+    // Same order as the set detail: Brickset's count first, then the Rebrickable inventory. A set
+    // without an inventory said 0 here while its detail said 2.
+    minifigs: catalog_minifigs ?? m?.n ?? 0,
     bricklink,
     price_comparison_url: forSet(set.set_number, set.name),
   };

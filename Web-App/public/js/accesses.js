@@ -9,6 +9,7 @@ import { confirmDelete, withStepUp } from './confirm-prompt.js';
 import { registerView } from './view-hooks.js';
 import { viewState } from './view-state.js';
 import { jumpTo } from './targets.js';
+import { loggedInAccount } from './state.js';
 
 const accessesState = viewState(() => ({
   // Account access: app tokens, QR sign-in and the TLS certificate for the app.
@@ -215,31 +216,48 @@ async function signedInDevices() {
 /** @param {boolean} current */
 const currentBadge = current => (current ? html` <span class="rb ra">${tRaw('tokens.current')}</span>` : '');
 
+/**
+ * The phone's second line: last use plus a toggle for the rest. Fifteen devices with eight labelled lines
+ * each filled five screens; hidden from the wide table, which shows every column anyway.
+ * @param {string | null | undefined} lastUsed
+ */
+const deviceSummary = lastUsed =>
+  html`<td class="device-summary" data-label=""><span>${tRaw('tokens.last_used_short', { when: tokenDate(lastUsed) })}</span>
+      <button type="button" class="close-view" data-click="toggleDeviceDetails" data-self="1" aria-expanded="false">${tRaw('tokens.details')}</button></td>`;
+
 /** @param {import('../../frontend-types/contract').BrowserSession} s @param {boolean} withNetwork */
 function sessionRow(s, withNetwork) {
   const name = s.device || tRaw('tokens.kind.browser');
   return html`<tr>
-      <td><strong>${name}</strong> <span class="rb ru">${tRaw('tokens.kind.browser')}</span>${currentBadge(s.current)}</td>
-      <td>${tokenDate(s.signed_in_at)}</td>
-      <td>${tokenDate(s.last_used)}</td>
-      <td>${tRaw('tokens.scope.full')}</td>
-      ${withNetwork ? html`<td>—</td>` : ''}
-      <td>${tokenDate(s.expires_at)}</td>
-      <td>${s.current ? '' : html`<button class="btn bd btn-sm" data-click="revokeSession"${genuine()} data-arg="${s.session_id}" data-arg2="${name}" aria-label="${tRaw('confirm.btn.device_logout')}: ${name}">${ico('logout')}</button>`}</td>
+      <td class="device-name"><strong>${name}</strong> <span class="rb ru">${tRaw('tokens.kind.browser')}</span>${currentBadge(s.current)}</td>
+      ${deviceSummary(s.last_used)}
+      <td class="device-detail">${tokenDate(s.signed_in_at)}</td>
+      <td class="device-detail">${tokenDate(s.last_used)}</td>
+      <td class="device-detail">${tRaw('tokens.scope.full')}</td>
+      ${withNetwork ? html`<td class="device-detail">—</td>` : ''}
+      <td class="device-detail">${tokenDate(s.expires_at)}</td>
+      <td class="device-action">${s.current ? '' : html`<button class="btn bd btn-sm" data-click="revokeSession"${genuine()} data-arg="${s.session_id}" data-arg2="${name}" aria-label="${tRaw('confirm.btn.device_logout')}: ${name}">${ico('logout')}</button>`}</td>
     </tr>`;
 }
 
 /** @param {import('../../frontend-types/contract').AppToken} tk @param {boolean} withNetwork */
 function tokenRow(tk, withNetwork) {
   return html`<tr>
-      <td><strong>${tk.label || '—'}</strong> <span class="rb ru">${tRaw('tokens.kind.app')}</span>${currentBadge(tk.current)}</td>
-      <td>${tokenDate(tk.created_at)}</td>
-      <td>${tokenDate(tk.last_used)}</td>
-      <td>${tk.scope === 'voll' ? tRaw('tokens.scope.full') : tRaw('tokens.scope.app')}</td>
-      ${withNetwork ? html`<td>${tk.ip_range || '—'}</td>` : ''}
-      <td>${tk.never_expires ? tRaw('tokens.never') : tokenDate(tk.expires_at)}${tk.hard_expires_at ? html` <span class="rb ra" title="${tokenDate(tk.hard_expires_at)}">${tRaw('tokens.fixed')}</span>` : ''}</td>
-      <td>${tk.current ? '' : html`<button class="btn bd btn-sm" data-click="revokeToken"${genuine()} data-arg="${tk.token_id}" data-arg2="${tk.label || ''}" aria-label="${tRaw('confirm.btn.device_logout')}: ${tk.label || '—'}">${ico('logout')}</button>`}</td>
+      <td class="device-name"><strong>${tk.label || '—'}</strong> <span class="rb ru">${tRaw('tokens.kind.app')}</span>${currentBadge(tk.current)}</td>
+      ${deviceSummary(tk.last_used)}
+      <td class="device-detail">${tokenDate(tk.created_at)}</td>
+      <td class="device-detail">${tokenDate(tk.last_used)}</td>
+      <td class="device-detail">${tk.scope === 'voll' ? tRaw('tokens.scope.full') : tRaw('tokens.scope.app')}</td>
+      ${withNetwork ? html`<td class="device-detail">${tk.ip_range || '—'}</td>` : ''}
+      <td class="device-detail">${tk.never_expires ? tRaw('tokens.never') : tokenDate(tk.expires_at)}${tk.hard_expires_at ? html` <span class="rb ra" title="${tokenDate(tk.hard_expires_at)}">${tRaw('tokens.fixed')}</span>` : ''}</td>
+      <td class="device-action">${tk.current ? '' : html`<button class="btn bd btn-sm" data-click="revokeToken"${genuine()} data-arg="${tk.token_id}" data-arg2="${tk.label || ''}" aria-label="${tRaw('confirm.btn.device_logout')}: ${tk.label || '—'}">${ico('logout')}</button>`}</td>
     </tr>`;
+}
+
+/** @param {HTMLElement} button */
+function toggleDeviceDetails(button) {
+  const open = !!button.closest('tr')?.classList.toggle('device-open');
+  button.setAttribute('aria-expanded', String(open));
 }
 
 export async function loadTokens() {
@@ -262,8 +280,8 @@ export async function loadTokens() {
     html`${
       rows.length
         ? // In the narrower account column the table scrolls sideways: keyboard users need a stop on it.
-          html`<div class="tw" tabindex="0" role="region" aria-label="${tRaw('tokens.title')}"><table class="dt" aria-label="${tRaw('tokens.title')}"><thead><tr>
-      <th>${tRaw('tokens.col.label')}</th><th>${tRaw('tokens.col.created')}</th>
+          html`<div class="tw" tabindex="0" role="region" aria-label="${tRaw('tokens.title')}"><table class="dt dt-devices" aria-label="${tRaw('tokens.title')}"><thead><tr>
+      <th>${tRaw('tokens.col.label')}</th><th class="device-summary"></th><th>${tRaw('tokens.col.created')}</th>
       <th>${tRaw('tokens.col.last_used')}</th><th>${tRaw('tokens.col.scope')}</th>${withNetwork ? html`<th>${tRaw('tokens.col.ip')}</th>` : ''}
       <th>${tRaw('tokens.col.expires')}</th><th>${tRaw('users.col.actions')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
         : ''
@@ -288,7 +306,8 @@ export async function loadTls() {
   if (!d.fp) {
     setHtml(
       target,
-      html`<p class="hint-paragraph">${d.https ? tRaw('tls.without_ca') : tRaw('tls.without_https')}</p>`,
+      // Only the administrator can set up HTTPS; the README pointer means nothing to anyone else.
+      html`<p class="hint-paragraph">${d.https ? tRaw('tls.without_ca') : tRaw(loggedInAccount?.isAdmin ? 'tls.without_https' : 'tls.without_https_user')}</p>`,
     );
     return;
   }
@@ -418,6 +437,7 @@ registerActions({
   revokeOtherTokens,
   revokeSession,
   revokeToken,
+  toggleDeviceDetails,
 });
 
 registerView('app', { open: loadTls });

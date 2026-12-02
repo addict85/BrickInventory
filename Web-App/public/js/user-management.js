@@ -17,11 +17,12 @@ import { subscribe } from './events.js';
 export async function loadUsers() {
   const d = await api('GET', '/v2/auth/users');
   if (!d.success) return;
-  // The name comes first: on the phone it's the card title (data-label empty), the ID only shows on desktop.
+  // The name comes first: on the phone it's the card title (data-label empty). No ID column: the
+  // database number helps no administrator, and every action names the account.
   setHtml(
     G('users-tbl'),
-    html`<div class="tw"><table class="dt user-tbl" aria-label="${tRaw('settings.users_title')}"><thead><tr><th>${tRaw('users.col.username')}</th><th class="user-id">ID</th><th>${tRaw('users.col.role')}</th><th>${tRaw('users.col.created')}</th><th>${tRaw('users.col.actions')}</th></tr></thead><tbody>${d.users.map(
-      u => html`<tr><td class="user-name" data-label=""><strong>${u.username}</strong></td><td class="user-id">${u.id}</td>
+    html`<div class="tw"><table class="dt user-tbl" aria-label="${tRaw('settings.users_title')}"><thead><tr><th>${tRaw('users.col.username')}</th><th>${tRaw('users.col.role')}</th><th>${tRaw('users.col.created')}</th><th>${tRaw('users.col.actions')}</th></tr></thead><tbody>${d.users.map(
+      u => html`<tr><td class="user-name" data-label=""><strong>${u.username}</strong></td>
       <td><div class="roles-cell">${role(u)}
         ${u.is_active === false ? html`<span class="rb ru">${tRaw('users.status.inactive')}</span>` : ''}
         ${u.awaiting_confirmation ? html`<span class="rb ru">${tRaw('users.status.waiting')}</span>` : ''}
@@ -33,22 +34,14 @@ export async function loadUsers() {
   loadLog();
 }
 /**
- * The role as a chip, revoked via the X; granting sits under "More" ("+ Administrator" next to the
- * "Standard" chip read like a second label). No button against your own account, which also covers
- * the last administrator: only administrators see this list, so the last one is always the viewer.
- * The server checks both.
+ * The role as a plain chip. Granting and revoking both sit under "More" with a confirmation: a × on the
+ * chip looked like removing a filter, not like taking away rights.
  * @param {Account} u
  */
 function role(u) {
-  const self = !!loggedInAccount && u.id === loggedInAccount.id;
-  const target = html`data-click="toggleAdmin"${genuine()} data-arg="${u.id}" data-arg2="${u.is_admin ? '1' : '0'}" data-arg3="${u.username}"`;
-  if (!u.is_admin) return html`<span class="rb ru">${tRaw('users.role.user')}</span>`;
-  const name = tRaw('users.role.revoke', { name: u.username });
-  return html`<span class="rb rv role-chip"><span class="role-word">${tRaw('users.role.admin')}</span>${
-    self
-      ? ''
-      : html`<button type="button" class="chip-remove" ${target} title="${name}" aria-label="${name}">${ico('close')}</button>`
-  }</span>`;
+  return u.is_admin
+    ? html`<span class="rb rv">${tRaw('users.role.admin')}</span>`
+    : html`<span class="rb ru">${tRaw('users.role.user')}</span>`;
 }
 /** @type {Record<string, () => string>} */
 const ANNOUNCED = {
@@ -134,8 +127,19 @@ function userActions(u) {
     u.second_factor
       ? userButton(u, 'bs', 'resetSecondFactor', 'lock', 'users.action.2fa', 'sf.reset_title', u.username)
       : '',
+    // Not against your own account (userActions() returns early), which also covers the last
+    // administrator: only administrators see this list. The server checks both.
     u.is_admin
-      ? ''
+      ? userButton(
+          u,
+          'bs',
+          'toggleAdmin',
+          'close',
+          'users.action.revoke_admin',
+          'users.action.revoke_admin_title',
+          1,
+          u.username,
+        )
       : userButton(
           u,
           'bs',

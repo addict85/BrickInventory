@@ -103,6 +103,8 @@ export const TrashEntry = z.looseObject({
   type: z.enum(['set', 'teil', 'figur']),
   number: z.string(),
   color_id: whole.nullable(),
+  /** English, as in the catalog; the client translates it. */
+  color_name: z.string().nullable(),
   label: z.string().nullable(),
   count: whole,
   user_id: whole,
