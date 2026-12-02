@@ -23,14 +23,20 @@ public data class AccountUiState(
     /** The profile fetch; the profile itself stays visible while it's being refetched. */
     val fetch: Load<Unit> = Load.Data(Unit),
     val profile: ProfileView? = null,
-    /** Save profile, password or design; if it fails, the reason is here. */
+    /** Save profile or password; if it fails, the reason is here. */
     val save: Operation = Operation.Done,
     /** What saving achieved. */
     val message: Message? = null,
     /** Start-password mask: the server requires the second factor, show the code field. */
     val codeNeeded: Boolean = false,
+)
+
+/** The account's design on the settings page. */
+public data class AccountDesignUiState(
     /** Null as long as it isn't loaded, or the server knows no per-account design. */
     val design: DesignChoice? = null,
+    /** Choosing a design; if it fails, the reason is here. */
+    val save: Operation = Operation.Done,
 )
 
 /** The account's design: effective, the admin's default, and the own choice (null = default). */

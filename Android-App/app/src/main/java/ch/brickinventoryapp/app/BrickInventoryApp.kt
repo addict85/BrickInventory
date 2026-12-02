@@ -101,7 +101,7 @@ class BrickInventoryApp : Application(), Configuration.Provider {
                 if (alerts.alarmMessagesEnabled.first()) {
                     PriceAlarmWorker
                         .schedule(this@BrickInventoryApp, true)
-                        ?.let { AppLog.warning("Preisalarm", "Abruf nicht eingeplant", it) }
+                        ?.let { AppLog.warning("PriceAlert", "Fetch not scheduled", it) }
                 }
             }
         }

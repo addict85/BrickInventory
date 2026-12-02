@@ -21,7 +21,8 @@ import androidx.navigation.compose.*
 import ch.brickinventoryapp.BuildConfig
 import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
 import ch.brickinventoryapp.account.ui.screens.StartPasswordMask
-import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.app.csv.CsvImportViewModel
 import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.app.ui.components.CertificateDialog
@@ -76,7 +77,8 @@ class MainActivity : OnlyLauncherStart() {
     )
 
     // Only for the mandatory forms (start password, second factor) that lie above everything.
-    private val startAccountVm: AccountViewModel by viewModels()
+    private val startProfile: ProfileViewModel by viewModels()
+    private val startSecondFactor: SecondFactorViewModel by viewModels()
 
     // ImageLoader as a Hilt singleton from NetworkModule — one instance per process instead of per
     // activity: otherwise every rotation would lose the memory cache, and two
@@ -127,7 +129,7 @@ class MainActivity : OnlyLauncherStart() {
         drawWidgetNew()
         lifecycleScope.launch {
             catchUnlessCancelled { priceAlarms.pass() }
-                .onFailure { AppLog.warning("Preisalarm", "Abruf beim Oeffnen fehlgeschlagen", it) }
+                .onFailure { AppLog.warning("PriceAlert", "Fetch on open failed", it) }
         }
     }
 
@@ -148,7 +150,7 @@ class MainActivity : OnlyLauncherStart() {
         val ctx = applicationContext
         lifecycleScope.launch {
             catchUnlessCancelled { CollectionWidget().updateAll(ctx) }
-                .onFailure { AppLog.warning("Widget", "Neuzeichnen fehlgeschlagen", it) }
+                .onFailure { AppLog.warning("Widget", "Redraw failed", it) }
         }
     }
 
@@ -226,20 +228,20 @@ class MainActivity : OnlyLauncherStart() {
         // Likewise admin rights without a second factor; the start password comes first.
         val factorRequired by vm.secondFactorNeeded.collectAsStateWithLifecycle()
         if (startPassword && loggedIn) {
-            val accountUiState by startAccountVm.accountState.collectAsStateWithLifecycle()
+            val accountUiState by startProfile.accountState.collectAsStateWithLifecycle()
             StartPasswordMask(
                 accountUiState = accountUiState,
-                onReplace = { old, newValue, code -> startAccountVm.changePassword(old, newValue, code) },
+                onReplace = { old, newValue, code -> startProfile.changePassword(old, newValue, code) },
                 onLogout = { vm.logout() },
             )
         } else if (factorRequired && loggedIn) {
-            val factorState by startAccountVm.secondFactorState.collectAsStateWithLifecycle()
+            val factorState by startSecondFactor.secondFactorState.collectAsStateWithLifecycle()
             SecondFactorRequiredMask(
                 condition = factorState,
-                onSetUp = startAccountVm::setUpSecondFactorOne,
-                onConfirm = startAccountVm::confirmSecondFactor,
-                onNext = { startAccountVm.secondFactorBack(); vm.secondFactorConfigured() },
-                onLogout = { startAccountVm.secondFactorBack(); vm.logout() },
+                onSetUp = startSecondFactor::setUpSecondFactorOne,
+                onConfirm = startSecondFactor::confirmSecondFactor,
+                onNext = { startSecondFactor.secondFactorBack(); vm.secondFactorConfigured() },
+                onLogout = { startSecondFactor.secondFactorBack(); vm.logout() },
             )
         }
     }

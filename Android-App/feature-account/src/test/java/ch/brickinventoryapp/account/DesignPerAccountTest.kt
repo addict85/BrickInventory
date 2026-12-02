@@ -1,15 +1,14 @@
 package ch.brickinventoryapp.account
 
 import ch.brickinventoryapp.account.ui.DesignChoice
-import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
-import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.session.loadSettings
-import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.state.testing.TestServices
+import ch.brickinventoryapp.state.testing.shown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -30,13 +29,14 @@ import org.junit.Test
  * design standing until the server's default arrives.
  *
  * Counter-checks:
- *   A  `session.setDesign(…)` removed in AccountViewModel.chooseDesign() → red
+ *   A  `session.setDesign(…)` removed in AccountDesignViewModel.chooseDesign() → red
  *      "die Wahl gilt sofort in der ganzen App" (classic instead of `noppe`)
  *   B  the key "design" instead of "theme" in AccountRepository.setOwnDesign →
  *      red "die Wahl geht an den Server …"
  *   C  `default ?: theme` instead of `default?.let` in designChoice() → red "ein älterer Server ohne Vorgabe zeigt keine Auswahl"
  *   D  appTheme not taken over in Sitzung.loggedOut() → red "Abmelden lässt das Design stehen …"
  *   E  `appTheme = e.appTheme` back in Sitzung.loadSettings() → red "die Einstellungen überschreiben das Design des Kontos nicht" (classic instead of `noppe`)
+ *   F  designPage without the refresh on observing → red "the account shows default and own design" (no design)
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DesignPerAccountTest {
@@ -57,14 +57,14 @@ class DesignPerAccountTest {
         paths.server.shutdown()
     }
 
-    private fun vm() = t.track(AccountViewModel(testAccountRepository(t.api), t.messages, t.session, SessionFake(), testPasskeyOrigin()))
+    /** As the settings page has it: observing loads the design. */
+    private fun vm() = t.track(AccountDesignViewModel(testAccountRepository(t.api), t.session)).shown { it.designPage }
 
     @Test
     fun `the account shows default and own design`() {
         val vm = vm()
-        vm.loadDesign()
-        assertTrue("Design", vm.accountState.value.design != null)
-        assertEquals(DesignChoice(Design.BRICK, Design.CLASSIC, Design.BRICK), vm.accountState.value.design)
+        assertTrue("Design", vm.designPage.value.design != null)
+        assertEquals(DesignChoice(Design.BRICK, Design.CLASSIC, Design.BRICK), vm.designPage.value.design)
         assertEquals(listOf("GET /api/v2/settings/theme"), paths.requests.toList())
     }
 
@@ -72,16 +72,15 @@ class DesignPerAccountTest {
     fun `the choice goes to the server and applies immediately in the whole app`() {
         val vm = vm()
         vm.chooseDesign(Design.STUD)
-        assertTrue("chosen", vm.accountState.value.design != null)
-        assertEquals(listOf("POST /api/v2/settings/user/theme"), paths.requests.toList())
-        assertEquals("""{"theme":"noppe"}""", paths.bodyBytes.single())
-        assertEquals(DesignChoice(Design.STUD, Design.CLASSIC, Design.STUD), vm.accountState.value.design)
+        assertEquals(listOf("GET /api/v2/settings/theme", "POST /api/v2/settings/user/theme"), paths.requests.toList())
+        assertEquals("""{"theme":"noppe"}""", paths.bodyBytes.last())
+        assertEquals(DesignChoice(Design.STUD, Design.CLASSIC, Design.STUD), vm.designPage.value.design)
         assertEquals(Design.STUD, t.session.state.value.appTheme)
 
         // Back to the default: empty value, the response names the effective design.
         paths.responses["/api/v2/settings/user/theme"] = """{"success":true,"theme":"classic","preset":"classic","own":null}"""
         vm.chooseDesign(null)
-        assertTrue("default", vm.accountState.value.design?.own == null)
+        assertTrue("default", vm.designPage.value.design?.own == null)
         assertEquals("""{"theme":""}""", paths.bodyBytes.last())
         assertEquals(Design.CLASSIC, t.session.state.value.appTheme)
     }
@@ -90,9 +89,8 @@ class DesignPerAccountTest {
     fun `an older server without a default shows no selection`() {
         paths.responses["/api/v2/settings/theme"] = """{"success":true,"theme":"brick"}"""
         val vm = vm()
-        vm.loadDesign()
         assertTrue("Response", paths.requests.isNotEmpty())
-        assertNull(vm.accountState.value.design)
+        assertNull(vm.designPage.value.design)
     }
 
     /** /settings names the admin's default in app_theme (`src/settings/settings.ts`), not the account's. */

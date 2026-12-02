@@ -16,7 +16,7 @@ import ch.brickinventoryapp.account.ui.screens.LocationsRoute
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
 import ch.brickinventoryapp.account.ui.screens.SettingsRoute
 import ch.brickinventoryapp.account.ui.screens.TrashRoute
-import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
@@ -52,14 +52,14 @@ private fun NavGraphBuilder.settingsTarget(navigation: AccountNavigation) {
     composable<AccountTarget.Settings> {
         // One state per visit; only ScrollMemory (the keeper below) remembers the position.
         val settingsScrollState = remember { ScrollState(0) }
-        // SettingsViewModel loads the settings while observing, AccountViewModel only the design;
+        // SettingsViewModel loads the settings while observing, AccountDesignViewModel the design;
         // household, vouchers, profile and devices are each fetched by their own subpage when opened.
         navigation.Tab(stringResource(R.string.nav_settings)) {
             ScrollPositionKeeper(
                 AccountTarget.Settings.rollKey, settingsScrollState, navigation.scrollMemory)
             SettingsRoute(
                 vm = hiltViewModel<SettingsViewModel>(),
-                account = hiltViewModel<AccountViewModel>(),
+                account = hiltViewModel<AccountDesignViewModel>(),
                 onServerSwitch = navigation::openSetup,
                 // The one way to the account page; the other categories sit on "More" (MoreScreen.kt).
                 onAccount = { navigation.navController.navigate(AccountTarget.Account) },

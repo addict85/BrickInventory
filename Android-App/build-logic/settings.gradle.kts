@@ -44,3 +44,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "build-logic"
 include(":convention")
+// The project's own detekt rules; the convention hands their jar to detekt as a plugin.
+include(":detekt-rules")

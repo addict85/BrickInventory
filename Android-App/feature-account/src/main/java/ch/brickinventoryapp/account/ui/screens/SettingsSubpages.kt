@@ -7,10 +7,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.StepUpPrompt
 import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.PasskeysViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.StepUpActions
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
@@ -105,18 +110,20 @@ public fun HouseholdRoute(
 public fun AccountRoute(
     snackbarHostState: SnackbarHostState,
     // Tied to the destination: profile, devices and a half-set-up
-    // second factor only live as long as the page is open.
-    account: AccountViewModel = hiltViewModel(),
+    // second factor only live as long as the page is open. One ViewModel per card.
+    profile: ProfileViewModel = hiltViewModel(),
+    devices: DevicesViewModel = hiltViewModel(),
+    secondFactor: SecondFactorViewModel = hiltViewModel(),
+    passkeys: PasskeysViewModel = hiltViewModel(),
     /** The collection-into-the-trash card; a slot, because it fetches its own ViewModel (TrashViewModel). */
     dataDeletion: @Composable () -> Unit = {},
     onBack: () -> Unit,
 ) {
-    val accountUiState by account.accountPage.collectAsStateWithLifecycle()
-    val devicesUiState by account.devicesState.collectAsStateWithLifecycle()
-    val secondFactorUiState by account.secondFactorState.collectAsStateWithLifecycle()
-    val stepUp by account.stepUp.collectAsStateWithLifecycle()
-    val passkeysUiState by account.passkeysState.collectAsStateWithLifecycle()
-    // Profile, devices and second factor load while observing their state (AccountViewModel);
+    val accountUiState by profile.accountPage.collectAsStateWithLifecycle()
+    val devicesUiState by devices.devicesState.collectAsStateWithLifecycle()
+    val secondFactorUiState by secondFactor.secondFactorState.collectAsStateWithLifecycle()
+    val passkeysUiState by passkeys.passkeysState.collectAsStateWithLifecycle()
+    // Each card loads while its state is observed;
     // the design moved to the settings, next to the other choices that follow the account.
     // Password, second factor, devices: a slipped-in tap turned off protection here.
     OverlayGuard()
@@ -124,33 +131,40 @@ public fun AccountRoute(
         width = ReadingWidth.form) {
         AccountCard(
             accountUiState = accountUiState,
-            onSave = { b, e, v, n -> account.saveProfile(b, e, v, n) },
+            onSave = { b, e, v, n -> profile.saveProfile(b, e, v, n) },
             passkeyCount = passkeysUiState.passkeys.size,
-            onPassword = { newValue, revokePasskeys -> account.changePasswordStepped(newValue, revokePasskeys) },
-            onMessageRoute = { account.accountMessageRoute() },
+            onPassword = { newValue, revokePasskeys -> profile.changePasswordStepped(newValue, revokePasskeys) },
+            onMessageRoute = { profile.accountMessageRoute() },
         )
         SecondFactorCard(
             secondFactorUiState = secondFactorUiState,
-            onSetUp = { account.setUpSecondFactorOne() },
-            onConfirm = { account.confirmSecondFactor(it) },
-            onNewCodes = { account.renewSecondFactorCodes() },
-            onTurnOff = { account.disableSecondFactor() },
-            onBack = { account.secondFactorBack() },
+            onSetUp = { secondFactor.setUpSecondFactorOne() },
+            onConfirm = { secondFactor.confirmSecondFactor(it) },
+            onNewCodes = { secondFactor.renewSecondFactorCodes() },
+            onTurnOff = { secondFactor.disableSecondFactor() },
+            onBack = { secondFactor.secondFactorBack() },
         )
-        PasskeysCard(passkeysUiState, account)
-        stepUp?.let {
-            StepUpDialog(it, onConfirm = account::stepUpConfirm, onCancel = account::stepUpCancel,
-                onPasskey = account::stepUpPasskey)
-        }
+        PasskeysCard(passkeysUiState, passkeys)
+        StepUpRoute(profile.stepUp.collectAsStateWithLifecycle().value, profile)
+        StepUpRoute(secondFactor.stepUp.collectAsStateWithLifecycle().value, secondFactor)
+        StepUpRoute(passkeys.stepUp.collectAsStateWithLifecycle().value, passkeys)
         DevicesCard(
             condition = devicesUiState,
-            onReload = { account.loadDevices() },
-            onQuestion = { account.redeemQuestion(it) },
-            onConfirm = { account.redeemConfirm() },
-            onCancel = { account.cancelRedeem() },
+            onReload = { devices.loadDevices() },
+            onQuestion = { devices.redeemQuestion(it) },
+            onConfirm = { devices.redeemConfirm() },
+            onCancel = { devices.cancelRedeem() },
         )
         dataDeletion()
-        DeleteAccountCard(onDelete = account::deleteAccount)
+        DeleteAccountCard(onDelete = profile::deleteAccount)
+    }
+}
+
+/** The step-up dialog of one card's ViewModel; only the step that opened it shows one. */
+@Composable
+private fun StepUpRoute(prompt: StepUpPrompt?, actions: StepUpActions) {
+    prompt?.let {
+        StepUpDialog(it, onConfirm = actions::stepUpConfirm, onCancel = actions::stepUpCancel, onPasskey = actions::stepUpPasskey)
     }
 }
 

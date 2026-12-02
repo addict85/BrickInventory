@@ -1,11 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ErrorCode } from './errorTexts';
+import { PASSWORD_MIN_CHARS } from './passwordLength';
 import { processWide } from './processWide';
 
-/** One constant for all paths that set a password. Existing passwords
- * stay valid; the rule applies on the next set. */
-export const PASSWORD_MIN_CHARS = 12;
+/** One constant for all paths that set a password, generated from shared/password-rule.json so the
+ * app and the browser announce the same length. Existing passwords stay valid; the rule applies on
+ * the next set. */
+export { PASSWORD_MIN_CHARS };
 
 export function passwordToShort(password: unknown): boolean {
   return String(password ?? '').length < PASSWORD_MIN_CHARS;

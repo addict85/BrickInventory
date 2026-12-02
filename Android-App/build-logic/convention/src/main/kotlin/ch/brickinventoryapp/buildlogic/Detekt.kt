@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.buildlogic
 
+import ch.brickinventoryapp.detektrules.RulesJar
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
@@ -29,6 +30,8 @@ class DetektConvention : Plugin<Project> {
         val ruleset = detektConfiguration(target, "detektRegeln")
         target.dependencies.add(tool.name, "io.gitlab.arturbosch.detekt:detekt-cli:$version")
         target.dependencies.add(ruleset.name, "io.gitlab.arturbosch.detekt:detekt-formatting:$version")
+        // The project's structure rules (build-logic/detekt-rules) beside the formatting rules.
+        val plugins = target.files(ruleset, RulesJar.file)
 
         val sources = target.files(
             listOf("src/main/java", "src/main/kotlin", "src/debug/java", "src/test/java", "src/test/kotlin", "src/testFixtures/java").map { target.file(it) },
@@ -45,7 +48,7 @@ class DetektConvention : Plugin<Project> {
             task.mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
             task.argumentProviders.add(
                 DetektArguments(
-                    sources, listOfNotNull(rules, moduleRules), baseline, ruleset, report.map { it.asFile },
+                    sources, listOfNotNull(rules, moduleRules), baseline, plugins, report.map { it.asFile },
                     target.providers.gradleProperty("detektAutoCorrect").isPresent,
                     target.providers.gradleProperty("detektNewBaseline").map { File(it, target.name + ".xml").absolutePath }.orNull,
                 ),
@@ -65,7 +68,7 @@ class DetektConvention : Plugin<Project> {
                 task.description = if (fix) "Formatiert den Kotlin-Code mit ktlint." else "Prüft die Formatierung mit ktlint."
                 task.classpath = tool
                 task.mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
-                task.argumentProviders.add(DetektArguments(sources, formattingOnly, baseline, ruleset, ktlintReport.map { it.asFile }, fix, null))
+                task.argumentProviders.add(DetektArguments(sources, formattingOnly, baseline, plugins, ktlintReport.map { it.asFile }, fix, null))
                 task.outputs.file(ktlintReport)
                 if (fix) task.outputs.upToDateWhen { false }
                 task.onlyIf("das Modul hat Kotlin-Quellen") { !sources.isEmpty }

@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.account.ui.DesignChoice
-import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsActions
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.model.appearance.Brightness
@@ -86,7 +86,7 @@ public interface SettingsExits {
 @Composable
 internal fun SettingsRoute(
     vm: SettingsViewModel,
-    account: AccountViewModel,
+    account: AccountDesignViewModel,
     onServerSwitch: () -> Unit,
     onAccount: () -> Unit,
     scrollState: ScrollState,

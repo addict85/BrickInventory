@@ -118,8 +118,9 @@ checkt das Schema unter `core-offline/schemas` ein. Test: `StockMigrationTest`
 **Zustand nach Domänen.** `AppUiState` hält nur die Sitzung, jeder Bereich hat seinen Fluss;
 wer nur einen Teil braucht, leitet ihn mit `map`/`combine` und `stateIn` im viewModelScope ab.
 Jede Feature-Datei schreibt nur Felder ihrer Domäne; Ausnahmen stehen begründet im Test. Abmelden
-leert jeden Bereich. Dateien: `session/AppUiState.kt`, `session/Session.kt` · Tests:
-`StateFlowWidthTest`, `SessionStateTest`, `StateDomainBoundaryTest`, `PartsViewModelTest`
+leert jeden Bereich. Breite und Token-Freiheit von `AppUiState` prüft detekt (`brickinventory: StateWidth`).
+Dateien: `session/AppUiState.kt`, `session/Session.kt` · Tests: `SessionStateTest`, `StateDomainBoundaryTest`,
+`PartsViewModelTest`
 
 **Modulkanten (`ModuleEdges`).** app → feature-* → core-*, kein Bereich kennt einen anderen; die Kernmodule
 in fester Schichtung (build-logic, `ModuleEdges`). Zustand und alles darunter ohne Compose

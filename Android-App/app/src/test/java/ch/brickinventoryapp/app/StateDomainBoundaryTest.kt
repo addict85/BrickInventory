@@ -22,7 +22,7 @@ class StateDomainBoundaryTest {
 
     /** Step of the session → fields it may set. */
     private val allowed = mapOf(
-        "angemeldet" to setOf("isLoggedIn", "isAdmin"),
+        "loggedIn" to setOf("isLoggedIn", "isAdmin"),
         "loginChanged" to setOf("serverUrl", "isLoggedIn"),
         "adminChanged" to setOf("isAdmin"),
         "settingsSaved" to setOf("currency", "priceCondition"),
@@ -43,7 +43,7 @@ class StateDomainBoundaryTest {
 
     /** Every step with values that differ from the default. */
     private val steps: Map<String, (Session) -> Unit> = mapOf(
-        "angemeldet" to { it.loggedIn(admin = true) },
+        "loggedIn" to { it.loggedIn(admin = true) },
         "loginChanged" to { it.loginChanged("https://brick.example", true) },
         "adminChanged" to { it.adminChanged(true) },
         "settingsSaved" to { it.settingsSaved(CurrencyCode.EUR, Condition.USED) },
@@ -64,8 +64,8 @@ class StateDomainBoundaryTest {
             step(session)
             val after = session.state.value
             val changed = fields.filter { (_, f) -> f(before) != f(after) }.keys
-            if (changed.isEmpty()) error += "$name ändert nichts"
-            (changed - allowed.getValue(name)).forEach { error += "$name setzt $it" }
+            if (changed.isEmpty()) error += "$name changes nothing"
+            (changed - allowed.getValue(name)).forEach { error += "$name sets $it" }
         }
         assert(error.isEmpty()) {
             "The session writes at an unexpected place:\n  " + error.joinToString("\n  ") +

@@ -234,10 +234,10 @@ internal class AccountRepositoryImpl @Inject constructor(
     override suspend fun redeemAtServer(limitMs: Long): RedemptionOutcome = catchUnlessCancelled {
         kotlinx.coroutines.withTimeoutOrNull(limitMs) { classifyRedemption(api.logout().code()) }
             ?: RedemptionOutcome.LATER.also {
-                AppLog.warning("Abmelden", "Server antwortete nicht in $limitMs ms")
+                AppLog.warning("Logout", "Server did not answer within $limitMs ms")
             }
     }.getOrElse { e ->
-        AppLog.warning("Abmelden", "Token am Server nicht entwertet", e)
+        AppLog.warning("Logout", "Token not revoked on the server", e)
         RedemptionOutcome.LATER
     }
 

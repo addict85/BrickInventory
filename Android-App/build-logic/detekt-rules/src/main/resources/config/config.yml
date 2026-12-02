@@ -1,0 +1,13 @@
+brickinventory:
+  active: true
+  StateWidth:
+    active: false
+    className: 'AppUiState'
+    maxProperties: 10
+    forbiddenNames: '(?i)token'
+  MoneyAsDouble:
+    active: false
+    names: '(?i)price|amount|value|money'
+  RepositoryArea:
+    active: false
+    areas: []

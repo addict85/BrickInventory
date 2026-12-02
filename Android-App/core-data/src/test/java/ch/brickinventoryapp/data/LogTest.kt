@@ -51,14 +51,14 @@ class LogTest {
     @Test
     fun `in the release build the wrapper writes nothing`() {
         AppLog.active = false
-        AppLog.warning("Preisalarm", "Abruf fehlgeschlagen", RuntimeException("https://nas/api?token=geheim"))
+        AppLog.warning("PriceAlert", "Fetch failed", RuntimeException("https://nas/api?token=geheim"))
         AppLog.note("OkHttp", "--> GET https://nas/api/v2/sets")
         assertTrue(written.toString(), written.isEmpty())
 
         AppLog.active = true
-        AppLog.warning("Preisalarm", "Abruf fehlgeschlagen")
+        AppLog.warning("PriceAlert", "Fetch failed")
         AppLog.note("OkHttp", "--> GET")
-        assertEquals(listOf("WARNING Preisalarm Abruf fehlgeschlagen ", "NOTE OkHttp --> GET "), written.toList())
+        assertEquals(listOf("WARNING PriceAlert Fetch failed ", "NOTE OkHttp --> GET "), written.toList())
     }
 
     private fun recording(level: HttpLoggingInterceptor.Level?): List<String> {

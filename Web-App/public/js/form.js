@@ -2,15 +2,10 @@ import { tRaw, locale } from '../i18n.js';
 import { G } from './dom.js';
 import { toast } from './messages.js';
 import { readAmount, amountExample, todayIso } from './format.js';
+import { PASSWORD_MIN_CHARS } from '../password-rule.js';
 
 // Forms: messages at the field, password rules, amounts from inputs. One version for all dialogs, so that
 // screen readers and highlighting react the same everywhere.
-
-/**
- * Minimum length of a password. The server enforces it, the browser says it beforehand;
- * test/password-length.test.js keeps server, web and app the same.
- */
-export const PASSWORD_MIN_CHARS = 12;
 
 /**
  * The web app checked the length at none of the five places that set a password, and ran into the

@@ -189,7 +189,7 @@ class AccountPhotoVariantsTest {
         accountResponses()
         val account = world.account()
         studio.show(name, dark = dark, device = device) {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, account = account, onBack = {})
+            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = account.profile, devices = account.devices, secondFactor = account.secondFactor, passkeys = account.passkeys, onBack = {})
         }
         studio.pause()
         studio.photo(name, dark = dark, device = device)
@@ -304,7 +304,7 @@ class AccountPhotoVariantsTest {
         val account = world.account()
         val full = level(name, font)
         studio.show(full, dark = dark, font = font) {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, account = account,
+            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = account.profile, devices = account.devices, secondFactor = account.secondFactor, passkeys = account.passkeys,
                 dataDeletion = { DeleteAllDataCard(running = false) {} }, onBack = {})
         }
         compose.onNodeWithText(ctx.getString(section)).performScrollTo()
@@ -379,7 +379,7 @@ class AccountPhotoVariantsTest {
         world.paths.codes["/api/v2/auth/profile"] = 500
         val account = world.account()
         studio.show(name, dark = dark, font = font) {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, account = account, onBack = {})
+            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = account.profile, devices = account.devices, secondFactor = account.secondFactor, passkeys = account.passkeys, onBack = {})
         }
         studio.pause()
         studio.photo(name, dark = dark)

@@ -48,7 +48,7 @@ class PdfJobStream @Inject internal constructor(
             when (e) {
                 is SseEvent.Data -> Event.State(e.value.asStatus())
                 is SseEvent.Unreadable -> {
-                    AppLog.warning("PdfExport", "Unlesbares SSE-Ereignis: ${e.technical}")
+                    AppLog.warning("PdfExport", "Unreadable SSE event: ${e.technical}")
                     Event.Gone
                 }
                 is SseEvent.Ended -> Event.Gone

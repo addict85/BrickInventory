@@ -37,8 +37,11 @@ import ch.brickinventoryapp.account.ui.screens.AccountRoute
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
-import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.PasskeysViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.data.testing.testAccountRepository
@@ -116,6 +119,20 @@ class SubpagesTest {
     fun tearDown() {
         Locale.setDefault(before)
         world.close()
+    }
+
+    /** The account page as its destination builds it, one ViewModel per card; returns the profile's. */
+    private fun showAccount(): ProfileViewModel {
+        val t = world.t
+        val profile = t.track(ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake(), testPasskeyOrigin()))
+        val devices = t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages))
+        val secondFactor = t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
+        val passkeys = t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
+        show {
+            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = profile, devices = devices,
+                secondFactor = secondFactor, passkeys = passkeys, onBack = {})
+        }
+        return profile
     }
 
     private fun show(content: @Composable () -> Unit) {
@@ -336,13 +353,7 @@ class SubpagesTest {
     fun `account changes the password only with a matching repetition and the proof from the step-up dialog`() {
         world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
             "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true}}"""
-        val account = world.t.track(AccountViewModel(
-            testAccountRepository(world.t.api, world.t.io),
-            world.t.messages, world.t.session, SessionFake(), testPasskeyOrigin()))
-        show {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() },
-                account = account, onBack = {})
-        }
+        val account = showAccount()
         wait("profile") { account.accountState.value.profile != null }
         fun field(label: Int) = compose.onAllNodes(hasSetTextAction() and hasText(ctx.getString(label)))[0]
         val switch = compose.onNode(hasText(ctx.getString(R.string.account_password_button)) and hasClickAction())
@@ -377,13 +388,7 @@ class SubpagesTest {
         world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
             "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true,
             "new_email":"neu@example.org"}}"""
-        val account = world.t.track(AccountViewModel(
-            testAccountRepository(world.t.api, world.t.io),
-            world.t.messages, world.t.session, SessionFake(), testPasskeyOrigin()))
-        show {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() },
-                account = account, onBack = {})
-        }
+        val account = showAccount()
         wait("profile") { account.accountState.value.profile != null }
         compose.onNode(hasSetTextAction() and hasText("brickfan@example.org")).fetchSemanticsNode("the field does not show the current address")
         compose.onNodeWithText(ctx.getString(R.string.account_email_pending, "neu@example.org"), useUnmergedTree = true)
@@ -395,13 +400,7 @@ class SubpagesTest {
     fun `account saves the profile right away, without a password dialog`() {
         world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
             "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true}}"""
-        val account = world.t.track(AccountViewModel(
-            testAccountRepository(world.t.api, world.t.io),
-            world.t.messages, world.t.session, SessionFake(), testPasskeyOrigin()))
-        show {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() },
-                account = account, onBack = {})
-        }
+        val account = showAccount()
         wait("profile") { account.accountState.value.profile != null }
         compose.onAllNodes(hasSetTextAction() and hasText(ctx.getString(R.string.register_first_name)))[0]
             .performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Marc")) }
