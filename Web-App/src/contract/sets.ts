@@ -267,7 +267,7 @@ export const QuantityChanged = GenericResponse.extend({
 const NewSet = z.strictObject({
   set_number: z.union([z.string().max(64), z.number()]).optional(),
   quantity: input.pieceCount(),
-  purchase_price: input.money('Kaufpreis'),
+  purchase_price: input.money('purchase_price'),
   condition: CONDITION.nullable().optional(),
   owner_user_id: IDENTIFIER.nullable().optional(),
   storage: TEXT().nullable().optional(),
@@ -321,7 +321,7 @@ export const routes = {
     input: z.strictObject({
       quantity: input.quantityOrNothing(0, 100_000).optional(),
       quantity_delta: input.quantitiesDelta(),
-      purchase_price: input.money('Kaufpreis'),
+      purchase_price: input.money('purchase_price'),
       condition: CONDITION.nullable().optional(),
       owner_user_id: IDENTIFIER.nullable().optional(),
     }),
@@ -335,7 +335,7 @@ export const routes = {
   'PUT /api/v2/sets/:setNumber/alert': {
     input: z.strictObject({
       direction: z.enum(['below', 'above']),
-      threshold: input.money('Schwelle', { nullable: false }),
+      threshold: input.money('threshold', { nullable: false }),
       condition: CONDITION.optional(),
     }),
     response: PriceAlertResponse,

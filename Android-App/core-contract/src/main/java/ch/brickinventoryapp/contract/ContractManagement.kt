@@ -81,14 +81,6 @@ public data class CsvImportStatus(
 public class Diagnosis
 
 @Serializable
-public data class Endpoints(
-    @SerialName("auth") val auth: JsonObject = JsonObject(emptyMap()),
-    @SerialName("api") val api: String,
-    @SerialName("version") val version: String,
-    @SerialName("endpoints") val endpoints: JsonObject,
-)
-
-@Serializable
 public data class ImageDiagnosis(
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String,

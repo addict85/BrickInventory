@@ -169,7 +169,7 @@ export const routes = {
     response: WantedItemTakeoverResponse,
     input: z.strictObject({
       quantity: input.pieceCount(),
-      purchase_price: input.money('Kaufpreis'),
+      purchase_price: input.money('purchase_price'),
       condition: CONDITION.nullable().optional(),
       owner_user_id: IDENTIFIER.nullable().optional(),
       storage: TEXT().nullable().optional(),

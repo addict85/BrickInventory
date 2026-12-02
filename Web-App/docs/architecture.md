@@ -42,7 +42,8 @@ src/infra/        unterste Stufe: Fehler, Konfiguration, Protokoll, Abruf nach d
   ersten Parameter und holt alles daraus. `startup/wiring.ts` baut alle Bereiche
   in `buildServices`; Server und Tests rufen dieselbe Funktion.
 - Routen sind Fabriken (`buildXRouter(d)`), rufen Dienste nur über `d`, fangen
-  nichts (`biome/thin-routes.grit`); den Fehlerweg hängt nur `startup/app.ts` an.
+  nichts (`biome/thin-routes.grit`) und fassen keine Dateien an (`routes-no-file-system`); den
+  Fehlerweg hängt nur `startup/app.ts` an.
 - Mehrstufiges Schreiben ist ein Dienst mit `k.transact(async t => …)`; der Rumpf
   schreibt nur über `t` (`biome/transaction-body.grit`), Repositories nehmen den
   `tx` des Aufrufers. Eine Abfrage am ungebundenen Zugang mitten in einer
@@ -205,8 +206,8 @@ in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher 
 
 | Schicht | Dateien | Regel |
 |---|---|---|
-| Kern | `CORE` in `scripts/build-frontend.js` (`state.js`, `view-state.js`, `events.js` …), `public/i18n.js` | kennt keine Ansicht |
-| Allgemein | `GENERIC` (`api.js`, `dom.js`, `format.js`, `dialogs.js` …) | ohne Fachwissen; kennt keine Komponente (`ui-generic-imports-no-component`) und keine Ansicht; `api.js` ist der einzige Weg zum Server |
+| Kern | `CORE` in `scripts/build-frontend.js` (`state.js`, `view-state.js`, `events.js` …), `public/i18n.js` | importiert nur Kern (`ui-core-imports-only-core`), kennt also auch keine Ansicht |
+| Allgemein | `GENERIC` (`api.js`, `dom.js`, `format.js`, `dialogs.js` …) | ohne Fachwissen; kennt keine Komponente (`ui-generic-imports-no-component`) und keine Ansicht; `api.js` ist der einzige Weg zum Server; `actions.js` ist nur der Verteiler, Fach-Handler meldet ihr Modul an |
 | Komponenten | `COMPONENTS` (`set-cards.js`, `finance-rows.js`, `trash.js` …) | geteilte Fach-Bausteine ohne eigenen Tab; kennen keine Ansicht |
 | Ansichten | alle übrigen | Kern, Allgemein und Komponenten, keine andere Ansicht (`ui-view-to-view`) |
 

@@ -1,7 +1,7 @@
 /**
  * src/infra/fetch.ts against a real TLS server on 127.0.0.1: redirects
  * with relative, http and foreign addresses, loops, too large bodies and
- * silence must not end the process; they become AbrufFehler.
+ * silence must not end the process; they become FetchError.
  * downloadSetImage runs via an agent that directs every host to the test server
  * — so the test sees the real caller, not only the helper.
  *

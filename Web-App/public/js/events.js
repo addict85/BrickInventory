@@ -60,7 +60,7 @@ export function subscribe(name, fn) {
 
 /**
  * An error in one listener does not hold up the rest; it goes to the catch-all for unhandled
- * errors (init.js).
+ * errors (error-capture.js).
  * @template {keyof Events} K
  * @param {K} name
  * @param {Events[K]} [data]

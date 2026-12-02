@@ -11,7 +11,7 @@ export async function purchasePriceFromInput(
   userId: number,
   marketPrice: (condition: string) => Promise<number | null>,
 ): Promise<{ unitPrice: number | null; purchasePrice: number | null }> {
-  const number = moneyInput(raw, 'Preis');
+  const number = moneyInput(raw, 'purchase_price');
   if (number !== null) return { unitPrice: number, purchasePrice: number };
   const condition = await k.settings.conditionForPrice(stateRaw, stateNow, userId);
   return { unitPrice: null, purchasePrice: await marketPrice(condition) };
@@ -35,7 +35,7 @@ export async function manualPurchasePrice(
   priceFromState: string | null;
   estimated: boolean;
 }> {
-  const unitPrice = moneyInput(input.unitPrice, 'Stückpreis');
+  const unitPrice = moneyInput(input.unitPrice, 'unit_price');
 
   const condition = await k.settings.conditionForPrice(input.condition ?? null, null, userId);
 

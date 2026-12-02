@@ -14,6 +14,9 @@
  * („unbekannte Felder gehen in den Auftrag“); `.max(5000)` deleted
  * („zu viele Posten“ got 200).
  *
+ * Counter-check for the download (seen 02.12.2026): the unlink in deleteJob()
+ * (src/catalog/pdf/pdfJobs.ts) removed → red: “the file stayed after delivery”.
+ *
  * Prerequisite: test DB (contents are cleared!) via TEST_DATABASE_URL.
  * Without DB: skip.
  */
@@ -119,6 +122,23 @@ test('PDF jobs belong to whoever ordered them', { concurrency: 1 }, async t => {
       // download deletes the file after delivering it.
       const s2 = await fetchIt(`status/${jobA}`, tokA);
       assert.equal(s2.status, 200, 'the own job disappeared because of the foreign access');
+    });
+
+    await t.test('the own download delivers the file, then the job and its file are gone', async () => {
+      const jobC = jobs.newJobId(Date.now());
+      await jobPut(jobC, idA);
+      const file = path.join(PDF_JOB_DIR, `${jobC}.pdf`);
+      const d = await fetchIt(`download/${jobC}`, tokA);
+      assert.equal(d.status, 200);
+      assert.equal(await d.text(), '%PDF-1.4 test');
+      const exists = () =>
+        fs.access(file).then(
+          () => true,
+          () => false,
+        );
+      for (let i = 0; i < 50 && (await exists()); i++) await new Promise(r => setTimeout(r, 40));
+      assert.equal(await exists(), false, 'the file stayed after delivery');
+      assert.equal((await fetchIt(`status/${jobC}`, tokA)).status, 404, 'the job stayed after delivery');
     });
 
     await t.test('the cap applies at the third concurrent job', async () => {

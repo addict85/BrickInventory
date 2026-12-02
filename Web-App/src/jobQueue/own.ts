@@ -12,8 +12,9 @@ export function sharedJob(k: JobsContext, kind: JobKind, key: string) {
   return k.ownRows.sharedRow(kind, key);
 }
 
-export async function deleteOwn(k: JobsContext, kind: JobKind, key: string, uid: number) {
-  await k.ownRows.deleteOwnRow(kind, key, uid);
+/** @returns whether the row was the account's and is gone */
+export async function deleteOwn(k: JobsContext, kind: JobKind, key: string, uid: number): Promise<boolean> {
+  return ((await k.ownRows.deleteOwnRow(kind, key, uid)).changes ?? 0) > 0;
 }
 
 export async function countRunning(k: JobsContext, kind: JobKind, uid: number, deadlineSec: number) {

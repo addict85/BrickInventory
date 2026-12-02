@@ -156,7 +156,7 @@ test('the part list page by page; 403 means refused', async t => {
   });
   await assert.rejects(
     rb.createRebrickable(clientsAccess({ keys: { rebrickable_api_key: '' } })).fetchSetParts('10294-1'),
-    /nicht konfiguriert/,
+    /not configured/,
   );
 });
 

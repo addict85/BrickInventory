@@ -3,7 +3,7 @@
 // XML all use them; a write announces itself ('figsChanged', 'manualPartsChanged') and the tab that
 // shows the list reloads it, so no view imports another.
 import { emit, subscribe } from './events.js';
-import { genuine } from './registry.js';
+import { genuine, registerActions } from './registry.js';
 import { condBadges, ownerBadges, rowsButton } from './components.js';
 import { colorName, t, tRaw } from '../i18n.js';
 import { escHex, esc, html, rawHtml, joinHtml } from './escaping.js';
@@ -258,3 +258,39 @@ export function closeManDetail() {
   G('man-detail-modal').classList.remove('open');
   manualItem.current = null;
 }
+
+// owner: the card's owner. Without it the server would write into the caller's row instead of the one
+// shown — see openManDetail.
+/**
+ * @param {string} id
+ * @param {string} owner
+ * @this {HTMLInputElement}
+ */
+function saveManualFigBl(id, owner) {
+  updateManualFig(id, { bl_fig_number: this.value.trim() || null }, owner);
+}
+
+/**
+ * Deletion from a tile, with stopPropagation: the tile itself has a data-click, and without stopping it
+ * the trash would also open the dialog behind the delete confirmation.
+ * @param {string} n
+ * @param {string} owner
+ * @param {Event | undefined} ev
+ */
+function deleteManualFigStop(n, owner, ev) {
+  ev?.stopPropagation();
+  deleteManualFig(n, owner);
+}
+
+/**
+ * @param {string} partNumber
+ * @param {string} colorId Arrives as a string from data-arg2
+ * @param {string} owner
+ * @param {Event} ev
+ */
+function deleteManualPartStop(partNumber, colorId, owner, ev) {
+  ev?.stopPropagation();
+  deleteManualPart(partNumber, parseInt(colorId, 10) || 0, owner);
+}
+
+registerActions({ saveManualFigBl, deleteManualFigStop, deleteManualPartStop });

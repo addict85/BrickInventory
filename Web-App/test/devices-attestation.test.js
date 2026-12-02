@@ -130,8 +130,8 @@ test('truncated bytes and indefinite lengths throw instead of guessing', () => {
     Buffer.from([0x30, 0x84, 1, 0, 0, 0]),
   ])
     assert.throws(() => A.readDescription(broken), asn1.TheError);
-  assert.throws(() => asn1.readWhole(Buffer.from([0x05, 0x00, 0x00])), /hinter dem Element/);
-  assert.throws(() => asn1.readTlv(Buffer.from([0x04, 0x05, 1, 2])), /über das Ende/);
+  assert.throws(() => asn1.readWhole(Buffer.from([0x05, 0x00, 0x00])), /bytes after the element/);
+  assert.throws(() => asn1.readTlv(Buffer.from([0x04, 0x05, 1, 2])), /length past the end/);
   assert.equal(asn1.readTlv(Buffer.from([0xbf, 0x85, 0x45, 0x02, 0x05, 0x00])).tlv.number, 709);
 });
 

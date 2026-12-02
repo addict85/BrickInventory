@@ -323,7 +323,14 @@ export function resetGive() {
 
 // ── Register handlers with the dispatcher (see js/registry.js) ─────────────
 // The handler belongs to the module that implements it.
+function closeImportProgress() {
+  hideProgress();
+  const b = G('btn-close-import');
+  if (b) b.style.display = 'none';
+}
+
 registerActions({
+  closeImportProgress,
   gibToggle,
   hideProgress,
   showLastImport,
