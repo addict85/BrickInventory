@@ -51,6 +51,7 @@ jobs:
               - 'Web-App/src/contract/**'
               - 'Web-App/scripts/generate-design-tokens.js'
               - 'Web-App/scripts/generate-word-lists.js'
+              - 'Web-App/scripts/generate-password-rule.js'
               - 'Web-App/scripts/contract-kotlin-*.js'
               - 'Web-App/docs/openapi-v2.json'
               - '.github/workflows/android*.yml'
@@ -220,6 +221,8 @@ jobs:
         run: node scripts/generate-design-tokens.js --check
       - name: Erzeugte Farb- und Kategoriewörter aktuell
         run: node scripts/generate-word-lists.js --check
+      - name: Erzeugte Passwort-Mindestlänge aktuell
+        run: node scripts/generate-password-rule.js --check
 
   # Hilt, Room with SQLCipher and the Keystore run only on Android: an emulator Gradle creates.
   device-tests:

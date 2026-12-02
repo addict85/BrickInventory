@@ -93,6 +93,9 @@ jobs:
       # The colour and category vocabularies of both UIs come from shared/*-words.json.
       - name: Erzeugte Farb- und Kategoriewörter aktuell
         run: node scripts/generate-word-lists.js --check
+      # The password minimum length of server, browser and app comes from shared/password-rule.json.
+      - name: Erzeugte Passwort-Mindestlänge aktuell
+        run: node scripts/generate-password-rule.js --check
       # The bundle comes from this build and is not checked in.
       - name: Bauen
         run: npm run build && test -s public/js/app.bundle.js && [ -z "$(git ls-files -- public/js/app.bundle.js)" ]

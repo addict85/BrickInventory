@@ -85,6 +85,14 @@ Filter brauchen sie); nur die Anzeige übersetzt Wort für Wort. `Web-App/script
 erzeugt daraus `Web-App/public/{color,category}-words.js` und
 `Android-App/core-ui-state/.../uistate/{ColorWords,CategoryWords}.kt`; beide CI-Läufe prüfen mit `--check`.
 
+## `password-rule.json` — die Mindestlänge eines Passworts
+
+Der Server lehnt ein kürzeres Passwort ab (`password_too_short`), Web-Formulare und App
+sagen die Länge vor dem Absenden. `Web-App/scripts/generate-password-rule.js` erzeugt daraus
+`Web-App/src/infra/passwordLength.ts`, `Web-App/public/password-rule.js` und
+`Android-App/core-model/.../model/util/PasswordRule.kt` (läuft bei `npm run build`); beide
+CI-Läufe prüfen mit `--check`.
+
 ## `app-interface.json` — die Kette des API-Vertrags
 
 Der Vertrag zwischen Server und App hat genau eine Quelle: die zod-Schemas in
