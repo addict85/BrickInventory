@@ -121,9 +121,9 @@ public class SessionService @Inject constructor(
         area.launch { accountSync.design() }
     }
 
-    override fun loadMembers() = followUp.members(area)
+    override fun loadMembers(): Unit = followUp.members(area)
 
-    override fun fetchStorageLocations() = followUp.storageLocations(area)
+    override fun fetchStorageLocations(): Unit = followUp.storageLocations(area)
 
-    override fun loadSettings() = accountSync.settings(area)
+    override fun loadSettings(): Unit = accountSync.settings(area)
 }

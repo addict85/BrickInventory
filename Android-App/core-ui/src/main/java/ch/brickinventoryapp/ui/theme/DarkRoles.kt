@@ -25,7 +25,7 @@ internal fun argb(hex: String): Long = 0xFF000000L or hex.removePrefix("#").toLo
  * as the Werkbank scheme (Theme.kt), only with the theme's brand colors.
  * As numbers, so the mapping is testable without Compose.
  */
-internal data class DarkRoles(
+public data class DarkRoles(
     val primary: Long, val onPrimary: Long, val primaryContainer: Long, val onPrimaryContainer: Long,
     val secondary: Long, val onSecondary: Long, val secondaryContainer: Long, val onSecondaryContainer: Long,
     val tertiary: Long, val onTertiary: Long, val tertiaryContainer: Long, val onTertiaryContainer: Long,

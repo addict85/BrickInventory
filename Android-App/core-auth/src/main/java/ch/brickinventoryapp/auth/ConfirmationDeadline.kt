@@ -5,16 +5,16 @@ package ch.brickinventoryapp.auth
  * next steps (reveal PIN, then copy); once the app leaves the foreground, it no longer counts ([forgetNow]).
  * [clock] runs monotonically (SystemClock.elapsedRealtime), a changed clock extends nothing.
  */
-internal class ConfirmationDeadline(private val durationMs: Long = DURATION_MS, private val clock: () -> Long) {
+public class ConfirmationDeadline(private val durationMs: Long = DURATION_MS, private val clock: () -> Long) {
     private var until: Long? = null
 
-    fun applies(): Boolean = until?.let { clock() < it } == true
+    public fun applies(): Boolean = until?.let { clock() < it } == true
 
-    fun confirmed() { until = clock() + durationMs }
+    public fun confirmed() { until = clock() + durationMs }
 
-    fun forgetNow() { until = null }
+    public fun forgetNow() { until = null }
 
-    companion object {
-        const val DURATION_MS = 60_000L
+    public companion object {
+        public const val DURATION_MS: Long = 60_000L
     }
 }

@@ -72,7 +72,7 @@ public class PurchasesViewModel @Inject constructor(
 
     // ── Laden ────────────────────────────────────────────────────────────────
 
-    override fun loadAcquisitions(setNumber: String) = load(ItemKind.SET, setNumber, NO_COLOR)
+    override fun loadAcquisitions(setNumber: String): Unit = load(ItemKind.SET, setNumber, NO_COLOR)
 
     /** Purchases and price history of a manual part or figure. */
     override fun loadManualAcquisitions(type: ItemKind, id: String, colorId: Int) {
@@ -154,7 +154,7 @@ public class PurchasesViewModel @Inject constructor(
         if (v.type == ItemKind.SET) deleteSetPurchase(v.id, v.purchaseId) else deleteManualPurchase(v.type, v.id, v.colorId, v.purchaseId)
     }
 
-    override fun purchaseDeleteReserve(type: ItemKind, id: String, colorId: Int, acqId: Int) =
+    override fun purchaseDeleteReserve(type: ItemKind, id: String, colorId: Int, acqId: Int): Unit =
         purchaseRoute.reserve(ReservedPurchase(type, id, colorId, acqId))
 
     /** If the store has already taken over the set's new total, the tile follows; otherwise the state is fetched. */

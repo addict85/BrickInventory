@@ -9,34 +9,34 @@ import kotlinx.coroutines.flow.asStateFlow
  * [confirm], because an installed CA (company, malware) can
  * read along with the traffic. Turning off lowers the risk and needs no question.
  */
-internal class UserCaToggle(
+public class UserCaToggle(
     read: () -> Boolean,
     private val write: (Boolean) -> Unit,
     /** Open connections carried the old trust. */
     private val afterChange: () -> Unit,
 ) {
     private val _an = MutableStateFlow(read())
-    val an: StateFlow<Boolean> = _an.asStateFlow()
+    public val an: StateFlow<Boolean> = _an.asStateFlow()
 
     /** Is the question waiting for yes or no? The dialog reads this. */
     private val _question = MutableStateFlow(false)
-    val question: StateFlow<Boolean> = _question.asStateFlow()
+    public val question: StateFlow<Boolean> = _question.asStateFlow()
 
-    fun requests() {
+    public fun requests() {
         if (!_an.value) _question.value = true
     }
 
-    fun confirm() {
+    public fun confirm() {
         if (!_question.value) return
         _question.value = false
         set(true)
     }
 
-    fun cancel() {
+    public fun cancel() {
         _question.value = false
     }
 
-    fun turnOff() {
+    public fun turnOff() {
         _question.value = false
         if (_an.value) set(false)
     }

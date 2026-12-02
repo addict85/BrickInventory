@@ -75,7 +75,7 @@ public class DevicesStepProtection(
         }
     }
 
-    override fun confirm(reason: String, next: () -> Unit) = confirm(reason, StepAction.LOCAL, next)
+    override fun confirm(reason: String, next: () -> Unit): Unit = confirm(reason, StepAction.LOCAL, next)
 
     override fun confirm(reason: String, action: StepAction, next: () -> Unit) {
         val deadline = deadlines.getOrPut(action) { ConfirmationDeadline(clock = SystemClock::elapsedRealtime) }

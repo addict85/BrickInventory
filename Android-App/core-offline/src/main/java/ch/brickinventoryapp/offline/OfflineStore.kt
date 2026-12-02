@@ -180,77 +180,77 @@ public class OfflineStore(
      */
     public sealed interface FollowUp : Effect {
         public data class SetQuantitySet(val setNumber: String, val quantity: Int) : FollowUp {
-            override val kinds get() = setOf(StockKind.SETS)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.SETS)
         }
 
         public data class SetLocation(val setNumber: String, val location: String?) : FollowUp {
-            override val kinds get() = setOf(StockKind.SETS)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.SETS)
         }
 
         public data class SetRemoved(val setNumber: String) : FollowUp {
-            override val kinds get() = setOf(StockKind.SETS)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.SETS)
         }
 
         /** [all]: all purchases move, the old owner disappears from the tile. */
         public data class SetMoved(val setNumber: String, val of: Int?, val too: Int, val all: Boolean) : FollowUp {
-            override val kinds get() = setOf(StockKind.SETS)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.SETS)
         }
 
         /** A changed purchase: the server sends along the new summary of the set. */
         public data class SetSummary(val agg: SetTotals) : FollowUp {
-            override val kinds get() = setOf(StockKind.SETS)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.SETS)
         }
 
         public data class WantedItemMoved(val setNumber: String, val condition: Condition, val of: Int, val too: Int) : FollowUp {
-            override val kinds get() = setOf(StockKind.WANTED_LIST)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.WANTED_LIST)
         }
 
         /** The wishlist item goes into the collection: out of the wishlist, into the gallery. */
         public data class WantedItemAdopted(val setNumber: String, val condition: Condition, val owner: Int?,
                                          val wish: EntryRequest) : FollowUp {
-            override val kinds get() = setOf(StockKind.WANTED_LIST, StockKind.SETS)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.WANTED_LIST, StockKind.SETS)
         }
 
         public data class PartLocation(val partNumber: String, val colorId: Int, val location: String?) : FollowUp {
-            override val kinds get() = setOf(StockKind.MANUAL_PARTS)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.MANUAL_PARTS)
         }
 
         /** The color is part of the key: if it hits an existing row, the server merges both. */
         public data class PartColor(val partNumber: String, val colorId: Int, val newColor: Int, val colorName: String?,
                              val colorHex: String?, val owner: Int?) : FollowUp {
-            override val kinds get() = setOf(StockKind.MANUAL_PARTS)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.MANUAL_PARTS)
         }
 
         public data class MinifigLocation(val figNumber: String, val location: String?) : FollowUp {
-            override val kinds get() = setOf(StockKind.MANUAL_FIGURES)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.MANUAL_FIGURES)
         }
 
         /** A renamed place has the new name everywhere it stood, also in the supply. */
         public data class LocationRenamed(val old: String, val newValue: LocationEntryView) : FollowUp {
-            override val kinds get() = setOf(StockKind.SETS, StockKind.MANUAL_PARTS, StockKind.MANUAL_FIGURES,
+            override val kinds: Set<StockKind> get() = setOf(StockKind.SETS, StockKind.MANUAL_PARTS, StockKind.MANUAL_FIGURES,
                 StockKind.STORAGE_LOCATIONS)
         }
 
         public data class LocationCreated(val location: LocationEntryView) : FollowUp {
-            override val kinds get() = setOf(StockKind.STORAGE_LOCATIONS)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.STORAGE_LOCATIONS)
         }
 
         public data class LocationDeleted(val id: Int) : FollowUp {
-            override val kinds get() = setOf(StockKind.STORAGE_LOCATIONS)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.STORAGE_LOCATIONS)
         }
 
         /** null: no default any more. */
         public data class LocationDefault(val id: Int?) : FollowUp {
-            override val kinds get() = setOf(StockKind.STORAGE_LOCATIONS)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.STORAGE_LOCATIONS)
         }
 
         /** The server sends back the saved alert; it replaces that of the set in the same condition. */
         public data class AlarmSet(val alarm: PriceAlertView) : FollowUp {
-            override val kinds get() = setOf(StockKind.PRICE_ALARMS)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.PRICE_ALARMS)
         }
 
         public data class AlarmRemoved(val setNumber: String, val condition: Condition) : FollowUp {
-            override val kinds get() = setOf(StockKind.PRICE_ALARMS)
+            override val kinds: Set<StockKind> get() = setOf(StockKind.PRICE_ALARMS)
         }
     }
 

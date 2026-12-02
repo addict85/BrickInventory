@@ -25,14 +25,14 @@ public interface FilterStore {
     public suspend fun forgetAll()
 }
 
-internal class ScopeFilterStore @Inject constructor(
+public class ScopeFilterStore @Inject constructor(
     private val memory: ScopeFilterStorage,
 ) : FilterStore {
-    override suspend fun account(view: ScopeFilter.View) = memory.flow(view).first()
-    override suspend fun storage(view: ScopeFilter.View) = memory.storageFlow(view).first()
-    override suspend fun setAccount(view: ScopeFilter.View, value: String) = memory.set(view, value)
-    override suspend fun applyStorage(view: ScopeFilter.View, value: String) = memory.setStorage(view, value)
-    override suspend fun forgetAll() = memory.resetAll()
+    override suspend fun account(view: ScopeFilter.View): String = memory.flow(view).first()
+    override suspend fun storage(view: ScopeFilter.View): String = memory.storageFlow(view).first()
+    override suspend fun setAccount(view: ScopeFilter.View, value: String): Unit = memory.set(view, value)
+    override suspend fun applyStorage(view: ScopeFilter.View, value: String): Unit = memory.setStorage(view, value)
+    override suspend fun forgetAll(): Unit = memory.resetAll()
 }
 
 /**

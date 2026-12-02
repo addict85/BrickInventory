@@ -11,15 +11,15 @@ public sealed interface AccountSelection {
     public val request: String
 
     public data object Own : AccountSelection {
-        override val request get() = "own"
+        override val request: String get() = "own"
     }
 
     public data object SubAccounts : AccountSelection {
-        override val request get() = "subs"
+        override val request: String get() = "subs"
     }
 
     public data class Account(val id: Int) : AccountSelection {
-        override val request get() = id.toString()
+        override val request: String get() = id.toString()
     }
 
     public companion object {

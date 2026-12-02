@@ -105,7 +105,7 @@ public class Reconcile @Inject constructor(
         l.map { DiscardedChange(it.id, it.target, it.message, it.httpCode, it.unreadable) }
     }
 
-    override suspend fun acknowledge(v: DiscardedChange) = store.queue.acknowledgeDiscarded(v.id)
+    override suspend fun acknowledge(v: DiscardedChange): Unit = store.queue.acknowledgeDiscarded(v.id)
 
     override suspend fun scheduleLeftover() {
         if (store.queue.waiting()) store.queue.scheduleSend()

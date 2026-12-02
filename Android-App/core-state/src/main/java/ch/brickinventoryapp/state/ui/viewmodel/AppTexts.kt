@@ -18,7 +18,7 @@ public class AppTexts @Inject constructor(
 
     override fun quantity(id: Int, count: Int, vararg args: Any?): String = source.quantity(id, count, *args)
 
-    override fun loggedIn() = prefs.authTokenState.value?.isNotBlank() == true
+    override fun loggedIn(): Boolean = prefs.authTokenState.value?.isNotBlank() == true
 
     override fun message(error: Outcome.Failure): String {
         if (error.message.isNotBlank()) return error.message

@@ -95,12 +95,12 @@ public class SessionState @Inject constructor(
     private val _logouts = MutableStateFlow(0L)
     override val logouts: StateFlow<Long> = _logouts.asStateFlow()
 
-    override fun loggedIn(admin: Boolean) = _state.update { it.copy(isLoggedIn = true, isAdmin = admin) }
+    override fun loggedIn(admin: Boolean): Unit = _state.update { it.copy(isLoggedIn = true, isAdmin = admin) }
 
-    override fun loginChanged(serverUrl: String, loggedIn: Boolean) =
+    override fun loginChanged(serverUrl: String, loggedIn: Boolean): Unit =
         _state.update { it.copy(serverUrl = serverUrl, isLoggedIn = loggedIn) }
 
-    override fun adminChanged(admin: Boolean) = _state.update { it.copy(isAdmin = admin) }
+    override fun adminChanged(admin: Boolean): Unit = _state.update { it.copy(isAdmin = admin) }
 
     override fun settingsSaved(currency: CurrencyCode, priceCondition: Condition) {
         values.setCurrency(currency)
@@ -117,13 +117,13 @@ public class SessionState @Inject constructor(
         }
     }
 
-    override fun currencyAdopted(currency: CurrencyCode) = values.setCurrency(currency)
+    override fun currencyAdopted(currency: CurrencyCode): Unit = values.setCurrency(currency)
 
-    override fun languageChanged(language: String) = _state.update { it.copy(language = language) }
+    override fun languageChanged(language: String): Unit = _state.update { it.copy(language = language) }
 
-    override fun setDesign(theme: Design) = values.setDesign(theme)
+    override fun setDesign(theme: Design): Unit = values.setDesign(theme)
 
-    override fun serverStartChanged(state: StartStateView?) = _state.update { it.copy(startupStatus = state) }
+    override fun serverStartChanged(state: StartStateView?): Unit = _state.update { it.copy(startupStatus = state) }
 
     /** The account's currency no longer applies; the theme stays until the server's default arrives. */
     override fun loggedOut() {

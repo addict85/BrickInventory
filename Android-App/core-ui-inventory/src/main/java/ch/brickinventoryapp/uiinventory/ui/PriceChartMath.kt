@@ -12,24 +12,24 @@ import ch.brickinventoryapp.ui.util.appNumberLocale
  */
 
 /** A drawn point: day as a number (days since 1970) and price. */
-internal data class ChartPointXY(val day: Long, val value: Double)
+public data class ChartPointXY(val day: Long, val value: Double)
 
 /** A line: its condition and its real points. */
-internal data class ChartLine(val condition: Condition, val points: List<ChartPointXY>)
+public data class ChartLine(val condition: Condition, val points: List<ChartPointXY>)
 
 /** Axis range for drawing. */
-internal data class ChartBounds(
+public data class ChartBounds(
     val minDay: Long, val maxDay: Long,
     val minValue: Double, val maxValue: Double,
 ) {
-    val daySpan: Long get() = (maxDay - minDay).coerceAtLeast(1L)
-    val valueSpan: Double get() = (maxValue - minValue).takeIf { it > 0 } ?: 1.0
+    public val daySpan: Long get() = (maxDay - minDay).coerceAtLeast(1L)
+    public val valueSpan: Double get() = (maxValue - minValue).takeIf { it > 0 } ?: 1.0
 
     /** Waagerechte Position 0..1. */
-    fun xFraction(day: Long): Float = ((day - minDay).toDouble() / daySpan).toFloat()
+    public fun xFraction(day: Long): Float = ((day - minDay).toDouble() / daySpan).toFloat()
 
     /** Vertical position 0..1, measured from the TOP (canvas direction). */
-    fun yFraction(value: Double): Float = (1.0 - (value - minValue) / valueSpan).toFloat()
+    public fun yFraction(value: Double): Float = (1.0 - (value - minValue) / valueSpan).toFloat()
 }
 
 /** What TalkBack says per line: time span, start and end value, low and high. */

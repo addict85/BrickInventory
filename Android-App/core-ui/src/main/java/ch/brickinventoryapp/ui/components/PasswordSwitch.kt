@@ -18,7 +18,7 @@ import ch.brickinventoryapp.model.util.passwordToShort
 import ch.brickinventoryapp.resources.R
 
 /** A field of the password change that isn't valid before submitting. */
-internal enum class PasswordFieldError { CURRENT, NEW, RETRY }
+public enum class PasswordFieldError { CURRENT, NEW, RETRY }
 
 /** What isn't valid before submitting, in the order of the fields; [current] null: no such field. */
 internal fun passwordSwitchError(current: String?, newValue: String, retried: String): List<PasswordFieldError> = buildList {

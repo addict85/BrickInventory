@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.buildlogic
 
+import ch.brickinventoryapp.buildlogic.edges.ModuleEdges
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.LibraryExtension
-import ch.brickinventoryapp.buildlogic.edges.ModuleEdges
 import org.gradle.api.GradleException
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
@@ -112,6 +112,10 @@ class JvmLibraryConvention : Plugin<Project> {
  */
 internal fun Project.explicitApi() {
     extensions.getByType(KotlinBaseExtension::class.java).explicitApi()
+    // Test fixtures are test helpers other modules' tests use, not an API the app depends on.
+    tasks.withType(KotlinJvmCompile::class.java).configureEach { task ->
+        if (task.name.contains("TestFixtures")) task.compilerOptions.freeCompilerArgs.add("-Xexplicit-api=disable")
+    }
 }
 
 /** The full stack in the CI log: the test report exists there only as an artifact. */

@@ -363,7 +363,7 @@ public class TokenStore @Inject constructor(
     override suspend fun adoptOldToken(): Boolean = legacy.adoptOldToken()
 
     /** Right after unlocking (BrickInventoryApp, ACTION_USER_PRESENT); see [LegacyTokenTakeover]. */
-    override suspend fun levelTokenHigh() = legacy.levelTokenHigh()
+    override suspend fun levelTokenHigh(): Unit = legacy.levelTokenHigh()
 
     public suspend fun saveUsername(name: String) {
         val secret = details.encrypt(NAME, name)

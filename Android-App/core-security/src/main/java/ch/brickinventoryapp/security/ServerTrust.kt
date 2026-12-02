@@ -32,23 +32,23 @@ public class ChoiceTrust(
 
     private fun choice() = if (userAllowed()) withUser.value else system
 
-    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?) =
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?): Unit =
         choice().checkServerTrusted(chain, authType, socket)
 
-    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?) =
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?): Unit =
         choice().checkServerTrusted(chain, authType, engine)
 
-    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) =
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String): Unit =
         choice().checkServerTrusted(chain, authType)
 
     // The app doesn't identify itself via a certificate; client checks stay with the system.
-    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?) =
+    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?): Unit =
         system.checkClientTrusted(chain, authType, socket)
 
-    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?) =
+    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?): Unit =
         system.checkClientTrusted(chain, authType, engine)
 
-    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) =
+    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String): Unit =
         system.checkClientTrusted(chain, authType)
 
     override fun getAcceptedIssuers(): Array<X509Certificate> = choice().acceptedIssuers

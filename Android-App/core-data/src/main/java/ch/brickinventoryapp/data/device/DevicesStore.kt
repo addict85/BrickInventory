@@ -135,11 +135,11 @@ public class DevicesStore @Inject constructor(
         designMirror.edit { PlaintextRemainder.MIRROR.forEach { remove(it) } }
     }
 
-    override fun onUserCaSwitch(listener: () -> Unit) = trust.onUserCaSwitch(listener)
+    override fun onUserCaSwitch(listener: () -> Unit): Unit = trust.onUserCaSwitch(listener)
     override fun userCaAllowed(): Boolean = trust.userCaAllowed()
-    override fun setUserCa(an: Boolean) = trust.setUserCa(an)
+    override fun setUserCa(an: Boolean): Unit = trust.setUserCa(an)
     override fun pin(key: String): String? = trust.pin(key)
-    override fun rememberPin(key: String, fingerprint: String) = trust.rememberPin(key, fingerprint)
+    override fun rememberPin(key: String, fingerprint: String): Unit = trust.rememberPin(key, fingerprint)
     override fun fromCode(key: String): Boolean = trust.fromCode(key)
     override fun codeLeaf(key: String): String? = trust.codeLeaf(key)
 
@@ -173,7 +173,7 @@ public class DevicesStore @Inject constructor(
         PrewarmNetwork.ROAMING -> warmUpRoaming
     }
 
-    override suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean) = saveWarmUpNetwork(
+    override suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean): Unit = saveWarmUpNetwork(
         when (network) {
             PrewarmNetwork.WIFI -> WARM_UP_WIFI
             PrewarmNetwork.MOBILE -> WARM_UP_MOBILE

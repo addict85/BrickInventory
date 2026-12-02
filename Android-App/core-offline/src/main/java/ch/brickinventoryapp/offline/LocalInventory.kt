@@ -27,7 +27,7 @@ public data class FilterColumns(
 }
 
 /** A row: key, the model as the server delivered it (JSON), and its filter columns. */
-internal data class LocalRow(val key: String, val content: String, val columns: FilterColumns = FilterColumns())
+public data class LocalRow(val key: String, val content: String, val columns: FilterColumns = FilterColumns())
 
 /**
  * The local store of the stock, separated per area (server and account). On the device Room

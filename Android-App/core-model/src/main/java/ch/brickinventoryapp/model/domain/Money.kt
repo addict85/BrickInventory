@@ -13,7 +13,7 @@ import java.math.RoundingMode
 public value class Money(public val tenThousandths: Long) : Comparable<Money> {
     public val positive: Boolean get() = tenThousandths > 0
 
-    override fun compareTo(other: Money) = tenThousandths.compareTo(other.tenThousandths)
+    override fun compareTo(other: Money): Int = tenThousandths.compareTo(other.tenThousandths)
 
     public fun asBigDecimal(): BigDecimal = BigDecimal.valueOf(tenThousandths, PLACES)
 

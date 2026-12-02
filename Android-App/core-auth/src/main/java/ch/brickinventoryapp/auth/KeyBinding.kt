@@ -9,9 +9,9 @@ import kotlinx.coroutines.withContext
 import java.util.Base64
 
 /** The Keystore part of the binding; Robolectric can't do attestation, tests inject it. */
-internal interface AttestableKey {
+public interface AttestableKey {
     /** A new key with [challenge] as the attestation challenge; its chain as DER, leaf first. */
-    fun createWithAttestation(challenge: ByteArray): List<ByteArray>
+    public fun createWithAttestation(challenge: ByteArray): List<ByteArray>
 }
 
 /**
@@ -19,19 +19,19 @@ internal interface AttestableKey {
  * The nonce makes the chain one-time-use; without it, another device's chain
  * could be resubmitted.
  */
-internal class KeyBinding(
+public class KeyBinding(
     private val binding: StepBinding,
     private val key: AttestableKey,
     private val keystore: CoroutineDispatcher = Dispatchers.Default,
 ) {
-    sealed interface Verdict {
-        data object Bound : Verdict
+    public sealed interface Verdict {
+        public data object Bound : Verdict
         /** The device cannot generate a key with attestation. */
-        data object WithoutAttestation : Verdict
-        data class Rejected(val message: String?) : Verdict
+        public data object WithoutAttestation : Verdict
+        public data class Rejected(val message: String?) : Verdict
     }
 
-    suspend fun bind(): Verdict {
+    public suspend fun bind(): Verdict {
         val nonce = when (val n = binding.keyNonce()) {
             is KeyNonce.Nonce -> n.value
             is KeyNonce.Rejected -> return Verdict.Rejected(n.message)

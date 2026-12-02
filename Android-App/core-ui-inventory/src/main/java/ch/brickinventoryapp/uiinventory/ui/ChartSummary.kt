@@ -8,7 +8,7 @@ import java.time.Instant
  * end value, change. A canvas has no semantics of its own; without this the
  * chart would be invisible to screen readers.
  */
-internal data class ChartSummary(
+public data class ChartSummary(
     val of: Instant,
     val until: Instant,
     val begin: Double,

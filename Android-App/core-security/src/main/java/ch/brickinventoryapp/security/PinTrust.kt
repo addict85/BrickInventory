@@ -120,15 +120,15 @@ public class PinTrust(
 
     private fun reported(f: CertificateUnresolved): CertificateUnresolved = f.also { question.report(it) }
 
-    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?) =
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?): Unit =
         check(chain, key((socket as? SSLSocket)?.handshakeSession)) {
             it.checkServerTrusted(chain, authType, socket)
         }
 
-    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?) =
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?): Unit =
         check(chain, key(engine?.handshakeSession)) { it.checkServerTrusted(chain, authType, engine) }
 
-    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) =
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String): Unit =
         withoutHost(chain) { foreignHosts.checkServerTrusted(chain, authType) }
 
     /**
@@ -149,13 +149,13 @@ public class PinTrust(
         throw CertificateException("Ohne Host kein Abgleich mit dem Pin des eigenen Servers")
     }
 
-    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?) =
+    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?): Unit =
         userCaTrust.checkClientTrusted(chain, authType, socket)
 
-    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?) =
+    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?): Unit =
         userCaTrust.checkClientTrusted(chain, authType, engine)
 
-    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) =
+    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String): Unit =
         userCaTrust.checkClientTrusted(chain, authType)
 
     override fun getAcceptedIssuers(): Array<X509Certificate> = userCaTrust.acceptedIssuers

@@ -38,7 +38,7 @@ public object StateSerializer : KSerializer<Condition> {
             Condition.entries.forEach { element(it.identifier, buildSerialDescriptor(it.identifier, StructureKind.OBJECT)) }
         }
 
-    override fun serialize(encoder: Encoder, value: Condition) = encoder.encodeString(value.identifier)
+    override fun serialize(encoder: Encoder, value: Condition): Unit = encoder.encodeString(value.identifier)
 
     override fun deserialize(decoder: Decoder): Condition = Condition.from(decoder.decodeString()) ?: Condition.NEW
 }

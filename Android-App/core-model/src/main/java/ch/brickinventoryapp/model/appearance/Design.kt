@@ -48,7 +48,7 @@ public object DesignOrNothing : KSerializer<Design?> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor(Design::class.java.name + "?", PrimitiveKind.STRING).nullable
 
-    override fun serialize(encoder: Encoder, value: Design?) =
+    override fun serialize(encoder: Encoder, value: Design?): Unit =
         if (value == null) encoder.encodeNull() else encoder.encodeString(value.identifier)
 
     override fun deserialize(decoder: Decoder): Design? =

@@ -9,16 +9,16 @@ import java.security.Signature
  * signs immediately after the screen lock or strong biometrics; a hooked-up onAuthenticationSucceeded without
  * a real release fails at sign().
  */
-internal class StepApproval(
+public class StepApproval(
     private val public: () -> PublicKey,
     private val random: SecureRandom = SecureRandom(),
 ) {
-    fun applies(released: Signature?): Boolean = signature(released, nonce()) != null
+    public fun applies(released: Signature?): Boolean = signature(released, nonce()) != null
 
-    fun nonce(): ByteArray = ByteArray(32).also(random::nextBytes)
+    public fun nonce(): ByteArray = ByteArray(32).also(random::nextBytes)
 
     /** The signature over [message], if it matches the key; otherwise null. Only once per release. */
-    fun signature(released: Signature?, message: ByteArray): ByteArray? {
+    public fun signature(released: Signature?, message: ByteArray): ByteArray? {
         if (released == null) return null
         return runCatching {
             released.update(message)
@@ -32,7 +32,7 @@ internal class StepApproval(
         }.getOrNull()
     }
 
-    companion object {
-        const val SIGNATURE_SCHEME = "SHA256withECDSA"
+    public companion object {
+        public const val SIGNATURE_SCHEME: String = "SHA256withECDSA"
     }
 }

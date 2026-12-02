@@ -22,13 +22,13 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.X509ExtendedTrustManager
 
 /** Puts a job into the persistent queue (data/local/RedemptionWorker). */
-internal fun interface RedemptionPlanner {
-    fun scheduleWork(job: RedemptionJob)
+public fun interface RedemptionPlanner {
+    public fun scheduleWork(job: RedemptionJob)
 }
 
 /** The job for the current token, or null without a token (TokenStore). */
-internal fun interface RedemptionSource {
-    suspend fun redemptionJob(): RedemptionJob?
+public fun interface RedemptionSource {
+    public suspend fun redemptionJob(): RedemptionJob?
 }
 
 /**

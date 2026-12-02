@@ -8,7 +8,7 @@ import ch.brickinventoryapp.security.VaultFinding
  * only encrypted, this server's pin and the origin the token is
  * bound to. If [origin] does not match [serverUrl], the token goes nowhere (Entwerter).
  */
-internal data class RedemptionJob(
+public data class RedemptionJob(
     val serverUrl: String,
     val tokenSecret: String,
     val pin: String? = null,
