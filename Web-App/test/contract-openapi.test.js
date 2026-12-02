@@ -161,12 +161,13 @@ test('response fields are required where the server always delivers them: option
   // An optional or nullable field becomes nullable in OpenAPI, the UI types and in Kotlin.
   // Per contract file so that it is visible where the contract is still soft; total 1728 → 1449 fields,
   // optional 719 → 329 (41.6 % → 22.7 %), nullable 700 → 484. The money the server now computes
-  // for the clients (purchase_total, tile_*, average_price, day_change) is null where unknown.
+  // for the clients (purchase_total, tile_*, average_price, day_change, the set detail's pnl_amount)
+  // is null where unknown.
   const LIMIT = {
     inventory: { free: 10, nullable: 13 },
     settings: { free: 14, nullable: 11 },
     minifigs: { free: 21, nullable: 27 },
-    finances: { free: 60, nullable: 131 },
+    finances: { free: 60, nullable: 132 },
     shared: { free: 35, nullable: 51 },
     device: { free: 0, nullable: 0 },
     vouchers: { free: 10, nullable: 17 },

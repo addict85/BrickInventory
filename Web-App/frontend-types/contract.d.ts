@@ -2115,7 +2115,7 @@ export type SetPriceResponse = {
   min_price: number | null;
   max_price: number | null;
   qty_avg_price: number | null;
-  pnl_amount?: number | null;
+  pnl_amount: number | null;
   no_price: boolean;
   error?: string;
   [feld: string]: unknown;

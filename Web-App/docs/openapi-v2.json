@@ -23949,6 +23949,7 @@
           "min_price",
           "max_price",
           "qty_avg_price",
+          "pnl_amount",
           "no_price"
         ],
         "additionalProperties": {}

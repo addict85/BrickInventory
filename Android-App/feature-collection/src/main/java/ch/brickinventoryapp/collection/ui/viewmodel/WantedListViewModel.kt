@@ -53,6 +53,7 @@ import javax.inject.Inject
  * How a wishlist item is created, taken over or filtered is decided by the server (`src/wanted/wanted.ts`);
  * here it is only asked for and shown. Search, condition and sorting live in the [SavedStateHandle].
  */
+@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
 @HiltViewModel
 class WantedListViewModel @Inject constructor(
     area: AreaContext,
