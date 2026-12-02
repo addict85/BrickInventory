@@ -105,7 +105,7 @@ export function throttleRebrickable(apiTick: Tick['apiTick'], clock: Clock) {
 
 // Counted in the database: counted per process, the limit would multiply.
 export async function consumeRebrickableDaily(k: ForeignSourcesContext): Promise<boolean> {
-  const rl = await attempts('takt:kontingentPruefenUndZaehlen', checkAndCountQuota(k, 'rebrickable'));
+  const rl = await attempts('pace:check-and-count-quota', checkAndCountQuota(k, 'rebrickable'));
   // When in doubt let it through: an exceeded daily quota merely costs
   // calls — the opposite of the login counter, where the fallback locks.
   return rl.ok ? rl.value.allowed : true;

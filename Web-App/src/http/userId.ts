@@ -15,7 +15,7 @@ export function userId(req: Request): number | null {
 export function signedInUserId(req: Request): number {
   const id = userId(req);
   if (id == null) {
-    throw new Error('angemeldeteNutzerId ohne Anmeldung — die Route steht vor ihrem Waechter');
+    throw new Error('signedInUserId without a login — the route stands before its guard');
   }
   return id;
 }

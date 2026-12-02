@@ -31,7 +31,7 @@ import retrofit2.http.Query
  * background work, caches, quotas, global defaults (ManagementRepository).
  * Much of it only for admins; the server checks that, not the app.
  */
-internal interface ManagementApi {
+public interface ManagementApi {
 
     // ── CSV import: the same addresses as in the web app ──
     //

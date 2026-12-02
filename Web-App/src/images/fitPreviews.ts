@@ -63,6 +63,6 @@ export async function fitTailoredPreviews(
     replaced++;
   }
   await k.jobQueue.setState(FITTED_MARKER, k.clock.date().toISOString());
-  if (replaced) log.info(`  🖼️  ${replaced} zugeschnittene Vorschauen neu eingepasst`);
+  if (replaced) log.info(`  🖼️  ${replaced} cropped previews fitted again`);
   return replaced;
 }

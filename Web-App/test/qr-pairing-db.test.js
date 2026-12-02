@@ -95,7 +95,7 @@ test('QR pairing with confirmation', { concurrency: 1, timeout: 60_000 }, async 
     assert.equal((await confirm(qr, m.code)).status, 200);
     const found = await pickUp(m);
     assert.equal(found.status, 200, JSON.stringify(found.body));
-    assert.equal(found.body.userId, ids[0]);
+    assert.equal(found.body.user.id, ids[0]);
     assert.equal(found.body.token_info.scope, 'app');
     const row = await db.get('SELECT label FROM api_tokens WHERE token = $1', [
       _req('src/account/deviceToken.js').tokenDigest(found.body.token),

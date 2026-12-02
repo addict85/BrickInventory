@@ -131,7 +131,7 @@ async function checkMinimumVersion(client: import('pg').ClientBase): Promise<voi
     (await client.query('SELECT 1 FROM schema_migrations WHERE name >= $1 LIMIT 1', [MINIMUM_VERSION])).rows.length > 0;
   if (!newEnough)
     throw new Error(
-      `Die Datenbank ist älter als Migration ${MINIMUM_VERSION}. Zuerst auf eine Fassung vor dem ` +
-        'Entfernen der früheren Startstufen aktualisieren, dann auf diese (UPGRADE.md#stichtag-0050).',
+      `the database is older than migration ${MINIMUM_VERSION}. First update to a version from before the ` +
+        'removal of the earlier start stages, then to this one (UPGRADE.md#stichtag-0050).',
     );
 }

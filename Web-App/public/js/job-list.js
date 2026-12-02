@@ -127,7 +127,7 @@ function jobKindsTable(kinds, number, afterError, next) {
       <tbody>${kinds.map(
         kind => html`<tr>
         <td>${kindName(kind)}</td>
-        <td class="number">${digit(number[kind].pending)}${afterError[kind] ? html`<span class="mon-quiet mon-extra">${tRaw('monitor.jobs.of_which_nach_error', { n: afterError[kind] })}</span>` : ''}</td>
+        <td class="number">${digit(number[kind].pending)}${afterError[kind] ? html`<span class="mon-quiet mon-extra">${tRaw('monitor.jobs.of_which_after_error', { n: afterError[kind] })}</span>` : ''}</td>
         <td class="number">${digit(number[kind].running, 'mon-running')}</td>
         <td class="number">${digit(number[kind].error, 'mon-error')}</td>
         <td>${next[kind] ? fmtDate(next[kind], 'when') : ''}</td>

@@ -50,7 +50,7 @@ test('a service only asks as the account of the row security', { concurrency: 1 
   await t.test('a foreign account as requester throws', async () => {
     await assert.rejects(
       asAccount(sub, () => numbers(main)),
-      e => e instanceof ForeignAccount && /Konto \d+ unter dem Zeilenschutz von Konto \d+/.test(String(e)),
+      e => e instanceof ForeignAccount && /account \d+ under the row security of account \d+/.test(String(e)),
     );
   });
 

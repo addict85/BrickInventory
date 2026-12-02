@@ -9,7 +9,7 @@
  *      the limit …” and “an image above the limit …”
  *   B  in verwirf() console.error → console.log or `imgProxyFailures.other++`
  *      removed → red: “an image above the limit …” (without Content-Length)
- *   C  in setImages.ts the console.error for the reason 'zu-gross' removed → red:
+ *   C  in setImages.ts the console.error for the reason 'too-large' removed → red:
  *      “the local download …”
  *   D  in imageProxy.ts queueThumb(…) moved before the rename → red: “the
  *      preview is created …” (the source file does not exist yet)
@@ -139,8 +139,8 @@ test('an image above the limit is discarded, counted and reported', async t => {
   // With Content-Length the fetch already refuses; without it the stream counts along and aborts.
   /** @type {Array<{ len: boolean, counter: 'error' | 'other', message: RegExp }>} */
   const cases = [
-    { len: true, counter: 'error', message: /Antwort über 20971520 Byte/ },
-    { len: false, counter: 'other', message: /Antwort über 20971520 Byte.*weder gecacht/ },
+    { len: true, counter: 'error', message: /response over 20971520 bytes/ },
+    { len: false, counter: 'other', message: /response over 20971520 bytes.*neither cached/ },
   ];
   for (const { len, counter, message } of cases) {
     withLength = len;
@@ -167,7 +167,7 @@ test('the local download discards the same image and reports it', async () => {
   });
   assert.equal(path, null);
   assert.ok(
-    lines.some(z => /99999-1: Bild grösser als 20 MB/.test(z)),
+    lines.some(z => /99999-1: image larger than 20 MB/.test(z)),
     lines.join('\n'),
   );
   cdnBody = Buffer.alloc(SET_IMG_MAX_BYTES, 5);

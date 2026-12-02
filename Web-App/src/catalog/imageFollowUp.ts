@@ -47,7 +47,7 @@ async function imageFollowUp(kx: CatalogContext, k: JobContext): Promise<void> {
   for (const p of manualParts) {
     // An error leaves the part without an image; the next follow-up run tries again.
     const r = await attempts(
-      'bild-nachlauf:downloadImage',
+      'image-followup:download-image',
       enrich.downloadImage(kx, p.image_url, p.part_number, p.color_id ?? NO_COLOR, 'part'),
     );
     const local = r.ok ? r.value : null;
@@ -63,7 +63,7 @@ async function imageFollowUp(kx: CatalogContext, k: JobContext): Promise<void> {
   }
   for (const f of figsToFetch) {
     const r = await attempts(
-      'bild-nachlauf:downloadImage',
+      'image-followup:download-image',
       enrich.downloadImage(kx, f.image_url, f.fig_number, 0, 'minifig'),
     );
     const local = r.ok ? r.value : null;

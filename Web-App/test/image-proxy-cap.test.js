@@ -26,7 +26,7 @@
  *      “only 404 is remembered, no 403”
  *   I  in fromCdn `imgProxyFailures.notFound++` or `.error++` deleted → red:
  *      “errors are counted and logged”; likewise the message
- *      “CDN antwortete …” on console.info instead of console.error for 403
+ *      “CDN answered …” on console.info instead of console.error for 403
  *   J  in bildProbe() `looks_like` without the JPEG branch or the probe without
  *      'Accept-Encoding': 'identity' → red: “the probe shows WHAT …”
  *   K  (15.11.2026) in cleanImageCacheOn() the loop over images/sets deleted →
@@ -324,11 +324,11 @@ test('errors are counted and logged', async () => {
   assert.deepEqual([f.notFound - prior.notFound, f.other - prior.other, f.error - prior.error], [1, 1, 1]);
   assert.match(f.lastError, /ECONNRESET/);
   assert.ok(
-    error.some(z => z.includes('CDN antwortete 403') && z.includes('zaehl-403')),
+    error.some(z => z.includes('CDN answered 403') && z.includes('zaehl-403')),
     error.join('\n'),
   );
   assert.ok(
-    error.some(z => z.includes('Verbindungsfehler') && z.includes('ECONNRESET')),
+    error.some(z => z.includes('connection error') && z.includes('ECONNRESET')),
     error.join('\n'),
   );
 });

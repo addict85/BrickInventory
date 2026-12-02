@@ -32,7 +32,7 @@ async function priceForNewEntry(sk: SetsContext, userId: number, setNumber: stri
   let pp = cached?.market_price || null;
   if (!pp)
     pp = valueOr(
-      await attempts('set-service:aktuellerMarktpreis', sk.finances.currentMarketPrice(setNumber, userId, cond)),
+      await attempts('set-service:current-market-price', sk.finances.currentMarketPrice(setNumber, userId, cond)),
       null,
     );
   if (!pp) {
@@ -214,7 +214,7 @@ export async function changeSet(sk: SetsContext, uid: number, sn: string, body: 
   const hasQuantity =
     (body.quantity_delta !== undefined && body.quantity_delta !== null) ||
     (body.quantity !== undefined && body.quantity !== null);
-  // A market price that did not come, or a quantity that could not be read back, is listed in `degradiert`.
+  // A market price that did not come, or a quantity that could not be read back, is listed in `degraded`.
   const ab = new Degradations();
   const { trash, dropped } = hasQuantity
     ? await changeSetQuantity(sk, uid, sn, body, _wids, ab)

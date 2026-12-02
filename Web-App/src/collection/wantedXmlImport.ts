@@ -96,8 +96,8 @@ async function importWantedXml(
       // One readable line per item for the bar's log.
       report.items.map(p =>
         p.outcome === 'created' || p.outcome === 'topped_up'
-          ? { success: true, set_number: p.blId, action: p.outcome === 'created' ? 'added' : 'updated' }
-          : { success: false, isWarning: p.outcome === 'open', set_number: p.blId, error: p.reason || '' },
+          ? { success: true, set_number: p.bl_id, action: p.outcome === 'created' ? 'added' : 'updated' }
+          : { success: false, isWarning: p.outcome === 'open', set_number: p.bl_id, error: p.reason || '' },
       ),
     );
     return { ...report };

@@ -64,7 +64,7 @@ async function pauseBeforeWork(k: ImagesContext): Promise<void> {
 async function createPreview(k: ImagesContext, relPath: string, key: string): Promise<boolean> {
   if (isKnownMissing(k, 'thumb:' + key)) return false;
   // An error is remembered as well: the file would otherwise come back on every pass.
-  const r = await attempts('bild-job:vorschauErzeugenAus', () => k.imageWorker.createPreview(relPath));
+  const r = await attempts('image-job:create-preview', () => k.imageWorker.createPreview(relPath));
   const ok = r.ok && !!r.value;
   if (!ok) rememberMissing(k, 'thumb:' + key, 'Vorschau konnte nicht erzeugt werden');
   return ok;
@@ -174,7 +174,7 @@ async function afterFailure(
   if (status === 403 || status === 429) {
     const until = new Date(k.clock.now() + THROTTLE_PAUSE_MS);
     await k.jobQueue.pauseKind('image_demand', until, `CDN drosselt (HTTP ${status})`);
-    log.error(`[image-queue] CDN drosselt (HTTP ${status}) — Pause bis ${until.toLocaleTimeString()}`);
+    log.error(`[image-queue] CDN throttles (HTTP ${status}) — paused until ${until.toISOString()}`);
     return true;
   }
   // ONLY a 404/410 means "the image does not exist"; timeouts and network dropouts must not
@@ -224,7 +224,7 @@ async function workRow(k: ImagesContext, r: ImageRequest, st: StackStatus): Prom
   st.work++;
   const info: { status?: number } = {};
   // An error counts like a futile fetch; afterFailure() decides about the retry.
-  const fetch = await attempts('bild-job:setBildHerunterladen', k.imageWorker.loadSetImage(r.url, r.set_number, info));
+  const fetch = await attempts('image-job:download-set-image', k.imageWorker.loadSetImage(r.url, r.set_number, info));
   const local = fetch.ok ? fetch.value : null;
   if (!local) return (await afterFailure(k, r.set_number, info, st)) ? 'stop' : 'next';
   // The preview is NOT created in setBildHerunterladen(); without this call it would stay at the large

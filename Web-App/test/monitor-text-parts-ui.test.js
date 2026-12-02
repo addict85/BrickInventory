@@ -35,7 +35,7 @@ const answers = {
       },
     },
     schedules: {},
-    db: { csvCache: {}, blMapping: {} },
+    db: { csv_cache: {}, bl_mapping: {} },
   },
   '/v2/admin/job-queue': {
     success: true,

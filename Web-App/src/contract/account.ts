@@ -245,14 +245,12 @@ export const QrMessage = z.looseObject({
   code: z.string(),
   expires_in: whole,
 });
-/** At first only `wartet`, with `vorschau` only `username`, otherwise a login including the nonce for the attestation.
+/** At first only `waiting`, with `preview` only `username`, otherwise a login including the nonce for the attestation.
  * Without cookie_missing: the pickup always yields a token, never a session. */
 export const QrPickup = LoginResponse.omit({ cookie_missing: true }).extend({
   waiting: z.boolean(),
   never_expires: z.boolean().optional(),
   username: z.string().optional(),
-  isAdmin: z.literal(false).optional(),
-  userId: whole.optional(),
   preview: z.literal(true).optional(),
   key_nonce: z.string().optional(),
 });

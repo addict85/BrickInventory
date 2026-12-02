@@ -14,7 +14,7 @@ import retrofit2.http.Query
 /**
  * The server's set catalog: themes, list, detail, year distribution (CatalogRepository).
  */
-internal interface CatalogApi {
+public interface CatalogApi {
 
     // ── Katalog ──────────────────────────────────────────────────────────────
     @GET("api/v2/catalog/meta")

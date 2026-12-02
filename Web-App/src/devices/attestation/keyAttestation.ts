@@ -46,10 +46,10 @@ export interface Description {
 function list(t: Tlv): Map<number, Tlv> {
   const m = new Map<number, Tlv>();
   for (const k of children(expect(t, UNIVERSAL.SEQUENCE))) {
-    if (k.tagClass !== 2 || !k.constructed) throw new TheError('AuthorizationList: Eintrag ohne Kontext-Tag');
+    if (k.tagClass !== 2 || !k.constructed) throw new TheError('AuthorizationList: entry without a context tag');
     if (m.has(k.number)) throw new TheError(`AuthorizationList: Tag ${k.number} doppelt`);
     const inner = children(k);
-    if (inner.length !== 1) throw new TheError('AuthorizationList: Eintrag ohne genau einen Wert');
+    if (inner.length !== 1) throw new TheError('AuthorizationList: entry without exactly one value');
     m.set(k.number, inner[0] as Tlv);
   }
   return m;
@@ -64,7 +64,7 @@ function confidence(t: Tlv | undefined): Confidence {
 /** The KeyDescription from the extension's content (without the enclosing OCTET STRING). */
 export function readDescription(encoded: Buffer): Description {
   const f = children(expect(readWhole(encoded), UNIVERSAL.SEQUENCE));
-  if (f.length < 8) throw new TheError('KeyDescription: zu wenige Felder');
+  if (f.length < 8) throw new TheError('KeyDescription: too few fields');
   return {
     version: theNumber(expect(f[0], UNIVERSAL.INTEGER)),
     confidence: confidence(f[1]),
@@ -127,7 +127,7 @@ function checkBoot(t: Tlv | undefined): string | null {
   if (!t) return 'no_root_of_trust';
   const f = children(expect(t, UNIVERSAL.SEQUENCE));
   const locked = expect(f[1], UNIVERSAL.BOOLEAN).content;
-  if (locked.length !== 1) throw new TheError('RootOfTrust: deviceLocked kein BOOLEAN');
+  if (locked.length !== 1) throw new TheError('RootOfTrust: deviceLocked is not a BOOLEAN');
   if (!locked[0]) return 'bootloader_unlocked';
   if (theNumber(expect(f[2], UNIVERSAL.ENUMERATED)) !== BOOT_VERIFIED) return 'boot_unverified';
   return null;

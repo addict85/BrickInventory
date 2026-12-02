@@ -203,7 +203,7 @@ async function reloadImage(k: CatalogContext, m: MissingImage): Promise<boolean>
     await k.cdnThrottle.acquire();
     try {
       // An error counts like a fruitless fetch; the counter names both.
-      const r = await attempts('teile-enrich:downloadFile', k.externalSources.sources.downloadFile(m.image_url, m.fp));
+      const r = await attempts('parts-enrich:download-file', k.externalSources.sources.downloadFile(m.image_url, m.fp));
       ok = r.ok && r.value === true;
     } finally {
       k.cdnThrottle.release();

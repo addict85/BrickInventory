@@ -118,7 +118,7 @@ export async function createChallenge(
      VALUES ($1, $2, $3::timestamptz, $4, NOW() + make_interval(secs => $5)) RETURNING expires_at`,
     [challenge, f.uid, f.since, action, deadlineS],
   );
-  if (!z) throw new Error('step_up_challenges: INSERT ohne Zeile');
+  if (!z) throw new Error('step_up_challenges: INSERT without a row');
   return z.expires_at;
 }
 
@@ -146,7 +146,7 @@ export async function openRelease(
      RETURNING until_at`,
     [f.uid, f.since, action, idleS, atMostS],
   );
-  if (!z) throw new Error('step_up_approvals: UPSERT ohne Zeile');
+  if (!z) throw new Error('step_up_approvals: UPSERT without a row');
   return z.until_at;
 }
 

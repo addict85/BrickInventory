@@ -38,8 +38,7 @@ function readSecretKey(file: string): Buffer | null {
     throw e;
   }
   const k = Buffer.from(raw.trim(), 'base64');
-  if (k.length !== 32)
-    throw new Error(`${file} enthält keinen Datenschlüssel (32 Byte als base64, openssl rand -base64 32)`);
+  if (k.length !== 32) throw new Error(`${file} holds no data key (32 bytes as base64, openssl rand -base64 32)`);
   return k;
 }
 
@@ -68,7 +67,7 @@ export function dataKey(): Buffer {
     oldK = readSecretKey(previous);
   if (k && oldK && !k.equals(oldK))
     throw new Error(
-      `Zwei verschiedene Datenschlüssel: ${file} und ${previous}. Den gültigen behalten, den anderen entfernen (UPGRADE.md).`,
+      `two different data keys: ${file} and ${previous}. Keep the valid one, remove the other (UPGRADE.md).`,
     );
   if (k) {
     if (oldK)
@@ -187,7 +186,7 @@ export function decrypt(value: string | null | undefined, k: Context): string | 
   if (value === null || value === undefined) return null;
   if (value === '') return '';
   if (!isEncrypted(value)) {
-    warn('Ein gespeicherter Wert ohne v2-Verschlüsselung');
+    warn('a stored value without v2 encryption');
     return null;
   }
   const raw = Buffer.from(value.slice(V2.length), 'base64');
@@ -268,7 +267,7 @@ export function encryptBuffer(data: Buffer, k: Context): Buffer {
 export function decryptBuffer(data: Buffer, k: Context): Buffer | null {
   const raw = data.subarray(HEADER2.length);
   const plain = isEncryptedBuffer(data) ? (open(v2Key(), raw, k) ?? withOldKey(raw, k)) : null;
-  if (plain === null) warn('Eine verschlüsselte Datei');
+  if (plain === null) warn('an encrypted file');
   return plain;
 }
 
@@ -286,7 +285,7 @@ export function readOldBuffer(data: Buffer, k: Context): Buffer | null {
   if (isEncryptedBuffer(data)) return decryptBuffer(data, k);
   if (!beginsWith(data, HEADER1)) return data;
   const plain = open(dataKey(), data.subarray(HEADER1.length), null);
-  if (plain === null) warn('Eine verschlüsselte Datei (BIENC1)');
+  if (plain === null) warn('an encrypted file (BIENC1)');
   return plain;
 }
 

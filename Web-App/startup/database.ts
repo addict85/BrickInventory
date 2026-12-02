@@ -100,8 +100,8 @@ export async function prepareDatabaseBefore(db: Db, d: Services, o: { jobs?: boo
   // Otherwise jobs, admin and login would silently see no row of the account tables.
   if (!(await db.systemFrameActs()))
     throw new Error(
-      'Die Rolle für Arbeit über Kontogrenzen unterliegt dem Zeilenschutz: PGSYSTEM_USER und ' +
-        'PGSYSTEM_PASSWORD(_FILE) auf die Systemrolle setzen (postgres/app-role.sh, UPGRADE.md#systemrolle).',
+      'the role for cross-account work is subject to row security: set PGSYSTEM_USER and ' +
+        'PGSYSTEM_PASSWORD(_FILE) to the system role (postgres/app-role.sh, UPGRADE.md#systemrolle).',
     );
   if (o.jobs === false) await waitOnLegacyStock(d);
   else {

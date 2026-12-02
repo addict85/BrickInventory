@@ -67,7 +67,7 @@ test('third-party responses against their schema', { concurrency: 1 }, async t =
   await t.test('Rebrickable: a response without set_num is an error', async () => {
     await assert.rejects(
       withBody({ name: 'kaputt' }, () => rb.holeSet('10294-1')),
-      /Rebrickable: unerwartete Antwort \(set_num/,
+      /Rebrickable: unexpected response \(set_num/,
     );
   });
 

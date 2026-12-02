@@ -53,7 +53,7 @@ import retrofit2.http.Path
  * devices, own design, own settings (AccountRepository). Some addresses
  * apply without a token because they are needed before the sign-in.
  */
-internal interface AccountApi {
+public interface AccountApi {
 
     @POST("api/v2/auth/login")
     public suspend fun login(

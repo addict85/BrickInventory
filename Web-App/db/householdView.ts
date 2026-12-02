@@ -1,4 +1,4 @@
-/** The household as areas under `haushalt` read it: account_links belongs to the household;
+/** The household as areas under `household` read it: account_links belongs to the household;
  * the shape of the tree lives only here, not again in every reader. */
 
 /** The account `account` and all sub-accounts below it, downwards only: going up through a shared

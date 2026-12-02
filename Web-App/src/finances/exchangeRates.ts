@@ -38,7 +38,7 @@ export async function reloadRates(
   const rates = noRatesYet
     ? readHistory(firstZipFile(await download(ECB_HISTORY, signal)).toString('utf8'))
     : readDailyRates((await download(ECB_DAILY_RATES, signal)).toString('utf8'));
-  if (!rates.length) throw new Error(`EZB lieferte keine Kurse (${noRatesYet ? 'Historie' : 'Tageskurse'})`);
+  if (!rates.length) throw new Error(`ECB delivered no rates (${noRatesYet ? 'history' : 'daily rates'})`);
   return { source: noRatesYet ? 'historie' : 'tag', rates: await saveRates(k, rates) };
 }
 

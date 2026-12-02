@@ -18,7 +18,7 @@ import retrofit2.http.Query
 /**
  * Prices, valuations, profit and loss, history, key figures (FinancesRepository).
  */
-internal interface FinancesApi {
+public interface FinancesApi {
 
     // No currency parameter: the server determines the currency from the
     // user setting. An own default did not hit the cache of the set

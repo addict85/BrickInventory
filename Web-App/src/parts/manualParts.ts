@@ -185,7 +185,7 @@ export async function changeManualPart(
   if (!existing) failDomain('not_found', 'part_not_manual');
 
   const out: { quantity?: number } = {};
-  // If the market price for the new acquisition didn't arrive, `degradiert` says so.
+  // If the market price for the new acquisition didn't arrive, `degraded` says so.
   const ab = new Degradations();
   const wish = quantityRequest(body);
   if (wish) {

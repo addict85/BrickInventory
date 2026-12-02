@@ -1132,8 +1132,28 @@ export type JobSchedule = {
   minutes?: number | null;
   [feld: string]: unknown;
 };
+export type JobsDatabase = {
+  instr_queue: {
+    pending: number;
+    done: number;
+    failed: number;
+    [feld: string]: unknown;
+  };
+  bl_mapping: {
+    mapped: number;
+    total: number;
+    [feld: string]: unknown;
+  };
+  csv_cache: {
+    parts: number;
+    inventory_parts: number;
+    last_sync: string | null;
+    [feld: string]: unknown;
+  };
+  [feld: string]: unknown;
+};
 export type JobsResponse = {
-  db: Record<string, unknown>;
+  db: JobsDatabase;
   success: boolean;
   jobs: Record<string, JobStatus>;
   schedules: Record<string, JobSchedule>;
@@ -1149,10 +1169,10 @@ export type JobsResponse = {
   [feld: string]: unknown;
 };
 export type JobStatus = {
-  lastRun?: string | number | null;
-  canRedownload?: boolean;
+  last_run?: string | number | null;
+  can_redownload?: boolean;
   queue?: number | null;
-  queueLastRun?: string | number | null;
+  queue_last_run?: string | number | null;
   /** @deprecated deprecated, dropped with API version 3; use the key in jobs instead */
   label: string;
   status: string;
@@ -1808,12 +1828,12 @@ export type PriceJobState = {
   success: boolean;
   job: {
     running: boolean;
-    lastRun: string | null;
-    nextRun: string | null;
-    lastErrors: number;
+    last_run: string | null;
+    next_run: string | null;
+    last_errors: number;
     log: unknown[];
-    lastDuration?: number | null;
-    lastUpdated?: number | null;
+    last_duration?: number | null;
+    last_updated?: number | null;
     progress?: {
       current: unknown;
       total: unknown;
@@ -1878,8 +1898,6 @@ export type QrPickup = {
   token_info?: TokenDetails | null;
   waiting: boolean;
   username?: string;
-  isAdmin?: false;
-  userId?: number;
   preview?: true;
   key_nonce?: string;
   [feld: string]: unknown;
@@ -2555,35 +2573,35 @@ export type WantedXmlResult = {
   failed: number;
   items: Array<{
     kind: string;
-    blId: string;
+    bl_id: string;
     quantity: number;
     outcome: string;
-    blColor?: number | null;
-    rbId?: string | null;
-    rbColor?: number | null;
-    colorName?: string | null;
-    colorHex?: string | null;
+    bl_color?: number | null;
+    rb_id?: string | null;
+    rb_color?: number | null;
+    color_name?: string | null;
+    color_hex?: string | null;
     confidence?: string | null;
     condition?: string | null;
-    maxPrice?: number | null;
+    max_price?: number | null;
     name?: string | null;
-    nameGuessed?: boolean;
+    name_guessed?: boolean;
     image?: string | null;
     reason?: string | null;
-    reasonCode?: string | null;
+    reason_code?: string | null;
     [feld: string]: unknown;
   }>;
   open: Array<{
     kind: string;
-    blId: string;
-    blColor?: number | null;
+    bl_id: string;
+    bl_color?: number | null;
     [feld: string]: unknown;
   }>;
-  foreignTypes?: Record<string, number>;
-  withoutNumber?: number;
+  foreign_types?: Record<string, number>;
+  without_number?: number;
   levels?: Record<string, number>;
-  colorPending?: number;
-  defaultCondition?: string;
+  color_pending?: number;
+  default_condition?: string;
   aborted?: boolean;
   corrections?: {
     applied: number;
@@ -2593,7 +2611,7 @@ export type WantedXmlResult = {
   rebrickable?: {
     asked: number;
     found: number;
-    filterIneffective: boolean;
+    filter_ineffective: boolean;
     aborted?: 'quota' | 'no_key' | 'failure';
     [feld: string]: unknown;
   };

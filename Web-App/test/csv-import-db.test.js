@@ -124,7 +124,11 @@ test('catalog import swaps instead of clearing', async t => {
     writeCsv('colors.csv.tmp', ['id,name,rgb,is_trans']);
 
     const worker = _req('jobs/csvImportWorker.js');
-    await assert.rejects(() => worker.TASKS.colors(), /0 Zeilen/, 'an aborted download would have deleted the catalog');
+    await assert.rejects(
+      () => worker.TASKS.colors(),
+      /0 rows read/,
+      'an aborted download would have deleted the catalog',
+    );
     const remaining = await db.get('SELECT count(*)::int AS c FROM rb_colors');
     assert.equal(remaining.c, 1, 'the old stock disappeared despite the abort');
   });

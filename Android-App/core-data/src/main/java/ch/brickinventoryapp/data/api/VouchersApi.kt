@@ -23,7 +23,7 @@ import retrofit2.http.Path
 /**
  * Vouchers in the own profile (VouchersRepository).
  */
-internal interface VouchersApi {
+public interface VouchersApi {
 
     // ── Vouchers (LEGO gift cards in the own profile) ──
     //

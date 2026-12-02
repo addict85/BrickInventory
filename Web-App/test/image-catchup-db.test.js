@@ -156,7 +156,7 @@ test('both preview generators report failures', async t => {
     `previewFrom stays silent: ${lines.join(' | ')}`,
   );
   assert.ok(
-    lines.some(z => z.startsWith('[img-proxy] Vorschau fehlgeschlagen')),
+    lines.some(z => z.startsWith('[img-proxy] preview failed')),
     `the proxy preview stays silent: ${lines.join(' | ')}`,
   );
 });

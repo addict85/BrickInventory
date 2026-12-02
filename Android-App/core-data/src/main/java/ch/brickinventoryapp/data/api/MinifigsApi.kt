@@ -25,7 +25,7 @@ import retrofit2.http.Query
 /**
  * Query the figure list — for the figures tab and the content of a set.
  */
-internal interface MinifigsQueryApi {
+public interface MinifigsQueryApi {
 
     @GET("api/v2/minifigs")
     public suspend fun getMinifigs(
@@ -39,7 +39,7 @@ internal interface MinifigsQueryApi {
 /**
  * Minifigures: manually entered figures, key figures, storage location (MinifigsRepository).
  */
-internal interface MinifigsApi : MinifigsQueryApi {
+public interface MinifigsApi : MinifigsQueryApi {
 
     @GET("api/v2/minifigs/{figNumber}/sets")
     public suspend fun getSetsWithMinifig(

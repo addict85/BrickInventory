@@ -18,7 +18,7 @@ export function imagesJobKinds(k: ImagesContext): JobKindRegistration[] {
       payload: EMPTY,
       run: (_n, l) => processImageDemand(k, l),
       exclusive: true,
-      crossAccount: 'Bildbedarf aller Bestände',
+      crossAccount: 'image demand of all inventories',
     }),
   ];
 }

@@ -33,7 +33,8 @@ test('pathSegment', () => {
   const { pathSegment, numbersList } = _req('src/infra/foreignAddresses.js');
   assert.equal(pathSegment('10294-1'), '10294-1');
   assert.equal(pathSegment('x/../y?z'), 'x%2F..%2Fy%3Fz');
-  for (const p of ['', '.', '..', '...']) assert.throws(() => pathSegment(p), /Pfadsegment/, `„${p}“ gets through`);
+  for (const p of ['', '.', '..', '...'])
+    assert.throws(() => pathSegment(p), /invalid path segment/, `„${p}“ gets through`);
   assert.equal(numbersList(['3001', 'a&b=c', '3,4']), '3001,a%26b%3Dc,3%2C4');
 });
 

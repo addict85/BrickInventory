@@ -371,12 +371,12 @@ window.I18N_EN = {
   'log.none_found': 'No entries found',
   'verify.success': 'Email verified successfully. You can log in now.',
   'verify.pending': 'The new address {email} for your account “{account}” is waiting for confirmation.',
-  'verify.nichts_pending':
+  'verify.nothing_pending':
     'Signed in as “{account}”. No new address is waiting for this account – the link probably belongs to another account or is out of date.',
   'verify.account':
     'This link belongs to the account “{account}”. Confirm only if that is your username – otherwise close this page.',
-  'verify.fremdes_account':
-    'You are signed in as “{ich}”, but this link belongs to the account “{account}”. Confirm only if that account is yours too.',
+  'verify.foreign_account':
+    'You are signed in as “{me}”, but this link belongs to the account “{account}”. Confirm only if that account is yours too.',
   'verify.button_account': 'Yes, “{account}” is my account – confirm',
   'verify.title': 'Confirm email address',
   'verify.button': 'Confirm address',
@@ -820,7 +820,7 @@ window.I18N_EN = {
   'monitor.jobs.scheduled': 'scheduled for {time}',
   'monitor.jobs.due': 'due from {time}',
   'monitor.jobs.attempt': 'attempt {n} of {max}',
-  'monitor.jobs.of_which_nach_error': '{n} of them retrying',
+  'monitor.jobs.of_which_after_error': '{n} of them retrying',
   'monitor.jobs.regular': 'scheduled run',
   'monitor.jobs.retry': 'retry after an error',
   'monitor.jobs.now': 'Start now',
@@ -1205,7 +1205,7 @@ window.I18N_EN = {
   'users.pw_modal.new_password': 'New password',
   'users.pw_modal.cancel': 'Cancel',
   'household.for_account': 'Account',
-  'household.ich': '(me)',
+  'household.me': '(me)',
   'household.move_ok': 'Set moved — {parts} parts and {figs} minifigures came along.',
   'household.owner': 'Account',
   'household.owner_moved': 'Purchase price moved — {parts} parts and {figs} minifigures came along.',

@@ -132,7 +132,7 @@ export async function totalSufficesFor(length: number): Promise<boolean> {
 export function belowRoot(root: string, file: string): string {
   const w = path.resolve(root);
   const d = path.resolve(file);
-  if (!d.startsWith(w + path.sep)) throw new Error(`Upload ausserhalb von ${w}`);
+  if (!d.startsWith(w + path.sep)) throw new Error(`upload outside of ${w}`);
   return d;
 }
 

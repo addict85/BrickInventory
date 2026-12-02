@@ -57,7 +57,7 @@ import retrofit2.http.Query
  * parts lists (SetsRepository). Inherits the queries of parts and figures because
  * the content of a set comes via the same addresses.
  */
-internal interface SetsApi : PartsQueryApi, MinifigsQueryApi {
+public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
 
     // Under /api/v2 like every route the app calls: the server has one address space
     // for bearer tokens (see `server.ts`).

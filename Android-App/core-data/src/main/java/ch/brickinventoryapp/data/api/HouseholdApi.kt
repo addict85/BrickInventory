@@ -23,7 +23,7 @@ import retrofit2.http.Path
 /**
  * Purchases per set, part and figure as well as the household (HouseholdRepository).
  */
-internal interface HouseholdApi {
+public interface HouseholdApi {
 
     // Kaufpreis-Historie
     @GET("api/v2/sets/{setNumber}/acquisitions")

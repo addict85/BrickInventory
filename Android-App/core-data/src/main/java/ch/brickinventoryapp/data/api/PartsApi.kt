@@ -39,7 +39,7 @@ import retrofit2.http.Query
  * Query the parts list — for the parts tab and the content of a set;
  * hence the parts and sets areas both inherit it.
  */
-internal interface PartsQueryApi {
+public interface PartsQueryApi {
 
     @GET("api/v2/parts")
     public suspend fun getParts(

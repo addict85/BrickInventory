@@ -38,9 +38,9 @@ export const SOURCE_DISRUPTED = 'quelle_gestoert';
 
 /** If Rebrickable is disrupted, the response says so; an empty list would mean "the set has no parts". */
 async function partsFromRebrickable(sk: SetsContext, n: string, bare: string) {
-  const fetched = await attempts('sets:alleTeileDesSets', sk.catalog.allSetParts(n));
+  const fetched = await attempts('sets:all-parts-of-set', sk.catalog.allSetParts(n));
   const rb =
-    fetched.ok && fetched.value ? fetched : await attempts('sets:alleTeileDesSets', sk.catalog.allSetParts(bare));
+    fetched.ok && fetched.value ? fetched : await attempts('sets:all-parts-of-set', sk.catalog.allSetParts(bare));
   if (!rb.ok) return rb;
   const parts: ListedPart[] = (rb.value || []).map((r: RbSetPart) => ({
     part_number: r.part.part_num,
@@ -176,7 +176,7 @@ export async function minifigsListOfSets(sk: SetsContext, setNum: string) {
   }
   if (!figs.length) return { figs: [], source: 'not_found' };
   setImmediate(() => {
-    void attempts('sets:figurenkatalog schreiben', storeSetMinifigs(sk, n, figs));
+    void attempts('sets:store-minifig-catalog', storeSetMinifigs(sk, n, figs));
   });
   return { figs: figs.map(output), source: 'csv_cache' };
 }

@@ -3,7 +3,7 @@
  * the first price fetch of a new set all work in the condition of the acquisition, not the default.
  *
  * Counter-checks (22.11.2026, each alone):
- *   A  run() no longer lists the step set-erfassungen → red “backfill” (null instead of 60)
+ *   A  run() no longer lists the step set-acquisitions → red “backfill” (null instead of 60)
  *      (row.condition replaced by null stays green: getSetValue prices per acquisition condition anyway)
  *   B  priceForNewEntry without the history fallback → red “history” (null instead of 55)
  *   C  currentMarketPrice passes null as hint to fetchPriceForSet → red “new set” (only N asked)

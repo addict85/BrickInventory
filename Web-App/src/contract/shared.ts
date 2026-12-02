@@ -181,7 +181,7 @@ export const AcquisitionReply = GenericResponse.extend({
   minifigs: z.number().int().optional(),
   source_emptied: z.boolean().optional(),
   quantity: z.number().int().nullable().optional(),
-  /** Parts of the response that carry only substitute values after an error (e.g. `kaufpreis`). */
+  /** Parts of the response that carry only substitute values after an error (e.g. `purchase-price`). */
   degraded: z.array(z.string()).optional(),
 });
 

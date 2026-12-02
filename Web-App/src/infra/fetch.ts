@@ -34,13 +34,13 @@ function measured<T extends FetchHeader>(url: string, o: FetchOptions, p: Promis
       return r;
     },
     (e: unknown) => {
-      record(e instanceof FetchError ? e.reason : 'netz');
+      record(e instanceof FetchError ? e.reason : 'network');
       throw e;
     },
   );
 }
 
-export type FetchReason = 'adresse' | 'umleitung' | 'zu-gross' | 'time_limit' | 'netz' | 'abgebrochen';
+export type FetchReason = 'address' | 'redirect' | 'too-large' | 'time_limit' | 'network' | 'aborted';
 
 export class FetchError extends Error {
   readonly reason: FetchReason;
@@ -50,7 +50,7 @@ export class FetchError extends Error {
     super(text, cause === undefined ? undefined : { cause: cause });
     this.name = 'AbrufFehler';
     this.reason = reason;
-    this.isTransient = reason === 'time_limit' || reason === 'netz';
+    this.isTransient = reason === 'time_limit' || reason === 'network';
   }
 }
 
@@ -127,13 +127,13 @@ function redirectHop(
 ): { next: { url: string; headers: Record<string, string> } } | { error: FetchError } | null {
   const status = r.statusCode ?? 0;
   if (!REDIRECT.has(status) || (o.redirects ?? REDIRECT_LIMIT) <= 0 || (o.method ?? 'GET') !== 'GET') return null;
-  if (rest <= 0) return { error: new FetchError('umleitung', `Zu viele Umleitungen: ${addressShort(start)}`) };
+  if (rest <= 0) return { error: new FetchError('redirect', `too many redirects: ${addressShort(start)}`) };
   const next = nextRedirect(u, r.headers?.location, header, o.hosts);
   if (next) return { next };
   return {
     error: new FetchError(
-      'umleitung',
-      `Umleitung ${status} nicht befolgbar (fehlend, kein https oder fremder Host): ${addressShort(u)}`,
+      'redirect',
+      `redirect ${status} cannot be followed (missing, not https or a foreign host): ${addressShort(u)}`,
     ),
   };
 }
@@ -153,17 +153,17 @@ function run(start: string, o: FetchOptions): Promise<Run> {
       req?.destroy?.();
     };
     const deadline = setTimeout(
-      () => abort(new FetchError('time_limit', `Zeitlimit ${o.timeoutMs} ms: ${addressShort(start)}`)),
+      () => abort(new FetchError('time_limit', `time limit ${o.timeoutMs} ms: ${addressShort(start)}`)),
       o.timeoutMs,
     );
     deadline.unref?.();
-    const atAbort = () => abort(new FetchError('abgebrochen', `Abgebrochen: ${addressShort(start)}`, o.signal?.reason));
+    const atAbort = () => abort(new FetchError('aborted', `aborted: ${addressShort(start)}`, o.signal?.reason));
     if (o.signal?.aborted) return atAbort();
     o.signal?.addEventListener('abort', atAbort, { once: true });
 
     const follow = (u: string, header: Record<string, string>, rest: number) => {
       if (!u.startsWith('https://') || !hostAllowed(u, o.hosts))
-        return abort(new FetchError('adresse', `Adresse nicht erlaubt: ${addressShort(u)}`));
+        return abort(new FetchError('address', `address not allowed: ${addressShort(u)}`));
       try {
         const atResponse = (r: IncomingMessage) => {
           if (done) {
@@ -178,7 +178,7 @@ function run(start: string, o: FetchOptions): Promise<Run> {
           const length = Number(r.headers?.['content-length']);
           if (length > o.maxBytes) {
             r.resume?.();
-            return abort(new FetchError('zu-gross', `Antwort über ${o.maxBytes} Byte: ${addressShort(u)}`));
+            return abort(new FetchError('too-large', `response over ${o.maxBytes} bytes: ${addressShort(u)}`));
           }
           reply = r;
           done = true;
@@ -195,7 +195,7 @@ function run(start: string, o: FetchOptions): Promise<Run> {
             e instanceof FetchError
               ? e
               : new FetchError(
-                  code === 'EZIELGESPERRT' ? 'adresse' : 'netz',
+                  code === 'ETARGETLOCKED' ? 'address' : 'network',
                   `${code || e.message}: ${addressShort(u)}`,
                   e,
                 ),
@@ -203,7 +203,7 @@ function run(start: string, o: FetchOptions): Promise<Run> {
         });
         if (o.method === 'POST') req.end(o.bodyText);
       } catch (e) {
-        abort(new FetchError('adresse', `Abruf nicht möglich: ${addressShort(u)}`, e));
+        abort(new FetchError('address', `fetch not possible: ${addressShort(u)}`, e));
       }
     };
     follow(start, o.headers ?? {}, o.redirects ?? REDIRECT_LIMIT);
@@ -232,7 +232,7 @@ async function fetchWhole(url: string, o: FetchOptions): Promise<FetchResponse> 
       const b = typeof d === 'string' ? Buffer.from(d) : d;
       n += b.length;
       if (n > o.maxBytes)
-        return error(new FetchError('zu-gross', `Antwort über ${o.maxBytes} Byte: ${addressShort(end)}`));
+        return error(new FetchError('too-large', `response over ${o.maxBytes} bytes: ${addressShort(end)}`));
       parts.push(b);
     });
     r.on('end', () => {
@@ -243,7 +243,7 @@ async function fetchWhole(url: string, o: FetchOptions): Promise<FetchResponse> 
       }
     });
     r.on('error', (e: Error) =>
-      error(e instanceof FetchError ? e : new FetchError('netz', `${e.message}: ${addressShort(end)}`, e)),
+      error(e instanceof FetchError ? e : new FetchError('network', `${e.message}: ${addressShort(end)}`, e)),
     );
   });
 }
@@ -269,7 +269,7 @@ async function openLimited(url: string, o: FetchOptions): Promise<FetchStream> {
       r.on('data', (d: Buffer) => {
         n += d.length;
         if (n > o.maxBytes) {
-          const f = new FetchError('zu-gross', `Antwort über ${o.maxBytes} Byte: ${addressShort(end)}`);
+          const f = new FetchError('too-large', `response over ${o.maxBytes} bytes: ${addressShort(end)}`);
           from.destroy(f);
           abort(f);
         }
@@ -280,7 +280,7 @@ async function openLimited(url: string, o: FetchOptions): Promise<FetchStream> {
         from.destroy(e);
       });
       from.on('close', () => {
-        if (!r.complete) abort(new FetchError('netz', `Abgebrochen: ${addressShort(end)}`));
+        if (!r.complete) abort(new FetchError('network', `aborted: ${addressShort(end)}`));
       });
       r.pipe(from);
       return from;
