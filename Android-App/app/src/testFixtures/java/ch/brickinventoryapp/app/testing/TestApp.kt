@@ -4,7 +4,11 @@ import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.PasskeysViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.app.BrickInventoryRoute
@@ -92,7 +96,11 @@ class TestApp(
             put { world.finances(it) }
             put<VoucherViewModel> { world.vouchers(it) }
             put<SettingsViewModel> { world.settings() }
-            put<AccountViewModel> { t.track(AccountViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, NoSession, testPasskeyOrigin())) }
+            put<ProfileViewModel> { t.track(ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, NoSession, testPasskeyOrigin())) }
+            put<DevicesViewModel> { t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages)) }
+            put<SecondFactorViewModel> { t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())) }
+            put<PasskeysViewModel> { t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())) }
+            put<AccountDesignViewModel> { t.track(AccountDesignViewModel(testAccountRepository(t.api, t.io), t.session)) }
             put<PurchasesViewModel> { world.purchases() }
             put<TrashViewModel> { t.track(TrashViewModel(testTrashRepository(t.api), t.sync, t.messages)) }
         }

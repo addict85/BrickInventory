@@ -20,7 +20,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
 import ch.brickinventoryapp.account.ui.screens.DeleteAllDataRoute
-import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.data.testing.testTrashRepository
 import ch.brickinventoryapp.resources.R
@@ -80,14 +79,14 @@ class AccountAccessCardsTest {
         val trash = world.t.track(TrashViewModel(testTrashRepository(world.t.api), world.t.sync, world.t.messages))
         compose.setContent {
             BrickInventoryManagerTheme {
-                AccountRoute(snackbarHostState = remember { SnackbarHostState() }, account = account,
+                AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = account.profile, devices = account.devices, secondFactor = account.secondFactor, passkeys = account.passkeys,
                     dataDeletion = { DeleteAllDataRoute(trash) }, onBack = {})
             }
         }
-        world.settle("account page", { account.passkeys.value.available != null }, { account.passkeys.value })
+        world.settle("account page", { account.passkeys.passkeysState.value.available != null }, { account.passkeys.passkeysState.value })
     }
 
-    private lateinit var account: AccountViewModel
+    private lateinit var account: AccountPage
 
     private fun sent(request: String) = world.paths.requestsTo(request).size
 
@@ -130,7 +129,7 @@ class AccountAccessCardsTest {
     @Test
     fun `rows say never used and no expiry in whole phrases`() {
         show()
-        world.settle("devices", { account.devices.value.devices.isNotEmpty() }, { account.devices.value })
+        world.settle("devices", { account.devices.devicesState.value.devices.isNotEmpty() }, { account.devices.devicesState.value })
         compose.onNodeWithText(ctx.getString(R.string.passkeys_row_hint_unused, fmtTag("2026-09-01T10:00:00Z")))
             .performScrollTo()
         compose.onNodeWithText(ctx.getString(R.string.tokens_row_hint, fmtTag("2026-06-12T10:00:00Z"),
