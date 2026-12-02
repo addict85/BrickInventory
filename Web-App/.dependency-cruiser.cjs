@@ -1,13 +1,14 @@
 // Layer and import rules of the server and the UI (npm run deps). A dependency that breaks one is
 // rejected here instead of by a regex in a test; docs/architecture.md describes the layers.
 const path = require('node:path');
-const { CORE, BUILDING_BLOCKS, appModule } = require('./scripts/build-frontend');
+const { CORE, GENERIC, COMPONENTS, appModule } = require('./scripts/build-frontend');
 const { LEVELS, FINANCE_LAYERS } = require('./scripts/layers');
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const areaPath = a => (a.endsWith('.ts') ? `^${esc(a)}$` : `^${esc(a)}/`);
 const any = list => list.map(areaPath).join('|');
-const LOWER = new Set([...CORE, ...BUILDING_BLOCKS]);
+const LOWER = new Set([...CORE, ...GENERIC, ...COMPONENTS]);
+const uiFiles = list => `^public/js/(${list.map(esc).join('|')})$`;
 const views = () => `^public/js/(${appModule().filter(f => !LOWER.has(f)).map(esc).join('|')})$`;
 
 const SERVER = '^(src|routes|jobs|db|clients|startup)/|^server\\.ts$';
@@ -205,14 +206,21 @@ const config = {
     },
     {
       name: 'ui-core-imports-no-view',
-      comment: 'Core and building blocks call views via events.js or targets.js, not via import.',
+      comment: 'Core, generic modules and components call views via events.js or targets.js, not via import.',
       severity: 'error',
-      from: { path: `^public/(i18n\\.js|js/(${[...CORE, ...BUILDING_BLOCKS].map(esc).join('|')}))$` },
+      from: { path: `^public/(i18n\\.js|js/(${[...LOWER].map(esc).join('|')}))$` },
       to: { path: views() },
     },
     {
+      name: 'ui-generic-imports-no-component',
+      comment: 'Generic modules know no domain widget; what needs one is a component (build-frontend.js).',
+      severity: 'error',
+      from: { path: uiFiles(GENERIC) },
+      to: { path: uiFiles(COMPONENTS) },
+    },
+    {
       name: 'ui-view-to-view',
-      comment: 'Views notify each other via events.js or view-hooks.js; what several share is a building block.',
+      comment: 'Views notify each other via events.js or view-hooks.js; what several share is a component.',
       severity: 'error',
       from: { path: views() },
       to: { path: views() },
