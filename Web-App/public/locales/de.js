@@ -117,7 +117,8 @@ window.I18N_DE = {
   'acq.price_unknown': 'Kaufpreis unbekannt',
   'gallery.add.number_hint': 'Nummer oder Name, z. B. „Falcon“',
   'gallery.add.suggestions': 'Sets aus dem Katalog',
-  'gallery.add.price_hint': 'Leer lassen: Es gilt der heutige Marktpreis, falls bekannt.',
+  'gallery.add.price_hint':
+    'Leer lassen: Der heutige Marktpreis gilt als Kaufpreis, falls einer bekannt ist; sonst bleibt der Kaufpreis unbekannt.',
   'gallery.add.submit': 'Hinzufügen',
 
   // Set detail

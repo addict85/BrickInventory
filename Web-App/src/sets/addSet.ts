@@ -222,14 +222,26 @@ export async function setSupplement(
 ): Promise<{ name: string | null }> {
   const state = await sk.catalog.catalogStatus(sn);
   let name = state && !state.placeholder ? state.name : null;
+  let catalogFailure: unknown = null;
   if (!state || state.placeholder || !state.image_local) {
-    const k = await fetchCatalog(sk, sn, withBrickset, sendProgress);
-    if (k.disrupted && !k.name) throw new Error(`Katalog für ${sn} nicht erreichbar`);
-    name = k.name ?? name;
+    try {
+      const k = await fetchCatalog(sk, sn, withBrickset, sendProgress);
+      if (k.disrupted && !k.name) throw new Error(`Katalog für ${sn} nicht erreichbar`);
+      name = k.name ?? name;
+    } catch (e) {
+      catalogFailure = e;
+    }
   }
+  // The price does not need the catalog: a known market price must not wait for
+  // Rebrickable or the image, or the set stays "Kaufpreis unbekannt" while offline.
+  await fillEstimatedPrices(sk, sn, account);
+  if (catalogFailure) throw catalogFailure;
+  return { name };
+}
+
+async function fillEstimatedPrices(sk: SetsContext, sn: string, account: number) {
   for (const z of await repo.entriesWithoutPriceOfSets(sk.db, account, sn)) {
     const price = await sk.finances.currentMarketPrice(sn, account, z.condition || null);
     if (price) await sk.inventory.setEstimatedPrice('set', z.id, price);
   }
-  return { name };
 }

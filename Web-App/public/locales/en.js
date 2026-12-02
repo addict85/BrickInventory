@@ -115,7 +115,8 @@ window.I18N_EN = {
   'acq.price_unknown': 'Purchase price unknown',
   'gallery.add.number_hint': 'Number or name, e.g. “Falcon”',
   'gallery.add.suggestions': 'Sets from the catalog',
-  'gallery.add.price_hint': "Leave empty to use today's market price, if known.",
+  'gallery.add.price_hint':
+    "Leave empty: today's market price becomes the purchase price if one is known; otherwise the purchase price stays unknown.",
   'gallery.add.submit': 'Add',
 
   // Set detail
