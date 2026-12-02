@@ -78,8 +78,10 @@ private fun PasskeyRow(p: PasskeyView, onRemove: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f)) {
             Text(name, fontWeight = FontWeight.SemiBold)
-            Text(stringResource(R.string.passkeys_row_hint, fmtTag(p.created) ?: "—",
-                    fmtTag(p.lastUsed) ?: stringResource(R.string.tokens_unused)),
+            val created = fmtTag(p.created) ?: "—"
+            val lastUsed = fmtTag(p.lastUsed)
+            Text(if (lastUsed != null) stringResource(R.string.passkeys_row_hint, created, lastUsed)
+                 else stringResource(R.string.passkeys_row_hint_unused, created),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

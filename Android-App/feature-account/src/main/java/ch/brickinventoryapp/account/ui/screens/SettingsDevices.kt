@@ -128,11 +128,15 @@ private fun DeviceRow(g: DeviceView, redeemOn: () -> Unit) {
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline))
                 }
             }
+            // Each part a whole phrase: "zuletzt aktiv" + "noch nie" read as broken German.
+            val lastUsed = fmtTag(g.lastlyUsed)
             Text(
                 stringResource(R.string.tokens_row_hint,
                     fmtTag(g.created) ?: "—",
-                    fmtTag(g.lastlyUsed) ?: stringResource(R.string.tokens_unused),
-                    g.expiresAt?.let { fmtTag(it) ?: "—" } ?: stringResource(R.string.tokens_never)),
+                    if (lastUsed != null) stringResource(R.string.tokens_last_active, lastUsed)
+                    else stringResource(R.string.tokens_unused),
+                    g.expiresAt?.let { stringResource(R.string.tokens_expires, fmtTag(it) ?: "—") }
+                        ?: stringResource(R.string.tokens_never)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

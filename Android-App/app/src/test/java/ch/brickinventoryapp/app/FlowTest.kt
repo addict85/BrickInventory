@@ -112,7 +112,7 @@ class FlowTest {
                 },
             )
         }
-        compose.onNodeWithText(ctx.getString(R.string.login_username)).performTextInput("brickfan")
+        compose.onNodeWithText(ctx.getString(R.string.login_username_or_email)).performTextInput("brickfan")
         compose.onNodeWithText(ctx.getString(R.string.login_password)).performTextInput("geheim")
         // Like a human: scroll there first, then tap. The button lies below the edge
         // on a small screen.
