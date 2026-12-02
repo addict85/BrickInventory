@@ -14,14 +14,14 @@ import retrofit2.http.Query
 /**
  * The server's set catalog: themes, list, detail, year distribution (CatalogRepository).
  */
-interface CatalogApi {
+internal interface CatalogApi {
 
     // ── Katalog ──────────────────────────────────────────────────────────────
     @GET("api/v2/catalog/meta")
-    suspend fun getCatalogMeta(): Response<CatalogMetaResponse>
+    public suspend fun getCatalogMeta(): Response<CatalogMetaResponse>
 
     @GET("api/v2/catalog/sets")
-    suspend fun getCatalogSets(
+    public suspend fun getCatalogSets(
         @Query("q") q: String? = null,
         @Query("theme_id") themeId: Int? = null,
         @Query("year_from") yearFrom: Int? = null,
@@ -32,12 +32,12 @@ interface CatalogApi {
     ): Response<CatalogSetsResponse>
 
     @GET("api/v2/catalog/sets/{setNumber}")
-    suspend fun getCatalogSetDetail(
+    public suspend fun getCatalogSetDetail(
         @Path("setNumber") setNumber: String,
     ): Response<CatalogSetDetailResponse>
 
     @GET("api/v2/catalog/year-distribution")
-    suspend fun getCatalogYearDistribution(
+    public suspend fun getCatalogYearDistribution(
         @Query("q") q: String? = null,
         @Query("theme_id") themeId: Int? = null,
         @Query("sort") sort: String? = null,

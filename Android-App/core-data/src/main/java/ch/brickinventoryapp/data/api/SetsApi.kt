@@ -57,12 +57,12 @@ import retrofit2.http.Query
  * parts lists (SetsRepository). Inherits the queries of parts and figures because
  * the content of a set comes via the same addresses.
  */
-interface SetsApi : PartsQueryApi, MinifigsQueryApi {
+internal interface SetsApi : PartsQueryApi, MinifigsQueryApi {
 
     // Under /api/v2 like every route the app calls: the server has one address space
     // for bearer tokens (see `server.ts`).
     @GET("api/v2/sets/import/csv/status")
-    suspend fun getCsvImportStatus(): Response<CsvImportStatus>
+    public suspend fun getCsvImportStatus(): Response<CsvImportStatus>
 
     /**
      * Cancel a running CSV import. The server only records `cancelled`; already
@@ -70,7 +70,7 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
      * „undo“, as in the web app.
      */
     @POST("api/v2/sets/import/csv/cancel")
-    suspend fun cancelCsvImport(): Response<GenericAdminResponse>
+    public suspend fun cancelCsvImport(): Response<GenericAdminResponse>
 
     // ── Instructions: add and remove ──
     //
@@ -79,14 +79,14 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
     // guessed.
     @Multipart
     @POST("api/v2/sets/{setNumber}/instructions/upload")
-    suspend fun uploadInstruction(
+    public suspend fun uploadInstruction(
         @Path("setNumber") setNumber: String,
         @Part file: okhttp3.MultipartBody.Part,
         @Part("description") description: okhttp3.RequestBody,
     ): Response<GenericResponse>
 
     @DELETE("api/v2/sets/{setNumber}/instructions/{id}")
-    suspend fun deleteInstructionNow(
+    public suspend fun deleteInstructionNow(
         @Path("setNumber") setNumber: String,
         @Path("id") instrId: Int,
     ): Response<GenericResponse>
@@ -96,12 +96,12 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
      * this set called?“ exists for foreign sets too, „what do I have of it?“ does not.
      */
     @GET("api/v2/sets/info/{setNumber}")
-    suspend fun getSetInfo(
+    public suspend fun getSetInfo(
         @Path("setNumber") setNumber: String,
     ): Response<SetInfoResponse>
 
     @GET("api/v2/sets/{setNumber}")
-    suspend fun getSetDetail(
+    public suspend fun getSetDetail(
         @Path("setNumber") setNumber: String,
     ): Response<SetResponse>
 
@@ -117,7 +117,7 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
      * knew neither year nor sorting.
      */
     @GET("api/v2/sets")
-    suspend fun getSets(
+    public suspend fun getSets(
         @Query("accounts") accounts: String? = null,
         @Query("search") search: String? = null,
         @Query("theme") theme: String? = null,
@@ -129,25 +129,25 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
     ): Response<SetsResponse>
 
     @GET("api/v2/sets/{setNumber}")
-    suspend fun getSet(
+    public suspend fun getSet(
         @Path("setNumber") setNumber: String,
     ): Response<SetResponse>
 
     @POST("api/v2/sets")
-    suspend fun addSet(
+    public suspend fun addSet(
         @Body request: AddSetRequest,
         @Header("Idempotency-Key") key: String? = null,
     ): Response<AddSetResponse>
 
     @PUT("api/v2/sets/{setNumber}")
-    suspend fun updateSetQuantity(
+    public suspend fun updateSetQuantity(
         @Path("setNumber") setNumber: String,
         @Body request: UpdateQuantityRequest,
         @Header("Idempotency-Key") key: String? = null,
     ): Response<QuantityChanged>
 
     @DELETE("api/v2/sets/{setNumber}")
-    suspend fun deleteSet(
+    public suspend fun deleteSet(
         @Path("setNumber") setNumber: String,
     ): Response<GenericResponse>
 
@@ -165,7 +165,7 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
      * but the point in time — the first call sets the mark.
      */
     @GET("api/v2/alerts/pending")
-    suspend fun getPendingAlerts(
+    public suspend fun getPendingAlerts(
         @Query("since") since: String? = null,
     ): Response<PendingAlertsResponse>
 
@@ -174,28 +174,28 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
      * single route, so that it stays one model.
      */
     @GET("api/v2/alerts")
-    suspend fun getAllAlerts(): Response<PriceAlertsResponse>
+    public suspend fun getAllAlerts(): Response<PriceAlertsResponse>
 
     @GET("api/v2/sets/{setNumber}/alert")
-    suspend fun getPriceAlarms(
+    public suspend fun getPriceAlarms(
         @Path("setNumber") setNumber: String,
     ): Response<PriceAlertsResponse>
 
     @PUT("api/v2/sets/{setNumber}/alert")
-    suspend fun setPriceAlarm(
+    public suspend fun setPriceAlarm(
         @Path("setNumber") setNumber: String,
         @Body request: PriceAlertRequest,
     ): Response<PriceAlertResponse>
 
     @DELETE("api/v2/sets/{setNumber}/alert")
-    suspend fun deletePriceAlert(
+    public suspend fun deletePriceAlert(
         @Path("setNumber") setNumber: String,
         @Query("condition") condition: String = "N",
     ): Response<PriceAlertResponse>
 
     // ── Storage location per set (for parts and figures see PartsApi) ──
     @PUT("api/v2/sets/{setNumber}/storage")
-    suspend fun setSetStorage(
+    public suspend fun setSetStorage(
         @Path("setNumber") setNumber: String,
         @Body request: StorageRequest,
     ): Response<StorageResponse>
@@ -211,7 +211,7 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
      * address.
      */
     @GET("api/v2/wanted")
-    suspend fun getWantedList(
+    public suspend fun getWantedList(
         @Query("search") search: String? = null,
         @Query("condition") condition: String? = null,
         @Query("sort") sort: String? = null,
@@ -219,7 +219,7 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
     ): Response<WantedListResponse>
 
     @POST("api/v2/wanted")
-    suspend fun createWantedItem(
+    public suspend fun createWantedItem(
         @Body request: WantedItemRequest,
         @Header("Idempotency-Key") key: String? = null,
     ): Response<WantedItemReply>
@@ -229,14 +229,14 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
      * rule (date added stays, alert moves along) stands in `utils/merkliste.ts`.
      */
     @PUT("api/v2/wanted/{setNumber}/{condition}/owner")
-    suspend fun moveWantedItem(
+    public suspend fun moveWantedItem(
         @Path("setNumber") setNumber: String,
         @Path("condition") condition: String,
         @Body request: WantedItemOwnerRequest,
     ): Response<WantedItemOwnerReply>
 
     @DELETE("api/v2/wanted/{setNumber}/{condition}")
-    suspend fun deleteWantedItem(
+    public suspend fun deleteWantedItem(
         @Path("setNumber") setNumber: String,
         @Path("condition") condition: String,
         @Query("owner_user_id") ownerUserId: Int? = null,
@@ -249,49 +249,49 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
      * normal case.
      */
     @GET("api/v2/wanted/{setNumber}/prices")
-    suspend fun getWantedItemPrices(
+    public suspend fun getWantedItemPrices(
         @Path("setNumber") setNumber: String,
     ): Response<WantedItemPricesResponse>
 
     @POST("api/v2/wanted/{setNumber}/{condition}/take-over")
-    suspend fun adoptWantedItem(
+    public suspend fun adoptWantedItem(
         @Path("setNumber") setNumber: String,
         @Path("condition") condition: String,
         @Body request: WantedItemTakeoverRequest,
     ): Response<WantedItemTakeoverResponse>
 
     @POST("api/v2/sets/partslist-pdf")
-    suspend fun startPdfJob(
+    public suspend fun startPdfJob(
         @Body job: PdfJobRequest,
     ): Response<PdfJobResponse>
 
     @GET("api/v2/sets/partslist-pdf/status/{jobId}")
-    suspend fun getPdfJobStatus(
+    public suspend fun getPdfJobStatus(
         @Path("jobId") jobId: String,
     ): Response<PdfJobState>
 
     @GET("api/v2/sets/partslist-pdf/download/{jobId}")
-    suspend fun downloadPdf(
+    public suspend fun downloadPdf(
         @Path("jobId") jobId: String,
     ): Response<okhttp3.ResponseBody>
 
     @GET("api/v2/sets/{setNumber}/parts-list")
-    suspend fun getSetPartsList(
+    public suspend fun getSetPartsList(
         @Path("setNumber") setNumber: String,
     ): Response<PartsResponse>
 
     @GET("api/v2/sets/{setNumber}/minifigs-list")
-    suspend fun getSetMinifigsList(
+    public suspend fun getSetMinifigsList(
         @Path("setNumber") setNumber: String,
     ): Response<MinifigsResponse>
 
     @GET("api/v2/sets/exists/{setNumber}")
-    suspend fun getSetExists(
+    public suspend fun getSetExists(
         @Path("setNumber") setNumber: String,
     ): Response<SetExistsResponse>
 
     @GET("api/v2/sets/barcode/{barcode}")
-    suspend fun getBarcodeSet(
+    public suspend fun getBarcodeSet(
         @Path("barcode") barcode: String,
     ): Response<BarcodeResponse>
 
@@ -300,30 +300,30 @@ interface SetsApi : PartsQueryApi, MinifigsQueryApi {
      * empty = the whole set. What moves along is decided by the server (`utils/setMove.ts`).
      */
     @POST("api/v2/sets/{setNumber}/move")
-    suspend fun moveSet(
+    public suspend fun moveSet(
         @Path("setNumber") setNumber: String,
         @Body body: MoveSetRequest,
     ): Response<MoveSetResponse>
 
     /** Deleted sets, parts and figures of the last 30 days (src/inventory/trash.ts). */
     @GET("api/v2/trash")
-    suspend fun getTrash(): Response<Trash>
+    public suspend fun getTrash(): Response<Trash>
 
     @POST("api/v2/trash/{id}/restore")
-    suspend fun restoreFromTrash(
+    public suspend fun restoreFromTrash(
         @Path("id") id: Int,
     ): Response<Restored>
 
     /** Without a body: the login is enough, the app asks before deleting for good. */
     @DELETE("api/v2/trash/{id}")
-    suspend fun deleteFromTrash(
+    public suspend fun deleteFromTrash(
         @Path("id") id: Int,
     ): Response<Done>
 
     @DELETE("api/v2/trash")
-    suspend fun emptyTrash(): Response<TrashEmptied>
+    public suspend fun emptyTrash(): Response<TrashEmptied>
 
     /** Every own set, manual part and figure into the trash; never what a linked account holds. */
     @DELETE("api/v2/inventory")
-    suspend fun deleteOwnInventory(): Response<HoldingCleared>
+    public suspend fun deleteOwnInventory(): Response<HoldingCleared>
 }

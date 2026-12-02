@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
  * sitting side by side: at 200%, „CHF 700.00“ next to „Kaufpreis“ wrapped digit by
  * digit. 1.3 is the first step Android offers beyond „Large“.
  */
-const val LARGE_FONT_SCALE_MIN = 1.3f
+internal const val LARGE_FONT_SCALE_MIN = 1.3f
 
 /** Is the text size large enough that rows switch layout ([LARGE_FONT_SCALE_MIN])? */
 @Composable

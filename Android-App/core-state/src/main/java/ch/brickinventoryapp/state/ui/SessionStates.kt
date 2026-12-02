@@ -62,6 +62,6 @@ data class StorageUiState(
  * NavHost touch it. null means „nothing open“; acknowledged right after navigating, otherwise the app would
  * jump back into the detail on the next recomposition.
  */
-data class MessageTargetUiState(
+internal data class MessageTargetUiState(
     val setNumber: String? = null,
 )

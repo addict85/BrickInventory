@@ -31,7 +31,7 @@ enum class RunStatus(val identifier: String) {
     }
 }
 
-object RunStatusSerializer : KSerializer<RunStatus> {
+internal object RunStatusSerializer : KSerializer<RunStatus> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor(RunStatus::class.java.name, PrimitiveKind.STRING)
     override fun serialize(encoder: Encoder, value: RunStatus) = encoder.encodeString(value.identifier)
     override fun deserialize(decoder: Decoder): RunStatus = RunStatus.from(decoder.decodeString())

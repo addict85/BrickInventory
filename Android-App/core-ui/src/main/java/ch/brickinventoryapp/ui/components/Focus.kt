@@ -25,4 +25,4 @@ fun Modifier.focusFrame(form: Shape): Modifier = composed {
 }
 
 /** Width of the focus border: clearly wider than the cards' 1-dp borders. */
-val FOCUS_FRAME = 3.dp
+internal val FOCUS_FRAME = 3.dp

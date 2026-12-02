@@ -133,7 +133,7 @@ data class ActiveFilter(val text: String, val remove: () -> Unit)
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ActiveFilterSeries(filter: List<ActiveFilter>) {
+internal fun ActiveFilterSeries(filter: List<ActiveFilter>) {
     if (filter.isEmpty()) return
     FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = Spacing.large).padding(bottom = Spacing.tiny),

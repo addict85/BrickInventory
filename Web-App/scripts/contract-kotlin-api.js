@@ -62,7 +62,12 @@ const docLines = (/** @type {string[]} */ lines, /** @type {string} */ indent) =
   lines.map(l => (l === '' ? '' : indent + l));
 
 /** One function: annotations, parameters and return type. */
-function functionText(/** @type {any} */ fn, /** @type {any} */ doc, /** @type {Set<string>} */ uses) {
+function functionText(
+  /** @type {any} */ fn,
+  /** @type {any} */ doc,
+  /** @type {Set<string>} */ uses,
+  /** @type {string} */ member = 'public ',
+) {
   const { method, path: p, op } = operation(doc, fn.route);
   const key = `${method} ${p}`;
   const wirePath = p.replace(/^\//, '');
@@ -128,7 +133,7 @@ function functionText(/** @type {any} */ fn, /** @type {any} */ doc, /** @type {
   if (/^[A-Z]\w*$/.test(result)) uses.add(`ch.brickinventoryapp.contract.${result}`);
   const wrapped = fn.suspend === false ? `retrofit2.Call<${result}>` : `Response<${result}>`;
   if (fn.suspend !== false) uses.add('retrofit2.Response');
-  const head = `    ${fn.suspend === false ? '' : 'suspend '}fun ${fn.name}(`;
+  const head = `    ${member}${fn.suspend === false ? '' : 'suspend '}fun ${fn.name}(`;
   out.push(params.length ? `${head}\n${params.join(',\n')},\n    ): ${wrapped}` : `${head}): ${wrapped}`);
   return out.join('\n');
 }
@@ -152,9 +157,12 @@ function files(doc, spec = JSON.parse(fs.readFileSync(SPEC, 'utf8'))) {
   for (const iface of spec.interfaces) {
     const f = byFile.get(iface.file) ?? { uses: new Set(), parts: [] };
     byFile.set(iface.file, f);
-    const fns = iface.functions.map((/** @type {any} */ fn) => functionText(fn, doc, f.uses));
+    const fns = iface.functions.map((/** @type {any} */ fn) =>
+      functionText(fn, doc, f.uses, iface.visibility ? '' : 'public '),
+    );
     const ext = iface.extends?.length ? ` : ${iface.extends.join(', ')}` : '';
-    const visibility = iface.visibility ? `${iface.visibility} ` : '';
+    // The app's modules build in explicit API mode: a public interface names the visibility of its members too.
+    const visibility = `${iface.visibility ?? 'public'} `;
     f.parts.push(
       [...(iface.doc ?? []), `${visibility}interface ${iface.name}${ext} {`, '', fns.join('\n\n'), '}'].join('\n'),
     );
@@ -264,14 +272,14 @@ function addresses(doc, spec = JSON.parse(fs.readFileSync(SPEC, 'utf8'))) {
 
 /** ApiAddresses.kt in core-model, so that every module builds them from one place. @param {any} doc */
 function addressesKotlin(doc, spec = JSON.parse(fs.readFileSync(SPEC, 'utf8'))) {
-  const lines = addresses(doc, spec).map(a => `    const val ${a.name} = "${a.path}"`);
+  const lines = addresses(doc, spec).map(a => `    public const val ${a.name}: String = "${a.path}"`);
   return [
     'package ch.brickinventoryapp.model.api',
     '',
     `// ${HINT}`,
     '',
     '/** Addresses the app builds itself (streams, downloads, image proxy), relative to the server. */',
-    'object ApiAddresses {',
+    'public object ApiAddresses {',
     ...lines,
     '}',
     '',

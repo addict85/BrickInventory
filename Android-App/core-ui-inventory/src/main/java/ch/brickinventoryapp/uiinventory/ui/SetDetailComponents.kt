@@ -88,7 +88,7 @@ fun DetailRow2(label: String, value: String) {
 }
 
 /** Width of the price lines: 3 px were barely a stroke on a high-density phone. */
-val PRICE_LINE_WIDTH = 2.dp
+internal val PRICE_LINE_WIDTH = 2.dp
 
 /**
  * Market price and development per condition. A row only appears when the server
@@ -188,14 +188,14 @@ fun PnlBadge(
 }
 
 /** How the three value tiles stand: side by side, market value above the other two, or stacked. */
-enum class TileArrangement { THREE, ONE_VIA_TWO, STACKED }
+internal enum class TileArrangement { THREE, ONE_VIA_TWO, STACKED }
 
 /**
  * The arrangement where the widest amount ([demand], including inner padding) fits
  * on one line in its tile. Decided by measuring rather than by font
  * size: „CHF 1’712.40“ already didn't fit a third at 100% on 360 dp.
  */
-fun tileArrangement(width: Dp, demand: Dp, spacing: Dp): TileArrangement = when {
+internal fun tileArrangement(width: Dp, demand: Dp, spacing: Dp): TileArrangement = when {
     demand <= (width - spacing * 2) / 3 -> TileArrangement.THREE
     demand <= (width - spacing) / 2 -> TileArrangement.ONE_VIA_TWO
     else -> TileArrangement.STACKED

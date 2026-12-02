@@ -185,7 +185,7 @@ fun tokenEndsSoon(endsAt: Instant?, now: Long, warnMs: Long = LOGIN_WARNING_MS):
     endsAt != null && endsAt.toEpochMilli() - now <= warnMs
 
 /** A week: enough to sign in again at leisure before requests start failing. */
-const val LOGIN_WARNING_MS = 7L * 24 * 60 * 60 * 1000
+internal const val LOGIN_WARNING_MS = 7L * 24 * 60 * 60 * 1000
 
 /**
  * A failed QR startup while the app is already signed in is not an

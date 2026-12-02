@@ -12,13 +12,13 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
-data class CurrentByCondition(
+public data class CurrentByCondition(
     @SerialName("N") val new: CurrentPrice? = null,
     @SerialName("U") val used: CurrentPrice? = null,
 )
 
 @Serializable
-data class CurrentPrice(
+public data class CurrentPrice(
     @SerialName("condition") val condition: Condition,
     @SerialName("avg_price") val avgPrice: Double? = null,
     @SerialName("min_price") val minPrice: Double? = null,
@@ -27,7 +27,7 @@ data class CurrentPrice(
 )
 
 @Serializable
-data class WantedItem(
+public data class WantedItem(
     @SerialName("theme_id") val themeId: Int?,
     @SerialName("set_number") val setNumber: String,
     @SerialName("condition") val condition: Condition,
@@ -46,14 +46,14 @@ data class WantedItem(
 )
 
 @Serializable
-data class WantedItemAlert(
+public data class WantedItemAlert(
     @SerialName("direction") val direction: AlarmDirection,
     @SerialName("threshold") val threshold: Double,
     @SerialName("triggered") val triggered: Boolean,
 )
 
 @Serializable
-data class WantedItemOwnerReply(
+public data class WantedItemOwnerReply(
     @SerialName("success") val success: Boolean,
     @SerialName("moved") val moved: Boolean,
     @SerialName("merged") val merged: Boolean,
@@ -61,13 +61,13 @@ data class WantedItemOwnerReply(
 )
 
 @Serializable
-data class WantedItemOwnerRequest(
+public data class WantedItemOwnerRequest(
     @SerialName("owner_user_id") val ownerUserId: Int,
     @SerialName("new_owner") val newOwner: Int,
 )
 
 @Serializable
-data class WantedItemPricesResponse(
+public data class WantedItemPricesResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String,
     @SerialName("currency") val currency: CurrencyCode,
@@ -76,21 +76,21 @@ data class WantedItemPricesResponse(
 )
 
 @Serializable
-data class WantedItemReply(
+public data class WantedItemReply(
     @SerialName("success") val success: Boolean,
     @SerialName("was_new") val wasNew: Boolean,
     @SerialName("item") val item: WantedItem?,
 )
 
 @Serializable
-data class WantedItemRequest(
+public data class WantedItemRequest(
     @SerialName("set_number") val setNumber: String,
     @SerialName("condition") val condition: Condition = Condition.NEW,
     @SerialName("owner_user_id") val ownerUserId: Int? = null,
 )
 
 @Serializable
-data class WantedItemTakeoverRequest(
+public data class WantedItemTakeoverRequest(
     @SerialName("quantity") val quantity: Int = 1,
     @SerialName("purchase_price") val purchasePrice: Double? = null,
     @SerialName("condition") val condition: Condition? = null,
@@ -99,7 +99,7 @@ data class WantedItemTakeoverRequest(
 )
 
 @Serializable
-data class WantedItemTakeoverResponse(
+public data class WantedItemTakeoverResponse(
     @SerialName("catalog_pending") val catalogPending: Boolean = false,
     @SerialName("name") val name: String? = null,
     @SerialName("success") val success: Boolean,
@@ -108,7 +108,7 @@ data class WantedItemTakeoverResponse(
 )
 
 @Serializable
-data class WantedListResponse(
+public data class WantedListResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
@@ -117,7 +117,7 @@ data class WantedListResponse(
 )
 
 @Serializable
-data class WantedXmlResult(
+public data class WantedXmlResult(
     @SerialName("success") val success: Boolean,
     @SerialName("preview") val preview: Boolean,
     @SerialName("parsed") val parsed: Int,
@@ -137,13 +137,13 @@ data class WantedXmlResult(
 )
 
 @Serializable
-data class WantedXmlResultCorrections(
+public data class WantedXmlResultCorrections(
     @SerialName("applied") val applied: Int,
     @SerialName("rejected") val rejected: List<JsonElement?>,
 )
 
 @Serializable
-data class WantedXmlResultItemsEntry(
+public data class WantedXmlResultItemsEntry(
     @SerialName("kind") val kind: String,
     @SerialName("blId") val blId: String,
     @SerialName("quantity") val quantity: Int,
@@ -164,14 +164,14 @@ data class WantedXmlResultItemsEntry(
 )
 
 @Serializable
-data class WantedXmlResultOpenEntry(
+public data class WantedXmlResultOpenEntry(
     @SerialName("kind") val kind: String,
     @SerialName("blId") val blId: String,
     @SerialName("blColor") val blColor: Int? = null,
 )
 
 @Serializable
-data class WantedXmlResultRebrickable(
+public data class WantedXmlResultRebrickable(
     @SerialName("asked") val asked: Int,
     @SerialName("found") val found: Int,
     @SerialName("filterIneffective") val filterIneffective: Boolean,

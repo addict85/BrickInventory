@@ -67,7 +67,7 @@ fun SmallerButton(
 
 /** Plus or minus of a quantity stepper: visibly 40 dp tonal like a FilledTonalIconButton, tapped at 48 dp. */
 @Composable
-fun QuantitiesButton(onClick: () -> Unit, symbol: @Composable RowScope.() -> Unit) = SmallerButton(
+internal fun QuantitiesButton(onClick: () -> Unit, symbol: @Composable RowScope.() -> Unit) = SmallerButton(
     onClick = onClick,
     form = Shapes.tag,
     surface = Modifier.size(40.dp),

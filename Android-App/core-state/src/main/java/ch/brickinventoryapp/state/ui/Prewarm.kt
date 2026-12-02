@@ -74,7 +74,7 @@ private suspend fun <A, T> list(query: A?, view: ServerView<A, T>, refresh: susp
  */
 @Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
 @Singleton
-class CollectionWarmUp @Inject constructor(
+internal class CollectionWarmUp @Inject constructor(
     private val prewarmer: PreviewWarming,
     private val sets: SetsRepository,
     private val parts: PartsRepository,

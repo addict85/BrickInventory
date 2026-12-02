@@ -8,7 +8,7 @@ import javax.inject.Singleton
 private val SET_NUMBER = Regex("^[0-9A-Za-z-]{1,20}$")
 
 /** The set number, if it fits the format, otherwise null. */
-fun setNumberFromMessage(raw: String?): String? = raw?.takeIf { SET_NUMBER.matches(it) }
+internal fun setNumberFromMessage(raw: String?): String? = raw?.takeIf { SET_NUMBER.matches(it) }
 
 /**
  * The target of a tapped notification, stored in-process. The exported

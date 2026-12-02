@@ -32,7 +32,7 @@ interface OutboxNotifier {
 }
 
 @Singleton
-class InitialObserver @Inject constructor(
+internal class InitialObserver @Inject constructor(
     private val situation: Baseline,
     private val sync: StockReconciliation,
     private val messages: MessageChannel,

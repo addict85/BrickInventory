@@ -112,7 +112,7 @@ fun AppCard(
  * „warning“) — defined once instead of scattered, so they follow along with the
  * theme. The values per theme live in statusColorsFor() in Theme.kt.
  */
-data class StatusColors(
+internal data class StatusColors(
     val success: Color,
     val warning: Color,
     val error: Color,

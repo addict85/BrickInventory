@@ -81,7 +81,7 @@ class AreaContext @Inject constructor(
 )
 
 /** The filter steps a caller waits for, because it reloads its list after them. */
-interface FilterRefresh {
+internal interface FilterRefresh {
     /** For scopes that reload their list after setting it. */
     suspend fun setAccount(view: ScopeFilter.View, value: String)
     suspend fun applyStorage(view: ScopeFilter.View, value: String)
@@ -97,7 +97,7 @@ interface FilterRefresh {
  * the screen disappears right after. The scope state is a
  * singleton and tolerates any thread.
  */
-class AreaFilter @Inject constructor(
+internal class AreaFilter @Inject constructor(
     private val service: Scope,
     @param:ApplicationScope private val area: CoroutineScope,
 ) : FilterChoice {

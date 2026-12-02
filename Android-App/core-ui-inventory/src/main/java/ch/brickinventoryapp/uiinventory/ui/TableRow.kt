@@ -181,7 +181,7 @@ fun ConditionRow(
  * The default of [ConditionToggle] and [ConditionRow] — in one place,
  * so the two don't end up with different lists.
  */
-val STATE_NEW_USED: List<Pair<Condition, Int>> =
+internal val STATE_NEW_USED: List<Pair<Condition, Int>> =
     listOf(Condition.NEW to R.string.condition_new, Condition.USED to R.string.condition_used)
 
 /**

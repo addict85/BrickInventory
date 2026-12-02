@@ -33,7 +33,7 @@ enum class AlarmDirection(val identifier: String, private val v1: String) {
  * the server's default: a new value shall not discard the whole list.
  */
 @OptIn(InternalSerializationApi::class, ExperimentalSerializationApi::class)
-object AlarmDirectionSerializer : KSerializer<AlarmDirection> {
+internal object AlarmDirectionSerializer : KSerializer<AlarmDirection> {
     override val descriptor: SerialDescriptor =
         buildSerialDescriptor(AlarmDirection::class.java.name, SerialKind.ENUM) {
             AlarmDirection.entries.forEach { element(it.identifier, buildSerialDescriptor(it.identifier, StructureKind.OBJECT)) }

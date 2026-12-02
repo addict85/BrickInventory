@@ -194,7 +194,7 @@ fun EntryFields(
  * stood unevenly spaced apart, and one dialog left an empty gap.
  */
 @Composable
-fun CountField(value: String, onValue: (String) -> Unit, hint: String) {
+internal fun CountField(value: String, onValue: (String) -> Unit, hint: String) {
     OutlinedTextField(
         value = value, onValueChange = { onValue(NumericInput.quantity(it)) },
         label = { Text(stringResource(R.string.common_quantity)) },

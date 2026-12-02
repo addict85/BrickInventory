@@ -33,7 +33,7 @@ enum class Design(val identifier: String) {
 }
 
 /** Writes the [Design.identifier]; reads unknown as [Design.DEFAULT]. */
-object DesignSerializer : KSerializer<Design> {
+internal object DesignSerializer : KSerializer<Design> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor(Design::class.java.name, PrimitiveKind.STRING)
     override fun serialize(encoder: Encoder, value: Design) = encoder.encodeString(value.identifier)
     override fun deserialize(decoder: Decoder): Design = Design.from(decoder.decodeString()) ?: Design.DEFAULT

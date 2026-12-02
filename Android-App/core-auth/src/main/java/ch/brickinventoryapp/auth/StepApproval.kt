@@ -9,7 +9,7 @@ import java.security.Signature
  * signs immediately after the screen lock or strong biometrics; a hooked-up onAuthenticationSucceeded without
  * a real release fails at sign().
  */
-class StepApproval(
+internal class StepApproval(
     private val public: () -> PublicKey,
     private val random: SecureRandom = SecureRandom(),
 ) {

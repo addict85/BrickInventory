@@ -49,7 +49,7 @@ interface Outbox : DiscardedItems {
  * The edits the server rejected, until their hint has been shown — even across a restart.
  * Not queue items any more: on the device they lie in the stock table and go with sign-out.
  */
-interface DiscardedItems {
+internal interface DiscardedItems {
     suspend fun rememberDiscarded(area: String, v: DiscardedItem)
     fun discarded(area: String): Flow<List<DiscardedItem>>
     suspend fun acknowledgeDiscarded(area: String, id: String)

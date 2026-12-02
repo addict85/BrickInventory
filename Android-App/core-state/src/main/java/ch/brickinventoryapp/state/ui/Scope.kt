@@ -25,7 +25,7 @@ interface FilterStore {
     suspend fun forgetAll()
 }
 
-class ScopeFilterStore @Inject constructor(
+internal class ScopeFilterStore @Inject constructor(
     private val memory: ScopeFilterStorage,
 ) : FilterStore {
     override suspend fun account(view: ScopeFilter.View) = memory.flow(view).first()

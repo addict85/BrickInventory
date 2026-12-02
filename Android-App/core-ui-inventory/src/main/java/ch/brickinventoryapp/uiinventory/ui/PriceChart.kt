@@ -199,15 +199,15 @@ private fun DrawScope.priceLine(pts: List<Offset>, color: Color, style: LinesSty
     endMarker(color, style, pts.last(), 2.5.dp.toPx())
 }
 /** From this many data points in a series onward, PriceChart shows a line. */
-const val MIN_POINTS_HISTORY = 3
+internal const val MIN_POINTS_HISTORY = 3
 
 /**
  * New and used also differ in shape, not just in hue
  * (WCAG 1.4.1): used is dashed and has a square end mark.
  */
-data class LinesStyle(val dashed: Boolean, val angular: Boolean)
+internal data class LinesStyle(val dashed: Boolean, val angular: Boolean)
 
-fun linesStyle(condition: Condition): LinesStyle = if (condition == Condition.USED) LinesStyle(dashed = true, angular = true)
+internal fun linesStyle(condition: Condition): LinesStyle = if (condition == Condition.USED) LinesStyle(dashed = true, angular = true)
     else LinesStyle(dashed = false, angular = false)
 
 internal fun DrawScope.stroke(style: LinesStyle): PathEffect? =

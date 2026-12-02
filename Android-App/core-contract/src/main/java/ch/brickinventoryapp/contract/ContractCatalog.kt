@@ -9,13 +9,13 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 @Serializable
-data class BricklinkLinks(
+public data class BricklinkLinks(
     @SerialName("success") val success: Boolean,
     @SerialName("links") val links: JsonObject,
 )
 
 @Serializable
-data class CatalogMetaResponse(
+public data class CatalogMetaResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("themes") val themes: List<CatalogTheme>,
     @SerialName("year_min") val yearMin: Int?,
@@ -24,7 +24,7 @@ data class CatalogMetaResponse(
 )
 
 @Serializable
-data class CatalogSetDetail(
+public data class CatalogSetDetail(
     @SerialName("set_number") val setNumber: String,
     @SerialName("name") val name: String?,
     @SerialName("year") val year: Int?,
@@ -41,13 +41,13 @@ data class CatalogSetDetail(
 )
 
 @Serializable
-data class CatalogSetDetailResponse(
+public data class CatalogSetDetailResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("set") val set: CatalogSetDetail?,
 )
 
 @Serializable
-data class CatalogSetItem(
+public data class CatalogSetItem(
     @SerialName("set_number") val setNumber: String,
     @SerialName("name") val name: String?,
     @SerialName("year") val year: Int?,
@@ -61,7 +61,7 @@ data class CatalogSetItem(
 )
 
 @Serializable
-data class CatalogSetsResponse(
+public data class CatalogSetsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
@@ -71,26 +71,26 @@ data class CatalogSetsResponse(
 )
 
 @Serializable
-data class CatalogTheme(
+public data class CatalogTheme(
     @SerialName("id") val id: Int,
     @SerialName("name") val name: String,
     @SerialName("set_count") val setCount: Int,
 )
 
 @Serializable
-data class CatalogYearCount(
+public data class CatalogYearCount(
     @SerialName("year") val year: Int,
     @SerialName("n") val n: Int,
 )
 
 @Serializable
-data class CatalogYearDistributionResponse(
+public data class CatalogYearDistributionResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("years") val years: List<YearCount>,
 )
 
 @Serializable
-data class YearCount(
+public data class YearCount(
     @SerialName("year") val year: Int?,
     @SerialName("n") val n: Int,
 )

@@ -13,7 +13,7 @@ import ch.brickinventoryapp.uistate.Operation
  * the mapping is testable without `Context` and without the Android runtime. `message()` fetches the string
  * and prefers the server message — that needs a context, the mapping doesn't.
  */
-fun errorTextId(f: Outcome.Failure): Int = when (f) {
+internal fun errorTextId(f: Outcome.Failure): Int = when (f) {
     is Outcome.Failure.Network, Outcome.Failure.Cancelled -> R.string.err_network
     Outcome.Failure.Timeout -> R.string.err_timeout
     is Outcome.Failure.EmptyResponse -> R.string.err_empty_response
@@ -42,7 +42,7 @@ fun errorClass(f: Outcome.Failure): ErrorClass = when (f) {
  * one (`%1$d` for the HTTP status). `getString()` doesn't reliably throw on a missing
  * argument, but silently returns a wrong text.
  */
-fun errorTextArgument(f: Outcome.Failure): Int? = (f as? Outcome.Failure.Server)?.status
+internal fun errorTextArgument(f: Outcome.Failure): Int? = (f as? Outcome.Failure.Server)?.status
 
 /**
  * The error as a message for the state, without a context and without a finished string: the server's

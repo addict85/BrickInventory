@@ -70,7 +70,7 @@ fun ScopeFilterRow(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LocationFilterChip(
+internal fun LocationFilterChip(
     locations: List<LocationView>,
     current: String,
     onSelect: (String) -> Unit,

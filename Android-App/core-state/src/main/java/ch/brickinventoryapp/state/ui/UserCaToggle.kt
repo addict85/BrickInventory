@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * [confirm], because an installed CA (company, malware) can
  * read along with the traffic. Turning off lowers the risk and needs no question.
  */
-class UserCaToggle(
+internal class UserCaToggle(
     read: () -> Boolean,
     private val write: (Boolean) -> Unit,
     /** Open connections carried the old trust. */

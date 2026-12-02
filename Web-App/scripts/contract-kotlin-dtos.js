@@ -384,9 +384,9 @@ const withoutEmptyValue = t => t.form === 'class' && STRICT.has(t.name);
 function kind(f) {
   if (f.enumValues) {
     const values = f.enumValues.map(w => `    @SerialName(${JSON.stringify(w)}) ${constant(w)},`);
-    return `@Serializable\nenum class ${f.name} {\n${values.join('\n')}\n}`;
+    return `@Serializable\npublic enum class ${f.name} {\n${values.join('\n')}\n}`;
   }
-  if (!f.fields.length) return `@Serializable\nclass ${f.name}`;
+  if (!f.fields.length) return `@Serializable\npublic class ${f.name}`;
   const fields = f.fields.map(x => {
     const key = `${f.name}.${x.json}`;
     const name = Z.PROPERTIES[key] ?? property(x.json);
@@ -409,7 +409,7 @@ function kind(f) {
       : '';
     return `    ${outdated}${serialWith}@SerialName(${JSON.stringify(x.json)}) ${decl},`;
   });
-  return `@Serializable\ndata class ${f.name}(\n${fields.join('\n')}\n)`;
+  return `@Serializable\npublic data class ${f.name}(\n${fields.join('\n')}\n)`;
 }
 
 /** A test builder for a response shape with required fields: every parameter has a value, so a test names

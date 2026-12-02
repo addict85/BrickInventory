@@ -104,7 +104,7 @@ fun fmtStatus(
  * day period in the app's language („2:05 PM“). A fixed „HH:mm“ showed a device set to
  * 12 hours a different clock than in the status bar.
  */
-fun timeOfDayFormat(locale: Locale, twentyFour: Boolean, seconds: Boolean = false): DateTimeFormatter =
+internal fun timeOfDayFormat(locale: Locale, twentyFour: Boolean, seconds: Boolean = false): DateTimeFormatter =
     DateTimeFormatter.ofPattern(
         (if (twentyFour) "HH:mm" else "h:mm") + (if (seconds) ":ss" else "") + (if (twentyFour) "" else " a"),
         locale,

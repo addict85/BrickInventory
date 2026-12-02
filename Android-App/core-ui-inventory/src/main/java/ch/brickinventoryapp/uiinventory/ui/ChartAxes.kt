@@ -43,7 +43,7 @@ fun axisAmount(value: Money, currencyCode: CurrencyCode, locale: Locale, compact
 }
 
 /** An amount in at most four characters plus unit: 850, 1,7k, 12k, 1,2M. */
-fun compactAmount(value: Double, locale: Locale): String {
+internal fun compactAmount(value: Double, locale: Locale): String {
     val nf = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1; minimumFractionDigits = 0 }
     val amount = abs(value)
     return when {

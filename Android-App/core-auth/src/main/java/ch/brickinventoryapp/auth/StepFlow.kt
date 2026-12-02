@@ -10,7 +10,7 @@ import java.security.Signature
  * then the screen lock ([unlock] supplies the signature released by the Keystore), and finally the server
  * checks the signature. It only proceeds if both sides agreed.
  */
-class StepFlow(private val binding: StepBinding, private val approval: StepApproval) {
+internal class StepFlow(private val binding: StepBinding, private val approval: StepApproval) {
 
     sealed interface Verdict {
         data object Next : Verdict

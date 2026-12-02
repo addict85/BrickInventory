@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
  * phone; that color is the theme's defining beat. Numbers instead of design-tokens.json, because a gradient
  * of white and black proportions is not a color, but sits on top of every base color.
  */
-val LacquerHistory = Brush.verticalGradient(
+internal val LacquerHistory = Brush.verticalGradient(
     0.00f to Color.White.copy(alpha = 0.34f),
     0.30f to Color.White.copy(alpha = 0.10f),
     0.62f to Color.Black.copy(alpha = 0.10f),
@@ -31,7 +31,7 @@ val LacquerHistory = Brush.verticalGradient(
  * The shape of a stud: flush at the bottom with the lid, round at the
  * top — the same as `--studs-form` in `styles.css`, in one place.
  */
-val StudsForm = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
+internal val StudsForm = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
 
 /**
  * The light falloff on the brick edge, the same stops as `.sc::before` in

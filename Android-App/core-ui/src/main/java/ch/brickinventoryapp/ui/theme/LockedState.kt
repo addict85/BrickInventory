@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.luminance
  * 2.3:1 for the text and 1.3:1 for the surface in the „`noppe`“ theme; here the text holds
  * 4.5:1 on its surface, and the surface resp. border 3:1 against surface and background.
  */
-data class LockedColors(
+internal data class LockedColors(
     /** Surface of a filled or tonal button. */
     val surface: Color,
     /** Text and icon on [surface]. */
@@ -25,7 +25,7 @@ data class LockedColors(
     val edge: Color,
 )
 
-fun lockedColors(s: ColorScheme): LockedColors {
+internal fun lockedColors(s: ColorScheme): LockedColors {
     val reasons = listOf(s.surface, s.background)
     val surface = elevated(lerp(s.surface, s.onSurface, LOCKED_SURFACE), reasons, GRAPHIC_CONTRAST_LOCKED)
     val onSurface = there(surface, s.onSurface, surface, TEXT_CONTRAST_LOCKED)

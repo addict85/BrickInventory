@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
-data class ConditionValuation(
+public data class ConditionValuation(
     @SerialName("market_price") val marketPrice: Double?,
     @SerialName("purchase_price") val purchasePrice: Double?,
     @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR)
@@ -20,7 +20,7 @@ data class ConditionValuation(
 )
 
 @Serializable
-data class DashboardStats(
+public data class DashboardStats(
     @SerialName("currency") val currency: String,
     @SerialName("default_condition") val defaultCondition: String,
     @SerialName("user_default_condition") val userDefaultCondition: String?,
@@ -35,7 +35,7 @@ data class DashboardStats(
 )
 
 @Serializable
-data class FigsValuationResponse(
+public data class FigsValuationResponse(
     @SerialName("converted_purchase_prices") val convertedPurchasePrices: Int,
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
@@ -51,7 +51,7 @@ data class FigsValuationResponse(
 )
 
 @Serializable
-data class FinanceOverviewResponse(
+public data class FinanceOverviewResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("as_of") val asOf: String,
     @SerialName("currency") val currency: CurrencyCode,
@@ -66,7 +66,7 @@ data class FinanceOverviewResponse(
 )
 
 @Serializable
-data class OverviewCards(
+public data class OverviewCards(
     @SerialName("cost_basis") val costBasis: Double?,
     @SerialName("market_value") val marketValue: Double,
     @SerialName("pnl_amount") val pnlAmount: Double?,
@@ -78,7 +78,7 @@ data class OverviewCards(
 )
 
 @Serializable
-data class OverviewChange(
+public data class OverviewChange(
     @SerialName("percent") val percent: Double,
     @SerialName("since") val since: String,
     @SerialName("from") val from: Double,
@@ -86,7 +86,7 @@ data class OverviewChange(
 )
 
 @Serializable
-data class OverviewChart(
+public data class OverviewChart(
     @SerialName("period") val period: String,
     @SerialName("resolution") val resolution: String,
     @SerialName("enough_history") val enoughHistory: Boolean,
@@ -98,7 +98,7 @@ data class OverviewChart(
 )
 
 @Serializable
-data class OverviewChartPoint(
+public data class OverviewChartPoint(
     @SerialName("date") val date: String,
     @SerialName("value") val value: Double,
     @SerialName("x_frac") val xFrac: Double,
@@ -106,20 +106,20 @@ data class OverviewChartPoint(
 )
 
 @Serializable
-data class OverviewDayChange(
+public data class OverviewDayChange(
     @SerialName("amount") val amount: Double,
     @SerialName("percent") val percent: Double?,
     @SerialName("since") val since: String,
 )
 
 @Serializable
-data class OverviewExcluded(
+public data class OverviewExcluded(
     @SerialName("without_market_price_cost") val withoutMarketPriceCost: Double,
     @SerialName("without_purchase_price_value") val withoutPurchasePriceValue: Double,
 )
 
 @Serializable
-data class OverviewPositions(
+public data class OverviewPositions(
     @SerialName("total") val total: Int,
     @SerialName("valued") val valued: Int,
     @SerialName("without_market_price") val withoutMarketPrice: Int,
@@ -129,46 +129,46 @@ data class OverviewPositions(
 )
 
 @Serializable
-data class OverviewPriceRange(
+public data class OverviewPriceRange(
     @SerialName("min") val min: Double,
     @SerialName("avg") val avg: Double,
     @SerialName("max") val max: Double,
 )
 
 @Serializable
-data class OverviewReferenceLine(
+public data class OverviewReferenceLine(
     @SerialName("value") val value: Double,
     @SerialName("frac") val frac: Double,
 )
 
 @Serializable
-data class OverviewSection(
+public data class OverviewSection(
     @SerialName("purchase") val purchase: Double,
     @SerialName("value") val value: Double,
 )
 
 @Serializable
-data class OverviewSections(
+public data class OverviewSections(
     @SerialName("sets") val sets: OverviewSection,
     @SerialName("parts") val parts: OverviewSection,
     @SerialName("figs") val figs: OverviewSection,
 )
 
 @Serializable
-data class OverviewXTick(
+public data class OverviewXTick(
     @SerialName("date") val date: String,
     @SerialName("x_frac") val xFrac: Double,
     @SerialName("label_kind") val labelKind: String,
 )
 
 @Serializable
-data class OverviewYTick(
+public data class OverviewYTick(
     @SerialName("value") val value: Double,
     @SerialName("frac") val frac: Double,
 )
 
 @Serializable
-data class PartsValuationResponse(
+public data class PartsValuationResponse(
     @SerialName("converted_purchase_prices") val convertedPurchasePrices: Int,
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
@@ -184,7 +184,7 @@ data class PartsValuationResponse(
 )
 
 @Serializable
-data class PnlResponse(
+public data class PnlResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
@@ -195,7 +195,7 @@ data class PnlResponse(
 )
 
 @Serializable
-data class PnlSetRow(
+public data class PnlSetRow(
     @SerialName("added_at") val addedAt: String?,
     @SerialName("condition") val condition: String,
     @SerialName("image_local") val imageLocal: String?,
@@ -222,7 +222,7 @@ data class PnlSetRow(
 )
 
 @Serializable
-data class PnlTotals(
+public data class PnlTotals(
     @SerialName("converted_purchase_prices") val convertedPurchasePrices: Int,
     @SerialName("pnl_current") val pnlCurrent: String,
     @SerialName("pnl_purchase") val pnlPurchase: String,
@@ -248,32 +248,32 @@ data class PnlTotals(
 )
 
 @Serializable
-data class PriceByCondition(
+public data class PriceByCondition(
     @SerialName("N") val new: ConditionValuation? = null,
     @SerialName("U") val used: ConditionValuation? = null,
 )
 
 @Serializable
-data class PriceChartData(
+public data class PriceChartData(
     @SerialName("values") val values: List<PriceChartSeries>,
     @SerialName("x") val x: List<String>,
 )
 
 @Serializable
-data class PriceChartPoint(
+public data class PriceChartPoint(
     @SerialName("x") val x: String,
     @SerialName("y") val y: Double,
 )
 
 @Serializable
-data class PriceChartSeries(
+public data class PriceChartSeries(
     @SerialName("name") val name: String,
     @SerialName("values") val values: List<PriceChartPoint>,
     @SerialName("firstRealIndex") val firstRealIndex: Int,
 )
 
 @Serializable
-data class PriceHistoryPoint(
+public data class PriceHistoryPoint(
     @SerialName("is_purchase_price") val isPurchasePrice: Boolean = false,
     @SerialName("recorded_at") val recordedAt: String,
     @SerialName("qty_avg_price") val qtyAvgPrice: Double?,
@@ -283,7 +283,7 @@ data class PriceHistoryPoint(
 )
 
 @Serializable
-data class PriceHistoryResponse(
+public data class PriceHistoryResponse(
     @SerialName("condition") val condition: String? = null,
     @SerialName("current") val current: JsonElement? = null,
     @SerialName("success") val success: Boolean,
@@ -300,7 +300,7 @@ data class PriceHistoryResponse(
 )
 
 @Serializable
-data class SetPriceResponse(
+public data class SetPriceResponse(
     @SerialName("from_cache") val fromCache: Boolean = false,
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String,
@@ -315,13 +315,13 @@ data class SetPriceResponse(
 )
 
 @Serializable
-data class StatsResponse(
+public data class StatsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("stats") val stats: DashboardStats?,
 )
 
 @Serializable
-data class Totals(
+public data class Totals(
     @SerialName("min") val min: String,
     @SerialName("avg") val avg: String,
     @SerialName("max") val max: String,
@@ -329,7 +329,7 @@ data class Totals(
 )
 
 @Serializable
-data class ValuationAcquisition(
+public data class ValuationAcquisition(
     @SerialName("id") val id: Int,
     @SerialName("condition") val condition: Condition,
     @SerialName("quantity") val quantity: Int,
@@ -349,7 +349,7 @@ data class ValuationAcquisition(
 )
 
 @Serializable
-data class ValuationResponse(
+public data class ValuationResponse(
     @SerialName("converted_purchase_prices") val convertedPurchasePrices: Int,
     @SerialName("guide_type") val guideType: String,
     @SerialName("ttl_hours") val ttlHours: String,
@@ -370,7 +370,7 @@ data class ValuationResponse(
 )
 
 @Serializable
-data class ValuationSet(
+public data class ValuationSet(
     @SerialName("bl_unknown") val blUnknown: Boolean,
     @SerialName("condition") val condition: String,
     @SerialName("conditions") val conditions: List<String>,

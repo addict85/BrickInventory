@@ -92,7 +92,7 @@ internal fun colorScheme(theme: Design, dark: Boolean = false): ColorScheme =
  * the market value and purchase price value tiles. In the dark always container roles (Material 3): the light
  * brand tones as a surface would glow on black, and the purchase price tile outshone the market value.
  */
-data class AccentSurfaces(
+internal data class AccentSurfaces(
     val bar: Color, val onBar: Color,
     val detailBar: Color, val onDetailBar: Color,
     val market: Color, val onMarket: Color,

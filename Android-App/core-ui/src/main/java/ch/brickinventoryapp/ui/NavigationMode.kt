@@ -15,13 +15,13 @@ fun navigationMode(windowWidthDp: Float, fontScale: Float = 1f): NavigationMode 
  * From this font scale the five labels no longer fit a phone's bottom bar; the bar then dropped the
  * names of the other destinations, and bookmark next to book read the same. The side bar keeps every name.
  */
-const val RAIL_FONT_SCALE = 1.5f
+internal const val RAIL_FONT_SCALE = 1.5f
 
 /** Lower bound of the width class „medium" per Material Design. */
 const val MIDDLE_WIDTH_DP = 600f
 
 /** Lower bound of the width class „expanded" per Material Design. */
-const val LARGE_WIDTH_DP = 840f
+internal const val LARGE_WIDTH_DP = 840f
 
 /**
  * From „expanded" onward, list and detail sit side by side (Material: list-detail): on

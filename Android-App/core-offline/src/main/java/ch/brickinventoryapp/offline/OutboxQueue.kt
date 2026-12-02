@@ -13,7 +13,7 @@ import kotlinx.coroutines.sync.withLock
  * them locally at once), how many wait, and what the server rejected. Part of the
  * [OfflineStore], because an enqueued edit must change its list under the same lock.
  */
-class OutboxQueue internal constructor(
+internal class OutboxQueue internal constructor(
     private val outbox: Outbox,
     private val lists: AreaLists,
     private val area: suspend () -> String?,

@@ -41,7 +41,7 @@ fun ConditionBadges(conditions: List<Condition>, fallback: Condition? = null, ex
 }
 
 @Composable
-fun ConditionBadge(condition: Condition) {
+internal fun ConditionBadge(condition: Condition) {
     val isUsed = condition == Condition.USED
     // Sage only in the light stone theme: in the dark theme, the light pill glowed on the dark card.
     val isBrick = LocalIsBrickTheme.current && MaterialTheme.colorScheme.surface.luminance() > 0.5f

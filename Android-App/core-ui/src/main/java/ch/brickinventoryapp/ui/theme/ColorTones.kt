@@ -41,7 +41,7 @@ private fun standingOut(color: Color, toward: Color, bar: Color, side: Color): C
  * instead of surface: surfaceVariant and even surfaceContainerHighest sat only
  * 1.03–1.18:1 above background in the light designs, the tiles were barely visible.
  */
-fun skeletonTone(s: ColorScheme, share: Float = 0.12f): Color = lerp(s.background, s.onSurface, share)
+internal fun skeletonTone(s: ColorScheme, share: Float = 0.12f): Color = lerp(s.background, s.onSurface, share)
 
 /** Contrast ratio per WCAG 2 (1 to 21). */
 fun contrast(a: Color, b: Color): Float {
@@ -50,7 +50,7 @@ fun contrast(a: Color, b: Color): Float {
 }
 
 /** [color], mixed away from [against] step by step until it reaches [target]:1. */
-fun withContrast(color: Color, against: Color, target: Float = TEXT_CONTRAST): Color {
+internal fun withContrast(color: Color, against: Color, target: Float = TEXT_CONTRAST): Color {
     val gone = if (against.luminance() > 0.5f) Color.Black else Color.White
     var share = 0f
     var c = color

@@ -176,7 +176,7 @@ fun addClosable(changed: Boolean) =
  * window width: that depended on the device, and without it the dialog stood edge-to-edge over the
  * full width. It centers itself; it never gets wider than 560 dp.
  */
-fun Modifier.windowEdge(): Modifier = padding(horizontal = WINDOW_EDGE)
+internal fun Modifier.windowEdge(): Modifier = padding(horizontal = WINDOW_EDGE)
 
 private val WINDOW_EDGE = 24.dp
 
@@ -186,7 +186,7 @@ private val WINDOW_EDGE = 24.dp
  * the middle (Material: „full-screen dialog“ for input on the phone).
  */
 @Composable
-fun addFullscreen(): Boolean {
+internal fun addFullscreen(): Boolean {
     val widthDp = LocalWindowInfo.current.containerSize.width / LocalDensity.current.density
     return largeFont() && widthDp < MIDDLE_WIDTH_DP
 }

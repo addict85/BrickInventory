@@ -12,13 +12,13 @@ import ch.brickinventoryapp.ui.util.appNumberLocale
  */
 
 /** A drawn point: day as a number (days since 1970) and price. */
-data class ChartPointXY(val day: Long, val value: Double)
+internal data class ChartPointXY(val day: Long, val value: Double)
 
 /** A line: its condition and its real points. */
-data class ChartLine(val condition: Condition, val points: List<ChartPointXY>)
+internal data class ChartLine(val condition: Condition, val points: List<ChartPointXY>)
 
 /** Axis range for drawing. */
-data class ChartBounds(
+internal data class ChartBounds(
     val minDay: Long, val maxDay: Long,
     val minValue: Double, val maxValue: Double,
 ) {
@@ -33,7 +33,7 @@ data class ChartBounds(
 }
 
 /** What TalkBack says per line: time span, start and end value, low and high. */
-data class LinesSummary(
+internal data class LinesSummary(
     val condition: Condition,
     val of: String,
     val until: String,
@@ -43,7 +43,7 @@ data class LinesSummary(
     val high: Double,
 )
 
-object PriceChartMath {
+internal object PriceChartMath {
 
     /**
      * The chart's description per drawn line — a canvas otherwise

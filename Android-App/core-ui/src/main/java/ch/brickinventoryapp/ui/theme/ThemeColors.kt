@@ -9,9 +9,9 @@ import androidx.compose.ui.graphics.Color
 // chooses a scheme per design and mode and hands it to MaterialTheme.
 
 // Keep BrandRed for accents / G&V
-val BrandRed        = Color(0xFFE63329)
-val BrandRedDark    = Color(0xFFB5231C)
-val BrandYellow     = Color(0xFFF5A800)
+internal val BrandRed        = Color(0xFFE63329)
+internal val BrandRedDark    = Color(0xFFB5231C)
+internal val BrandYellow     = Color(0xFFF5A800)
 
 internal val LightColors = lightColorScheme(
     primary             = BrandBlue,
@@ -47,12 +47,12 @@ internal val LightColors = lightColorScheme(
 // ── Brick theme (blue) — muted slate blue, matching the web app ──────────────
 // SlateBlue, SlateBlueDark, SlateBlueLight and Petrol live in
 // DesignTokens.kt (generated, see above).
-val PetrolLight      = Color(0xFFCFE3E8)
-val BrickSand        = Color(0xFFE9DED0)  // "Used" accent (container)
-val BrickSandText    = Color(0xFF5C4A2E)
+internal val PetrolLight      = Color(0xFFCFE3E8)
+internal val BrickSand        = Color(0xFFE9DED0)  // "Used" accent (container)
+internal val BrickSandText    = Color(0xFF5C4A2E)
 val BrickSay        = Color(0xFFE1EBE2)  // "New" accent (container, sage green)
 val BrickSayText    = Color(0xFF4A6B52)
-val BrickStud        = Color(0xFF6E8CB0)  // stud and cap colour (light slate)
+internal val BrickStud        = Color(0xFF6E8CB0)  // stud and cap colour (light slate)
 
 internal val BrickBlueColors = lightColorScheme(
     primary             = SlateBlue,

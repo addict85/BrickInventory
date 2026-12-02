@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.Color
  * also "aarrggbb"); null if it's missing or not one. One place instead of eight,
  * so the error case and opacity come out the same everywhere.
  */
-fun argbFromHex(hex: String?): Long? {
+internal fun argbFromHex(hex: String?): Long? {
     val raw = hex?.trim()?.removePrefix("#") ?: return null
     if (raw.isEmpty() || raw.any { it !in "0123456789abcdefABCDEF" }) return null
     return when (raw.length) {

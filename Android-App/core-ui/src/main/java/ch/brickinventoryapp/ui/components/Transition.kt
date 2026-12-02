@@ -15,8 +15,8 @@ import androidx.compose.ui.Modifier
  * transition parameters through every layer; without a frame (preview, tests) everything stays without animation.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
-val LocalTransition = compositionLocalOf<SharedTransitionScope?> { null }
-val LocalTargetVisibility = compositionLocalOf<AnimatedVisibilityScope?> { null }
+internal val LocalTransition = compositionLocalOf<SharedTransitionScope?> { null }
+internal val LocalTargetVisibility = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
 /** Around the NavHost: the shared space in which elements travel between destinations. */
 @OptIn(ExperimentalSharedTransitionApi::class)

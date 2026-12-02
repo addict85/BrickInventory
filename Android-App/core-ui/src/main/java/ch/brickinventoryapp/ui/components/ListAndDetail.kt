@@ -67,7 +67,7 @@ fun ListAndDetail(
  * button at the top only closes the detail, and a back arrow would promise a page that doesn't
  * exist — Material only shows it in list and detail when single-column.
  */
-val LocalInDetailArea = staticCompositionLocalOf { false }
+internal val LocalInDetailArea = staticCompositionLocalOf { false }
 
 /**
  * The key under which a list recognizes its open detail ([LocalOpenDetail]).

@@ -23,36 +23,36 @@ import retrofit2.http.Path
 /**
  * Purchases per set, part and figure as well as the household (HouseholdRepository).
  */
-interface HouseholdApi {
+internal interface HouseholdApi {
 
     // Kaufpreis-Historie
     @GET("api/v2/sets/{setNumber}/acquisitions")
-    suspend fun getAcquisitions(
+    public suspend fun getAcquisitions(
         @Path("setNumber") setNumber: String,
     ): Response<AcquisitionsResponse>
 
     @PUT("api/v2/sets/{setNumber}/acquisitions/{id}")
-    suspend fun updateAcquisition(
+    public suspend fun updateAcquisition(
         @Path("setNumber") setNumber: String,
         @Path("id") acqId: Int,
         @Body body: UpdateAcquisitionRequest,
     ): Response<GenericResponse>
 
     @DELETE("api/v2/sets/{setNumber}/acquisitions/{id}")
-    suspend fun deleteAcquisition(
+    public suspend fun deleteAcquisition(
         @Path("setNumber") setNumber: String,
         @Path("id") acqId: Int,
     ): Response<GenericResponse>
 
     // Parts acquisitions
     @GET("api/v2/parts/{partNumber}/{colorId}/acquisitions")
-    suspend fun getPartAcquisitions(
+    public suspend fun getPartAcquisitions(
         @Path("partNumber") partNumber: String,
         @Path("colorId") colorId: Int,
     ): Response<AcquisitionsResponse>
 
     @PUT("api/v2/parts/{partNumber}/{colorId}/acquisitions/{id}")
-    suspend fun updatePartAcquisition(
+    public suspend fun updatePartAcquisition(
         @Path("partNumber") partNumber: String,
         @Path("colorId") colorId: Int,
         @Path("id") id: Int,
@@ -60,7 +60,7 @@ interface HouseholdApi {
     ): Response<GenericResponse>
 
     @DELETE("api/v2/parts/{partNumber}/{colorId}/acquisitions/{id}")
-    suspend fun deletePartAcquisition(
+    public suspend fun deletePartAcquisition(
         @Path("partNumber") partNumber: String,
         @Path("colorId") colorId: Int,
         @Path("id") id: Int,
@@ -68,19 +68,19 @@ interface HouseholdApi {
 
     // Minifig acquisitions
     @GET("api/v2/minifigs/{figNumber}/acquisitions")
-    suspend fun getFigAcquisitions(
+    public suspend fun getFigAcquisitions(
         @Path("figNumber") figNumber: String,
     ): Response<AcquisitionsResponse>
 
     @PUT("api/v2/minifigs/{figNumber}/acquisitions/{id}")
-    suspend fun updateFigAcquisition(
+    public suspend fun updateFigAcquisition(
         @Path("figNumber") figNumber: String,
         @Path("id") id: Int,
         @Body body: UpdateAcquisitionRequest,
     ): Response<GenericResponse>
 
     @DELETE("api/v2/minifigs/{figNumber}/acquisitions/{id}")
-    suspend fun deleteFigAcquisition(
+    public suspend fun deleteFigAcquisition(
         @Path("figNumber") figNumber: String,
         @Path("id") id: Int,
     ): Response<DeleteWithQuantityResponse>
@@ -90,32 +90,32 @@ interface HouseholdApi {
     // BOTH sides must agree: the main account creates an
     // invitation code, the other account redeems it in ITS settings.
     @GET("api/v2/settings/household")
-    suspend fun getHousehold(): Response<HouseholdStatusResponse>
+    public suspend fun getHousehold(): Response<HouseholdStatusResponse>
 
     @POST("api/v2/settings/household/invite")
-    suspend fun createHouseholdInvite(): Response<HouseholdInviteResponse>
+    public suspend fun createHouseholdInvite(): Response<HouseholdInviteResponse>
 
     @POST("api/v2/settings/household/redeem/check")
-    suspend fun checkHouseholdInvite(
+    public suspend fun checkHouseholdInvite(
         @Body body: HouseholdRedeemCheckRequest,
     ): Response<HouseholdInviteCheckResponse>
 
     @POST("api/v2/settings/household/redeem")
-    suspend fun redeemHouseholdInvite(
+    public suspend fun redeemHouseholdInvite(
         @Body body: HouseholdRedeemRequest,
     ): Response<GenericResponse>
 
     @POST("api/v2/settings/household/unlink")
-    suspend fun unlinkHousehold(
+    public suspend fun unlinkHousehold(
         @Body body: Map<String, Int>,
     ): Response<GenericResponse>
 
     @POST("api/v2/settings/household/former/dismiss")
-    suspend fun discardSeparateAccount(
+    public suspend fun discardSeparateAccount(
         @Body body: Map<String, Int>,
     ): Response<GenericResponse>
 
     /** Accounts of the household — for account filter, account selection and moving. */
     @GET("api/v2/sets/household-members")
-    suspend fun getHouseholdMembers(): Response<HouseholdMembersResponse>
+    public suspend fun getHouseholdMembers(): Response<HouseholdMembersResponse>
 }

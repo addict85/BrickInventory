@@ -5,7 +5,7 @@ package ch.brickinventoryapp.model.domain
 
 /** This is how an existing PIN stands in every voucher response; PUT takes it as „unchanged“. */
 
-const val VOUCHER_PIN_MASK = "•••"
+internal const val VOUCHER_PIN_MASK = "•••"
 
 /** Whether [number] is the server's mask („…1234“) and not the card number. */
 fun isVoucherMask(number: String): Boolean = number.startsWith("…")
