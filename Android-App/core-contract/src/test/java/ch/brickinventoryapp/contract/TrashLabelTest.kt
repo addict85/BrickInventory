@@ -8,11 +8,11 @@ import org.junit.Test
 
 /**
  * Since 02.12.2026 the server sends a part's colour in the trash apart from its name
- * (`color_name`, so the web can translate it). The app's row keeps showing both.
+ * (`color_name`, English, empty without a colour); the view carries it for the screen to translate.
  *
  * Counter-check:
- *   A  in TrashEntry.asView() `label = label` again → red “a part keeps its colour” (only
- *      „Brick 2 x 4“)
+ *   A  in TrashEntry.asView() `colorName = colorName` (the empty string kept) → red
+ *      “a set has no colour” ("" instead of null)
  */
 class TrashLabelTest {
 
@@ -23,13 +23,13 @@ class TrashLabelTest {
     ).entries.single().asView()
 
     @Test
-    fun `a part keeps its colour`() {
-        assertEquals("Brick 2 x 4 · Black", entry(""""label":"Brick 2 x 4","color_id":0,"color_name":"Black"""").label)
+    fun `a part's colour comes apart from its name`() {
+        val v = entry(""""label":"Brick 2 x 4","color_id":0,"color_name":"Black"""")
+        assertEquals("Brick 2 x 4" to "Black", v.label to v.colorName)
     }
 
     @Test
-    fun `a set has no colour and no label stays empty`() {
-        assertEquals("Colosseum", entry(""""label":"Colosseum","color_id":null,"color_name":""""").label)
-        assertNull(entry(""""label":null,"color_id":null,"color_name":""""").label)
+    fun `a set has no colour`() {
+        assertNull(entry(""""label":"Colosseum","color_id":null,"color_name":""""").colorName)
     }
 }

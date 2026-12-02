@@ -35,6 +35,7 @@ import java.time.Instant
  *     "deleting one entry asks first …" (called before the yes)
  *   the empty button calls onEmpty directly → red "emptying asks first …"
  *   onCancel of the empty dialog also calls onEmpty → red "a cancel sends nothing"
+ *   (02.12.2026) entryName() without the colour → red "a part's colour shows in German"
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w411dp-h891dp-port-xxhdpi")
@@ -50,6 +51,7 @@ class TrashConfirmationTest {
     private val entries = listOf(
         TrashItemView(5, ItemKind.SET, "75192-1", "Millennium Falcon", 1, Instant.parse("2026-12-20T10:00:00Z")),
         TrashItemView(7, ItemKind.PART, "3001", "Brick 2 x 4", 12, Instant.parse("2026-12-21T10:00:00Z")),
+        TrashItemView(8, ItemKind.PART, "3023", "Plate 1 x 2", 4, Instant.parse("2026-12-21T10:00:00Z"), colorName = "Black"),
     )
 
     private fun show() {
@@ -68,6 +70,12 @@ class TrashConfirmationTest {
         val where = if (inDialog) hasAnyAncestor(isDialog()) else !hasAnyAncestor(isDialog())
         compose.onNode(hasText(ctx.getString(text)) and hasClickAction() and where).performClick()
         compose.waitForIdle()
+    }
+
+    @Test
+    fun `a part's colour shows in German`() {
+        show()
+        compose.onNodeWithText("3023 · Plate 1 x 2 · Schwarz").fetchSemanticsNode()
     }
 
     @Test
