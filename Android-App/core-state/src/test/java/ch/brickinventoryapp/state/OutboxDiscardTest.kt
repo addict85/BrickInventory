@@ -17,6 +17,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,8 +31,8 @@ import java.util.Collections
  *
  * Counter-checks (measured 02.12.2026, each red on its own):
  *   Reconcile.discard without `outbox.remove` → red "a discarded change is never sent …"
- *   the Sent event left out of discard → red there too (the list is not reloaded)
- *   discard outside the send lock (`lock.withLock` → `run`) → red "a change being sent cannot be discarded"
+ *   the Sent event left out of discard → that test never finished (no reload event); hence the timeout
+ *   discard under its own lock instead of the send lock → red "a change being sent cannot be discarded"
  *   Reconcile's mapping with RecordSet's quantity left out → red "the list names …"
  */
 class OutboxDiscardTest {
@@ -70,7 +71,7 @@ class OutboxDiscardTest {
         store.queue.buffer(Editing.SetQuantity("10001-1", 1))
         val events = async(start = CoroutineStart.UNDISPATCHED) { sync.events.first() }
         assertTrue(sync.discard(sync.waiting().first().first().id))
-        assertEquals(ReconcileEvent.Sent(setOf(StockKind.SETS)), events.await())
+        assertEquals(ReconcileEvent.Sent(setOf(StockKind.SETS)), withTimeout(5_000) { events.await() })
         sync.send()
         assertEquals(listOf<Editing>(Editing.SetQuantity("10001-1", 1)), sender.sent.toList())
         assertEquals(0, sync.waiting().first().size)
