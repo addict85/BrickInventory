@@ -1,0 +1,124 @@
+package ch.brickinventoryapp.buildlogic.edges
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/**
+ * Table tests for the graph rule: each row plants one edge and names the violation it must yield
+ * (or none). One allowed and one forbidden edge per branch of [ModuleEdges.violations].
+ *
+ * Counter-checks (02.12.2026, each alone, seen red):
+ *   a) the `api` branch without `k.after != "core-model"` → red „api only to core-model“
+ *   b) reverseTest without the `implemented` lookup → red „a test with core-data-api …“
+ *   c) `k.onlyTest -> null` removed → red „test edges below the module are allowed“
+ *   d) the wire-format branch removed → red „only core-data knows the wire format“
+ *   e) the depthCores branch without `k.of !in …` → red „core-security only for feature-login“
+ *   f) core-network back in cores["core-state"] → red „core-state does not know the network“ and
+ *      „the same violation is reported once“
+ *   g) stateViewModelViolations without the second half → red „a listed ViewModel must exist“
+ */
+class ModuleEdgesTest {
+
+    private fun edge(of: String, after: String, configuration: String = "implementation") = ModuleEdge(of, configuration, after)
+
+    private fun assertRows(rows: List<Pair<ModuleEdge, String?>>) {
+        for ((edge, expected) in rows) {
+            assertEquals(edge.toString(), listOfNotNull(expected), ModuleEdges.violations(listOf(edge)))
+        }
+    }
+
+    @Test
+    fun `api only to core-model`() = assertRows(listOf(
+        edge("core-state", "core-model", "api") to null,
+        edge("core-state", "core-session", "api") to "module edges via api only to core-model: core-state → core-session",
+    ))
+
+    @Test
+    fun `a test that needs a module built on its own belongs in the layer above`() = assertRows(listOf(
+        edge("core-session", "core-state", "testImplementation") to
+            "core-session tests with core-state, which builds on core-session: the test belongs in core-state",
+        edge("core-model", "feature-parts", "testImplementation") to
+            "core-model tests with feature-parts, which builds on core-model: the test belongs in feature-parts",
+        edge("core-network", "app", "androidTestImplementation") to
+            "core-network tests with app, which builds on core-network: the test belongs in app",
+    ))
+
+    @Test
+    fun `a test with core-data-api reaches core-data through Hilt`() = assertRows(listOf(
+        // core-session builds on core-data-api, so through Hilt on core-data: core-data testing with it is reversed.
+        edge("core-data", "core-session", "testImplementation") to
+            "core-data tests with core-session, which builds on core-data: the test belongs in core-session",
+    ))
+
+    @Test
+    fun `test edges below the module are allowed`() = assertRows(listOf(
+        edge("core-state", "core-network", "testImplementation") to null,
+        edge("core-state", "core-contract", "testFixturesImplementation") to null,
+        edge("feature-parts", "core-data", "testImplementation") to null,
+    ))
+
+    @Test
+    fun `only core-data knows the wire format`() = assertRows(listOf(
+        edge("core-data", "core-contract") to null,
+        edge("core-state", "core-contract") to "core-state knows the wire format: only core-data maps it",
+        edge("feature-parts", "core-contract") to "feature-parts knows the wire format: only core-data maps it",
+    ))
+
+    @Test
+    fun `an area depends only on core modules`() = assertRows(listOf(
+        edge("feature-parts", "core-state") to null,
+        edge("feature-parts", "feature-collection") to "feature-parts depends on feature-collection",
+        edge("feature-parts", "app") to "feature-parts depends on app",
+    ))
+
+    @Test
+    fun `core-security only for feature-login, network and data never for an area`() = assertRows(listOf(
+        edge("feature-login", "core-security") to null,
+        edge("feature-parts", "core-security") to "feature-parts depends on core-security, which lies below the state",
+        edge("feature-login", "core-network") to "feature-login depends on core-network, which lies below the state",
+        edge("feature-parts", "core-data") to "feature-parts depends on core-data, which lies below the state",
+        edge("feature-parts", "core-data-api") to null,
+    ))
+
+    @Test
+    fun `core-state does not know the network`() = assertRows(listOf(
+        edge("core-state", "core-session") to null,
+        edge("core-state", "core-network") to "layering of the core modules: core-state depends on core-network",
+        edge("core-session", "core-network") to "layering of the core modules: core-session depends on core-network",
+        edge("core-model", "core-ui-state") to "layering of the core modules: core-model depends on core-ui-state",
+        edge("core-unknown", "core-model") to
+            "layering of the core modules: core-unknown depends on core-model (core-unknown has no rule in ModuleEdges.cores)",
+    ))
+
+    @Test
+    fun `the same violation is reported once`() {
+        val twice = listOf(edge("core-state", "core-network"), edge("core-state", "core-network", "implementation"))
+        assertEquals(1, ModuleEdges.violations(twice).size)
+    }
+
+    @Test
+    fun `a listed ViewModel must exist, an unlisted one must not`() {
+        val listed = ModuleEdges.stateViewModels.keys
+        assertEquals(emptyList<String>(), ModuleEdges.stateViewModelViolations(listed))
+        assertEquals(
+            listOf(
+                "PartsViewModel lies in core-state without a reason in ModuleEdges.stateViewModels",
+                "TrustViewModel stands in ModuleEdges.stateViewModels but does not lie in core-state",
+            ),
+            ModuleEdges.stateViewModelViolations(listed - "TrustViewModel" + "PartsViewModel"),
+        )
+    }
+
+    @Test
+    fun `Compose below the UI and packages outside the stem`() {
+        assertEquals(null, ModuleEdges.uiViolation("core-ui", listOf("brickinventory.android.compose")))
+        assertEquals(
+            "core-state lies below the UI and switches on Compose: [kotlin.compose]",
+            ModuleEdges.uiViolation("core-state", listOf("kotlin.compose", "ksp")),
+        )
+        assertEquals(
+            listOf("core-ui-inventory: src/main/java/ch/brickinventoryapp/ui lies outside the package stem ch.brickinventoryapp.uiinventory"),
+            ModuleEdges.packageViolations("core-ui-inventory", listOf("main/java/ch/brickinventoryapp/uiinventory", "main/java/ch/brickinventoryapp/ui")),
+        )
+    }
+}
