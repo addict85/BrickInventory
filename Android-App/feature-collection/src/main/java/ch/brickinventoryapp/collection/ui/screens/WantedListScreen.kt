@@ -240,6 +240,7 @@ internal fun WantedListScreen(
                 actions.createWantedItem(number, stateChoice, owner)
                 openMask = false
             },
+            suggest = actions::suggestSets,
         )
     }
 }

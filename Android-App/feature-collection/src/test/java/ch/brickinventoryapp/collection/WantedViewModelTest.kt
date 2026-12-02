@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.collection
 
 import androidx.lifecycle.SavedStateHandle
+import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedItemDetail
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedListViewModel
 import ch.brickinventoryapp.data.testing.PathServer
@@ -70,7 +71,7 @@ class WantedViewModelTest {
 
     /** [shown]: the list observed as by the screen; it only runs while observed. */
     private fun vm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t, shown: Boolean = true) =
-        t.track(WantedListViewModel(t.area(), t.wantedList(), t.alerts(), t.accountView, WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)), wanted)).let { if (shown) it.shown { v -> v.wantedState } else it }
+        t.track(WantedListViewModel(t.area(), t.wantedList(), t.alerts(), t.accountView, WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)), ScanLookup(t.setCatalog(), testCatalogRepository(t.api)), wanted)).let { if (shown) it.shown { v -> v.wantedState } else it }
 
     @Before
     fun setUp() {

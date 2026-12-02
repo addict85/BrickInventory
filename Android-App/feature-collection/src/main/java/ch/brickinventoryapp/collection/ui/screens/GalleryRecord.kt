@@ -68,7 +68,7 @@ private fun FocusAfterPause(target: FocusRequester) = LaunchedEffect(Unit) {
  * The hint on the set-number field (null: nothing to flag). Before the first attempt to
  * save, the field stays quiet, so "75192-" doesn't already count as an error while typing.
  */
-private fun numberError(number: String, checked: Boolean, byName: Boolean = false): Int? = when {
+internal fun numberError(number: String, checked: Boolean, byName: Boolean = false): Int? = when {
     !checked -> null
     number.isBlank() -> R.string.record_number_missing
     !NumericInput.isSetNumber(number) -> if (byName) R.string.record_number_pick else R.string.record_number_invalid
@@ -178,7 +178,7 @@ fun AddSetDialog(
 
 /** The set-number field; [byName]: it takes names too, for the catalog's suggestions below it. */
 @Composable
-private fun SetNumberField(
+internal fun SetNumberField(
     value: String, onValue: (String) -> Unit, missing: Boolean, byName: Boolean,
     onScan: (() -> Unit)?, focus: FocusRequester,
 ) {

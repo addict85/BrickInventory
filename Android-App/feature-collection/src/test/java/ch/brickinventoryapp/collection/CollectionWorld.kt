@@ -37,7 +37,7 @@ internal class CollectionWorld(texts: Texts) : SampleWorld(texts) {
         SavedStateHandle(mapOf("setNumber" to SET)))).shown { it.setDetailState }
 
     fun wantedList() = t.track(WantedListViewModel(t.area(), t.wantedList(), t.alerts(), t.accountView,
-        WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)), SavedStateHandle())).shown { it.wantedState }
+        WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)), ScanLookup(t.setCatalog(), testCatalogRepository(t.api)), SavedStateHandle())).shown { it.wantedState }
 
     fun entry() = t.track(EntryViewModel(t.area(), testSetsRepository(t.api), ScanLookup(t.setCatalog(), testCatalogRepository(t.api)),
         t.wantedList(), object : SetCreator {

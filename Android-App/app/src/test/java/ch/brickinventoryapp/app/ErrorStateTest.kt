@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.app
 
 import androidx.lifecycle.SavedStateHandle
+import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailSources
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedItemDetail
@@ -94,7 +95,7 @@ class ErrorStateTest {
 
     @Test
     fun `the wishlist reports the error and forgets it on reload`() {
-        val vm = t.track(WantedListViewModel(t.area(), t.wantedList(), t.alerts(), t.accountView, WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)), SavedStateHandle())).shown { it.wantedState }
+        val vm = t.track(WantedListViewModel(t.area(), t.wantedList(), t.alerts(), t.accountView, WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)), ScanLookup(t.setCatalog(), testCatalogRepository(t.api)), SavedStateHandle())).shown { it.wantedState }
         assertTrue("Error", vm.wantedState.value.fetch.errorMessage != null)
         // No finished sentence in the state: the resource for the kind plus HTTP status.
         assertEquals(Message.Resource(R.string.err_server, listOf(404)), vm.wantedState.value.fetch.errorMessage)

@@ -13,6 +13,7 @@ import ch.brickinventoryapp.dataapi.collection.WantedRepository
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.domain.WantedSort
@@ -59,6 +60,7 @@ class WantedListViewModel @Inject constructor(
     private val alerts: AlarmRepository,
     private val accountView: AccountView,
     private val detail: WantedItemDetail,
+    private val lookup: ScanLookup,
     private val wanted: SavedStateHandle,
 ) : ViewModel(), FilterChoice by area.filter, WantedListActions {
     private val session: Session = area.session
@@ -156,6 +158,8 @@ class WantedListViewModel @Inject constructor(
             messages.show(createWantedItem(wantedList, messages, number, condition, owner))
         }
     }
+
+    override suspend fun suggestSets(text: String): List<CatalogSetView> = lookup.suggestions(text)
 
     override fun moveWantedItem(setNumber: String, condition: Condition, ofId: Int, toId: Int) {
         if (ofId == toId) return
