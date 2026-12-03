@@ -1,9 +1,20 @@
 package ch.brickinventoryapp.collection
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.collection.ui.BarcodeUiState
+import ch.brickinventoryapp.collection.ui.dialogs.BarcodeDialogState
+import ch.brickinventoryapp.collection.ui.dialogs.BarcodeResultDialog
 import ch.brickinventoryapp.collection.ui.screens.SetCard
+import ch.brickinventoryapp.collection.ui.viewmodel.EntryActions
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetView
+import ch.brickinventoryapp.network.util.NetworkAddressRules
+import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.ui.ScopeUiState
+import ch.brickinventoryapp.state.ui.StorageUiState
+import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.testing.ImageRequests
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
@@ -12,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * A set the server has not stored yet loads its image through the server's proxy, never straight
@@ -19,6 +31,9 @@ import org.robolectric.RobolectricTestRunner
  *
  * Counter-check (patch gallery-tile-straight-to-cdn): SetCard passes set.imageUrl
  * to the image unresolved → red “a gallery tile without a stored image asks the server's proxy”.
+ * Counter-check (03.12.2026): BarcodeResultDialog back to `imageLocal ?: imageUrl` → red “the scan
+ * dialog for a set not yet added asks the server's proxy” (the CDN address, which ImageHostGuard
+ * refuses: the user saw only the placeholder).
  */
 @RunWith(RobolectricTestRunner::class)
 class ImagesViaServerTest {
@@ -37,8 +52,29 @@ class ImagesViaServerTest {
             images.addresses.filterNot { it.startsWith("$SERVER/api/v2/img-proxy?url=") })
     }
 
+    /** Phone-sized: on Robolectric's default screen the dialog lays out at zero size. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
+    fun `the scan dialog for a set not yet added asks the server's proxy`() {
+        val images = ImageRequests(ApplicationProvider.getApplicationContext())
+        val state = BarcodeDialogState(AppUiState(serverUrl = SERVER), ScopeUiState(),
+            BarcodeUiState(result = "5010881-1", setName = "Inside Santa's Workshop", imageUrl = SANTA), StorageUiState())
+        val actions = object : EntryActions {
+            override fun confirmAddBarcode(wish: EntryRequest) = Unit
+            override fun cancelBarcode() = Unit
+            override fun cancelCheck() = Unit
+        }
+        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+            BrickInventoryManagerTheme { BarcodeResultDialog(state, actions, images.loader) }
+        } }
+        compose.waitForIdle()
+        assertEquals(listOf("$SERVER/api/v2/img-proxy?url=https%3A%2F%2Fcdn.rebrickable.com%2Fmedia%2Fsets%2F5010881-1.jpg"),
+            images.addresses)
+    }
+
     private companion object {
         const val SERVER = "http://nas:3000"
         const val CDN = "https://cdn.rebrickable.com/media/sets/75192-1.jpg"
+        const val SANTA = "https://cdn.rebrickable.com/media/sets/5010881-1.jpg"
     }
 }
