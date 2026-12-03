@@ -5,6 +5,7 @@ import ch.brickinventoryapp.contract.StepApprovalRequest
 import ch.brickinventoryapp.contract.StepChallengeRequest
 import ch.brickinventoryapp.data.api.DeviceApi
 import ch.brickinventoryapp.data.repository.safeCall
+import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.step.KeyNonce
 import ch.brickinventoryapp.model.step.StepAction
@@ -17,7 +18,8 @@ import javax.inject.Singleton
 /**
  * The step guard at the server. Every refusal, also a 404 or a network error, stops the step: the server has
  * known it for a long time, and a fallback to the check on the device or to a key without attestation would
- * be a path a third party would only need to trigger.
+ * be a path a third party would only need to trigger. Only `device_key_missing` has its own answer
+ * ([StepResponse.NoKey]): the server itself opens the voucher steps then, StepFlow decides per action.
  */
 @Singleton
 internal class StepBindingImpl @Inject constructor(
@@ -28,6 +30,9 @@ internal class StepBindingImpl @Inject constructor(
         val identifier = action.identifier ?: return StepResponse.NotBound
         return when (val r = safeCall { api.stepChallenge(StepChallengeRequest(identifier)) }) {
             is Outcome.Success -> StepResponse.Challenge(r.data.challenge, r.data.message)
+            // By its code, not its sentence: StepFlow decides per action whether the lock alone is enough.
+            is Outcome.Failure.Server if r.code == ErrorCode.DEVICE_KEY_MISSING ->
+                StepResponse.NoKey(r.message.ifBlank { null })
             is Outcome.Failure -> StepResponse.Rejected(r.message.ifBlank { null })
         }
     }

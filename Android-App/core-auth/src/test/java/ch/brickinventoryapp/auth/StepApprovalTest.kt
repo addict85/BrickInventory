@@ -28,7 +28,11 @@ import java.security.spec.ECGenParameterSpec
  *   B  step flow continues past the lock without asking the server → red
  *      „lehnt der Server die Signatur ab …“
  *   C  a server refusal falls back to the on-device check → red „ohne Schluessel am Server …“
- *
+ *   D  (03.12.2026) in StepFlow.confirm() NoKey always rejected → red “without a key at the
+ *      server the voucher …”; NoKey always as NotBound → red “without a key at the server
+ *      admin and second factor …”
+ *   E  in confirmWithoutKey() `lockWithoutKey` not checked → red “without a key in the
+ *      keystore …” (ADMIN Next instead of NoKey); the unlock result ignored → red in the same test
  */
 class StepApprovalTest {
 
@@ -104,6 +108,39 @@ class StepApprovalTest {
         val a = StepFlow(server, approval).confirm(StepAction.ADMIN) { asked++; signature(device.private) }
         assertEquals(StepFlow.Verdict.Rejected("Bitte neu anmelden."), a)
         assertEquals(0, asked)
+    }
+
+    @Test
+    fun `without a key at the server the voucher stays with the check on the device`() = runBlocking {
+        val server = Server(device.public, StepResponse.NoKey("Bitte neu anmelden."))
+        assertEquals(StepFlow.Verdict.Next,
+            StepFlow(server, approval).confirm(StepAction.VOUCHER) { signature(device.private) })
+        assertEquals(StepFlow.Verdict.Cancelled,
+            StepFlow(server, approval).confirm(StepAction.VOUCHER) { null })
+        assertEquals(emptyList<String>(), server.releases)
+    }
+
+    @Test
+    fun `without a key at the server admin and second factor stay closed`() = runBlocking {
+        val server = Server(device.public, StepResponse.NoKey("Bitte neu anmelden."))
+        var asked = 0
+        for (action in listOf(StepAction.ADMIN, StepAction.SECOND_FACTOR)) {
+            val a = StepFlow(server, approval).confirm(action) { asked++; signature(device.private) }
+            assertEquals(StepFlow.Verdict.Rejected("Bitte neu anmelden."), a)
+        }
+        assertEquals(0, asked)
+    }
+
+    @Test
+    fun `without a key in the keystore only the voucher goes on, after the lock`() = runBlocking {
+        val flow = StepFlow(Server(device.public, open), approval)
+        var asked = 0
+        assertEquals(StepFlow.Verdict.Next, flow.confirmWithoutKey(StepAction.VOUCHER) { asked++; true })
+        assertEquals(StepFlow.Verdict.Cancelled, flow.confirmWithoutKey(StepAction.VOUCHER) { asked++; false })
+        for (action in listOf(StepAction.ADMIN, StepAction.SECOND_FACTOR, StepAction.LOCAL)) {
+            assertEquals(action.name, StepFlow.Verdict.NoKey, flow.confirmWithoutKey(action) { asked++; true })
+        }
+        assertEquals(2, asked)
     }
 
     @Test

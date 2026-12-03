@@ -44,7 +44,7 @@ public class KeyBinding(
         return when (val r = binding.depositChain(chain)) {
             StepResponse.Free -> Verdict.Bound
             is StepResponse.Rejected -> Verdict.Rejected(r.message)
-            is StepResponse.Challenge, StepResponse.NotBound -> Verdict.Rejected(null)
+            is StepResponse.Challenge, StepResponse.NotBound, is StepResponse.NoKey -> Verdict.Rejected(null)
         }
     }
 }
