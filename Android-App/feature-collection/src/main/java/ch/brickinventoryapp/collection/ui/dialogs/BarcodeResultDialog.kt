@@ -27,6 +27,7 @@ import ch.brickinventoryapp.collection.ui.viewmodel.EntryActions
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
+import ch.brickinventoryapp.model.util.resolveFullUrl
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
@@ -168,7 +169,10 @@ private fun BarcodeFound(barcodeState: BarcodeUiState, serverUrl: String, imageL
     // `src/catalog/barcodeSource.ts`, or text recognition). Above, and in the warning color, but without blocking the
     // operation: the hit is often right, and confirming should be a glance, not a click more.
     if (barcodeState.unsafe) UnsureNotice()
-    val imgUrl = barcodeState.imageLocal?.let { "$serverUrl$it" } ?: barcodeState.imageUrl
+    // Before adding, imageUrl is the CDN's address, and the image client only talks to our server
+    // (ImageHostGuard): through the proxy, which keeps the original for adding the set. Full size,
+    // as the 200 px preview is blurred in a dialog-wide image.
+    val imgUrl = resolveFullUrl(serverUrl, barcodeState.imageLocal, barcodeState.imageUrl)
     val ctx = androidx.compose.ui.platform.LocalContext.current
     ProductImage(
         model = imgUrl?.let { coil3.request.ImageRequest.Builder(ctx).data(it).crossfade(!movementReduced()).build() },
