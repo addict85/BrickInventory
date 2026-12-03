@@ -33,7 +33,6 @@ import ch.brickinventoryapp.model.util.numbersLocale
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
-import ch.brickinventoryapp.ui.components.CrossLink
 import ch.brickinventoryapp.ui.components.EmptySymbol
 import ch.brickinventoryapp.ui.components.LoadState
 import ch.brickinventoryapp.ui.components.PartialLoadFailed
@@ -70,12 +69,11 @@ public fun FinanceRoute(
     onSetClick: (String) -> Unit = {},
     onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit = { _, _, _, _ -> },
     listState: LazyListState = rememberLazyListState(),
-    onOpenVouchers: (() -> Unit)? = null,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val glance by vm.viewport.collectAsStateWithLifecycle()
     val financeState by vm.financeState.collectAsStateWithLifecycle()
-    FinanceScreen(FinanceState(state, glance, financeState), vm, imageLoader, onSetClick, onManualClick, listState, onOpenVouchers)
+    FinanceScreen(FinanceState(state, glance, financeState), vm, imageLoader, onSetClick, onManualClick, listState)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,8 +88,6 @@ internal fun FinanceScreen(
     onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit = { _, _, _, _ -> },
     /** Scroll state from outside: the target is discarded when a detail is opened. */
     listState: LazyListState = rememberLazyListState(),
-    /** Vouchers are money too, but live under „Mehr“: the overview points there. */
-    onOpenVouchers: (() -> Unit)? = null,
 ) {
     val state = condition.state
     val financeState = condition.financeState
@@ -130,7 +126,7 @@ internal fun FinanceScreen(
         val edge = PaddingValues(horizontal = Spacing.large, vertical = Spacing.medium)
         val spacing = Arrangement.spacedBy(10.dp)
         val overviewItems: LazyListScope.() -> Unit = {
-            financeOverviewItems(condition, actions, locale, ::fmtValue, onOpenVouchers)
+            financeOverviewItems(condition, actions, locale, ::fmtValue)
         }
         // The rows: filter, sets, parts, minifigures.
         val rows: LazyListScope.() -> Unit = {
@@ -176,7 +172,6 @@ private fun LazyListScope.financeOverviewItems(
     actions: FinanceActions,
     locale: Locale,
     fmtValue: (Money?) -> String,
-    onOpenVouchers: (() -> Unit)?,
 ) {
     val financeState = condition.financeState
     val overview = financeState.overview
@@ -205,7 +200,6 @@ private fun LazyListScope.financeOverviewItems(
         )
     }
     if (overview != null) item { FinanceDetails(overview, fmtValue) { fmtDateTime(it, locale) } }
-    if (onOpenVouchers != null) item { CrossLink(stringResource(R.string.vouchers_title), onOpenVouchers) }
 }
 
 /** The locale of numbers and dates; the configuration is the key, so a language change reformats. */

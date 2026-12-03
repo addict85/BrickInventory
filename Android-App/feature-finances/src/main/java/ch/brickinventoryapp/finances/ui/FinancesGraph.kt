@@ -54,7 +54,6 @@ public fun NavGraphBuilder.financesGraph(navigation: FinancesNavigation) {
                     navigation.openSinglePiece(type, id, colorId, name ?: id)
                 },
                 listState = financeListState,
-                onOpenVouchers = { navController.navigate(FinanceTarget.Vouchers) },
             )
         }
     }
